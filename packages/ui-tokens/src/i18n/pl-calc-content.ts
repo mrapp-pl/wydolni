@@ -1573,6 +1573,14 @@ export const plCalcContent = {
   // Strony „tabela tempa” (/tabela-tempa/<dystans>): tempo na km → czas mety.
   paceTable: {
     homeCrumb: "Tabele tempa",
+    hub: {
+      title: "Tabele tempa biegowego: czas mety i dystans",
+      description: "Darmowe tabele tempa: czas mety na 5 km, 10 km, półmaraton i maraton oraz ile km przebiegniesz w 20–90 minut. Bez konta, do wydruku.",
+      lead: "Wybierz dystans i sprawdź, jaki czas mety daje każde tempo na kilometr, albo zobacz, ile kilometrów przebiegniesz w zadanym czasie.",
+      byDistanceTitle: "Tempo i czas mety według dystansu",
+      byTimeTitle: "Ile km w zadanym czasie",
+      disclaimer: "Tabele są informacją orientacyjną przy stałym tempie. Wynik zależy od trasy, pogody i formy; nie zastępują planu treningowego ani porady lekarza lub trenera.",
+    },
     sectionTitle: "Tabele tempa",
     sectionLead: "Wybierz dystans i sprawdź, jaki czas mety daje każde tempo na kilometr.",
     hubLink: "Tempo pod cel czasowy: wszystkie dystanse",

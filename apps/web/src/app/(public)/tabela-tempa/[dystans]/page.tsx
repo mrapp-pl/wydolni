@@ -80,7 +80,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
     },
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
+      { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
       { name, path },
     ]),
   ];
