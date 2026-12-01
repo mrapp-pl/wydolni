@@ -34,12 +34,12 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 describe("repo: kolejka szkiców", () => {
   it("publikacja przenosi plik i ustawia redaktora oraz daty", () => {
     expect(listDrafts(paths)).toHaveLength(1);
-    publishDraft("przeglad-tygodnia-test", "Rafał Banik", "2026-11-03", paths);
+    publishDraft("przeglad-tygodnia-test", "Redaktor Testowy", "2026-11-03", paths);
     expect(listDrafts(paths)).toHaveLength(0);
     const [post] = listPublished(paths);
     expect(post?.frontmatter).toMatchObject({
       status: "published",
-      reviewed_by: "Rafał Banik",
+      reviewed_by: "Redaktor Testowy",
       reviewed_at: "2026-11-03",
       date: "2026-11-03",
     });

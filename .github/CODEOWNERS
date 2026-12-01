@@ -2,9 +2,30 @@
 # gałęzi „Require review from Code Owners” — to ustawienie konta, zmienia je właściciel (docs/otwarcie/bot-agentow.md).
 # Zespół agentów nie jest właścicielem tych ścieżek: ich zmiany to zgłoszenie `decyzja-rafal` (agents/ZASADY.md).
 
-/supabase/migrations/        @mrapp-pl/wlasciciele
 /docs/legal/                 @mrapp-pl/wlasciciele
 /agents/                     @mrapp-pl/wlasciciele
 /CLAUDE.md                   @mrapp-pl/wlasciciele
 /.github/                    @mrapp-pl/wlasciciele
 /.env.example                @mrapp-pl/wlasciciele
+/supabase/                             @mrapp-pl/wlasciciele
+/packages/db/                          @mrapp-pl/wlasciciele
+/packages/assistant/                   @mrapp-pl/wlasciciele
+/packages/core/src/legal-documents.ts  @mrapp-pl/wlasciciele
+/apps/web/src/app/api/                 @mrapp-pl/wlasciciele
+/apps/web/src/app/auth/                @mrapp-pl/wlasciciele
+/apps/web/src/app/admin/               @mrapp-pl/wlasciciele
+/apps/web/src/lib/ai/                  @mrapp-pl/wlasciciele
+/apps/web/src/lib/supabase/            @mrapp-pl/wlasciciele
+/apps/web/src/lib/admin.ts             @mrapp-pl/wlasciciele
+/apps/web/src/lib/security-headers.ts  @mrapp-pl/wlasciciele
+/apps/web/next.config.ts               @mrapp-pl/wlasciciele
+/apps/web/vercel.json                  @mrapp-pl/wlasciciele
+/apps/mobile/app.json                  @mrapp-pl/wlasciciele
+/package.json                          @mrapp-pl/wlasciciele
+/pnpm-lock.yaml                        @mrapp-pl/wlasciciele
+/.npmrc                                @mrapp-pl/wlasciciele
+/scripts/                              @mrapp-pl/wlasciciele
+/ARCHITECTURE.md                       @mrapp-pl/wlasciciele
+/LICENSE                               @mrapp-pl/wlasciciele
+/NOTICE.md                             @mrapp-pl/wlasciciele
+/SECURITY.md                           @mrapp-pl/wlasciciele

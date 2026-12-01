@@ -47,6 +47,9 @@ are merged after green checks and review. These always go to the **owner**: heal
 database migrations, legal documents, new providers, payments, opening registration and anything published on
 behalf of Wydolni. The author of a PR does not merge it.
 
+Pull requests from people outside the maintainer team (including all PRs from forks) are reviewed and merged
+**by a human maintainer**. Our automated agents may comment on them, but never run their code or merge them.
+
 ## Data and security
 - Secrets only in environment variables; the repository contains only `.env.example`.
 - Health data is never public. Strava data never goes to AI or to other users.

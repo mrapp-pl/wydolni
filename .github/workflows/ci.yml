@@ -1,20 +1,12 @@
 # CI: każdy PR i każdy push na main — typy, lint, testy i build web. Agenci scalają tylko przy zielonym CI.
 name: CI
 
-# Oszczędność minut (limit 2000/mies.): pomijamy zmiany tylko w dokumentach, a szkice PR (draft) nie startują CI.
+# Repozytorium publiczne: CI dla każdej zmiany (także dokumentów i zasad agentów); szkice PR (draft) nie startują CI.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - "docs/**"
-      - "agents/**"
-      - "*.md"
   push:
     branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "agents/**"
-      - "*.md"
 
 concurrency:
   group: ci-${{ github.ref }}
