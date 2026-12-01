@@ -1,6 +1,6 @@
 // Tłumacz dla komponentów klienckich, który dostaje z serwera TYLKO potrzebne teksty (#1347).
 // Nie importuje słownika `pl` (tylko typy), więc nie ciągnie ~77 KB gzip do paczki strony.
-import type { MessageKey, Params } from "./index";
+import type { MessageKey, Params, PluralKey } from "./index";
 
 export type ScopedMessages = { readonly [key: string]: string | ScopedMessages };
 
@@ -15,5 +15,20 @@ export function createScopedT(messages: ScopedMessages) {
       node = typeof node === "object" ? node[part] : undefined;
     }
     return typeof node === "string" ? interpolate(node, params) : key;
+  };
+}
+
+const pluralRules = new Intl.PluralRules("pl");
+
+/** Odpowiednik `tp()` dla przekazanego poddrzewa tekstów (obiekt z formami one/few/many/other). */
+export function createScopedTp(messages: ScopedMessages) {
+  return function tp(key: PluralKey, count: number, params?: Params): string {
+    let node: string | ScopedMessages | undefined = messages;
+    for (const part of key.split(".")) {
+      node = typeof node === "object" ? node[part] : undefined;
+    }
+    if (typeof node !== "object") return key;
+    const form = node[pluralRules.select(count)] ?? node.other;
+    return typeof form === "string" ? interpolate(form, { count, ...params }) : key;
   };
 }
