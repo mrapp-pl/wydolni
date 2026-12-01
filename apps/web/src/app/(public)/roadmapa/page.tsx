@@ -45,7 +45,7 @@ export default function RoadmapPage() {
               ) : (
                 <ul className="flex flex-col gap-3">
                   {col.items.map((item) => (
-                    <li key={item.id}>
+                    <li key={item.id} id={`roadmap-item-${item.id}`} className="scroll-mt-20">
                       <Card as="div">
                         <h3 className="text-md font-semibold text-ink">{item.title}</h3>
                         <p className="mt-1 text-sm text-muted">{item.summary}</p>
