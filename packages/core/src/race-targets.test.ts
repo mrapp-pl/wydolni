@@ -24,7 +24,25 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(45);
+    expect(RACE_TARGETS).toHaveLength(58);
+  });
+
+  it("batch of 13 extra targets: pace, distance and unique slugs", () => {
+    const pace = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!).averagePace;
+    expect(pace("5-km-18-min")).toBe("3:36");
+    expect(pace("5-km-26-min")).toBe("5:12");
+    expect(pace("5-km-32-min")).toBe("6:24");
+    expect(pace("10-km-35-min")).toBe("3:30");
+    expect(pace("10-km-42-min")).toBe("4:12");
+    expect(pace("10-km-52-min")).toBe("5:12");
+    expect(pace("polmaraton-1-42")).toBe("4:50");
+    expect(pace("polmaraton-1-47")).toBe("5:04");
+    expect(pace("polmaraton-2-20")).toBe("6:38");
+    expect(pace("maraton-3-35")).toBe("5:06");
+    expect(pace("maraton-3-50")).toBe("5:27");
+    expect(pace("maraton-4-10")).toBe("5:55");
+    expect(pace("maraton-4-45")).toBe("6:45");
+    expect(raceTargetBySlug("5-km-18-min")!.distanceKm).toBe(5);
   });
 
   it("nowe cele półmaratonu: 1:25, 2:10, 2:30", () => {
