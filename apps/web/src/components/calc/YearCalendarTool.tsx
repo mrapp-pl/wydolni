@@ -4,7 +4,7 @@ import { useState } from "react";
 import { dayDotMonth } from "@wydolni/core/activity-format";
 import { todayLocal } from "@wydolni/core/calendar";
 import { defaultCalendarYear, yearCalendar, type CalendarWeek } from "@wydolni/core/year-calendar";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
@@ -60,7 +60,7 @@ export function YearCalendarTool() {
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
       </div>
-      <p className="text-md text-ink print:hidden">{t("calc.yearCalendar.weeksInfo", { year, weeks: weeks.length })}</p>
+      <p className="text-md text-ink print:hidden">{tp("calc.yearCalendar.weeksInfo", weeks.length, { year })}</p>
       <div className="print:hidden">
         <ScrollRegion label={t("calc.yearCalendar.tableLabel", { year })}>
           <table className="w-full border-collapse text-md">

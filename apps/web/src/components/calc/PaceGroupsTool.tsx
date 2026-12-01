@@ -12,7 +12,7 @@ import {
   type ResultRowIssue,
 } from "@wydolni/core/pace-groups";
 import { formatDuration } from "@wydolni/core/time";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
 import { CalcField, SelectField } from "./fields";
@@ -102,7 +102,7 @@ export function PaceGroupsTool() {
       {split ? (
         <div className="flex flex-col gap-4">
           <p className="text-md text-ink" role="status">
-            {t("calc.paceGroups.summary", { people: parsed.rows.length, groups: split.length })}
+            {t("calc.paceGroups.summary", { people: tp("calc.paceGroups.summaryPeople", parsed.rows.length), groups: tp("calc.paceGroups.summaryGroups", split.length) })}
           </p>
           <ul className="grid gap-4 sm:grid-cols-2">
             {split.map((g) => (
