@@ -134,7 +134,7 @@ describe("distanceInTimeRows", () => {
     const list = [...DISTANCE_IN_TIME_MINUTES];
     expect(new Set(list).size).toBe(list.length);
     expect(list).toEqual([...list].sort((a, b) => a - b));
-    for (const m of [20, 40, 50, 90]) expect(list).toContain(m);
+    for (const m of [10, 12, 15, 20, 25, 35, 40, 50, 90, 120]) expect(list).toContain(m);
     expect(distanceInTimeRows(90).find((r) => r.pace === "6:00")!.distanceKm).toBe(15);
     expect(distanceInTimeRows(20).find((r) => r.pace === "5:00")!.distanceKm).toBe(4);
   });
