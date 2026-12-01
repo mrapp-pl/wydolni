@@ -1,11 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { formatDuration, formatPace, paceFrom, parseDuration, approxDuration } from "./time";
 
+describe("parseDuration validation", () => {
+  it("rejects minutes or seconds of 60 and above after the leading part", () => {
+    expect(parseDuration("1:90:00")).toBeNull();
+    expect(parseDuration("1:75")).toBeNull();
+    expect(parseDuration("1:00:60")).toBeNull();
+  });
+  it("rejects totals above the cap", () => {
+    expect(parseDuration("101:00:00")).toBeNull();
+    expect(parseDuration("99999999999999999999")).toBeNull();
+    expect(parseDuration("100:00:00")).toBe(360000);
+  });
+});
+
 describe("parseDuration", () => {
   it("czyta mm:ss i h:mm:ss", () => {
     expect(parseDuration("38:42")).toBe(2322);
     expect(parseDuration("1:29:21")).toBe(5361);
     expect(parseDuration("45")).toBe(45);
+    expect(parseDuration("0:05")).toBe(5);
+    expect(parseDuration("90:00")).toBe(5400);
   });
 
   it("odrzuca śmieci", () => {
