@@ -22,6 +22,7 @@ import { altitudePace } from "@wydolni/core/altitude-pace";
 import { raceBudget } from "@wydolni/core/race-budget";
 import { mileTo1500 } from "@wydolni/core/mile-1500";
 import { splitBalance } from "@wydolni/core/split-balance";
+import { toDecimalMinutes } from "@wydolni/core/time-convert";
 import { longRunShare } from "@wydolni/core/long-run-share";
 import { loopLaps } from "@wydolni/core/loop-laps";
 import { weeklyVolume } from "@wydolni/core/weekly-volume";
@@ -229,6 +230,8 @@ export function calcExample(id: CalcId): string {
       const s = splitBalance(10, 1530, 1470)!;
       return t("calc.calculators.splitBalance.example", { percent: formatDecimal(Math.abs(s.differencePercent), 1) });
     }
+    case "timeConvert":
+      return t("calc.calculators.timeConvert.example", { value: formatDecimal(toDecimalMinutes(270) ?? 0, 1) });
     case "longRunShare": {
       const l = longRunShare(40, 12)!;
       return t("calc.calculators.longRunShare.example", { share: formatDecimal(l.sharePercent, 0) });
