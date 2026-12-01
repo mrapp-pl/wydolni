@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { appReportUrl, maskScreenPath, calcReportUrl, fixTextUrl, feedbackLinks, ideaUrlForPhrase, IDEA_PHRASE_MAX, RACE_SUGGEST_URL, raceCorrectionUrl, CALC_SUGGEST_URL, REPORT_BODY_MAX } from "./feedback-links";
+import { appReportUrl, maskScreenPath, calcReportUrl, fixTextUrl, feedbackLinks, ideaUrlForPhrase, IDEA_PHRASE_MAX, RACE_SUGGEST_URL, raceCorrectionUrl, CALC_SUGGEST_URL, GLOSSARY_SUGGEST_URL, REPORT_BODY_MAX } from "./feedback-links";
 
 describe("feedbackLinks", () => {
   it("prowadzą tylko do szablonów zgłoszeń, bez parametrów użytkownika", () => {
@@ -154,5 +154,17 @@ describe("raceCorrectionUrl", () => {
     const yml = readFileSync(resolve(__dirname, "../../../../.github/ISSUE_TEMPLATE/popraw-start.yml"), "utf8");
     expect(yml).toMatch(/id: zrodlo[\s\S]*?required: true/);
     expect(yml).toContain("Nie wpisuj danych osobowych");
+  });
+});
+
+describe("GLOSSARY_SUGGEST_URL", () => {
+  it("uses the idea template with the title prefix and nothing else", () => {
+    const url = new URL(GLOSSARY_SUGGEST_URL);
+    expect(url.origin + url.pathname).toBe("https://github.com/mrapp-pl/wydolni/issues/new");
+    expect([...url.searchParams.keys()].sort()).toEqual(["template", "title"]);
+    expect(url.searchParams.get("template")).toBe("pomysl.yml");
+    expect(url.searchParams.get("title")).toBe("Hasło: ");
+    const yml = readFileSync(resolve(__dirname, "../../../../.github/ISSUE_TEMPLATE/pomysl.yml"), "utf8");
+    expect(yml).toContain('labels: ["pomysl"]');
   });
 });

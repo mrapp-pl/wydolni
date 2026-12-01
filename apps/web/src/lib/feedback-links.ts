@@ -27,6 +27,9 @@ export function raceCorrectionUrl(race: { id: string; name: string }, title: str
 /** Szablon „Pomysł na kalkulator” (#1116) — bez parametrów użytkownika. */
 export const CALC_SUGGEST_URL = `${ISSUES_NEW_URL}?template=kalkulator.yml`;
 
+/** „Zgłoś brakujące hasło” w słowniku — szablon „Pomysł” z tytułem „Hasło: ”; poza tym nic nie jest podstawiane. */
+export const GLOSSARY_SUGGEST_URL = `${ISSUES_NEW_URL}?${new URLSearchParams({ template: "pomysl.yml", title: "Hasło: " }).toString()}`;
+
 /** Maks. długość treści wstępnie wypełnionej w zgłoszeniu (adres URL musi zostać krótki). */
 export const REPORT_BODY_MAX = 1500;
 
