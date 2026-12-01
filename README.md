@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mrapp-pl/wydolni/actions/workflows/ci.yml/badge.svg)](https://github.com/mrapp-pl/wydolni/actions/workflows/ci.yml)
 ![Wydolni is free](https://img.shields.io/badge/price-0%20PLN-brightgreen)
-![License: not decided yet](https://img.shields.io/badge/license-in%20preparation-lightgrey)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 **A free running app for Polish runners — built together with its users.**
 Website: **<https://www.wydolni.pl>**
@@ -102,7 +102,7 @@ One change = one small PR that links an issue (“Closes #N”); commits follow 
 
 ## Documentation
 
-Most internal documents are still in Polish; they are being translated gradually (epic #520).
+Some documents are still in Polish; they are being translated gradually.
 
 - Repository map: [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - Architecture decisions: [`docs/decisions/`](docs/decisions/)
@@ -111,5 +111,7 @@ Most internal documents are still in Polish; they are being translated gradually
 
 ## License
 
-The repository is private and has no license yet — choosing one is the owner’s decision. This README does not
-announce anything on that matter.
+Wydolni is free software under the [GNU Affero General Public License v3.0 or later](LICENSE), with two additional
+permissions (device SDKs such as the Garmin FIT SDK, and app stores) described in [`NOTICE.md`](NOTICE.md).
+If you run a modified version as a service, you must share its source code with its users.
+The name **Wydolni** and the logo are not covered by the licence — a fork needs its own name and logo.

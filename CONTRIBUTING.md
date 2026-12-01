@@ -4,7 +4,8 @@ Wydolni is free and will stay free, and it grows together with its users: your r
 before our own ideas. This file describes how it works **today**. The app itself is in Polish; you can write
 issues in Polish or English.
 
-> The repository is currently private. This document does not change the licence or announce open-sourcing.
+> By contributing you agree that your contribution is licensed under the [AGPL-3.0-or-later](LICENSE) with the
+> additional permissions in [`NOTICE.md`](NOTICE.md) — the same terms as the rest of the project.
 
 ## Report a bug or an idea
 1. Check whether someone has already reported the same thing (the “Issues” tab).
@@ -50,4 +51,5 @@ behalf of Wydolni. The author of a PR does not merge it.
 ## Data and security
 - Secrets only in environment variables; the repository contains only `.env.example`.
 - Health data is never public. Strava data never goes to AI or to other users.
-- Found a vulnerability? Do not describe it in a public issue — contact the project owner.
+- Found a vulnerability? Do not describe it in a public issue — use GitHub’s private vulnerability reporting
+  (“Security” tab → “Report a vulnerability”).

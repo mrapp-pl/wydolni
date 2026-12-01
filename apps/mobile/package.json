@@ -51,5 +51,6 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
-  "private": true
+  "private": true,
+  "license": "AGPL-3.0-or-later"
 }
