@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Luka bezpieczeństwa / Security vulnerability
+    url: https://github.com/mrapp-pl/wydolni/security/advisories/new
+    about: Zgłoś prywatnie, nie w publicznym zgłoszeniu. Report privately, not in a public issue.
+  - name: Konto i dane / Account and personal data
+    url: https://github.com/mrapp-pl/wydolni/blob/main/SUPPORT.md
+    about: Sprawy konta i danych załatwiamy e-mailem, nie publicznie. Account and data questions by e-mail, not in public.
