@@ -22,7 +22,8 @@ export type CalcStateId =
   | "monthChallenge"
   | "midRace"
   | "handicap"
-  | "personalExponent";
+  | "personalExponent"
+  | "raceMorning";
 
 type FieldSpec =
   | { kind: "oneOf"; values: readonly string[]; default: string }
@@ -83,6 +84,8 @@ export const CALC_STATE_SPECS: Record<CalcStateId, Record<string, FieldSpec>> = 
   midRace: { distance: distance("hm"), distanceCustom: decimal(), goal: clock(), atKm: decimal(), elapsed: clock() },
   handicap: { mode: oneOf(["start", "meeting"]), paceA: clock(), paceB: clock(), km: decimal() },
   personalExponent: { distanceA: distance("5k"), distanceACustom: decimal(), timeA: clock(), distanceB: distance("hm"), distanceBCustom: decimal(), timeB: clock() },
+  // godzina startu jako dwa pola (h, min): wartości sprawdza kalkulator (parseTimeOfDay)
+  raceMorning: { startH: int(), startM: int(), travel: int(), prep: int("60"), venue: int("45"), warmup: int("15") },
   gels: { distance: distance("hm"), distanceCustom: decimal(), time: clock(), perHour: decimal("60"), gelCarbs: decimal("22") },
 };
 
