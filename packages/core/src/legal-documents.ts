@@ -40,7 +40,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     date: "2026-11-16",
     status: "draft",
     effectiveFrom: null,
-    sha256: "12779908bb3fc02918c93fafb4f5e7a3732b06aeadc7a9c98b1299e5e2f88ea6",
+    sha256: "7d36010f42067d1a7a4e0c07c777a8e93a371c6558ecdd51876968dfcb24401b",
     requiresAcceptance: true,
   },
   {
@@ -51,7 +51,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     date: "2026-11-29",
     status: "draft",
     effectiveFrom: null,
-    sha256: "f15dee4b14dc5d1067acbb74dddaf86f131d6ab405503c021b7368b59565dfee",
+    sha256: "000466699fed604460335f0b72037e8b3b3bcd6e5aeccbb0405676597c03575e",
     requiresAcceptance: false,
   },
   {
@@ -62,7 +62,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     date: "2026-11-16",
     status: "draft",
     effectiveFrom: null,
-    sha256: "4890986dde81d3b4eaa3a09fb72568446fb4ff74b69ecd8e2f1fbcc5ceaf3b9f",
+    sha256: "119f4defc506d44d4513a0ca937dcdbaba59cc38e3394207bce1b5b27ca3a772",
     requiresAcceptance: true,
   },
   {
@@ -73,7 +73,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     date: "2026-11-16",
     status: "draft",
     effectiveFrom: null,
-    sha256: "c6a4fe8db45f02e818b27216c53ee4e17a8a5e0e300577a91f5d8214b8337c65",
+    sha256: "691de6b5e9933966bd54e146bab46095b9594ceaf25da0400daeeacf7c83a2bc",
     requiresAcceptance: false,
     // § 11 (teksty do UI) i § 12 (słownik zakazanych sformułowań) to wytyczne dla zespołu (docs/legal/README.md).
     publicUntil: "## 11.",

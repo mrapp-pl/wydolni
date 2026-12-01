@@ -1,11 +1,8 @@
 # Regulamin serwisu Wydolni
 
-> **SZKIC DO PRZEGLĄDU PRZEZ PRAWNIKA. To nie jest porada prawna ani dokument obowiązujący.**
-> Przygotował Claude (agent AI) dla mrAPP s.c. 2026-11-02 na podstawie `docs/research/prawo_i_licencje.md`,
-> `docs/PLAN_DZIALANIA.md` i szablonów z `docs/baza-wiedzy/10-szablony-dokumentow-prawnych/`.
-> Nie publikować przed przeglądem prawnika i decyzją właścicieli (Rafał, Maciej).
-> Znaczniki: `[DO UZUPEŁNIENIA: …]` to brakujące dane, `[DO DECYZJI: …]` to wybór właścicieli lub prawnika,
-> „⚖️ Uwaga dla prawnika” to pytanie lub wątpliwość. Wspólna lista terminów: `docs/legal/README.md`.
+> **SZKIC — dokument w przygotowaniu, nieobowiązujący.** Przed wejściem w życie przejdzie przegląd prawnika
+> i zatwierdzenie przez Usługodawcę. Znaczniki `[DO UZUPEŁNIENIA: …]` oznaczają brakujące dane,
+> a `[DO DECYZJI: …]` — wybór, który jeszcze nie zapadł. Terminy pisane wielką literą są zdefiniowane w § 2.
 
 Wersja: szkic 0.2 z 2026-11-16 · Obowiązuje od: [DO UZUPEŁNIENIA: data wejścia w życie]
 
@@ -29,13 +26,6 @@ art. 14 DSA. Szczegółowe zasady społeczności są w Regulaminie społecznośc
    1. Regulamin społeczności (`regulamin-spolecznosci.md`) — część Regulaminu;
    2. Polityka prywatności (`polityka-prywatnosci.md`) — informacja o przetwarzaniu danych, nie umowa;
    3. Zastrzeżenia zdrowotne (`zastrzezenia-zdrowotne.md`) — informacja o charakterze Serwisu.
-
-> ⚖️ Uwaga dla prawnika: (a) Spółka cywilna nie ma osobowości prawnej, więc formalnie usługodawcami
-> i współadministratorami danych są wspólnicy. Jak to zapisać w § 1 i w Polityce prywatności (art. 5 UŚUDE,
-> art. 13 RODO)? (b) Otwarta decyzja D6/pytanie 18: czy platformę prowadzić w osobnej spółce celowej (sp. z o.o.),
-> żeby oddzielić ryzyko RODO/DSA od KosztorysAPP i uzyskać osobowość prawną potrzebną do konta organizacji
-> w Apple Developer. Jeśli tak — zmienia się Usługodawca we wszystkich Dokumentach i trzeba to zrobić przed
-> publicznym startem.
 
 ## § 2. Definicje
 
@@ -131,10 +121,6 @@ Terminy pisane wielką literą znaczą:
 5. Serwis ma charakter sportowy i wellness. Nie jest wyrobem medycznym, nie diagnozuje, nie leczy i nie zastępuje
    porady lekarza, fizjoterapeuty ani dietetyka (Zastrzeżenia zdrowotne).
 
-> ⚖️ Uwaga dla prawnika: art. 3 ust. 1 pkt 11 i rozdz. 5b UPK — usługa jest nieodpłatna, ale Użytkownik
-> dostarcza dane osobowe. Czy przepisy o usługach cyfrowych (zgodność z umową, zmiany usługi) stosujemy w pełni?
-> Szkic zakłada, że tak (§ 16, § 20).
-
 ## § 4. Wymagania techniczne i zagrożenia
 
 1. Do korzystania z Serwisu potrzebne są: urządzenie z dostępem do Internetu, aktualna przeglądarka
@@ -162,9 +148,6 @@ Terminy pisane wielką literą znaczą:
 6. Użytkownik dba o poufność hasła i niezwłocznie informuje Punkt kontaktowy o podejrzeniu przejęcia Konta.
 7. Gość korzysta z usług z § 3 ust. 1 bez zawierania umowy o Konto; korzystanie z tych usług oznacza akceptację
    Regulaminu w zakresie, który ich dotyczy.
-
-> ⚖️ Uwaga dla prawnika: czy dla funkcji zdrowotnych i żywieniowych podnieść próg do 18 lat (raport prawny § 4.6)?
-> Szkic przyjmuje 16+ dla Konta i blokadę celów redukcyjnych dla osób poniżej 18 lat (§ 14 ust. 3).
 
 ## § 6. Beta zamknięta
 
@@ -202,10 +185,6 @@ Terminy pisane wielką literą znaczą:
 6. Usługodawca nie jest stroną relacji Zawodnik–Trener, nie weryfikuje kwalifikacji Trenera i nie odpowiada
    za jego zalecenia. Ewentualne rozliczenia między nimi odbywają się poza Serwisem.
 
-> ⚖️ Uwaga dla prawnika: Trener działający zawodowo może być wobec danych Zawodnika odrębnym administratorem.
-> Czy wystarczy zobowiązanie z ust. 5, czy potrzebne są osobne warunki dla Trenerów (np. oświadczenie przy
-> przyjęciu Zaproszenia)? Czy Trener-przedsiębiorca nadal jest „Użytkownikiem” w rozumieniu § 2 pkt 6?
-
 ## § 9. Import plików i Integracje
 
 1. Użytkownik może dodawać aktywności przez Import pliku albo wpis ręczny. Dane z Importu pliku należą do
@@ -224,10 +203,6 @@ Terminy pisane wielką literą znaczą:
    4. po odłączeniu Integracji albo Usunięciu Konta usuwamy je niezwłocznie, najpóźniej w 30 dni.
 5. **Garmin Connect** (funkcja planowana): dane z Garmina oznaczamy nazwą źródła i modelu urządzenia, także
    w Eksporcie danych.
-
-> ⚖️ Uwaga dla prawnika: raport § 3.1 i pytanie 6 — czy zakaz cache powyżej 7 dni (Strava API Policy pkt 6.2)
-> obejmuje trwałe przechowywanie aktywności w dzienniku? Szkic przyjmuje wariant bezpieczny: Dane ze Stravy
-> to podgląd, a dziennik opiera się na Imporcie pliku, Health Connect/HealthKit i Garminie.
 
 ## § 10. Zasady korzystania
 
@@ -283,11 +258,6 @@ Terminy pisane wielką literą znaczą:
    kontaktowy. Wydawców i autorów, którzy uważają, że naruszamy ich prawa, prosimy o kontakt — odpowiadamy
    w ciągu 48 godzin.
 
-> ⚖️ Uwaga dla prawnika: (a) AI Act art. 50 ust. 4 — czy proces „Agent przygotowuje szkic, Redakcja
-> merytorycznie weryfikuje i zatwierdza, zatwierdzenie jest logowane” spełnia wyjątek kontroli redakcyjnej
-> (pytanie 4)? Oznaczamy dobrowolnie mimo wyjątku. (b) Czy Blog z cotygodniowym przeglądem jest „prasą”
-> (rejestracja tytułu, redaktor naczelny) — pytanie 3.
-
 ## § 14. Charakter Serwisu i zdrowie
 
 1. Serwis wspiera trening i nawyki zdrowego stylu życia. Wyniki obliczeń są orientacyjne i opierają się na
@@ -306,9 +276,6 @@ Terminy pisane wielką literą znaczą:
    2. zalecenia Trenera i ustalenia między Zawodnikiem a Trenerem;
    3. dokładność pomiarów urządzeń i danych dostarczonych przez dostawców Integracji;
    4. przerwy w działaniu Serwisu spowodowane siłą wyższą lub działaniem osób trzecich, za które nie odpowiada.
-
-> ⚖️ Uwaga dla prawnika: pytanie 12 — jak sformułować ust. 2, żeby nie był klauzulą niedozwoloną
-> (art. 385³ pkt 1 i 2 KC)? Czy potrzebne jest ubezpieczenie OC?
 
 ## § 16. Dostępność i zmiany Serwisu
 
@@ -331,9 +298,6 @@ Terminy pisane wielką literą znaczą:
 4. Konsument może skorzystać z pozasądowych sposobów rozwiązywania sporów, m.in. pomocy miejskiego lub powiatowego
    rzecznika konsumentów, organizacji konsumenckich i wojewódzkiego inspektoratu Inspekcji Handlowej.
 5. Reklamacja nie ogranicza praw Konsumenta wynikających z UPK, w tym z przepisów o usługach cyfrowych.
-
-> ⚖️ Uwaga dla prawnika: unijna platforma ODR została zlikwidowana w 2025 r. — potwierdzić, że Regulamin nie musi
-> już do niej odsyłać, i sprawdzić aktualną listę podmiotów z ust. 4.
 
 ## § 18. Usunięcie Konta i rozwiązanie umowy
 

@@ -1,20 +1,14 @@
 # Zastrzeżenia zdrowotne Wydolni
 
-> **SZKIC DO PRZEGLĄDU PRZEZ PRAWNIKA. To nie jest porada prawna ani medyczna i nie jest dokumentem obowiązującym.**
-> Przygotował Claude (agent AI) dla mrAPP s.c. 2026-11-02 na podstawie `docs/research/prawo_i_licencje.md`
-> (§ 5 — MDR, zawód dietetyka, odpowiedzialność; § 9 — żywienie i osoby niepełnoletnie) i `docs/PLAN_DZIALANIA.md`
-> (§ 3.2). Lista objawów w § 4 wymaga przeglądu przez lekarza. Nie publikować przed przeglądem prawnika i decyzją
-> właścicieli. Znaczniki: `[DO UZUPEŁNIENIA: …]`, `[DO DECYZJI: …]`, „⚖️ Uwaga dla prawnika”. Terminy pisane wielką
-> literą mają znaczenie z § 2 Regulaminu (wspólna lista: `docs/legal/README.md`).
+> **SZKIC — dokument w przygotowaniu, nieobowiązujący.** Przed wejściem w życie przejdzie przegląd prawnika
+> i zatwierdzenie przez Usługodawcę. Znaczniki `[DO UZUPEŁNIENIA: …]` oznaczają brakujące dane,
+> a `[DO DECYZJI: …]` — wybór, który jeszcze nie zapadł. Lista objawów w § 4 przed publikacją przejdzie przegląd lekarza.
+> Terminy pisane wielką literą mają znaczenie z § 2 Regulaminu.
 
 Wersja: szkic 0.2 z 2026-11-16 · Obowiązuje od: [DO UZUPEŁNIENIA: data wejścia w życie]
 
 Ten dokument opisuje, czym Serwis jest, a czym nie jest, i kiedy trzeba przerwać trening i szukać pomocy.
 Jego skrócone wersje (§ 11) wyświetlamy przy kalkulatorach, planie, regeneracji i żywieniu.
-
-> ⚖️ Uwaga dla prawnika: pytanie 12 — zastrzeżenia nie mogą wyłączać odpowiedzialności za szkodę na osobie
-> wobec Konsumenta (art. 385³ pkt 1 KC). Szkic jest więc pisany jako informacja i instrukcja bezpieczeństwa,
-> a nie jako wyłączenie odpowiedzialności. Odpowiedzialność reguluje § 15 Regulaminu.
 
 ---
 
@@ -148,6 +142,3 @@ i nie wprowadza w błąd.
 | gwarantuje wynik, na pewno pobijesz życiówkę | prognoza, szacunek |
 | odchudzanie (w treściach dla osób < 18 lat), szybka utrata wagi, detoks | — |
 | VDOT (jako nazwa funkcji) | wskaźnik formy; opisowo: „odpowiednik VDOT wg J. Danielsa” z informacją o znaku towarowym |
-
-> ⚖️ Uwaga dla prawnika: pytanie 16 — projekt ustawy o zawodzie dietetyka (druk 3126) może zmienić zakres
-> dozwolonych sformułowań o żywieniu; śledzić przed publicznym startem.
