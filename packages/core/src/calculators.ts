@@ -324,7 +324,7 @@ export const MAX_SPLITS = 200;
  * Pusta lista przy niepoprawnym wejściu lub zbyt wielu wierszach.
  */
 export function evenSplits(distanceKm: number, timeSeconds: number, stepKm: number): Split[] {
-  if (!(distanceKm > 0) || !(timeSeconds > 0) || !(stepKm > 0)) return [];
+  if (![distanceKm, timeSeconds, stepKm].every(Number.isFinite) || !(distanceKm > 0) || !(timeSeconds > 0) || !(stepKm > 0)) return [];
   const count = Math.ceil(distanceKm / stepKm - 1e-9);
   if (count > MAX_SPLITS) return [];
   const pace = timeSeconds / distanceKm;
@@ -402,6 +402,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
  * inne dystanse — przez prognozę 10 km ze wzoru Danielsa–Gilberta.
  */
 export function t10kFromAnyResult(distanceKm: number, timeSeconds: number): number | null {
+  if (!Number.isFinite(distanceKm) || !Number.isFinite(timeSeconds)) return null;
   if (!(distanceKm > 0) || !(timeSeconds > 0)) return null;
   if (near(distanceKm, DISTANCE_KM["10k"])) return t10kFromResult({ kind: "10k", timeSeconds });
   if (near(distanceKm, DISTANCE_KM["5k"])) return t10kFromResult({ kind: "5k", timeSeconds });
