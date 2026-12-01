@@ -61,8 +61,7 @@ export function Field({
           <button
             type="button"
             onClick={() => setShown((v) => !v)}
-            aria-pressed={shown}
-            aria-label={t("auth.fields.passwordReveal")}
+            aria-label={shown ? t("auth.fields.passwordConceal") : t("auth.fields.passwordReveal")}
             className="absolute inset-y-0 right-0 flex min-h-11 min-w-11 items-center justify-center rounded-control px-2 text-sm font-medium text-accent"
           >
             {shown
