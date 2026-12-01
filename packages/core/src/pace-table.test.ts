@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_SPLIT_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows } from "./pace-table";
+import { DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_SPLIT_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows, walkingPaceTable } from "./pace-table";
 import { formatDuration } from "./time";
 
 describe("pace table", () => {
@@ -141,5 +141,26 @@ describe("distanceInTimeRows", () => {
 
   it("adres: ile-km-w-30-minut", () => {
     expect(distanceInTimeSlug(30)).toBe("ile-km-w-30-minut");
+  });
+});
+
+describe("walkingPaceTable", () => {
+  it("10:00 min/km = 6 km/h and 12:00 = 5 km/h; ranges 8:00-20:00", () => {
+    const rows = walkingPaceTable();
+    expect(rows[0]!.pace).toBe("8:00");
+    expect(rows[rows.length - 1]!.pace).toBe("20:00");
+    expect(rows.find((r) => r.pace === "10:00")!.speedKmh).toBe(6);
+    expect(rows.find((r) => r.pace === "12:00")!.speedKmh).toBe(5);
+  });
+  it("times: 12:00 min/km gives 1:00:00 on 5 km and 1:24:00 for 10 000 steps of 0.7 m", () => {
+    const r = walkingPaceTable().find((x) => x.pace === "12:00")!;
+    expect(r.time5k).toBe("1:00:00");
+    expect(r.time10k).toBe("2:00:00");
+    expect(r.time10kSteps).toBe("1:24:00");
+  });
+  it("rejects an invalid stride", () => {
+    expect(walkingPaceTable(0)).toEqual([]);
+    expect(walkingPaceTable(NaN)).toEqual([]);
+    expect(walkingPaceTable(2)).toEqual([]);
   });
 });

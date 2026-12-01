@@ -54,6 +54,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
       href: `/tabela-tempa/${distanceInTimeSlug(m)}`,
       label: tc("calc.paceTable.distanceInTime.linkTimeName", { minutes: m }),
     })),
+    { href: "/tabela-tempa/tempo-marszu", label: tc("calc.paceTable.walking.name") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
 

@@ -130,3 +130,41 @@ export function distanceInTimeRows(minutes: number): DistanceInTimeRow[] {
   }
   return rows;
 }
+
+// --- Tempo marszu (/tabela-tempa/tempo-marszu): min/km → km/h i czasy marszu ---------------------
+
+/** Zakres tabeli marszu: 8:00–20:00 min/km co 30 s. */
+export const WALKING_PACE_RANGE_SEC = { min: 480, max: 1200, step: 30 } as const;
+/** Domyślna długość kroku podczas marszu [m]. */
+export const WALKING_STEP_M_DEFAULT = 0.7;
+
+export interface WalkingPaceRow {
+  paceSecPerKm: number;
+  /** „12:00” */
+  pace: string;
+  /** km/h, jedno miejsce po przecinku */
+  speedKmh: number;
+  time5k: string;
+  time10k: string;
+  /** czas na 10 000 kroków przy zadanej długości kroku */
+  time10kSteps: string;
+}
+
+/** Wiersze tabeli marszu; pusta lista przy niepoprawnej długości kroku (poza 0,3–1,2 m). */
+export function walkingPaceTable(stepM: number = WALKING_STEP_M_DEFAULT): WalkingPaceRow[] {
+  if (!Number.isFinite(stepM) || stepM < 0.3 || stepM > 1.2) return [];
+  const { min, max, step } = WALKING_PACE_RANGE_SEC;
+  const stepsKm = (10_000 * stepM) / 1000;
+  const rows: WalkingPaceRow[] = [];
+  for (let pace = min; pace <= max; pace += step) {
+    rows.push({
+      paceSecPerKm: pace,
+      pace: formatPace(pace),
+      speedKmh: round1(3600 / pace),
+      time5k: formatDuration(pace * 5),
+      time10k: formatDuration(pace * 10),
+      time10kSteps: formatDuration(pace * stepsKm),
+    });
+  }
+  return rows;
+}
