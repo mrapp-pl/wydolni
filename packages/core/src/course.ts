@@ -3,8 +3,8 @@
 // z tego korzysta plan tempa „na wysiłek” i planer fuelingu. Zapisujemy tylko dystans i wysokość
 // (bez współrzędnych), więc profil nie zdradza miejsca startu ani mety.
 
-import { attrNumber, tagNumber, tagText } from "./activity-gpx";
-import { ActivityParseError, haversineM } from "./activity-model";
+import { attrNumber, tagNumber, tagText, xmlElements } from "./activity-gpx";
+import { ActivityParseError, MAX_ACTIVITY_POINTS, haversineM } from "./activity-model";
 import { COURSE_COST_DEFAULTS } from "./predict";
 import { round1 } from "./round";
 
@@ -19,8 +19,6 @@ export interface CourseTrack {
   points: CourseTrackPoint[];
 }
 
-const TRACK_POINT_RE = /<(?:[\w-]+:)?(trkpt|rtept)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?(?:trkpt|rtept)>)/gi;
-
 /**
  * Czyta trasę z GPX: punkty śladu (`trkpt`) albo trasy (`rtept`), z czasem lub bez.
  * Gdy plik ma i ślad, i trasę, bierzemy ślad (gęstszy).
@@ -30,14 +28,16 @@ export function parseCourseGpx(xml: string): CourseTrack {
   if (!/<(?:[\w-]+:)?gpx\b/i.test(xml)) throw new ActivityParseError("NOT_GPX");
   const track: CourseTrackPoint[] = [];
   const route: CourseTrackPoint[] = [];
-  for (const m of xml.matchAll(TRACK_POINT_RE)) {
-    const lat = attrNumber(m[2] ?? "", "lat");
-    const lon = attrNumber(m[2] ?? "", "lon");
+  let count = 0;
+  for (const { attrs, body, name } of xmlElements(xml, "trkpt|rtept", { selfClosing: true })) {
+    if (++count > MAX_ACTIVITY_POINTS) throw new ActivityParseError("TOO_BIG");
+    const lat = attrNumber(attrs, "lat");
+    const lon = attrNumber(attrs, "lon");
     if (lat === undefined || lon === undefined || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0)) continue;
     const point: CourseTrackPoint = { lat, lon };
-    const ele = tagNumber(m[3] ?? "", "ele");
+    const ele = tagNumber(body, "ele");
     if (ele !== undefined) point.ele = ele;
-    (m[1]!.toLowerCase() === "trkpt" ? track : route).push(point);
+    (name === "trkpt" ? track : route).push(point);
   }
   const points = track.length >= 2 ? track : route;
   if (points.length < 2) throw new ActivityParseError("EMPTY");

@@ -92,6 +92,12 @@ export const MAX_SAMPLE_GAP_S = 30;
 export const ELEVATION_THRESHOLD_M = 2;
 /** Docelowa gęstość zapisanego strumienia. */
 export const STREAM_STEP_S = 5;
+/**
+ * Twarde limity parserów XML (GPX/TCX): zapis co 1 s przez 11 dni to ~1 mln punktów, a prawdziwy plik tej
+ * wielkości i tak przekracza limit rozmiaru. Chronią pamięć i procesor przed sztucznie spreparowanym plikiem.
+ */
+export const MAX_ACTIVITY_POINTS = 1_000_000;
+export const MAX_ACTIVITY_LAPS = 50_000;
 
 const RUN_SPORTS: ReadonlySet<ActivitySport> = new Set(["run", "trail_run", "treadmill", "walk", "hike"]);
 

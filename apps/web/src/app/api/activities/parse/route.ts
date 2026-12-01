@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { parseFit } from "@wydolni/core/activity-fit";
-import { MAX_ACTIVITY_FILE_MB, parseActivityFile } from "@wydolni/core/activity-import";
+import { parseActivityFile } from "@wydolni/core/activity-import";
 import { ActivityParseError } from "@wydolni/core/activity-model";
 import { readLimited } from "@wydolni/core/body-limit";
 import { clientKey, createRateLimiter } from "@wydolni/core/rate-limit";
@@ -10,10 +10,16 @@ import { clientKey, createRateLimiter } from "@wydolni/core/rate-limit";
 // osobom trzecim, więc jego kod nie może trafić do przeglądarki. Plik czytamy w pamięci, nie zapisujemy
 // i nie logujemy (to dane o zdrowiu i trasie). Odpowiedź: ParsedActivity albo { error: kod }.
 
-const MAX_BYTES = MAX_ACTIVITY_FILE_MB * 1024 * 1024;
-// Trasa jest publiczna, a plik do 30 MB kosztuje procesor — 20 plików na minutę na adres (klucza nie logujemy).
+// Trasa dostaje głównie FIT (zwykle < 2 MB; GPX i TCX parsuje przeglądarka), a Vercel i tak ucina ciało żądania
+// na 4,5 MB — 10 MB (jak limit trasy startu i kalkulatora GPX) wystarcza z zapasem. Ogólny limit importu
+// (MAX_ACTIVITY_FILE_MB = 30) dotyczy parsowania na urządzeniu użytkownika, nie naszego serwera.
+const MAX_BYTES = 10 * 1024 * 1024;
+// Trasa jest publiczna, a parsowanie kosztuje procesor — 20 plików na minutę na adres (klucza nie logujemy).
 const limiter = createRateLimiter({ limit: 20, windowMs: 60_000 });
 const fileName = z.string().trim().min(1).max(255).catch("trening.fit");
+
+// Parsowanie pliku ≤ 10 MB trwa ułamek sekundy; krótki limit czasu ucina ewentualny przypadek patologiczny.
+export const maxDuration = 15;
 
 export async function POST(request: Request) {
   if (!limiter.allow(clientKey(request.headers), Date.now())) {
