@@ -8,7 +8,7 @@ import { calcPath } from "@/components/calc/registry";
 import { RaceTargetPrintSheet } from "@/components/calc/RaceTargetPrintSheet";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/tempo/[slug]">): 
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+    openGraph: { title, description, url, locale: "pl_PL", type: "website" }, // image: from this segment's opengraph-image.tsx
   };
 }
 
