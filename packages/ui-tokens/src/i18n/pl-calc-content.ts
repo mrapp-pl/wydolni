@@ -1590,6 +1590,27 @@ export const plCalcContent = {
     linkShort: "Tempo na krótkich dystansach",
     linkCooper: "Test Coopera i VO2max",
     linkTargets: "Tempo pod cel: półmaraton i maraton",
+    // Strona „min/km na min/milę” (/tabela-tempa/min-km-na-min-mila): tempo na km → tempo na milę.
+    mileTable: {
+      title: "Tabela min/km na min/milę: przelicznik tempa",
+      description: "Tempo z min/km na min/milę: tabela od 3:00 do 9:00 min/km co 15 sekund, z prędkością w km/h i mph. Darmowy przelicznik, bez konta.",
+      name: "Min/km na min/milę",
+      lead: "Zegarek lub plan pokazuje tempo na milę? Sprawdź, ile to min/km: tabela od 3:00 do 9:00 na kilometr.",
+      caption: "Tempo na kilometr, tempo na milę i prędkość",
+      colPerKm: "min/km",
+      colPerMile: "min/milę",
+      colKmh: "km/h",
+      colMph: "mph",
+      disclaimer: "Tabela jest informacją orientacyjną: 1 mila = 1,609344 km, a tempo na milę zaokrąglamy do pełnych sekund. Nie zastępuje planu treningowego ani porady lekarza lub trenera.",
+      faqTitle: "Najczęstsze pytania",
+      faq1q: "Jak zamienić min/km na min/milę?",
+      faq1a: "Pomnóż tempo na kilometr przez 1,609. Tempo 5:00 min/km to około 8:03 min/milę.",
+      faq2q: "Ile to 4:00 min/km na milę?",
+      faq2a: "Około 6:26 min/milę, czyli prędkość 15,0 km/h (9,3 mph).",
+      faq3q: "Jak zamienić min/milę na min/km?",
+      faq3a: "Podziel tempo na milę przez 1,609 albo znajdź je w drugiej kolumnie tabeli. Dla dokładnego wyniku użyj kalkulatora km na mile.",
+      linkCalc: "Kalkulator km na mile",
+    },
     // Strony „ile km w X minut” (/tabela-tempa/ile-km-w-<X>-minut): tempo → dystans.
     distanceInTime: {
       title: "Ile km przebiegnę w {minutes} minut? Tabela",

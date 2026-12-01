@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { CATALOG } from "@wydolni/core/catalog";
 import { CHANGELOG } from "@wydolni/core/changelog.data";
 import { changelogUpdatedAt } from "@wydolni/core/changelog";
-import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
+import { DISTANCE_IN_TIME_MINUTES, MILE_PACE_TABLE_SLUG, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { CITY_PAGES } from "@wydolni/core/city-pages";
 import { PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
@@ -78,6 +78,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...RACE_TARGETS.map((r) => page(`/tempo/${r.slug}`, 0.7)),
     ...PACE_TABLE_DISTANCES.map((d) => page(`/tabela-tempa/${d.slug}`, 0.7)),
     ...DISTANCE_IN_TIME_MINUTES.map((m) => page(`/tabela-tempa/${distanceInTimeSlug(m)}`, 0.7)),
+    page(`/tabela-tempa/${MILE_PACE_TABLE_SLUG}`, 0.7),
     page("/tabela-przeliczen-wynikow", 0.7),
     page("/katalog", 0.8),
     page("/slownik", 0.7),

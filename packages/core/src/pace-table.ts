@@ -1,7 +1,7 @@
 // Strony „tabela tempa” (/tabela-tempa/<dystans>): tempo (min/km) → czas mety na 5 km, 10 km, półmaratonie i maratonie.
 // Liczy wyłącznie kod (solvePaceTimeDistance); tekst strony tylko to wyświetla.
 
-import { KM_PER_MILE, solvePaceTimeDistance } from "./calculators";
+import { KM_PER_MILE, paceInUnit, solvePaceTimeDistance, speedPaceTable } from "./calculators";
 import { DISTANCE_KM } from "./paces";
 import { formatDuration, formatPace } from "./time";
 import { round1, round2 } from "./round";
@@ -129,4 +129,32 @@ export function distanceInTimeRows(minutes: number): DistanceInTimeRow[] {
     rows.push({ paceSecPerKm: pace, pace: formatPace(pace), distanceKm: round2((minutes * 60) / pace) });
   }
   return rows;
+}
+
+// --- Tabela min/km → min/milę (/tabela-tempa/min-km-na-min-mila) --------------------------------
+
+export const MILE_PACE_TABLE_SLUG = "min-km-na-min-mila";
+/** Tempa w tabeli: 3:00–9:00 min/km co 15 s. */
+export const MILE_PACE_TABLE_RANGE_SEC = { min: 180, max: 540, step: 15 } as const;
+
+export interface MilePaceRow {
+  paceSecPerKm: number;
+  /** „4:00” (min/km) */
+  pacePerKm: string;
+  /** „6:26” (min/milę) */
+  pacePerMile: string;
+  speedKmh: number;
+  speedMph: number;
+}
+
+/** Tempo na kilometr → tempo na milę i prędkości w km/h oraz mph, dla zakresu `MILE_PACE_TABLE_RANGE_SEC`. */
+export function milePaceRows(): MilePaceRow[] {
+  const { min, max, step } = MILE_PACE_TABLE_RANGE_SEC;
+  return speedPaceTable(min, max, step).map((r) => ({
+    paceSecPerKm: r.paceSecPerKm,
+    pacePerKm: formatPace(r.paceSecPerKm),
+    pacePerMile: formatPace(paceInUnit(r.paceSecPerKm, "mi")),
+    speedKmh: round1(r.kmh),
+    speedMph: round1(r.kmh / KM_PER_MILE),
+  }));
 }
