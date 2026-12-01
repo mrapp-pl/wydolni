@@ -1609,6 +1609,25 @@ export const plCalcContent = {
       otherTimes: "Inne czasy biegu",
       linkTimeName: "Ile km w {minutes} minut",
     },
+    // Strona „ile kroków” (/tabela-tempa/ile-krokow): liczba kroków na dystans przy danej długości kroku.
+    stepsTable: {
+      title: "Ile kroków ma maraton i 10 km? Tabela",
+      description: "Ile kroków na 5 km, 10 km, półmaraton i maraton? Tabela dla kroku od 0,8 do 1,5 m. Darmowy kalkulator kroków na kilometry, bez konta.",
+      name: "Ile kroków na dystansie",
+      lead: "Ile kroków zrobisz na 5 km, 10 km, w półmaratonie i w maratonie? Liczba zależy od długości kroku — sprawdź swój wiersz.",
+      caption: "Liczba kroków na dystansie przy danej długości kroku",
+      colStep: "Długość kroku (m)",
+      disclaimer: "Tabela to prosta arytmetyka (dystans ÷ długość kroku), a nie pomiar. Długość kroku zależy od tempa, wzrostu i terenu, więc liczba kroków jest orientacyjna. Nie zastępuje porady trenera ani lekarza.",
+      faqTitle: "Najczęstsze pytania",
+      faq1q: "Ile kroków ma maraton?",
+      faq1a: "Przy kroku 1,0 m maraton (42,195 km) to około 42 195 kroków. Przy kroku 1,2 m będzie to około 35 163 kroków. Znajdź swoją długość kroku w tabeli.",
+      faq2q: "Jak policzyć liczbę kroków samemu?",
+      faq2a: "Liczba kroków = dystans w metrach ÷ długość kroku w metrach. Na 10 km przy kroku 1,0 m to 10 000 kroków.",
+      faq3q: "Skąd wziąć długość kroku?",
+      faq3a: "Zmierz ją podczas biegu: podziel przebyty dystans przez liczbę kroków albo użyj kalkulatora kadencji i długości kroku. Przy szybszym tempie krok jest zwykle dłuższy.",
+      linkSteps: "Kroki na kilometry — kalkulator",
+      linkCadence: "Kadencja i długość kroku",
+    },
     items: {
       "5-km": {
         title: "Tempo na 5 km: tabela czasów",

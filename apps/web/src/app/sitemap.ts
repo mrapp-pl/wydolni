@@ -78,6 +78,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...RACE_TARGETS.map((r) => page(`/tempo/${r.slug}`, 0.7)),
     ...PACE_TABLE_DISTANCES.map((d) => page(`/tabela-tempa/${d.slug}`, 0.7)),
     ...DISTANCE_IN_TIME_MINUTES.map((m) => page(`/tabela-tempa/${distanceInTimeSlug(m)}`, 0.7)),
+    page("/tabela-tempa/ile-krokow", 0.7),
     page("/tabela-przeliczen-wynikow", 0.7),
     page("/katalog", 0.8),
     page("/slownik", 0.7),
