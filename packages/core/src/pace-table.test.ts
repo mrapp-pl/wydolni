@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_SPLIT_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows } from "./pace-table";
+import { nearestPaceIndex, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_SPLIT_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows } from "./pace-table";
 import { formatDuration } from "./time";
 
 describe("pace table", () => {
@@ -132,5 +132,33 @@ describe("distanceInTimeRows", () => {
 
   it("adres: ile-km-w-30-minut", () => {
     expect(distanceInTimeSlug(30)).toBe("ile-km-w-30-minut");
+  });
+});
+
+describe("nearestPaceIndex", () => {
+  const paces = [300, 305, 310, 315, 320];
+
+  it("trafia w dokładne tempo i w najbliższe", () => {
+    expect(nearestPaceIndex(paces, 310)).toBe(2);
+    expect(nearestPaceIndex(paces, 307)).toBe(1);
+    expect(nearestPaceIndex(paces, 308)).toBe(2);
+  });
+
+  it("remis → szybsze tempo (niższy indeks)", () => {
+    expect(nearestPaceIndex(paces, 307.5)).toBe(1);
+  });
+
+  it("poza tabelą dalej niż pół kroku → null, w granicach pół kroku → skraj", () => {
+    expect(nearestPaceIndex(paces, 290)).toBeNull();
+    expect(nearestPaceIndex(paces, 400)).toBeNull();
+    expect(nearestPaceIndex(paces, 298)).toBe(0);
+    expect(nearestPaceIndex(paces, 322)).toBe(4);
+  });
+
+  it("odrzuca puste dane i wartości nieskończone", () => {
+    expect(nearestPaceIndex([], 300)).toBeNull();
+    expect(nearestPaceIndex(paces, Infinity)).toBeNull();
+    expect(nearestPaceIndex(paces, 0)).toBeNull();
+    expect(nearestPaceIndex(paces, Number.NaN)).toBeNull();
   });
 });
