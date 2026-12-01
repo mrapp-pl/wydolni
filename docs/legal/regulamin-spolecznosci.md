@@ -1,23 +1,15 @@
 # Regulamin społeczności Wydolni
 
-> **SZKIC DO PRZEGLĄDU PRZEZ PRAWNIKA. To nie jest porada prawna ani dokument obowiązujący.**
-> Przygotował Claude (agent AI) dla mrAPP s.c. 2026-11-02 na podstawie `docs/research/prawo_i_licencje.md`
-> (§ 6 — DSA, § 9 — społeczność i Apple 1.2) i `docs/PLAN_DZIALANIA.md` (§ 5.3). Nie publikować przed przeglądem
-> prawnika i decyzją właścicieli. Znaczniki: `[DO UZUPEŁNIENIA: …]`, `[DO DECYZJI: …]`, „⚖️ Uwaga dla prawnika”.
-> Terminy pisane wielką literą mają znaczenie z § 2 Regulaminu (wspólna lista: `docs/legal/README.md`).
+> **SZKIC — dokument w przygotowaniu, nieobowiązujący.** Przed wejściem w życie przejdzie przegląd prawnika
+> i zatwierdzenie przez Usługodawcę. Znaczniki `[DO UZUPEŁNIENIA: …]` oznaczają brakujące dane,
+> a `[DO DECYZJI: …]` — wybór, który jeszcze nie zapadł. Terminy pisane wielką literą mają znaczenie
+> z § 2 Regulaminu.
 
 Wersja: szkic 0.2 z 2026-11-16 · Obowiązuje od: [DO UZUPEŁNIENIA: data wejścia w życie]
 
 Regulamin społeczności jest częścią Regulaminu. Opisuje, co wolno publikować w Serwisie, jak zgłaszać treści,
 jak moderujemy, jak uzasadniamy decyzje i jak się od nich odwołać (art. 14, 16, 17 i 18 DSA; wytyczne App Store
 1.2 i zasady Google Play dotyczące treści użytkowników).
-
-> ⚖️ Uwaga dla prawnika: pytanie 11 — czy Komentarze i Profile publiczne czynią Serwis „platformą internetową”
-> (art. 3 lit. i DSA), czy Komentarze pod Wpisami to funkcja pomocnicza (motyw 13)? Czy Usługodawca jako całość
-> (z KosztorysAPP) jest mikro- lub małym przedsiębiorcą (zwolnienie z art. 15 i 20–28 DSA)? Szkic stosuje
-> dobrowolnie część standardów platform (Odwołanie w 6 miesięcy, ochrona przed nadużyciami), ale nie deklaruje
-> procedur, których nie zbudujemy (np. pozasądowe rozstrzyganie sporów jako nasz obowiązek). Uwzględnić krajowe
-> procedury z ustawy wdrażającej DSA (Dz.U. 2026 poz. 1296, w życie od 6.11.2026).
 
 ---
 
@@ -157,10 +149,6 @@ jak moderujemy, jak uzasadniamy decyzje i jak się od nich odwołać (art. 14, 1
 5. Niezależnie od Odwołania możesz dochodzić swoich praw przed sądem, złożyć skargę do Prezesa Urzędu Komunikacji
    Elektronicznej jako koordynatora do spraw usług cyfrowych (art. 53 DSA), a jeśli Serwis jest platformą
    internetową — skorzystać z certyfikowanego organu pozasądowego rozstrzygania sporów (art. 21 DSA).
-
-> ⚖️ Uwaga dla prawnika: termin 6 miesięcy przyjęto wzorem art. 20 ust. 1 DSA, choć przy zwolnieniu mikro/małych
-> nie jest wymagany. Potwierdzić ust. 5 (właściwość Prezesa UKE, art. 21 tylko dla platform) w świetle ustawy
-> wdrażającej.
 
 ## § 10. Zagrożenie życia lub bezpieczeństwa
 

@@ -1,11 +1,9 @@
 # Polityka prywatności serwisu Wydolni
 
-> **SZKIC DO PRZEGLĄDU PRZEZ PRAWNIKA. To nie jest porada prawna ani dokument obowiązujący.**
-> Przygotował Claude (agent AI) dla mrAPP s.c. 2026-11-02 na podstawie `docs/research/prawo_i_licencje.md`
-> (§ 3–4, § 6, § 9), `docs/PLAN_DZIALANIA.md` (§ 3.3) i szablonu `docs/baza-wiedzy/10-szablony-dokumentow-prawnych/polityka-prywatnosci.md`.
-> Nie publikować przed przeglądem prawnika i decyzją właścicieli. Znaczniki: `[DO UZUPEŁNIENIA: …]`,
-> `[DO DECYZJI: …]`, „⚖️ Uwaga dla prawnika”. Terminy pisane wielką literą mają znaczenie z § 2 Regulaminu
-> (wspólna lista: `docs/legal/README.md`).
+> **SZKIC — dokument w przygotowaniu, nieobowiązujący.** Przed wejściem w życie przejdzie przegląd prawnika
+> i zatwierdzenie przez Usługodawcę. Znaczniki `[DO UZUPEŁNIENIA: …]` oznaczają brakujące dane,
+> a `[DO DECYZJI: …]` — wybór, który jeszcze nie zapadł. Terminy pisane wielką literą mają znaczenie
+> z § 2 Regulaminu.
 
 Wersja: szkic 0.4 z 2026-11-29 · Obowiązuje od: [DO UZUPEŁNIENIA: data wejścia w życie]
 
@@ -21,11 +19,6 @@ po co, na jakiej podstawie, komu je przekazujemy, jak długo je przechowujemy i 
 2. We wszystkich sprawach dotyczących danych osobowych pisz na Punkt kontaktowy:
    kontakt@mrapp.pl.
 3. Inspektor ochrony danych: [DO UZUPEŁNIENIA: IOD — imię i nazwisko lub firma oraz e-mail albo informacja „nie wyznaczyliśmy IOD”] [DO DECYZJI: wyznaczenie IOD].
-
-> ⚖️ Uwaga dla prawnika: (a) W spółce cywilnej administratorami są wspólnicy — czy wskazać ich jako
-> współadministratorów (art. 26 RODO) i jak? (b) Obowiązek IOD (art. 37 ust. 1 lit. c) przy przetwarzaniu
-> danych z art. 9 — od jakiej skali (pytanie 8)? (c) Jeśli powstanie spółka celowa (pytanie 18), zmienia się
-> administrator — to wymaga nowej wersji Polityki i zawiadomienia Użytkowników.
 
 ## § 2. Najważniejsze w skrócie
 
@@ -89,11 +82,6 @@ po co, na jakiej podstawie, komu je przekazujemy, jak długo je przechowujemy i 
    funkcji AI, z których korzystasz po wyrażeniu Zgody na funkcje AI (§ 7a).
 6. Osoby poniżej 18 lat nie mogą ustawić celu redukcji masy ciała ani deficytu kalorycznego.
 
-> ⚖️ Uwaga dla prawnika: (a) Czy podstawą z art. 6 ma być zgoda (lit. a), czy umowa (lit. b), skoro art. 9
-> wymaga zgody? (b) Pytanie 8 — czy jedna zgoda może obejmować kilka celów; szkic dzieli na trzy.
-> (c) Czy wyniki startów i rekordy na Profilu publicznym to Dane o zdrowiu (pytanie 19)?
-> (d) Ankieta zdrowia (PAR-Q+) — czy wystarczy Zgoda zdrowotna, czy potrzebna osobna?
-
 ## § 6. Cele, podstawy prawne i okresy przechowywania
 
 | Cel | Dane | Podstawa prawna | Jak długo |
@@ -146,11 +134,6 @@ Usługodawca nie prowadzi newslettera ani marketingu e-mailowego. Jeśli go uruc
 6. Trener, który wpisuje dane swoich podopiecznych do kart podopiecznych i korzysta z nich w funkcjach AI,
    odpowiada za to, że ma podstawę do przekazania tych danych (np. zgodę podopiecznego).
 
-> ⚖️ Uwaga dla prawnika: (a) Anthropic nie ma (wg stanu z 2026-11) certyfikacji EU‑US DPF — transfer na SCC z DPA
-> Anthropic; czy potrzebna jest TIA przed udostępnieniem funkcji AI innym Użytkownikom? (b) Czy dane z kart
-> podopiecznych (dane osób trzecich, także o zdrowiu) wymagają osobnych zapisów w Regulaminie (rola Trenera jako
-> administratora)? (c) Czy AI Act nakłada obowiązki informacyjne (art. 50 — informacja o interakcji z AI)?
-
 ## § 8. Trener
 
 1. Trener widzi tylko dane z zakresu wybranego przez Zawodnika w Zaproszeniu, a Dane o zdrowiu — tylko po Zgodzie
@@ -194,7 +177,7 @@ Usługodawca nie prowadzi newslettera ani marketingu e-mailowego. Jeśli go uruc
    powiadomienia push (Expo), wysyłka e-maili systemowych ([DO DECYZJI: dostawca e-maili]), model AI dla funkcji
    AI — tylko po Zgodzie na funkcje AI (Anthropic, § 7a). Aktualna lista
    z zakresem danych, regionem i datą umowy jest w wykazie podmiotów przetwarzających
-   [DO UZUPEŁNIENIA: adres publicznego wykazu na Stronie] (źródło: `docs/legal/podprocesorzy.md`).
+   [DO UZUPEŁNIENIA: adres publicznego wykazu na Stronie].
 2. **Odrębni administratorzy**, którym dane przekazujemy na Twoje żądanie lub którzy dostarczają je Tobie i nam:
    Apple i Google (logowanie, sklepy z aplikacjami, Apple Zdrowie i Health Connect na Twoim urządzeniu), Garmin
    i Strava (Integracje).
@@ -215,10 +198,6 @@ Usługodawca nie prowadzi newslettera ani marketingu e-mailowego. Jeśli go uruc
    Szczegóły dla każdego dostawcy są w wykazie podmiotów przetwarzających.
 3. Kopię zabezpieczeń możesz otrzymać, pisząc na Punkt kontaktowy.
 
-> ⚖️ Uwaga dla prawnika: pytanie 9 — czy konfiguracja Supabase (dane w UE, wsparcie w Singapurze/USA na SCC)
-> i Vercel (USA, DPF) jest akceptowalna dla danych z art. 9? Szkic zakłada, że Dane o zdrowiu nie przechodzą
-> przez logi ani cache Vercela (aplikacja pobiera je bezpośrednio z Supabase).
-
 ## § 13. Treści redakcyjne, Agenci AI i osoby wymienione we Wpisach
 
 1. Agenci AI pracują wyłącznie na publicznych źródłach (komunikaty organizatorów, oficjalne wyniki, strony
@@ -230,9 +209,6 @@ Usługodawca nie prowadzi newslettera ani marketingu e-mailowego. Jeśli go uruc
    ani danych osób niepełnoletnich.
 3. Jeśli jesteś osobą wymienioną we Wpisie, możesz wnieść sprzeciw (art. 21 RODO) lub zażądać usunięcia danych,
    pisząc na Punkt kontaktowy.
-
-> ⚖️ Uwaga dla prawnika: pytanie 5 — czy publikacja zwycięzców kategorii wiekowych (amatorzy) mieści się
-> w uzasadnionym interesie i jak długo można trzymać takie Wpisy (TSUE C‑474/24)?
 
 ## § 14. Twoje prawa
 
@@ -290,10 +266,6 @@ ciała ani deficytu kalorycznego.
    zmienianego codziennie, więc nie da się Cię rozpoznać między dniami. Do statystyk trafia tylko adres strony bez
    parametrów; nie liczymy stron logowania i nie wysyłamy identyfikatorów Twoich wpisów. Jeśli kiedyś dodamy
    narzędzia wymagające zgody, najpierw o nią poprosimy (baner z opcją „Odrzuć wszystkie” na pierwszym poziomie).
-
-> ⚖️ Uwaga dla prawnika: pytanie 10 — czy analityka bez cookies i bez zapisu na urządzeniu (Vercel Web Analytics,
-> skrót IP + przeglądarki zmieniany codziennie) nie wymaga zgody z art. 399 PKE, a więc i banera? Wdrożono
-> 29.11.2026 na decyzję właściciela, z założeniem, że nie wymaga.
 
 ## § 19. Zmiany Polityki
 
