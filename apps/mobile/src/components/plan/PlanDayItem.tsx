@@ -1,0 +1,108 @@
+import { useRouter } from "expo-router";
+import { Alert, Linking, Pressable, View } from "react-native";
+import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
+import { catalogCodeFromId, planDayHeadline, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
+import { radius, space } from "@wydolni/ui-tokens";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { unitHref } from "@/components/catalog/links";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { useAppTheme } from "@/theme";
+import { type Athlete, repos } from "./data";
+import { unitPaceText } from "./format";
+import { Badge, Row } from "./ui";
+
+export const isRaceDay = (row: PlanDayRow) => row.race_id !== null && row.catalog_unit_id === null;
+
+/** Adres wersji web (plik FIT koduje tylko serwer web — licencja FIT SDK; w aplikacji nie ma SDK). */
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/$/, "") ?? null;
+
+function openWatchExport() {
+  Alert.alert(
+    t("plan.workout.export"),
+    t("plan.workout.mobileHint"),
+    WEB_URL
+      ? [
+          { text: t("races.form.cancel"), style: "cancel" },
+          { text: t("plan.workout.mobileOpen"), onPress: () => void Linking.openURL(`${WEB_URL}/app/plan`) },
+        ]
+      : [{ text: "OK" }],
+  );
+}
+const tone = (s: PlanDayStatus) => (s === "done" ? "ok" : s === "changed" ? "accent" : s === "skipped" ? "warn" : "neutral");
+
+/** Dzień planu w uproszczonej formie: jednostka, km, tempa z profilu, limit tętna, status. */
+export function PlanDayItem({
+  row,
+  athlete,
+  executedKm,
+  raceName,
+  onChanged,
+}: {
+  row: PlanDayRow;
+  athlete: Athlete;
+  executedKm: number | null;
+  raceName?: string;
+  onChanged: () => void;
+}) {
+  const { c } = useAppTheme();
+  const router = useRouter();
+  const code = catalogCodeFromId(row.catalog_unit_id);
+  const race = isRaceDay(row);
+  const paces = race ? null : unitPaceText(code, athlete.zones.t10k);
+  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones);
+  const set = async (status: PlanDayStatus) => {
+    await repos.plan.setStatus(row.id, status);
+    onChanged();
+  };
+  // Główny tekst = zadanie na dziś; kod i nazwa z katalogu tylko jako mała etykieta pod spodem.
+  const head = planDayHeadline(row, raceName);
+  const catalog = head.catalog;
+  return (
+    <View style={{ gap: space.xs }}>
+      <Row>
+        {race ? <Badge tone="accent">{t("plan.day.race")}</Badge> : null}
+        <AppText variant="label" style={{ flexShrink: 1 }}>
+          {head.text}
+        </AppText>
+        {head.km !== null ? <AppText variant="number">{formatKm(head.km)} km</AppText> : null}
+        <Badge tone={tone(row.status)}>{t(`plan.status.${row.status}`)}</Badge>
+      </Row>
+      {catalog ? (
+        // Etykieta katalogu prowadzi do ekranu jednostki (opis, cel, tempa z profilu). Mały tekst, ale cel dotyku 44 px.
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t("plan.day.catalogLabel", { code: catalog.code, name: catalog.name ? `: ${catalog.name}` : "" })}
+          onPress={() => router.push(unitHref(catalog.code))}
+          hitSlop={{ top: 12, bottom: 12 }}
+          style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: space.xs, opacity: pressed ? 0.6 : 1 })}
+        >
+          <View style={{ backgroundColor: c.zebra, borderRadius: radius.pill, paddingHorizontal: 6 }}>
+            <AppText variant="caption">{catalog.code}</AppText>
+          </View>
+          {catalog.name ? (
+            <AppText variant="caption" tone="muted" style={{ textDecorationLine: "underline", flexShrink: 1 }}>
+              {catalog.name}
+            </AppText>
+          ) : null}
+        </Pressable>
+      ) : null}
+      {paces || hr ? (
+        <AppText variant="number">
+          {[paces, hr ? t("plan.day.hrLimit", { bpm: hr }) : null].filter(Boolean).join(" · ")}
+        </AppText>
+      ) : null}
+      {executedKm !== null ? (
+        <AppText variant="caption" tone="ok">
+          {t("plan.day.executed", { km: formatKm(executedKm) })}
+        </AppText>
+      ) : null}
+      <Row>
+        {row.status !== "done" ? <Button label={t("plan.status.done")} variant="secondary" onPress={() => set("done")} /> : null}
+        {row.status !== "skipped" ? <Button label={t("plan.status.skipped")} variant="ghost" onPress={() => set("skipped")} /> : null}
+        {row.status !== "planned" ? <Button label={t("plan.status.planned")} variant="ghost" onPress={() => set("planned")} /> : null}
+        {!race && row.planned_distance_m ? <Button label={t("plan.workout.export")} variant="ghost" onPress={openWatchExport} /> : null}
+      </Row>
+    </View>
+  );
+}

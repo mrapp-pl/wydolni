@@ -1,0 +1,31 @@
+/**
+ * Gotowe wiadomości „Udostępnij” dla WhatsApp / SMS / e-mail. Wysyła użytkownik, nie my; tekst nie zawiera
+ * danych identyfikujących osobę ani zdrowotnych — tylko własny podpis narzędzia i link.
+ */
+export type ShareChannel = "whatsapp" | "sms" | "email";
+
+export type ShareMessage = {
+  /** Treść wiadomości: zdanie + link (bez tematu). */
+  readonly text: string;
+  /** Temat — tylko dla e-maila, ale zwracamy zawsze. */
+  readonly subject: string;
+};
+
+/** Zdanie wprowadzenia + link, np. „Mój wynik w kalkulatorze Wydolni: https://…”. */
+export function shareMessage(intro: string, url: string): ShareMessage {
+  const lead = intro.trim().replace(/[.:\s]+$/u, "");
+  return { text: `${lead}: ${url}`, subject: lead };
+}
+
+/** Link otwierający aplikację wiadomości z gotowym tekstem; wszystko zakodowane (`encodeURIComponent`). */
+export function shareChannelUrl(channel: ShareChannel, message: ShareMessage): string {
+  switch (channel) {
+    case "whatsapp":
+      return `https://wa.me/?text=${encodeURIComponent(message.text)}`;
+    case "sms":
+      // `?&body=` działa na iOS i Androidzie.
+      return `sms:?&body=${encodeURIComponent(message.text)}`;
+    case "email":
+      return `mailto:?subject=${encodeURIComponent(message.subject)}&body=${encodeURIComponent(message.text)}`;
+  }
+}

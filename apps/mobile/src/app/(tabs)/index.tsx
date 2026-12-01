@@ -1,0 +1,127 @@
+import { router } from "expo-router";
+import { daysBetween, weekDates } from "@wydolni/core/calendar";
+import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
+import { formatPace } from "@wydolni/core/time";
+import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
+import { raceKm } from "@wydolni/data/races";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
+import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
+import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
+import { Badge, Row, Stat } from "@/components/plan/ui";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Screen } from "@/components/ui/Screen";
+
+async function load(today: string) {
+  const week = weekDates(today);
+  const [athlete, days, executed, upcoming, history] = await Promise.all([
+    loadAthlete(today),
+    repos.plan.listRange(week[0]!, week[6]!),
+    repos.plan.executed(week[0]!, week[6]!),
+    repos.races.upcoming(today),
+    repos.races.calibrationHistory(),
+  ]);
+  return { athlete, days, executed, upcoming, history };
+}
+
+export default function TodayScreen() {
+  const { data, today, reload } = useLocalData(load);
+  if (!data || !today) {
+    return (
+      <Screen>
+        <AppText tone="muted">{t("common.loading")}</AppText>
+      </Screen>
+    );
+  }
+  const todays = data.days.filter((d) => d.day === today);
+  const doneToday = data.executed.find((e) => e.date === today);
+  const next = data.upcoming[0];
+  const prediction = next ? predictionFor(next, athleteBasis(data.athlete.zonesRow), data.history) : null;
+  const n = weekNumbers(
+    data.days.map((d) => ({
+      date: d.day,
+      unit: catalogCodeFromId(d.catalog_unit_id),
+      distanceKm: planDayKm(d),
+      kind: isRaceDay(d) ? ("race" as const) : ("run" as const),
+      work: parseWorkKm(d.intensity),
+      status: d.status,
+    })),
+    data.executed,
+  );
+
+  return (
+    <Screen>
+      <AppText tone="muted">
+        {weekdayLong(today)}, {dayMonth(today)}
+      </AppText>
+      {data.athlete.zones.t10k === null ? (
+        <Card>
+          <AppText>{t("plan.today.profileHint")}</AppText>
+          <Button label={t("plan.today.openProfile")} variant="secondary" onPress={() => router.navigate("/wiecej/profil")} />
+        </Card>
+      ) : null}
+      <Card>
+        <AppText variant="title">{t("plan.today.planned")}</AppText>
+        {todays.length > 0 ? (
+          todays.map((row, i) => (
+            <PlanDayItem
+              key={row.id}
+              row={row}
+              athlete={data.athlete}
+              executedKm={i === 0 && doneToday ? doneToday.distanceKm : null}
+              raceName={data.upcoming.find((r) => r.id === row.race_id)?.name}
+              onChanged={reload}
+            />
+          ))
+        ) : (
+          <EmptyState
+            icon="today"
+            text={data.days.length > 0 ? t("plan.today.rest") : t("plan.today.noPlan")}
+            action={<Button label={t("plan.today.openPlan")} variant="secondary" onPress={() => router.navigate("/plan")} />}
+          />
+        )}
+      </Card>
+      <Card>
+        <AppText variant="title">{t("plan.today.nextRace")}</AppText>
+        {next ? (
+          <>
+            <Row>
+              <AppText variant="label">{next.name}</AppText>
+              <Badge tone={next.priority === "A" ? "accent" : "neutral"}>{next.priority}</Badge>
+            </Row>
+            <AppText variant="numberLarge">
+              {daysBetween(today, next.race_date) === 0 ? t("plan.today.raceToday") : tp("plan.today.countdown", daysBetween(today, next.race_date))}
+            </AppText>
+            <AppText tone="muted">
+              {dayLabel(next.race_date)} · {formatKm(raceKm(next), 2)} km
+            </AppText>
+            {prediction ? (
+              <AppText>
+                {t("races.card.prediction")}: {formatTimeRange(prediction.range)} ·{" "}
+                {t("plan.today.targetPace", { pace: formatPace(prediction.targetS / raceKm(next)) })}
+              </AppText>
+            ) : null}
+          </>
+        ) : (
+          <EmptyState
+            icon="races"
+            text={t("plan.today.noRace")}
+            action={<Button label={t("plan.today.addRace")} variant="secondary" onPress={() => router.navigate("/starty")} />}
+          />
+        )}
+      </Card>
+      <Card>
+        <AppText variant="title">{t("plan.today.week")}</AppText>
+        <Row>
+          <Stat label={t("plan.week.plannedKm")} value={`${formatKm(n.plannedKm)} km`} />
+          <Stat label={t("plan.week.doneKm")} value={`${formatKm(n.doneKm)} km`} />
+          <Stat label={t("plan.week.sessions")} value={t("plan.week.sessionsValue", { done: n.doneSessions, total: n.sessions })} />
+          <Stat label={t("plan.week.quality")} value={String(n.quality)} />
+        </Row>
+      </Card>
+    </Screen>
+  );
+}

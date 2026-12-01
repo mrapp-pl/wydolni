@@ -1,0 +1,43 @@
+# zależności
+node_modules/
+.pnp
+.pnp.*
+
+# build
+.next/
+out/
+dist/
+build/
+coverage/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# expo
+.expo/
+expo-env.d.ts
+apps/mobile/ios/
+apps/mobile/android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# supabase
+supabase/.branches/
+supabase/.temp/
+
+# sekrety i środowisko — nigdy w repo
+.env*
+!.env.example
+
+# różne
+.DS_Store
+*.pem
+.vercel
+npm-debug.log*
+.pnpm-debug.log*
+
+# worktree sesji Claude Code
+.claude/worktrees/

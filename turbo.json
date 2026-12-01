@@ -1,0 +1,24 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {},
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "test": {
+      "outputs": ["coverage/**"]
+    },
+    "@wydolni/db#test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/supabase/**", "$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**"],
+      "outputs": ["coverage/**"]
+    }
+  }
+}

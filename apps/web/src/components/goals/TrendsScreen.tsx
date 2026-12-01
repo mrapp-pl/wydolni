@@ -1,0 +1,225 @@
+"use client";
+
+import { useState } from "react";
+import { addDays } from "@wydolni/core/calendar";
+import { consentScopedDays } from "@wydolni/core/consent-scope";
+import { grantedFrom } from "@wydolni/data/consents";
+import { energyPicture } from "@wydolni/core/goal-plan";
+import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, trendInsights } from "@wydolni/core/trends";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { useConsents } from "@/components/legal/useConsents";
+import { fmt, fmtSigned } from "@/components/nutrition/format";
+import { useLocalData } from "@/components/plan/data";
+import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
+import { ButtonLink } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
+import { goalRepos, HISTORY_DAYS } from "./model";
+import type { Domain } from "@wydolni/ui-tokens";
+import { type ChartSeries, TrendChart } from "./TrendChart";
+import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
+
+async function load(today: string) {
+  return goalRepos().trends.load(addDays(today, -HISTORY_DAYS), today, today);
+}
+
+const unit = (key: "kg" | "kcal" | "steps" | "h" | "bpm" | "ms" | "pts") => t(`goals.trends.unit.${key}`);
+
+/** Trendy (ekran za bramką `health_data` na stronie). Kcal z posiłków tylko ze zgodą `nutrition_data`. */
+export function TrendsScreen() {
+  const { data, today, error, reload } = useLocalData(load);
+  const { states } = useConsents();
+  const [weeks, setWeeks] = useState<TrendRange>(4);
+  if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+
+  const days = consentScopedDays(data.days, grantedFrom(states));
+  const formula = energyPicture(days, data.body, today).tdee.formula;
+  const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
+  const from = s.days[0]!;
+  const insights = trendInsights(days.filter((d) => d.day >= from));
+  // TDEE tygodniowe na dni tygodnia (tylko wynik z Twoich danych — wzór nie jest „trendem”).
+  const tdeeDaily = s.days.map((_, i) => {
+    const w = s.tdeeWeekly[Math.floor(i / 7)];
+    return w && w.source !== "formula" && w.source !== "none" ? w.tdee : null;
+  });
+
+  const summaryLine = (avg: number | null, f: (v: number) => string, change?: string | null) =>
+    [avg !== null ? t("goals.trends.average", { value: f(avg) }) : null, change ? t("goals.trends.change", { value: change }) : null]
+      .filter(Boolean)
+      .join(" · ");
+
+  const kg = (v: number) => `${fmt(v, 1)} ${unit("kg")}`;
+  const weight = s.summary.weightKg;
+  const weightChange = s.weightAvgChangeKg !== null ? `${fmtSigned(s.weightAvgChangeKg, 1)} ${unit("kg")}` : null;
+
+  const charts: {
+    title: string;
+    series: ChartSeries[];
+    format: (v: number) => string;
+    zero?: boolean;
+    domain?: readonly [number, number];
+    summary: string;
+    hue: Domain;
+    metric: TrendMetric;
+    digits: number;
+    unit: string;
+  }[] = [
+    {
+      title: t("goals.trends.weight"),
+      series: [
+        { label: t("goals.trends.weightAvg"), values: s.weightAvg7, tone: "accent", style: "line" },
+        { label: t("goals.trends.weightLegend"), values: s.values.weightKg, tone: "muted", style: "dots" },
+      ],
+      format: kg,
+      hue: "body",
+      summary: summaryLine(weight.average, kg, weightChange),
+      metric: "weightKg",
+      digits: 1,
+      unit: unit("kg"),
+    },
+    {
+      title: t("goals.trends.kcal"),
+      series: [
+        { label: t("goals.trends.kcalLegend"), values: s.values.intakeKcal, tone: "accent", style: "bars" },
+        { label: t("goals.trends.tdeeLegend"), values: tdeeDaily, tone: "muted", style: "step" },
+      ],
+      format: (v) => `${fmt(v, 0)} ${unit("kcal")}`,
+      zero: true,
+      hue: "food",
+      summary: summaryLine(s.summary.intakeKcal.average, (v) => `${fmt(v, 0)} ${unit("kcal")}`),
+      metric: "intakeKcal",
+      digits: 0,
+      unit: unit("kcal"),
+    },
+    {
+      title: t("goals.trends.steps"),
+      series: [{ label: t("goals.trends.steps"), values: s.values.steps, tone: "accent", style: "bars" }],
+      format: (v) => fmt(v, 0),
+      zero: true,
+      hue: "move",
+      summary: summaryLine(s.summary.steps.average, (v) => `${fmt(v, 0)} ${unit("steps")}`),
+      metric: "steps",
+      digits: 0,
+      unit: unit("steps"),
+    },
+    {
+      title: t("goals.trends.sleep"),
+      series: [{ label: t("goals.trends.sleep"), values: s.values.sleepHours, tone: "accent", style: "line" }],
+      format: (v) => `${fmt(v, 1)} ${unit("h")}`,
+      hue: "rest",
+      summary: summaryLine(s.summary.sleepHours.average, (v) => `${fmt(v, 1)} ${unit("h")}`),
+      metric: "sleepHours",
+      digits: 1,
+      unit: unit("h"),
+    },
+    {
+      title: t("goals.trends.rhr"),
+      series: [{ label: t("goals.trends.rhr"), values: s.values.rhr, tone: "accent", style: "line" }],
+      format: (v) => `${fmt(v, 0)} ${unit("bpm")}`,
+      hue: "rest",
+      summary: summaryLine(s.summary.rhr.average, (v) => `${fmt(v, 0)} ${unit("bpm")}`),
+      metric: "rhr",
+      digits: 0,
+      unit: unit("bpm"),
+    },
+    {
+      title: t("goals.trends.hrv"),
+      series: [{ label: t("goals.trends.hrv"), values: s.values.hrv, tone: "accent", style: "line" }],
+      format: (v) => `${fmt(v, 0)} ${unit("ms")}`,
+      hue: "rest",
+      summary: summaryLine(s.summary.hrv.average, (v) => `${fmt(v, 0)} ${unit("ms")}`),
+      metric: "hrv",
+      digits: 0,
+      unit: unit("ms"),
+    },
+    {
+      title: `${t("goals.trends.mood")} · ${t("goals.trends.energy")}`,
+      series: [
+        { label: t("goals.trends.mood"), values: s.values.mood, tone: "accent", style: "line" },
+        { label: t("goals.trends.energy"), values: s.values.energy, tone: "muted", style: "line" },
+      ],
+      format: (v) => fmt(v, 1),
+      domain: [1, 5],
+      hue: "rest",
+      summary: summaryLine(s.summary.mood.average, (v) => `${fmt(v, 1)} ${unit("pts")}`),
+      metric: "mood",
+      digits: 1,
+      unit: unit("pts"),
+    },
+  ];
+
+  // Porównanie ze średnią z poprzedniego okresu o tej samej długości (null = za mało pomiarów w którymś z nich).
+  const comparisonLine = (metric: TrendMetric, digits: number, unitText: string) => {
+    const c = comparePeriods(days, metric, { end: today, weeks });
+    if (!c) return null;
+    const rounded = Number(c.delta.toFixed(digits));
+    if (rounded === 0) return t("goals.trends.vsPreviousSame", { count: weeks });
+    return t("goals.trends.vsPrevious", { value: `${fmtSigned(rounded, digits)} ${unitText}`, count: weeks });
+  };
+
+  const longestRange = Math.max(...TREND_RANGES) as TrendRange;
+  const hasAnyData = TREND_METRICS.some((m) => s.summary[m].count > 0);
+  if (!hasAnyData) {
+    return (
+      <>
+        <Card>
+          <EmptyState
+            icon="trends"
+            text={t("goals.trends.empty")}
+            action={<ButtonLink href="/app" size="sm">{t("goals.trends.emptyAction")}</ButtonLink>}
+          />
+        </Card>
+        <GoalsFootnote />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          label={t("goals.trends.range")}
+          value={String(weeks)}
+          options={TREND_RANGES.map((w) => ({ value: String(w), label: t("goals.trends.weeks", { count: w }) }))}
+          onChange={(v) => setWeeks(Number(v) as TrendRange)}
+        />
+        <ButtonLink href="/app/cele" variant="secondary">
+          {t("goals.openGoals")}
+        </ButtonLink>
+      </div>
+
+      <Card className="flex flex-col gap-3">
+        <SectionTitle>{t("goals.trends.insights")}</SectionTitle>
+        {insights.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {insights.map((i) => (
+              <li key={i.code} className="flex gap-2 text-md text-ink">
+                <Icon name="info" size={20} className="mt-0.5 shrink-0 text-muted" />
+                <span>{i.message}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-md text-muted">{t("goals.trends.insightsNone")}</p>
+        )}
+        <p className="text-sm text-muted">{t("goals.trends.insightsNote")}</p>
+      </Card>
+
+      <div className="grid gap-4 wide:grid-cols-2">
+        {charts.map((c) => (
+          <Card key={c.title} className="flex flex-col gap-2">
+            <TrendChart title={c.title} days={s.days} series={c.series} format={c.format} zeroBased={c.zero} domain={c.domain} hue={c.hue} />
+            {longestRange > weeks && !hasValues(c.series) ? <TryLongerRange weeks={longestRange} onPick={() => setWeeks(longestRange)} /> : null}
+            {c.summary ? <p className="font-numeric text-sm text-muted">{c.summary}</p> : null}
+            {(() => {
+              const line = comparisonLine(c.metric, c.digits, c.unit);
+              return line ? <p className="font-numeric text-sm text-muted">{line}</p> : null;
+            })()}
+          </Card>
+        ))}
+      </div>
+      <GoalsFootnote />
+    </>
+  );
+}

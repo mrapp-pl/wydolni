@@ -1,0 +1,102 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+
+const PATH = "/dla-klubow";
+const TITLE = t("clubs.title");
+const DESCRIPTION = t("clubs.description");
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: absoluteUrl(PATH) },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: absoluteUrl(PATH), locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+};
+
+const TOOLS = [
+  { id: "paceBand", href: "/narzedzia/tabliczka-tempa" },
+  { id: "groupSession", href: "/narzedzia/trening-grupowy" },
+  { id: "outline", href: "/narzedzia/konspekt-zajec" },
+  { id: "startCard", href: "/narzedzia/karta-startu" },
+  { id: "startBag", href: "/narzedzia/torba-startowa" },
+  { id: "paceTable", href: "/tabela-tempa/10-km" },
+] as const;
+const FAQ = ["cost", "data", "partner", "share"] as const;
+const NOT = ["one", "two", "three"] as const;
+
+export default function ClubsPage() {
+  const graph = [
+    { "@type": "WebPage", name: TITLE, description: DESCRIPTION, url: absoluteUrl(PATH), inLanguage: "pl-PL", dateModified: CONTENT_MODIFIED },
+    {
+      "@type": "FAQPage",
+      mainEntity: FAQ.map((id) => ({
+        "@type": "Question",
+        name: t(`clubs.faq.${id}.q`),
+        acceptedAnswer: { "@type": "Answer", text: t(`clubs.faq.${id}.a`) },
+      })),
+    },
+    breadcrumbJsonLd([
+      { name: t("calc.common.home"), path: "/" },
+      { name: t("clubs.name"), path: PATH },
+    ]),
+  ];
+  return (
+    <>
+      <PageHeader title={t("clubs.name")} lead={t("clubs.lead")} />
+      <section aria-labelledby="clubs-tools" className="flex max-w-prose flex-col gap-3">
+        <h2 id="clubs-tools" className="text-lg font-semibold text-ink">
+          {t("clubs.toolsTitle")}
+        </h2>
+        <ul className="flex flex-col gap-3">
+          {TOOLS.map((tool) => (
+            <li key={tool.id}>
+              <Card as="div">
+                <p className="text-md text-ink">{t(`clubs.tools.${tool.id}.text`)}</p>
+                <p className="mt-2">
+                  <Link href={tool.href} className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+                    {t(`clubs.tools.${tool.id}.link`)}
+                  </Link>
+                </p>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <p className="max-w-prose text-md text-ink">
+        <Link href="/dla-klubow/plakat" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+          {t("clubs.poster.link")}
+        </Link>
+        {" — "}
+        {t("clubs.poster.linkText")}
+      </p>
+      <section aria-labelledby="clubs-faq" className="flex max-w-prose flex-col gap-3">
+        <h2 id="clubs-faq" className="text-lg font-semibold text-ink">
+          {t("clubs.faqTitle")}
+        </h2>
+        <dl className="flex flex-col gap-3">
+          {FAQ.map((id) => (
+            <Card as="div" key={id}>
+              <dt className="font-semibold text-ink">{t(`clubs.faq.${id}.q`)}</dt>
+              <dd className="mt-1 text-md text-ink">{t(`clubs.faq.${id}.a`)}</dd>
+            </Card>
+          ))}
+        </dl>
+      </section>
+      <section aria-labelledby="clubs-not" className="flex max-w-prose flex-col gap-3">
+        <h2 id="clubs-not" className="text-lg font-semibold text-ink">
+          {t("clubs.notTitle")}
+        </h2>
+        <ul className="list-disc pl-6 text-md text-ink">
+          {NOT.map((id) => (
+            <li key={id}>{t(`clubs.not.${id}`)}</li>
+          ))}
+        </ul>
+      </section>
+      <p className="max-w-prose text-sm text-muted">{t("clubs.more")}</p>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
+    </>
+  );
+}

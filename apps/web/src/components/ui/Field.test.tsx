@@ -1,0 +1,60 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it } from "vitest";
+import { Field } from "./Field";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe("Field reveal (#885)", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("przełącza password ↔ text, zachowuje wartość i autoComplete, ustawia aria-pressed", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () =>
+      createRoot(host).render(<Field label="Hasło" type="password" autoComplete="new-password" defaultValue="abc12345" reveal />),
+    );
+    const input = host.querySelector("input") as HTMLInputElement;
+    const button = host.querySelector("button") as HTMLButtonElement;
+    expect(input.type).toBe("password");
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => button.click());
+    expect(input.type).toBe("text");
+    expect(input.value).toBe("abc12345");
+    expect(input.autocomplete).toBe("new-password");
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    await act(async () => button.click());
+    expect(input.type).toBe("password");
+  });
+
+  it("bez reveal nie ma przycisku", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => createRoot(host).render(<Field label="E-mail" type="email" />));
+    expect(host.querySelector("button")).toBeNull();
+  });
+});
+
+describe("Field: oznaczenie pól", () => {
+  it("marker „required” dodaje „(wymagane)” w etykiecie i aria-required", () => {
+    const html = renderToStaticMarkup(<Field label="E-mail" marker="required" />);
+    expect(html).toContain("(wymagane)");
+    expect(html).toContain('aria-required="true"');
+  });
+
+  it("marker „optional” dodaje „(opcjonalnie)” bez aria-required", () => {
+    const html = renderToStaticMarkup(<Field label="Nazwa" marker="optional" />);
+    expect(html).toContain("(opcjonalnie)");
+    expect(html).not.toContain("aria-required");
+  });
+
+  it("bez markera etykieta zostaje bez zmian", () => {
+    const html = renderToStaticMarkup(<Field label="Nazwa" />);
+    expect(html).not.toContain("wymagane");
+    expect(html).not.toContain("opcjonalnie");
+  });
+});

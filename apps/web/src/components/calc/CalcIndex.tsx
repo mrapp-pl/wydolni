@@ -1,0 +1,213 @@
+import Link from "next/link";
+import { PACE_TABLE_DISTANCES } from "@wydolni/core/pace-table";
+import { CITY_PAGES } from "@wydolni/core/city-pages";
+import { RACE_TARGETS } from "@wydolni/core/race-targets";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { Icon } from "@/components/ui/Icon";
+import { CalcSearch } from "./CalcSearch";
+import { CALCULATORS, type CalcEntry } from "./registry";
+
+/**
+ * Pasek przełączania kalkulatorów: wszystkie osiem pod ręką, jedno kliknięcie zamiast powrotu do listy.
+ * Na wąskim ekranie pasek przewija się w poziomie (strona nie). `basePath` = /kalkulatory albo /app/kalkulatory.
+ */
+export function CalcTabs({ basePath, current }: { basePath: string; current: CalcEntry["id"] }) {
+  return (
+    <nav aria-label={t("calc.index.tabsLabel")} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <ul className="flex w-max gap-1.5 sm:w-auto sm:flex-wrap">
+        {CALCULATORS.map((entry) => {
+          const active = entry.id === current;
+          return (
+            <li key={entry.id}>
+              <Link
+                href={`${basePath}/${entry.slug}`}
+                aria-current={active ? "page" : undefined}
+                className={[
+                  "flex min-h-9 items-center rounded-pill px-3 text-sm whitespace-nowrap transition-colors pointer-coarse:min-h-11",
+                  active ? "bg-ink font-semibold text-bg" : "bg-lane font-medium text-ink hover:bg-line",
+                ].join(" ")}
+              >
+                {t(`calc.tabs.${entry.id}`)}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+function CalcLinks({ items, basePath }: { items: readonly CalcEntry[]; basePath: string }) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 wide:grid-cols-3">
+      {items.map((entry) => (
+        <li key={entry.id}>
+          <Link
+            href={`${basePath}/${entry.slug}`}
+            className="group flex h-full items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 py-3 hover:border-muted"
+          >
+            <span className="text-md font-semibold text-ink">{t(`calc.calculators.${entry.id}.name`)}</span>
+            <Icon name="chevronRight" size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Lista kalkulatorów w grupach z wyszukiwarką (strona publiczna): pełna lista jest w HTML także bez JS. */
+export function CalcIndex({ basePath }: { basePath: string }) {
+  return (
+    <CalcSearch
+      basePath={basePath}
+      items={CALCULATORS.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        group: c.group,
+        name: t(`calc.calculators.${c.id}.name`),
+        description: t(`calc.calculators.${c.id}.description`),
+      }))}
+      labels={{
+        label: t("calc.index.searchLabel"),
+        placeholder: t("calc.index.searchPlaceholder"),
+        empty: t("calc.index.searchEmpty"),
+        report: t("calc.index.searchReport"),
+        reportTitle: t("calc.index.searchReportTitle"),
+        reportProblem: t("calc.index.searchReportProblem"),
+        count: t("calc.index.searchCount"),
+        groups: { training: t("calc.index.groupTraining"), nutrition: t("calc.index.groupNutrition") },
+      }}
+    />
+  );
+}
+
+/** Link powrotny nad nagłówkiem strony (katalog jednostek). */
+export function BackLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className="-my-1 flex min-h-9 w-fit items-center gap-1 text-sm font-medium text-muted hover:text-ink pointer-coarse:min-h-11">
+      <Icon name="arrowLeft" size={18} />
+      {label}
+    </Link>
+  );
+}
+
+/** „Powiązane kalkulatory”: 2–3 linki z opisowym anchorem (nazwa kalkulatora) pod kalkulatorem. */
+export function RelatedCalcs({ basePath, entry }: { basePath: string; entry: CalcEntry }) {
+  const items = entry.related.map((id) => CALCULATORS.find((c) => c.id === id)).filter((c): c is CalcEntry => !!c);
+  if (items.length === 0) return null;
+  return (
+    <section aria-labelledby="related-calcs" className="flex flex-col gap-3">
+      <h2 id="related-calcs" className="text-md font-semibold text-ink">
+        {t("calc.common.related")}
+      </h2>
+      <CalcLinks items={items} basePath={basePath} />
+    </section>
+  );
+}
+
+const pill = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+
+/** „Tempo pod cel”: linki do wszystkich /tempo/* generowane z RACE_TARGETS + hub /tempo (lista kalkulatorów). */
+export function TempoTargetsLinks() {
+  return (
+    <section aria-labelledby="tempo-targets" className="flex flex-col gap-2">
+      <h2 id="tempo-targets" className="text-md font-semibold text-ink">
+        {t("calc.index.targetsTitle")}
+      </h2>
+      <p className="text-sm text-muted">{t("calc.index.targetsLead")}</p>
+      <ul className="flex flex-wrap gap-2">
+        {RACE_TARGETS.map((r) => (
+          <li key={r.slug}>
+            <Link href={`/tempo/${r.slug}`} className={pill}>
+              {tc(`calc.targets.items.${r.slug}.name` as ContentKey)}
+            </Link>
+          </li>
+        ))}
+        <li>
+          <Link href="/tempo" className={pill}>
+            {t("calc.index.targetsAll")}
+          </Link>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+/** „Bieganie w Twoim mieście”: linki do /bieganie/<miasto> z CITY_PAGES (wcześniej strony tylko w sitemap). */
+export function CityPagesLinks() {
+  return (
+    <section aria-labelledby="city-pages" className="flex flex-col gap-2">
+      <h2 id="city-pages" className="text-md font-semibold text-ink">
+        {t("calc.index.citiesTitle")}
+      </h2>
+      <p className="text-sm text-muted">{t("calc.index.citiesLead")}</p>
+      <ul className="flex flex-wrap gap-2">
+        {CITY_PAGES.map((c) => (
+          <li key={c.slug}>
+            <Link href={`/bieganie/${c.slug}`} className={pill}>
+              {c.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** „Tabele tempa”: linki do /tabela-tempa/<dystans> (tempo → czas mety) z huba /tempo i z /kalkulatory. */
+export function PaceTablesLinks() {
+  return (
+    <section aria-labelledby="pace-tables" className="flex flex-col gap-2">
+      <h2 id="pace-tables" className="text-md font-semibold text-ink">
+        {tc("calc.paceTable.sectionTitle")}
+      </h2>
+      <p className="text-sm text-muted">{tc("calc.paceTable.sectionLead")}</p>
+      <ul className="flex flex-wrap gap-2">
+        {PACE_TABLE_DISTANCES.map((d) => (
+          <li key={d.slug}>
+            <Link href={`/tabela-tempa/${d.slug}`} className={pill}>
+              {tc(`calc.paceTable.items.${d.slug}.name` as ContentKey)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** „Powiązane strony” pod kalkulatorem: hub tempa, tabliczka, katalog jednostek, blog. */
+export function RelatedPages({ extra = [] }: { extra?: readonly { href: string; label: string }[] }) {
+  const links = [
+    ...extra,
+    { href: "/tempo", label: t("calc.index.moreTargets") },
+    { href: "/postanowienie", label: t("calc.index.moreResolution") },
+    { href: "/poradniki/jak-zaczac-biegac", label: t("calc.index.moreStartGuide") },
+    { href: "/plan-na-cel", label: t("calc.index.morePlanGoal") },
+    { href: "/narzedzia/marszobieg", label: t("calc.index.moreRunWalk") },
+    { href: "/plany/5-km", label: t("calc.index.morePlan5k") },
+    { href: "/plany/10-km", label: t("calc.index.morePlan10k") },
+    { href: "/plany/polmaraton", label: t("calc.index.morePlanHm") },
+    { href: "/plany/maraton", label: t("calc.index.morePlanMarathon") },
+    { href: "/narzedzia/tabliczka-tempa", label: t("calc.index.morePaceTable") },
+    { href: "/katalog", label: t("calc.index.moreUnits") },
+    { href: "/slownik", label: t("calc.index.moreGlossary") },
+    { href: "/blog", label: t("calc.index.moreBlog") },
+  ];
+  return (
+    <section aria-labelledby="related-pages" className="flex flex-col gap-3">
+      <h2 id="related-pages" className="text-md font-semibold text-ink">
+        {t("calc.index.moreTitle")}
+      </h2>
+      <ul className="flex flex-wrap gap-2">
+        {links.map((l) => (
+          <li key={l.href}>
+            <Link href={l.href} className={pill}>
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

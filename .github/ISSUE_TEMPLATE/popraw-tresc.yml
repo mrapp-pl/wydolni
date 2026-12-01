@@ -1,0 +1,31 @@
+name: Correct text
+description: Error, inaccuracy or typo in page content (guide, glossary, plan, calculator)
+title: "Correct text: "
+labels: ["blad"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping us improve the content!
+        **Do not enter personal or health data** (heart rate, weight, sleep, test results, email, phone).
+        This issue is public. You can write in English or Polish.
+        _(Po polsku lub po angielsku. Nie wpisuj danych osobowych ani zdrowotnych — zgłoszenie jest publiczne.)_
+  - type: input
+    id: strona
+    attributes:
+      label: Page
+      description: Address of the page with the error (usually filled in automatically).
+    validations:
+      required: true
+  - type: textarea
+    id: fragment
+    attributes:
+      label: Which passage is wrong?
+      description: Paste the sentence or describe the place on the page.
+    validations:
+      required: true
+  - type: textarea
+    id: poprawka
+    attributes:
+      label: How should it read?
+      description: If you can, give a source (article, standard, organiser's website).

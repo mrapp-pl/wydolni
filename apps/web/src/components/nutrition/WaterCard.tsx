@@ -1,0 +1,59 @@
+"use client";
+
+import { WATER, waterProgress, waterRange } from "@wydolni/core/water";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { fmt } from "./format";
+import type { DayData, DayModel, Repos } from "./model";
+import { Notice, ProgressBar, SectionTitle } from "./ui";
+
+type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
+
+/** Licznik wody dnia: szybkie +250 / +500 ml, cofnięcie 250 ml, cel z masy ciała. */
+export function WaterCard({ data, model, repos, onSaved }: Props) {
+  const progress = waterProgress(data.waterMl, model.waterTargetMl);
+  const range = model.weightKg !== null ? waterRange(model.weightKg) : null;
+
+  async function add(ml: number) {
+    await repos.nutrition.addWater(data.day, ml);
+    onSaved();
+  }
+
+  return (
+    <Card className="flex flex-col gap-3" aria-labelledby="water-title">
+      <SectionTitle id="water-title">{t("nutrition.water.title")}</SectionTitle>
+      <div className="flex flex-col gap-2">
+        <p className="text-xl font-semibold whitespace-nowrap text-ink" aria-live="polite">
+          {progress.target > 0
+            ? t("nutrition.water.progress", { ml: fmt(progress.ml, 0), target: fmt(progress.target, 0) })
+            : `${fmt(progress.ml, 0)} ml`}
+        </p>
+        {progress.target > 0 ? <ProgressBar value={progress.ratio} tone="body" label={t("nutrition.water.title")} /> : null}
+        <p className="text-sm text-muted">
+          {[t("nutrition.water.glasses", { count: progress.glasses }), progress.target > 0 && !progress.reached ? t("nutrition.water.remaining", { ml: fmt(progress.remaining, 0) }) : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      {progress.reached ? (
+        <Notice tone="ok" role="status">
+          {t("nutrition.water.reached")}
+        </Notice>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {WATER.quickAddMl.map((ml) => (
+          <Button key={ml} variant="secondary" size="sm" onClick={() => void add(ml)} aria-label={t("nutrition.water.addLabel", { ml })}>
+            {t("nutrition.water.add", { ml })}
+          </Button>
+        ))}
+        <Button variant="ghost" size="sm" onClick={() => void add(-WATER.glassMl)} disabled={data.waterMl <= 0} aria-label={t("nutrition.water.undoLabel")}>
+          {t("nutrition.water.undo")}
+        </Button>
+      </div>
+      <p className="text-xs text-muted">
+        {range ? t("nutrition.water.goalHint", { perKg: fmt(model.waterMlPerKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
+      </p>
+    </Card>
+  );
+}

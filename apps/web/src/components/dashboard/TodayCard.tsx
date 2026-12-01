@@ -1,0 +1,321 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { minimumSession } from "@wydolni/core/plan-adapt";
+import { dayHrLimit, estimateDayDurationS, formatKm, parseWorkKm } from "@wydolni/core/plan-week";
+import { approxDuration } from "@wydolni/core/time";
+import { WATER, waterProgress } from "@wydolni/core/water";
+import { catalogCodeFromId, planDayHeadline, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { fmt } from "@/components/nutrition/format";
+import type { Athlete } from "@/components/plan/data";
+import { repos } from "@/components/plan/data";
+import { applyChanges, toAdaptDay } from "@/components/plan/adapt";
+import { unitPaceText } from "@/components/plan/format";
+import { isRaceDay } from "@/components/plan/PlanDayCard";
+import { Badge, SectionTitle } from "@/components/plan/ui";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
+import { DomainIcon, Meter } from "./charts";
+import type { FoodTodayData } from "./model";
+
+/** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
+function durationText(seconds: number | null): string | null {
+  const d = seconds === null ? null : approxDuration(seconds);
+  if (!d) return null;
+  const text =
+    d.hours > 0 && d.minutes > 0
+      ? t("dashboard.today.durationHM", { h: d.hours, min: d.minutes })
+      : d.hours > 0
+        ? t("dashboard.today.durationH", { h: d.hours })
+        : t("dashboard.today.durationM", { min: d.minutes });
+  return t("dashboard.today.duration", { text });
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="truncate text-md font-semibold text-ink">{children}</dd>
+    </div>
+  );
+}
+
+function Workout({
+  row,
+  athlete,
+  executedKm,
+  raceName,
+  primary,
+  onChanged,
+}: {
+  row: PlanDayRow;
+  athlete: Athlete;
+  executedKm: number | null;
+  raceName?: string;
+  primary: boolean;
+  onChanged: () => void;
+}) {
+  const code = catalogCodeFromId(row.catalog_unit_id);
+  const race = isRaceDay(row);
+  const km = planDayKm(row);
+  const head = planDayHeadline(row, raceName);
+  const t10k = athlete.zones.t10k;
+  const paces = race ? null : unitPaceText(code, t10k);
+  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones);
+  const duration = durationText(row.planned_duration_s ?? (race ? null : estimateDayDurationS(km, parseWorkKm(row.intensity), t10k, code)));
+  const done = row.status === "done" || row.status === "changed";
+  const minimumChange = minimumSession(toAdaptDay(row));
+
+  return (
+    <article className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {head.catalog ? (
+          <Link
+            href={`/katalog/${head.catalog.slug}`}
+            className="rounded-pill bg-move px-2 py-0.5 text-xs font-semibold text-on-accent"
+            aria-label={t("plan.day.catalogLabel", { code: head.catalog.code, name: head.catalog.name ? `: ${head.catalog.name}` : "" })}
+          >
+            {head.catalog.code}
+          </Link>
+        ) : race ? (
+          <Badge tone="accent">{t("dashboard.today.race")}</Badge>
+        ) : null}
+        <h3 className="min-w-0 text-lg font-semibold text-ink">{head.catalog?.name ?? head.text}</h3>
+        {done ? (
+          <span className="flex items-center gap-1 text-sm font-semibold text-ok">
+            <Icon name="check" size={16} />
+            {t("dashboard.today.doneBadge")}
+          </span>
+        ) : row.status === "skipped" ? (
+          <Badge tone="warn">{t("plan.status.skipped")}</Badge>
+        ) : null}
+      </div>
+      {head.catalog?.name && head.text !== head.catalog.name ? <p className="-mt-2 text-sm text-muted">{head.text}</p> : null}
+
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+        {km > 0 ? <Fact label={t("dashboard.today.distance")}>{formatKm(km)} km</Fact> : null}
+        {duration ? <Fact label={t("dashboard.today.time")}>{duration}</Fact> : null}
+        {paces ? <Fact label={t("dashboard.today.pace")}>{paces}</Fact> : null}
+        {hr ? <Fact label={t("dashboard.today.hrLabel")}>≤ {hr}</Fact> : null}
+      </dl>
+
+      {executedKm !== null ? <p className="text-sm text-muted">{t("dashboard.today.fromJournal", { km: formatKm(executedKm) })}</p> : null}
+      {row.athlete_note ? <p className="text-sm text-muted">{row.athlete_note}</p> : null}
+
+      {row.status === "planned" && minimumChange ? (
+        <div className="flex flex-col gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={async () => {
+              await applyChanges([minimumChange], [row]);
+              onChanged();
+            }}
+          >
+            {t("dashboard.minimum.button")}
+          </Button>
+          <p className="text-xs text-muted">{t("dashboard.minimum.hint")}</p>
+        </div>
+      ) : null}
+      {row.status === "planned" ? (
+        <div>
+          <Button
+            variant={primary ? "primary" : "secondary"}
+            onClick={async () => {
+              await repos().plan.setStatus(row.id, "done");
+              onChanged();
+            }}
+          >
+            <Icon name="check" size={18} />
+            {t("dashboard.today.done")}
+          </Button>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+/**
+ * Jedzenie na dziś: zjedzone / cel z paskiem, makroskładniki, dzisiejsze posiłki i woda z szybkim dodaniem.
+ * Liczby z modelu dnia żywienia — te same co na ekranie „Żywienie”.
+ */
+export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; primary: boolean; onAddWater: (ml: number) => void }) {
+  const { kcal, macros, meals, water } = food;
+  const waterState = waterProgress(water.ml, water.target);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <DomainIcon domain="food" icon="flame" />
+            <span className="text-md text-ink">
+              <span className="font-semibold">{fmt(kcal.eaten, 0)}</span>
+              {kcal.target !== null ? <span className="text-muted"> / {fmt(kcal.target, 0)} {t("dashboard.tiles.kcal.unit")}</span> : <span className="text-muted"> {t("dashboard.tiles.kcal.unit")}</span>}
+            </span>
+          </span>
+          <ButtonLink href="/app/zywienie" variant={primary ? "primary" : "secondary"} size="sm">
+            <Icon name="plus" size={16} />
+            {t("dashboard.today.foodAdd")}
+          </ButtonLink>
+        </div>
+        {kcal.target !== null ? (
+          <>
+            <Meter domain="food" fraction={kcal.ratio} label={t("dashboard.tiles.kcal.label")} />
+            <p className="text-xs text-muted">
+              {kcal.remaining !== null && kcal.remaining >= 0
+                ? t("dashboard.tiles.kcal.left", { kcal: fmt(kcal.remaining, 0) })
+                : t("dashboard.tiles.kcal.over", { kcal: fmt(-(kcal.remaining ?? 0), 0) })}
+            </p>
+          </>
+        ) : (
+          <p className="text-xs text-muted">{t("dashboard.tiles.kcal.noTarget")}</p>
+        )}
+      </div>
+
+      {macros.length > 0 ? (
+        <dl className="grid grid-cols-3 gap-x-4">
+          {macros.map((m) => (
+            <div key={m.key} className="flex min-w-0 flex-col gap-1">
+              <dt className="truncate text-xs font-medium text-muted">{m.label}</dt>
+              <Meter domain="food" fraction={m.target > 0 ? m.eaten / m.target : 0} label={m.label} />
+              <dd className="truncate text-xs text-ink">
+                <span className="font-semibold">{fmt(m.eaten, 0)}</span>
+                <span className="text-muted"> / {m.targetText} g</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      <div className="grid gap-x-6 gap-y-3 border-t border-line pt-3 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h3 className="text-xs font-medium text-muted">{t("dashboard.today.meals")}</h3>
+          {meals.length > 0 ? (
+            <ul className="flex flex-col">
+              {meals.map((meal) => (
+                <li key={meal.key} className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="truncate text-ink">{meal.label}</span>
+                  <span className="shrink-0 font-numeric text-muted">{fmt(meal.kcal, 0)} {t("dashboard.tiles.kcal.unit")}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">{t("dashboard.tiles.kcal.nothing")}</p>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h3 className="text-xs font-medium text-muted">{t("dashboard.today.water")}</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm text-ink" aria-live="polite">
+              <span className="font-semibold">{fmt(waterState.ml, 0)}</span>
+              <span className="text-muted">{waterState.target > 0 ? ` / ${fmt(waterState.target, 0)} ml` : " ml"}</span>
+            </span>
+            <span className="flex gap-1.5">
+              {WATER.quickAddMl.map((ml) => (
+                <Button key={ml} variant="secondary" size="sm" onClick={() => onAddWater(ml)} aria-label={t("nutrition.water.addLabel", { ml })}>
+                  {t("nutrition.water.add", { ml })}
+                </Button>
+              ))}
+            </span>
+          </div>
+          {waterState.target > 0 ? <Meter domain="body" fraction={waterState.ratio} label={t("dashboard.today.water")} /> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * „Dziś”: trening z planu (tylko gdy ktoś biega) z dystansem, szacowanym czasem, tempami i limitem tętna,
+ * a pod nim jedzenie (tryb lifestyle i „oba”, po zgodzie na dziennik żywienia).
+ */
+export function TodayCard({
+  rows,
+  athlete,
+  executedKm,
+  raceName,
+  weekHasPlan,
+  showWorkout,
+  food,
+  onAddWater,
+  onChanged,
+}: {
+  rows: PlanDayRow[];
+  athlete: Athlete;
+  executedKm: number | null;
+  raceName: (id: string | null) => string | undefined;
+  weekHasPlan: boolean;
+  showWorkout: boolean;
+  /** null = bez sekcji jedzenia (tryb biegacza, brak zgody albo dzień jeszcze się wczytuje) */
+  food: FoodTodayData | null;
+  onAddWater: (ml: number) => void;
+  onChanged: () => void;
+}) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <SectionTitle
+        action={
+          showWorkout ? (
+            <ButtonLink href="/app/plan" variant="ghost" size="sm">
+              {t("dashboard.today.openPlan")}
+              <Icon name="chevronRight" size={16} />
+            </ButtonLink>
+          ) : null
+        }
+      >
+        {t("dashboard.today.title")}
+      </SectionTitle>
+
+      {showWorkout ? (
+        rows.length > 0 ? (
+          rows.map((row, i) => (
+            <Workout
+              key={row.id}
+              row={row}
+              athlete={athlete}
+              executedKm={i === 0 ? executedKm : null}
+              raceName={raceName(row.race_id)}
+              primary={i === 0}
+              onChanged={onChanged}
+            />
+          ))
+        ) : weekHasPlan ? (
+          <div className="flex items-center gap-3">
+            <DomainIcon domain="rest" icon="moon" />
+            <div className="flex flex-col">
+              <span className="text-lg font-semibold text-ink">{t("dashboard.today.rest")}</span>
+              <span className="text-sm text-muted">
+                {executedKm !== null ? t("dashboard.today.fromJournal", { km: formatKm(executedKm) }) : t("dashboard.today.restSub")}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted">{t("dashboard.today.noPlan")}</p>
+            <ButtonLink href="/app/plan" variant="secondary" size="sm">
+              {t("dashboard.today.makePlan")}
+            </ButtonLink>
+          </div>
+        )
+      ) : null}
+
+      {showWorkout && athlete.zones.t10k === null && rows.length > 0 ? (
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+          {t("dashboard.today.profileHint")}
+          <Link href="/app/profil" className="font-semibold text-ink underline-offset-2 hover:underline">
+            {t("dashboard.today.openProfile")}
+          </Link>
+        </p>
+      ) : null}
+
+      {food ? (
+        <div className={showWorkout ? "border-t border-line pt-4" : ""}>
+          <FoodToday food={food} primary={!showWorkout} onAddWater={onAddWater} />
+        </div>
+      ) : null}
+    </Card>
+  );
+}

@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { RACE_TARGETS, TEMPO_HUB_DISTANCES, raceTargetBySlug, raceTargetPlan, tempoHubRows } from "./race-targets";
+
+describe("race targets", () => {
+  it("ma unikalne adresy i znajduje cel po adresie", () => {
+    expect(new Set(RACE_TARGETS.map((r) => r.slug)).size).toBe(RACE_TARGETS.length);
+    expect(raceTargetBySlug("maraton-4-00")?.targetSeconds).toBe(14400);
+    expect(raceTargetBySlug("nie-ma")).toBeUndefined();
+  });
+
+  it("półmaraton 2:00 → tempo 5:41/km", () => {
+    const plan = raceTargetPlan(raceTargetBySlug("polmaraton-2-00")!);
+    expect(plan.averagePace).toBe("5:41");
+  });
+
+  it("maraton 4:00 → tempo 5:41/km; maraton 3:30 → 4:59/km", () => {
+    expect(raceTargetPlan(raceTargetBySlug("maraton-4-00")!).averagePace).toBe("5:41");
+    expect(raceTargetPlan(raceTargetBySlug("maraton-3-30")!).averagePace).toBe("4:59");
+  });
+
+  it("nowe cele: tempo 4:59, 6:24, 5:20, 6:24", () => {
+    const pace = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!).averagePace;
+    expect(pace("polmaraton-1-45")).toBe("4:59");
+    expect(pace("polmaraton-2-15")).toBe("6:24");
+    expect(pace("maraton-3-45")).toBe("5:20");
+    expect(pace("maraton-4-30")).toBe("6:24");
+    expect(RACE_TARGETS).toHaveLength(45);
+  });
+
+  it("nowe cele półmaratonu: 1:25, 2:10, 2:30", () => {
+    const pace = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!).averagePace;
+    expect(pace("polmaraton-1-25")).toBe("4:02");
+    expect(pace("polmaraton-2-10")).toBe("6:10");
+    expect(pace("polmaraton-2-30")).toBe("7:07");
+  });
+
+  it("cele z #1175: średnie tempo i unikalne adresy", () => {
+    const pace = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!).averagePace;
+    expect(pace("polmaraton-1-40")).toBe("4:44");
+    expect(pace("polmaraton-1-35")).toBe("4:30");
+    expect(pace("polmaraton-1-30")).toBe("4:16");
+    expect(pace("maraton-3-15")).toBe("4:37");
+    expect(pace("maraton-3-00")).toBe("4:16");
+    expect(pace("maraton-5-00")).toBe("7:07");
+  });
+
+  it("cele półmaraton 1:55 / 2:05 i maraton 3:20 / 4:15: średnie tempo", () => {
+    const pace = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!).averagePace;
+    expect(pace("polmaraton-1-55")).toBe("5:27");
+    expect(pace("polmaraton-2-05")).toBe("5:55");
+    expect(pace("maraton-3-20")).toBe("4:44");
+    expect(pace("maraton-4-15")).toBe("6:03");
+  });
+
+  it.each(RACE_TARGETS.map((r) => [r.slug, r] as const))("%s: meta = cel, odcinki co stepKm, brak „:60”", (_s, target) => {
+    const plan = raceTargetPlan(target);
+    for (const table of [plan.even, plan.negative]) {
+      const last = table.at(-1)!;
+      expect(last.isFinish).toBe(true);
+      expect(last.distanceKm).toBeCloseTo(target.distanceKm, 6);
+      expect(last.elapsedSeconds).toBeCloseTo(target.targetSeconds, 6);
+      expect(last.elapsed).toBe(target.label);
+      expect(table[0]!.distanceKm).toBe(target.stepKm);
+      for (const r of table) {
+        expect(r.elapsed).not.toMatch(/:60/);
+        expect(r.pace).not.toMatch(/:60/);
+      }
+      const elapsed = table.map((r) => r.elapsedSeconds);
+      expect([...elapsed].sort((a, b) => a - b)).toEqual(elapsed);
+    }
+  });
+
+  it("5 i 10 km: tempo 6:00, 5:36, 7:00, 5:30, 6:00 i międzyczasy co 1 km", () => {
+    const pace = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!).averagePace;
+    expect(pace("5-km-30-min")).toBe("6:00");
+    expect(pace("5-km-28-min")).toBe("5:36");
+    expect(pace("5-km-35-min")).toBe("7:00");
+    expect(pace("10-km-55-min")).toBe("5:30");
+    expect(pace("10-km-60-min")).toBe("6:00");
+    const plan = raceTargetPlan(raceTargetBySlug("10-km-55-min")!);
+    expect(plan.even).toHaveLength(10);
+    expect(plan.even[4]!.elapsed).toBe("27:30");
+    expect(raceTargetPlan(raceTargetBySlug("5-km-28-min")!).even[1]!.elapsed).toBe("11:12");
+    expect(raceTargetBySlug("polmaraton-2-00")!.stepKm).toBe(5);
+  });
+
+  it("negative split: pierwsza połowa wolniejsza, druga szybsza niż średnia", () => {
+    const plan = raceTargetPlan(raceTargetBySlug("polmaraton-1-50")!);
+    const firstPace = plan.negative[0]!.elapsedSeconds / plan.negative[0]!.distanceKm;
+    expect(firstPace).toBeGreaterThan(plan.averagePaceSeconds);
+  });
+});
+
+describe("tempoHubRows", () => {
+  it("maraton 4:00:00 = 5:41/km, ok. 10,5 km/h, z linkiem do strony celu", () => {
+    const rows = tempoHubRows(TEMPO_HUB_DISTANCES[0]!);
+    const row = rows.find((r) => r.time === "4:00:00");
+    expect(row).toMatchObject({ pace: "5:41", speedKmh: 10.5, slug: "maraton-4-00" });
+    expect(rows[0]!.time).toBe("3:00:00");
+    expect(rows.at(-1)!.time).toBe("5:30:00");
+    expect(rows).toHaveLength(31);
+  });
+
+  it("żadne tempo nie kończy się „:60”, a czasy rosną", () => {
+    for (const def of TEMPO_HUB_DISTANCES) {
+      const rows = tempoHubRows(def);
+      expect(rows.length).toBeGreaterThan(2);
+      for (const r of rows) expect(r.pace).not.toMatch(/:60$/);
+      expect(rows.map((r) => r.targetSeconds)).toEqual([...rows.map((r) => r.targetSeconds)].sort((a, b) => a - b));
+    }
+  });
+
+  it("cele z #1246: tempo i międzyczasy", () => {
+    const plan = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!);
+    expect(plan("5-km-25-min").averagePace).toBe("5:00");
+    expect(plan("5-km-20-min").averagePace).toBe("4:00");
+    expect(plan("10-km-50-min").averagePace).toBe("5:00");
+    expect(plan("10-km-45-min").averagePace).toBe("4:30");
+    expect(plan("10-km-65-min").averagePace).toBe("6:30");
+    expect(plan("5-km-25-min").even[1]!.elapsed).toBe("10:00");
+    expect(plan("10-km-45-min").even[4]!.elapsed).toBe("22:30");
+    expect(plan("10-km-65-min").even[4]!.elapsed).toBe("32:30");
+  });
+
+  it("cele z #1246 (kolejne): 10 km 40 / 70 min i 5 km 40 min", () => {
+    const plan = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!);
+    expect(plan("10-km-40-min").averagePace).toBe("4:00");
+    expect(plan("10-km-70-min").averagePace).toBe("7:00");
+    expect(plan("5-km-40-min").averagePace).toBe("8:00");
+    expect(plan("10-km-40-min").even[4]!.elapsed).toBe("20:00");
+    expect(plan("10-km-70-min").even[4]!.elapsed).toBe("35:00");
+    expect(plan("5-km-40-min").even[1]!.elapsed).toBe("16:00");
+  });
+
+  it("cele: maraton 3:10 / 3:25 / 3:40", () => {
+    const plan = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!);
+    expect(plan("maraton-3-10").averagePace).toBe("4:30");
+    expect(plan("maraton-3-25").averagePace).toBe("4:52");
+    expect(plan("maraton-3-40").averagePace).toBe("5:13");
+  });
+
+  it("cele: 5 km 45 / 22 min i 10 km 75 min", () => {
+    const plan = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!);
+    expect(plan("5-km-45-min").averagePace).toBe("9:00");
+    expect(plan("5-km-22-min").averagePace).toBe("4:24");
+    expect(plan("10-km-75-min").averagePace).toBe("7:30");
+    expect(plan("10-km-75-min").even[4]!.elapsed).toBe("37:30");
+    expect(plan("5-km-45-min").even[1]!.elapsed).toBe("18:00");
+  });
+});

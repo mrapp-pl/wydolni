@@ -1,0 +1,163 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { decodeUtf8 } from "@wydolni/core/activity-import";
+import { ActivityParseError } from "@wydolni/core/activity-model";
+import { courseProfile, parseCourseGpx, type CourseProfile } from "@wydolni/core/course";
+import type { FuelIntake } from "@wydolni/core/fueling";
+import { formatKm } from "@wydolni/core/plan-week";
+import { createRacesRepo, type RaceCourseData } from "@wydolni/data/races";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { getStore } from "@/lib/data";
+import { Notice, SectionTitle, Stat } from "@/components/plan/ui";
+import { ElevationChart } from "./ElevationChart";
+
+const MAX_COURSE_MB = 10;
+
+/** Trasa z pliku GPX → profil (dystans, wysokość) zapisany przy starcie. Parsowanie w przeglądarce (GPX to otwarty format). */
+export function CourseCard({
+  raceId,
+  distanceKm,
+  course,
+  profile,
+  courseS,
+  intakes,
+  aidStationsKm,
+  intakeLabel,
+  onChanged,
+}: {
+  raceId: string;
+  distanceKm: number;
+  course: RaceCourseData | undefined;
+  /** profil przeskalowany do dystansu oficjalnego */
+  profile: CourseProfile | null;
+  /** korekta czasu za teren (s) */
+  courseS: number | null;
+  intakes: readonly FuelIntake[];
+  aidStationsKm: readonly number[];
+  intakeLabel: (intake: FuelIntake) => string;
+  onChanged: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  async function load(file: File) {
+    setError(null);
+    if (file.size > MAX_COURSE_MB * 1024 * 1024) {
+      setError(t("races.course.error.TOO_BIG"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const text = decodeUtf8(new Uint8Array(await file.arrayBuffer()));
+      const track = parseCourseGpx(text);
+      const raw = courseProfile(track);
+      if (!raw) {
+        setError(t("races.course.error.NO_ELEVATION"));
+        return;
+      }
+      await createRacesRepo(getStore()).setDetails(raceId, {
+        course: { points: raw.points, sourceDistanceM: raw.distanceM, name: track.name },
+        elevationGainM: raw.gainM,
+        elevationLossM: raw.lossM,
+      });
+      onChanged();
+    } catch (e) {
+      const code = e instanceof ActivityParseError ? e.code : "other";
+      setError(t((code === "EMPTY" || code === "NOT_GPX" ? `races.course.error.${code}` : "races.course.error.other") as MessageKey));
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  async function remove() {
+    setConfirmingRemove(false);
+    await createRacesRepo(getStore()).setDetails(raceId, { course: undefined, elevationGainM: undefined, elevationLossM: undefined });
+    onChanged();
+  }
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <SectionTitle>{t("races.course.title")}</SectionTitle>
+      {profile && course ? (
+        <>
+          <div className="flex flex-wrap gap-x-8 gap-y-3">
+            <Stat label={t("races.course.gain")} value={`${profile.gainM} m`} />
+            <Stat label={t("races.course.loss")} value={`${profile.lossM} m`} />
+            <Stat label={t("races.course.range")} value={`${Math.round(profile.minEleM)}–${Math.round(profile.maxEleM)} m`} />
+            <Stat label={t("races.course.distance")} value={`${formatKm(course.sourceDistanceM / 1000, 2)} km`} />
+          </div>
+          <ElevationChart profile={profile} intakes={intakes} aidStationsKm={aidStationsKm} intakeLabel={intakeLabel} />
+          <p className="text-sm text-muted">
+            {course.name ? `${course.name} · ` : ""}
+            {t("races.course.scaled", { km: formatKm(distanceKm, 2) })}
+            {courseS !== null && Math.round(courseS) !== 0
+              ? ` ${t("races.course.correction", { sign: courseS > 0 ? "+" : "−", s: Math.abs(Math.round(courseS)) })}`
+              : ""}
+          </p>
+        </>
+      ) : (
+        <p className="max-w-prose text-md text-muted">{t("races.course.lead")}</p>
+      )}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const file = e.dataTransfer.files[0];
+          if (file) void load(file);
+        }}
+        className={[
+          "flex flex-wrap items-center gap-3 rounded-control border border-dashed px-3 py-2",
+          dragging ? "border-accent bg-accent-soft" : "border-line",
+        ].join(" ")}
+      >
+        <input
+          ref={input}
+          type="file"
+          accept=".gpx,application/gpx+xml"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void load(file);
+          }}
+        />
+        <Button variant="secondary" onClick={() => input.current?.click()} disabled={busy}>
+          {busy ? t("races.course.parsing") : course ? t("races.course.replace") : t("races.course.upload")}
+        </Button>
+        <span className="text-sm text-muted">{t("races.course.drop")}</span>
+        {course ? (
+          <>
+            <Button variant="danger" onClick={() => setConfirmingRemove(true)} className="ml-auto">
+              {t("races.course.remove")}
+            </Button>
+            <ConfirmDialog
+              open={confirmingRemove}
+              message={t("races.course.removeConfirm")}
+              onConfirm={remove}
+              onCancel={() => setConfirmingRemove(false)}
+            />
+          </>
+        ) : null}
+      </div>
+      {error ? (
+        <Notice tone="warn">
+          <p>{error}</p>
+        </Notice>
+      ) : null}
+    </Card>
+  );
+}

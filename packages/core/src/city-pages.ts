@@ -1,0 +1,114 @@
+// Pilot stron „bieganie w mieście” (#181, decyzja właściciela 30.11.2026): własny tekst, linki do oficjalnych źródeł,
+// bez terminarzy, wyników i logo organizatorów. Daty zawodów pojawią się dopiero po ręcznym potwierdzeniu (#166).
+
+export interface CityPlace {
+  name: string;
+  /** jedno zdanie własnymi słowami: czym to miejsce jest dla biegacza */
+  note: string;
+}
+
+export interface CitySource {
+  label: string;
+  /** tylko oficjalna strona główna (miasto, parkrun) — nie kopiujemy cudzych treści */
+  url: string;
+}
+
+export interface CityPage {
+  slug: string;
+  name: string;
+  /** miejscownik: „w Krakowie” */
+  locative: string;
+  intro: string;
+  places: readonly CityPlace[];
+  sources: readonly CitySource[];
+  /** YYYY-MM-DD ręcznej weryfikacji faktów; null = jeszcze niezweryfikowane (strona pokazuje zastrzeżenie) */
+  verifiedAt: string | null;
+}
+
+const PARKRUN: CitySource = { label: "parkrun Polska — lista tras i godzin", url: "https://www.parkrun.pl/" };
+
+export const CITY_PAGES: readonly CityPage[] = [
+  {
+    slug: "warszawa",
+    name: "Warszawa",
+    locative: "Warszawie",
+    intro:
+      "Warszawa daje biegaczowi i płaski asfalt nad rzeką, i leśne ścieżki na skraju miasta. Poniżej miejsca, od których zwykle zaczyna się planowanie tras — zawsze sprawdź aktualny stan nawierzchni i ewentualne zamknięcia.",
+    places: [
+      { name: "Bulwary wiślane", note: "Długi, płaski odcinek wzdłuż rzeki — wygodny na spokojne wybiegania i trening tempa." },
+      { name: "Pola Mokotowskie", note: "Duży park w centrum z pętlami o różnej długości, dobry na interwały i trening w grupie." },
+      { name: "Park Skaryszewski", note: "Miękka nawierzchnia i alejki wśród drzew, łagodna dla stawów na dłuższych biegach." },
+      { name: "Las Kabacki", note: "Leśne ścieżki na południu miasta — urozmaicenie dla tych, którzy mają dość asfaltu." },
+    ],
+    sources: [{ label: "Warszawa — oficjalny serwis miasta", url: "https://um.warszawa.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "krakow",
+    name: "Kraków",
+    locative: "Krakowie",
+    intro:
+      "Kraków ma kilka dobrych, płaskich pętli blisko centrum i pagórkowate lasy na zachodzie dla tych, którzy chcą potrenować podbiegi. Latem wybieraj wczesny ranek, zimą pamiętaj o oblodzonych bulwarach.",
+    places: [
+      { name: "Błonia", note: "Otwarta łąka z pętlą wokół — płaska trasa o znanym dystansie, dobra na test tempa." },
+      { name: "Bulwary Wiślane", note: "Szeroka ścieżka wzdłuż rzeki, łatwa do wydłużania w obie strony." },
+      { name: "Planty", note: "Pętla wokół Starego Miasta — spokojny bieg przez zieleń, najlepiej poza godzinami szczytu." },
+      { name: "Las Wolski", note: "Wzniesienia i ścieżki leśne, dobre na naukę podbiegów i bieg terenowy." },
+    ],
+    sources: [{ label: "Kraków — oficjalny serwis miasta", url: "https://www.krakow.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "wroclaw",
+    name: "Wrocław",
+    locative: "Wrocławiu",
+    intro:
+      "Wrocław to miasto nad Odrą z wieloma parkami i wyspami połączonymi mostami — łatwo ułożyć pętlę o dowolnej długości bez przecinania ruchliwych ulic.",
+    places: [
+      { name: "Bulwary nad Odrą", note: "Płaskie nabrzeża, na których łatwo ułożyć trasę w obie strony." },
+      { name: "Park Szczytnicki", note: "Duży park z alejkami w cieniu, miękka nawierzchnia na dłuższe wybiegania." },
+      { name: "Park Południowy", note: "Rozległy teren zieleni z pętlami, dobry na trening w spokojnym tempie." },
+      { name: "Wyspy Odry", note: "Trasy między mostami — pomysł na urozmaicony bieg po zieleni w centrum." },
+    ],
+    sources: [{ label: "Wrocław — oficjalny serwis miasta", url: "https://www.wroclaw.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "poznan",
+    name: "Poznań",
+    locative: "Poznaniu",
+    intro:
+      "Poznań ma jedną z najpopularniejszych pętli biegowych w Polsce wokół jeziora oraz kilka zielonych terenów blisko centrum — to dobre miejsce na pierwszy dłuższy bieg.",
+    places: [
+      { name: "Jezioro Maltańskie", note: "Płaska pętla wokół jeziora o stałej długości — wygodna do mierzenia postępów." },
+      { name: "Cytadela", note: "Duży park z licznymi ścieżkami, dobry na bieg po miękkim podłożu." },
+      { name: "Jezioro Rusałka", note: "Spokojniejsza okolica nad wodą, pasuje na spokojne wybieganie." },
+      { name: "Szlak nad Wartą", note: "Ścieżki wzdłuż rzeki, łatwe do wydłużania i skracania." },
+    ],
+    sources: [{ label: "Poznań — oficjalny serwis miasta", url: "https://www.poznan.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "torun",
+    name: "Toruń",
+    locative: "Toruniu",
+    intro:
+      "Toruń jest zwarty: z Rynku Staromiejskiego szybko dojdziesz nad Wisłę albo w las. Dla początkujących to miasto bez dużych przewyższeń, z dobrymi trasami nad rzeką.",
+    places: [
+      { name: "Bulwar Filadelfijski", note: "Płaski deptak nad Wisłą z widokiem na Stare Miasto — bieg po równym, spokojny." },
+      { name: "Błonia Nadwiślańskie", note: "Otwarte tereny nad rzeką, łatwe do ułożenia pętli o dowolnej długości." },
+      { name: "Las Barbarka", note: "Leśne ścieżki na skraju miasta — dobra zmiana po bieganiu po asfalcie." },
+    ],
+    sources: [{ label: "Toruń — oficjalny serwis miasta", url: "https://www.torun.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+];
+
+export const getCityPage = (slug: string): CityPage | undefined => CITY_PAGES.find((c) => c.slug === slug);
+
+/** Zastrzeżenie pokazywane na stronie: kiedy fakty sprawdzono ręcznie, a kiedy jeszcze nie. */
+export function cityVerificationNote(city: CityPage): string {
+  return city.verifiedAt
+    ? `Opis sprawdzony ręcznie: ${city.verifiedAt}. Przed wyjściem sprawdź lokalnie aktualny stan tras.`
+    : "Opis przygotowany własnymi słowami, jeszcze bez ręcznej weryfikacji na miejscu. Sprawdź lokalnie aktualny stan tras i zamknięcia.";
+}

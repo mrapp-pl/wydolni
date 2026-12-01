@@ -1,0 +1,25 @@
+name: Idea
+description: Suggest what else should be in Wydolni
+title: "Idea: "
+labels: ["pomysl"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Wydolni is built together with runners and will stay free.
+        **Do not enter personal or health data** (heart rate, weight, sleep, test results, email, phone).
+        This issue is public. You can write in English or Polish.
+        _(Po polsku lub po angielsku. Nie wpisuj danych osobowych ani zdrowotnych — zgłoszenie jest publiczne.)_
+  - type: textarea
+    id: problem
+    attributes:
+      label: What bothers you or what is missing?
+      description: Describe the situation, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: pomysl
+    attributes:
+      label: How do you think it could work?
+    validations:
+      required: false

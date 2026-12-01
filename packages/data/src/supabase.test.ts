@@ -1,0 +1,269 @@
+import { describe, expect, it } from "vitest";
+import { exportAllData, LOCAL_COLLECTIONS } from "./account";
+import { RECORDED_DOCUMENTS } from "@wydolni/core/legal-documents";
+import {
+  consentHash,
+  currentConsents,
+  deleteAccount,
+  onboardingComplete,
+  pendingAcceptances,
+  recordAcceptances,
+  recordConsent,
+} from "./account-remote";
+import { createActivitiesRepo } from "./activities";
+import { localCollection, type BaseRow } from "./collection";
+import { LOCAL_USER_ID } from "./index";
+import { MIGRATION_PLAN } from "./migrate";
+import { hasCollection, optionalCollection } from "./optional";
+import { catalogUnitId } from "./plan";
+import { createProfileRepo } from "./profile";
+import { withRemote } from "./remote";
+import { memoryStore } from "./store";
+import { DEVICE_ONLY_COLLECTIONS, supabaseBackend, supabaseCollection, supabaseRemote, TABLE_SPECS } from "./supabase";
+import { fakeSupabase, seedProfile } from "./testing/fake-supabase";
+import { createWellnessRepo } from "./wellness";
+
+const ME = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+
+interface Note extends BaseRow {
+  user_id: string;
+  day: string;
+  weight_kg: number | null;
+}
+
+describe("rejestr tabel konta (zapadka)", () => {
+  it("każda kolekcja trybu lokalnego ma tabelę na koncie albo jest świadomie tylko w urządzeniu", () => {
+    const known = new Set<string>([...Object.keys(TABLE_SPECS), ...DEVICE_ONLY_COLLECTIONS]);
+    expect(LOCAL_COLLECTIONS.map((c) => c.name).filter((name) => !known.has(name))).toEqual([]);
+  });
+
+  it("każda tabela konta (poza profilem) jest w planie przenoszenia danych z urządzenia", () => {
+    const planned = new Set(MIGRATION_PLAN.map((step) => step.name));
+    expect(Object.keys(TABLE_SPECS).filter((name) => name !== "profiles" && !planned.has(name))).toEqual([]);
+    expect([...planned].filter((name) => !(name in TABLE_SPECS))).toEqual([]);
+  });
+});
+
+describe("supabaseCollection", () => {
+  it("zapis: id i created_at od serwera, LOCAL_USER_ID ↔ auth.uid() w obie strony", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days");
+    const saved = await days.insert({ user_id: LOCAL_USER_ID, day: "2026-11-02", weight_kg: 70.4 });
+
+    expect(saved.id).not.toBe(LOCAL_USER_ID);
+    expect(saved.user_id).toBe(LOCAL_USER_ID);
+    expect(fake.rows("wellness_days")[0]).toMatchObject({ user_id: ME, day: "2026-11-02", weight_kg: 70.4 });
+    expect(await days.get(saved.id)).toEqual(saved);
+  });
+
+  it("czyta tylko własne wiersze (także gdy RLS pokazałby więcej, np. trenerowi)", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push({ id: "x", created_at: "2026-11-01T00:00:00Z", user_id: OTHER, day: "2026-11-01" });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days");
+    await days.insert({ user_id: LOCAL_USER_ID, day: "2026-11-02", weight_kg: null });
+    expect((await days.list()).map((d) => d.day)).toEqual(["2026-11-02"]);
+    expect(await days.get("x")).toBeNull();
+  });
+
+  it("czyta całą tabelę stronami i sortuje po [created_at, id]", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { pageSize: 2 });
+    for (let i = 1; i <= 5; i++) await days.insert({ user_id: LOCAL_USER_ID, day: `2026-11-0${i}`, weight_kg: 70 });
+    expect((await days.list()).map((d) => d.day)).toEqual(["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"]);
+    expect(await days.list((d) => d.day > "2026-11-03")).toHaveLength(2);
+  });
+
+  it("update, remove i clear dotyczą tylko własnych wierszy; brak rekordu = błąd jak lokalnie", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push({ id: "x", created_at: "2026-11-01T00:00:00Z", user_id: OTHER, day: "2026-11-01" });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days");
+    const a = await days.insert({ user_id: LOCAL_USER_ID, day: "2026-11-02", weight_kg: 70 });
+    expect((await days.update(a.id, { weight_kg: 69.8 })).weight_kg).toBe(69.8);
+    await expect(days.update("x", { weight_kg: 1 })).rejects.toThrow(/Nie ma rekordu/);
+    await days.remove(a.id);
+    await days.insert({ user_id: LOCAL_USER_ID, day: "2026-11-03", weight_kg: 70 });
+    await days.clear();
+    expect(await days.list()).toEqual([]);
+    expect(fake.rows("wellness_days").map((r) => r.id)).toEqual(["x"]);
+  });
+
+  it("cache odczytu jest czyszczony przez zapis", async () => {
+    let clock = 0;
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 1000, now: () => clock });
+    expect(await days.list()).toEqual([]);
+    await days.insert({ user_id: LOCAL_USER_ID, day: "2026-11-02", weight_kg: 70 });
+    expect(await days.list()).toHaveLength(1);
+    fake.rows("wellness_days").push({ id: "y", created_at: "2026-11-09T00:00:00Z", user_id: ME, day: "2026-11-09" });
+    expect(await days.list()).toHaveLength(1);
+    clock = 5000;
+    expect(await days.list()).toHaveLength(2);
+  });
+
+  it("bez sesji i bez userId odmawia (nie zapisuje anonimowo)", async () => {
+    const fake = fakeSupabase({ userId: null });
+    await expect(supabaseCollection(fake.client, "shoes").list()).rejects.toThrow(/brak sesji/);
+  });
+
+  it("profil: id = auth.uid() widziane jako LOCAL_USER_ID; „insert” uzupełnia wiersz z rejestracji", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    seedProfile(fake, ME);
+    const repo = createProfileRepo(withRemote(memoryStore(), supabaseRemote(fake.client)));
+    const saved = await repo.save({ heightCm: 172, userType: "both", startGoal: "race" });
+    expect(saved.id).toBe(LOCAL_USER_ID);
+    expect(fake.rows("profiles")).toHaveLength(1);
+    expect(fake.rows("profiles")[0]).toMatchObject({ id: ME, height_cm: 172, user_type: "both", start_goal: "race" });
+    expect(onboardingComplete(await repo.get())).toBe(true);
+  });
+
+  it("dziennik: kod jednostki ↔ catalog_unit_id, strumień bez pliku pod ścieżką konta", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const repo = createActivitiesRepo(withRemote(memoryStore(), supabaseRemote(fake.client)));
+    const run = await repo.addManual({ started_at: "2026-11-02T06:00:00Z", local_date: "2026-11-02", catalog_unit_code: "P4" });
+    const db = fake.rows("activities")[0]!;
+    expect(db.catalog_unit_id).toBe(catalogUnitId("P4"));
+    expect("catalog_unit_code" in db).toBe(false);
+    expect(run.catalog_unit_code).toBe("P4");
+    expect((await repo.update(run.id, { catalog_unit_code: null })).catalog_unit_code).toBeNull();
+
+    const imported = await repo.addImported({
+      format: "gpx",
+      startedAt: "2026-11-03T06:00:00Z",
+      localDate: "2026-11-03",
+      sport: "run",
+      title: "Bieg",
+      totals: { durationS: 600, elapsedS: 610, distanceM: 2000, elevationGainM: null, elevationLossM: null, avgHr: null, maxHr: null, avgPower: null, avgCadence: null },
+      samples: [],
+      laps: [],
+      stepS: 5,
+      hasGps: true,
+      hasHr: false,
+      hasPower: false,
+      endpoints: null,
+    } as unknown as Parameters<typeof repo.addImported>[0]);
+    expect(fake.rows("activity_streams")[0]).toMatchObject({
+      storage_bucket: "activity-files",
+      storage_path: `${ME}/${imported.activity.id}/stream.json`,
+      user_id: ME,
+    });
+    expect((await repo.getStream(imported.activity.id))?.user_id).toBe(LOCAL_USER_ID);
+  });
+});
+
+describe("przełączanie urządzenie ↔ konto", () => {
+  it("zalogowany zapisuje na konto, wylogowany do urządzenia — te same repozytoria", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const device = memoryStore();
+    const repo = createWellnessRepo(withRemote(device, supabaseRemote(fake.client)));
+
+    await repo.saveDay("2026-11-02", { weight_kg: 70 });
+    expect(fake.rows("wellness_days")).toHaveLength(1);
+    expect(await device.getItem("wydolni:v1:wellness_days")).toBeNull();
+
+    fake.setUser(null);
+    expect(await repo.getDay("2026-11-02")).toBeNull();
+    await repo.saveDay("2026-11-02", { weight_kg: 71 });
+    expect(await device.getItem("wydolni:v1:wellness_days")).not.toBeNull();
+
+    fake.setUser(ME);
+    expect((await repo.getDay("2026-11-02"))?.weight_kg).toBe(70);
+  });
+
+  it("kolekcja bez tabeli zostaje w urządzeniu także po zalogowaniu", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const store = withRemote(memoryStore(), supabaseRemote(fake.client));
+    const habits = localCollection<Note>(store, "habits_from_other_module");
+    await habits.insert({ user_id: LOCAL_USER_ID, day: "2026-11-02", weight_kg: null });
+    expect(fake.tables.has("habits_from_other_module")).toBe(false);
+    expect(await habits.list()).toHaveLength(1);
+  });
+
+  it("na koncie kolekcje innych modułów „istnieją” zawsze (optionalCollection nie zwraca null)", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const store = withRemote(memoryStore(), supabaseRemote(fake.client));
+    expect(await hasCollection(store, "shoes")).toBe(true);
+    expect(await optionalCollection(store, "shoes")).not.toBeNull();
+    fake.setUser(null);
+    expect(await hasCollection(store, "shoes")).toBe(false);
+  });
+
+  it("eksport „active” po zalogowaniu bierze dane z konta; domyślny — z urządzenia", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const device = memoryStore();
+    await createWellnessRepo(device).saveDay("2026-11-01", { weight_kg: 72 });
+    const store = withRemote(device, supabaseRemote(fake.client));
+    await createWellnessRepo(store).saveDay("2026-11-02", { weight_kg: 70 });
+
+    const account = await exportAllData(store, { source: "active" });
+    expect(account).toMatchObject({ mode: "account", user_id: ME });
+    expect(account.collections.wellness_days.map((d) => (d as Note).day)).toEqual(["2026-11-02"]);
+    const local = await exportAllData(store);
+    expect(local).toMatchObject({ mode: "local", user_id: LOCAL_USER_ID });
+    expect(local.collections.wellness_days.map((d) => (d as Note).day)).toEqual(["2026-11-01"]);
+  });
+
+  it("backend trzyma jedną kolekcję na tabelę i nie obsługuje nieznanych nazw", () => {
+    const backend = supabaseBackend(fakeSupabase({ userId: ME }).client, ME);
+    expect(backend.collection("shoes")).toBe(backend.collection("shoes"));
+    expect(backend.collection("nope")).toBeNull();
+    expect(backend.handles("profiles")).toBe(true);
+  });
+});
+
+describe("konto: zgody i usunięcie", () => {
+  const health = { purpose: "health_data" as const, version: "2026-11-02", text: "Zgadzam się na tętno, sen i wagę." };
+
+  it("zgoda idzie przez record_consent z hashem pokazanej treści; stan = najnowszy wpis", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    await recordConsent(fake.client, health, true, "web");
+    await recordConsent(fake.client, health, false, "web");
+    expect(fake.rpcCalls[0]).toEqual({
+      fn: "record_consent",
+      args: { p_purpose: "health_data", p_granted: true, p_document_version: "2026-11-02", p_text_hash: consentHash(health), p_channel: "web" },
+    });
+    expect(consentHash(health)).toMatch(/^[0-9a-f]{64}$/);
+    expect(await currentConsents(fake.client)).toEqual({ health_data: false });
+  });
+
+  it("akceptacja dokumentów idzie przez record_document_acceptance z wersją i hashem; potem nic nie czeka", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const pending = await pendingAcceptances(fake.client);
+    expect(pending.map((d) => d.id)).toEqual(["terms", "privacy_policy", "community_rules"]);
+    await recordAcceptances(fake.client, pending);
+    const terms = RECORDED_DOCUMENTS[0];
+    expect(fake.rpcCalls[0]).toEqual({
+      fn: "record_document_acceptance",
+      args: { p_document: "terms", p_document_version: terms?.version, p_document_hash: terms?.sha256 },
+    });
+    expect(await pendingAcceptances(fake.client)).toEqual([]);
+  });
+
+  it("akceptacje innego konta nie liczą się (RLS)", async () => {
+    const fake = fakeSupabase({ userId: OTHER });
+    await recordAcceptances(fake.client, RECORDED_DOCUMENTS);
+    fake.setUser(ME);
+    expect(await pendingAcceptances(fake.client)).toHaveLength(RECORDED_DOCUMENTS.length);
+  });
+
+  it("bez sesji zapis akceptacji kończy się błędem, a nie cichym pominięciem", async () => {
+    const fake = fakeSupabase({ userId: null });
+    await expect(recordAcceptances(fake.client, RECORDED_DOCUMENTS)).rejects.toThrow(/legal_events/);
+  });
+
+  it("usunięcie konta woła delete_my_account z potwierdzeniem i wylogowuje", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    seedProfile(fake, ME);
+    await deleteAccount(fake.client);
+    expect(fake.rpcCalls.at(-1)).toEqual({ fn: "delete_my_account", args: { p_confirm: "USUŃ" } });
+    expect(fake.rows("profiles")).toEqual([]);
+    expect((await fake.client.auth.getSession()).data.session).toBeNull();
+  });
+
+  it("onboarding wymaga roku z oświadczeniem 16+ i typu użytkownika", () => {
+    expect(onboardingComplete(null)).toBe(false);
+    expect(onboardingComplete({ birth_year: 1990, age_confirmed_at: "x", user_type: null })).toBe(false);
+    expect(onboardingComplete({ birth_year: 1990, age_confirmed_at: null, user_type: "runner" })).toBe(false);
+    expect(onboardingComplete({ birth_year: 1990, age_confirmed_at: "x", user_type: "lifestyle" })).toBe(true);
+  });
+});

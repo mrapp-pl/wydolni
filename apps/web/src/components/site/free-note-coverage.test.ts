@@ -1,0 +1,20 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const pub = resolve(__dirname, "../../app/(public)");
+const guides = readdirSync(join(pub, "poradniki")).filter((d) => statSync(join(pub, "poradniki", d)).isDirectory());
+
+describe("FreeNote na stronach wejściowych z wyszukiwarki (#1155)", () => {
+  const pages = ["poradniki/page.tsx", "slownik/page.tsx", "starty/page.tsx", ...guides.map((g) => `poradniki/${g}/page.tsx`)];
+
+  it("jest co najmniej jeden poradnik", () => {
+    expect(guides.length).toBeGreaterThan(5);
+  });
+
+  for (const p of pages) {
+    it(`${p} renderuje FreeNote`, () => {
+      expect(readFileSync(join(pub, p), "utf8")).toContain("<FreeNote />");
+    });
+  }
+});

@@ -1,0 +1,115 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { CalcSuggestLink } from "@/components/site/CalcSuggestLink";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { metadata as m11 } from "./bieg-noworoczny/page";
+import { metadata as m0 } from "./interwaly-biegowe/page";
+import { metadata as m1 } from "./jak-wybrac-buty-biegowe/page";
+import { metadata as m2 } from "./jak-zaczac-biegac/page";
+import { metadata as m3 } from "./pierwsze-10-km/page";
+import { metadata as m4 } from "./pierwszy-polmaraton/page";
+import { metadata as m5 } from "./pierwszy-start-na-5-km/page";
+import { metadata as m6 } from "./regeneracja-po-zawodach/page";
+import { metadata as m7 } from "./tapering-przed-maratonem/page";
+import { metadata as m8 } from "./trasa-biegu-gorskiego/page";
+import { metadata as m9 } from "./ubior-na-bieganie-zima/page";
+import { metadata as m10 } from "./wzor-riegela/page";
+import { metadata as m12 } from "./pierwszy-parkrun/page";
+import { FreeNote } from "@/components/site/FreeNote";
+import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
+
+const PATH = "/poradniki";
+const TITLE = tc("guides.hub.title");
+const DESCRIPTION = tc("guides.hub.description");
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: absoluteUrl(PATH) },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: absoluteUrl(PATH), locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+};
+
+const text = (v: unknown) => (typeof v === "string" ? v : "");
+
+/** Poradniki z własnych metadanych stron — tytuł i opis nie rozjadą się z treścią. Test pilnuje kompletności. */
+export const GUIDES = [
+  { slug: "interwaly-biegowe", title: text(m0.title), description: text(m0.description) },
+  { slug: "jak-wybrac-buty-biegowe", title: text(m1.title), description: text(m1.description) },
+  { slug: "jak-zaczac-biegac", title: text(m2.title), description: text(m2.description) },
+  { slug: "pierwsze-10-km", title: text(m3.title), description: text(m3.description) },
+  { slug: "pierwszy-polmaraton", title: text(m4.title), description: text(m4.description) },
+  { slug: "pierwszy-start-na-5-km", title: text(m5.title), description: text(m5.description) },
+  { slug: "regeneracja-po-zawodach", title: text(m6.title), description: text(m6.description) },
+  { slug: "tapering-przed-maratonem", title: text(m7.title), description: text(m7.description) },
+  { slug: "trasa-biegu-gorskiego", title: text(m8.title), description: text(m8.description) },
+  { slug: "ubior-na-bieganie-zima", title: text(m9.title), description: text(m9.description) },
+  { slug: "wzor-riegela", title: text(m10.title), description: text(m10.description) },
+  { slug: "bieg-noworoczny", title: text(m11.title), description: text(m11.description) },
+  { slug: "pierwszy-parkrun", title: text(m12.title), description: text(m12.description) },
+] as const;
+
+export default function GuidesHubPage() {
+  const graph = [
+    {
+      "@type": "CollectionPage",
+      name: TITLE,
+      description: DESCRIPTION,
+      url: absoluteUrl(PATH),
+      inLanguage: "pl-PL",
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: GUIDES.map((g, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: g.title,
+          url: absoluteUrl(`${PATH}/${g.slug}`),
+        })),
+      },
+    },
+    breadcrumbJsonLd([
+      { name: t("calc.common.home"), path: "/" },
+      { name: tc("guides.hub.name"), path: PATH },
+    ]),
+  ];
+  return (
+    <>
+      <PageHeader title={tc("guides.hub.name")} lead={tc("guides.hub.lead")} />
+      <FreeNote />
+      <ul className="flex max-w-prose flex-col gap-3">
+        {GUIDES.map((g) => (
+          <li key={g.slug}>
+            <Card as="div" className={CARD_LINKED}>
+              <h2 className="text-lg font-semibold text-ink">
+                <Link href={`${PATH}/${g.slug}`} className={CARD_LINK}>
+                  {g.title}
+                </Link>
+              </h2>
+              <p className="mt-1 text-md text-ink">{g.description}</p>
+            </Card>
+          </li>
+        ))}
+      </ul>
+      <p className="max-w-prose text-sm text-muted">
+        {tc("guides.hub.more")}{" "}
+        <Link href="/plany" className="text-accent underline underline-offset-2">
+          {tc("guides.hub.plans")}
+        </Link>
+        ,{" "}
+        <Link href="/kalkulatory" className="text-accent underline underline-offset-2">
+          {tc("guides.hub.calculators")}
+        </Link>
+        ,{" "}
+        <Link href="/slownik" className="text-accent underline underline-offset-2">
+          {tc("guides.hub.glossary")}
+        </Link>
+        .
+      </p>
+      <CalcSuggestLink />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
+    </>
+  );
+}

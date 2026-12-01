@@ -1,0 +1,43 @@
+// Czas i tempo. Wszystko w sekundach; formatowanie zaokrągla do pełnych sekund
+// przed rozbiciem na minuty, żeby nigdy nie powstało „4:60”.
+
+/** "h:mm:ss" | "mm:ss" | "ss" → sekundy; null dla niepoprawnego wejścia. */
+export function parseDuration(input: string): number | null {
+  const parts = input.trim().split(":");
+  if (parts.length === 0 || parts.length > 3) return null;
+  if (!parts.every((p) => /^\d+(\.\d+)?$/.test(p))) return null;
+  return parts.map(Number).reduce((total, part) => total * 60 + part, 0);
+}
+
+/** sekundy → "m:ss" albo "h:mm:ss". */
+export function formatDuration(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds) || totalSeconds < 0) return "--:--";
+  const rounded = Math.round(totalSeconds);
+  const h = Math.floor(rounded / 3600);
+  const m = Math.floor((rounded % 3600) / 60);
+  const s = rounded % 60;
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/** tempo w s/km → "m:ss". */
+export function formatPace(secondsPerKm: number): string {
+  if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) return "--:--";
+  return formatDuration(secondsPerKm);
+}
+
+/** tempo w s/km z czasu i dystansu. */
+export function paceFrom(totalSeconds: number, distanceKm: number): number | null {
+  if (!(distanceKm > 0) || !(totalSeconds > 0)) return null;
+  return totalSeconds / distanceKm;
+}
+
+/**
+ * Czas „na oko” do planowania dnia: zaokrąglony do `stepMin` minut i rozbity na godziny i minuty
+ * (nigdy „60 min” — to już 1 h). Zwraca null dla niepoprawnego wejścia.
+ */
+export function approxDuration(totalSeconds: number, stepMin = 5): { hours: number; minutes: number } | null {
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0 || !(stepMin > 0)) return null;
+  const total = Math.max(stepMin, Math.round(totalSeconds / 60 / stepMin) * stepMin);
+  return { hours: Math.floor(total / 60), minutes: total % 60 };
+}

@@ -1,0 +1,41 @@
+import type { ComponentType } from "react";
+import { Redirect, Stack, useLocalSearchParams } from "expo-router";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { CarboCalc } from "@/components/calc/CarboCalc";
+import { CourseCalc } from "@/components/calc/CourseCalc";
+import { GelsCalc } from "@/components/calc/GelsCalc";
+import { HrZonesCalc } from "@/components/calc/HrZonesCalc";
+import { PaceCalc } from "@/components/calc/PaceCalc";
+import { PbGapCalc } from "@/components/calc/PbGapCalc";
+import { PredictCalc } from "@/components/calc/PredictCalc";
+import { isMobileCalcId, type MobileCalcId } from "@/components/calc/registry";
+import { TrainingPacesCalc } from "@/components/calc/TrainingPacesCalc";
+import { AppText } from "@/components/ui/AppText";
+import { Screen } from "@/components/ui/Screen";
+
+const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
+  pace: PaceCalc,
+  predict: PredictCalc,
+  trainingPaces: TrainingPacesCalc,
+  hrZones: HrZonesCalc,
+  pbGap: PbGapCalc,
+  course: CourseCalc,
+  carbo: CarboCalc,
+  gels: GelsCalc,
+};
+
+/** Jeden kalkulator; tytuł ustawiamy tu, żeby nie zmieniać wspólnego układu „Więcej”. */
+export default function CalculatorScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  if (!isMobileCalcId(id)) return <Redirect href="/wiecej/kalkulatory" />;
+  const Calc = CALC_COMPONENTS[id];
+  return (
+    <Screen keyboardShouldPersistTaps="handled">
+      <Stack.Screen options={{ title: t(`calc.calculators.${id}.name`) }} />
+      <Calc />
+      <AppText variant="caption" tone="muted">
+        {t("calc.common.privacy")} {t("calc.common.disclaimer")}
+      </AppText>
+    </Screen>
+  );
+}

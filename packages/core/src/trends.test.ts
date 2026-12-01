@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import { addDays, dayRange } from "./calendar";
+import { buildTrendSeries, comparePeriods, compareGroups, rollingMean, summarize, trendInsights, weeklyMeans, type TrendDay } from "./trends";
+
+describe("rollingMean", () => {
+  it("średnia z dni z pomiarem, min. 3 pomiary w oknie", () => {
+    expect(rollingMean([1, 2, 3, null, 5], 3, 2)).toEqual([null, 1.5, 2, 2.5, 4]);
+    expect(rollingMean([1, null, null], 7, 3)).toEqual([null, null, null]);
+  });
+});
+
+describe("weeklyMeans", () => {
+  it("średnie tygodni z pominięciem braków", () => {
+    expect(weeklyMeans([1, 2, 3, null, null, null, null, null, null, null, null, null, null, null, 10])).toEqual([2, null, 10]);
+  });
+});
+
+describe("summarize", () => {
+  it("pierwsza, ostatnia, średnia z pominięciem braków", () => {
+    expect(summarize([null, 2, 4, null])).toEqual({ count: 2, average: 3, min: 2, max: 4, first: 2, last: 4 });
+    expect(summarize([]).average).toBeNull();
+  });
+});
+
+describe("buildTrendSeries", () => {
+  const end = "2026-11-02";
+  const days: TrendDay[] = dayRange(end, 40).map((day, i) => ({ day, weightKg: 80 - i * 0.05, intakeKcal: 2000, steps: 9000, sleepHours: 7 }));
+
+  it("4 tygodnie = 28 dni, średnia 7-dniowa liczona także z dni sprzed zakresu", () => {
+    const s = buildTrendSeries(days, { end, weeks: 4 });
+    expect(s.days).toHaveLength(28);
+    expect(s.days[0]).toBe(addDays(end, -27));
+    expect(s.weightAvg7[0]).not.toBeNull();
+    expect(s.values.steps.every((v) => v === 9000)).toBe(true);
+    expect(s.values.mood.every((v) => v === null)).toBe(true);
+    expect(s.tdeeWeekly).toHaveLength(4);
+    expect(s.tdeeWeekly[3]!.day).toBe(end);
+    expect(s.summary.weightKg.last).toBeCloseTo(80 - 39 * 0.05, 6);
+    expect(s.weightAvgChangeKg!).toBeCloseTo(-27 * 0.05, 6);
+  });
+
+  it("TDEE tygodniowe: brak danych i wzoru → null", () => {
+    const s = buildTrendSeries([], { end, weeks: 4 });
+    expect(s.tdeeWeekly.every((w) => w.tdee === null && w.source === "none")).toBe(true);
+  });
+});
+
+describe("zależności", () => {
+  // 30 dni: co trzecia noc krótka (5,5 h) → następnego dnia RHR +4 i HRV −8; nastrój po krótkiej nocy −1.
+  const days: TrendDay[] = dayRange("2026-11-02", 30).map((day, i) => {
+    const short = i % 3 === 0;
+    const afterShort = i % 3 === 1;
+    return {
+      day,
+      sleepHours: short ? 5.5 : 7.5,
+      rhr: afterShort ? 52 : 48,
+      hrv: afterShort ? 62 : 70,
+      mood: short ? 3 : 4,
+      steps: i % 2 === 0 ? 10000 : 4000,
+      energy: i % 2 === 0 ? 4 : 3,
+    };
+  });
+
+  it("compareGroups: następny dzień po krótkiej nocy", () => {
+    const c = compareGroups(days, { condition: (d) => (d.sleepHours ?? 0) < 6.5, metric: "rhr", lag: 1 })!;
+    expect(c.meanYes).toBe(52);
+    expect(c.meanNo).toBe(48);
+    expect(c.diff).toBe(4);
+  });
+
+  it("za mało dni w grupie → null", () => {
+    expect(compareGroups(days.slice(0, 6), { condition: (d) => (d.sleepHours ?? 0) < 6.5, metric: "rhr", lag: 1 })).toBeNull();
+  });
+
+  it("trendInsights: komunikaty po polsku z liczbami", () => {
+    const insights = trendInsights(days);
+    expect(insights.map((i) => i.code)).toEqual(["SLEEP_SHORT_RHR", "SLEEP_SHORT_HRV", "SLEEP_SHORT_MOOD", "STEPS_ENERGY"]);
+    expect(insights[0]!.message).toBe(
+      "Po nocach krótszych niż 6,5 h tętno spoczynkowe następnego dnia jest średnio o 4 ud./min wyższe (10 takich nocy).",
+    );
+    expect(insights[1]!.message).toContain("o 8 ms niższe");
+  });
+
+  it("bez wyraźnej różnicy — brak komunikatu", () => {
+    const flat = days.map((d) => ({ ...d, rhr: 48, hrv: 70, mood: 4, energy: 3 }));
+    expect(trendInsights(flat)).toEqual([]);
+  });
+});
+
+describe("comparePeriods", () => {
+  const end = "2026-11-28";
+  const mk = (sleep: (i: number) => number | null): TrendDay[] =>
+    dayRange(end, 56).map((day, i) => ({ day, sleepHours: sleep(i) }));
+
+  it("porównuje 4 ostatnie tygodnie z 4 wcześniejszymi", () => {
+    // dayRange kończy się na `end`: i < 28 to poprzedni okres, i >= 28 bieżący
+    const days = mk((i) => (i < 28 ? 6 : 7));
+    const r = comparePeriods(days, "sleepHours", { end, weeks: 4 });
+    expect(r).toEqual({ current: 7, previous: 6, delta: 1 });
+  });
+
+  it("null przy zbyt małej liczbie pomiarów w którymkolwiek okresie", () => {
+    const days = mk((i) => (i < 27 ? null : 7));
+    expect(comparePeriods(days, "sleepHours", { end, weeks: 4 })).toBeNull();
+    expect(comparePeriods([], "sleepHours", { end, weeks: 4 })).toBeNull();
+  });
+
+  it("ignoruje dni spoza dwóch okresów i wartości nieskończone", () => {
+    const days = [...mk((i) => (i < 28 ? 6 : 7)), { day: addDays(end, -80), sleepHours: 100 }, { day: end, sleepHours: Infinity }];
+    expect(comparePeriods(days, "sleepHours", { end, weeks: 4 })?.delta).toBe(1);
+  });
+
+  it("nieprawidłowa liczba tygodni daje null", () => {
+    expect(comparePeriods(mk(() => 7), "sleepHours", { end, weeks: 0 })).toBeNull();
+    expect(comparePeriods(mk(() => 7), "sleepHours", { end, weeks: NaN })).toBeNull();
+  });
+});

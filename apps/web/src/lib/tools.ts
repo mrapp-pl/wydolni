@@ -1,0 +1,24 @@
+// Narzędzia /narzedzia/* — jedno źródło dla linków z huba /kalkulatory (każde narzędzie ma link przychodzący).
+// Nowe narzędzie dopisz tutaj; test pilnuje, że żaden katalog z app/(public)/narzedzia nie wypadnie.
+
+export interface ToolLink {
+  slug: string;
+  /** klucz tłumaczenia tytułu i leadu (calc.<key>.title / .lead) */
+  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline";
+}
+
+export const TOOLS: readonly ToolLink[] = [
+  { slug: "tabliczka-tempa", key: "paceBand" },
+  { slug: "czasy-odcinkow", key: "intervalTimes" },
+  { slug: "marszobieg", key: "runWalkDay" },
+  { slug: "stoper-interwalow", key: "intervalTimer" },
+  { slug: "trening-grupowy", key: "groupSession" },
+  { slug: "konspekt-zajec", key: "outline" },
+  { slug: "grupy-tempa", key: "paceGroups" },
+  { slug: "negative-split", key: "negativeSplit" },
+  { slug: "sztafeta", key: "relay" },
+  { slug: "tempo-na-trasie", key: "routePacing" },
+  { slug: "karta-startu", key: "startCard" },
+  { slug: "torba-startowa", key: "startBag" },
+  { slug: "kalendarz-biegowy", key: "yearCalendar" },
+];

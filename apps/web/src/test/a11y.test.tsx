@@ -1,0 +1,39 @@
+import type { ReactElement } from "react";
+import { describe, expect, it } from "vitest";
+import { ResultHero, ResultList, ResultTable } from "@/components/calc/results";
+import { RpePicker } from "@/components/journal/RpePicker";
+import { NotFoundContent } from "@/components/site/NotFoundContent";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Field } from "@/components/ui/Field";
+import { ErrorSummary } from "@/components/ui/FormErrors";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { seriousViolations } from "./axe";
+
+// Automatyczna kontrola dostępności (axe-core): nowy komponent dopisz do tej listy — zob. apps/web/AGENTS.md.
+const CASES: [string, ReactElement][] = [
+  ["Field (pole z etykietą)", <Field key="f" label="Dystans (km)" hint="np. 10" />],
+  ["Field (pole z błędem)", <Field key="fe" label="Dystans (km)" error="Podaj liczbę" />],
+  ["ErrorSummary", <ErrorSummary key="es" count={2} />],
+  ["Button i ButtonLink", <div key="b"><Button>Policz</Button><ButtonLink href="/">Wróć</ButtonLink></div>],
+  ["PageHeader", <PageHeader key="ph" title="Kalkulator tempa" lead="Policz tempo z czasu i dystansu." />],
+  ["EmptyState", <EmptyState key="em" icon="journal" text="Tu pojawią się Twoje treningi." />],
+  ["ResultHero i ResultList", <div key="rh"><ResultHero label="Tempo" value="5:00" unit="min/km" /><ResultList items={[{ label: "10 km", value: "50:00" }]} /></div>],
+  [
+    "ResultTable (tabela tempa)",
+    <ResultTable
+      key="rt"
+      caption="Tempo na dystansach"
+      columns={[{ label: "Dystans" }, { label: "Czas", numeric: true }]}
+      rows={[["5 km", "25:00"], ["10 km", "50:00"]]}
+    />,
+  ],
+  ["RpePicker (ocena wysiłku, fieldset + przełączniki)", <RpePicker key="rpe" value={6} onChange={() => undefined} />],
+  ["NotFoundContent (404)", <NotFoundContent key="nf" />],
+];
+
+describe("dostępność (axe-core): 0 naruszeń serious/critical", () => {
+  it.each(CASES)("%s", async (_name, element) => {
+    expect(await seriousViolations(element)).toEqual([]);
+  });
+});

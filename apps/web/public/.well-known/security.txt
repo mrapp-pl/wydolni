@@ -1,0 +1,5 @@
+# Zgłoszenia luk bezpieczeństwa Wydolni (RFC 9116). Dane osobowe użytkowników prosimy NIE dołączać.
+Contact: mailto:kontakt@mrapp.pl
+Expires: 2027-06-30T00:00:00.000Z
+Preferred-Languages: pl, en
+Canonical: https://www.wydolni.pl/.well-known/security.txt

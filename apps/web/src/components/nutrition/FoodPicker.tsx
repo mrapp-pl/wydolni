@@ -1,0 +1,181 @@
+"use client";
+
+import { useState } from "react";
+import { GENERIC_FOODS, GENERIC_FOODS_SOURCE, type GenericFood } from "@wydolni/core/generic-foods";
+import { isBarcode, type OffFood } from "@wydolni/core/off";
+import { filterFoods, rankFoods, type Food } from "@wydolni/data/nutrition";
+import { genericToFoodInput } from "@wydolni/data/nutrition-day";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { Button } from "@/components/ui/Button";
+import { ExternalLink } from "@/components/ui/ExternalLink";
+import { Field } from "@/components/ui/Field";
+import { fmt } from "./format";
+import { type DayData, type Repos, foodLabel } from "./model";
+import { OffResults, useOffSearch } from "./OffSearch";
+import { StarIcon } from "./ui";
+
+type Props = {
+  data: DayData;
+  repos: Repos;
+  onPickFood: (food: Food) => void;
+  onPickOff: (food: OffFood) => void;
+  onFavoriteChanged: () => void;
+};
+
+const MAX_OWN = 20;
+const MAX_GENERIC = 6;
+
+/** Produkty podstawowe (USDA): wybór zapisuje produkt jako własny (bez duplikatów), z wagą sztuki. */
+function GenericList({ foods, onPick }: { foods: GenericFood[]; onPick: (f: GenericFood) => void }) {
+  return (
+    <ul className="flex flex-col">
+      {foods.map((f) => (
+        <li key={f.code} className="border-b border-line last:border-b-0">
+          <button
+            type="button"
+            onClick={() => onPick(f)}
+            aria-label={t("nutrition.add.pickFood", { name: f.name })}
+            className="flex min-h-10 w-full min-w-0 flex-col items-start rounded-control px-1 py-2 text-left hover:bg-lane pointer-coarse:min-h-11"
+          >
+            <span className="w-full truncate text-md text-ink">{f.name}</span>
+            <span className="font-numeric text-sm text-muted">{t("nutrition.off.per100", { kcal: fmt(f.kcal, 0) })}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Lista własnych produktów: wybór całym wierszem + gwiazdka ulubionych. */
+function FoodList({ foods, favorites, onPick, onToggle }: { foods: Food[]; favorites: Set<string>; onPick: (f: Food) => void; onToggle: (f: Food) => void }) {
+  return (
+    <ul className="flex flex-col">
+      {foods.map((f) => {
+        const fav = favorites.has(f.id);
+        return (
+          <li key={f.id} className="flex items-center gap-1 border-b border-line last:border-b-0">
+            <button
+              type="button"
+              onClick={() => onPick(f)}
+              aria-label={t("nutrition.add.pickFood", { name: foodLabel(f) })}
+              className="flex min-h-10 pointer-coarse:min-h-11 min-w-0 flex-1 flex-col items-start rounded-control px-1 py-2 text-left hover:bg-lane"
+            >
+              <span className="w-full truncate text-md text-ink">{foodLabel(f)}</span>
+              <span className="font-numeric text-sm text-muted">{t("nutrition.off.per100", { kcal: fmt(f.kcal_per_100g, 0) })}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggle(f)}
+              aria-pressed={fav}
+              aria-label={fav ? t("nutrition.add.unfavorite", { name: f.name }) : t("nutrition.add.favorite", { name: f.name })}
+              className={["inline-flex min-h-10 pointer-coarse:min-h-11 min-w-11 items-center justify-center rounded-control hover:bg-lane", fav ? "text-ink" : "text-muted"].join(" ")}
+            >
+              <StarIcon filled={fav} />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * Jedna wyszukiwarka: własne produkty filtrowane od razu (lokalnie), Open Food Facts na żądanie (nazwa albo kod
+ * kreskowy). Bez zapytania — ulubione i ostatnio jedzone.
+ */
+export function FoodPicker({ data, repos, onPickFood, onPickOff, onFavoriteChanged }: Props) {
+  const [query, setQuery] = useState("");
+  const off = useOffSearch();
+  const q = query.trim();
+  const own = q ? filterFoods(data.foods, q).slice(0, MAX_OWN) : [];
+  // Produkt podstawowy, który użytkownik już ma jako własny (ta sama nazwa), pokazujemy tylko raz — jako własny.
+  const ownNames = new Set(data.foods.map((f) => f.name));
+  const generic = q.length >= 2 && !isBarcode(q) ? rankFoods(GENERIC_FOODS, q, MAX_GENERIC).filter((f) => !ownNames.has(f.name)) : [];
+  const favorites = data.foods.filter((f) => data.favorites.has(f.id));
+  const barcode = isBarcode(q);
+
+  async function pickGeneric(food: GenericFood) {
+    const saved = await repos.nutrition.findOrAddFood(genericToFoodInput(food));
+    onPickFood(saved);
+    onFavoriteChanged();
+  }
+
+  async function toggle(food: Food) {
+    await repos.nutrition.toggleFavorite(food.id);
+    onFavoriteChanged();
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-end gap-3">
+          <Field
+            label={t("nutrition.add.searchLabel")}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (off.state.kind !== "idle") off.reset();
+            }}
+            onKeyDown={(e) => {
+              // Enter w polu = szukanie w OFF (formularz posiłku ma własne „Dodaj”).
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void off.search(q);
+              }
+            }}
+            enterKeyHint="search"
+            autoComplete="off"
+            className="min-w-0 flex-1 basis-60"
+          />
+          <Button variant="secondary" onClick={() => void off.search(q)} disabled={off.state.kind === "loading" || q.length < 2}>
+            {off.state.kind === "loading" ? t("nutrition.off.searching") : barcode ? t("nutrition.barcode.find") : t("nutrition.add.searchOff")}
+          </Button>
+        </div>
+        <p className="text-sm text-muted">{t("nutrition.add.searchHint")}</p>
+      </div>
+
+      {q === "" ? (
+        <>
+          {favorites.length > 0 ? (
+            <section aria-label={t("nutrition.add.favorites")} className="flex flex-col gap-1">
+              <h3 className="text-sm font-semibold text-muted">{t("nutrition.add.favorites")}</h3>
+              <FoodList foods={favorites} favorites={data.favorites} onPick={onPickFood} onToggle={(f) => void toggle(f)} />
+            </section>
+          ) : null}
+          {data.recent.length > 0 ? (
+            <section aria-label={t("nutrition.add.recent")} className="flex flex-col gap-1">
+              <h3 className="text-sm font-semibold text-muted">{t("nutrition.add.recent")}</h3>
+              <FoodList foods={data.recent} favorites={data.favorites} onPick={onPickFood} onToggle={(f) => void toggle(f)} />
+            </section>
+          ) : null}
+        </>
+      ) : (
+        <section aria-label={t("nutrition.add.ownResults")} className="flex flex-col gap-1">
+          <h3 className="text-sm font-semibold text-muted">{t("nutrition.add.ownResults")}</h3>
+          {own.length > 0 ? (
+            <FoodList foods={own} favorites={data.favorites} onPick={onPickFood} onToggle={(f) => void toggle(f)} />
+          ) : (
+            <p className="text-md text-muted">{t("nutrition.add.noOwnResults")}</p>
+          )}
+        </section>
+      )}
+
+      {generic.length > 0 ? (
+        <section aria-label={t("nutrition.add.genericResults")} className="flex flex-col gap-1">
+          <h3 className="text-sm font-semibold text-muted">{t("nutrition.add.genericResults")}</h3>
+          <GenericList foods={generic} onPick={(f) => void pickGeneric(f)} />
+          <ExternalLink href={GENERIC_FOODS_SOURCE.url} className="inline-flex min-h-10 pointer-coarse:min-h-11 w-fit items-center text-sm text-muted underline hover:text-ink">
+            {t("nutrition.ai.genericSource")}
+          </ExternalLink>
+        </section>
+      ) : null}
+
+      {off.state.kind === "done" || off.state.kind === "error" ? (
+        <section aria-label="Open Food Facts" className="flex flex-col gap-1">
+          <h3 className="text-sm font-semibold text-muted">Open Food Facts</h3>
+          <OffResults state={off.state} onPick={onPickOff} />
+        </section>
+      ) : null}
+    </div>
+  );
+}

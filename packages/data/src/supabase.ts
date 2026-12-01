@@ -1,0 +1,332 @@
+// Adapter Supabase: ta sama Collection<T> co w trybie lokalnym, ale wiersze leżą w tabeli na koncie.
+//
+// Repozytoria piszą `LOCAL_USER_ID` jako „ja” (user_id, owner_id, created_by, id profilu). Adapter tłumaczy go
+// w obie strony na auth.uid() z sesji, więc repozytoria i ekrany działają bez zmian. Id i created_at nadaje serwer
+// (trigger `enforce_server_defaults`), RLS pilnuje, żeby każdy czytał i zmieniał tylko swoje.
+// Zapytania zawężamy do własnych wierszy także jawnie: trener z dostępem widziałby inaczej wiersze biegacza.
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getUnit } from "@wydolni/core/catalog";
+import type { Database } from "@wydolni/db";
+import type { BaseRow, Collection } from "./collection";
+import { LOCAL_USER_ID } from "./index";
+import { catalogCodeFromId, catalogUnitId } from "./plan";
+import type { AccountConsents, CollectionBackend, RemoteSource } from "./remote";
+
+export type { Database };
+export type WydolniClient = SupabaseClient<Database>;
+// Tabela wybierana w czasie działania (nazwa kolekcji), więc zapytanie jest bez typów; kształt wiersza
+// pilnuje repozytorium (Tables<...>) i testy adaptera.
+type UntypedClient = SupabaseClient;
+type Row = Record<string, unknown>;
+
+/** Jak kolekcja trybu lokalnego leży w bazie. */
+export interface TableSpec {
+  /** Kolumna właściciela (filtr „tylko moje”). */
+  owner: "user_id" | "owner_id" | "id";
+  /** Wiersz lokalny → kolumny tabeli (po podmianie id użytkownika). */
+  toDb?: (row: Row, userId: string) => Row;
+  /** Wiersz z tabeli → kształt lokalny (przed podmianą id użytkownika). */
+  fromDb?: (row: Row) => Row;
+}
+
+const STREAM_PATH_PREFIX = `${LOCAL_USER_ID}/`;
+
+/**
+ * Kolekcje z tabelą na koncie. Kolekcja spoza tej listy zostaje w urządzeniu także po zalogowaniu
+ * (zapadka w supabase.test.ts: każda kolekcja z LOCAL_COLLECTIONS jest tu albo w DEVICE_ONLY_COLLECTIONS).
+ */
+export const TABLE_SPECS = {
+  shoes: { owner: "user_id" },
+  races: { owner: "user_id" },
+  race_results: { owner: "user_id" },
+  plan_days: { owner: "user_id" },
+  athlete_zones: { owner: "user_id" },
+  wellness_days: { owner: "user_id" },
+  meals: { owner: "user_id" },
+  recipes: { owner: "user_id" },
+  nutrition_settings: { owner: "user_id" },
+  nutrition_days: { owner: "user_id" },
+  food_favorites: { owner: "user_id" },
+  meal_templates: { owner: "user_id" },
+  water_days: { owner: "user_id" },
+  goals: { owner: "user_id" },
+  habits: { owner: "user_id" },
+  habit_logs: { owner: "user_id" },
+  // Etap „tylko właściciel”: RLS pozwala zapisywać te tabele wyłącznie administratorowi.
+  coach_athletes: { owner: "user_id" },
+  ai_sessions: { owner: "user_id" },
+  ai_messages: { owner: "user_id" },
+  ai_settings: { owner: "user_id" },
+  // Lokalnie tylko produkty własne (source = 'user'); współdzielone (owner_id null) czyta moduł żywienia osobno.
+  foods: { owner: "owner_id" },
+  // Profil powstaje razem z kontem (trigger); „insert” z repozytorium = uzupełnienie istniejącego wiersza.
+  profiles: { owner: "id" },
+  activities: {
+    owner: "user_id",
+    // Dziennik trzyma kod jednostki (np. "P3"); w bazie to FK do catalog_units z id = catalogUnitId(kod).
+    toDb: (row) => {
+      if (!("catalog_unit_code" in row)) return row;
+      const { catalog_unit_code: code, ...rest } = row;
+      return { ...rest, catalog_unit_id: typeof code === "string" && getUnit(code) ? catalogUnitId(code) : null };
+    },
+    fromDb: (row) => ({ ...row, catalog_unit_code: catalogCodeFromId(row.catalog_unit_id as string | null) }),
+  },
+  activity_streams: {
+    owner: "user_id",
+    // Strumień w wierszu (bez pliku): bucket jak w bazie, ścieżka {user_id}/{activity_id}/stream.json.
+    toDb: (row, userId) => {
+      const next: Row = { ...row };
+      if ("storage_bucket" in next) next.storage_bucket = "activity-files";
+      if (typeof next.storage_path === "string" && next.storage_path.startsWith(STREAM_PATH_PREFIX)) {
+        next.storage_path = `${userId}/${next.storage_path.slice(STREAM_PATH_PREFIX.length)}`;
+      }
+      return next;
+    },
+  },
+} as const satisfies Record<string, TableSpec>;
+
+export type AccountTable = keyof typeof TABLE_SPECS;
+
+/**
+ * Kolekcje świadomie tylko w urządzeniu (bez zapisu wprost do tabeli):
+ * - `consents`, `legal_events` — na koncie zgody i akceptacje idą wyłącznie przez funkcje
+ *   `record_consent` / `record_document_acceptance` (dowód z hashem treści, append-only); lokalny wpis to kopia w urządzeniu;
+ * - `fuel_products` — własne żele/izotoniki planera fuelingu; tabela dojdzie w osobnej migracji.
+ */
+export const DEVICE_ONLY_COLLECTIONS: readonly string[] = ["consents", "legal_events", "fuel_products"];
+
+export function isAccountTable(name: string): name is AccountTable {
+  return Object.prototype.hasOwnProperty.call(TABLE_SPECS, name);
+}
+
+/** Pola z id użytkownika, które repozytoria wypełniają `LOCAL_USER_ID`. */
+const USER_FIELDS = ["user_id", "owner_id", "created_by", "updated_by"] as const;
+/** Pola nadawane przez serwer — nigdy nie wysyłamy ich w zapisie. */
+const SERVER_FIELDS = ["id", "created_at", "updated_at"] as const;
+
+/** Błąd zapytania bez danych osobowych (sam kod Postgres/PostgREST i komunikat). */
+export class AccountDataError extends Error {
+  constructor(
+    readonly table: string,
+    readonly code: string | undefined,
+    message: string,
+  ) {
+    super(`${table}: ${message}`);
+    this.name = "AccountDataError";
+  }
+}
+
+/** Naruszenie unikalności (np. drugi wpis tego samego dnia) — migracja traktuje to jako „już jest”. */
+export const isUniqueViolation = (error: unknown) => error instanceof AccountDataError && error.code === "23505";
+
+export interface SupabaseCollectionOptions {
+  /** Id konta; bez niego adapter bierze je z bieżącej sesji. */
+  userId?: string;
+  /** Jak długo (ms) trzymać wynik pełnego odczytu tabeli; zapis przez tę kolekcję go czyści. Domyślnie 0. */
+  cacheMs?: number;
+  /** Rozmiar strony przy czytaniu całej tabeli (PostgREST oddaje domyślnie do 1000 wierszy). */
+  pageSize?: number;
+  now?: () => number;
+}
+
+/** Kolekcja na koncie o tym samym interfejsie co localCollection (tylko wiersze zalogowanego użytkownika). */
+export function supabaseCollection<T extends BaseRow>(
+  client: WydolniClient,
+  table: AccountTable,
+  options: SupabaseCollectionOptions = {},
+): Collection<T> {
+  const spec: TableSpec = TABLE_SPECS[table];
+  const db = client as unknown as UntypedClient;
+  const pageSize = options.pageSize ?? 1000;
+  const now = options.now ?? Date.now;
+  let cache: { at: number; rows: T[] } | null = null;
+
+  async function uid(): Promise<string> {
+    if (options.userId) return options.userId;
+    const { data } = await client.auth.getSession();
+    const id = data.session?.user.id;
+    if (!id) throw new AccountDataError(table, "401", "brak sesji");
+    return id;
+  }
+
+  const fail = (error: { code?: string; message: string }) => new AccountDataError(table, error.code, error.message);
+
+  /** Lokalne id na id w bazie (profil: LOCAL_USER_ID → auth.uid()). */
+  const dbId = (id: string, userId: string) => (id === LOCAL_USER_ID ? userId : id);
+
+  function toDb(row: Row, userId: string, forInsert: boolean): Row {
+    const out: Row = {};
+    for (const [key, value] of Object.entries(row)) {
+      if ((SERVER_FIELDS as readonly string[]).includes(key)) continue;
+      if (value === undefined) continue;
+      out[key] = (USER_FIELDS as readonly string[]).includes(key) && value === LOCAL_USER_ID ? userId : value;
+    }
+    // Właściciel zawsze z sesji (RLS i tak odrzuci cudzy), także gdy repozytorium go nie podało.
+    if (forInsert && spec.owner !== "id") out[spec.owner] = userId;
+    return spec.toDb ? spec.toDb(out, userId) : out;
+  }
+
+  function fromDb(raw: Row, userId: string): T {
+    const row = spec.fromDb ? spec.fromDb(raw) : { ...raw };
+    for (const key of USER_FIELDS) if (row[key] === userId) row[key] = LOCAL_USER_ID;
+    if (spec.owner === "id" && row.id === userId) row.id = LOCAL_USER_ID;
+    return row as unknown as T;
+  }
+
+  async function readAll(): Promise<T[]> {
+    if (cache && now() - cache.at < (options.cacheMs ?? 0)) return cache.rows;
+    const userId = await uid();
+    const rows: T[] = [];
+    for (let from = 0; ; from += pageSize) {
+      const { data, error } = await db
+        .from(table)
+        .select("*")
+        .eq(spec.owner, userId)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, from + pageSize - 1);
+      if (error) throw fail(error);
+      const page = (data ?? []) as Row[];
+      for (const raw of page) rows.push(fromDb(raw, userId));
+      if (page.length < pageSize) break;
+    }
+    cache = { at: now(), rows };
+    return rows;
+  }
+
+  async function single(query: PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>) {
+    const { data, error } = await query;
+    if (error) throw fail(error);
+    return data as Row | null;
+  }
+
+  return {
+    async list(where) {
+      const rows = await readAll();
+      return where ? rows.filter(where) : rows.slice();
+    },
+
+    async get(id) {
+      const userId = await uid();
+      const row = await single(db.from(table).select("*").eq("id", dbId(id, userId)).eq(spec.owner, userId).maybeSingle());
+      return row ? fromDb(row, userId) : null;
+    },
+
+    async insert(row) {
+      const userId = await uid();
+      cache = null;
+      const values = toDb(row as unknown as Row, userId, true);
+      const saved =
+        spec.owner === "id"
+          ? await single(db.from(table).update(values).eq("id", userId).select("*").single())
+          : await single(db.from(table).insert(values).select("*").single());
+      if (!saved) throw new AccountDataError(table, undefined, "zapis bez wiersza");
+      return fromDb(saved, userId);
+    },
+
+    async update(id, patch) {
+      const userId = await uid();
+      cache = null;
+      const saved = await single(
+        db
+          .from(table)
+          .update(toDb(patch as unknown as Row, userId, false))
+          .eq("id", dbId(id, userId))
+          .eq(spec.owner, userId)
+          .select("*")
+          .maybeSingle(),
+      );
+      if (!saved) throw new Error(`Nie ma rekordu ${id} w kolekcji ${table}`);
+      return fromDb(saved, userId);
+    },
+
+    async remove(id) {
+      // Profilu nie usuwa się wierszem — tylko razem z kontem (delete_my_account).
+      if (spec.owner === "id") return;
+      const userId = await uid();
+      cache = null;
+      const { error } = await db.from(table).delete().eq("id", dbId(id, userId)).eq(spec.owner, userId);
+      if (error) throw fail(error);
+    },
+
+    exportAll: readAll,
+
+    async clear() {
+      if (spec.owner === "id") return;
+      const userId = await uid();
+      cache = null;
+      const { error } = await db.from(table).delete().eq(spec.owner, userId);
+      if (error) throw fail(error);
+    },
+  };
+}
+
+/** Backend zalogowanego użytkownika: kolekcje z tabelą na koncie, po jednej instancji na tabelę (wspólny cache). */
+export function supabaseBackend(
+  client: WydolniClient,
+  userId: string,
+  options: Omit<SupabaseCollectionOptions, "userId"> = { cacheMs: 2000 },
+): CollectionBackend {
+  const collections = new Map<string, Collection<BaseRow>>();
+  return {
+    userId,
+    handles: isAccountTable,
+    collection<T extends BaseRow>(name: string): Collection<T> | null {
+      if (!isAccountTable(name)) return null;
+      let collection = collections.get(name);
+      if (!collection) {
+        collection = supabaseCollection<BaseRow>(client, name, { ...options, userId });
+        collections.set(name, collection);
+      }
+      return collection as unknown as Collection<T>;
+    },
+    consents: supabaseConsents(client),
+  };
+}
+
+/** Zgody konta: odczyt przez RLS (właściciel), zapis przez `record_consent` (tabela bez insert dla klienta). */
+function supabaseConsents(client: WydolniClient): AccountConsents {
+  return {
+    async list() {
+      const { data, error } = await client
+        .from("consents")
+        .select("*")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true });
+      if (error) throw new AccountDataError("consents", error.code, error.message);
+      return data ?? [];
+    },
+    async record(entry) {
+      const { data, error } = await client.rpc("record_consent", {
+        p_purpose: entry.purpose,
+        p_granted: entry.granted,
+        p_document_version: entry.documentVersion,
+        p_text_hash: entry.textHash,
+        p_channel: entry.channel,
+      });
+      if (error) throw new AccountDataError("consents", error.code, error.message);
+      return typeof data === "string" ? data : "";
+    },
+  };
+}
+
+/**
+ * Źródło konta z sesji Supabase: backend, gdy ktoś jest zalogowany, inaczej null (tryb lokalny).
+ * Sesja z pamięci klienta (bez zapytania do serwera) — o dostępie i tak decyduje RLS po stronie bazy.
+ */
+export function supabaseRemote(client: WydolniClient): RemoteSource {
+  let cached: CollectionBackend | null = null;
+  return {
+    async current() {
+      const { data } = await client.auth.getSession();
+      const userId = data.session?.user.id;
+      if (!userId) {
+        cached = null;
+        return null;
+      }
+      if (cached?.userId !== userId) cached = supabaseBackend(client, userId);
+      return cached;
+    },
+  };
+}

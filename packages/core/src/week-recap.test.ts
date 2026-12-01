@@ -1,0 +1,196 @@
+import { addDays } from "./calendar";
+import { describe, expect, it } from "vitest";
+import { complianceOf, isRecapWindow, weekRecap, weightChangeKg, weekRecovery, weekStreak, forgivingStreak, streakSummary, type RecapDay } from "./week-recap";
+
+const plan = (distanceKm: number, durationS = 0, skipped = false) => ({ distanceKm, durationS, skipped });
+const done = (distanceKm: number, durationS = 0) => ({ distanceKm, durationS });
+
+describe("complianceOf", () => {
+  it("progi jak w TrainingPeaks: 80–120% zgodnie, 50–150% blisko, reszta rozjazd", () => {
+    expect(complianceOf(plan(10), done(10), true)).toBe("good");
+    expect(complianceOf(plan(10), done(8), true)).toBe("good");
+    expect(complianceOf(plan(10), done(12), true)).toBe("good");
+    expect(complianceOf(plan(10), done(7.9), true)).toBe("close");
+    expect(complianceOf(plan(10), done(15), true)).toBe("close");
+    expect(complianceOf(plan(10), done(4.9), true)).toBe("off");
+    expect(complianceOf(plan(10), done(16), true)).toBe("off");
+  });
+
+  it("czas, gdy plan nie ma dystansu; brak planu, pominięty, opuszczony, jeszcze przed terminem", () => {
+    expect(complianceOf(plan(0, 3600), done(9, 3300), true)).toBe("good");
+    expect(complianceOf(null, done(5), true)).toBe("extra");
+    expect(complianceOf(null, null, true)).toBe("none");
+    expect(complianceOf(plan(8, 0, true), null, true)).toBe("skipped");
+    expect(complianceOf(plan(8, 0, true), done(5), true)).toBe("extra");
+    expect(complianceOf(plan(8), null, true)).toBe("missed");
+    expect(complianceOf(plan(8), null, false)).toBe("pending");
+  });
+});
+
+describe("weekRecap", () => {
+  const week: RecapDay[] = [
+    { date: "2026-11-09", planned: plan(8), done: done(8.2) },
+    { date: "2026-11-10", planned: null, done: null },
+    { date: "2026-11-11", planned: plan(10), done: done(6) },
+    { date: "2026-11-12", planned: plan(6), done: null },
+    { date: "2026-11-13", planned: null, done: done(5) },
+    { date: "2026-11-14", planned: plan(6, 0, true), done: null },
+    { date: "2026-11-15", planned: plan(16), done: done(17) },
+  ];
+
+  it("liczby tygodnia, zgodność wśród dni po terminie, najdłuższy bieg, porównanie z poprzednim", () => {
+    const r = weekRecap(week, "2026-11-16", 30);
+    expect(r).toMatchObject({
+      weekStart: "2026-11-09",
+      doneKm: 36.2,
+      plannedKm: 40,
+      doneSessions: 4,
+      plannedSessions: 4,
+      // 8 → good, 6/10 → close, 6 → missed, 17/16 → good: 3 z 4
+      compliancePct: 75,
+      longestKm: 17,
+      previousKm: 30,
+    });
+    expect(r.statuses.map((s) => s.status)).toEqual(["good", "none", "close", "missed", "extra", "skipped", "good"]);
+  });
+
+  it("w trakcie tygodnia przyszłe dni nie psują zgodności", () => {
+    const r = weekRecap(week, "2026-11-12");
+    expect(r.statuses.find((s) => s.date === "2026-11-12")!.status).toBe("pending");
+    expect(r.compliancePct).toBe(100);
+    expect(weekRecap(week.map((d) => ({ ...d, done: null })), "2026-11-09").compliancePct).toBeNull();
+  });
+});
+
+describe("weekStreak", () => {
+  it("liczy tygodnie z treningiem wstecz; bieżący tydzień bez treningu nie przerywa serii", () => {
+    const dates = ["2026-11-03", "2026-10-28", "2026-10-21", "2026-10-07"];
+    expect(weekStreak(dates, "2026-11-12")).toBe(3);
+    expect(weekStreak([...dates, "2026-11-10"], "2026-11-12")).toBe(4);
+    expect(weekStreak([], "2026-11-12")).toBe(0);
+  });
+});
+
+describe("weekRecovery", () => {
+  it("średnie tygodnia na tle norm z 28 dni; norma dopiero od 5 pomiarów", () => {
+    const rows = [
+      ...Array.from({ length: 6 }, (_, i) => ({ day: `2026-10-${20 + i}`, resting_hr: 48, hrv_ms: 70, sleep_minutes: 420 })),
+      { day: "2026-11-09", resting_hr: 52, hrv_ms: 60, sleep_minutes: 390 },
+      { day: "2026-11-10", resting_hr: 54, hrv_ms: 58, sleep_minutes: 400 },
+    ];
+    expect(weekRecovery(rows, "2026-11-09")).toEqual({ rhr: 53, rhrBaseline: 48, hrv: 59, hrvBaseline: 70, sleepH: 6.6 });
+    expect(weekRecovery(rows.slice(-2), "2026-11-09")).toMatchObject({ rhrBaseline: null, hrvBaseline: null });
+  });
+});
+
+describe("isRecapWindow", () => {
+  it("poniedziałek–środa tak, czwartek–niedziela nie", () => {
+    expect(isRecapWindow("2026-11-30")).toBe(true); // pn
+    expect(isRecapWindow("2026-12-02")).toBe(true); // śr
+    expect(isRecapWindow("2026-12-03")).toBe(false); // czw
+    expect(isRecapWindow("2026-12-06")).toBe(false); // nd
+  });
+});
+
+describe("weightChangeKg", () => {
+  const start = "2026-11-23";
+  it("0 lub 1 pomiar → null", () => {
+    expect(weightChangeKg([], start)).toBeNull();
+    expect(weightChangeKg([{ day: "2026-11-24", weightKg: 80 }], start)).toBeNull();
+  });
+  it("ostatni minus pierwszy, także dla danych niesortowanych", () => {
+    const rows = [
+      { day: "2026-11-29", weightKg: 79.2 },
+      { day: "2026-11-23", weightKg: 80.0 },
+      { day: "2026-11-26", weightKg: 79.6 },
+    ];
+    expect(weightChangeKg(rows, start)).toBe(-0.8);
+    expect(weightChangeKg([...rows].reverse(), start)).toBe(-0.8);
+  });
+  it("pomija dni spoza tygodnia i pomiary bez wagi; zaokrągla do 0,1", () => {
+    const rows = [
+      { day: "2026-11-22", weightKg: 90 },
+      { day: "2026-11-23", weightKg: 80.04 },
+      { day: "2026-11-25", weightKg: null },
+      { day: "2026-11-28", weightKg: 80.26 },
+      { day: "2026-11-30", weightKg: 70 },
+    ];
+    expect(weightChangeKg(rows, start)).toBe(0.2);
+  });
+  it("brak zmiany to 0, nie -0", () => {
+    const r = weightChangeKg([{ day: "2026-11-23", weightKg: 80 }, { day: "2026-11-24", weightKg: 80 }], start);
+    expect(Object.is(r, 0)).toBe(true);
+  });
+});
+
+describe("forgivingStreak", () => {
+  // poniedziałki: 2026-11-30 = bieżący tydzień; wcześniejsze co 7 dni
+  const mondays = (n: number) => Array.from({ length: n }, (_, i) => addDays("2026-11-23", -7 * i));
+  const today = "2026-11-30";
+
+  it("brak treningów → zero", () => {
+    expect(forgivingStreak([], today)).toEqual({ weeks: 0, shieldsUsed: 0, shieldAvailable: false });
+  });
+
+  it("bez luki zgadza się z weekStreak, a tarcza pojawia się po 4 tygodniach", () => {
+    const dates = [...mondays(4), today];
+    expect(forgivingStreak(dates, today)).toEqual({ weeks: 5, shieldsUsed: 0, shieldAvailable: true });
+    expect(forgivingStreak(mondays(3), today)).toEqual({ weeks: 3, shieldsUsed: 0, shieldAvailable: false });
+    expect(weekStreak(dates, today)).toBe(5);
+  });
+
+  it("bieżący tydzień bez treningu nie przerywa serii", () => {
+    expect(forgivingStreak(mondays(2), today).weeks).toBe(2);
+  });
+
+  it("pusty tydzień bez tarczy kończy serię", () => {
+    const dates = [addDays("2026-11-23", -14), addDays("2026-11-23", -21)]; // luka w tygodniu 11-23 i 11-16
+    expect(forgivingStreak(dates, today)).toEqual({ weeks: 0, shieldsUsed: 0, shieldAvailable: false });
+  });
+
+  it("tarcza ratuje jeden pusty tydzień, drugi pod rząd już nie", () => {
+    const four = [28, 21, 14, 7].map((k) => addDays(today, -k)); // 4 tygodnie: 11-02 … 11-23
+    // po czterech tygodniach pusty tydzień 11-30 jest bieżący, więc nic nie zużywa
+    expect(forgivingStreak(four, today)).toEqual({ weeks: 4, shieldsUsed: 0, shieldAvailable: true });
+    // tydzień 11-30 pusty, ale już minął (today = 12-07): tarcza zużyta, seria żyje
+    expect(forgivingStreak(four, "2026-12-07")).toEqual({ weeks: 4, shieldsUsed: 1, shieldAvailable: false });
+    // dwa puste tygodnie pod rząd: seria się kończy
+    expect(forgivingStreak(four, "2026-12-14")).toEqual({ weeks: 0, shieldsUsed: 0, shieldAvailable: false });
+  });
+
+  it("po użyciu tarczy kolejna wymaga znów 4 tygodni", () => {
+    const dates = [28, 21, 14, 7, -7, -14, -21, -28].map((k) => addDays(today, -k)); // luka w tygodniu 11-30
+    const r = forgivingStreak(dates, "2027-01-04");
+    expect(r).toEqual({ weeks: 8, shieldsUsed: 1, shieldAvailable: true });
+  });
+
+  it("początek roku ISO: tydzień przez 1 stycznia liczy się jako jeden", () => {
+    // 2026-12-28 (pn) i 2027-01-04 (pn) to kolejne tygodnie; 2027-01-01 leży w tygodniu 12-28
+    expect(forgivingStreak(["2026-12-29", "2027-01-01", "2027-01-05"], "2027-01-06")).toEqual({
+      weeks: 2,
+      shieldsUsed: 0,
+      shieldAvailable: false,
+    });
+  });
+
+  it("daty z przyszłości są ignorowane", () => {
+    expect(forgivingStreak(["2026-12-20"], today).weeks).toBe(0);
+  });
+});
+
+describe("streakSummary", () => {
+  const today = "2026-12-09";
+  it("brak aktywności: none", () => {
+    expect(streakSummary([], today)).toEqual({ weeks: 0, shieldsUsed: 0, shieldAvailable: false, kind: "none" });
+  });
+  it("trwająca seria: running z tarczą", () => {
+    const dates = ["2026-11-10", "2026-11-17", "2026-11-24", "2026-12-01"];
+    expect(streakSummary(dates, today)).toMatchObject({ kind: "running", weeks: 4, shieldAvailable: true });
+  });
+  it("przerwa dłuższa niż tarcza: comeback, nigdy zero bez zaproszenia", () => {
+    expect(streakSummary(["2026-09-01"], today)).toMatchObject({ kind: "comeback", weeks: 0 });
+  });
+  it("aktywność z przyszłości nie liczy się jako przeszłość", () => {
+    expect(streakSummary(["2027-01-05"], today).kind).toBe("none");
+  });
+});

@@ -1,0 +1,427 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
+import { activityToGpx, canExportGpx } from "@wydolni/core/activity-gpx-export";
+import type { ActivityRow, ActivityStreamRow } from "@wydolni/data/activities";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { Button } from "@/components/ui/Button";
+import { useSave } from "@/components/ui/useSave";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
+import { downloadBlob, safeFileName } from "@/lib/download";
+import { RaceReviewCard } from "./RaceReviewCard";
+import { RpePicker } from "./RpePicker";
+import { RecordShareCard } from "./RecordShareCard";
+import { SmallWinCard } from "./SmallWinCard";
+import { ActivityChart } from "./ActivityChart";
+import { CatalogUnitOptions, DangerButton, SelectField, ShoeSelect, TextAreaField } from "./controls";
+import {
+  activityTitle,
+  durationText,
+  formatDecimal,
+  formatDuration,
+  formatKm,
+  formatPace,
+  kmText,
+  longDate,
+  paceText,
+  sportLabel,
+} from "./format";
+import { Loading } from "@/components/plan/ui";
+import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { useActivitiesRepo, useJournalShoes } from "./useJournal";
+
+type Loaded = { activity: ActivityRow | null; stream: ActivityStreamRow | null };
+
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <header className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold text-ink">{title}</h2>
+        {note ? <p className="text-sm text-muted">{note}</p> : null}
+      </header>
+      {children}
+    </Card>
+  );
+}
+
+function Stat({ label, value, suffix }: { label: string; value: string | null; suffix?: string }) {
+  if (value === null) return null;
+  return (
+    <div className="flex flex-col">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="font-numeric text-xl font-semibold text-ink">
+        {value}
+        {suffix ? <span className="ml-1 text-md font-medium text-muted">{suffix}</span> : null}
+      </dd>
+    </div>
+  );
+}
+
+/** Zmiana wysokości ze znakiem: „+7”, „−5”, „0”. */
+function signed(v: number | null): string | null {
+  if (v === null) return null;
+  const r = Math.round(v);
+  return r > 0 ? `+${r}` : r < 0 ? `−${-r}` : "0";
+}
+
+const num = (v: number | null, digits = 0) => (v === null ? null : formatDecimal(v, digits));
+
+function Table({ label, head, rows }: { label: string; head: string[]; rows: ReactNode[][] }) {
+  return (
+    <ScrollRegion label={label} className="-mx-4 px-4 sm:mx-0 sm:px-0">
+      <table className="w-full font-numeric text-md">
+        <thead>
+          <tr className="border-b border-line text-left text-sm text-muted">
+            {head.map((h, i) => (
+              <th key={h} scope="col" className={["py-2 font-medium", i ? "pl-3 text-right" : ""].join(" ")}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((cells, r) => (
+            <tr key={r} className="even:bg-zebra">
+              {cells.map((cell, i) => (
+                <td key={i} className={["py-2 whitespace-nowrap text-ink", i ? "pl-3 text-right" : "pl-1"].join(" ")}>
+                  {cell ?? "–"}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollRegion>
+  );
+}
+
+export function ActivityDetail({ id }: { id: string }) {
+  const router = useRouter();
+  const repo = useActivitiesRepo();
+  const [data, setData] = useState<Loaded | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [notes, setNotes] = useState("");
+  const [saved, setSaved] = useState<string | null>(null);
+  const save = useSave();
+  const del = useSave();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { shoes } = useJournalShoes(repo);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([repo.get(id), repo.getStream(id)])
+      .then(([activity, stream]) => {
+        if (!alive) return;
+        setLoadError(false);
+        setData({ activity, stream });
+        setNotes(activity?.notes ?? "");
+      })
+      .catch(() => {
+        if (alive) setLoadError(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [repo, id, attempt]);
+
+  const samples = data?.stream?.samples;
+  const analysis = useMemo(() => {
+    if (!samples?.length) return null;
+    return {
+      chart: chartSeries(samples, { windowS: 45 }),
+      splits: splits(samples),
+      intervals: detectIntervals(samples),
+      drift: hrDrift(samples),
+    };
+  }, [samples]);
+
+  const back = (
+    <Link href="/app/dziennik" className="-my-2 flex min-h-10 pointer-coarse:min-h-11 w-fit items-center gap-1 text-sm font-medium text-muted hover:text-ink">
+      <Icon name="arrowLeft" size={18} />
+      {t("journal.detail.back")}
+    </Link>
+  );
+
+  if (!data) {
+    return (
+      <>
+        {back}
+        <Loading
+          text={t("journal.loading")}
+          error={loadError}
+          onRetry={() => {
+            setLoadError(false);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      </>
+    );
+  }
+  const a = data.activity;
+  if (!a) {
+    return (
+      <>
+        {back}
+        <h1 className="text-xl font-bold text-ink sm:text-xxl">{t("journal.detail.notFoundTitle")}</h1>
+        <Card>
+          <EmptyState icon="journal" text={t("journal.detail.notFound")} />
+        </Card>
+      </>
+    );
+  }
+
+  async function saveUnit(code: string) {
+    setSaved(null);
+    await save.run(async () => {
+      const updated = await repo.update(a!.id, { catalog_unit_code: code || null });
+      setData((d) => (d ? { ...d, activity: updated } : d));
+      setSaved(t("journal.detail.unitSaved"));
+    });
+  }
+
+  async function saveShoe(shoeId: string | null) {
+    setSaved(null);
+    await save.run(async () => {
+      const updated = await repo.update(a!.id, { shoe_id: shoeId });
+      setData((d) => (d ? { ...d, activity: updated } : d));
+      setSaved(t("journal.shoe.saved"));
+    });
+  }
+
+  async function saveRpe(rpe: number | null) {
+    setSaved(null);
+    await save.run(async () => {
+      const updated = await repo.update(a!.id, { rpe });
+      setData((d) => (d ? { ...d, activity: updated } : d));
+      setSaved(rpe === null ? null : t("journal.rpe.saved", { value: rpe }));
+    });
+  }
+
+  async function saveNotes() {
+    setSaved(null);
+    await save.run(async () => {
+      const updated = await repo.update(a!.id, { notes: notes.trim() || null });
+      setData((d) => (d ? { ...d, activity: updated } : d));
+      setSaved(t("journal.manual.saved"));
+    });
+  }
+
+  async function remove() {
+    if (await del.run(() => repo.remove(a!.id))) router.push("/app/dziennik");
+  }
+
+  const laps = data.stream?.laps ?? [];
+  const intervals = analysis?.intervals ?? null;
+  const drift = analysis?.drift ?? null;
+  const restDrops = intervals?.rests.map((r) => r.hrDrop).filter((v): v is number => v !== null) ?? [];
+  const avgDrop = restDrops.length ? restDrops.reduce((x, y) => x + y, 0) / restDrops.length : null;
+
+  return (
+    <>
+      {back}
+      <header className="flex flex-col gap-1">
+        <h1 className="text-xl font-bold text-ink sm:text-xxl">{activityTitle(a)}</h1>
+        <p className="text-md text-muted">
+          {longDate(a.local_date, a.started_at)} · {sportLabel(a.sport)} · {t(`journal.source.${a.source}` as MessageKey)}
+        </p>
+      </header>
+
+      <SmallWinCard repo={repo} activityId={a.id} />
+      <RecordShareCard repo={repo} activityId={a.id} />
+
+      <Section title={t("journal.detail.summary")}>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
+          <Stat label={t("journal.stat.distance")} value={kmText(a.distance_m)} suffix={t("journal.unitSuffix.km")} />
+          <Stat label={t("journal.stat.duration")} value={durationText(a.duration_s)} />
+          <Stat label={t("journal.stat.pace")} value={paceText(a.duration_s, a.distance_m)} suffix={t("journal.unitSuffix.pace")} />
+          <Stat label={t("journal.stat.avgHr")} value={num(a.avg_hr)} suffix={t("journal.unitSuffix.bpm")} />
+          <Stat label={t("journal.stat.maxHr")} value={num(a.max_hr)} suffix={t("journal.unitSuffix.bpm")} />
+          <Stat label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} suffix={t("journal.unitSuffix.meter")} />
+          <Stat label={t("journal.stat.cadence")} value={num(a.avg_cadence)} suffix={t("journal.unitSuffix.spm")} />
+          <Stat label={t("journal.stat.power")} value={num(a.avg_power)} suffix={t("journal.unitSuffix.watt")} />
+          {a.elapsed_s !== null && a.duration_s !== null && a.elapsed_s - a.duration_s >= 60 ? (
+            <Stat label={t("journal.stat.elapsed")} value={durationText(a.elapsed_s)} />
+          ) : null}
+        </dl>
+      </Section>
+
+      {analysis ? (
+        <Section title={t("journal.detail.chart")}>
+          <ActivityChart points={analysis.chart} />
+        </Section>
+      ) : null}
+
+      {analysis && analysis.splits.length > 1 ? (
+        <Section title={t("journal.detail.splits")} note={t("journal.detail.splitsNote")}>
+          <Table
+            label={t("journal.detail.splits")}
+            head={[t("journal.detail.km"), t("journal.detail.pace"), t("journal.detail.hr"), t("journal.detail.elevation")]}
+            rows={analysis.splits.map((s) => [
+              s.partial ? t("journal.detail.partial", { m: Math.round(s.distanceM), time: formatDuration(s.durationS) }) : String(s.index),
+              formatPace(s.paceSPerKm),
+              s.avgHr === null ? null : String(Math.round(s.avgHr)),
+              signed(s.elevationDeltaM),
+            ])}
+          />
+        </Section>
+      ) : null}
+
+      {analysis && analysis.splits.length > 1 ? (
+        <RaceReviewCard activityId={a.id} source={a.source} splits={analysis.splits} />
+      ) : null}
+
+      {intervals ? (
+        <Section title={t("journal.detail.intervals")} note={t("journal.detail.intervalsNote")}>
+          <Table
+            label={t("journal.detail.intervals")}
+            head={[t("journal.detail.rep"), t("journal.detail.distance"), t("journal.detail.split"), t("journal.detail.pace"), t("journal.detail.hr"), t("journal.detail.rest")]}
+            rows={intervals.reps.map((rep, i) => {
+              const rest = intervals.rests[i];
+              return [
+                String(rep.index),
+                `${Math.round(rep.distanceM)} m`,
+                formatDuration(rep.durationS),
+                formatPace(rep.paceSPerKm),
+                rep.avgHr === null ? null : `${Math.round(rep.avgHr)} / ${rep.maxHr}`,
+                rest
+                  ? `${t(rest.stationary ? "journal.detail.restStanding" : "journal.detail.restJog", { time: formatDuration(rest.durationS) })}${
+                      rest.hrDrop !== null ? ` · ${t("journal.detail.hrDrop", { bpm: Math.round(rest.hrDrop) })}` : ""
+                    }`
+                  : "",
+              ];
+            })}
+          />
+          <div className="flex flex-col gap-1 text-md text-ink">
+            <p>
+              <span className="font-semibold">{t("journal.detail.spreadTitle")}: </span>
+              {t("journal.detail.spread", {
+                fast: formatPace(intervals.spread.fastestPaceSPerKm),
+                slow: formatPace(intervals.spread.slowestPaceSPerKm),
+                range: Math.round(intervals.spread.rangeSPerKm),
+              })}{" "}
+              {Math.round(intervals.spread.lastVsFirstSPerKm) < 0
+                ? t("journal.detail.lastVsFirstFaster", { s: -Math.round(intervals.spread.lastVsFirstSPerKm) })
+                : Math.round(intervals.spread.lastVsFirstSPerKm) > 0
+                  ? t("journal.detail.lastVsFirstSlower", { s: Math.round(intervals.spread.lastVsFirstSPerKm) })
+                  : t("journal.detail.lastVsFirstEqual")}
+            </p>
+            {avgDrop !== null ? <p>{t("journal.detail.recovery", { bpm: Math.round(avgDrop) })}</p> : null}
+          </div>
+        </Section>
+      ) : null}
+
+      {drift && drift.steady && !intervals ? (
+        <Section title={t("journal.detail.drift")} note={t("journal.detail.driftNote")}>
+          <div className="flex flex-col gap-1 text-md text-ink">
+            <p>
+              {t("journal.detail.driftValue", {
+                first: Math.round(drift.first.avgHr),
+                second: Math.round(drift.second.avgHr),
+                paceFirst: formatPace(drift.first.paceSPerKm),
+                paceSecond: formatPace(drift.second.paceSPerKm),
+              })}
+            </p>
+            <p className="font-semibold">{t("journal.detail.driftDecoupling", { pct: formatDecimal(drift.decouplingPct, 1) })}</p>
+            <p className="text-muted">
+              {drift.decouplingPct < DECOUPLING_OK_PCT ? t("journal.detail.driftOk") : t("journal.detail.driftHigh")}
+            </p>
+          </div>
+        </Section>
+      ) : null}
+
+      {laps.length > 1 ? (
+        <Section title={t("journal.detail.laps")} note={t("journal.detail.lapsNote")}>
+          <Table
+            label={t("journal.detail.laps")}
+            head={[t("journal.detail.lap"), t("journal.detail.distance"), t("journal.detail.split"), t("journal.detail.pace"), t("journal.detail.hr")]}
+            rows={laps.map((lap, i) => {
+              const time = lap.timerS ?? lap.elapsedS;
+              return [
+                String(i + 1),
+                lap.distanceM === null ? null : `${formatKm(lap.distanceM)} km`,
+                formatDuration(time),
+                paceText(time, lap.distanceM),
+                lap.avgHr === null ? null : String(Math.round(lap.avgHr)),
+              ];
+            })}
+          />
+        </Section>
+      ) : null}
+
+      <Card className="flex flex-col gap-4">
+        <SelectField
+          label={t("journal.detail.unit")}
+          value={a.catalog_unit_code ?? ""}
+          onChange={(event) => void saveUnit(event.currentTarget.value)}
+        >
+          <CatalogUnitOptions />
+        </SelectField>
+        {shoes ? <ShoeSelect shoes={shoes} value={a.shoe_id} onChange={(id) => void saveShoe(id)} /> : null}
+        <RpePicker value={a.rpe} onChange={(v) => void saveRpe(v)} />
+        <TextAreaField label={t("journal.detail.notes")} value={notes} onChange={(event) => setNotes(event.currentTarget.value)} maxLength={2000} />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" onClick={() => void saveNotes()} disabled={(a.notes ?? "") === notes.trim()}>
+            {t("journal.detail.notesSave")}
+          </Button>
+          {a.source !== "strava" && canExportGpx(data.stream?.samples) ? (
+            <Button
+              variant="secondary"
+              onClick={() =>
+                downloadBlob(
+                  new Blob([activityToGpx({ title: a.title, sport: a.sport, startedAt: a.started_at, samples: data.stream!.samples })], {
+                    type: "application/gpx+xml;charset=utf-8",
+                  }),
+                  `${a.local_date}-${safeFileName(activityTitle(a), "trening")}.gpx`,
+                )
+              }
+            >
+              {t("journal.detail.exportGpx")}
+            </Button>
+          ) : null}
+          {save.error ? (
+            <p role="alert" className="text-sm text-bad">
+              {t("common.saveError")}
+            </p>
+          ) : (
+            <p className="text-sm text-muted" aria-live="polite">
+              {saved}
+            </p>
+          )}
+        </div>
+      </Card>
+
+      {data.stream?.privacy_zone_pending ? <p className="text-sm text-muted">{t("journal.detail.privacy")}</p> : null}
+
+      <div className="flex flex-col gap-3">
+        {confirmDelete ? (
+          <div className="flex flex-col gap-3 rounded-card border border-bad bg-bad-soft p-4" role="alertdialog" aria-labelledby="delete-q">
+            <p id="delete-q" className="text-md text-ink">
+              {t("journal.detail.deleteConfirm")}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <DangerButton solid onClick={() => void remove()}>
+                {t("journal.detail.deleteYes")}
+              </DangerButton>
+              <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+                {t("journal.detail.deleteNo")}
+              </Button>
+            </div>
+            {del.error ? (
+              <p role="alert" className="text-sm text-bad">
+                {t("journal.detail.deleteError")}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <DangerButton onClick={() => setConfirmDelete(true)}>{t("journal.detail.delete")}</DangerButton>
+        )}
+      </div>
+    </>
+  );
+}

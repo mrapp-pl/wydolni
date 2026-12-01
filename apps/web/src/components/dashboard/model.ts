@@ -1,0 +1,401 @@
+"use client";
+
+// Dane pulpitu z magazynu lokalnego i ich przeliczenie na „modele kafli”. Liczenie wyłącznie przez @wydolni/core;
+// ten plik tylko wybiera, co pokazać dla danego trybu i zgód, i skleja podpisy.
+
+import { addDays, dayRange, weekDates } from "@wydolni/core/calendar";
+import { consentScopedDays, type GrantedConsents } from "@wydolni/core/consent-scope";
+import { energyPicture } from "@wydolni/core/goal-plan";
+import { dailyGoalProgress, raceGoalGap, weeklyKmProgress } from "@wydolni/core/goals";
+import { HABIT_DEFAULTS } from "@wydolni/core/habits";
+import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
+import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
+import { formatDuration } from "@wydolni/core/time";
+import { isRecapWindow, weekRecap, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
+import { GOAL_KIND_DB, userTypeFrom } from "@wydolni/data/goals";
+import { planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import type { UserType } from "@wydolni/data/profile";
+import type { Domain } from "@wydolni/ui-tokens";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { loadGoals, weightGoalView, type GoalsData } from "@/components/goals/model";
+import { dateLong } from "@/components/goals/ui";
+import { fmt } from "@/components/nutrition/format";
+import { loadAthlete, repos, type Athlete } from "@/components/plan/data";
+import { toStored } from "@/components/plan/PlanView";
+import { daysTo } from "@/components/plan/race-logic";
+import type { DayData, DayModel } from "@/components/nutrition/model";
+import type { IconName } from "@/components/ui/Icon";
+
+export interface DashboardData {
+  userType: UserType;
+  goals: GoalsData;
+  athlete: Athlete;
+  /** siedem dat bieżącego tygodnia (od poniedziałku) */
+  week: string[];
+  /** dni planu w bieżącym tygodniu */
+  days: PlanDayRow[];
+  /** km i czas z aktywności dzień po dniu */
+  executed: { date: string; distanceKm: number; durationS: number }[];
+  /** poprzedni tydzień: plan i wykonanie (do karty „Ostatni tydzień”) */
+  lastWeek: { days: PlanDayRow[]; executed: { date: string; distanceKm: number; durationS: number }[] };
+  /** km z tygodnia przed poprzednim (porównanie) */
+  weekBeforeKm: number;
+  /** dni z bieganiem w ostatnich 26 tygodniach (seria tygodni) */
+  activeDates: string[];
+  /** czy jest jakikolwiek plan od dziś na 4 tygodnie (bez niego pulpit proponuje pierwszy plan) */
+  hasUpcomingPlan: boolean;
+}
+
+export async function loadDashboard(today: string): Promise<DashboardData> {
+  const r = repos();
+  const week = weekDates(today);
+  const lastStart = addDays(week[0]!, -7);
+  const [goals, athlete, days, executed, lastDays, history, upcoming] = await Promise.all([
+    loadGoals(today),
+    loadAthlete(today),
+    r.plan.listRange(week[0]!, week[6]!),
+    r.plan.executed(week[0]!, week[6]!),
+    r.plan.listRange(lastStart, addDays(lastStart, 6)),
+    r.plan.executed(addDays(week[0]!, -26 * 7), addDays(lastStart, 6)),
+    r.plan.listRange(today, addDays(today, 27)),
+  ]);
+  const lastExecuted = history.filter((e) => e.date >= lastStart);
+  const weekBeforeKm = history.filter((e) => e.date >= addDays(lastStart, -7) && e.date < lastStart).reduce((s, e) => s + e.distanceKm, 0);
+  return {
+    userType: userTypeFrom(athlete.profile),
+    goals,
+    athlete,
+    week,
+    days,
+    executed,
+    lastWeek: { days: lastDays, executed: lastExecuted },
+    weekBeforeKm,
+    activeDates: [...history, ...executed].map((e) => e.date),
+    hasUpcomingPlan: upcoming.length > 0,
+  };
+}
+
+export const runs = (type: UserType) => type !== "lifestyle";
+export const lifestyle = (type: UserType) => type !== "runner";
+
+/** Tydzień w liczbach (plan bez pominiętych vs km z aktywności). */
+export function weekSummary(data: DashboardData): WeekNumbers {
+  return weekNumbers(
+    data.days.map((d) => ({ ...toStored(d), distanceKm: planDayKm(d), status: d.status })),
+    data.executed.map((e) => ({ date: e.date, distanceKm: e.distanceKm })),
+  );
+}
+
+/** Dni tygodnia do zgodności: plan (bez dni startu — wynik startu to inna miara) i wykonanie z dziennika. */
+export function recapDays(dates: string[], plan: PlanDayRow[], executed: { date: string; distanceKm: number; durationS: number }[]): RecapDay[] {
+  return dates.map((date) => {
+    const rows = plan.filter((p) => p.day === date);
+    const active = rows.filter((p) => p.status !== "skipped");
+    const planned =
+      rows.length === 0
+        ? null
+        : active.length === 0
+          ? { distanceKm: 0, durationS: 0, skipped: true }
+          : { distanceKm: active.reduce((s, p) => s + planDayKm(p), 0), durationS: active.reduce((s, p) => s + (p.planned_duration_s ?? 0), 0) };
+    const e = executed.find((x) => x.date === date);
+    return { date, planned, done: e ? { distanceKm: e.distanceKm, durationS: e.durationS } : null };
+  });
+}
+
+/** Bieżący tydzień: zgodność dzień po dniu (kropki pod wykresem). */
+export function currentWeekRecap(data: DashboardData, today: string): WeekRecap {
+  return weekRecap(recapDays(data.week, data.days, data.executed), today);
+}
+
+export interface LastWeekView {
+  recap: WeekRecap;
+  streak: number;
+  /** średnie regeneracji na tle norm — tylko przy zgodzie na Dane o zdrowiu */
+  recovery: ReturnType<typeof weekRecovery> | null;
+  weightChangeKg: number | null;
+}
+
+/** Karta „Ostatni tydzień”: od poniedziałku do środy, gdy poprzedni tydzień miał plan albo treningi. */
+export function lastWeekView(data: DashboardData, today: string, health: boolean): LastWeekView | null {
+  if (!isRecapWindow(today)) return null;
+  const start = addDays(data.week[0]!, -7);
+  const dates = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const recap = weekRecap(recapDays(dates, data.lastWeek.days, data.lastWeek.executed), today, data.weekBeforeKm);
+  if (recap.plannedSessions === 0 && recap.doneSessions === 0) return null;
+  const trendDays = health ? data.goals.data.days : [];
+  const rows = trendDays.map((d) => ({
+    day: d.day,
+    resting_hr: d.rhr ?? null,
+    hrv_ms: d.hrv ?? null,
+    sleep_minutes: typeof d.sleepHours === "number" ? d.sleepHours * 60 : null,
+  }));
+  const recovery = health ? weekRecovery(rows, start) : null;
+  const weightChangeKg = weekWeightChange(trendDays, start);
+  return { recap, streak: weekStreak(data.activeDates, today), recovery, weightChangeKg };
+}
+
+/** Dane celów ograniczone do zakresu udzielonych zgód (bez zgody nie liczymy z cudzych pól). */
+export function scopedGoals(goals: GoalsData, granted: GrantedConsents): GoalsData {
+  return { ...goals, data: { ...goals.data, days: consentScopedDays(goals.data.days, granted) } };
+}
+
+export interface KcalToday {
+  eaten: number;
+  /** cel dnia z modułu żywienia (typ dnia, bieg, „Dane do wyliczeń”); null = brak danych do wyliczeń */
+  target: number | null;
+  ratio: number;
+  remaining: number | null;
+}
+
+export interface FoodTodayData {
+  kcal: KcalToday;
+  /** białko, węglowodany, tłuszcz: zjedzone i cel (puste, gdy nie ma celu dnia) */
+  macros: { key: string; label: string; eaten: number; target: number; targetText: string }[];
+  /** pory posiłków z dzisiejszą sumą kcal */
+  meals: { key: string; label: string; kcal: number }[];
+  water: { ml: number; target: number };
+}
+
+/**
+ * Jedzenie na dziś dla pulpitu — z tego samego modelu dnia co ekran „Żywienie” (computeDay), żeby kafel,
+ * karta „Dziś” i Żywienie pokazywały jedną liczbę. Uwaga: cel kalorii z celu wagowego (ekran Cele) liczy
+ * osobny moduł i może się różnić — do rozstrzygnięcia przez właściciela (notatka sesji 2026-11-09).
+ */
+export function foodToday(day: DayData, model: DayModel): FoodTodayData {
+  const target = model.target;
+  const eaten = model.eaten;
+  const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
+  return {
+    kcal: { eaten: eaten.kcal, target: target?.kcal ?? null, ratio: balance?.ratio ?? 0, remaining: balance?.remaining ?? null },
+    macros: target
+      ? [
+          { key: "protein", label: t("nutrition.macros.protein"), eaten: eaten.proteinG, target: target.macros.proteinG, targetText: fmt(target.macros.proteinG, 0) },
+          {
+            key: "carbs",
+            label: t("nutrition.macros.carbs"),
+            eaten: eaten.carbsG,
+            target: target.macros.carbsRangeG.min,
+            targetText: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)),
+          },
+          { key: "fat", label: t("nutrition.macros.fat"), eaten: eaten.fatG, target: target.macros.fatG, targetText: fmt(target.macros.fatG, 0) },
+        ]
+      : [],
+    meals: model.groups.map((g) => ({ key: g.type, label: t(`nutrition.meals.types.${g.type}`), kcal: g.totals.kcal })),
+    water: { ml: day.waterMl, target: model.waterTargetMl },
+  };
+}
+
+export interface TileModel {
+  key: string;
+  domain: Domain;
+  icon: IconName;
+  label: string;
+  value: string;
+  unit?: string;
+  sub: string;
+  /** 0–1; null = kafel bez pierścienia (brak celu albo nie-postęp, np. odliczanie do startu) */
+  fraction: number | null;
+  href: string;
+  /** stan celu, gdy da się go nazwać (zawsze z ikoną, nie samym kolorem) */
+  status?: "ok" | "warn";
+}
+
+const last7 = (goals: GoalsData, today: string) => {
+  const days = new Set(dayRange(today, 7));
+  return goals.data.days.filter((d) => days.has(d.day));
+};
+
+/**
+ * Kafle celów dla trybu i zgód. Biegacz: tydzień i start, a z obszaru zdrowia tylko to, na co ustawił cel.
+ * Lifestyle: kalorie, waga, kroki, sen. „Oba”: wszystko. Bez zgody na dane kafla nie ma (jest zaproszenie niżej).
+ * `kcal` — jedzenie na dziś z modelu dnia żywienia (null, dopóki dzień się nie wczyta albo brak zgody).
+ */
+export function buildTiles(data: DashboardData, today: string, granted: GrantedConsents, kcal: KcalToday | null): TileModel[] {
+  const goals = scopedGoals(data.goals, granted);
+  const type = data.userType;
+  const goalRow = (kind: keyof typeof GOAL_KIND_DB) => goals.active.find((g) => g.kind === GOAL_KIND_DB[kind]) ?? null;
+  const tiles: TileModel[] = [];
+
+  if (runs(type)) {
+    const numbers = weekSummary(data);
+    const kmGoal = goalRow("weeklyKm");
+    const target = kmGoal?.target_value ?? (numbers.plannedKm > 0 ? numbers.plannedKm : null);
+    const done = goals.weekKm;
+    const progress = target !== null ? weeklyKmProgress(done, target) : null;
+    tiles.push({
+      key: "weekKm",
+      domain: "move",
+      icon: "run",
+      label: t("dashboard.tiles.weekKm.label"),
+      value: formatKm(done),
+      unit: t("dashboard.tiles.weekKm.unit"),
+      sub:
+        progress === null || target === null
+          ? t("dashboard.tiles.weekKm.empty")
+          : progress.remainingKm <= 0
+            ? t("dashboard.tiles.weekKm.done")
+            : `${t(kmGoal ? "dashboard.tiles.weekKm.goal" : "dashboard.tiles.weekKm.plan", { km: formatKm(target) })} · ${t("dashboard.tiles.weekKm.left", { km: formatKm(progress.remainingKm) })}`,
+      fraction: progress?.fraction ?? null,
+      href: kmGoal ? "/app/cele" : "/app/plan",
+    });
+
+    const streak = streakSummary(data.activeDates, today);
+    if (streak.kind !== "none") {
+      const sub =
+        streak.kind === "comeback"
+          ? t("dashboard.tiles.streak.comebackSub")
+          : streak.shieldAvailable
+            ? t("dashboard.tiles.streak.shieldReady")
+            : streak.shieldsUsed > 0
+              ? t("dashboard.tiles.streak.shieldUsed", { count: streak.shieldsUsed })
+              : t("dashboard.tiles.streak.plain");
+      tiles.push({
+        key: "streak",
+        domain: "move",
+        icon: "run",
+        label: t("dashboard.tiles.streak.label"),
+        value: streak.kind === "comeback" ? t("dashboard.tiles.streak.comebackValue") : String(streak.weeks),
+        ...(streak.kind === "running" ? { unit: t("dashboard.tiles.streak.unit") } : {}),
+        sub,
+        fraction: null,
+        href: "/app/plan",
+      });
+    }
+
+    const next = goals.races[0] ?? null;
+    if (next) {
+      const days = daysTo(today, next.race.race_date);
+      const timeGoal = goals.active.find((g) => g.kind === GOAL_KIND_DB.raceTime && g.race_id === next.race.id) ?? null;
+      const gap = timeGoal ? raceGoalGap(timeGoal.target_value, next.predictedS) : null;
+      const parts = [next.race.name];
+      if (timeGoal) parts.push(t("dashboard.tiles.race.goal", { time: formatDuration(timeGoal.target_value) }));
+      if (gap && gap.gapS !== null) {
+        parts.push(gap.onTrack ? t("dashboard.tiles.race.onTrack") : t("dashboard.tiles.race.gap", { time: formatDuration(gap.gapS) }));
+      } else if (next.predictedS !== null) {
+        parts.push(t("dashboard.tiles.race.prediction", { time: formatDuration(next.predictedS) }));
+      }
+      tiles.push({
+        key: "race",
+        domain: "move",
+        icon: "races",
+        label: t("dashboard.tiles.race.label"),
+        value: days <= 0 ? t("dashboard.tiles.race.today") : tp("dashboard.tiles.race.days", days),
+        sub: parts.join(" · "),
+        fraction: null,
+        href: `/app/starty/${next.race.id}`,
+        ...(gap && gap.onTrack !== null ? { status: gap.onTrack ? ("ok" as const) : ("warn" as const) } : {}),
+      });
+    } else {
+      tiles.push({
+        key: "race",
+        domain: "move",
+        icon: "races",
+        label: t("dashboard.tiles.race.label"),
+        value: t("dashboard.tiles.race.none"),
+        sub: t("dashboard.tiles.race.noneSub"),
+        fraction: null,
+        href: "/app/starty",
+      });
+    }
+  }
+
+  if (lifestyle(type) && granted.nutrition_data && kcal) {
+    tiles.push({
+      key: "kcal",
+      domain: "food",
+      icon: "flame",
+      label: t("dashboard.tiles.kcal.label"),
+      value: fmt(kcal.eaten, 0),
+      unit: t("dashboard.tiles.kcal.unit"),
+      sub:
+        kcal.target === null || kcal.remaining === null
+          ? t("dashboard.tiles.kcal.noTarget")
+          : kcal.remaining >= 0
+            ? t("dashboard.tiles.kcal.left", { kcal: fmt(kcal.remaining, 0) })
+            : t("dashboard.tiles.kcal.over", { kcal: fmt(-kcal.remaining, 0) }),
+      fraction: kcal.target === null ? null : kcal.ratio,
+      href: "/app/zywienie",
+    });
+  }
+
+  if (granted.health_data) {
+    const weightRow = goalRow("weight");
+    if (lifestyle(type) || weightRow) {
+      const view = weightGoalView(weightRow, goals.data, today, goals.week);
+      const picture = view?.plan ?? energyPicture(goals.data.days, goals.data.body, today);
+      const progress = view?.plan.progress ?? null;
+      tiles.push({
+        key: "weight",
+        domain: "body",
+        icon: "scale",
+        label: t("dashboard.tiles.weight.label"),
+        value: picture.currentKg !== null ? fmt(picture.currentKg, 1) : "—",
+        ...(picture.currentKg !== null ? { unit: t("dashboard.tiles.weight.unit") } : {}),
+        sub:
+          view && progress
+            ? progress.reached
+              ? t("dashboard.tiles.weight.reached")
+              : `${t("dashboard.tiles.weight.goal", { kg: fmt(view.row.target_value, 1) })} · ${t("dashboard.tiles.weight.left", { kg: fmt(progress.remainingKg, 1) })}`
+            : picture.lastWeighIn
+              ? t("dashboard.tiles.weight.last", { date: dateLong(picture.lastWeighIn.day, today) })
+              : t("dashboard.tiles.weight.none"),
+        fraction: view && progress && view.direction !== "maintain" ? progress.fraction : null,
+        href: "/app/cele",
+        ...(progress?.reached ? { status: "ok" as const } : {}),
+      });
+    }
+
+    const recent = last7(goals, today);
+    const sleepRow = goalRow("sleep");
+    if (lifestyle(type) || sleepRow) {
+      const values = recent.map((d) => d.sleepHours);
+      const logged = values.filter((v): v is number => typeof v === "number");
+      const progress = sleepRow ? dailyGoalProgress(values, sleepRow.target_value) : null;
+      const average = logged.length > 0 ? logged.reduce((a, b) => a + b, 0) / logged.length : null;
+      tiles.push({
+        key: "sleep",
+        domain: "rest",
+        icon: "moon",
+        label: t("dashboard.tiles.sleep.label"),
+        value: average !== null ? fmt(average, 1) : "—",
+        ...(average !== null ? { unit: t("dashboard.tiles.sleep.unit") } : {}),
+        sub:
+          average === null
+            ? t("dashboard.tiles.sleep.none")
+            : sleepRow
+              ? t("dashboard.tiles.sleep.goal", { h: fmt(sleepRow.target_value, 1) })
+              : t("dashboard.goals.noGoal"),
+        fraction: progress && average !== null ? progress.fraction : null,
+        href: "/app/cele",
+      });
+    }
+
+    const stepsRow = goalRow("steps");
+    if (lifestyle(type) || stepsRow) {
+      const target = stepsRow?.target_value ?? HABIT_DEFAULTS.steps ?? null;
+      const steps = goals.data.days.find((d) => d.day === today)?.steps ?? null;
+      tiles.push({
+        key: "steps",
+        domain: "move",
+        icon: "steps",
+        label: t("dashboard.tiles.steps.label"),
+        value: steps !== null ? fmt(steps, 0) : "—",
+        sub: steps === null ? t("dashboard.tiles.steps.none") : target !== null ? t("dashboard.tiles.steps.goal", { steps: fmt(target, 0) }) : t("dashboard.goals.noGoal"),
+        fraction: steps !== null && target !== null && target > 0 ? Math.min(1, steps / target) : null,
+        href: "/app/cele",
+      });
+    }
+  }
+
+  return tiles;
+}
+
+/** Kroki z ostatnich 7 dni (do wykresu tygodnia w trybie lifestyle) i cel dzienny. */
+export function stepsWeek(goals: GoalsData, today: string): { days: { day: string; steps: number | null }[]; target: number | null } {
+  const byDay = new Map(goals.data.days.map((d) => [d.day, d.steps ?? null]));
+  const stepsRow = goals.active.find((g) => g.kind === GOAL_KIND_DB.steps) ?? null;
+  return {
+    days: dayRange(today, 7).map((day) => ({ day, steps: byDay.get(day) ?? null })),
+    target: stepsRow?.target_value ?? HABIT_DEFAULTS.steps ?? null,
+  };
+}

@@ -1,0 +1,162 @@
+// Woda, jakość dnia i eksport miesięczny na telefonie.
+
+import { useState } from "react";
+import { View } from "react-native";
+import { DAY_QUALITY, type DayQuality } from "@wydolni/core/meal-score";
+import { WATER, waterProgress, waterRange } from "@wydolni/core/water";
+import { space } from "@wydolni/ui-tokens";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { shareMonthlyXlsx } from "./exportXlsx";
+import { Bar, Note, fmt } from "./parts";
+
+export function WaterCard({ ml, targetMl, perKg, weightKg, onAdd }: { ml: number; targetMl: number; perKg: number; weightKg: number | null; onAdd: (delta: number) => void }) {
+  const p = waterProgress(ml, targetMl);
+  const range = weightKg !== null ? waterRange(weightKg) : null;
+  return (
+    <Card>
+      <AppText variant="title">{t("nutrition.water.title")}</AppText>
+      <AppText variant="number" accessibilityLiveRegion="polite">
+        {p.target > 0 ? t("nutrition.water.progress", { ml: fmt(p.ml, 0), target: fmt(p.target, 0) }) : `${fmt(p.ml, 0)} ml`}
+      </AppText>
+      {p.target > 0 ? <Bar value={p.ratio} tone={p.reached ? "ok" : "accent"} /> : null}
+      <AppText variant="caption" tone="muted">
+        {[t("nutrition.water.glasses", { count: p.glasses }), p.target > 0 && !p.reached ? t("nutrition.water.remaining", { ml: fmt(p.remaining, 0) }) : null].filter(Boolean).join(" · ")}
+      </AppText>
+      {p.reached ? <Note text={t("nutrition.water.reached")} tone="ok" /> : null}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        {WATER.quickAddMl.map((v) => (
+          <Button key={v} label={t("nutrition.water.add", { ml: v })} variant="secondary" accessibilityLabel={t("nutrition.water.addLabel", { ml: v })} onPress={() => onAdd(v)} />
+        ))}
+        <Button label={t("nutrition.water.undo")} variant="ghost" disabled={ml <= 0} accessibilityLabel={t("nutrition.water.undoLabel")} onPress={() => onAdd(-WATER.glassMl)} />
+      </View>
+      <AppText variant="caption" tone="muted">
+        {range ? t("nutrition.water.goalHint", { perKg: fmt(perKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
+      </AppText>
+    </Card>
+  );
+}
+
+/** Wiersz jakości: wartość neutralna + znak i słowo stanu (kolor nigdy sam). */
+function QualityRow({ label, value, status, tone }: { label: string; value: string; status: string; tone: "ok" | "warn" | "bad" | "muted" }) {
+  const mark = tone === "ok" ? "✓" : tone === "muted" ? "i" : "!";
+  return (
+    <View style={{ gap: space.xs }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
+        <AppText variant="label">{label}</AppText>
+        <AppText variant="number">{value}</AppText>
+      </View>
+      <AppText variant="caption" tone={tone}>
+        {`${mark} ${status}`}
+      </AppText>
+    </View>
+  );
+}
+
+export function QualityCard({ score, quality, empty }: { score: number | null; quality: DayQuality; empty: boolean }) {
+  const missing = Math.max(quality.sodiumMg.missing, quality.sugarG.missing, quality.fiberG.missing);
+  const tone = (s: string) => (s === "alert" ? "bad" : s === "warning" ? "warn" : "ok") as "ok" | "warn" | "bad";
+  return (
+    <Card>
+      <AppText variant="title">{t("nutrition.quality.title")}</AppText>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
+        <AppText>{t("nutrition.quality.dayScore")}</AppText>
+        {score !== null ? (
+          <AppText variant="number">{t("nutrition.quality.dayScoreValue", { value: fmt(score) })}</AppText>
+        ) : (
+          <AppText variant="caption" tone="muted">
+            {t("nutrition.quality.noScore")}
+          </AppText>
+        )}
+      </View>
+      {!empty ? (
+        <>
+          <QualityRow
+            label={t("nutrition.quality.sodium")}
+            value={t("nutrition.quality.mg", { value: fmt(quality.sodiumMg.value, 0) })}
+            status={t(quality.sodiumMg.status === "alert" ? "nutrition.quality.sodiumAlert" : quality.sodiumMg.status === "warning" ? "nutrition.quality.sodiumWarning" : "nutrition.quality.sodiumOk")}
+            tone={tone(quality.sodiumMg.status)}
+          />
+          <QualityRow
+            label={t("nutrition.quality.sugar")}
+            value={t("nutrition.quality.g", { value: fmt(quality.sugarG.value, 0) })}
+            status={t(quality.sugarG.status === "alert" ? "nutrition.quality.sugarAlert" : quality.sugarG.status === "warning" ? "nutrition.quality.sugarWarning" : "nutrition.quality.sugarOk")}
+            tone={tone(quality.sugarG.status)}
+          />
+          <QualityRow
+            label={t("nutrition.quality.fiber")}
+            value={t("nutrition.quality.fiberValue", { value: fmt(quality.fiberG.value, 0), target: DAY_QUALITY.fiberTargetG })}
+            status={
+              quality.fiberG.status === "ok"
+                ? t("nutrition.quality.fiberOk")
+                : t("nutrition.quality.fiberLow", { value: fmt(Math.max(0, DAY_QUALITY.fiberTargetG - quality.fiberG.value), 0) })
+            }
+            tone={quality.fiberG.status === "ok" ? "ok" : "muted"}
+          />
+          {missing > 0 ? (
+            <AppText variant="caption" tone="muted">
+              {t("nutrition.quality.missing", { count: missing })}
+            </AppText>
+          ) : null}
+        </>
+      ) : null}
+      <AppText variant="caption" tone="muted">
+        {t("nutrition.quality.note")}
+      </AppText>
+    </Card>
+  );
+}
+
+/** Miesiąc "YYYY-MM" przesunięty o n. */
+function shiftMonth(month: string, n: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y!, m! - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+function monthLabel(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  try {
+    return new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, 1)));
+  } catch {
+    return month;
+  }
+}
+
+export function ExportCard({ day }: { day: string }) {
+  const [month, setMonth] = useState(day.slice(0, 7));
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
+
+  async function share() {
+    setBusy(true);
+    setMessage(null);
+    const res = await shareMonthlyXlsx(month);
+    setBusy(false);
+    if (res.kind === "shared") setMessage({ tone: "ok", text: t("nutrition.export.done", { file: res.file }) });
+    else setMessage({ tone: "warn", text: t("nutrition.export.error") });
+  }
+
+  return (
+    <Card>
+      <AppText variant="title">{t("nutrition.export.title")}</AppText>
+      <AppText variant="caption" tone="muted">
+        {t("nutrition.export.lead")}
+      </AppText>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <Button label="‹" variant="secondary" accessibilityLabel={`${t("nutrition.export.month")} −1`} onPress={() => setMonth(shiftMonth(month, -1))} />
+        <AppText variant="label" style={{ flex: 1, textAlign: "center" }} accessibilityLabel={`${t("nutrition.export.month")}: ${monthLabel(month)}`}>
+          {monthLabel(month)}
+        </AppText>
+        <Button label="›" variant="secondary" accessibilityLabel={`${t("nutrition.export.month")} +1`} onPress={() => setMonth(shiftMonth(month, 1))} />
+      </View>
+      <Button label={busy ? t("nutrition.export.working") : t("nutrition.export.share")} variant="secondary" disabled={busy} onPress={() => void share()} />
+      <AppText variant="caption" tone="muted">
+        {t("nutrition.export.stravaNote")}
+      </AppText>
+      {message ? <Note text={message.text} tone={message.tone} /> : null}
+    </Card>
+  );
+}

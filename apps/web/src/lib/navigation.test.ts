@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import type { UserType } from "@wydolni/data/profile";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { footerMoreNav, isActive, moreGroups, moreTab, navDescription, panelNav, showsBackToMore, siteNav } from "./navigation";
+
+const types: UserType[] = ["runner", "lifestyle", "both"];
+
+describe("panelNav", () => {
+  it.each(types)("%s: pulpit jest pierwszy, a pasek ma cztery pozycje", (type) => {
+    const nav = panelNav(type);
+    expect(nav.tabs).toHaveLength(4);
+    expect(nav.tabs[0]?.href).toBe("/app");
+    expect(nav.groups[0]?.items[0]?.href).toBe("/app");
+  });
+
+  it.each(types)("%s: pasek + „Więcej” nie dublują pozycji", (type) => {
+    const nav = panelNav(type);
+    const hrefs = [...nav.tabs, ...nav.more].map((i) => i.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it("stopka linkuje strony, które inaczej byłyby sierotami (#1176)", () => {
+    const hrefs = footerMoreNav.map((i) => i.href);
+    expect(hrefs).toContain("/postanowienie");
+    expect(hrefs).toContain("/odznaka");
+  });
+
+  it("lifestyle nie pokazuje planu, startów ani butów", () => {
+    const hrefs = panelNav("lifestyle").groups.flatMap((g) => g.items.map((i) => i.href));
+    const all = [...hrefs, ...panelNav("lifestyle").more.map((i) => i.href)];
+    for (const hidden of ["/app/plan", "/app/starty", "/app/buty"]) expect(all).not.toContain(hidden);
+  });
+
+  it("runner i both pokazują grupę treningową z planem", () => {
+    for (const type of ["runner", "both"] as const) {
+      const training = panelNav(type).groups.find((g) => g.label === "nav.groupTraining");
+      expect(training?.items.map((i) => i.href)).toContain("/app/plan");
+    }
+  });
+
+  it("bez opcji asystenta nie ma asystenta ani trenera", () => {
+    for (const type of types) {
+      const nav = panelNav(type);
+      const hrefs = [...nav.more, ...nav.groups.flatMap((g) => g.items)].map((i) => i.href);
+      expect(hrefs).not.toContain("/app/asystent");
+      expect(hrefs).not.toContain("/app/trener");
+    }
+  });
+
+  it("z opcją asystenta dodaje grupę „Trener” zaraz po pulpicie i wpisy w „Więcej”", () => {
+    for (const type of types) {
+      const base = panelNav(type);
+      const nav = panelNav(type, { assistant: true });
+      expect(nav.tabs).toEqual(base.tabs);
+      expect(nav.more.slice(0, 2).map((i) => i.href)).toEqual(["/app/asystent", "/app/trener"]);
+      expect(nav.more.slice(2)).toEqual(base.more);
+      expect(nav.groups[0]).toEqual(base.groups[0]);
+      expect(nav.groups[1]?.label).toBe("nav.groupCoach");
+      expect(nav.groups.slice(2)).toEqual(base.groups.slice(1));
+    }
+  });
+});
+
+describe("isActive", () => {
+  it("pulpit /app jest aktywny tylko na dokładnym adresie", () => {
+    expect(isActive("/app", "/app")).toBe(true);
+    expect(isActive("/app/plan", "/app")).toBe(false);
+  });
+  it("pozycja jest aktywna na podstronach, ale nie na podobnym prefiksie", () => {
+    expect(isActive("/app/plan", "/app/plan")).toBe(true);
+    expect(isActive("/app/plan/2026-11-30", "/app/plan")).toBe(true);
+    expect(isActive("/app/planner", "/app/plan")).toBe(false);
+  });
+});
+
+describe("stałe menu", () => {
+  it("menu publiczne i „Więcej” mają adresy", () => {
+    expect(siteNav.map((i) => i.href)).toEqual(["/kalkulatory", "/tempo", "/plany", "/katalog", "/blog"]);
+    expect(moreTab.href).toBe("/app/wiecej");
+  });
+});
+
+describe("moreGroups", () => {
+  it.each(types)("%s: te same pozycje co lista „Więcej”, w grupach menu bocznego, z „Narzędziami i kontem” na końcu", (type) => {
+    for (const assistant of [false, true]) {
+      const nav = panelNav(type, { assistant });
+      const groups = moreGroups(nav);
+      const flat = groups.flatMap((g) => g.items.map((i) => i.href)).sort();
+      expect(flat).toEqual(nav.more.map((i) => i.href).sort());
+      expect(groups.every((g) => g.items.length > 0)).toBe(true);
+      expect(groups.at(-1)?.label).toBe("nav.groupTools");
+    }
+  });
+
+  it("każda pozycja „Więcej” ma opis, a opisy są w i18n", () => {
+    for (const type of types) {
+      for (const item of moreGroups(panelNav(type, { assistant: true })).flatMap((g) => g.items)) {
+        const key = navDescription[item.href];
+        expect(key, item.href).toBeDefined();
+        expect(t(key as MessageKey).length).toBeGreaterThan(5);
+      }
+    }
+  });
+});
+
+describe("footer links", () => {
+  it("lists every address once (no duplicates between the menu and the extra row)", () => {
+    const hrefs = [...siteNav, ...footerMoreNav].map((i) => i.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+});
+
+describe("showsBackToMore (#1057)", () => {
+  const screens = ["/app/starty", "/app/kalkulatory", "/app/buty", "/app/trendy", "/app/profil", "/app/ustawienia"];
+
+  it("tryb biegacza: ekrany z „Więcej” mają link powrotny", () => {
+    const { more } = panelNav("runner");
+    for (const path of screens) expect(showsBackToMore(path, more), path).toBe(true);
+  });
+
+  it("Żywienie jako dolna zakładka (lifestyle, oba) nie ma linku; w trybie biegacza ma", () => {
+    expect(showsBackToMore("/app/zywienie", panelNav("lifestyle").more)).toBe(false);
+    expect(showsBackToMore("/app/zywienie", panelNav("both").more)).toBe(false);
+    expect(showsBackToMore("/app/zywienie", panelNav("runner").more)).toBe(true);
+  });
+
+  it("pulpit i zakładki dolnego paska nie mają linku", () => {
+    expect(showsBackToMore("/app", panelNav("runner").more)).toBe(false);
+    expect(showsBackToMore("/app/plan", panelNav("runner").more)).toBe(false);
+  });
+});

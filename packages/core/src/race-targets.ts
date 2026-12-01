@@ -1,0 +1,182 @@
+// Strony „półmaraton / maraton pod cel” (/tempo/<slug>): zamknięta lista celów i ich tabele międzyczasów.
+// Liczy wyłącznie kod (paceBand + helpery z time.ts); tekst strony tylko to wyświetla.
+
+import { paceBand } from "./calculators";
+import { DISTANCE_KM } from "./paces";
+import { formatDuration, formatPace, paceFrom } from "./time";
+import { round1 } from "./round";
+
+export type RaceTargetDistance = "5k" | "10k" | "hm" | "marathon";
+
+export interface RaceTarget {
+  /** segment adresu: /tempo/<slug> */
+  slug: string;
+  distance: RaceTargetDistance;
+  distanceKm: number;
+  /** odstęp między międzyczasami: 1 km na 5 i 10 km, 5 km na półmaratonie i maratonie */
+  stepKm: number;
+  targetSeconds: number;
+  /** cel do wyświetlenia, np. „2:00:00” */
+  label: string;
+}
+
+/** Odstęp międzyczasów na półmaratonie i maratonie. */
+export const RACE_TARGET_STEP_KM = 5;
+
+const hms = (h: number, m: number) => h * 3600 + m * 60;
+
+const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: number }[] = [
+  { slug: "polmaraton-2-00", distance: "hm", targetSeconds: hms(2, 0) },
+  { slug: "polmaraton-1-50", distance: "hm", targetSeconds: hms(1, 50) },
+  { slug: "maraton-4-00", distance: "marathon", targetSeconds: hms(4, 0) },
+  { slug: "maraton-3-30", distance: "marathon", targetSeconds: hms(3, 30) },
+  { slug: "polmaraton-1-45", distance: "hm", targetSeconds: hms(1, 45) },
+  { slug: "polmaraton-2-15", distance: "hm", targetSeconds: hms(2, 15) },
+  { slug: "maraton-3-45", distance: "marathon", targetSeconds: hms(3, 45) },
+  { slug: "maraton-4-30", distance: "marathon", targetSeconds: hms(4, 30) },
+  { slug: "polmaraton-1-40", distance: "hm", targetSeconds: hms(1, 40) },
+  { slug: "polmaraton-1-35", distance: "hm", targetSeconds: hms(1, 35) },
+  { slug: "polmaraton-1-30", distance: "hm", targetSeconds: hms(1, 30) },
+  { slug: "maraton-3-15", distance: "marathon", targetSeconds: hms(3, 15) },
+  { slug: "maraton-3-00", distance: "marathon", targetSeconds: hms(3, 0) },
+  { slug: "maraton-5-00", distance: "marathon", targetSeconds: hms(5, 0) },
+  { slug: "5-km-30-min", distance: "5k", targetSeconds: hms(0, 30) },
+  { slug: "5-km-28-min", distance: "5k", targetSeconds: hms(0, 28) },
+  { slug: "5-km-35-min", distance: "5k", targetSeconds: hms(0, 35) },
+  { slug: "10-km-55-min", distance: "10k", targetSeconds: hms(0, 55) },
+  { slug: "10-km-60-min", distance: "10k", targetSeconds: hms(1, 0) },
+  { slug: "5-km-25-min", distance: "5k", targetSeconds: hms(0, 25) },
+  { slug: "5-km-20-min", distance: "5k", targetSeconds: hms(0, 20) },
+  { slug: "10-km-50-min", distance: "10k", targetSeconds: hms(0, 50) },
+  { slug: "10-km-45-min", distance: "10k", targetSeconds: hms(0, 45) },
+  { slug: "10-km-65-min", distance: "10k", targetSeconds: hms(1, 5) },
+  { slug: "10-km-40-min", distance: "10k", targetSeconds: hms(0, 40) },
+  { slug: "10-km-70-min", distance: "10k", targetSeconds: hms(1, 10) },
+  { slug: "5-km-40-min", distance: "5k", targetSeconds: hms(0, 40) },
+  { slug: "5-km-45-min", distance: "5k", targetSeconds: hms(0, 45) },
+  { slug: "5-km-22-min", distance: "5k", targetSeconds: hms(0, 22) },
+  { slug: "10-km-75-min", distance: "10k", targetSeconds: hms(1, 15) },
+  { slug: "polmaraton-1-55", distance: "hm", targetSeconds: hms(1, 55) },
+  { slug: "polmaraton-2-05", distance: "hm", targetSeconds: hms(2, 5) },
+  { slug: "maraton-3-20", distance: "marathon", targetSeconds: hms(3, 20) },
+  { slug: "maraton-4-15", distance: "marathon", targetSeconds: hms(4, 15) },
+  { slug: "maraton-3-10", distance: "marathon", targetSeconds: hms(3, 10) },
+  { slug: "maraton-3-25", distance: "marathon", targetSeconds: hms(3, 25) },
+  { slug: "maraton-3-40", distance: "marathon", targetSeconds: hms(3, 40) },
+  { slug: "polmaraton-1-25", distance: "hm", targetSeconds: hms(1, 25) },
+  { slug: "polmaraton-2-10", distance: "hm", targetSeconds: hms(2, 10) },
+  { slug: "polmaraton-2-30", distance: "hm", targetSeconds: hms(2, 30) },
+  { slug: "5-km-24-min", distance: "5k", targetSeconds: hms(0, 24) },
+  { slug: "5-km-27-min", distance: "5k", targetSeconds: hms(0, 27) },
+  { slug: "10-km-48-min", distance: "10k", targetSeconds: hms(0, 48) },
+  { slug: "10-km-58-min", distance: "10k", targetSeconds: hms(0, 58) },
+  { slug: "polmaraton-1-20", distance: "hm", targetSeconds: hms(1, 20) },
+];
+
+export const RACE_TARGETS: readonly RaceTarget[] = TARGET_DEFS.map((d) => ({
+  ...d,
+  distanceKm: DISTANCE_KM[d.distance],
+  stepKm: d.distance === "5k" || d.distance === "10k" ? 1 : RACE_TARGET_STEP_KM,
+  label: formatDuration(d.targetSeconds),
+}));
+
+export const raceTargetBySlug = (slug: string): RaceTarget | undefined => RACE_TARGETS.find((r) => r.slug === slug);
+
+/** Negative split w wariancie: druga połowa o 2% szybsza od pierwszej średniej (jak w kalkulatorze opaski). */
+export const RACE_TARGET_NEGATIVE_PERCENT = 2;
+
+export interface RaceTargetRow {
+  distanceKm: number;
+  /** „5 km”, na końcu „Meta” rozstrzyga strona (isFinish) */
+  isFinish: boolean;
+  elapsed: string;
+  pace: string;
+  elapsedSeconds: number;
+}
+
+export interface RaceTargetPlan {
+  target: RaceTarget;
+  /** średnie tempo, „5:41” */
+  averagePace: string;
+  averagePaceSeconds: number;
+  even: RaceTargetRow[];
+  negative: RaceTargetRow[];
+}
+
+function rows(target: RaceTarget, negativePercent: number): RaceTargetRow[] {
+  const band = paceBand({
+    distanceKm: target.distanceKm,
+    timeSeconds: target.targetSeconds,
+    stepKm: target.stepKm,
+    negativePercent,
+  });
+  return band.map((r, i) => ({
+    distanceKm: r.distanceKm,
+    isFinish: i === band.length - 1,
+    elapsedSeconds: r.elapsedSeconds,
+    elapsed: formatDuration(r.elapsedSeconds),
+    pace: formatPace(r.paceSecPerKm),
+  }));
+}
+
+/** Tabele międzyczasów co 5 km: tempo równe i negative split. */
+export function raceTargetPlan(target: RaceTarget): RaceTargetPlan {
+  const averagePaceSeconds = target.targetSeconds / target.distanceKm;
+  return {
+    target,
+    averagePace: formatPace(averagePaceSeconds),
+    averagePaceSeconds,
+    even: rows(target, 0),
+    negative: rows(target, RACE_TARGET_NEGATIVE_PERCENT),
+  };
+}
+
+// Hub /tempo: tabele „czas docelowy → średnie tempo i prędkość” dla czterech dystansów.
+
+export interface TempoHubDistance {
+  /** klucz tekstów strony: calc.tempoHub.distances.<key> */
+  key: "marathon" | "hm" | "10k" | "5k";
+  distanceKm: number;
+  fromSeconds: number;
+  toSeconds: number;
+  stepSeconds: number;
+}
+
+const STEP_5_MIN = 5 * 60;
+
+export const TEMPO_HUB_DISTANCES: readonly TempoHubDistance[] = [
+  { key: "marathon", distanceKm: DISTANCE_KM.marathon, fromSeconds: hms(3, 0), toSeconds: hms(5, 30), stepSeconds: STEP_5_MIN },
+  { key: "hm", distanceKm: DISTANCE_KM.hm, fromSeconds: hms(1, 30), toSeconds: hms(2, 30), stepSeconds: STEP_5_MIN },
+  { key: "10k", distanceKm: DISTANCE_KM["10k"], fromSeconds: hms(0, 40), toSeconds: hms(1, 10), stepSeconds: STEP_5_MIN },
+  { key: "5k", distanceKm: DISTANCE_KM["5k"], fromSeconds: hms(0, 20), toSeconds: hms(0, 35), stepSeconds: STEP_5_MIN },
+];
+
+export interface TempoHubRow {
+  targetSeconds: number;
+  /** „3:45:00” */
+  time: string;
+  /** „5:20” */
+  pace: string;
+  /** km/h z jednym miejscem po przecinku */
+  speedKmh: number;
+  /** adres /tempo/<slug>, gdy istnieje strona celu */
+  slug: string | null;
+}
+
+/** Wiersze tabeli celów dla dystansu; slug tylko tam, gdzie istnieje strona w RACE_TARGETS. */
+export function tempoHubRows(def: TempoHubDistance): TempoHubRow[] {
+  const rows: TempoHubRow[] = [];
+  for (let sec = def.fromSeconds; sec <= def.toSeconds; sec += def.stepSeconds) {
+    const paceSec = paceFrom(sec, def.distanceKm);
+    if (paceSec === null) return [];
+    const page = RACE_TARGETS.find((r) => r.distanceKm === def.distanceKm && r.targetSeconds === sec);
+    rows.push({
+      targetSeconds: sec,
+      time: formatDuration(sec),
+      pace: formatPace(paceSec),
+      speedKmh: round1(3600 / paceSec),
+      slug: page?.slug ?? null,
+    });
+  }
+  return rows;
+}

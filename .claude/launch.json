@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@wydolni/web", "exec", "next", "dev", "-p", "3000"],
+      "port": 3000
+    },
+    {
+      "name": "web-ai-test",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set AI_PROVIDER=fake&& set AI_LOCAL_OWNER=true&& pnpm --filter @wydolni/web exec next dev -p 3100"],
+      "port": 3100
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+// Wpisy strony /zmiany. Dodawaj nowe na początku; podpis (`credit`) tylko za jawną zgodą zgłaszającego.
+import type { ChangelogEntry } from "./changelog";
+
+export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    id: "2026-11-30-karty-plakat-grupy",
+    date: "2026-11-30",
+    title: "Karty do udostępnienia, plakat dla klubu i grupy tempa",
+    summary: "Obrazek z wynikiem kalkulatora tempa, karta postanowienia, plakat A4 z kodami QR i podział grupy na tempa — wszystko bez konta, liczone na Twoim urządzeniu.",
+    points: [
+      "Kalkulator tempa, czasu i dystansu oraz „Tempa treningowe” mają przycisk „Udostępnij wynik” i kartę PNG do wysłania znajomym.",
+      "„Postanowienie biegowe” można pobrać jako kartę PNG.",
+      "Dla klubów: plakat A4 do wydruku z kodami QR do aplikacji (kody powstają lokalnie).",
+      "Grupy tempa: podział listy biegaczy na grupy, wydruk A4 i kopiowanie jako tekst.",
+      "Kalkulator światła dziennego na bieg (wschód, zachód, zmierzch) oraz kalendarz biegowy do druku.",
+      "Przy kalkulatorach przycisk „Poleć bez wyniku” — link bez Twoich liczb.",
+    ],
+    fromUsers: false,
+  },
+  {
+    id: "2026-11-30-noc-kalkulatory-i-rok",
+    date: "2026-11-30",
+    title: "Nowe kalkulatory, „Twój rok” i poprawki importu",
+    summary: "Czas netto a brutto, marsz w górach, tempo na krótkich dystansach, więcej w „Twoim roku” i pewniejszy import plików z zegarka — nadal za darmo i bez konta.",
+    points: [
+      "Nowe kalkulatory: „Czas netto a brutto”, „Tempo na krótkich dystansach” i czas marszu w górach (reguła Naismitha).",
+      "Kalkulator limitu czasu uwzględnia teraz postój na punkcie odżywczym.",
+      "„Twój rok”: najlepsze wyniki roku oraz kilometry miesiąc po miesiącu na tle zeszłego roku, z oznaczeniem najlepszego miesiąca.",
+      "Plan: wskazówka o dniach wolnych w kreatorze „Plan na cel”, a pusty tydzień planu prowadzi do kreatora. Strony planów mają sekcję „Dzień wolny to część planu”.",
+      "Poradnik „Jak zacząć biegać od zera” oraz 22 nowe hasła w słowniku (fartlek, DNF, parkrun, split…).",
+      "Trendy: pod pustym wykresem podpowiadamy dłuższy zakres. Pulpit ma czytelniejszy pusty stan nawyków.",
+      "Import GPX/TCX: poprawnie czyta przecinek dziesiętny we współrzędnych i pomija nieprawdopodobne wartości (kadencja, moc, prędkość, znaczniki czasu); pliki ZIP/GZ dostają zrozumiałą wiadomość zamiast błędu.",
+      "Dostępność: pola zgód i wybór posiłku mają cel dotyku 44 px, nagłówki tabel w odpowiedziach są poprawnie opisane, okno potwierdzenia ma opis dla czytnika ekranu.",
+      "Poprawki: kalkulator rocznego celu pokazuje bieżące lata, FAQ kalkulatora kalorii zgodne z obliczeniami, nieskończony czas treningu nie psuje obciążenia, spójne „ud./min” w opisach.",
+      "Zgłaszanie startów: jest szablon zgłoszenia „Dodaj start do katalogu”.",
+    ],
+    fromUsers: false,
+  },
+  {
+    id: "2026-11-30-plany-trasy-udostepnianie",
+    date: "2026-11-30",
+    title: "Gotowe plany, kalkulatory górskie, eksport i udostępnianie",
+    summary: "Przykładowe tygodnie planów 5 km, 10 km i maratonu, kalkulatory dla biegów górskich oraz eksport dziennika — nadal bez konta i za darmo.",
+    points: [
+      "Strona „Plany” zbiera przykładowe tygodnie: od zera do 5 km, 5 km, 10 km, maraton i powrót po przerwie.",
+      "Wyzwanie „4 tygodnie”: odhaczasz dni, widzisz postęp i drukujesz kartkę A4.",
+      "Nowe kalkulatory: tempo na 5 i 10 km, tempo na upał, podbiegi i zbiegi, km-effort, prędkość pionowa, międzyczasy (negative split), tempo km po km z pliku GPX.",
+      "Plan z generatora „na cel” możesz pobrać do kalendarza (plik .ics).",
+      "Dziennik: eksport do CSV i treningu do GPX; import plików TCX z zegarka; poprawny import GPX także z polskimi znakami w innym kodowaniu.",
+      "Udostępnianie: karta „Mój tydzień”, przycisk „Udostępnij” przy rekordzie życiowym, link „Wynik wygląda źle? Zgłoś” przy kalkulatorach.",
+      "Seria tygodni „z tarczą” i wersja „minimum 10 minut” na dni z małą ochotą.",
+      "Strona „Pomóż w 10 minut” oraz kanał RSS tej listy zmian.",
+      "Dostępność: opisy wykresów i profilu trasy dla czytnika ekranu, większe cele dotyku (44 px), obsługa wykresów klawiaturą, układ działa od 320 px.",
+      "Szybsza i pewniejsza aplikacja: lżejsze fonty, szybszy Dziennik, limit pamięci plików w telefonie, mocniejsze nagłówki bezpieczeństwa.",
+      "Poprawki: żele w planie żywienia startu nie zawieszają karty, korekta polskich tekstów, strona 404 z linkami do narzędzi.",
+    ],
+    fromUsers: false,
+  },
+  {
+    id: "2026-11-30-narzedzia-i-wygoda",
+    date: "2026-11-30",
+    title: "Nowe narzędzia, wygoda i poprawki",
+    summary: "Stoper marszobiegu, karta startu do wydruku, wyzwanie „4 tygodnie” i kilkanaście kalkulatorów — wszystko bez konta.",
+    points: [
+      "Stoper marszobiegu odmierza odcinki biegu i marszu dźwiękiem i wibracją, a ekran nie gaśnie.",
+      "Karta startu do wydruku: tabela czasów co 5 km, plan żeli i plan dnia startu na jednej kartce A4.",
+      "Słownik biegacza z odnośnikami do kalkulatorów oraz wyszukiwarka kalkulatorów.",
+      "Pola formularzy mają 16 px na telefonie — iPhone nie przybliża już strony po kliknięciu.",
+      "Tabele wyników da się przewijać i czytać z klawiatury oraz czytnikiem ekranu.",
+    ],
+    fromUsers: false,
+  },
+];

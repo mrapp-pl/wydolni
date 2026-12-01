@@ -1,0 +1,171 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { RACE_TARGETS, raceTargetBySlug, raceTargetPlan, type RaceTargetRow } from "@wydolni/core/race-targets";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { calcPath } from "@/components/calc/registry";
+import { RaceTargetPrintSheet } from "@/components/calc/RaceTargetPrintSheet";
+import { PrintButton } from "@/components/ui/PrintButton";
+import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { FreeNote } from "@/components/site/FreeNote";
+
+// Zamknięta lista adresów, w całości prerenderowana (jak /kalkulatory/[slug]): nieznany adres → HTTP 404 z `noindex`.
+export const instant = false;
+export const ensureStatic = "navigation";
+
+export function generateStaticParams() {
+  return RACE_TARGETS.map((r) => ({ slug: r.slug }));
+}
+
+const key = (slug: string, field: string) => `calc.targets.items.${slug}.${field}` as ContentKey;
+
+export async function generateMetadata({ params }: PageProps<"/tempo/[slug]">): Promise<Metadata> {
+  const target = raceTargetBySlug((await params).slug);
+  if (!target) return { title: t("site.notFound.title"), robots: { index: false } };
+  const title = tc(key(target.slug, "title"));
+  const description = tc(key(target.slug, "description"));
+  const url = absoluteUrl(`/tempo/${target.slug}`);
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+  };
+}
+
+function SplitTable({ caption, rows }: { caption: string; rows: RaceTargetRow[] }) {
+  return (
+    <ScrollRegion label={caption}>
+      <table className="w-full text-md">
+        <caption className="pb-2 text-left text-sm font-semibold text-ink">{caption}</caption>
+        <thead>
+          <tr className="border-b border-line text-left text-sm text-muted">
+            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.targets.colKm")}</th>
+            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.targets.colElapsed")}</th>
+            <th scope="col" className="py-2 font-medium">{tc("calc.targets.colPace")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.distanceKm} className="border-b border-line last:border-0">
+              <th scope="row" className="py-2 pr-3 text-left font-semibold text-ink">
+                {r.isFinish
+                  ? tc("calc.targets.finishLabel", { km: String(Number(r.distanceKm.toFixed(2))).replace(".", ",") })
+                  : tc("calc.targets.kmLabel", { km: r.distanceKm })}
+              </th>
+              <td className="py-2 pr-3 tabular-nums text-ink">{r.elapsed}</td>
+              <td className="py-2 tabular-nums text-ink">
+                {r.pace} {tc("calc.targets.paceUnit")}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollRegion>
+  );
+}
+
+export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug]">) {
+  const target = raceTargetBySlug((await params).slug);
+  if (!target) notFound();
+  const plan = raceTargetPlan(target);
+  const title = tc(key(target.slug, "title"));
+  const name = tc(key(target.slug, "name"));
+  const path = `/tempo/${target.slug}`;
+  const lead = tc(key(target.slug, "lead"), { pace: plan.averagePace });
+  const faq = [1, 2, 3].map((n) => ({
+    q: tc(key(target.slug, `faq${n}q`)),
+    a: tc(key(target.slug, `faq${n}a`), { pace: plan.averagePace }),
+  }));
+  const prediction = target.distance === "marathon" ? "marathon" : "predict";
+  const paceCalc = target.distance === "5k" ? "fiveTarget" : target.distance === "10k" ? "tenTarget" : null;
+  const calcLinks = [
+    { href: "/tempo", label: tc("calc.targets.homeCrumb") },
+    { href: calcPath(prediction), label: t(`calc.tabs.${prediction}`) },
+    ...(paceCalc ? [{ href: calcPath(paceCalc), label: t(`calc.tabs.${paceCalc}`) }] : []),
+    { href: calcPath("pace"), label: t("calc.tabs.pace") },
+  ];
+
+  const graph = [
+    {
+      "@type": "WebPage",
+      name: title,
+      description: tc(key(target.slug, "description")),
+      url: absoluteUrl(path),
+      inLanguage: "pl-PL",
+      isAccessibleForFree: true,
+      dateModified: CONTENT_MODIFIED,
+      publisher: publisherJsonLd(),
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    },
+    breadcrumbJsonLd([
+      { name: t("calc.common.home"), path: "/" },
+      { name: tc("calc.targets.homeCrumb"), path: "/tempo" },
+      { name, path },
+    ]),
+  ];
+
+  return (
+    <>
+      <PageHeader title={title} lead={lead} />
+      <FreeNote />
+      <Card>
+        <p className="text-sm text-muted">{tc("calc.targets.avgPace")}</p>
+        <p className="text-xl font-bold tabular-nums text-ink">
+          {plan.averagePace} {tc("calc.targets.paceUnit")}
+        </p>
+      </Card>
+      <Card>
+        <SplitTable caption={tc("calc.targets.tableEven", { step: target.stepKm })} rows={plan.even} />
+      </Card>
+      <Card>
+        <SplitTable caption={tc("calc.targets.tableNegative")} rows={plan.negative} />
+      </Card>
+      <PrintButton label={tc("calc.targets.print")} />
+      <RaceTargetPrintSheet title={title} stepKm={target.stepKm} averagePace={plan.averagePace} even={plan.even} negative={plan.negative} />
+      <p className="max-w-prose text-xs text-muted">{tc("calc.targets.disclaimer")}</p>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold text-ink">{tc("calc.targets.faqTitle")}</h2>
+        {faq.map((f) => (
+          <div key={f.q}>
+            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
+            <p className="max-w-prose text-md text-ink">{f.a}</p>
+          </div>
+        ))}
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-ink">{tc("calc.targets.linksTitle")}</h2>
+        <p className="text-sm text-muted">{tc("calc.targets.ctaLead")}</p>
+        <ul className="flex flex-wrap gap-2">
+          {calcLinks.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-ink">{tc("calc.targets.others")}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {RACE_TARGETS.filter((r) => r.slug !== target.slug).map((r) => (
+            <li key={r.slug}>
+              <Link href={`/tempo/${r.slug}`} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+                {tc(key(r.slug, "name"))}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
+    </>
+  );
+}

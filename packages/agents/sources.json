@@ -1,0 +1,152 @@
+{
+  "checked": "2026-11-02",
+  "userAgent": "WydolniBot/0.1 (+https://www.wydolni.pl; agent redakcyjny: tylko fakty i linki, respektuje robots.txt i TDM)",
+  "robotsToken": "WydolniBot",
+  "sources": [
+    {
+      "id": "world-athletics",
+      "name": "World Athletics",
+      "kind": "primary",
+      "lang": "en",
+      "homepage": "https://worldathletics.org/news",
+      "fetch": "search",
+      "roles": ["kronikarz-wynikow", "zwiadowca"],
+      "notes": "Rekordy, wyniki elity, ratyfikacje. Brak publicznego RSS — wyszukiwanie i odczyt pojedynczych stron. robots.txt: Allow / (2.11.2026)."
+    },
+    {
+      "id": "european-athletics",
+      "name": "European Athletics",
+      "kind": "primary",
+      "lang": "en",
+      "homepage": "https://www.european-athletics.com/",
+      "fetch": "search",
+      "roles": ["kronikarz-wynikow"],
+      "notes": "Mistrzostwa Europy (także przełaje w grudniu). Brak RSS."
+    },
+    {
+      "id": "pzla",
+      "name": "PZLA",
+      "kind": "primary",
+      "lang": "pl",
+      "homepage": "https://www.pzla.pl/",
+      "fetch": "search",
+      "roles": ["kronikarz-wynikow", "zwiadowca"],
+      "notes": "Mistrzostwa Polski, kadra, rekordy Polski. Brak RSS. robots.txt blokuje /zawodnicy/ — tych stron nie czytamy."
+    },
+    {
+      "id": "bieganie-pl",
+      "name": "Bieganie.pl",
+      "kind": "portal",
+      "lang": "pl",
+      "homepage": "https://bieganie.pl/",
+      "fetch": "rss",
+      "feed": "https://bieganie.pl/feed/",
+      "roles": ["zwiadowca"],
+      "notes": "Konkurencja: najwyżej kilka linków tygodniowo, nigdy jedyne źródło newsa; artykułów autorskich nie streszczamy (§ 8.3)."
+    },
+    {
+      "id": "fitrunner",
+      "name": "FITRUNNER",
+      "kind": "portal",
+      "lang": "pl",
+      "homepage": "https://fitrunner.pl/",
+      "fetch": "rss",
+      "feed": "https://fitrunner.pl/feed/",
+      "roles": ["zwiadowca"],
+      "notes": "Dawniej Runner's World Polska (runners-world.pl przekierowuje na fitrunner.pl, stan 2.11.2026). Konkurencja — jak Bieganie.pl. robots.txt blokuje tylko panel WP."
+    },
+    {
+      "id": "magazyn-bieganie",
+      "name": "Magazyn Bieganie",
+      "kind": "portal",
+      "lang": "pl",
+      "homepage": "https://magazynbieganie.pl/",
+      "fetch": "rss",
+      "feed": "https://magazynbieganie.pl/feed/",
+      "roles": ["zwiadowca"],
+      "notes": "Konkurencja — jak Bieganie.pl."
+    },
+    {
+      "id": "maratony-polskie",
+      "name": "MaratonyPolskie.PL",
+      "kind": "portal",
+      "lang": "pl",
+      "homepage": "https://www.maratonypolskie.pl/",
+      "fetch": "none",
+      "roles": ["zwiadowca"],
+      "notes": "WYKLUCZONE: robots.txt `User-agent: * Disallow: /` (wpuszcza tylko Googlebota). Agenci nie pobierają; kalendarz i wyniki ze stron organizatorów."
+    },
+    {
+      "id": "athletics-weekly",
+      "name": "Athletics Weekly",
+      "kind": "media",
+      "lang": "en",
+      "homepage": "https://athleticsweekly.com/",
+      "fetch": "rss",
+      "feed": "https://athleticsweekly.com/feed/",
+      "roles": ["kronikarz-wynikow", "zwiadowca"],
+      "notes": "Wyniki i newsy elity (UK/świat). Tylko fakty i link; źródłem pierwotnym pozostaje World Athletics lub organizator."
+    },
+    {
+      "id": "letsrun",
+      "name": "LetsRun.com",
+      "kind": "media",
+      "lang": "en",
+      "homepage": "https://www.letsrun.com/",
+      "fetch": "none",
+      "roles": ["kronikarz-wynikow"],
+      "notes": "robots.txt blokuje ClaudeBot/anthropic-ai/GPTBot — traktujemy jako zastrzeżenie TDM: nie pobieramy, wolno tylko linkować po ręcznym sprawdzeniu przez redakcję."
+    },
+    {
+      "id": "runrepeat",
+      "name": "RunRepeat",
+      "kind": "shoes",
+      "lang": "en",
+      "homepage": "https://runrepeat.com/",
+      "fetch": "search",
+      "roles": ["analityk-butow"],
+      "notes": "Pomiary laboratoryjne butów to ich baza danych (ochrona sui generis): pojedyncze fakty z linkiem, nigdy tabele. Brak RSS."
+    },
+    {
+      "id": "running-warehouse",
+      "name": "Running Warehouse",
+      "kind": "shoes",
+      "lang": "en",
+      "homepage": "https://www.runningwarehouse.com/",
+      "fetch": "none",
+      "roles": ["analityk-butow"],
+      "notes": "Specyfikacje (waga, drop, stos) jako fakty z linkiem. robots.txt blokuje CCBot — nie pobieramy automatycznie; dane techniczne bierzemy od producenta, tu tylko link."
+    },
+    {
+      "id": "believe-in-the-run",
+      "name": "Believe in the Run",
+      "kind": "shoes",
+      "lang": "en",
+      "homepage": "https://believeintherun.com/",
+      "fetch": "rss",
+      "feed": "https://believeintherun.com/feed/",
+      "roles": ["analityk-butow"],
+      "notes": "Recenzje to treści autorskie: nie streszczamy ocen, polecamy jednym zdaniem z linkiem; z kanału bierzemy tylko fakt premiery."
+    },
+    {
+      "id": "doctors-of-running",
+      "name": "Doctors of Running",
+      "kind": "shoes",
+      "lang": "en",
+      "homepage": "https://www.doctorsofrunning.com/",
+      "fetch": "none",
+      "roles": ["analityk-butow"],
+      "notes": "robots.txt blokuje boty AI — nie pobieramy; najwyżej link polecający po ręcznym sprawdzeniu."
+    },
+    {
+      "id": "pubmed",
+      "name": "PubMed",
+      "kind": "research",
+      "lang": "en",
+      "homepage": "https://pubmed.ncbi.nlm.nih.gov/",
+      "fetch": "search",
+      "roles": ["badacz-metod"],
+      "notes": "Badacz metod: tytuł, autorzy, czasopismo, rok, DOI i jedno zdanie własnymi słowami o pytaniu badawczym; bez kopiowania abstraktu."
+    }
+  ]
+}

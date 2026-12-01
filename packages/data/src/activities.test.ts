@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import { syntheticSamples } from "@wydolni/core/activity-fixtures";
+import { prepareImport, type ParsedActivity } from "@wydolni/core/activity-model";
+import { createActivitiesRepo } from "./activities";
+import { LOCAL_USER_ID } from "./index";
+import { memoryStore } from "./store";
+
+function setup() {
+  let seq = 0;
+  let tick = 0;
+  const store = memoryStore();
+  const repo = createActivitiesRepo(store, {
+    now: () => new Date(Date.UTC(2026, 10, 2, 12, 0, tick++)),
+    newId: () => `id-${String(seq++).padStart(3, "0")}`,
+  });
+  return { store, repo };
+}
+
+function parsed(startedAt: string): ParsedActivity {
+  return {
+    format: "gpx",
+    sport: "run",
+    title: "Bieg testowy",
+    startedAt,
+    samples: syntheticSamples([{ durationS: 1800, speed: 3.5, hr: [140, 150] }]),
+    laps: [],
+    device: {},
+  };
+}
+
+describe("createActivitiesRepo", () => {
+  it("wpis ręczny z domyślnymi polami i właścicielem lokalnym", async () => {
+    const { repo } = setup();
+    const a = await repo.addManual({
+      started_at: "2026-11-02T06:30:00.000Z",
+      local_date: "2026-11-02",
+      duration_s: 3000,
+      distance_m: 10_000,
+      rpe: 6,
+      catalog_unit_code: "P3",
+    });
+    expect(a).toMatchObject({
+      user_id: LOCAL_USER_ID,
+      source: "manual",
+      sport: "run",
+      distance_m: 10_000,
+      catalog_unit_code: "P3",
+      catalog_unit_id: null,
+      avg_hr: null,
+    });
+    expect(a.id).toBe("id-000");
+  });
+
+  it("import: aktywność + strumień zredukowany, bez pliku źródłowego", async () => {
+    const { repo, store } = setup();
+    const { activity, stream } = await repo.addImported(prepareImport(parsed("2026-11-01T23:15:00.000Z")));
+    expect(activity).toMatchObject({ source: "gpx", local_date: "2026-11-02", duration_s: 1800, title: "Bieg testowy" });
+    expect(activity.distance_m! / 6300).toBeCloseTo(1, 2);
+    expect(stream).toMatchObject({
+      activity_id: activity.id,
+      format: "json",
+      source_format: "gpx",
+      has_gps: true,
+      has_hr: true,
+      step_s: 5,
+      privacy_zone_pending: true,
+    });
+    expect(stream.samples.length).toBeLessThan(400);
+    expect(stream.route_endpoints?.start).toEqual({ lat: 52.2, lon: 21 });
+    expect(await repo.getStream(activity.id)).toEqual(stream);
+    // w magazynie nie ma surowego pliku — tylko dwie kolekcje
+    expect(await store.getItem("wydolni:v1:activities")).not.toBeNull();
+    expect(await store.getItem("wydolni:v1:activity_streams")).not.toBeNull();
+  });
+
+  it("lista od najnowszej, duplikat importu wykrywany ±60 s", async () => {
+    const { repo } = setup();
+    await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    await repo.addManual({ started_at: "2026-11-02T06:00:00.000Z", local_date: "2026-11-02" });
+    await repo.addImported(prepareImport(parsed("2026-10-30T06:00:00.000Z")));
+    expect((await repo.list()).map((a) => a.local_date)).toEqual(["2026-11-02", "2026-11-01", "2026-10-30"]);
+    expect(await repo.findDuplicate("2026-11-01T06:00:40.000Z")).not.toBeNull();
+    expect(await repo.findDuplicate("2026-11-01T06:02:00.000Z")).toBeNull();
+    const again = await repo.importActivity(prepareImport(parsed("2026-11-01T06:00:10.000Z")));
+    expect(again.status).toBe("duplicate");
+    const fresh = await repo.importActivity(prepareImport(parsed("2026-11-05T06:00:00.000Z")));
+    expect(fresh.status).toBe("added");
+    // wpis ręczny nie blokuje importu pliku
+    expect(await repo.findDuplicate("2026-11-02T06:00:00.000Z")).toBeNull();
+  });
+
+  it("zmiana jednostki i notatki, usunięcie razem ze strumieniem", async () => {
+    const { repo } = setup();
+    const { activity } = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const updated = await repo.update(activity.id, { catalog_unit_code: "V2", notes: "Mocno" });
+    expect(updated).toMatchObject({ catalog_unit_code: "V2", notes: "Mocno" });
+    expect(updated.updated_at).not.toBeNull();
+    await repo.remove(activity.id);
+    expect(await repo.get(activity.id)).toBeNull();
+    expect(await repo.getStream(activity.id)).toBeNull();
+    expect(await repo.streams.list()).toEqual([]);
+  });
+
+  it("eksport i wyczyszczenie dziennika", async () => {
+    const { repo } = setup();
+    await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const exported = await repo.exportAll();
+    expect(exported.activities).toHaveLength(1);
+    expect(exported.activity_streams).toHaveLength(1);
+    await repo.clear();
+    expect(await repo.list()).toEqual([]);
+    expect(await repo.streams.list()).toEqual([]);
+  });
+});
+
+describe("importSource", () => {
+  it("TCX zapisujemy jako źródło gpx (enum data_source bez migracji), FIT i GPX bez zmian", async () => {
+    const { importSource } = await import("./activities");
+    expect([importSource("tcx"), importSource("gpx"), importSource("fit")]).toEqual(["gpx", "gpx", "fit"]);
+  });
+});

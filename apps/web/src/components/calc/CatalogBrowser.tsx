@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { ALL_PHASES, LEVELS, unitsFor, type Level, type Phase, type UnitCategory } from "@wydolni/core/catalog";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { Segmented, SelectField } from "./fields";
+import { CATEGORY_ORDER, unitPath } from "./catalog";
+
+type All = "all";
+
+/** Lista jednostek z filtrami (kategoria, faza, poziom). Pełna lista jest w HTML od razu — filtry działają w przeglądarce. */
+export function CatalogBrowser() {
+  const [category, setCategory] = useState<UnitCategory | All>("all");
+  const [phase, setPhase] = useState<Phase | All>("all");
+  const [level, setLevel] = useState<Level | All>("all");
+
+  const units = unitsFor({
+    category: category === "all" ? undefined : category,
+    phase: phase === "all" ? undefined : phase,
+    level: level === "all" ? undefined : level,
+  });
+  const filtered = category !== "all" || phase !== "all" || level !== "all";
+  const all = t("calc.catalog.all");
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section aria-label={t("calc.catalog.filters")} className="flex flex-col gap-4 rounded-card border border-line bg-surface p-4 sm:p-5">
+        <Segmented
+          label={t("calc.catalog.category")}
+          value={category}
+          onChange={setCategory}
+          options={[{ value: "all" as const, label: all }, ...CATEGORY_ORDER.map((c) => ({ value: c, label: `${c} · ${t(`calc.catalog.categoryNames.${c}`)}` }))]}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SelectField
+            label={t("calc.catalog.phase")}
+            value={phase}
+            onChange={setPhase}
+            options={[{ value: "all" as const, label: all }, ...ALL_PHASES.map((p) => ({ value: p, label: `${p} · ${t(`calc.catalog.phaseNames.${p}`)}` }))]}
+          />
+          <Segmented
+            label={t("calc.catalog.level")}
+            value={level}
+            onChange={setLevel}
+            options={[{ value: "all" as const, label: all }, ...LEVELS.map((l) => ({ value: l, label: l }))]}
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <p className="text-md text-muted" aria-live="polite">
+            {tp("calc.catalog.count", units.length)}
+          </p>
+          {filtered ? (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setCategory("all");
+                setPhase("all");
+                setLevel("all");
+              }}
+            >
+              {t("calc.catalog.reset")}
+            </Button>
+          ) : null}
+        </div>
+      </section>
+
+      {units.length === 0 ? (
+        <p className="py-8 text-center text-md text-muted">{t("calc.catalog.empty")}</p>
+      ) : (
+        <ul className="overflow-hidden rounded-card border border-line bg-surface">
+          {units.map((unit) => (
+            <li key={unit.code} className="border-t border-line first:border-t-0">
+              <Link href={unitPath(unit.code)} className="flex min-h-12 pointer-coarse:min-h-14 items-center gap-4 px-4 py-3 hover:bg-zebra">
+                <span className="w-10 shrink-0 font-numeric text-lg font-semibold text-ink">{unit.code}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-md font-medium text-ink">{unit.name}</span>
+                  <span className="text-sm text-muted">
+                    {t(`calc.catalog.categoryNames.${unit.category}`)} · {unit.intensity} · {unit.phases.join(", ")} ·{" "}
+                    {t("calc.catalog.levels")} {unit.levels.join(", ")}
+                  </span>
+                </span>
+                <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

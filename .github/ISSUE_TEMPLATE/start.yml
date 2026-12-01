@@ -1,0 +1,56 @@
+name: Add a race
+description: Submit a race to the race catalogue (public information only, with a source)
+title: "Race: "
+labels: ["spolecznosc"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! We build the race catalogue together with runners. We list **public race data only**,
+        always with the organiser's website as the source. We do not copy other people's databases or calendars.
+        **Do not enter personal data** (email, phone, your own or anyone else's results). This issue is public.
+        You can write in English or Polish.
+        _(Po polsku lub po angielsku. Nie wpisuj danych osobowych ani zdrowotnych — zgłoszenie jest publiczne.)_
+  - type: input
+    id: nazwa
+    attributes:
+      label: Race name
+      placeholder: e.g. Example Half Marathon
+    validations:
+      required: true
+  - type: input
+    id: data
+    attributes:
+      label: Race date (YYYY-MM-DD)
+    validations:
+      required: true
+  - type: input
+    id: miasto
+    attributes:
+      label: City
+    validations:
+      required: true
+  - type: input
+    id: dystanse
+    attributes:
+      label: Distances in km
+      description: Comma-separated, e.g. 5, 10, 21.0975
+    validations:
+      required: true
+  - type: input
+    id: zrodlo
+    attributes:
+      label: Organiser's website (source)
+      description: Address of the page with the date and registration — we check the data there before adding.
+      placeholder: https://
+    validations:
+      required: true
+  - type: checkboxes
+    id: potwierdzenie
+    attributes:
+      label: Confirmation
+      options:
+        - label: The data comes from the organiser's website, not from someone else's race database.
+          required: true
+        - label: I did not enter any personal data.
+          required: true

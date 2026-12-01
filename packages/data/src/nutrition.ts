@@ -1,0 +1,587 @@
+// Żywienie w trybie lokalnym: posiłki (`meals`), produkty na 100 g (`foods`), przepisy na porcję (`recipes`).
+// Liczenie kcal i makro robi @wydolni/core (meals.ts) — repozytorium tylko zapisuje migawki wartości.
+// Żywienie+ (F2-4): ulubione produkty (`food_favorites`), szablony posiłków (`meal_templates`) i woda (`water_days`).
+// Dodatkowo dwie kolekcje tylko lokalne (bez tabeli w bazie — do decyzji przy podłączaniu Supabase):
+// `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
+
+import { addDays, weekDates } from "@wydolni/core/calendar";
+import type { AmountUnit } from "@wydolni/core/meals";
+import { addWater as addWaterMl } from "@wydolni/core/water";
+import { Constants, type Enums, type Json, type Tables } from "@wydolni/db";
+import { localCollection, type BaseRow, type CollectionOptions } from "./collection";
+import { LOCAL_USER_ID } from "./index";
+import { optionalCollection } from "./optional";
+import type { KeyValueStore } from "./store";
+
+export type Meal = Tables<"meals">;
+export type Food = Tables<"foods">;
+export type Recipe = Tables<"recipes">;
+export type MealType = Enums<"meal_type">;
+export type FoodFavorite = Tables<"food_favorites">;
+export type MealTemplate = Tables<"meal_templates">;
+export type WaterDay = Tables<"water_days">;
+
+/** Kolejność grup posiłków w dniu (Śniadanie … Po treningu) — jak enum w bazie. */
+export const MEAL_TYPES: readonly MealType[] = Constants.public.Enums.meal_type;
+
+export type NutritionDayKind = "rest" | "easy" | "quality" | "long" | "race";
+
+/** Dane do wyliczeń celu (tylko lokalnie; profil w bazie ma rok urodzenia i wzrost, nie ma płci). */
+export interface NutritionSettings extends BaseRow {
+  user_id: string;
+  sex: "male" | "female";
+  birth_year: number;
+  height_cm: number;
+  /** waga zapasowa, gdy brak wpisu w „Waga i regeneracja” */
+  weight_kg: number | null;
+  /** zakładany deficyt dzienny w kcal (0 = utrzymanie) */
+  deficit_per_day: number;
+  /** cel wody w ml na kg masy ciała (brak = domyślnie 33 ml/kg z @wydolni/core/water) */
+  water_ml_per_kg?: number | null;
+}
+
+/** Ustawienia dnia (tylko lokalnie): ręczny typ dnia i km biegu, gdy nie ma ich w planie ani dzienniku. */
+export interface NutritionDay extends BaseRow {
+  user_id: string;
+  day: string;
+  kind: NutritionDayKind | null;
+  run_km: number | null;
+}
+
+/** Dane o typach dni jednego tygodnia; listy mogą zawierać też inne dni — liczą się tylko dni tygodnia danego dnia. */
+export interface NutritionWeek {
+  /** ręczne wybory typu dnia */
+  nutritionDays: NutritionDay[];
+  /** wpisy planu; null = brak modułu planu */
+  planDays: Tables<"plan_days">[] | null;
+}
+
+export interface MealInput {
+  day: string;
+  meal_type: MealType;
+  name: string;
+  grams?: number | null;
+  servings?: number | null;
+  food_id?: string | null;
+  recipe_id?: string | null;
+  /** jak wpisano ilość (g / porcje / sztuki); przy porcjach i sztukach `servings` = ich liczba */
+  amount_unit?: AmountUnit | null;
+  kcal: number;
+  protein_g?: number | null;
+  carbs_g?: number | null;
+  fat_g?: number | null;
+  sugar_g?: number | null;
+  fiber_g?: number | null;
+  sodium_mg?: number | null;
+  note?: string | null;
+}
+
+/** Pozycja szablonu posiłku = posiłek bez dnia i pory (migawka wartości z chwili zapisu szablonu). */
+export type MealTemplateItem = Omit<MealInput, "day" | "meal_type">;
+
+export interface FoodInput {
+  name: string;
+  brand?: string | null;
+  barcode?: string | null;
+  /** kod produktu w Open Food Facts — przy takim produkcie UI pokazuje atrybucję ODbL */
+  off_code?: string | null;
+  kcal_per_100g: number;
+  protein_g_per_100g?: number | null;
+  carbs_g_per_100g?: number | null;
+  sugar_g_per_100g?: number | null;
+  fat_g_per_100g?: number | null;
+  fiber_g_per_100g?: number | null;
+  salt_g_per_100g?: number | null;
+  serving_g?: number | null;
+  piece_g?: number | null;
+  glycemic_index?: number | null;
+  nova_group?: number | null;
+}
+
+export interface RecipeIngredient {
+  food_id: string;
+  grams: number;
+}
+
+export interface RecipeInput {
+  name: string;
+  servings: number;
+  ingredients: RecipeIngredient[];
+  instructions?: string | null;
+}
+
+export type SettingsInput = Omit<NutritionSettings, keyof BaseRow | "user_id">;
+
+/** Rok urodzenia i wzrost z profilu (`profiles`) — jedno źródło prawdy, gdy profil je ma. */
+export interface ProfileBody {
+  birth_year: number | null;
+  height_cm: number | null;
+}
+
+/** Skąd pochodzi wartość w wyliczeniach: profil albo zapasowy wpis w „Dane do wyliczeń”. */
+export type BodySource = "profile" | "local";
+
+export type EffectiveNutritionSettings = NutritionSettings & {
+  sources: { birth_year: BodySource; height_cm: BodySource };
+};
+
+/**
+ * Ustawienia do wyliczeń z kolejnością źródeł: rok urodzenia i wzrost z profilu, jeśli profil je ma, inaczej
+ * zapasowy wpis lokalny. Bez migracji — wpis lokalny zostaje nietknięty. Null, gdy brak ustawień żywienia
+ * (płeć i cel są tylko tam).
+ */
+export function settingsWithProfile(
+  settings: NutritionSettings | null,
+  profile: ProfileBody | null,
+): EffectiveNutritionSettings | null {
+  if (!settings) return null;
+  const birthYear = profile?.birth_year ?? null;
+  const height = profile?.height_cm ?? null;
+  return {
+    ...settings,
+    birth_year: birthYear ?? settings.birth_year,
+    height_cm: height ?? settings.height_cm,
+    sources: { birth_year: birthYear !== null ? "profile" : "local", height_cm: height !== null ? "profile" : "local" },
+  };
+}
+
+const mine = <T extends { user_id: string }>(row: T) => row.user_id === LOCAL_USER_ID;
+
+/** Tekst do porównań bez wielkości liter i polskich znaków („Jabłko” = „jablko”). */
+export function searchKey(value: string): string {
+  return value
+    .toLocaleLowerCase("pl")
+    .replace(/ł/g, "l")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim();
+}
+
+/** Własne produkty pasujące do zapytania (każde słowo w nazwie lub marce; kod kreskowy dokładnie). */
+export function filterFoods<T extends Pick<Food, "name" | "brand" | "barcode">>(foods: T[], query: string): T[] {
+  const words = searchKey(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return foods;
+  return foods.filter((f) => {
+    if (f.barcode && f.barcode === query.trim()) return true;
+    const hay = searchKey(`${f.name} ${f.brand ?? ""}`);
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+/**
+ * Własne produkty najlepiej pasujące do nazwy rozpoznanej przez AI (luźniej niż `filterFoods`: nie każde słowo
+ * zapytania musi wystąpić). Liczy się udział słów zapytania znalezionych w nazwie lub marce; produkt bez żadnego
+ * trafienia odpada, a przy równym wyniku wygrywa krótsza nazwa (bliższa ogólnemu produktowi).
+ */
+export function rankFoods<T extends { name: string; brand?: string | null; aliases?: readonly string[] }>(foods: readonly T[], query: string, limit = 3): T[] {
+  const words = searchKey(query)
+    .split(/[^\p{L}\p{N}%]+/u)
+    .filter((w) => w.length >= 2);
+  if (words.length === 0) return [];
+  // Rdzeń słowa (bez końcówki, ale co najmniej 4 litery): „jajka” trafia „jajko”, „gotowany” — „gotowana”,
+  // a „baton” nie trafia „batat”.
+  const stem = (w: string) => (w.length > 5 ? w.slice(0, -2) : w.length === 5 ? w.slice(0, -1) : w);
+  const scored: { food: T; score: number; length: number }[] = [];
+  for (const food of foods) {
+    const hay = searchKey(`${food.name} ${food.brand ?? ""} ${(food.aliases ?? []).join(" ")}`);
+    const hits = words.filter((w) => hay.includes(stem(w))).length;
+    if (hits === 0) continue;
+    // Pierwsze słowo zapytania to zwykle rodzaj produktu — bez niego dopasowanie jest słabe.
+    const score = hits / words.length + (hay.includes(stem(words[0]!)) ? 0.5 : 0);
+    scored.push({ food, score, length: food.name.length });
+  }
+  return scored
+    .filter((s) => s.score >= 0.75)
+    .sort((a, b) => b.score - a.score || a.length - b.length)
+    .slice(0, limit)
+    .map((s) => s.food);
+}
+
+function mealRow(input: MealInput): Omit<Meal, keyof BaseRow> {
+  return {
+    user_id: LOCAL_USER_ID,
+    day: input.day,
+    meal_type: input.meal_type,
+    name: input.name.trim(),
+    eaten_at: null,
+    food_id: input.food_id ?? null,
+    recipe_id: input.recipe_id ?? null,
+    grams: input.grams ?? null,
+    servings: input.servings ?? null,
+    amount_unit: input.amount_unit ?? null,
+    kcal: input.kcal,
+    protein_g: input.protein_g ?? null,
+    carbs_g: input.carbs_g ?? null,
+    fat_g: input.fat_g ?? null,
+    sugar_g: input.sugar_g ?? null,
+    fiber_g: input.fiber_g ?? null,
+    sodium_mg: input.sodium_mg ?? null,
+    note: input.note ?? null,
+  };
+}
+
+const UNITS: readonly string[] = ["g", "serving", "piece"];
+const asUnit = (value: unknown): AmountUnit | null => (typeof value === "string" && UNITS.includes(value) ? (value as AmountUnit) : null);
+
+/** Posiłek → pozycja szablonu albo kopia (bez dnia, pory i pól nadawanych przez warstwę danych). */
+export function mealToItem(m: Meal): MealTemplateItem {
+  return {
+    name: m.name,
+    food_id: m.food_id,
+    recipe_id: m.recipe_id,
+    grams: m.grams,
+    servings: m.servings,
+    amount_unit: asUnit(m.amount_unit),
+    kcal: m.kcal ?? 0,
+    protein_g: m.protein_g,
+    carbs_g: m.carbs_g,
+    fat_g: m.fat_g,
+    sugar_g: m.sugar_g,
+    fiber_g: m.fiber_g,
+    sodium_mg: m.sodium_mg,
+    note: m.note,
+  };
+}
+
+/** Pora posiłku zjedzona ostatnio (przed danym dniem) — do jednego kliknięcia „jak ostatnio”. */
+export interface LastMeal {
+  type: MealType;
+  fromDay: string;
+  names: string[];
+  kcal: number;
+  count: number;
+}
+
+/**
+ * Dla każdej pory: ostatni dzień przed `day` (w oknie `lookbackDays`), w którym ją zapisano, z nazwami i kcal.
+ * Kolejność jak `MEAL_TYPES`; pory bez wpisu w oknie są pomijane.
+ */
+export function lastMealsByType(rows: readonly Pick<Meal, "day" | "meal_type" | "name" | "kcal">[], day: string, lookbackDays = 14): LastMeal[] {
+  const from = addDays(day, -lookbackDays);
+  const latest = new Map<MealType, string>();
+  for (const r of rows) {
+    if (r.day >= day || r.day < from) continue;
+    const seen = latest.get(r.meal_type);
+    if (!seen || r.day > seen) latest.set(r.meal_type, r.day);
+  }
+  return MEAL_TYPES.flatMap((type) => {
+    const fromDay = latest.get(type);
+    if (!fromDay) return [];
+    const items = rows.filter((r) => r.meal_type === type && r.day === fromDay);
+    return [{ type, fromDay, names: items.map((r) => r.name), kcal: Math.round(items.reduce((sum, r) => sum + (r.kcal ?? 0), 0)), count: items.length }];
+  });
+}
+
+const numberOrNull = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const textOrNull = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : null);
+
+/** Pole `meal_templates.items` (jsonb) → pozycje; śmieci (bez nazwy albo kcal) są pomijane. */
+export function parseTemplateItems(raw: unknown): MealTemplateItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item): MealTemplateItem[] => {
+    if (typeof item !== "object" || item === null) return [];
+    const r = item as Record<string, unknown>;
+    const name = textOrNull(r.name);
+    const kcal = numberOrNull(r.kcal);
+    if (!name || kcal === null || kcal < 0) return [];
+    return [
+      {
+        name,
+        kcal,
+        food_id: textOrNull(r.food_id),
+        recipe_id: textOrNull(r.recipe_id),
+        grams: numberOrNull(r.grams),
+        servings: numberOrNull(r.servings),
+        amount_unit: asUnit(r.amount_unit),
+        protein_g: numberOrNull(r.protein_g),
+        carbs_g: numberOrNull(r.carbs_g),
+        fat_g: numberOrNull(r.fat_g),
+        sugar_g: numberOrNull(r.sugar_g),
+        fiber_g: numberOrNull(r.fiber_g),
+        sodium_mg: numberOrNull(r.sodium_mg),
+        note: textOrNull(r.note),
+      },
+    ];
+  });
+}
+
+export function createNutritionRepo(store: KeyValueStore, options: CollectionOptions = {}) {
+  const meals = localCollection<Meal>(store, "meals", options);
+  const foods = localCollection<Food>(store, "foods", options);
+  const recipes = localCollection<Recipe>(store, "recipes", options);
+  const settings = localCollection<NutritionSettings>(store, "nutrition_settings", options);
+  const days = localCollection<NutritionDay>(store, "nutrition_days", options);
+  const favorites = localCollection<FoodFavorite>(store, "food_favorites", options);
+  const templates = localCollection<MealTemplate>(store, "meal_templates", options);
+  const water = localCollection<WaterDay>(store, "water_days", options);
+
+  return {
+    meals,
+    foods,
+    recipes,
+    settings,
+    days,
+    favorites,
+    templates,
+    water,
+
+    mealsForDay(day: string) {
+      return meals.list((m) => mine(m) && m.day === day);
+    },
+
+    addMeal(input: MealInput) {
+      return meals.insert(mealRow(input));
+    },
+
+    /** Edycja wpisu: nowe wartości (np. inna ilość albo pora) zastępują migawkę. */
+    updateMeal(id: string, input: MealInput) {
+      const { user_id: _owner, ...row } = mealRow(input);
+      return meals.update(id, row);
+    },
+
+    removeMeal(id: string) {
+      return meals.remove(id);
+    },
+
+    /**
+     * Kopiuje posiłki z innego dnia (np. z wczoraj): cały dzień albo jedną porę (`fromType`), opcjonalnie
+     * do innej pory (`toType`). Wartości to te same migawki co w oryginale. Zwraca liczbę skopiowanych wpisów.
+     */
+    async copyMeals(fromDay: string, toDay: string, options: { fromType?: MealType | null; toType?: MealType | null } = {}) {
+      const source = await meals.list((m) => mine(m) && m.day === fromDay && (!options.fromType || m.meal_type === options.fromType));
+      for (const m of source) {
+        await meals.insert(mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type }));
+      }
+      return source.length;
+    },
+
+    /** Ostatnio zapisane pory posiłków (z 14 dni przed `day`) — podpowiedź „jak ostatnio”. */
+    async lastMeals(day: string): Promise<LastMeal[]> {
+      const from = addDays(day, -14);
+      return lastMealsByType(await meals.list((r) => mine(r) && r.day >= from && r.day < day), day);
+    },
+
+    /** Ostatnio jedzone własne produkty (najnowsze najpierw, bez powtórzeń, tylko istniejące). */
+    async recentFoods(limit = 8): Promise<Food[]> {
+      const [rows, own] = await Promise.all([meals.list(mine), foods.list((f) => f.owner_id === LOCAL_USER_ID)]);
+      const byId = new Map(own.map((f) => [f.id, f]));
+      const out: Food[] = [];
+      for (let i = rows.length - 1; i >= 0 && out.length < limit; i--) {
+        const food = byId.get(rows[i]!.food_id ?? "");
+        if (food && !out.includes(food)) out.push(food);
+      }
+      return out;
+    },
+
+    async favoriteFoodIds(): Promise<Set<string>> {
+      return new Set((await favorites.list(mine)).map((f) => f.food_id));
+    },
+
+    /** Przełącza ulubiony produkt; zwraca nowy stan (true = ulubiony). */
+    async toggleFavorite(foodId: string): Promise<boolean> {
+      const current = await favorites.list((f) => mine(f) && f.food_id === foodId);
+      if (current.length > 0) {
+        for (const f of current) await favorites.remove(f.id);
+        return false;
+      }
+      await favorites.insert({ user_id: LOCAL_USER_ID, food_id: foodId });
+      return true;
+    },
+
+    async ownTemplates(): Promise<MealTemplate[]> {
+      const rows = await templates.list(mine);
+      return rows.sort((a, b) => a.name.localeCompare(b.name, "pl"));
+    },
+
+    /** Zapisuje zestaw pozycji (np. całe śniadanie) jako jeden szablon posiłku. */
+    saveTemplate(name: string, mealType: MealType | null, items: MealTemplateItem[]) {
+      return templates.insert({
+        user_id: LOCAL_USER_ID,
+        name: name.trim(),
+        meal_type: mealType,
+        items: items.map((i) => ({ ...i, name: i.name.trim() })) as unknown as Json,
+      });
+    },
+
+    /** Dodaje pozycje szablonu do dnia (do pory szablonu albo wskazanej); zwraca liczbę dodanych wpisów. */
+    async applyTemplate(id: string, day: string, mealType?: MealType | null) {
+      const template = await templates.get(id);
+      if (!template) return 0;
+      const items = parseTemplateItems(template.items);
+      const type = mealType ?? template.meal_type ?? "snack";
+      for (const item of items) await meals.insert(mealRow({ ...item, day, meal_type: type }));
+      return items.length;
+    },
+
+    removeTemplate(id: string) {
+      return templates.remove(id);
+    },
+
+    async waterFor(day: string): Promise<number> {
+      return (await water.list((w) => mine(w) && w.day === day))[0]?.ml ?? 0;
+    },
+
+    /** Dodaje (albo odejmuje) wodę w danym dniu; zwraca nowy stan w ml (0…10 000). */
+    async addWater(day: string, deltaMl: number): Promise<number> {
+      const current = (await water.list((w) => mine(w) && w.day === day))[0];
+      const ml = addWaterMl(current?.ml ?? 0, deltaMl);
+      if (current) await water.update(current.id, { ml });
+      else await water.insert({ user_id: LOCAL_USER_ID, day, ml });
+      return ml;
+    },
+
+    /** Własne produkty użytkownika (także zapisane z Open Food Facts), alfabetycznie. */
+    async ownFoods() {
+      const rows = await foods.list((f) => f.owner_id === LOCAL_USER_ID);
+      return rows.sort((a, b) => a.name.localeCompare(b.name, "pl"));
+    },
+
+    /** Nowy własny produkt; produkt z OFF o tym samym kodzie nie jest dublowany. */
+    async addFood(input: FoodInput) {
+      if (input.off_code) {
+        const existing = (await foods.list((f) => f.owner_id === LOCAL_USER_ID && f.off_code === input.off_code))[0];
+        if (existing) return existing;
+      }
+      return foods.insert({
+        owner_id: LOCAL_USER_ID,
+        source: "user",
+        name: input.name.trim(),
+        brand: input.brand ?? null,
+        barcode: input.barcode ?? null,
+        off_code: input.off_code ?? null,
+        kcal_per_100g: input.kcal_per_100g,
+        protein_g_per_100g: input.protein_g_per_100g ?? null,
+        carbs_g_per_100g: input.carbs_g_per_100g ?? null,
+        sugar_g_per_100g: input.sugar_g_per_100g ?? null,
+        fat_g_per_100g: input.fat_g_per_100g ?? null,
+        fiber_g_per_100g: input.fiber_g_per_100g ?? null,
+        salt_g_per_100g: input.salt_g_per_100g ?? null,
+        serving_g: input.serving_g ?? null,
+        piece_g: input.piece_g ?? null,
+        glycemic_index: input.glycemic_index ?? null,
+        nova_group: input.nova_group ?? null,
+      });
+    },
+
+    /**
+     * Własny produkt bez kodu OFF (np. produkt podstawowy z USDA): ten sam produkt — ta sama nazwa, brak marki
+     * i te same kcal na 100 g — nie jest dublowany przy kolejnych posiłkach.
+     */
+    async findOrAddFood(input: FoodInput) {
+      if (input.off_code) return this.addFood(input);
+      const name = input.name.trim();
+      const brand = input.brand?.trim() || null;
+      const existing = (
+        await foods.list((f) => f.owner_id === LOCAL_USER_ID && !f.off_code && f.name === name && (f.brand || null) === brand && f.kcal_per_100g === input.kcal_per_100g)
+      )[0];
+      return existing ?? this.addFood({ ...input, name, brand });
+    },
+
+    /** Edycja własnego produktu (np. porcja, sztuka, IG). Kod OFF i źródło zostają. */
+    updateFood(id: string, patch: Partial<Omit<FoodInput, "off_code">>) {
+      return foods.update(id, patch);
+    },
+
+    /** Usuwa produkt i jego wpis w ulubionych (jak `on delete cascade` w bazie). */
+    async removeFood(id: string) {
+      for (const f of await favorites.list((row) => row.food_id === id)) await favorites.remove(f.id);
+      return foods.remove(id);
+    },
+
+    async ownRecipes() {
+      const rows = await recipes.list(mine);
+      return rows.sort((a, b) => a.name.localeCompare(b.name, "pl"));
+    },
+
+    addRecipe(input: RecipeInput) {
+      return recipes.insert({
+        user_id: LOCAL_USER_ID,
+        name: input.name.trim(),
+        servings: input.servings,
+        ingredients: input.ingredients.map((i) => ({ food_id: i.food_id, grams: i.grams })) as Json,
+        instructions: input.instructions ?? null,
+      });
+    },
+
+    removeRecipe(id: string) {
+      return recipes.remove(id);
+    },
+
+    async getSettings(): Promise<NutritionSettings | null> {
+      return (await settings.list(mine))[0] ?? null;
+    },
+
+    async saveSettings(input: SettingsInput): Promise<NutritionSettings> {
+      const current = (await settings.list(mine))[0];
+      return current ? settings.update(current.id, input) : settings.insert({ user_id: LOCAL_USER_ID, ...input });
+    },
+
+    async getDay(day: string): Promise<NutritionDay | null> {
+      return (await days.list((d) => mine(d) && d.day === day))[0] ?? null;
+    },
+
+    async saveDay(day: string, patch: Partial<Pick<NutritionDay, "kind" | "run_km">>): Promise<NutritionDay> {
+      const current = (await days.list((d) => mine(d) && d.day === day))[0];
+      if (current) return days.update(current.id, patch);
+      return days.insert({ user_id: LOCAL_USER_ID, day, kind: patch.kind ?? null, run_km: patch.run_km ?? null });
+    },
+
+    /** Rok urodzenia i wzrost z profilu albo null, gdy profilu jeszcze nie ma w magazynie. */
+    async profileBody(): Promise<ProfileBody | null> {
+      const profiles = await optionalCollection<Tables<"profiles">>(store, "profiles", options);
+      const row = profiles ? await profiles.get(LOCAL_USER_ID) : null;
+      return row ? { birth_year: row.birth_year, height_cm: row.height_cm } : null;
+    },
+
+    /** Wpisy planu na dzień albo null, gdy modułu planu jeszcze nie ma w magazynie. */
+    async planDaysFor(day: string): Promise<Tables<"plan_days">[] | null> {
+      const plan = await optionalCollection<Tables<"plan_days">>(store, "plan_days", options);
+      return plan ? plan.list((p) => mine(p) && p.day === day) : null;
+    },
+
+    /**
+     * Typy dni tygodnia (pon.–niedz.) zawierającego `day`: ręczne wybory z żywienia i wpisy planu.
+     * Do przenoszenia deficytu z dni akcentu na dni wolne i spokojne (resolveNutritionDay, pole `week`).
+     */
+    async weekFor(day: string): Promise<NutritionWeek> {
+      const dates = new Set(weekDates(day));
+      const plan = await optionalCollection<Tables<"plan_days">>(store, "plan_days", options);
+      return {
+        nutritionDays: await days.list((d) => mine(d) && dates.has(d.day)),
+        planDays: plan ? await plan.list((p) => mine(p) && dates.has(p.day)) : null,
+      };
+    },
+
+    /** Aktywności z dziennika z danego dnia albo null, gdy dziennika jeszcze nie ma w magazynie. */
+    async activitiesFor(day: string): Promise<Tables<"activities">[] | null> {
+      const activities = await optionalCollection<Tables<"activities">>(store, "activities", options);
+      return activities ? activities.list((a) => mine(a) && a.local_date === day) : null;
+    },
+
+    /** Aktywności z dziennika z zakresu [from, to] albo null, gdy dziennika jeszcze nie ma w magazynie. */
+    async activitiesBetween(from: string, to: string): Promise<Tables<"activities">[] | null> {
+      const activities = await optionalCollection<Tables<"activities">>(store, "activities", options);
+      return activities ? activities.list((a) => mine(a) && a.local_date >= from && a.local_date <= to) : null;
+    },
+
+    /** Eksport i usunięcie danych żywienia (moduł konta zbiera to ze wszystkich repozytoriów). */
+    async exportAll() {
+      return {
+        meals: await meals.exportAll(),
+        foods: await foods.exportAll(),
+        recipes: await recipes.exportAll(),
+        nutrition_settings: await settings.exportAll(),
+        nutrition_days: await days.exportAll(),
+        food_favorites: await favorites.exportAll(),
+        meal_templates: await templates.exportAll(),
+        water_days: await water.exportAll(),
+      };
+    },
+
+    async clear() {
+      await Promise.all([meals, foods, recipes, settings, days, favorites, templates, water].map((c) => c.clear()));
+    },
+  };
+}
+
+export type NutritionRepo = ReturnType<typeof createNutritionRepo>;

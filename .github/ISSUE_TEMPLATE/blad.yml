@@ -1,0 +1,31 @@
+name: Bug
+description: Something does not work or behaves differently than it should
+title: "Bug: "
+labels: ["blad"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting!
+        **Do not enter personal or health data** (heart rate, weight, sleep, test results, email, phone)
+        and do not paste screenshots containing such data. This issue is public.
+        You can write in English or Polish.
+        _(Po polsku lub po angielsku. Nie wpisuj danych osobowych ani zdrowotnych — zgłoszenie jest publiczne.)_
+  - type: textarea
+    id: co
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: kroki
+    attributes:
+      label: How can it be reproduced?
+      description: Step by step, e.g. "I open the Pace calculator, enter 10 km and 50:00, click Calculate".
+    validations:
+      required: true
+  - type: input
+    id: urzadzenie
+    attributes:
+      label: Device and browser
+      placeholder: e.g. iPhone, Safari / desktop, Chrome

@@ -1,0 +1,18 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { t } from "@wydolni/ui-tokens/i18n";
+
+// Na telefonie nie przeciąga się plików; żargon FIT/GPX/TCX ma wyjaśnienie (#800).
+describe("import z pliku — teksty na dotyku", () => {
+  it("nie każe przeciągać i wyjaśnia, skąd wziąć plik", () => {
+    expect(t("journal.import.drop")).not.toMatch(/przeci/i);
+    expect(t("journal.import.hint")).toMatch(/aplikacji zegarka/);
+  });
+
+  it("przy pustym dzienniku import jest po „Dodaj trening” (po pustym stanie)", () => {
+    const src = readFileSync(join(__dirname, "JournalScreen.tsx"), "utf8");
+    expect(src.indexOf("<EmptyState")).toBeGreaterThan(-1);
+    expect(src.indexOf("<EmptyState")).toBeLessThan(src.indexOf("<ImportCard"));
+  });
+});

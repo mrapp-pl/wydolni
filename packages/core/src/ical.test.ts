@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { buildICalendar, escapeText, foldLine } from "./ical";
+
+const now = new Date("2026-11-02T10:15:30.123Z");
+
+/** Linie po rozwinięciu zawijania (RFC 5545 § 3.1). */
+const unfold = (ics: string) => ics.replace(/\r\n /g, "").split("\r\n");
+
+describe("buildICalendar", () => {
+  it("start z godziną: strefa Europe/Warsaw, stały UID, CRLF, VTIMEZONE", () => {
+    const ics = buildICalendar(
+      [{ uid: "race-abc", summary: "Półmaraton Warszawski, 21,1 km", date: "2027-03-28", startTime: "09:00", durationMin: 95, location: "Warszawa" }],
+      { now, name: "Wydolni — starty" },
+    );
+    expect(ics.endsWith("\r\n")).toBe(true);
+    expect(ics.split("\r\n").every((l) => !l.includes("\n"))).toBe(true);
+    const lines = unfold(ics);
+    expect(lines[0]).toBe("BEGIN:VCALENDAR");
+    expect(lines).toContain("BEGIN:VTIMEZONE");
+    expect(lines).toContain("TZID:Europe/Warsaw");
+    expect(lines).toContain("UID:race-abc@wydolni.app");
+    expect(lines).toContain("DTSTAMP:20261102T101530Z");
+    // 28.03.2027 to dzień zmiany czasu — lokalny zapis z TZID, bez przeliczania na UTC
+    expect(lines).toContain("DTSTART;TZID=Europe/Warsaw:20270328T090000");
+    expect(lines).toContain("DTEND;TZID=Europe/Warsaw:20270328T103500");
+    expect(lines).toContain("SUMMARY:Półmaraton Warszawski\\, 21\\,1 km");
+    expect(lines).toContain("X-WR-CALNAME:Wydolni — starty");
+    expect(lines.filter((l) => l === "BEGIN:VEVENT")).toHaveLength(1);
+  });
+
+  it("dzień planu bez godziny: wydarzenie całodniowe, bez VTIMEZONE", () => {
+    const ics = buildICalendar([{ uid: "plan-1", summary: "P4 5×2 km", date: "2026-12-31", description: "Rozgrzewka 2 km;\nschłodzenie" }], { now });
+    const lines = unfold(ics);
+    expect(lines).not.toContain("BEGIN:VTIMEZONE");
+    expect(lines).toContain("DTSTART;VALUE=DATE:20261231");
+    expect(lines).toContain("DTEND;VALUE=DATE:20270101");
+    expect(lines).toContain("DESCRIPTION:Rozgrzewka 2 km\\;\\nschłodzenie");
+  });
+
+  it("ten sam rekord = ten sam UID przy kolejnym eksporcie", () => {
+    const a = buildICalendar([{ uid: "race-x", summary: "A", date: "2027-01-01" }], { now });
+    const b = buildICalendar([{ uid: "race-x", summary: "A (zmiana)", date: "2027-01-02" }], { now: new Date("2027-01-01T00:00:00Z") });
+    const uid = (s: string) => unfold(s).find((l) => l.startsWith("UID:"));
+    expect(uid(a)).toBe(uid(b));
+  });
+
+  it("start tuż przed północą przechodzi na kolejny dzień", () => {
+    const lines = unfold(buildICalendar([{ uid: "r", summary: "Nocny", date: "2027-06-05", startTime: "23:30", durationMin: 60 }], { now }));
+    expect(lines).toContain("DTEND;TZID=Europe/Warsaw:20270606T003000");
+  });
+});
+
+describe("tekst i zawijanie", () => {
+  it("escapeText", () => {
+    expect(escapeText("a\\b;c,d\ne")).toBe("a\\\\b\\;c\\,d\\ne");
+  });
+
+  it("zawija po 75 oktetach, nie rozcina polskich znaków", () => {
+    const line = "DESCRIPTION:" + "żółć ".repeat(30);
+    const folded = foldLine(line);
+    const parts = folded.split("\r\n");
+    expect(parts.length).toBeGreaterThan(1);
+    const bytes = (s: string) => new TextEncoder().encode(s).length;
+    for (const p of parts) expect(bytes(p)).toBeLessThanOrEqual(75);
+    expect(parts.slice(1).every((p) => p.startsWith(" "))).toBe(true);
+    expect(folded.replace(/\r\n /g, "")).toBe(line);
+  });
+});

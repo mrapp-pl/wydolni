@@ -1,0 +1,38 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+let mockPath = "/poradniki/jak-zaczac-biegac";
+vi.mock("next/navigation", () => ({ usePathname: () => mockPath }));
+
+import { t } from "@wydolni/ui-tokens/i18n";
+import { isContentPath } from "@/lib/feedback-links";
+import { ContentFixLink } from "./ContentFixLink";
+
+const texts = { label: t("site.feedback.fixText"), newTab: t("site.feedback.newTab") };
+
+describe("ContentFixLink", () => {
+  it("pokazuje link na stronie treści, z adresem strony i klasą ukrywającą w druku", () => {
+    mockPath = "/poradniki/jak-zaczac-biegac";
+    const html = renderToStaticMarkup(<ContentFixLink {...texts} />);
+    expect(html).toContain("Popraw ten tekst");
+    expect(html).toContain("popraw-tresc.yml");
+    expect(html).toContain("print:hidden");
+    expect(html).toContain("rel=\"noopener noreferrer\"");
+  });
+
+  it("nie pokazuje się na narzędziach, stronie głównej ani prawnych", () => {
+    for (const p of ["/", "/kalkulatory/tempo", "/regulamin", "/prywatnosc"]) {
+      mockPath = p;
+      expect(renderToStaticMarkup(<ContentFixLink {...texts} />)).toBe("");
+    }
+  });
+});
+
+describe("isContentPath", () => {
+  it("dopasowuje sekcje i podstrony, nie przedrostki", () => {
+    expect(isContentPath("/slownik")).toBe(true);
+    expect(isContentPath("/plany/od-zera-do-5-km")).toBe(true);
+    expect(isContentPath("/planyx")).toBe(false);
+    expect(isContentPath("/blog/")).toBe(true);
+  });
+});

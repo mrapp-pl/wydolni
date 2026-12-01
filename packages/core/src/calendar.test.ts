@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import {
+  addDays,
+  addMonths,
+  daysBetween,
+  isIsoDate,
+  isoWeekday,
+  monthGrid,
+  nextMonday,
+  startOfWeek,
+  todayLocal,
+  weekDates,
+} from "./calendar";
+
+describe("calendar", () => {
+  it("dziś liczy w strefie Europe/Warsaw, nie w UTC", () => {
+    // 23:30 UTC 2 listopada = 00:30 3 listopada w Warszawie (CET, UTC+1)
+    expect(todayLocal(new Date(Date.UTC(2026, 10, 2, 23, 30)))).toBe("2026-11-03");
+    // latem UTC+2: 22:30 UTC = 00:30 następnego dnia
+    expect(todayLocal(new Date(Date.UTC(2026, 6, 10, 22, 30)))).toBe("2026-07-11");
+    expect(todayLocal(new Date(Date.UTC(2026, 6, 10, 21, 30)))).toBe("2026-07-10");
+  });
+
+  it("dodaje dni przez granice miesięcy, lat i zmianę czasu", () => {
+    expect(addDays("2026-10-24", 2)).toBe("2026-10-26");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+    expect(daysBetween("2026-11-02", "2027-01-11")).toBe(70);
+    expect(daysBetween("2026-11-10", "2026-11-02")).toBe(-8);
+  });
+
+  it("tydzień od poniedziałku", () => {
+    expect(isoWeekday("2026-11-02")).toBe(1);
+    expect(isoWeekday("2026-11-08")).toBe(7);
+    expect(startOfWeek("2026-11-08")).toBe("2026-11-02");
+    expect(nextMonday("2026-11-02")).toBe("2026-11-02");
+    expect(nextMonday("2026-11-03")).toBe("2026-11-09");
+    expect(weekDates("2026-11-05")).toEqual([
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07",
+      "2026-11-08",
+    ]);
+  });
+
+  it("siatka miesiąca to pełne tygodnie", () => {
+    const grid = monthGrid("2026-11-15");
+    expect(grid[0]![0]).toBe("2026-10-26");
+    expect(grid.at(-1)![6]).toBe("2026-12-06");
+    expect(grid.every((w) => w.length === 7)).toBe(true);
+    expect(addMonths("2026-12-15", 1)).toBe("2027-01-01");
+  });
+
+  it("waliduje daty", () => {
+    expect(isIsoDate("2026-02-29")).toBe(false);
+    expect(isIsoDate("2028-02-29")).toBe(true);
+    expect(isIsoDate("2026-1-1")).toBe(false);
+  });
+});

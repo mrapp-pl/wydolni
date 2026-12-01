@@ -1,0 +1,165 @@
+// Dekoder plików FIT (Garmin, COROS, Suunto, Wahoo, Polar…) do wspólnego modelu aktywności.
+// Bibliotekę @garmin/fitsdk (oficjalny SDK protokołu FIT) zamyka ten jeden plik — gdyby trzeba ją wymienić,
+// reszta kodu się nie zmienia. SDK rozwija pola (enhancedSpeed/enhancedAltitude), skaluje wartości
+// i scala tętno z komunikatów HR (np. pas tętna zapisany osobno).
+
+import { Decoder, Stream } from "@garmin/fitsdk";
+import {
+  ActivityParseError,
+  isRunLike,
+  type ActivityLap,
+  type ActivitySample,
+  type ActivitySport,
+  type ActivityTotals,
+  type ParsedActivity,
+} from "./activity-model";
+
+type Fields = Record<string, unknown>;
+
+const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+function ms(v: unknown): number | undefined {
+  if (v instanceof Date) return Number.isFinite(v.getTime()) ? v.getTime() : undefined;
+  return undefined;
+}
+
+const SEMICIRCLE_TO_DEG = 180 / 2 ** 31;
+
+/** Sport z komunikatu session/sport FIT (sport + subSport). */
+export function fitSport(sport: unknown, subSport: unknown): ActivitySport {
+  const s = typeof sport === "string" ? sport : "";
+  const sub = typeof subSport === "string" ? subSport : "";
+  if (s === "running") {
+    if (sub === "treadmill" || sub === "indoorRunning" || sub === "virtualActivity") return "treadmill";
+    if (sub === "trail") return "trail_run";
+    return "run";
+  }
+  if (s === "walking") return "walk";
+  if (s === "hiking") return "hike";
+  if (s === "cycling" || s === "eBiking") return "ride";
+  if (s === "swimming") return "swim";
+  if (s === "training" && sub === "strengthTraining") return "strength";
+  if (s === "") return "run";
+  return "other";
+}
+
+/** Kadencja z FIT: pole całkowite + ułamek; dla biegu urządzenia zapisują ją na jedną nogę. */
+function cadence(whole: unknown, fraction: unknown, runLike: boolean): number | undefined {
+  const w = num(whole);
+  if (w === undefined || w <= 0) return undefined;
+  const value = w + (num(fraction) ?? 0);
+  return runLike ? value * 2 : value;
+}
+
+function toBytes(data: ArrayBuffer | Uint8Array): Uint8Array {
+  return data instanceof Uint8Array ? data : new Uint8Array(data);
+}
+
+/** Dekoduje plik FIT z aktywnością. Rzuca ActivityParseError z kodem, gdy plik nie jest treningiem. */
+export function parseFit(data: ArrayBuffer | Uint8Array): ParsedActivity {
+  const bytes = toBytes(data);
+  if (bytes.byteLength === 0) throw new ActivityParseError("EMPTY");
+  const stream = Stream.fromByteArray(bytes);
+  if (!Decoder.isFIT(stream)) throw new ActivityParseError("NOT_FIT");
+
+  const decoder = new Decoder(stream);
+  let messages: Record<string, unknown>;
+  try {
+    const result = decoder.read({
+      applyScaleAndOffset: true,
+      expandSubFields: true,
+      expandComponents: true,
+      convertTypesToStrings: true,
+      convertDateTimesToDates: true,
+      mergeHeartRates: true,
+      includeUnknownData: false,
+    });
+    messages = result.messages as unknown as Record<string, unknown>;
+  } catch {
+    throw new ActivityParseError("CORRUPT");
+  }
+
+  const list = (key: string): Fields[] => {
+    const value = messages[key];
+    return Array.isArray(value) ? (value as Fields[]) : [];
+  };
+
+  const fileId = list("fileIdMesgs")[0];
+  if (fileId && typeof fileId.type === "string" && fileId.type !== "activity") throw new ActivityParseError("NOT_ACTIVITY");
+
+  const records = list("recordMesgs").filter((r) => ms(r.timestamp) !== undefined);
+  const sessions = list("sessionMesgs");
+  const session = sessions[0];
+  const sportMsg = list("sportMesgs")[0];
+  const sport = fitSport(session?.sport ?? sportMsg?.sport, session?.subSport ?? sportMsg?.subSport);
+  const runLike = isRunLike(sport);
+
+  const startMs = ms(session?.startTime) ?? (records[0] ? ms(records[0].timestamp) : undefined);
+  if (startMs === undefined) throw new ActivityParseError(records.length || sessions.length ? "NO_TIME" : "EMPTY");
+
+  const samples: ActivitySample[] = records.map((r) => {
+    const sample: ActivitySample = { t: (ms(r.timestamp)! - startMs) / 1000 };
+    const lat = num(r.positionLat);
+    const lon = num(r.positionLong);
+    if (lat !== undefined && lon !== undefined) {
+      sample.lat = lat * SEMICIRCLE_TO_DEG;
+      sample.lon = lon * SEMICIRCLE_TO_DEG;
+    }
+    const ele = num(r.enhancedAltitude) ?? num(r.altitude);
+    if (ele !== undefined) sample.ele = ele;
+    const dist = num(r.distance);
+    if (dist !== undefined) sample.dist = dist;
+    const spd = num(r.enhancedSpeed) ?? num(r.speed);
+    if (spd !== undefined) sample.spd = spd;
+    const hr = num(r.heartRate);
+    if (hr !== undefined && hr > 0) sample.hr = hr;
+    const cad = cadence(r.cadence, r.fractionalCadence, runLike);
+    if (cad !== undefined) sample.cad = cad;
+    const pow = num(r.power);
+    if (pow !== undefined) sample.pow = pow;
+    return sample;
+  });
+
+  const laps: ActivityLap[] = list("lapMesgs").map((lap) => {
+    const lapStart = ms(lap.startTime);
+    return {
+      startT: lapStart !== undefined ? (lapStart - startMs) / 1000 : 0,
+      elapsedS: num(lap.totalElapsedTime) ?? 0,
+      timerS: num(lap.totalTimerTime) ?? null,
+      distanceM: num(lap.totalDistance) ?? null,
+      avgHr: num(lap.avgHeartRate) ?? null,
+      maxHr: num(lap.maxHeartRate) ?? null,
+      avgPower: num(lap.avgPower) ?? null,
+      avgCadence: cadence(lap.avgRunningCadence ?? lap.avgCadence, lap.avgFractionalCadence, runLike) ?? null,
+      trigger: typeof lap.lapTrigger === "string" ? lap.lapTrigger : null,
+    };
+  });
+
+  const device: Partial<ActivityTotals> = {};
+  if (session) {
+    const set = <K extends keyof ActivityTotals>(key: K, value: number | undefined) => {
+      if (value !== undefined) device[key] = value;
+    };
+    set("durationS", num(session.totalTimerTime));
+    set("elapsedS", num(session.totalElapsedTime));
+    set("distanceM", num(session.totalDistance));
+    set("avgHr", num(session.avgHeartRate));
+    set("maxHr", num(session.maxHeartRate));
+    set("avgPower", num(session.avgPower));
+    set("avgCadence", cadence(session.avgRunningCadence ?? session.avgCadence, session.avgFractionalCadence, runLike));
+    set("elevationGainM", num(session.totalAscent));
+    set("elevationLossM", num(session.totalDescent));
+  }
+
+  if (samples.length === 0 && !session) throw new ActivityParseError("EMPTY");
+
+  return {
+    format: "fit",
+    sport,
+    title: null,
+    startedAt: new Date(startMs).toISOString(),
+    samples,
+    laps,
+    device,
+  };
+}

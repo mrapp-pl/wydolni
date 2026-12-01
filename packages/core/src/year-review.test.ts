@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import type { RecordActivity } from "./records";
+import { defaultReviewYear, reviewYears, yearRecords, yearReview, type YearActivity } from "./year-review";
+
+const act = (date: string, km: number, min: number, extra: Partial<YearActivity> = {}): YearActivity => ({
+  date,
+  run: true,
+  distanceKm: km,
+  durationS: min * 60,
+  elevationGainM: null,
+  source: "manual",
+  ...extra,
+});
+
+describe("yearReview", () => {
+  const data = [
+    act("2025-06-01", 10, 60),
+    act("2026-01-05", 8, 48, { elevationGainM: 40 }),
+    act("2026-01-12", 10, 60),
+    act("2026-01-19", 21.1, 120),
+    act("2026-03-03", 12, 70),
+    act("2026-03-03", 0, 45, { run: false }),
+    act("2026-03-10", 6, 36),
+    act("2026-05-05", 30, 200, { source: "strava" }),
+  ];
+
+  it("liczby roku: km tylko z biegów, godziny ze wszystkich, bez Stravy", () => {
+    const r = yearReview(data, 2026);
+    expect(r).toMatchObject({
+      year: 2026,
+      sessions: 6,
+      runs: 5,
+      runKm: 57.1,
+      hours: 6.3,
+      elevationM: 40,
+      activeDays: 5,
+      longestRun: { km: 21.1, date: "2026-01-19" },
+      bestMonth: { month: 1, km: 39.1 },
+      longestWeekStreak: 3,
+      previousRunKm: 10,
+    });
+    expect(r.previousMonthlyKm?.[5]).toBe(10);
+    expect(r.previousMonthlyKm).toHaveLength(12);
+    expect(r.monthlyKm[2]).toBe(18);
+    expect(r.monthlyKm[4]).toBe(0);
+  });
+
+  it("pusty rok i lata do wyboru (bez lat tylko ze Stravy)", () => {
+    expect(yearReview(data, 2024)).toMatchObject({ sessions: 0, runKm: 0, longestRun: null, bestMonth: null, longestWeekStreak: 0, previousRunKm: null, previousMonthlyKm: null });
+    expect(reviewYears([...data, act("2023-02-02", 5, 30, { source: "strava" })])).toEqual([2026, 2025]);
+  });
+
+  it("w styczniu domyślnie poprzedni rok", () => {
+    expect(defaultReviewYear("2027-01-10")).toBe(2026);
+    expect(defaultReviewYear("2026-11-16")).toBe(2026);
+  });
+});
+
+describe("yearRecords", () => {
+  const run = (id: string, date: string, km: number, min: number, source = "manual"): RecordActivity => ({
+    id,
+    local_date: date,
+    started_at: `${date}T07:00:00.000Z`,
+    sport: "run",
+    distance_m: km * 1000,
+    duration_s: min * 60,
+    source,
+  });
+
+  it("liczy rekordy tylko z danego roku (przełom roku)", () => {
+    const all = [run("a", "2025-12-31", 10, 45), run("b", "2026-01-01", 10, 50), run("c", "2026-06-01", 5, 24)];
+    const r = yearRecords(all, 2026);
+    expect(r.distances.find((d) => d.id === "10k")?.activityId).toBe("b");
+    expect(r.distances.find((d) => d.id === "5k")?.activityId).toBe("c");
+  });
+
+  it("pusty rok → brak rekordów; Strava pomijana", () => {
+    expect(yearRecords([run("s", "2026-02-01", 10, 40, "strava")], 2026).distances).toEqual([]);
+    expect(yearRecords([], 2026).longest).toBeNull();
+  });
+});

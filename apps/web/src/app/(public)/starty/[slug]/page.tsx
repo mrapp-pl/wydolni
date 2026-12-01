@@ -1,0 +1,147 @@
+import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { goalPlanHref } from "@wydolni/core/goal-prefill";
+import { daysUntilRace, isRaceIndexable, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd } from "@wydolni/core/race-catalog";
+import { startBagHref } from "@wydolni/core/start-card-url";
+import { localDay } from "@wydolni/core/local-day";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
+import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
+import { RaceIcsButton } from "@/components/race/RaceIcsButton";
+import { RaceShareButton } from "@/components/race/RaceShareButton";
+import { ButtonLink } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ExternalLink } from "@/components/ui/ExternalLink";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { raceCorrectionUrl } from "@/lib/feedback-links";
+import { readRaceCatalog } from "@/lib/race-catalog-files";
+import { formatDayLong } from "@/lib/format-day";
+
+type Props = { params: Promise<{ slug: string }> };
+
+// Adresy z katalogu `content/starty` czytanego przy budowie. Pusty katalog: jeden zastępczy adres, który daje 404
+// (Next nie przyjmuje pustej listy); nieznany adres → HTTP 404 z `noindex`.
+export const instant = false;
+export const ensureStatic = "navigation";
+const PLACEHOLDER = "brak-startow";
+
+export function generateStaticParams() {
+  const ids = readRaceCatalog().map((r) => r.id);
+  return (ids.length > 0 ? ids : [PLACEHOLDER]).map((slug) => ({ slug }));
+}
+
+const pathOf = (slug: string) => `/starty/${slug}`;
+
+/** Dzień „dziś” (Europe/Warsaw) liczony raz na kilka godzin, nie przy każdym żądaniu. */
+async function loadRace(slug: string) {
+  "use cache";
+  cacheLife("hours");
+  const today = localDay();
+  return { today, race: raceById(readRaceCatalog(), slug) };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const { today, race } = await loadRace(slug);
+  if (!race) return { title: t("site.notFound.title"), robots: { index: false } };
+  const meta = pageMetadata({
+    title: race.name,
+    description: t("starty.detail.metaDescription", {
+      name: race.name,
+      city: race.city,
+      date: formatDayLong(race.date),
+      distances: race.distancesKm.map(raceDistanceLabel).join(", "),
+      checked: formatDayLong(race.checkedAt),
+    }),
+    path: pathOf(race.id),
+  });
+  return isRaceIndexable(race, today) ? meta : { ...meta, robots: { index: false, follow: true } };
+}
+
+export default async function RacePage({ params }: Props) {
+  const { slug } = await params;
+  const { today, race } = await loadRace(slug);
+  if (!race) notFound();
+  const graph = [
+    breadcrumbJsonLd([
+      { name: t("calc.common.home"), path: "/" },
+      { name: t("starty.name"), path: "/starty" },
+      { name: race.name, path: pathOf(race.id) },
+    ]),
+    raceEventJsonLd(race, absoluteUrl(pathOf(race.id))),
+  ];
+
+  const daysLeft = daysUntilRace(race, today);
+  const countdown = daysLeft > 0 ? tp("starty.detail.countdown", daysLeft) : daysLeft === 0 ? t("starty.detail.countdownToday") : t("starty.detail.countdownPast");
+  const planHref = goalPlanHref(race.date, race.distancesKm);
+  const bagHref = startBagHref(race.distancesKm);
+  return (
+    <>
+      <PageHeader title={race.name} lead={race.city} />
+      <Card as="div" className="max-w-prose">
+        <dl className="flex flex-col gap-3 text-md text-ink">
+          <div>
+            <dt className="text-sm text-muted">{t("starty.detail.when")}</dt>
+            <dd className="font-semibold">
+              <time dateTime={race.date}>{formatDayLong(race.date)}</time>
+              <span className="font-normal text-muted"> · {countdown}</span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted">{t("starty.detail.where")}</dt>
+            <dd className="font-semibold">{race.city}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted">{t("starty.distances")}</dt>
+            <dd className="font-semibold">{race.distancesKm.map(raceDistanceLabel).join(", ")}</dd>
+          </div>
+        </dl>
+        <p className="mt-4 text-sm text-muted">
+          {t("starty.checked", { date: formatDayLong(race.checkedAt) })}
+          {isStaleRace(race, today) ? <> · {t("starty.stale")}</> : null}
+        </p>
+        <p className="mt-1 text-sm text-muted">{t("starty.detail.verify")}</p>
+        <p className="mt-3 text-sm">
+          <ExternalLink href={race.sourceUrl} className="inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11">
+            {t("starty.source")}
+          </ExternalLink>
+        </p>
+        <p className="mt-1 text-sm">
+          <ExternalLink href={raceCorrectionUrl(race, t("starty.detail.reportTitle", { name: "{name}" }))} className="inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11">
+            {t("starty.detail.reportChange")}
+          </ExternalLink>
+        </p>
+        <p className="text-sm text-muted">{t("starty.detail.reportChangeHint")}</p>
+      </Card>
+      <div className="flex max-w-prose flex-col gap-3 sm:flex-row sm:items-start">
+        {planHref ? <ButtonLink href={planHref}>{t("starty.detail.makePlan")}</ButtonLink> : null}
+        <RaceIcsButton race={race} messages={pickMessages(["starty.detail"])} />
+        <RaceShareButton
+          url={absoluteUrl(pathOf(race.id))}
+          intro={t("starty.detail.shareIntro", {
+            name: race.name,
+            date: formatDayLong(race.date),
+            city: race.city,
+            distances: race.distancesKm.map(raceDistanceLabel).join(", "),
+          })}
+          messages={pickMessages(["starty.detail"])}
+        />
+      </div>
+      {bagHref ? (
+        <p className="text-sm">
+          <Link href={bagHref} className="inline-flex min-h-10 items-center font-semibold text-accent underline underline-offset-2 pointer-coarse:min-h-11">
+            {t("starty.detail.bagLink")}
+          </Link>
+        </p>
+      ) : null}
+      <p className="text-sm">
+        <Link href="/starty" className="inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11">
+          {t("starty.detail.back")}
+        </Link>
+      </p>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
+    </>
+  );
+}

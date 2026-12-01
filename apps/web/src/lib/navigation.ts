@@ -1,0 +1,128 @@
+import type { UserType } from "@wydolni/data/profile";
+import type { MessageKey } from "@wydolni/ui-tokens/i18n";
+import type { IconName } from "@/components/ui/Icon";
+
+export type NavItem = { href: string; label: MessageKey; icon: IconName };
+export type NavGroup = { label: MessageKey | null; items: NavItem[] };
+
+/** Strona publiczna (nagłówek i stopka). */
+export const siteNav: NavItem[] = [
+  { href: "/kalkulatory", label: "nav.calculators", icon: "calculators" },
+  { href: "/tempo", label: "nav.pace", icon: "clock" },
+  { href: "/plany", label: "nav.plans", icon: "plan" },
+  { href: "/katalog", label: "nav.catalog", icon: "catalog" },
+  { href: "/blog", label: "nav.blog", icon: "blog" },
+];
+
+/** Dodatkowy rząd w stopce strony publicznej (nie w nagłówku): strony, do których inaczej trudno trafić. */
+export const footerMoreNav: NavItem[] = [
+  { href: "/plan-na-cel", label: "nav.goalPlan", icon: "goals" },
+  { href: "/slownik", label: "nav.glossary", icon: "catalog" },
+  { href: "/tabela-przeliczen-wynikow", label: "nav.resultsTable", icon: "calculators" },
+  { href: "/postanowienie", label: "nav.resolution", icon: "goals" },
+  { href: "/odznaka", label: "nav.badge", icon: "catalog" },
+];
+
+const dashboard: NavItem = { href: "/app", label: "nav.dashboard", icon: "dashboard" };
+const plan: NavItem = { href: "/app/plan", label: "nav.plan", icon: "plan" };
+const activities: NavItem = { href: "/app/dziennik", label: "nav.journal", icon: "run" };
+const races: NavItem = { href: "/app/starty", label: "nav.races", icon: "races" };
+const shoes: NavItem = { href: "/app/buty", label: "nav.shoes", icon: "shoes" };
+const nutrition: NavItem = { href: "/app/zywienie", label: "nav.nutrition", icon: "nutrition" };
+const goals: NavItem = { href: "/app/cele", label: "nav.goals", icon: "goals" };
+const trends: NavItem = { href: "/app/trendy", label: "nav.trends", icon: "trends" };
+const calculators: NavItem = { href: "/app/kalkulatory", label: "nav.calculators", icon: "calculators" };
+const profile: NavItem = { href: "/app/profil", label: "nav.profile", icon: "profile" };
+const settings: NavItem = { href: "/app/ustawienia", label: "nav.settings", icon: "settings" };
+const assistant: NavItem = { href: "/app/asystent", label: "nav.assistant", icon: "assistant" };
+const coach: NavItem = { href: "/app/trener", label: "nav.coach", icon: "coach" };
+
+export const moreTab: NavItem = { href: "/app/wiecej", label: "nav.more", icon: "more" };
+
+export interface PanelNavigation {
+  /** Dolny pasek na telefonie: cztery pozycje + „Więcej”. */
+  tabs: NavItem[];
+  /** Zawartość „Więcej” (wszystko poza paskiem). */
+  more: NavItem[];
+  /** Boczne menu na szerokim ekranie: te same pozycje w grupach. */
+  groups: NavGroup[];
+}
+
+/**
+ * Menu panelu zależy od trybu z profilu (decyzja właściciela 2026-11-09): plan, starty i buty widzi tylko
+ * ktoś, kto biega; „lifestyle” ma na pierwszym planie jedzenie i cele. Pulpit jest zawsze pierwszy.
+ * Adresy ukrytych modułów nadal działają (np. zakładka w przeglądarce) — menu ich tylko nie pokazuje.
+ */
+export function panelNav(type: UserType, options: { assistant?: boolean } = {}): PanelNavigation {
+  const base = baseNav(type);
+  // Asystent i podopieczni: tylko dla właściciela (serwer mówi, czy je pokazać). Na telefonie w „Więcej”.
+  if (!options.assistant) return base;
+  const [first, ...rest] = base.groups;
+  return {
+    tabs: base.tabs,
+    more: [assistant, coach, ...base.more],
+    groups: [...(first ? [first] : []), { label: "nav.groupCoach", items: [assistant, coach] }, ...rest],
+  };
+}
+
+function baseNav(type: UserType): PanelNavigation {
+  const tools: NavGroup = { label: "nav.groupTools", items: [calculators, profile, settings] };
+  if (type === "lifestyle") {
+    return {
+      tabs: [dashboard, nutrition, activities, goals],
+      more: [trends, calculators, profile, settings],
+      groups: [
+        { label: null, items: [dashboard] },
+        { label: "nav.groupHealth", items: [nutrition, goals, trends] },
+        { label: "nav.groupMove", items: [activities] },
+        tools,
+      ],
+    };
+  }
+  const training: NavGroup = { label: "nav.groupTraining", items: [plan, activities, races, shoes] };
+  if (type === "runner") {
+    return {
+      tabs: [dashboard, plan, activities, goals],
+      more: [races, shoes, nutrition, trends, calculators, profile, settings],
+      groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [goals, nutrition, trends] }, tools],
+    };
+  }
+  return {
+    tabs: [dashboard, plan, activities, nutrition],
+    more: [goals, races, trends, shoes, calculators, profile, settings],
+    groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [nutrition, goals, trends] }, tools],
+  };
+}
+
+export const isActive = (pathname: string, href: string) =>
+  href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(`${href}/`);
+
+/** Czy na tej ścieżce pokazać link „← Więcej”: tylko gdy ścieżka jest w „Więcej” (a nie np. dolną zakładką). */
+export const showsBackToMore = (pathname: string, more: NavItem[]) => more.some((item) => isActive(pathname, item.href));
+
+/** Jednolinijkowy opis pozycji panelu (ekran „Więcej”) — klucze w `nav.desc`. */
+export const navDescription: Record<string, MessageKey> = {
+  "/app/plan": "nav.desc.plan",
+  "/app/dziennik": "nav.desc.journal",
+  "/app/starty": "nav.desc.races",
+  "/app/buty": "nav.desc.shoes",
+  "/app/zywienie": "nav.desc.nutrition",
+  "/app/cele": "nav.desc.goals",
+  "/app/trendy": "nav.desc.trends",
+  "/app/kalkulatory": "nav.desc.calculators",
+  "/app/profil": "nav.desc.profile",
+  "/app/ustawienia": "nav.desc.settings",
+  "/app/asystent": "nav.desc.assistant",
+  "/app/trener": "nav.desc.coach",
+};
+
+/**
+ * Ekran „Więcej” na telefonie: te same grupy co menu boczne, ale bez pozycji z dolnego paska (i bez pulpitu).
+ * Puste grupy znikają; kolejność grup (a więc „Narzędzia i konto” na końcu) jak w menu bocznym.
+ */
+export function moreGroups(nav: PanelNavigation): NavGroup[] {
+  const onTabs = new Set(nav.tabs.map((i) => i.href));
+  return nav.groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => !onTabs.has(i.href)) }))
+    .filter((g) => g.items.length > 0);
+}

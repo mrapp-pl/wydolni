@@ -1,0 +1,2 @@
+-- Dane lokalne ładowane po `supabase db reset`. Celowo puste: katalog jednostek wymaga odpersonalizowania
+-- (PLAN_DZIALANIA § 5.4), a konta testowe tworzą testy pgTAP. Nigdy prawdziwych danych użytkowników.

@@ -1,0 +1,91 @@
+"use client";
+
+import { useState } from "react";
+import { negativeSplits, paceBand, raceDistanceKm, type RaceDistanceId } from "@wydolni/core/calculators";
+import { formatDuration, formatPace } from "@wydolni/core/time";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { CalcField, Segmented, SelectField, clockValue } from "./fields";
+import { ResultEmpty, ResultNote, ResultTable } from "./results";
+
+const DISTANCES = ["5k", "10k", "hm", "marathon"] as const;
+const PERCENTS = ["0", "1", "2", "3"] as const;
+/** Stan domyślny z gotowym wynikiem: tabela jest w HTML także bez JavaScriptu (#610). */
+export const NEGATIVE_SPLIT_EXAMPLE = { distance: "10k", goal: "50:00", percent: "2" } as const;
+
+/** Negative split: równe tempo albo szybsza druga połowa o 1–3 % względem średniego tempa. Liczy @wydolni/core. */
+export function NegativeSplitTool() {
+  const [distance, setDistance] = useState<(typeof DISTANCES)[number]>(NEGATIVE_SPLIT_EXAMPLE.distance);
+  const [goal, setGoal] = useState<string>(NEGATIVE_SPLIT_EXAMPLE.goal);
+  const [percent, setPercent] = useState<(typeof PERCENTS)[number]>(NEGATIVE_SPLIT_EXAMPLE.percent);
+
+  const km = raceDistanceKm(distance as RaceDistanceId);
+  const goalSeconds = clockValue(goal);
+  const stepKm = km > 25 ? 5 : 1;
+  const rows = goalSeconds !== null ? paceBand({ distanceKm: km, timeSeconds: goalSeconds, stepKm, negativePercent: Number(percent) }) : [];
+  const halves = goalSeconds !== null ? negativeSplits(km, goalSeconds, km / 2, Number(percent)) : [];
+  // tempo każdej połowy z czasu na półmetku (a nie z pojedynczego km, który może przecinać półmetek)
+  const halfElapsed = halves[0]?.elapsedSeconds;
+  const firstPace = halfElapsed !== undefined ? halfElapsed / (km / 2) : null;
+  const secondPace = halfElapsed !== undefined && goalSeconds !== null ? (goalSeconds - halfElapsed) / (km / 2) : null;
+
+  const isExample =
+    distance === NEGATIVE_SPLIT_EXAMPLE.distance && goal === NEGATIVE_SPLIT_EXAMPLE.goal && percent === NEGATIVE_SPLIT_EXAMPLE.percent;
+
+  return (
+    <div className="flex flex-col gap-6">
+      {isExample && (
+        <p className="text-md text-muted print:hidden">
+          {t("calc.negativeSplit.exampleNote", {
+            distance: t(`calc.distances.${NEGATIVE_SPLIT_EXAMPLE.distance}`),
+            goal: NEGATIVE_SPLIT_EXAMPLE.goal,
+            percent: NEGATIVE_SPLIT_EXAMPLE.percent,
+          })}
+        </p>
+      )}
+      <div className="grid max-w-xl gap-3 sm:grid-cols-2">
+        <SelectField
+          label={t("calc.negativeSplit.distance")}
+          value={distance}
+          options={DISTANCES.map((d) => ({ value: d, label: t(`calc.distances.${d}`) }))}
+          onChange={setDistance}
+        />
+        <CalcField
+          label={t("calc.negativeSplit.goal")}
+          value={goal}
+          onChange={setGoal}
+          placeholder={t("calc.negativeSplit.goalHint")}
+          error={t("calc.negativeSplit.goalError")}
+          valid={goalSeconds !== null}
+        />
+      </div>
+      <Segmented
+        label={t("calc.negativeSplit.percent")}
+        value={percent}
+        onChange={setPercent}
+        options={PERCENTS.map((p) => ({ value: p, label: p === "0" ? t("calc.negativeSplit.even") : t("calc.negativeSplit.negative", { percent: p }) }))}
+      />
+      {rows.length > 0 && firstPace !== null && secondPace !== null ? (
+        <div className="flex max-w-md flex-col gap-3">
+          <ResultNote>
+            {t("calc.negativeSplit.summary", {
+              first: formatPace(firstPace),
+              second: formatPace(secondPace),
+              time: formatDuration(goalSeconds ?? 0),
+            })}
+          </ResultNote>
+          <ResultTable
+            label={t("calc.negativeSplit.tableLabel")}
+            columns={[
+              { label: t("calc.negativeSplit.colDistance") },
+              { label: t("calc.negativeSplit.colTime"), numeric: true },
+              { label: t("calc.negativeSplit.colPace"), numeric: true },
+            ]}
+            rows={rows.map((r) => [`${Number(r.distanceKm.toFixed(2))} ${t("calc.common.km")}`, formatDuration(r.elapsedSeconds), formatPace(r.paceSecPerKm)])}
+          />
+        </div>
+      ) : (
+        <ResultEmpty text={t("calc.negativeSplit.empty")} />
+      )}
+    </div>
+  );
+}

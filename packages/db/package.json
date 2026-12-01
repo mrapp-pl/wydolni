@@ -1,0 +1,25 @@
+{
+  "name": "@wydolni/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "gen:types": "node scripts/gen-types.ts",
+    "gen:types:supabase": "pnpm --silent dlx supabase@3.0.0 gen types typescript --local --schema public > src/types.ts",
+    "db:test": "pnpm dlx supabase@3.0.0 test db"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.14",
+    "@electric-sql/pglite-pgtap": "0.0.15",
+    "@types/node": "^20",
+    "typescript": "^5",
+    "vitest": "^3"
+  }
+}

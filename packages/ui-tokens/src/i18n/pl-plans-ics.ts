@@ -1,0 +1,25 @@
+// Teksty narzędzia „Dodaj plan do kalendarza” (.ics) — używa ich komponent kliencki, więc zostają w słowniku t(),
+// a nie w tekstach tylko-serwerowych (`pl-plans.ts`).
+
+export const plPlansIcs = {
+    title: "Dodaj plan do kalendarza",
+    lead: "Wybierz trzy dni i godzinę — pobierzesz plik .ics z treningami na kolejne tygodnie, od najbliższego poniedziałku. Plik powstaje w Twojej przeglądarce; nic nie jest wysyłane ani zapisywane.",
+    startLabel: "Skąd startujesz",
+    startZero: "Od zera (tydzień 1)",
+    startBreakLong: "Po przerwie dłuższej niż 3 miesiące (od tygodnia 4)",
+    startBreakShort: "Po przerwie 1–3 miesiące (od tygodnia 6)",
+    daysLegend: "Dni treningów (3, nie dwa pod rząd)",
+    timeLabel: "Godzina",
+    submit: "Pobierz plik .ics",
+    badDays: "Wybierz trzy dni, między którymi jest co najmniej jeden dzień przerwy (także niedziela i poniedziałek).",
+    badTime: "Podaj godzinę, np. 18:00.",
+    failed: "Nie udało się przygotować pliku. Sprawdź dni i godzinę.",
+    done: "Gotowe: {n} treningów, od {start} do {end}. Zaimportuj plik w kalendarzu (Google, Apple, Outlook).",
+    fileName: "wydolni-plan-marszobiegu.ics",
+    calendarName: "Plan marszobiegu — Wydolni",
+    eventSummary: "Marszobieg — tydzień {week} z {weeks}",
+    eventRunWalk: "Rozgrzewka 5 min marszu; {reps} × ({run} min biegu + {walk} min marszu); 5 min marszu na koniec. Biegu łącznie {total} min, cały trening ok. {duration} min.",
+    eventContinuous: "Rozgrzewka 5 min marszu; {run} min biegu ciągiem; 5 min marszu na koniec. Cały trening ok. {duration} min.",
+    eventFinal: " To ostatni trening planu — sprawdzian 30 minut biegu.",
+    eventNote: " Tempo rozmowne, bez pośpiechu. Gdy dzień jest zły, zamień trening na marsz.",
+} as const;

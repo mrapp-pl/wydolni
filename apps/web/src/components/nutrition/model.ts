@@ -1,0 +1,218 @@
+"use client";
+
+// Wczytanie dnia żywienia z magazynu lokalnego i wyliczenia przez @wydolni/core (bez liczenia w komponentach).
+
+import { useEffect, useMemo, useState } from "react";
+import type { DayQuality } from "@wydolni/core/meal-score";
+import { addDays, localDay } from "@wydolni/core/local-day";
+import { type DayKind, type DayTargetResult, type Nutrients, type Per100g, mealTotals, parseRecipeIngredients, recipePerServing, recipeTotals } from "@wydolni/core/meals";
+import { type WeightTrend, personalThresholds, recoveryForDay, weightTrend } from "@wydolni/core/wellness";
+import type { RecoveryAssessment } from "@wydolni/core/recovery";
+import {
+  createNutritionRepo,
+  type EffectiveNutritionSettings,
+  type Food,
+  type LastMeal,
+  type Meal,
+  type MealTemplate,
+  type NutritionDay,
+  type NutritionSettings,
+  type NutritionWeek,
+  type ProfileBody,
+  type Recipe,
+} from "@wydolni/data/nutrition";
+import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
+import { type DeficitShift, type MealGroup, dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
+import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
+import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
+import { getStore } from "@/lib/data";
+
+export interface DayData {
+  day: string;
+  meals: Meal[];
+  foods: Food[];
+  recipes: Recipe[];
+  templates: MealTemplate[];
+  favorites: Set<string>;
+  /** ostatnio jedzone własne produkty (najnowsze najpierw) */
+  recent: Food[];
+  /** ostatnio zapisane pory posiłków (14 dni przed dniem) — podpowiedź „jak ostatnio” */
+  lastMeals: LastMeal[];
+  waterMl: number;
+  /** wpis lokalny „Dane do wyliczeń” (rok i wzrost tylko jako zapas, gdy profil ich nie ma) */
+  settings: NutritionSettings | null;
+  /** rok urodzenia i wzrost z profilu (null = brak profilu) */
+  profile: ProfileBody | null;
+  nutritionDay: NutritionDay | null;
+  /** null = brak modułu planu / dziennika */
+  planDays: PlanDayRow[] | null;
+  activities: ActivityRow[] | null;
+  /** typ dnia z planu (null = brak planu albo brak wpisu na ten dzień) */
+  planKind: DayKind | null;
+  planKm: number | null;
+  /** km biegu z dziennika (null = brak dziennika albo biegów tego dnia) */
+  journalKm: number | null;
+  wellness: WellnessDay[];
+  /** zmiana energii z aktywnego celu wagowego (ujemna = deficyt); null = brak celu, dzień sprzed startu albo brak zgody zdrowotnej */
+  goalKcalChange: number | null;
+  /** pierwszy dzień obowiązywania celu wagowego (null = brak celu albo zgody zdrowotnej) */
+  goalFrom: string | null;
+  /** typy dni tygodnia (ręczne i z planu) — do przenoszenia deficytu z dni akcentu na dni wolne i spokojne */
+  week: NutritionWeek | null;
+}
+
+export function useRepos() {
+  return useMemo(() => {
+    const store = getStore();
+    return { store, nutrition: createNutritionRepo(store), wellness: createWellnessRepo(store) };
+  }, []);
+}
+
+export type Repos = ReturnType<typeof useRepos>;
+
+/** `health` — zgoda na Dane o zdrowiu; bez niej waga i regeneracja nie są czytane (cel z „Danych do wyliczeń”). */
+async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayData> {
+  const [meals, foods, recipes, templates, favorites, recent, lastMeals, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week] =
+    await Promise.all([
+      repos.nutrition.mealsForDay(day),
+      repos.nutrition.ownFoods(),
+      repos.nutrition.ownRecipes(),
+      repos.nutrition.ownTemplates(),
+      repos.nutrition.favoriteFoodIds(),
+      repos.nutrition.recentFoods(),
+      repos.nutrition.lastMeals(day),
+      repos.nutrition.waterFor(day),
+      repos.nutrition.getSettings(),
+      repos.nutrition.profileBody(),
+      repos.nutrition.getDay(day),
+      repos.nutrition.planDaysFor(day),
+      repos.nutrition.activitiesFor(day),
+      // 28 dni bazowej linii + 7 dni trendu
+      health ? repos.wellness.range(addDays(day, -35), day) : Promise.resolve([]),
+      // Cel wagowy to Dane o zdrowiu: bez zgody zdrowotnej cel dnia liczy się z ręcznego deficytu.
+      health ? activeGoalEnergy(repos.store, localDay()) : Promise.resolve(null),
+      repos.nutrition.weekFor(day),
+    ]);
+  const goalKcalChange = goalChangeOn(goal, day);
+  const goalFrom = goal?.from ?? null;
+  const resolved = resolveNutritionDay({ day, settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week });
+  return {
+    day,
+    meals,
+    foods,
+    recipes,
+    templates,
+    favorites,
+    recent,
+    lastMeals,
+    waterMl,
+    settings,
+    profile,
+    nutritionDay,
+    planDays,
+    activities,
+    planKind: resolved.planKind,
+    planKm: resolved.planKm,
+    journalKm: resolved.journalKm,
+    wellness,
+    goalKcalChange,
+    goalFrom,
+    week,
+  };
+}
+
+/** Dane dnia + funkcja odświeżenia po zapisie. */
+/** `health` — stan zgody zdrowotnej (null = jeszcze nieznany; zmiana wczytuje dzień od nowa). */
+export function useDayData(repos: Repos, day: string | null, health: boolean | null) {
+  const [state, setState] = useState<{ data: DayData | null; version: number }>({ data: null, version: 0 });
+  const { version } = state;
+
+  useEffect(() => {
+    if (!day || health === null) return;
+    let cancelled = false;
+    void loadDay(repos, day, health).then((data) => {
+      if (!cancelled) setState((s) => ({ ...s, data }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [repos, day, version, health]);
+
+  const reload = () => setState((s) => ({ ...s, version: s.version + 1 }));
+  // Dane innego dnia niż wybrany traktujemy jak wczytywanie (bez mignięcia starych wartości).
+  const data = state.data && state.data.day === day ? state.data : null;
+  return { data, reload };
+}
+
+export interface DayModel {
+  kind: DayKind;
+  kindSource: "manual" | "plan" | "default";
+  runKm: number;
+  runSource: "journal" | "manual" | "plan" | "none";
+  weightKg: number | null;
+  ageYears: number | null;
+  /** ustawienia użyte do wyliczeń (rok i wzrost z profilu, jeśli są) */
+  settings: EffectiveNutritionSettings | null;
+  target: DayTargetResult | null;
+  /** skąd deficyt albo nadwyżka: aktywny cel wagowy czy ręczne ustawienie */
+  energySource: "goal" | "manual";
+  /** deficyt z dni akcentu przeniesiony na dni wolne i spokojne (null = bez przenoszenia) */
+  deficitShift: DeficitShift | null;
+  eaten: Nutrients;
+  /** posiłki w porach dnia z sumą i oceną 1–10 */
+  groups: MealGroup[];
+  dayScore: number | null;
+  quality: DayQuality;
+  waterTargetMl: number;
+  waterMlPerKg: number;
+  trend: WeightTrend;
+  recovery: RecoveryAssessment | null;
+  baseline: { rhr?: number; hrv?: number };
+}
+
+/** Wszystkie wyliczenia dnia (cel, bilans, ocena, woda, trend wagi, regeneracja) — tylko przez @wydolni/core i data. */
+export function computeDay(data: DayData): DayModel {
+  const r = resolveNutritionDay(data);
+  const groups = mealGroups(data.meals, data.foods, r.kind);
+  const { score, quality } = dayQualityOf(data.meals, groups);
+  const thresholds = personalThresholds(data.wellness, data.day);
+  return {
+    kind: r.kind,
+    kindSource: r.kindSource,
+    runKm: r.runKm,
+    runSource: r.runSource,
+    weightKg: r.weightKg,
+    ageYears: r.ageYears,
+    settings: r.settings,
+    target: r.target,
+    energySource: r.energySource,
+    deficitShift: r.deficitShift,
+    eaten: mealTotals(data.meals),
+    groups,
+    dayScore: score,
+    quality,
+    waterTargetMl: r.waterTargetMl,
+    waterMlPerKg: r.waterMlPerKg,
+    trend: weightTrend(data.wellness, data.day),
+    recovery: recoveryForDay(data.wellness, data.day, thresholds),
+    baseline: { rhr: thresholds.rhrBaseline, hrv: thresholds.hrvBaseline },
+  };
+}
+
+/** Produkt z bazy → wartości na 100 g dla @wydolni/core. */
+export function per100(food: Food): Per100g {
+  return { kcal: food.kcal_per_100g, proteinG: food.protein_g_per_100g, carbsG: food.carbs_g_per_100g, fatG: food.fat_g_per_100g };
+}
+
+/** Jedna porcja przepisu z aktualnych wartości produktów (usunięte produkty liczone jako brakujące). */
+export function recipeServing(recipe: Recipe, foods: Food[]): { perServing: Nutrients; missing: number } {
+  const byId = new Map(foods.map((f) => [f.id, f]));
+  const ingredients = parseRecipeIngredients(recipe.ingredients).map((i) => {
+    const food = byId.get(i.food_id);
+    return { grams: i.grams, food: food ? per100(food) : null };
+  });
+  return { perServing: recipePerServing(ingredients, recipe.servings), missing: recipeTotals(ingredients).missing };
+}
+
+/** Nazwa produktu z marką. */
+export const foodLabel = (f: Pick<Food, "name" | "brand">) => (f.brand ? `${f.name} (${f.brand})` : f.name);

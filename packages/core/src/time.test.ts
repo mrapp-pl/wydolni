@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { formatDuration, formatPace, paceFrom, parseDuration, approxDuration } from "./time";
+
+describe("parseDuration", () => {
+  it("czyta mm:ss i h:mm:ss", () => {
+    expect(parseDuration("38:42")).toBe(2322);
+    expect(parseDuration("1:29:21")).toBe(5361);
+    expect(parseDuration("45")).toBe(45);
+  });
+
+  it("odrzuca śmieci", () => {
+    expect(parseDuration("")).toBeNull();
+    expect(parseDuration("3:xx")).toBeNull();
+    expect(parseDuration("1:2:3:4")).toBeNull();
+  });
+});
+
+describe("formatPace", () => {
+  it("nie zwraca 4:60 przy zaokrągleniu", () => {
+    expect(formatPace(299.6)).toBe("5:00");
+  });
+
+  it("10K w 38:42 to 3:52/km", () => {
+    expect(formatPace(paceFrom(2322, 10)!)).toBe("3:52");
+  });
+
+  it("niepoprawne tempo", () => {
+    expect(formatPace(0)).toBe("--:--");
+    expect(formatPace(Number.NaN)).toBe("--:--");
+  });
+});
+
+describe("formatDuration", () => {
+  it("formatuje godziny", () => {
+    expect(formatDuration(5361)).toBe("1:29:21");
+    expect(formatDuration(3599.6)).toBe("1:00:00");
+  });
+});
+
+describe("approxDuration", () => {
+  it("zaokrągla do 5 minut i rozbija na godziny", () => {
+    expect(approxDuration(44 * 60 + 20)).toEqual({ hours: 0, minutes: 45 });
+    expect(approxDuration(58 * 60)).toEqual({ hours: 1, minutes: 0 });
+    expect(approxDuration(72 * 60 + 40)).toEqual({ hours: 1, minutes: 15 });
+  });
+
+  it("nigdy nie zwraca zera ani 60 minut", () => {
+    expect(approxDuration(30)).toEqual({ hours: 0, minutes: 5 });
+    expect(approxDuration(59.6 * 60)).toEqual({ hours: 1, minutes: 0 });
+  });
+
+  it("niepoprawne wejście", () => {
+    expect(approxDuration(0)).toBeNull();
+    expect(approxDuration(Number.NaN)).toBeNull();
+    expect(approxDuration(600, 0)).toBeNull();
+  });
+});

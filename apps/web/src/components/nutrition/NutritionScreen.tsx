@@ -1,0 +1,100 @@
+"use client";
+
+import { useState } from "react";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { StorageNote } from "@/components/auth/StorageNote";
+import { ConsentGate } from "@/components/legal/ConsentGate";
+import { useConsents } from "@/components/legal/useConsents";
+import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { DateNav } from "./DateNav";
+import { DayTargetCard } from "./DayTargetCard";
+import { ExportCard } from "./ExportCard";
+import { FoodsCard } from "./FoodsCard";
+import { MealsCard } from "./MealsCard";
+import { computeDay, useDayData, useRepos } from "./model";
+import { QualityCard } from "./QualityCard";
+import { SettingsCard } from "./SettingsCard";
+import { useToday } from "./ui";
+import { WaterCard } from "./WaterCard";
+import { WellnessCard } from "./WellnessCard";
+
+/**
+ * Ekran „Żywienie” na jednym ekranie (kokpit): po lewej bilans dnia i posiłki, po prawej woda, jakość dnia oraz
+ * waga i regeneracja; rzadko używane rzeczy (produkty i przepisy, dane do wyliczeń, eksport) są zwinięte na dole.
+ * Dwie osobne zgody art. 9: dziennik żywienia (posiłki, woda, ulubione, szablony, dane do wyliczeń, eksport) za
+ * `nutrition_data`, karta „Waga i regeneracja” za `health_data` — bez zgody karta pokazuje bramkę i nic nie zapisuje.
+ */
+export function NutritionScreen() {
+  const today = useToday();
+  const [picked, setPicked] = useState<string | null>(null);
+  const day = picked ?? today;
+  const repos = useRepos();
+  const { states } = useConsents();
+  const { data, reload } = useDayData(repos, day, states ? states.health_data.granted : null);
+
+  if (!day || !data) {
+    return (
+      <>
+        <PageHeader title={t("panel.nutrition.title")} />
+        <Card>
+          <p className="text-sm text-muted" role="status">
+            {t("common.loading")}
+          </p>
+        </Card>
+      </>
+    );
+  }
+
+  const model = computeDay(data);
+
+  return (
+    <>
+      <PageHeader title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={setPicked} />} />
+
+      <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <ConsentGate purpose="nutrition_data">
+            {!data.settings ? <SettingsCard settings={null} profile={data.profile} day={day} repos={repos} onSaved={reload} /> : null}
+            <DayTargetCard key={`target-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
+            <MealsCard key={`meals-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
+          </ConsentGate>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Ta sama zgoda co po lewej: bez niej informacja z polem zgody jest już w lewej kolumnie. */}
+          <ConsentGate purpose="nutrition_data" fallback={null}>
+            <WaterCard data={data} model={model} repos={repos} onSaved={reload} />
+            <QualityCard model={model} />
+          </ConsentGate>
+          <ConsentGate purpose="health_data">
+            <WellnessCard key={`wellness-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
+          </ConsentGate>
+        </div>
+      </div>
+
+      <ConsentGate purpose="nutrition_data" fallback={null}>
+        <details className="group flex flex-col">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 text-sm font-semibold text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
+            {t("nutrition.more")}
+            <Icon name="chevronRight" size={18} className="text-muted transition-transform group-open:rotate-90" />
+          </summary>
+          <div className="grid items-start gap-4 pt-4 wide:grid-cols-2">
+            <FoodsCard data={data} repos={repos} onSaved={reload} />
+            <div className="flex min-w-0 flex-col gap-4">
+              {data.settings ? (
+                <SettingsCard settings={data.settings} profile={data.profile} day={day} repos={repos} onSaved={reload} goalDriven={model.energySource === "goal"} />
+              ) : null}
+              <ExportCard day={day} repos={repos} />
+            </div>
+          </div>
+        </details>
+      </ConsentGate>
+
+      <footer className="flex flex-col gap-1 text-xs text-muted">
+        <p>{t("nutrition.disclaimer")}</p>
+        <StorageNote />
+      </footer>
+    </>
+  );
+}

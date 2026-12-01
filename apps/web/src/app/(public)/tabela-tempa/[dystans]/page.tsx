@@ -1,0 +1,145 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug, paceTableBySlug, paceTableRows } from "@wydolni/core/pace-table";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { calcPath } from "@/components/calc/registry";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { PaceTablePrintSheet } from "@/components/calc/PaceTablePrintSheet";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { FreeNote } from "@/components/site/FreeNote";
+import { PrintButton } from "@/components/ui/PrintButton";
+import { ScrollRegion } from "@/components/ui/ScrollRegion";
+
+// Zamknięta lista adresów, w całości prerenderowana: nieznany adres → HTTP 404 z `noindex`.
+export const instant = false;
+export const ensureStatic = "navigation";
+
+export function generateStaticParams() {
+  return PACE_TABLE_DISTANCES.map((d) => ({ dystans: d.slug }));
+}
+
+const key = (slug: string, field: string) => `calc.paceTable.items.${slug}.${field}` as ContentKey;
+
+export async function generateMetadata({ params }: PageProps<"/tabela-tempa/[dystans]">): Promise<Metadata> {
+  const def = paceTableBySlug((await params).dystans);
+  if (!def) return { title: t("site.notFound.title"), robots: { index: false } };
+  const title = tc(key(def.slug, "title"));
+  const description = tc(key(def.slug, "description"));
+  const url = absoluteUrl(`/tabela-tempa/${def.slug}`);
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+  };
+}
+
+export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa/[dystans]">) {
+  const def = paceTableBySlug((await params).dystans);
+  if (!def) notFound();
+  const rows = paceTableRows(def);
+  const title = tc(key(def.slug, "title"));
+  const name = tc(key(def.slug, "name"));
+  const path = `/tabela-tempa/${def.slug}`;
+  const links = [
+    { href: calcPath("pace"), label: tc("calc.paceTable.linkPace") },
+    { href: calcPath("predict"), label: tc("calc.paceTable.linkPredict") },
+    { href: calcPath("shortPace"), label: tc("calc.paceTable.linkShort") },
+    { href: calcPath("cooper"), label: tc("calc.paceTable.linkCooper") },
+    { href: "/tempo/polmaraton-2-00", label: tc("calc.paceTable.linkTargets") },
+    ...DISTANCE_IN_TIME_MINUTES.map((m) => ({
+      href: `/tabela-tempa/${distanceInTimeSlug(m)}`,
+      label: tc("calc.paceTable.distanceInTime.linkTimeName", { minutes: m }),
+    })),
+    { href: "/tempo", label: tc("calc.paceTable.hubLink") },
+  ];
+
+  const graph = [
+    {
+      "@type": "WebPage",
+      name: title,
+      description: tc(key(def.slug, "description")),
+      url: absoluteUrl(path),
+      inLanguage: "pl-PL",
+      isAccessibleForFree: true,
+      dateModified: CONTENT_MODIFIED,
+      publisher: publisherJsonLd(),
+    },
+    {
+      "@type": "ItemList",
+      name: tc("calc.paceTable.caption"),
+      numberOfItems: rows.length,
+      itemListElement: rows.map((r, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: `${r.pace} /km → ${r.time}`,
+      })),
+    },
+    breadcrumbJsonLd([
+      { name: t("calc.common.home"), path: "/" },
+      { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
+      { name, path },
+    ]),
+  ];
+
+  return (
+    <>
+      <PageHeader title={title} lead={tc(key(def.slug, "lead"))} />
+      <FreeNote />
+      <Card>
+        <ScrollRegion label={tc("calc.paceTable.caption")}>
+          <table className="w-full text-md">
+            <caption className="pb-2 text-left text-sm font-semibold text-ink">{tc("calc.paceTable.caption")}</caption>
+            <thead>
+              <tr className="border-b border-line text-left text-sm text-muted">
+                <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.paceTable.colPace")}</th>
+                <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.paceTable.colTime")}</th>
+                <th scope="col" className="py-2 font-medium">{tc("calc.paceTable.colSpeed")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.paceSecPerKm} className="border-b border-line last:border-0">
+                  <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.pace}</th>
+                  <td className="py-2 pr-3 tabular-nums text-ink">{r.time}</td>
+                  <td className="py-2 tabular-nums text-ink">{String(r.speedKmh.toFixed(1)).replace(".", ",")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
+      </Card>
+      <PrintButton label={tc("calc.paceTable.print")} />
+      <PaceTablePrintSheet title={title} rows={rows} />
+      <p className="max-w-prose text-xs text-muted">{tc("calc.paceTable.disclaimer")}</p>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {links.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.others")}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {PACE_TABLE_DISTANCES.filter((d) => d.slug !== def.slug).map((d) => (
+            <li key={d.slug}>
+              <Link href={`/tabela-tempa/${d.slug}`} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+                {tc(key(d.slug, "name"))}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
+    </>
+  );
+}

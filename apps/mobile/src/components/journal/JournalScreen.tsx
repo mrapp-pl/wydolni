@@ -1,0 +1,183 @@
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+import { groupByWeek, weekStartOf } from "@wydolni/core/activity-model";
+import { todayLocal } from "@wydolni/core/calendar";
+import type { ActivityRow } from "@wydolni/data/activities";
+import { borderWidth, radius, space } from "@wydolni/ui-tokens";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
+import { Screen } from "@/components/ui/Screen";
+import { TextLink } from "@/components/ui/TextLink";
+import { useStorageNote } from "@/lib/account";
+import { useAppTheme } from "@/theme";
+import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
+import { pickAndImport, type ImportResult } from "./importFile";
+import { ManualForm } from "./ManualForm";
+import { useActivities } from "./useJournal";
+
+function ActivityItem({ a, onPress }: { a: ActivityRow; onPress: () => void }) {
+  const { c } = useAppTheme();
+  const km = kmText(a.distance_m);
+  const time = durationText(a.duration_s);
+  const pace = paceText(a.duration_s, a.distance_m);
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+        minHeight: 56,
+        paddingVertical: space.sm,
+        backgroundColor: pressed ? c.zebra : "transparent",
+      })}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText variant="caption" tone="muted">
+          {shortDate(a.local_date)}
+        </AppText>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {activityTitle(a)}
+          </AppText>
+          {a.catalog_unit_code ? (
+            <View style={{ backgroundColor: c.lane, borderRadius: radius.pill, paddingHorizontal: space.sm }}>
+              <AppText variant="caption">
+                {a.catalog_unit_code}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      </View>
+      <View style={{ alignItems: "flex-end" }}>
+        <AppText variant="number">{km ? `${km} ${t("journal.unitSuffix.km")}` : time}</AppText>
+        <AppText variant="caption" tone="muted">
+          {[km ? time : null, pace ? `${pace}${t("journal.unitSuffix.pace")}` : null].filter(Boolean).join(" · ")}
+        </AppText>
+      </View>
+      <Icon name="chevronRight" size={18} color={c.muted} />
+    </Pressable>
+  );
+}
+
+function ResultLine({ result, onOpen }: { result: ImportResult; onOpen: (id: string) => void }) {
+  const { c } = useAppTheme();
+  const background = result.kind === "added" ? c.okSoft : result.kind === "duplicate" ? c.warnSoft : c.badSoft;
+  const text =
+    result.kind === "error"
+      ? result.message
+      : result.kind === "added"
+        ? t("journal.import.done", { title: result.title })
+        : t("journal.import.duplicate", { date: result.date });
+  return (
+    <View style={{ backgroundColor: background, borderRadius: radius.control, padding: space.md, gap: space.xs }}>
+      <AppText>{text}</AppText>
+      {result.kind === "added" && result.shoe ? (
+        <AppText variant="caption" tone="muted">
+          {t("journal.shoe.importLabel", { title: result.shoe })}
+        </AppText>
+      ) : null}
+      {result.kind !== "error" ? (
+        <TextLink label={t("journal.import.open")} variant="label" onPress={() => onOpen(result.id)} />
+      ) : null}
+    </View>
+  );
+}
+
+export function JournalScreen() {
+  const router = useRouter();
+  const { c } = useAppTheme();
+  const { repo, rows, reload } = useActivities();
+  const [manual, setManual] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState<ImportResult[]>([]);
+  const storageNote = useStorageNote();
+  const weeks = rows ? groupByWeek(rows) : [];
+  const thisWeek = rows ? weekStartOf(todayLocal()) : null;
+  const open = (id: string) => router.push({ pathname: "/dziennik/[id]", params: { id } });
+
+  async function importFiles() {
+    setBusy(true);
+    const out = await pickAndImport(repo);
+    setBusy(false);
+    if (!out) return;
+    setResults(out);
+    if (out.some((r) => r.kind === "added")) reload();
+  }
+
+  return (
+    <Screen keyboardShouldPersistTaps="handled">
+      <AppText tone="muted">{[t("journal.lead"), storageNote].filter(Boolean).join(" ")}</AppText>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
+        <Button label={busy ? t("journal.import.reading") : t("journal.import.pick")} onPress={() => void importFiles()} disabled={busy} />
+        {!manual ? <Button label={t("journal.manual.open")} variant="secondary" onPress={() => setManual(true)} /> : null}
+      </View>
+      <AppText variant="caption" tone="muted">
+        {t("journal.import.hint")}
+      </AppText>
+      {results.length ? (
+        <View style={{ gap: space.sm }} accessibilityLiveRegion="polite">
+          {results.map((r, i) => (
+            <ResultLine key={i} result={r} onOpen={open} />
+          ))}
+        </View>
+      ) : null}
+
+      {manual ? (
+        <ManualForm
+          repo={repo}
+          onCancel={() => setManual(false)}
+          onSaved={(id) => {
+            setManual(false);
+            reload();
+            open(id);
+          }}
+        />
+      ) : null}
+
+      {rows === null ? (
+        <AppText tone="muted">{t("journal.loading")}</AppText>
+      ) : rows.length === 0 ? (
+        <Card>
+          <EmptyState icon="journal" text={t("journal.empty")} />
+        </Card>
+      ) : (
+        weeks.map((week) => (
+          <Card key={week.weekStart} style={{ gap: 0 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                alignItems: "baseline",
+                gap: space.sm,
+                paddingBottom: space.sm,
+                borderBottomWidth: borderWidth.hairline,
+                borderBottomColor: c.line,
+              }}
+            >
+              <AppText variant="label" accessibilityRole="header">
+                {week.weekStart === thisWeek ? t("journal.week.current") : weekLabel(week.weekStart, week.weekEnd)}
+              </AppText>
+              <AppText variant="caption" tone="muted">
+                {t("journal.week.total", { km: kmText(week.distanceM) ?? "0", time: durationText(week.durationS) ?? "0:00" })} ·{" "}
+                {tp("journal.workouts", week.count)}
+              </AppText>
+            </View>
+            {week.items.map((a, i) => (
+              <View key={a.id} style={i ? { borderTopWidth: borderWidth.hairline, borderTopColor: c.line } : undefined}>
+                <ActivityItem a={a} onPress={() => open(a.id)} />
+              </View>
+            ))}
+          </Card>
+        ))
+      )}
+    </Screen>
+  );
+}

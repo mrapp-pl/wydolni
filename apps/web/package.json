@@ -1,0 +1,46 @@
+{
+  "name": "@wydolni/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "next typegen && tsc --noEmit",
+    "e2e": "playwright test --trace off"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.8.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "@vercel/analytics": "1.5.0",
+    "@wydolni/agents": "workspace:*",
+    "@wydolni/assistant": "workspace:*",
+    "@wydolni/core": "workspace:*",
+    "@wydolni/data": "workspace:*",
+    "@wydolni/ui-tokens": "workspace:*",
+    "marked": "^18.4.0",
+    "next": "16.4.6",
+    "qrcode-generator": "1.4.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/turbopack": "^4.3.5",
+    "@types/jsdom": "21.1.7",
+    "@types/node": "^20",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19",
+    "axe-core": "4.14.1",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "jsdom": "26.1.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5",
+    "vitest": "^3.2.7"
+  }
+}

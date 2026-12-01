@@ -1,0 +1,125 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import type { AmountUnit } from "@wydolni/core/meals";
+import { scaleNutrients, toMealValues } from "@wydolni/core/meals";
+import { MEAL_TYPES, mealToItem, type Meal, type MealType } from "@wydolni/data/nutrition";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { AmountFields, entryNutrients, errorText, Preview, useAmount } from "./entry";
+import { checkNumber, toField } from "./format";
+import { type DayData, type Repos, recipeServing } from "./model";
+import { Select } from "./ui";
+
+type Props = { meal: Meal; data: DayData; repos: Repos; onDone: () => void };
+
+const UNITS: readonly string[] = ["g", "serving", "piece"];
+
+/**
+ * Edycja wpisu. Z produktu: nowa ilość (g / porcje / sztuki) przelicza wartości z aktualnego produktu.
+ * Z przepisu: nowa liczba porcji. Wpis ręczny albo z usuniętego produktu: nazwa, kcal i makro wprost.
+ */
+export function MealEditForm({ meal, data, repos, onDone }: Props) {
+  const food = meal.food_id ? (data.foods.find((f) => f.id === meal.food_id) ?? null) : null;
+  const recipe = !food && meal.recipe_id ? (data.recipes.find((r) => r.id === meal.recipe_id) ?? null) : null;
+  const unit: AmountUnit = meal.amount_unit && UNITS.includes(meal.amount_unit) ? (meal.amount_unit as AmountUnit) : "g";
+  const initialAmount = unit === "g" ? meal.grams : meal.servings;
+  const amount = useAmount(food, initialAmount ? { amount: initialAmount, unit } : undefined);
+  const [mealType, setMealType] = useState<MealType>(meal.meal_type);
+  const [servingsText, setServingsText] = useState(toField(meal.servings ?? 1));
+  const [manual, setManual] = useState({
+    name: meal.name,
+    kcal: toField(meal.kcal, 0),
+    protein: toField(meal.protein_g),
+    carbs: toField(meal.carbs_g),
+    fat: toField(meal.fat_g),
+  });
+  const [submitted, setSubmitted] = useState(false);
+
+  const servings = checkNumber(servingsText, 0.1, 50, true);
+  const recipePreview = recipe && servings.value !== null ? scaleNutrients(recipeServing(recipe, data.foods).perServing, servings.value) : null;
+  const checks = {
+    kcal: checkNumber(manual.kcal, 0, 10000, true),
+    protein: checkNumber(manual.protein, 0, 1000),
+    carbs: checkNumber(manual.carbs, 0, 1000),
+    fat: checkNumber(manual.fat, 0, 1000),
+  };
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitted(true);
+    const base = { ...mealToItem(meal), day: meal.day, meal_type: mealType };
+    if (food) {
+      if (!amount.entry) return;
+      await repos.nutrition.updateMeal(meal.id, { ...base, name: food.name, ...amount.entry });
+    } else if (recipe) {
+      if (!recipePreview || servings.value === null) return;
+      await repos.nutrition.updateMeal(meal.id, { ...base, servings: servings.value, amount_unit: "serving", ...toMealValues(recipePreview), kcal: recipePreview.kcal });
+    } else {
+      if (!manual.name.trim() || Object.values(checks).some((c) => c.error)) return;
+      await repos.nutrition.updateMeal(meal.id, {
+        ...base,
+        name: manual.name,
+        kcal: checks.kcal.value ?? 0,
+        protein_g: checks.protein.value,
+        carbs_g: checks.carbs.value,
+        fat_g: checks.fat.value,
+      });
+    }
+    onDone();
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3 rounded-control border border-line bg-surface p-3" aria-label={t("nutrition.meals.editTitle")} noValidate>
+      <Select label={t("nutrition.add.mealType")} value={mealType} onChange={(e) => setMealType(e.target.value as MealType)} className="max-w-xs">
+        {MEAL_TYPES.map((type) => (
+          <option key={type} value={type}>
+            {t(`nutrition.meals.types.${type}`)}
+          </option>
+        ))}
+      </Select>
+
+      {food ? (
+        <>
+          <AmountFields food={food} amount={amount} showErrors={submitted} />
+          {amount.entry ? <Preview n={entryNutrients(amount.entry)} grams={amount.unit === "g" ? null : amount.entry.grams} /> : null}
+        </>
+      ) : recipe ? (
+        <>
+          <Field
+            label={t("nutrition.add.servings")}
+            inputMode="decimal"
+            numeric
+            value={servingsText}
+            onChange={(e) => setServingsText(e.target.value)}
+            error={submitted ? errorText(servings, 0.1, 50) : undefined}
+            className="max-w-xs"
+          />
+          {recipePreview ? <Preview n={recipePreview} /> : null}
+        </>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Field
+            label={t("nutrition.add.name")}
+            value={manual.name}
+            onChange={(e) => setManual({ ...manual, name: e.target.value })}
+            error={submitted && !manual.name.trim() ? t("nutrition.errors.required") : undefined}
+            className="col-span-2 sm:col-span-4"
+          />
+          <Field label={t("nutrition.add.kcal")} inputMode="decimal" numeric value={manual.kcal} onChange={(e) => setManual({ ...manual, kcal: e.target.value })} error={submitted ? errorText(checks.kcal, 0, 10000) : undefined} />
+          <Field label={t("nutrition.add.protein")} inputMode="decimal" numeric value={manual.protein} onChange={(e) => setManual({ ...manual, protein: e.target.value })} error={submitted ? errorText(checks.protein, 0, 1000) : undefined} />
+          <Field label={t("nutrition.add.carbs")} inputMode="decimal" numeric value={manual.carbs} onChange={(e) => setManual({ ...manual, carbs: e.target.value })} error={submitted ? errorText(checks.carbs, 0, 1000) : undefined} />
+          <Field label={t("nutrition.add.fat")} inputMode="decimal" numeric value={manual.fat} onChange={(e) => setManual({ ...manual, fat: e.target.value })} error={submitted ? errorText(checks.fat, 0, 1000) : undefined} />
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit">{t("nutrition.meals.save")}</Button>
+        <Button variant="secondary" onClick={onDone}>
+          {t("nutrition.cancel")}
+        </Button>
+      </div>
+    </form>
+  );
+}

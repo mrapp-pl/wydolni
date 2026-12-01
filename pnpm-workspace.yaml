@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+onlyBuiltDependencies:
+  - esbuild
+
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
+
+# Łatki luk w narzędziach budowania mobile (#1060); usunąć, gdy expo podniesie zależności.
+overrides:
+  "@expo/cli>zod": ">=4.6.6"
+  "glob@13>minimatch": ">=11.0.1"
+  "@expo/fingerprint>minimatch": ">=11.0.1"

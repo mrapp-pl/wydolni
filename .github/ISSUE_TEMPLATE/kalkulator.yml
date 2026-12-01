@@ -1,0 +1,26 @@
+name: Calculator idea
+description: Missing a tool for calculating something? Tell us what you want to calculate
+title: "Calculator: "
+labels: ["pomysl"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Wydolni is built together with runners and will stay free.
+        **Do not enter personal or health data** (heart rate, weight, sleep, test results, email, phone).
+        This issue is public. You can write in English or Polish.
+        _(Po polsku lub po angielsku. Nie wpisuj danych osobowych ani zdrowotnych — zgłoszenie jest publiczne.)_
+  - type: textarea
+    id: co-policzyc
+    attributes:
+      label: What do you want to calculate?
+      description: E.g. "how many gels for a half marathon", "pace on a climb".
+    validations:
+      required: true
+  - type: textarea
+    id: dane
+    attributes:
+      label: What data would you enter?
+      description: E.g. distance, time, elevation gain. Without your own health data.
+    validations:
+      required: false

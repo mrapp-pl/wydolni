@@ -1,0 +1,83 @@
+// Eksport dziennika treningów do CSV (otwiera się w Excelu i Arkuszach Google).
+// Polski Excel: separator „;”, przecinek dziesiętny, BOM UTF-8 (inaczej psuje polskie znaki).
+// Pola tekstowe chronimy przed wstrzyknięciem formuły (=, +, -, @) — notatki to dane od użytkownika.
+
+import { formatDuration, formatPace, paceFrom } from "./time";
+
+/** Minimum potrzebne do eksportu (ActivityRow z warstwy danych ma te pola). */
+export interface CsvActivity {
+  local_date: string;
+  started_at: string;
+  sport: string;
+  title: string | null;
+  distance_m: number | null;
+  duration_s: number | null;
+  avg_hr: number | null;
+  max_hr: number | null;
+  elevation_gain_m: number | null;
+  rpe: number | null;
+  notes: string | null;
+  /** źródło wiersza; dane ze Stravy nie trafiają do eksportu (zasada cache ≤ 7 dni) */
+  source?: string;
+}
+
+export const CSV_HEADER = [
+  "data",
+  "start (UTC)",
+  "rodzaj",
+  "nazwa",
+  "dystans (km)",
+  "czas",
+  "tempo (min/km)",
+  "tętno śr.",
+  "tętno maks.",
+  "przewyższenie (m)",
+  "RPE",
+  "notatki",
+] as const;
+
+const SEPARATOR = ";";
+
+/** Liczba z przecinkiem dziesiętnym; pusta dla brakującej albo nieskończonej wartości. */
+function num(value: number | null | undefined, digits: number): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "";
+  return value.toFixed(digits).replace(".", ",");
+}
+
+/** Pole tekstowe: neutralizacja formuł, cytowanie gdy zawiera ; " lub nowy wiersz. */
+export function csvText(value: string | null | undefined): string {
+  if (!value) return "";
+  let text = value.replace(/\r\n?/g, "\n");
+  if (/^[=+\-@\t\n]/.test(text)) text = `'${text}`;
+  return /[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** CSV z listą aktywności, od najstarszej do najnowszej. Zwraca tekst z BOM-em na początku. */
+export function activitiesToCsv(rows: readonly CsvActivity[]): string {
+  const sorted = rows
+    .filter((r) => r.source !== "strava")
+    .slice()
+    .sort((a, b) => a.started_at.localeCompare(b.started_at));
+  const lines = [CSV_HEADER.join(SEPARATOR)];
+  for (const r of sorted) {
+    const km = r.distance_m !== null && Number.isFinite(r.distance_m) ? r.distance_m / 1000 : null;
+    const pace = r.duration_s !== null && km !== null ? paceFrom(r.duration_s, km) : null;
+    lines.push(
+      [
+        r.local_date,
+        r.started_at,
+        csvText(r.sport),
+        csvText(r.title),
+        num(km, 2),
+        r.duration_s !== null && r.duration_s >= 0 && Number.isFinite(r.duration_s) ? formatDuration(r.duration_s) : "",
+        pace !== null ? formatPace(pace) : "",
+        num(r.avg_hr, 0),
+        num(r.max_hr, 0),
+        num(r.elevation_gain_m, 0),
+        num(r.rpe, 0),
+        csvText(r.notes),
+      ].join(SEPARATOR),
+    );
+  }
+  return `﻿${lines.join("\r\n")}\r\n`;
+}

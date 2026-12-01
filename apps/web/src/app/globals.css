@@ -1,0 +1,188 @@
+@import "tailwindcss";
+
+/*
+ * Wartości (kolory jasny/ciemny, rozmiary pisma, promienie, odstępy) NIE są tu wpisane:
+ * generuje je cssVariables() z @wydolni/ui-tokens i wstrzykuje src/app/layout.tsx.
+ * Ten plik tylko mapuje nazwy na klasy Tailwinda i wyłącza domyślne palety,
+ * żeby w kodzie dało się użyć wyłącznie tokenów (bg-surface, text-muted, rounded-card, text-lg…).
+ */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-zebra: var(--zebra);
+  --color-lane: var(--lane);
+  /* Kolory obszarów (kokpit): znaki i tła ikon, nigdy tekst — zob. domainColors w tokenach. */
+  --color-move: var(--move);
+  --color-move-soft: var(--move-soft);
+  --color-food: var(--food);
+  --color-food-soft: var(--food-soft);
+  --color-body: var(--body);
+  --color-body-soft: var(--body-soft);
+  --color-rest: var(--rest);
+  --color-rest-soft: var(--rest-soft);
+
+  --text-*: initial;
+  --text-xs: var(--font-size-xs);
+  --text-xs--line-height: var(--line-height-xs);
+  --text-sm: var(--font-size-sm);
+  --text-sm--line-height: var(--line-height-sm);
+  --text-md: var(--font-size-md);
+  --text-md--line-height: var(--line-height-md);
+  --text-lg: var(--font-size-lg);
+  --text-lg--line-height: var(--line-height-lg);
+  --text-xl: var(--font-size-xl);
+  --text-xl--line-height: var(--line-height-xl);
+  --text-xxl: var(--font-size-xxl);
+  --text-xxl--line-height: var(--line-height-xxl);
+
+  --radius-*: initial;
+  --radius-control: var(--rounded-control);
+  --radius-card: var(--rounded-card);
+  --radius-sheet: var(--rounded-sheet);
+  --radius-pill: var(--rounded-pill);
+
+  --font-sans: var(--font-body), system-ui, sans-serif;
+
+  --container-content: var(--layout-content);
+  --container-prose: var(--layout-prose);
+  --breakpoint-wide: 900px; /* = layout.wide w tokenach; media query nie przyjmuje var() */
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* WCAG 2.4.11: dolny pasek zakładek panelu (min-h-14 = 56 px + safe-area) nie zasłania kontrolki, do której przeszedł Tab. */
+    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+
+  body {
+    min-width: var(--layout-min-width);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-md);
+    /* viewport-fit=cover: w poziomie treść nie wchodzi pod wycięcie ekranu. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Dostępność: osoby z włączonym „ogranicz ruch” nie dostają animacji ani płynnego przewijania. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/*
+ * Telefon: iOS Safari przybliża stronę po fokusie w polu z czcionką < 16 px — na dotyku pola mają 16 px.
+ * Reguła jest POZA warstwami celowo: style bez warstwy wygrywają z klasami narzędziowymi (text-md = 15 px,
+ * text-sm = 14 px) z warstwy utilities; w `@layer base` była nadpisywana i pola zostawały na 14–15 px.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/*
+ * Telefon: podwójne stuknięcie w przycisk (np. „+” w kalkulatorze, timer) nie przybliża strony i nie czeka
+ * na rozpoznanie gestu; szczypanie dalej działa. Poza warstwami z tego samego powodu co reguła 16 px wyżej.
+ */
+a,
+button,
+summary,
+label,
+select,
+input,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+}
+
+/* Długie listy (np. tygodnie w Dzienniku): elementy poza ekranem są pomijane przy rysowaniu, wysokość jest rezerwowana. */
+@utility offscreen-skip {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 12rem;
+}
+
+/* Liczby: Figtree z cyframi tabelarycznymi (kolumny się nie „tańczą”). */
+@utility font-numeric {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wydruk „opaski tempa”: tylko tabela międzyczasów, ciemny tekst na białym, ≥ 14 pt, jedna strona. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .pace-band,
+  .pace-band *,
+  .print-sheet,
+  .print-sheet *,
+  .print-poster,
+  .print-poster * {
+    visibility: visible;
+  }
+  .pace-band,
+  .print-poster,
+  .print-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background: #fff;
+    color: #000;
+    font-size: 14pt;
+    break-inside: avoid;
+  }
+  .pace-band *,
+  .print-poster *,
+  .print-sheet * {
+    color: #000 !important;
+    background: transparent !important;
+  }
+}
+
+/* Arkusz „Drukuj tydzień planu”: na ekranie ukryty, w druku jedna strona A4. */
+.print-sheet {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  .print-sheet {
+    display: block;
+  }
+}

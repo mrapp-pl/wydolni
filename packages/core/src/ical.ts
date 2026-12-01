@@ -1,0 +1,112 @@
+// Eksport do kalendarza: plik iCalendar (RFC 5545) ze startami i dniami planu.
+// Zdarzenia z godziną mają strefę Europe/Warsaw (VTIMEZONE w pliku), bez godziny — całodniowe.
+// UID jest stały (z id rekordu), więc ponowny import aktualizuje wpisy zamiast je dublować.
+
+import { addDays } from "./calendar";
+import { clockAt, parseClockTime } from "./race-day";
+
+export interface ICalEvent {
+  /** stały identyfikator (bez domeny — dokleja ją `buildICalendar`) */
+  uid: string;
+  summary: string;
+  /** dzień "YYYY-MM-DD" */
+  date: string;
+  /** godzina lokalna "HH:MM" w Europe/Warsaw; brak = wydarzenie całodniowe */
+  startTime?: string | null;
+  durationMin?: number;
+  description?: string | null;
+  location?: string | null;
+  url?: string | null;
+  /** powtarzaj co tydzień przez tyle tygodni (RRULE:FREQ=WEEKLY;COUNT=n); brak = jednorazowe */
+  weeklyCount?: number;
+}
+
+export const ICAL_DOMAIN = "wydolni.app";
+const TZID = "Europe/Warsaw";
+
+// Reguły czasu letniego w UE od 1996 r. (ostatnia niedziela marca i października).
+const VTIMEZONE = [
+  "BEGIN:VTIMEZONE",
+  `TZID:${TZID}`,
+  "BEGIN:DAYLIGHT",
+  "TZOFFSETFROM:+0100",
+  "TZOFFSETTO:+0200",
+  "TZNAME:CEST",
+  "DTSTART:19700329T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU",
+  "END:DAYLIGHT",
+  "BEGIN:STANDARD",
+  "TZOFFSETFROM:+0200",
+  "TZOFFSETTO:+0100",
+  "TZNAME:CET",
+  "DTSTART:19701025T030000",
+  "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU",
+  "END:STANDARD",
+  "END:VTIMEZONE",
+];
+
+/** Tekst wartości wg RFC 5545 § 3.3.11: \\ ; , i nowe linie. */
+export function escapeText(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+
+const utf8Length = (cp: number) => (cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4);
+
+/** Zawijanie linii po 75 oktetach UTF-8 (bez rozcinania znaku), kontynuacja od spacji. */
+export function foldLine(line: string): string {
+  const parts: string[] = [];
+  let current = "";
+  let octets = 0;
+  for (const ch of line) {
+    const len = utf8Length(ch.codePointAt(0)!);
+    const limit = parts.length === 0 ? 75 : 74; // linia kontynuacji zaczyna się od spacji
+    if (octets + len > limit) {
+      parts.push(current);
+      current = "";
+      octets = 0;
+    }
+    current += ch;
+    octets += len;
+  }
+  parts.push(current);
+  return parts.join("\r\n ");
+}
+
+const compactDate = (date: string) => date.replace(/-/g, "");
+
+function utcStamp(now: Date): string {
+  return now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
+function localDateTime(date: string, minutesFromMidnight: number): string {
+  const { time, dayOffset } = clockAt(minutesFromMidnight);
+  return `${compactDate(addDays(date, dayOffset))}T${time.replace(":", "")}00`;
+}
+
+/** Plik .ics (linie CRLF). `now` → DTSTAMP (wymagany przez RFC). */
+export function buildICalendar(events: readonly ICalEvent[], options: { now: Date; name?: string }): string {
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Wydolni//Kalendarz//PL", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  if (options.name) lines.push(`X-WR-CALNAME:${escapeText(options.name)}`);
+  lines.push(`X-WR-TIMEZONE:${TZID}`);
+  const timed = events.some((e) => e.startTime && parseClockTime(e.startTime) !== null);
+  if (timed) lines.push(...VTIMEZONE);
+  const stamp = utcStamp(options.now);
+  for (const e of events) {
+    const start = e.startTime ? parseClockTime(e.startTime) : null;
+    lines.push("BEGIN:VEVENT", `UID:${e.uid}@${ICAL_DOMAIN}`, `DTSTAMP:${stamp}`);
+    if (start !== null) {
+      const duration = e.durationMin && e.durationMin > 0 ? Math.round(e.durationMin) : 60;
+      lines.push(`DTSTART;TZID=${TZID}:${localDateTime(e.date, start)}`, `DTEND;TZID=${TZID}:${localDateTime(e.date, start + duration)}`);
+    } else {
+      lines.push(`DTSTART;VALUE=DATE:${compactDate(e.date)}`, `DTEND;VALUE=DATE:${compactDate(addDays(e.date, 1))}`);
+    }
+    if (e.weeklyCount && e.weeklyCount > 1) lines.push(`RRULE:FREQ=WEEKLY;COUNT=${Math.floor(e.weeklyCount)}`);
+    lines.push(`SUMMARY:${escapeText(e.summary)}`);
+    if (e.description) lines.push(`DESCRIPTION:${escapeText(e.description)}`);
+    if (e.location) lines.push(`LOCATION:${escapeText(e.location)}`);
+    if (e.url) lines.push(`URL:${e.url}`);
+    lines.push("TRANSP:" + (start !== null ? "OPAQUE" : "TRANSPARENT"), "END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.map(foldLine).join("\r\n") + "\r\n";
+}

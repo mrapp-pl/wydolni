@@ -1,0 +1,43 @@
+name: Correct race data
+description: Date, place or distances of a race in the catalogue changed (public information only, with a source)
+title: "Race correction: "
+labels: ["spolecznosc"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! We correct **public race data only**, always based on the organiser's website.
+        **Do not enter personal data** (email, phone, your own or anyone else's results). This issue is public.
+        You can write in English or Polish.
+        _(Po polsku lub po angielsku. Nie wpisuj danych osobowych ani zdrowotnych — zgłoszenie jest publiczne.)_
+  - type: input
+    id: start
+    attributes:
+      label: Race (address in Wydolni)
+      description: Usually filled in automatically.
+    validations:
+      required: true
+  - type: textarea
+    id: co
+    attributes:
+      label: What changed?
+      description: E.g. new date, different city, a distance added or cancelled.
+    validations:
+      required: true
+  - type: input
+    id: zrodlo
+    attributes:
+      label: Organiser's website (source)
+      description: Address of the page with current information — we check the data there before correcting.
+      placeholder: https://
+    validations:
+      required: true
+  - type: checkboxes
+    id: potwierdzenie
+    attributes:
+      label: Confirmation
+      options:
+        - label: The information comes from the organiser's website, not from someone else's race database.
+          required: true
+        - label: I did not enter any personal data.
+          required: true

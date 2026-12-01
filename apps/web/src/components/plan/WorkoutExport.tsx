@@ -1,0 +1,81 @@
+"use client";
+
+import { useState } from "react";
+import { workoutFromPlanDay } from "@wydolni/core/workout";
+import { catalogCodeFromId, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { Button } from "@/components/ui/Button";
+import { downloadBlob, safeFileName } from "@/lib/download";
+import type { Athlete } from "./data";
+
+/**
+ * Trening na zegarek: kroki liczy core w przeglądarce, plik FIT koduje serwer (/api/workouts/fit —
+ * licencja FIT SDK), tu tylko pobranie wyniku. Cel odcinków: tempo ±3 s albo tętno (gdy są strefy).
+ */
+export function WorkoutExport({ row, athlete }: { row: PlanDayRow; athlete: Athlete }) {
+  const hrZones = athlete.zones.hr?.zones ?? null;
+  const [target, setTarget] = useState<"pace" | "hr">("pace");
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const code = catalogCodeFromId(row.catalog_unit_id);
+  const workout = workoutFromPlanDay({
+    unitCode: code,
+    title: row.title,
+    distanceKm: planDayKm(row),
+    t10k: athlete.zones.t10k,
+    hrZones,
+    level: athlete.level,
+    target,
+  });
+  if (!workout) return null;
+
+  async function download() {
+    if (!workout) return;
+    setState("busy");
+    try {
+      const res = await fetch("/api/workouts/fit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(workout),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      downloadBlob(await res.blob(), `${row.day}-${safeFileName(workout.name, "trening")}.fit`);
+      setState("done");
+    } catch {
+      setState("error");
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="ghost" onClick={download} loading={state === "busy"}>
+          {state === "busy" ? t("plan.workout.exporting") : t("plan.workout.export")}
+        </Button>
+        {hrZones ? (
+          <select
+            aria-label={t("plan.workout.target")}
+            value={target}
+            onChange={(e) => setTarget(e.target.value as "pace" | "hr")}
+            className="min-h-10 pointer-coarse:min-h-11 rounded-control border border-line bg-surface px-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-offset-0"
+          >
+            <option value="pace">
+              {t("plan.workout.target")}: {t("plan.workout.targetPace")}
+            </option>
+            <option value="hr">
+              {t("plan.workout.target")}: {t("plan.workout.targetHr")}
+            </option>
+          </select>
+        ) : null}
+      </div>
+      {state === "done" ? (
+        <p className="text-sm text-muted" role="status">
+          {t("plan.workout.done")}
+        </p>
+      ) : state === "error" ? (
+        <p className="text-sm text-bad" role="status">
+          {t("plan.workout.error")}
+        </p>
+      ) : null}
+    </div>
+  );
+}

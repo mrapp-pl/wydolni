@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { addDays, dayRange, daysBetween, isDay, localDay } from "./local-day";
+
+describe("localDay", () => {
+  it("dzień w Warszawie, nie w UTC (23:30 UTC = już następny dzień)", () => {
+    expect(localDay(new Date("2026-11-02T23:30:00Z"))).toBe("2026-11-03");
+    expect(localDay(new Date("2026-11-02T22:59:00Z"))).toBe("2026-11-02");
+  });
+
+  it("czas letni: UTC+2", () => {
+    expect(localDay(new Date("2026-07-01T22:30:00Z"))).toBe("2026-07-02");
+    expect(localDay(new Date("2026-07-01T21:30:00Z"))).toBe("2026-07-01");
+  });
+});
+
+describe("arytmetyka dni", () => {
+  it("addDays przez granice miesięcy, lat i zmianę czasu", () => {
+    expect(addDays("2026-10-31", 1)).toBe("2026-11-01");
+    expect(addDays("2026-03-29", 1)).toBe("2026-03-30");
+    expect(addDays("2027-01-01", -1)).toBe("2026-12-31");
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+    expect(() => addDays("2026-13-01x", 1)).toThrow();
+  });
+
+  it("daysBetween i dayRange", () => {
+    expect(daysBetween("2026-10-26", "2026-11-02")).toBe(7);
+    expect(dayRange("2026-11-02", 3)).toEqual(["2026-10-31", "2026-11-01", "2026-11-02"]);
+    expect(dayRange("2026-11-02", 0)).toEqual([]);
+  });
+
+  it("isDay sprawdza zakres", () => {
+    expect(isDay("2026-11-02")).toBe(true);
+    expect(isDay("2026-02-31")).toBe(false);
+    expect(isDay("2026-11-2")).toBe(false);
+  });
+});

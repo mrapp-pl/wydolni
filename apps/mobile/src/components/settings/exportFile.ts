@@ -1,0 +1,45 @@
+import { File, Paths } from "expo-file-system";
+import * as Sharing from "expo-sharing";
+import { exportAllData, exportFileName, serializeExport } from "@wydolni/data/account";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { store } from "@/lib/data";
+
+// Eksport wszystkich danych (JSON) i arkusz miesięczny żywienia (XLSX, `nutrition/exportXlsx.ts`).
+const EXPORT_FILE = /^wydolni-(dane-\d{4}-\d{2}-\d{2}\.json|\d{4}-\d{2}\.xlsx)$/;
+
+export type ExportResult = { kind: "shared"; file: string } | { kind: "unavailable" } | { kind: "error" };
+
+/**
+ * Eksport: plik JSON w katalogu cache aplikacji i systemowy arkusz udostępniania
+ * (zapis w Plikach / na Dysku, wysłanie e-mailem). Plik zostaje w cache do kolejnego eksportu
+ * albo do usunięcia danych — Android czyta go jeszcze po zamknięciu arkusza.
+ */
+export async function shareExport(source: "device" | "active" = "device"): Promise<ExportResult> {
+  if (!(await Sharing.isAvailableAsync())) return { kind: "unavailable" };
+  try {
+    const data = await exportAllData(store, { source });
+    const name = exportFileName(data);
+    const file = new File(Paths.cache, name);
+    file.create({ overwrite: true });
+    await file.write(serializeExport(data));
+    await Sharing.shareAsync(file.uri, {
+      mimeType: "application/json",
+      UTI: "public.json",
+      dialogTitle: t("settings.data.export.shareTitle"),
+    });
+    return { kind: "shared", file: name };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
+/** Usuwa z cache pliki wcześniejszych eksportów (część „wszystkich danych” na urządzeniu). */
+export function removeExportFiles(): void {
+  try {
+    for (const entry of Paths.cache.list()) {
+      if (entry instanceof File && EXPORT_FILE.test(entry.name)) entry.delete();
+    }
+  } catch {
+    // brak katalogu albo uprawnień — nic do sprzątania
+  }
+}

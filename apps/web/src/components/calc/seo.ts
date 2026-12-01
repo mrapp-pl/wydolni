@@ -1,0 +1,88 @@
+// Adres serwisu i dane strukturalne (JSON-LD) stron publicznych kalkulatorów i katalogu.
+// JSON-LD bez ocen (aggregateRating) i bez cen (offers) — nie mamy ani jednego, ani drugiego.
+
+import type { Metadata } from "next";
+import { safeJsonLd } from "@wydolni/core";
+import { resolveSiteUrl } from "@wydolni/core/site";
+import { t } from "@wydolni/ui-tokens/i18n";
+
+/**
+ * Adres kanoniczny (www.wydolni.pl); w podglądach można nadpisać zmienną środowiskową.
+ * Jedno źródło dla całej witryny (strony, sitemap, blog, RSS): NEXT_PUBLIC_SITE_URL, a gdy jej brak — SITE_URL.
+ */
+export const siteBaseUrl = () => resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.SITE_URL);
+
+export const SITE_URL = siteBaseUrl();
+
+export const absoluteUrl = (path: string) => `${SITE_URL}${path === "/" ? "" : path}`;
+
+type Crumb = { name: string; path: string };
+
+export function breadcrumbJsonLd(crumbs: Crumb[]) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: crumb.name,
+      item: absoluteUrl(crumb.path),
+    })),
+  };
+}
+
+/** Stały `@id` wydawcy — inne grafy mogą odwoływać się do niego zamiast powtarzać dane. */
+export const publisherId = () => `${SITE_URL}/#organization`;
+
+/** Data ostatniej zmiany treści stron szablonowych (RRRR-MM-DD) — do `dateModified` w JSON-LD; aktualizuj przy zmianie szablonów. */
+export const CONTENT_MODIFIED = "2026-12-01";
+
+export const publisherJsonLd = () => ({
+  "@type": "Organization",
+  "@id": publisherId(),
+  name: t("app.name"),
+  url: SITE_URL,
+  logo: absoluteUrl("/icon-512.png"),
+});
+
+/** Skrypt JSON-LD (z ucieczką `<`, żeby treść nie mogła zamknąć znacznika). */
+export function jsonLdHtml(graph: object[]): { __html: string } {
+  return { __html: safeJsonLd({ "@context": "https://schema.org", "@graph": graph }) };
+}
+
+/** Domyślny obrazek podglądu linku (`app/opengraph-image.tsx`); strona z własnym `openGraph` musi go podać, bo Next nie łączy tych pól. */
+export const OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Wydolni: darmowa aplikacja biegowa" };
+
+export interface PageMetadataInput {
+  title: string;
+  description: string;
+  /** Ścieżka strony (z `/`), np. `/kalkulatory/tempo-czas-dystans`; adres kanoniczny liczymy z niej. */
+  path: string;
+  type?: "website" | "article";
+  /** Obraz podglądu; domyślnie `OG_IMAGE`. */
+  image?: typeof OG_IMAGE;
+  /** Tylko dla `type: "article"`: data publikacji (RRRR-MM-DD). */
+  publishedTime?: string;
+}
+
+/**
+ * Wspólne metadane strony publicznej: title, description, canonical, Open Graph i Twitter (z obrazem).
+ * Jeden blok zamiast kopiowanego w każdym pliku — strona z własnym `openGraph.images` nie traci `twitter:image`.
+ */
+export function pageMetadata({ title, description, path, type = "website", image = OG_IMAGE, publishedTime }: PageMetadataInput): Metadata {
+  const url = absoluteUrl(path);
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      locale: "pl_PL",
+      type,
+      images: [image],
+      ...(type === "article" && publishedTime ? { publishedTime } : {}),
+    },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
+}

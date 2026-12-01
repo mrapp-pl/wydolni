@@ -1,0 +1,137 @@
+// Buty na telefonie (wersja uproszczona): lista z przebiegiem i stanem, ostrzeżenia, dodanie pary.
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { View } from "react-native";
+import { type ShoeSummary, summarizeShoes } from "@wydolni/core/shoes";
+import { createShoesRepo, DEFAULT_SHOE_LIMIT_M, SHOE_ROLES, shoeName, type Shoe, type ShoeRole } from "@wydolni/data/shoes";
+import { space } from "@wydolni/ui-tokens";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Field } from "@/components/ui/Field";
+import { Screen } from "@/components/ui/Screen";
+import { store } from "@/lib/data";
+import { Bar, Chips, Note, fmt, readNumber } from "@/components/nutrition/parts";
+
+type Item = Shoe & { summary: ShoeSummary };
+
+const km = (m: number) => fmt(m / 1000, m < 100_000 ? 1 : 0);
+
+export function ShoesList() {
+  const repo = useMemo(() => createShoesRepo(store), []);
+  const [items, setItems] = useState<{ list: Item[]; fromJournal: boolean } | null>(null);
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const [adding, setAdding] = useState(false);
+  const [brand, setBrand] = useState("");
+  const [model, setModel] = useState("");
+  const [role, setRole] = useState<ShoeRole>("daily");
+  const [initial, setInitial] = useState("0");
+  const [tried, setTried] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([repo.list(), repo.activities()]).then(([shoes, activities]) => {
+      if (!cancelled) setItems({ list: summarizeShoes(shoes, activities ?? []), fromJournal: activities !== null });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [repo, version]);
+
+  if (!items) {
+    return (
+      <Screen>
+        <AppText tone="muted">{t("common.loading")}</AppText>
+      </Screen>
+    );
+  }
+
+  const initialKm = readNumber(initial, 0, 5000);
+
+  async function add() {
+    setTried(true);
+    if (!brand.trim() || !model.trim() || initialKm === null || Number.isNaN(initialKm)) return;
+    await repo.add({ brand, model, role, initial_distance_m: Math.round(initialKm * 1000), limit_distance_m: DEFAULT_SHOE_LIMIT_M });
+    setBrand("");
+    setModel("");
+    setInitial("0");
+    setTried(false);
+    setAdding(false);
+    reload();
+  }
+
+  const active = items.list.filter((s) => s.status === "active");
+
+  return (
+    <Screen keyboardShouldPersistTaps="handled">
+      <AppText tone="muted">{t("shoes.lead")}</AppText>
+      {active
+        .filter((s) => s.summary.wear === "soon" || s.summary.wear === "replace")
+        .map((s) => (
+          <Note
+            key={`warn-${s.id}`}
+            tone={s.summary.wear === "replace" ? "bad" : "warn"}
+            text={s.summary.wear === "replace" ? t("shoes.warnReplace", { name: shoeName(s) }) : t("shoes.warnSoon", { name: shoeName(s), value: km(s.summary.remainingM) })}
+          />
+        ))}
+
+      {items.list.length === 0 && !adding ? (
+        <Card>
+          <EmptyState icon="shoes" text={t("shoes.empty")} action={<Button label={t("shoes.add.open")} onPress={() => setAdding(true)} />} />
+        </Card>
+      ) : null}
+
+      {items.list.map((s) => (
+        <Card key={s.id}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <AppText variant="title">{shoeName(s)}</AppText>
+              <AppText variant="caption" tone="muted">
+                {t(`shoes.roles.${s.role}`)}
+              </AppText>
+            </View>
+            <AppText variant="caption" tone={s.summary.wear === "replace" ? "bad" : s.summary.wear === "soon" ? "warn" : s.summary.wear === "ok" ? "ok" : "muted"}>
+              {t(`shoes.wear.${s.summary.wear}`)}
+            </AppText>
+          </View>
+          <AppText variant="number">{t("shoes.progress", { distance: km(s.summary.distanceM), limit: fmt(s.limit_distance_m / 1000, 0) })}</AppText>
+          <Bar value={s.summary.progress} tone={s.summary.wear === "replace" ? "bad" : s.summary.wear === "soon" ? "warn" : "ok"} />
+          {s.summary.activityDistanceM > 0 ? (
+            <AppText variant="caption" tone="muted">
+              {t("shoes.fromJournal", { value: km(s.summary.activityDistanceM) })}
+            </AppText>
+          ) : null}
+        </Card>
+      ))}
+
+      {adding ? (
+        <Card>
+          <AppText variant="title">{t("shoes.add.title")}</AppText>
+          <Field label={t("shoes.add.brand")} value={brand} onChangeText={setBrand} error={tried && !brand.trim() ? t("shoes.errors.required") : undefined} />
+          <Field label={t("shoes.add.model")} value={model} onChangeText={setModel} error={tried && !model.trim() ? t("shoes.errors.required") : undefined} />
+          <Chips label={t("shoes.add.role")} options={SHOE_ROLES.map((r) => ({ value: r, label: t(`shoes.roles.${r}`) }))} value={role} onChange={setRole} />
+          <Field
+            label={t("shoes.add.initialKm")}
+            keyboardType="decimal-pad"
+            numeric
+            value={initial}
+            onChangeText={setInitial}
+            hint={t("shoes.add.initialHint")}
+            error={tried && (initialKm === null || Number.isNaN(initialKm)) ? t("shoes.errors.number") : undefined}
+          />
+          <Button label={t("shoes.add.submit")} onPress={() => void add()} />
+          <Button label={t("shoes.cancel")} variant="secondary" onPress={() => setAdding(false)} />
+        </Card>
+      ) : items.list.length > 0 ? (
+        <Button label={t("shoes.add.open")} onPress={() => setAdding(true)} />
+      ) : null}
+
+      <AppText variant="caption" tone="muted">
+        {items.fromJournal ? t("shoes.journalMode") : t("shoes.manualMode")}
+      </AppText>
+    </Screen>
+  );
+}

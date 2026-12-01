@@ -1,0 +1,319 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
+import type { OffFood } from "@wydolni/core/off";
+import { MEAL_TYPES, parseTemplateItems, type Food, type MealType } from "@wydolni/data/nutrition";
+import { foodEntry, offToFoodInput } from "@wydolni/data/nutrition-day";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { ConsentGate } from "@/components/legal/ConsentGate";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { useAiStatus } from "@/lib/ai-status";
+import { AiMealPanel } from "./AiMealPanel";
+import { AmountFields, entryNutrients, errorText, Preview, useAmount } from "./entry";
+import { FoodPicker } from "./FoodPicker";
+import { checkNumber, fmt, type NumberCheck } from "./format";
+import { type DayData, type Repos, foodLabel, recipeServing } from "./model";
+import { OffAttribution } from "./OffSearch";
+import { Kcal, Notice, RemoveIcon, Segmented, Select, SmallButton } from "./ui";
+
+type Source = "ai" | "search" | "templates" | "recipe" | "quick";
+const SOURCES: readonly Source[] = ["search", "templates", "recipe", "quick"];
+/** „Opis lub zdjęcie” tylko gdy asystent AI jest włączony dla tego konta (na razie właściciel). */
+const SOURCES_WITH_AI: readonly Source[] = ["ai", ...SOURCES];
+
+type Props = { data: DayData; repos: Repos; onClose: () => void; onSaved: () => void };
+
+/** Grupa posiłku wg pory dnia (do zmiany w formularzu). */
+function defaultMealType(): MealType {
+  const h = new Date().getHours();
+  if (h < 10) return "breakfast";
+  if (h < 12) return "second_breakfast";
+  if (h < 16) return "lunch";
+  if (h < 21) return "dinner";
+  return "snack";
+}
+
+type Picked = { kind: "food"; food: Food } | { kind: "off"; food: OffFood } | null;
+
+export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
+  const [mealType, setMealType] = useState<MealType>(defaultMealType);
+  const aiEnabled = useAiStatus().status.enabled;
+  const [source, setSource] = useState<Source>("search");
+  const [picked, setPicked] = useState<Picked>(null);
+  const [recipeId, setRecipeId] = useState("");
+  const [servingsText, setServingsText] = useState("1");
+  const [offGramsText, setOffGramsText] = useState("100");
+  const [quick, setQuick] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
+  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+
+  const food = picked?.kind === "food" ? picked.food : null;
+  const amount = useAmount(food);
+  const servings = checkNumber(servingsText, 0.1, 50, true);
+  const offGrams = checkNumber(offGramsText, 1, 5000, true);
+  const recipe = data.recipes.find((r) => r.id === recipeId) ?? null;
+  const quickChecks = {
+    kcal: checkNumber(quick.kcal, 0, 10000, true),
+    protein: checkNumber(quick.protein, 0, 1000),
+    carbs: checkNumber(quick.carbs, 0, 1000),
+    fat: checkNumber(quick.fat, 0, 1000),
+  };
+
+  const offPreview =
+    picked?.kind === "off" && offGrams.value !== null
+      ? scaleFood({ kcal: picked.food.kcal, proteinG: picked.food.proteinG, carbsG: picked.food.carbsG, fatG: picked.food.fatG }, offGrams.value)
+      : null;
+  const recipePreview = recipe && servings.value !== null ? scaleNutrients(recipeServing(recipe, data.foods).perServing, servings.value) : null;
+
+  function done(name: string) {
+    setStatus(t("nutrition.add.added", { name }));
+    setSubmitted(false);
+    setPicked(null);
+    amount.reset();
+    setRecipeId("");
+    setQuick({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
+    onSaved();
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitted(true);
+    setStatus(null);
+    const day = data.day;
+    // Panel „Opis lub zdjęcie” zapisuje sam (po zatwierdzeniu listy); Enter w jego polach nie dodaje posiłku.
+    if (source === "ai") return;
+    if (source === "search") {
+      if (picked?.kind === "food") {
+        if (!amount.entry) return;
+        await repos.nutrition.addMeal({ day, meal_type: mealType, name: picked.food.name, ...amount.entry });
+        done(picked.food.name);
+      } else if (picked?.kind === "off") {
+        if (offGrams.value === null) return;
+        const saved = await repos.nutrition.addFood(offToFoodInput(picked.food));
+        const entry = foodEntry(saved, offGrams.value, "g");
+        if (!entry) return;
+        await repos.nutrition.addMeal({ day, meal_type: mealType, name: saved.name, ...entry });
+        done(saved.name);
+      }
+    } else if (source === "recipe") {
+      if (!recipe || !recipePreview || servings.value === null) return;
+      await repos.nutrition.addMeal({
+        day,
+        meal_type: mealType,
+        name: recipe.name,
+        recipe_id: recipe.id,
+        servings: servings.value,
+        amount_unit: "serving",
+        ...toMealValues(recipePreview),
+        kcal: recipePreview.kcal,
+      });
+      done(recipe.name);
+    } else if (source === "quick") {
+      if (Object.values(quickChecks).some((c) => c.error)) return;
+      const name = quick.name.trim() || t("nutrition.add.quickDefaultName");
+      await repos.nutrition.addMeal({
+        day,
+        meal_type: mealType,
+        name,
+        kcal: quickChecks.kcal.value ?? 0,
+        protein_g: quickChecks.protein.value,
+        carbs_g: quickChecks.carbs.value,
+        fat_g: quickChecks.fat.value,
+      });
+      done(name);
+    }
+  }
+
+  async function applyTemplate(id: string, name: string) {
+    await repos.nutrition.applyTemplate(id, data.day, mealType);
+    setStatus(t("nutrition.add.templateAdded", { name }));
+    onSaved();
+  }
+
+  async function removeTemplate(id: string) {
+    await repos.nutrition.removeTemplate(id);
+    onSaved();
+  }
+
+  const show = (check: NumberCheck, min: number, max: number) => (submitted ? errorText(check, min, max) : undefined);
+  const canSubmit = source === "recipe" || source === "quick" || (source === "search" && picked !== null);
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4 rounded-control border border-line p-4" aria-label={t("nutrition.add.title")} noValidate>
+      <Select label={t("nutrition.add.mealType")} value={mealType} onChange={(e) => setMealType(e.target.value as MealType)} className="max-w-xs">
+        {MEAL_TYPES.map((type) => (
+          <option key={type} value={type}>
+            {t(`nutrition.meals.types.${type}`)}
+          </option>
+        ))}
+      </Select>
+
+      <Segmented
+        label={t("nutrition.add.source")}
+        options={(aiEnabled ? SOURCES_WITH_AI : SOURCES).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
+        value={source}
+        onChange={(s) => {
+          setSource(s);
+          setSubmitted(false);
+          setStatus(null);
+        }}
+      />
+
+      {source === "ai" && aiEnabled ? (
+        <ConsentGate purpose="ai_features">
+          <AiMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} />
+        </ConsentGate>
+      ) : null}
+
+      {source === "search" ? (
+        picked ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-col">
+                <span className="text-sm text-muted">{t("nutrition.off.picked")}</span>
+                <span className="text-md font-semibold text-ink">{foodLabel(picked.food)}</span>
+                <span className="font-numeric text-sm text-muted">
+                  {t("nutrition.off.per100", { kcal: fmt(picked.kind === "food" ? picked.food.kcal_per_100g : picked.food.kcal, 0) })}
+                </span>
+                {picked.kind === "off" ? <OffAttribution code={picked.food.code} /> : picked.food.off_code ? <OffAttribution code={picked.food.off_code} /> : null}
+              </div>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setPicked(null);
+                  amount.reset();
+                }}
+              >
+                {t("nutrition.off.change")}
+              </Button>
+            </div>
+            {picked.kind === "food" ? (
+              <>
+                <AmountFields food={picked.food} amount={amount} showErrors={submitted} />
+                {amount.entry ? <Preview n={entryNutrients(amount.entry)} grams={amount.unit === "g" ? null : amount.entry.grams} /> : null}
+              </>
+            ) : (
+              <>
+                <Field
+                  label={t("nutrition.add.grams")}
+                  inputMode="decimal"
+                  numeric
+                  value={offGramsText}
+                  onChange={(e) => setOffGramsText(e.target.value)}
+                  error={show(offGrams, 1, 5000)}
+                  className="max-w-xs"
+                />
+                {offPreview ? <Preview n={offPreview} /> : null}
+              </>
+            )}
+          </div>
+        ) : (
+          <FoodPicker
+            data={data}
+            repos={repos}
+            onPickFood={(f) => {
+              setPicked({ kind: "food", food: f });
+              setStatus(null);
+            }}
+            onPickOff={(f) => {
+              setPicked({ kind: "off", food: f });
+              setStatus(null);
+            }}
+            onFavoriteChanged={onSaved}
+          />
+        )
+      ) : null}
+
+      {source === "templates" ? (
+        data.templates.length === 0 ? (
+          <Notice>{t("nutrition.add.noTemplates")}</Notice>
+        ) : (
+          <ul className="flex flex-col">
+            {data.templates.map((tpl) => {
+              const items = parseTemplateItems(tpl.items);
+              const kcal = items.reduce((sum, i) => sum + i.kcal, 0);
+              return (
+                <li key={tpl.id} className="flex items-center gap-2 border-b border-line py-2 last:border-b-0">
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-md text-ink">{tpl.name}</span>
+                    <span className="font-numeric text-sm text-muted">{t("nutrition.add.templateLine", { count: items.length, kcal: fmt(kcal, 0) })}</span>
+                  </div>
+                  <Button variant="secondary" onClick={() => void applyTemplate(tpl.id, tpl.name)} aria-label={t("nutrition.add.addTemplateItem", { name: tpl.name })}>
+                    {t("nutrition.add.addTemplate")}
+                  </Button>
+                  <SmallButton onClick={() => void removeTemplate(tpl.id)} aria-label={t("nutrition.add.removeTemplate", { name: tpl.name })}>
+                    <RemoveIcon />
+                  </SmallButton>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      ) : null}
+
+      {source === "recipe" ? (
+        data.recipes.length === 0 ? (
+          <Notice>{t("nutrition.add.noRecipes")}</Notice>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+            <Select label={t("nutrition.add.recipe")} value={recipeId} onChange={(e) => setRecipeId(e.target.value)} error={submitted && !recipe ? t("nutrition.errors.pick") : undefined}>
+              <option value="">{t("nutrition.add.choose")}</option>
+              {data.recipes.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </Select>
+            <Field label={t("nutrition.add.servings")} inputMode="decimal" numeric value={servingsText} onChange={(e) => setServingsText(e.target.value)} error={show(servings, 0.1, 50)} />
+            {recipePreview ? (
+              <div className="sm:col-span-2">
+                <Preview n={recipePreview} />
+              </div>
+            ) : null}
+          </div>
+        )
+      ) : null}
+
+      {source === "quick" ? (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-muted">{t("nutrition.add.quickHint")}</p>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Field
+              label={t("nutrition.add.kcal")}
+              inputMode="decimal"
+              numeric
+              value={quick.kcal}
+              onChange={(e) => setQuick({ ...quick, kcal: e.target.value })}
+              error={show(quickChecks.kcal, 0, 10000)}
+              className="col-span-2 sm:col-span-1"
+            />
+            <Field label={t("nutrition.add.protein")} inputMode="decimal" numeric value={quick.protein} onChange={(e) => setQuick({ ...quick, protein: e.target.value })} error={show(quickChecks.protein, 0, 1000)} />
+            <Field label={t("nutrition.add.carbs")} inputMode="decimal" numeric value={quick.carbs} onChange={(e) => setQuick({ ...quick, carbs: e.target.value })} error={show(quickChecks.carbs, 0, 1000)} />
+            <Field label={t("nutrition.add.fat")} inputMode="decimal" numeric value={quick.fat} onChange={(e) => setQuick({ ...quick, fat: e.target.value })} error={show(quickChecks.fat, 0, 1000)} />
+          </div>
+          <Field label={t("nutrition.add.quickName")} value={quick.name} onChange={(e) => setQuick({ ...quick, name: e.target.value })} className="max-w-md" />
+          {quickChecks.kcal.value !== null ? (
+            <p className="text-md text-ink">
+              <Kcal value={fmt(quickChecks.kcal.value, 0)} className="font-semibold" />
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {status ? (
+        <p role="status" className="text-md text-ok">
+          {status}
+        </p>
+      ) : null}
+
+      <div className="flex flex-wrap gap-3">
+        {canSubmit ? <Button type="submit">{picked?.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")}</Button> : null}
+        <Button variant="secondary" onClick={onClose}>
+          {t("nutrition.cancel")}
+        </Button>
+      </div>
+    </form>
+  );
+}

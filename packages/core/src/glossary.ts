@@ -1,0 +1,106 @@
+// Słownik biegacza: hasła opisowe (bez zaleceń zdrowotnych) z linkiem do kalkulatora lub narzędzia.
+// Jedno źródło danych dla strony /slownik. Czysta funkcja/dane — bez importów serwerowych i UI.
+
+export type GlossaryTerm = {
+  term: string;
+  definition: string;
+  /** ścieżka wewnętrzna (od `/`) */
+  href: string;
+  linkLabel: string;
+};
+
+export const GLOSSARY: readonly GlossaryTerm[] = [
+  { term: "Bieg ciągły", definition: "Bieg bez przerw na marsz, w stałym, rozmownym tempie. Podstawa większości planów treningowych.", href: "/kalkulatory/tempo-czas-dystans", linkLabel: "Kalkulator tempa" },
+  { term: "Bieg progresywny", definition: "Bieg, w którym każdy kolejny odcinek jest szybszy od poprzedniego; kończy się najszybciej.", href: "/kalkulatory/progresja-tygodnia", linkLabel: "Progresja tygodnia" },
+  { term: "Bieg regeneracyjny", definition: "Bardzo spokojny, zwykle krótki bieg po mocniejszym treningu; tempo jest wyraźnie wolniejsze niż w biegu ciągłym i ma być komfortowe.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "Bieg tempowy", definition: "Ciągły odcinek biegu w tempie progowym, zwykle trwający od kilkunastu do kilkudziesięciu minut, poprzedzony rozgrzewką.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "Bieżnia lekkoatletyczna", definition: "Standardowa bieżnia stadionowa ma 400 m w pierwszym torze, więc 1000 m to 2,5 okrążenia, a 5 km to 12,5 okrążenia.", href: "/kalkulatory/okrazenia-biezni", linkLabel: "Okrążenia bieżni" },
+  { term: "Bieżnia mechaniczna (nachylenie 1%)", definition: "Bieżnia nie ma oporu powietrza, dlatego często przytacza się regułę ustawienia nachylenia 1%, by wysiłek był zbliżony do biegu po płaskim na dworze. To przybliżenie, nie dokładna reguła.", href: "/kalkulatory/nachylenie-biezni", linkLabel: "Nachylenie bieżni" },
+  { term: "Cooper (test)", definition: "Test polegający na przebiegnięciu jak największego dystansu w 12 minut; z wyniku szacuje się orientacyjnie VO2max.", href: "/kalkulatory/vo2max-cooper", linkLabel: "Kalkulator testu Coopera" },
+  { term: "Czas netto i brutto", definition: "Czas brutto liczy się od sygnału startu, a netto od przekroczenia linii startu przez zawodnika; różnicę widać zwłaszcza w dużych biegach.", href: "/kalkulatory/czas-netto-brutto", linkLabel: "Czas netto a brutto" },
+  { term: "Długie wybieganie", definition: "Najdłuższy bieg tygodnia, w spokojnym tempie, budujący wytrzymałość.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "DNF", definition: "Skrót od ang. did not finish: zawodnik rozpoczął bieg, ale nie dotarł do mety albo nie zmieścił się w limicie czasu. W wynikach oznacza brak czasu końcowego.", href: "/kalkulatory/limit-czasowy", linkLabel: "Limit czasowy" },
+  { term: "DNS", definition: "Skrót od ang. did not start: zawodnik był na liście startowej, ale nie pojawił się na starcie. W wynikach nie ma żadnego czasu.", href: "/katalog", linkLabel: "Katalog biegów" },
+  { term: "D+ (przewyższenie)", definition: "Suma metrów podbiegów na trasie, liczona tylko „w górę” (ang. elevation gain). Zbiegi się nie odejmują, więc D+ opisuje, ile pod górę trzeba w sumie pokonać.", href: "/kalkulatory/km-effort-trail", linkLabel: "Km-effort" },
+  { term: "Fartlek", definition: "Zabawa tempem: w trakcie ciągłego biegu na przemian szybsze i wolniejsze odcinki, o długości wybieranej na bieżąco (np. do najbliższej latarni), bez sztywnego planu.", href: "/narzedzia/czasy-odcinkow", linkLabel: "Czasy odcinków" },
+  { term: "GAP (tempo skorygowane o nachylenie)", definition: "Tempo, które odpowiadałoby takiemu samemu wysiłkowi na płaskim terenie (ang. grade adjusted pace). Pod górę GAP jest szybsze od faktycznego tempa, w dół — wolniejsze. To przybliżenie z modelu, nie pomiar.", href: "/kalkulatory/tempo-na-podbiegach", linkLabel: "Tempo na podbiegach" },
+  { term: "HRmax (tętno maksymalne)", definition: "Największe tętno, jakie dana osoba osiąga podczas maksymalnego wysiłku. Wzory dają tylko szacunek, a indywidualny wynik może się od niego znacznie różnić.", href: "/kalkulatory/strefy-tetna", linkLabel: "Strefy tętna" },
+  { term: "Indeks formy (VDOT)", definition: "Liczba opisująca formę biegową wyliczana z wyniku na zawodach; punkt wyjścia do temp treningowych Danielsa.", href: "/kalkulatory/indeks-formy", linkLabel: "Indeks formy" },
+  { term: "Interwały", definition: "Powtarzane szybkie odcinki przedzielone przerwami na trucht lub marsz.", href: "/narzedzia/czasy-odcinkow", linkLabel: "Czasy odcinków" },
+  { term: "Kadencja", definition: "Liczba kroków na minutę. Wraz z tempem wyznacza długość kroku.", href: "/kalkulatory/kadencja-dlugosc-kroku", linkLabel: "Kadencja i długość kroku" },
+  { term: "Karvonen (metoda)", definition: "Sposób wyznaczania stref tętna z uwzględnieniem tętna spoczynkowego, czyli rezerwy tętna.", href: "/kalkulatory/strefy-tetna", linkLabel: "Strefy tętna" },
+  { term: "Km-effort", definition: "Zwyczajowa miara trudności trasy górskiej: dystans w km plus przewyższenie w górę podzielone przez 100. Trasa 50 km z 2500 m D+ to 75 km-effort; to szacunek, nie prognoza czasu.", href: "/kalkulatory/km-effort-trail", linkLabel: "Km-effort" },
+  { term: "Limit czasowy (cut-off)", definition: "Najpóźniejszy czas dotarcia na punkt kontrolny lub metę w biegu górskim, ustalany w regulaminie. Wymagane tempo można policzyć z dystansu i D+ do punktu.", href: "/kalkulatory/km-effort-trail", linkLabel: "Km-effort" },
+  { term: "Ładowanie węglowodanów", definition: "Zwiększone spożycie węglowodanów w dniach przed długim startem, by uzupełnić zapasy glikogenu.", href: "/kalkulatory/carbo-loading", linkLabel: "Kalkulator carbo-loadingu" },
+  { term: "Maraton", definition: "Bieg na dystansie 42,195 km. Czas końcowy z równego tempa można policzyć mnożąc tempo na kilometr przez ten dystans.", href: "/kalkulatory/czas-maratonu-z-tempa", linkLabel: "Czas maratonu z tempa" },
+  { term: "Marszobieg", definition: "Naprzemienne odcinki biegu i marszu o ustalonej długości; popularny sposób na początek biegania.", href: "/narzedzia/marszobieg", linkLabel: "Planer marszobiegu" },
+  { term: "Międzyczas (split)", definition: "Czas zmierzony w wybranym punkcie trasy albo dla jednego odcinka, np. co 5 km. Porównanie międzyczasów pokazuje, czy tempo było równe.", href: "/kalkulatory/srednie-tempo-z-odcinkow", linkLabel: "Średnie tempo z odcinków" },
+  { term: "Mila", definition: "Jednostka długości równa 1,609344 km. Tempo na milę to tempo na kilometr pomnożone przez tę liczbę.", href: "/kalkulatory/km-na-mile", linkLabel: "Kilometry na mile" },
+  { term: "Nachylenie (%)", definition: "Stosunek wzniesienia do dystansu w poziomie: nachylenie 10% to 10 m w górę na każde 100 m. Im większe nachylenie, tym wolniejsze tempo przy tym samym wysiłku.", href: "/kalkulatory/tempo-na-podbiegach", linkLabel: "Tempo na podbiegach" },
+  { term: "Negative split", definition: "Strategia startu, w której druga połowa dystansu jest przebiegnięta szybciej niż pierwsza.", href: "/narzedzia/czasy-odcinkow", linkLabel: "Czasy odcinków" },
+  { term: "Pace (tempo)", definition: "Czas potrzebny na przebiegnięcie kilometra, zapisywany jako min/km, np. 5:30.", href: "/kalkulatory/tempo-czas-dystans", linkLabel: "Kalkulator tempa" },
+  { term: "Pacemaker", definition: "Zawodnik, który biegnie równym tempem na wybrany czas mety, żeby inni mogli się go trzymać; często niesie balon lub tabliczkę z czasem.", href: "/narzedzia/tabliczka-tempa", linkLabel: "Tabliczka tempa" },
+  { term: "Parkrun", definition: "Cotygodniowy, bezpłatny bieg na 5 km organizowany przez wolontariuszy, zwykle w sobotni poranek. Dobry sprawdzian formy w stałych warunkach.", href: "/kalkulatory/tempo-na-5-km", linkLabel: "Tempo na 5 km" },
+  { term: "PB / rekord życiowy", definition: "Najlepszy dotąd wynik na danym dystansie (ang. personal best).", href: "/kalkulatory/ile-do-zyciowki", linkLabel: "Ile do życiówki" },
+  { term: "Podbiegi (powtórzenia)", definition: "Trening polegający na wielokrotnym wbieganiu na to samo wzniesienie, z truchtem lub marszem w dół. Tempo liczy się wysiłkiem, nie zegarkiem.", href: "/kalkulatory/tempo-na-podbiegach", linkLabel: "Tempo na podbiegach" },
+  { term: "Półmaraton", definition: "Bieg na dystansie 21,0975 km, czyli połowie maratonu. Czas z równego tempa to tempo na kilometr razy ten dystans.", href: "/kalkulatory/czas-polmaratonu-z-tempa", linkLabel: "Czas półmaratonu z tempa" },
+  { term: "Prędkość pionowa (VAM)", definition: "Liczba metrów przewyższenia pokonywanych w górę w ciągu godziny, np. 600 m/h. Służy do porównywania własnych podbiegów; nie uwzględnia nachylenia ani zmęczenia.", href: "/kalkulatory/predkosc-pionowa", linkLabel: "Prędkość pionowa" },
+  { term: "Prędkość (km/h)", definition: "Dystans przebyty w ciągu godziny. Przelicza się ją na tempo: 10 km/h to 6:00 min/km (60 ÷ prędkość = minuty na kilometr).", href: "/kalkulatory/min-km-na-km-h", linkLabel: "Min/km na km/h" },
+  { term: "Prognoza wyniku (Riegel)", definition: "Orientacyjne przeliczenie wyniku z jednego dystansu na inny wzorem Riegela; im większa różnica dystansów, tym mniej dokładne.", href: "/kalkulatory/prognoza-wyniku", linkLabel: "Prognoza wyniku" },
+  { term: "Punkt odżywczy (bufet)", definition: "Miejsce na trasie biegu górskiego lub ultra, w którym organizator wydaje napoje i jedzenie; zwykle jest też punktem kontrolnym z limitem czasu. Odległości między punktami podaje regulamin.", href: "/kalkulatory/miedzyczasy-trail", linkLabel: "Międzyczasy na trasie" },
+  { term: "Reguła Naismitha", definition: "Szacunek czasu marszu w górach z 1892 roku: dystans przy 5 km/h plus godzina na każde 600 m podejścia. To orientacyjna wartość dla marszu, nie dla biegu.", href: "/kalkulatory/czas-marszu-naismith", linkLabel: "Czas marszu (Naismith)" },
+  { term: "Rozbieganie", definition: "Krótki, spokojny bieg w łatwym tempie, np. przed głównym treningiem albo w dzień lżejszy.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "Rozgrzewka", definition: "Spokojny początek treningu przed częścią główną, np. kilka minut truchtu.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "RPE", definition: "Skala odczuwanego wysiłku, zwykle od 1 do 10, oceniana subiektywnie.", href: "/kalkulatory/strefy-tetna", linkLabel: "Strefy tętna" },
+  { term: "Schłodzenie", definition: "Spokojny trucht lub marsz po zakończeniu głównej części treningu albo zawodów, pozwalający stopniowo zwolnić.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "Split (podział dystansu)", definition: "Plan, jak podzielić dystans na odcinki i jakie tempo trzymać na każdym; może być równy albo z szybszą drugą połową.", href: "/narzedzia/czasy-odcinkow", linkLabel: "Czasy odcinków" },
+  { term: "Strefa tempa", definition: "Zakres temp przypisany do rodzaju treningu, np. spokojne bieganie, tempo progowe albo interwały. Strefy tempa wylicza się z wyniku na zawodach lub z indeksu formy.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "Strefy tętna", definition: "Zakresy tętna odpowiadające różnemu natężeniu wysiłku, zwykle pięć; liczone z HRmax lub rezerwy tętna.", href: "/kalkulatory/strefy-tetna", linkLabel: "Strefy tętna" },
+  { term: "Sub-4 (cel poniżej czasu)", definition: "Potoczny zapis celu „zejścia poniżej” okrągłego czasu: sub-4 w maratonie to wynik poniżej 4:00:00, sub-2 w półmaratonie — poniżej 2:00:00. Wymagane tempo to czas celu podzielony przez dystans.", href: "/tempo", linkLabel: "Tabele tempa pod cel" },
+  { term: "Ściana maratońska", definition: "Potoczna nazwa nagłego spadku tempa i sił w drugiej części maratonu, zwykle po 30. kilometrze. Zbyt szybki początek zwiększa jej ryzyko, dlatego warto rozpisać tempo na odcinki.", href: "/kalkulatory/prognoza-maratonu", linkLabel: "Prognoza maratonu" },
+  { term: "Taper", definition: "Zmniejszenie objętości treningu w ostatnich dniach lub tygodniach przed ważnym startem.", href: "/kalkulatory/taper-przed-startem", linkLabel: "Taper przed startem" },
+  { term: "Tempa treningowe (Daniels)", definition: "Zestaw temp treningowych (E, M, T, I, R) wyznaczanych z indeksu formy według metody Jacka Danielsa.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "Tempo docelowe (goal pace)", definition: "Średnie tempo, które trzeba utrzymać na całym dystansie, żeby zmieścić się w zaplanowanym czasie mety. Wylicza się je z czasu celu i dystansu.", href: "/kalkulatory/tempo-czas-dystans", linkLabel: "Kalkulator tempa" },
+  { term: "Tempo maratońskie", definition: "Tempo, w jakim zawodnik planuje przebiec cały maraton.", href: "/kalkulatory/czas-maratonu-z-tempa", linkLabel: "Czas maratonu z tempa" },
+  { term: "Tempo progowe", definition: "Tempo „komfortowo trudne”, które da się utrzymać około godziny w zawodach; według Danielsa tempo T.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "Tętno spoczynkowe", definition: "Tętno mierzone w całkowitym spoczynku, najlepiej rano po przebudzeniu.", href: "/kalkulatory/strefy-tetna", linkLabel: "Strefy tętna" },
+  { term: "Time trial (próba czasowa)", definition: "Samodzielny, maksymalnie równy bieg na wybranym dystansie (np. 3 albo 5 km) wykonywany, by sprawdzić aktualną formę. Wynik można wpisać do kalkulatora indeksu formy.", href: "/kalkulatory/indeks-formy", linkLabel: "Indeks formy" },
+  { term: "Trail", definition: "Bieg w terenie: po leśnych ścieżkach, górskich szlakach, często z dużym przewyższeniem. Tempo jest tu wolniejsze niż na asfalcie, więc trasę ocenia się też przez D+.", href: "/kalkulatory/km-effort-trail", linkLabel: "Km-effort" },
+  { term: "Trucht", definition: "Bardzo wolny bieg, wolniejszy niż tempo rozmowy; często używany w przerwach między interwałami.", href: "/narzedzia/marszobieg", linkLabel: "Planer marszobiegu" },
+  { term: "Ultramaraton", definition: "Bieg dłuższy niż maraton (42,195 km), często w terenie górskim. Na takich dystansach tempo zwykle ustala samopoczucie, a trasę ocenia się też przez D+ i km-effort.", href: "/kalkulatory/km-effort-trail", linkLabel: "Km-effort" },
+  { term: "VO2max", definition: "Maksymalny pobór tlenu na minutę na kilogram masy ciała. Testy terenowe i kalkulatory podają jedynie szacunek.", href: "/kalkulatory/vo2max-cooper", linkLabel: "Kalkulator testu Coopera" },
+  { term: "Zbieg", definition: "Odcinek trasy w dół. Łagodny zbieg przyspiesza bieg, ale na stromych odcinkach tempo zwykle trzeba ograniczać ze względu na technikę i obciążenie mięśni.", href: "/kalkulatory/tempo-na-podbiegach", linkLabel: "Tempo na podbiegach" },
+  { term: "Żel energetyczny", definition: "Skoncentrowane węglowodany w saszetce, spożywane w trakcie długich biegów. Ilość i częstość ustala się indywidualnie, najlepiej sprawdzając na treningu.", href: "/kalkulatory/plan-zeli", linkLabel: "Plan żeli" },
+  { term: "Życiówka — porównanie dystansów", definition: "Zestawienie przewidywanych wyników na różnych dystansach na podstawie jednego rezultatu.", href: "/tabela-przeliczen-wynikow", linkLabel: "Tabela przeliczeń wyników" },
+];
+
+const POLISH_ORDER = "aąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż";
+
+/** Klucz sortowania z polskimi znakami (ą po a, ł po l itd.); znaki spoza alfabetu są pomijane, spacja liczy się jako najmniejsza. */
+export function glossarySortKey(term: string): number[] {
+  return [...term.toLowerCase()].map((ch) => {
+    if (ch === " ") return 0;
+    const i = POLISH_ORDER.indexOf(ch);
+    return i === -1 ? 100 : i + 1;
+  });
+}
+
+export function compareGlossaryTerms(a: string, b: string): number {
+  const ka = glossarySortKey(a);
+  const kb = glossarySortKey(b);
+  for (let i = 0; i < Math.min(ka.length, kb.length); i++) {
+    if (ka[i] !== kb[i]) return ka[i]! - kb[i]!;
+  }
+  return ka.length - kb.length;
+}
+
+/** Kotwica z hasła: małe litery, polskie znaki → łacińskie, tylko a–z0–9 i myślniki. */
+export function glossarySlug(term: string): string {
+  return term
+    .toLowerCase()
+    .replace(/ł/g, "l")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}

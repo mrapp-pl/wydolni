@@ -1,0 +1,61 @@
+# CI: każdy PR i każdy push na main — typy, lint, testy i build web. Agenci scalają tylko przy zielonym CI.
+name: CI
+
+# Oszczędność minut (limit 2000/mies.): pomijamy zmiany tylko w dokumentach, a szkice PR (draft) nie startują CI.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - "docs/**"
+      - "agents/**"
+      - "*.md"
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "agents/**"
+      - "*.md"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Jak na komputerach zespołu — daty dnia liczymy dla Europe/Warsaw.
+      TZ: Europe/Warsaw
+      NEXT_TELEMETRY_DISABLED: "1"
+      TURBO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - name: Testy skryptów
+        run: node --test scripts/*.test.mjs
+      # Bez zmiennych Supabase build działa w trybie lokalnym (fail-closed) — sekrety nie są potrzebne.
+      - name: Cache Next.js
+        uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'packages/core/src/**') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm --filter @wydolni/web build
+      - name: SEO techniczne stron publicznych (tytuł, opis, kanoniczny, JSON-LD, sitemap, obrazy)
+        run: node scripts/seo-check.mjs
+      - name: Budżet paczek JS/CSS
+        run: node scripts/check-bundle-budget.mjs apps/web/.next

@@ -1,0 +1,117 @@
+import { ThresholdPaceExplainer } from "@/components/calc/ThresholdPaceExplainer";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { CalcArticle, CalcMethodLead } from "@/components/calc/CalcArticle";
+import { CalcTabs, RelatedCalcs, RelatedPages } from "@/components/calc/CalcIndex";
+import { CalcWidget } from "@/components/calc/CalcWidget";
+import { calcFaq, faqJsonLd } from "@/components/calc/faq";
+import { CALCULATORS, calcBySlug } from "@/components/calc/registry";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata, publisherJsonLd } from "@/components/calc/seo";
+import { GelsAnswer } from "@/components/calc/GelsAnswer";
+import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { FreeNote } from "@/components/site/FreeNote";
+import { calcReportUrl } from "@/lib/feedback-links";
+
+// Zamknięta lista adresów (generateStaticParams), wszystkie w całości prerenderowane — parametry czytamy
+// od razu, bez <Suspense>. `ensureStatic = "navigation"`: nieznany adres nie dostaje od razu powłoki strony
+// (Partial Prefetching), tylko czeka na pełny render, więc notFound() trafia przed strumieniem → HTTP 404 z `noindex`.
+export const instant = false;
+export const ensureStatic = "navigation";
+
+export function generateStaticParams() {
+  return CALCULATORS.map((c) => ({ slug: c.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/kalkulatory/[slug]">): Promise<Metadata> {
+  const entry = calcBySlug((await params).slug);
+  // notFound() tutaj zostawiało tytuł karty „Wydolni” — tytuł 404 dajemy wprost, a 404 zwraca sama strona.
+  if (!entry) return { title: t("site.notFound.title"), robots: { index: false } };
+  const title = t(`calc.calculators.${entry.id}.title`);
+  const description = t(`calc.calculators.${entry.id}.description`);
+  return pageMetadata({ title, description, path: `/kalkulatory/${entry.slug}` });
+}
+
+export default async function CalculatorPage({ params }: PageProps<"/kalkulatory/[slug]">) {
+  const entry = calcBySlug((await params).slug);
+  if (!entry) notFound();
+  const name = t(`calc.calculators.${entry.id}.name`);
+  const title = t(`calc.calculators.${entry.id}.title`);
+  const description = t(`calc.calculators.${entry.id}.description`);
+  const path = `/kalkulatory/${entry.slug}`;
+  const faq = calcFaq(entry.id);
+
+  // Bez ocen i cen: kalkulator jest darmowy i nie zbieramy recenzji.
+  const graph = [
+    {
+      "@type": "WebApplication",
+      name: title,
+      alternateName: name,
+      description,
+      url: absoluteUrl(path),
+      applicationCategory: "SportsApplication",
+      operatingSystem: "Web",
+      browserRequirements: "JavaScript",
+      inLanguage: "pl-PL",
+      isAccessibleForFree: true,
+      publisher: publisherJsonLd(),
+    },
+    faqJsonLd(faq),
+    breadcrumbJsonLd([
+      { name: t("calc.common.home"), path: "/" },
+      { name: t("calc.index.title"), path: "/kalkulatory" },
+      { name, path },
+    ]),
+  ];
+
+  return (
+    <>
+      <PageHeader title={title} />
+      <FreeNote />
+      <CalcTabs basePath="/kalkulatory" current={entry.id} />
+      <Card>
+        <CalcWidget id={entry.id} />
+      </Card>
+      <CalcMethodLead entry={entry} />
+      {/* Przykład, reszta metody, zastrzeżenia i źródła: zwinięte, żeby kalkulator był od razu pod ręką (treść zostaje w HTML). */}
+      <details className="group rounded-card border border-line bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-md font-semibold text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
+          {t("calc.common.details")}
+          <Icon name="chevronRight" size={18} className="text-muted transition-transform group-open:rotate-90" />
+        </summary>
+        <div className="flex flex-col gap-4 border-t border-line px-4 py-4 sm:px-5">
+          <p className="max-w-prose text-md text-ink">{description}</p>
+          <CalcArticle entry={entry} />
+        </div>
+      </details>
+      {entry.id === "trainingPaces" ? <ThresholdPaceExplainer /> : null}
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold text-ink">{t("calc.faq.title")}</h2>
+        {faq.map((f) => (
+          <div key={f.q}>
+            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
+            <p className="max-w-prose text-md text-ink">{f.a}</p>
+          </div>
+        ))}
+      </section>
+      {entry.id === "gels" ? <GelsAnswer /> : null}
+      <RelatedCalcs basePath="/kalkulatory" entry={entry} />
+      <RelatedPages extra={entry.id === "predict" || entry.id === "marathon" ? [{ href: "/poradniki/wzor-riegela", label: t("calc.index.moreRiegel") }] : []} />
+      <p>
+        <a
+          href={calcReportUrl(path, title)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink"
+        >
+          {t("site.feedback.reportResult")}
+          <span className="sr-only"> {t("site.feedback.newTab")}</span>
+        </a>
+      </p>
+      <p className="text-xs text-muted">{t("calc.common.privacy")}</p>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
+    </>
+  );
+}

@@ -1,0 +1,6 @@
+# Odciski źródeł (skróty n-gramów) — dane pochodne, odtwarzane przez `check --fetch`.
+.cache/
+
+# Wyniki zwiadowcy RSS (cudze nagłówki) i szkice — nie publikujemy w repo publicznym.
+inbox/
+drafts/
