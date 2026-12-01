@@ -903,3 +903,16 @@ describe("prędkość w m/s", () => {
     }
   });
 });
+
+describe("non-finite inputs", () => {
+  it("evenSplits and negativeSplits return no rows for Infinity", () => {
+    expect(evenSplits(10, Infinity, 1)).toEqual([]);
+    expect(evenSplits(Infinity, 3000, 1)).toEqual([]);
+    expect(evenSplits(10, 3000, Infinity)).toEqual([]);
+    expect(negativeSplits(10, Infinity, 1, 2)).toEqual([]);
+  });
+  it("t10kFromAnyResult returns null for Infinity", () => {
+    expect(t10kFromAnyResult(10, Infinity)).toBeNull();
+    expect(t10kFromAnyResult(Infinity, 3000)).toBeNull();
+  });
+});
