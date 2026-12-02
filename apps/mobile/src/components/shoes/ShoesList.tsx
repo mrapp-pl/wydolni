@@ -2,26 +2,25 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { type ShoeSummary, summarizeShoes } from "@wydolni/core/shoes";
-import { createShoesRepo, DEFAULT_SHOE_LIMIT_M, SHOE_ROLES, shoeName, type Shoe, type ShoeRole } from "@wydolni/data/shoes";
+import { createShoesRepo, DEFAULT_SHOE_LIMIT_M, loadShoeOverview, SHOE_ROLES, shoeName, type ShoeOverview, type ShoeRole } from "@wydolni/data/shoes";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { store } from "@/lib/data";
 import { Bar, Chips, Note, fmt, readNumber } from "@/components/nutrition/parts";
 
-type Item = Shoe & { summary: ShoeSummary };
-
 const km = (m: number) => fmt(m / 1000, m < 100_000 ? 1 : 0);
 
 export function ShoesList() {
   const repo = useMemo(() => createShoesRepo(store), []);
-  const [items, setItems] = useState<{ list: Item[]; fromJournal: boolean } | null>(null);
+  const [items, setItems] = useState<ShoeOverview | null>(null);
+  const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   const [adding, setAdding] = useState(false);
@@ -33,13 +32,31 @@ export function ShoesList() {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([repo.list(), repo.activities()]).then(([shoes, activities]) => {
-      if (!cancelled) setItems({ list: summarizeShoes(shoes, activities ?? []), fromJournal: activities !== null });
+    void loadShoeOverview(repo).then((overview) => {
+      if (cancelled) return;
+      setItems(overview);
+      setFailed(overview === null);
     });
     return () => {
       cancelled = true;
     };
   }, [repo, version]);
+
+  if (failed) {
+    return (
+      <Screen>
+        <ErrorText variant="body">{t("common.loadError")}</ErrorText>
+        <AppText tone="muted">{t("common.loadErrorHint")}</AppText>
+        <Button
+          label={t("common.retry")}
+          onPress={() => {
+            setFailed(false);
+            reload();
+          }}
+        />
+      </Screen>
+    );
+  }
 
   if (!items) {
     return (
