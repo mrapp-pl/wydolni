@@ -170,9 +170,9 @@ export default function PlanScreen() {
         }}
       />
       <Row>
-        <Button label="‹" variant="secondary" accessibilityLabel={t("plan.view.prev")} onPress={() => setAnchor(addDays(startOfWeek(anchor ?? today), -7))} />
+        <Button label="‹" variant="secondary" accessibilityLabel={t("plan.view.prevWeek")} onPress={() => setAnchor(addDays(startOfWeek(anchor ?? today), -7))} />
         <Button label={t("plan.view.today")} variant="secondary" onPress={() => setAnchor(null)} />
-        <Button label="›" variant="secondary" accessibilityLabel={t("plan.view.next")} onPress={() => setAnchor(addDays(startOfWeek(anchor ?? today), 7))} />
+        <Button label="›" variant="secondary" accessibilityLabel={t("plan.view.nextWeek")} onPress={() => setAnchor(addDays(startOfWeek(anchor ?? today), 7))} />
         <AppText variant="label">{t("plan.week.range", { from: dayMonth(dates[0]!), to: dayMonth(dates[6]!) })}</AppText>
       </Row>
       <Card>
