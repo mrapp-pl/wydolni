@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beatIntervalMs, clampMetronomeBpm, metronomeBpmFromParam, metronomeTable, METRONOME_BPM } from "./metronome";
+import { beatIntervalMs, clampMetronomeBpm, metronomeBpmFromDraft, metronomeBpmFromParam, metronomeTable, METRONOME_BPM } from "./metronome";
 
 describe("beatIntervalMs", () => {
   it("covers the range ends and the default", () => {
@@ -46,5 +46,18 @@ describe("metronomeTable", () => {
     expect(metronomeTable(0).length).toBe(6);
     expect(metronomeTable(Number.NaN).length).toBe(6);
     expect(metronomeTable(1).length).toBe(51);
+  });
+});
+
+describe("metronomeBpmFromDraft", () => {
+  it("accepts only whole numbers inside the range", () => {
+    expect(metronomeBpmFromDraft("160")).toBe(160);
+    expect(metronomeBpmFromDraft(" 150 ")).toBe(150);
+    expect(metronomeBpmFromDraft("200")).toBe(200);
+  });
+  it("returns null for partial, out-of-range or non-numeric text so typing is not interrupted", () => {
+    for (const text of ["", "1", "16", "149", "201", "1600", "17.5", "abc", "-170"]) {
+      expect(metronomeBpmFromDraft(text)).toBeNull();
+    }
   });
 });
