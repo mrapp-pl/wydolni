@@ -43,6 +43,35 @@ are in Polish; do not add personal data, contact details or copied third-party t
 New pages must also appear in the sitemap; the sitemap tests tell you when one is missing. Not sure where something
 belongs? Open an issue with the `pomysl` template and describe the page you have in mind.
 
+## Your first contribution (30 minutes)
+A first pull request does not need to touch the app logic. Fork the repository, create a branch, make one of these
+changes, run `pnpm test` and open a PR that says “Closes #N” (or describe the change if there is no issue yet).
+Texts users see are in Polish; do not add personal data or copied third-party text.
+
+1. **A glossary term** — add one entry to `GLOSSARY` in `packages/core/src/glossary.ts`, keeping the list alphabetical.
+   Example: `{ term: "Opaska tempa", aliases: ["pace band"], definition: "…", href: "/narzedzia/tabliczka-tempa", linkLabel: "Tabliczka tempa" }`.
+   Validated by `packages/core/src/glossary.test.ts` (order, unique slugs, description length) and
+   `apps/web/src/components/calc/glossary-links.test.ts` (the link must lead to an existing page). Write the definition in your own
+   words, descriptive only, with no health advice.
+2. **A race** — add one file `content/starty/<id>.json` (file name = `id`), copied from the example in
+   [`content/starty/README.md`](content/starty/README.md). The source is the organizer's own page (`sourceUrl`); `checkedAt` is the day you compared the data.
+   Validated by `packages/core/src/race-catalog.test.ts`.
+3. **A content fix** — correct a typo or an unclear sentence in the Polish texts in `packages/ui-tokens/src/i18n/`
+   (`pl-guides.ts` for guides, `pl-calc-content.ts` for calculators and tables). Search for a phrase from the page to find the line.
+   Example: change one sentence in a guide FAQ. The page and text tests (for example `apps/web/src/app/tempo-targets-content.test.ts`) fail if a title gets too long or a key disappears.
+
+Stuck? Open the pull request anyway as a draft and say where; a maintainer will help.
+
+### Labels
+| Label | Meaning |
+|---|---|
+| `pomysl` / `blad` | an idea to assess / a bug in the app |
+| `gotowe-do-pracy` | assessed, low risk, free to take |
+| `w-toku` | someone is working on it |
+| `decyzja-rafal` | needs a decision of the owner (data, law, money); not taken by agents |
+| `seo`, `spolecznosc`, `promocja` | area: search pages and tools, community features, free promotion |
+| `ux`, `accessibility`, `testy` | area: interface polish, barriers for people with disabilities, tests |
+
 ## Rules for changes
 - **One change = one small PR** (usually up to ~300 lines) that links an issue (“Closes #N”).
 - Branch from the current `main`; commits follow Conventional Commits, in English. PR descriptions are in English.
