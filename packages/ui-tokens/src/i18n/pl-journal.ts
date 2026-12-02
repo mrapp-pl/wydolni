@@ -134,7 +134,7 @@ export const plJournal = {
     km: "km",
     pace: "/km",
     bpm: "ud./min",
-    spm: "kr./min",
+    spm: "kroków/min",
     watt: "W",
     meter: "m",
   },
