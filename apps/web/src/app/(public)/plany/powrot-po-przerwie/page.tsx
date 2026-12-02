@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BREAK_RULES } from "@wydolni/core/plan-adapt";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
@@ -39,17 +39,13 @@ const FAQ: FaqItem[] = ([1, 2, 3, 4, 5, 6] as const).map((n) => ({
 
 export default function BreakReturnPage() {
   const graph = [
-    {
-      "@type": "Article",
+    articleJsonLd({
       headline: tc("plans.breakReturn.title"),
       description: tc("plans.breakReturn.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
+      path: PATH,
       datePublished: PUBLISHED,
       dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("plans.index.home"), path: "/" },

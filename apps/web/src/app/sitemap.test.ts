@@ -17,3 +17,15 @@ describe("sitemap: lastmod", () => {
     expect(dates.length).toBeLessThan(entries.length / 2);
   });
 });
+
+describe("sitemap: lastmod of guides", () => {
+  it("every /poradniki/<slug> has lastModified, hubs and calculators have none", () => {
+    const entries = sitemap();
+    const guides = entries.filter((e) => /\/poradniki\/[^/]+$/.test(e.url));
+    expect(guides.length).toBeGreaterThanOrEqual(40);
+    for (const g of guides) expect(g.lastModified, g.url).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const e of entries.filter((x) => /\/(poradniki|kalkulatory|narzedzia)$|\/kalkulatory\/[^/]+$/.test(x.url))) {
+      expect(e.lastModified, e.url).toBeUndefined();
+    }
+  });
+});

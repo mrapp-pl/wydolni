@@ -4,7 +4,7 @@ import { formatDistance } from "@wydolni/core/calculators";
 import { weeklyVolume } from "@wydolni/core/weekly-volume";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -68,17 +68,7 @@ const TOOLS = [
 export default function RunsPerWeekGuidePage() {
   const caption = tc("guides.runsPerWeek.tableCaption", { km: formatDistance(EXAMPLE.weeklyKm), pace: formatPace(EXAMPLE.paceSecPerKm) });
   const graph = [
-    {
-      "@type": "Article",
-      headline: tc("guides.runsPerWeek.title"),
-      description: tc("guides.runsPerWeek.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
-      datePublished: PUBLISHED,
-      dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    articleJsonLd({ headline: tc("guides.runsPerWeek.title"), description: tc("guides.runsPerWeek.description"), path: PATH, datePublished: PUBLISHED, dateModified: MODIFIED }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },

@@ -4,7 +4,7 @@ import { DISTANCE_KM } from "@wydolni/core/paces";
 import { SPLIT_STRATEGY_PERCENT, splitStrategyTable, type SplitStrategyId } from "@wydolni/core/split-strategy";
 import { formatDuration } from "@wydolni/core/time";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -70,17 +70,13 @@ const STRATEGY_KEYS: Record<SplitStrategyId, string> = {
 
 export default function PacingSplitsGuidePage() {
   const graph = [
-    {
-      "@type": "Article",
+    articleJsonLd({
       headline: tc("guides.pacingSplits.title"),
       description: tc("guides.pacingSplits.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
+      path: PATH,
       datePublished: PUBLISHED,
       dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const sources = import.meta.glob<string>("./**/page.tsx", { query: "?raw", import: "default", eager: true });
 
 const articles = Object.entries(sources).filter(
-  ([file, src]) => /^\.\/\(public\)\/(poradniki|plany)\/[^/]+\/page\.tsx$/.test(file) && src.includes('"@type": "Article"'),
+  ([file, src]) => /^\.\/\(public\)\/(poradniki|plany)\/[^/]+\/page\.tsx$/.test(file) && src.includes("articleJsonLd("),
 );
 
 const isRealDate = (s: string) => {

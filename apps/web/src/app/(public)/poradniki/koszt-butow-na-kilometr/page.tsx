@@ -3,7 +3,7 @@ import Link from "next/link";
 import { formatDecimal } from "@wydolni/core/calculators";
 import { shoeCostTable, SHOE_COST_TABLE_LIFETIMES_KM } from "@wydolni/core/shoe-cost";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -67,17 +67,13 @@ export default function ShoeCostGuidePage() {
   const rows = shoeCostTable();
   const caption = tc("guides.shoeCostGuide.tableCaption");
   const graph = [
-    {
-      "@type": "Article",
+    articleJsonLd({
       headline: tc("guides.shoeCostGuide.title"),
       description: tc("guides.shoeCostGuide.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
+      path: PATH,
       datePublished: PUBLISHED,
       dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },
