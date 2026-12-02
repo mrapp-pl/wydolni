@@ -1720,4 +1720,42 @@ export const plGuides = {
       a3: "Nie. Narzędzie do tempa na trasie czyta plik wyłącznie w Twojej przeglądarce i niczego nie wysyła.",
     },
   },
+  pairRun: {
+    name: "Bieganie z kimś, kto ma inne tempo",
+    title: "Bieganie razem mimo różnego tempa: 4 sposoby",
+    description:
+      "Jak biegać razem, gdy ktoś jest szybszy: start z handicapem, spotkanie w punkcie, rozgrzewka dla szybszego i ustalenie tempa. Praktyczny poradnik.",
+    lead: "Chcecie pobiegać razem, ale jedno z Was biega wyraźnie szybciej. Oto cztery proste sposoby, żeby oboje byli zadowoleni z treningu.",
+    disclaimer:
+      "To poradnik organizacyjny, nie porada treningowa ani medyczna. Tempo i dystans dobierzcie do tego, jak się czujecie tego dnia.",
+    whyTitle: "Dlaczego wspólny bieg bywa trudny",
+    whyBody:
+      "Przy różnicy kilkudziesięciu sekund na kilometrze wolniejsza osoba biegnie dla siebie za szybko, a szybsza za wolno. Wynik to często frustracja po obu stronach. Nie ma tu winnych: lepiej z góry wybrać sposób, który to uwzględnia, niż liczyć, że „jakoś się ułoży”.",
+    paceTitle: "Sposób 1: ustalcie tempo przed startem",
+    paceBody:
+      "Wybierzcie tempo wspólne, zwykle bliższe wolniejszej osobie, i powiedzcie to na głos przed bieganiem. Pomaga krótki dystans i zgoda, że dziś to bieg towarzyski. Szybszy może dołożyć osobny trening w innym dniu. Jeśli nie wiecie, jak czytać tempo, zajrzyjcie do poradnika o czytaniu tempa.",
+    handicapTitle: "Sposób 2: start z handicapem",
+    handicapBody:
+      "Wolniejsza osoba rusza wcześniej, szybsza dołącza po obliczonym czasie. Dobrze dobrany handicap sprawia, że oboje dobiegacie do mety mniej więcej razem. Czas przewagi policzy kalkulator startu z handicapem: wpisujecie dystans i oba tempa, a on podaje, po ilu minutach ma ruszyć szybszy. Przy wątpliwościach zaokrąglijcie na korzyść wolniejszej osoby.",
+    meetTitle: "Sposób 3: spotkanie w punkcie na pętli",
+    meetBody:
+      "Wybierzcie pętlę albo trasę tam i z powrotem i umówcie się na punkt, w którym się mijacie lub czekacie. Każdy biegnie swoim tempem, a razem jesteście na starcie, w punkcie spotkania i na mecie. To dobre rozwiązanie, gdy trasa ma kilka okrążeń.",
+    warmupTitle: "Sposób 4: dłuższa rozgrzewka szybszego",
+    warmupBody:
+      "Szybsza osoba może dołożyć kilka minut spokojnego truchtu przed wspólnym biegiem albo kilka kilometrów po nim. Wtedy ma swój dystans, a wspólna część pozostaje spokojna. Taki układ dobrze działa, gdy różnica w tempie jest niewielka, a wspólny odcinek krótki.",
+    toolsTitle: "Przydatne narzędzia",
+    toolHandicap: "Kalkulator: start z handicapem",
+    toolGap: "Kalkulator: sekundy na metry",
+    toolPace: "Poradnik: jak czytać tempo",
+    toolGlossary: "Słownik: negative split",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy da się policzyć handicap dokładnie?",
+      a1: "Z dobrą dokładnością policzy go kalkulator startu z handicapem, ale oba tempa są szacunkami, więc w praktyce potraktujcie wynik jako punkt wyjścia i skorygujcie na kolejnym biegu.",
+      q2: "Kto ma wybrać tempo?",
+      a2: "Uzgodnijcie je razem przed startem. Zwykle wygodniej jest wybrać tempo wolniejszej osoby, a szybsza dopełni trening osobno.",
+      q3: "Czy te sposoby sprawdzą się na zawodach?",
+      a3: "Handicap i spotkanie w punkcie najlepiej wypróbować na zwykłym treningu. Na zawodach obowiązuje regulamin organizatora, więc o startach w odstępach i punktach spotkań sprawdźcie zasady konkretnej imprezy.",
+    },
+  },
 } as const;

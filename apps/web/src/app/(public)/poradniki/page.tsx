@@ -34,6 +34,7 @@ import { metadata as mWind } from "./bieganie-pod-wiatr/page";
 import { metadata as mHill } from "./bieganie-pod-gore/page";
 import { metadata as mElevation } from "./profil-wysokosciowy-trasy/page";
 import { metadata as mWatchBuy } from "./jaki-zegarek-do-biegania/page";
+import { metadata as mPair } from "./bieganie-z-kims-o-innym-tempie/page";
 import { metadata as mShoeCost } from "./koszt-butow-na-kilometr/page";
 import { metadata as mFirstDist } from "./jaki-dystans-na-pierwszy-start/page";
 import { metadata as mWatch } from "./dlaczego-zegarek-pokazuje-wiecej-km/page";
@@ -93,6 +94,7 @@ export const GUIDES = [
   { slug: "bieganie-pod-gore", title: text(mHill.title), description: text(mHill.description) },
   { slug: "profil-wysokosciowy-trasy", title: text(mElevation.title), description: text(mElevation.description) },
   { slug: "jaki-zegarek-do-biegania", title: text(mWatchBuy.title), description: text(mWatchBuy.description) },
+  { slug: "bieganie-z-kims-o-innym-tempie", title: text(mPair.title), description: text(mPair.description) },
   { slug: "koszt-butow-na-kilometr", title: text(mShoeCost.title), description: text(mShoeCost.description) },
   { slug: "jaki-dystans-na-pierwszy-start", title: text(mFirstDist.title), description: text(mFirstDist.description) },
   // Texts come straight from the tokens: importing the page metadata would pull the plan generator into this listing bundle.
