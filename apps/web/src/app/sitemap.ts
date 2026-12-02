@@ -83,6 +83,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/dziennik-biegowy", 0.7),
     page("/poradniki/bieganie-w-upale", 0.7),
     page("/poradniki/jak-czytac-plan-treningowy", 0.7),
+    page("/poradniki/zajac-na-zawodach", 0.7),
     page("/poradniki/grupa-biegowa-dla-poczatkujacych", 0.7),
     page("/poradniki/jak-czytac-wyniki-zawodow", 0.7),
     page("/poradniki/bieganie-do-pracy-poradnik", 0.7),
