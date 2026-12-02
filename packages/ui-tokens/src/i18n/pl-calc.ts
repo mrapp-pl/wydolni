@@ -2396,6 +2396,13 @@ export const plCalc = {
     suggestTitle: "Brakuje jakiegoś pojęcia?",
     suggestLead: "Podpowiedz hasło, które warto dodać. Zgłoszenie jest publiczne na GitHubie — nie wpisuj danych osobowych ani zdrowotnych. Definicje są opisowe, nie są poradą medyczną.",
     suggestLink: "Zgłoś brakujące hasło",
+    termTitle: "{term}: co to jest?",
+    termLead: "Krótkie, opisowe wyjaśnienie pojęcia ze słownika biegacza.",
+    allTerms: "Cały słownik biegacza",
+    seeAlso: "Zobacz też",
+    prevTerm: "Poprzednie hasło",
+    nextTerm: "Następne hasło",
+    openTerm: "Osobna strona hasła",
   },
   catalog: {
     title: "Katalog jednostek treningowych",

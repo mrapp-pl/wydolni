@@ -26,7 +26,7 @@ export default function GlossaryPage() {
         "@type": "DefinedTerm",
         name: g.term,
         description: g.definition,
-        url: `${absoluteUrl(PATH)}#${glossarySlug(g.term)}`,
+        url: absoluteUrl(`${PATH}/${glossarySlug(g.term)}`),
         inDefinedTermSet: absoluteUrl(PATH),
       })),
     },
@@ -55,7 +55,10 @@ export default function GlossaryPage() {
         {GLOSSARY.map((g) => (
           <Card as="div" key={g.term}>
             <dt id={glossarySlug(g.term)} className="scroll-mt-20 text-lg font-semibold text-ink">
-              {g.term}
+              <Link href={`/slownik/${glossarySlug(g.term)}`} className="inline-flex min-h-11 items-center text-ink underline decoration-line underline-offset-4 hover:text-accent">
+                {g.term}
+                <span className="sr-only"> — {t("calc.glossary.openTerm")}</span>
+              </Link>
             </dt>
             <dd className="mt-1 text-md text-ink">
               <p>{g.definition}</p>
