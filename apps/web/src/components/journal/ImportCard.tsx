@@ -158,7 +158,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
               ].join(" ")}
             >
               {r.kind === "added" ? t("journal.import.done", { title: r.title }) : t("journal.import.duplicate", { date: r.date })}
-              <Link href={`/app/dziennik/${r.id}`} className="font-semibold text-accent underline-offset-2 hover:underline">
+              <Link href={`/app/dziennik/${r.id}`} className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline">
                 {t("journal.import.open")}
               </Link>
               {r.kind === "added" && shoes ? (
