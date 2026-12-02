@@ -43,6 +43,7 @@ import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacers } from "./zajac-na-zawodach/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
 import { metadata as mHeat } from "./bieganie-w-upale/page";
+import { metadata as mFirstMarathon } from "./pierwszy-maraton/page";
 import { metadata as mTravel } from "./dojazd-i-nocleg-przed-startem/page";
 import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
 import { metadata as mCommute } from "./bieganie-do-pracy-poradnik/page";
@@ -84,6 +85,7 @@ export const GUIDES = [
   { slug: "dziennik-biegowy", title: text(mLog.title), description: text(mLog.description) },
   { slug: "jak-rozlozyc-tempo-na-dystansie", title: text(mPacing.title), description: text(mPacing.description) },
   { slug: "bieganie-w-upale", title: text(mHeat.title), description: text(mHeat.description) },
+  { slug: "pierwszy-maraton", title: text(mFirstMarathon.title), description: text(mFirstMarathon.description) },
   { slug: "dojazd-i-nocleg-przed-startem", title: text(mTravel.title), description: text(mTravel.description) },
   { slug: "jak-czytac-plan-treningowy", title: text(mReadPlan.title), description: text(mReadPlan.description) },
   { slug: "zajac-na-zawodach", title: text(mPacers.title), description: text(mPacers.description) },
@@ -94,6 +96,7 @@ export const GUIDES = [
   { slug: "jak-zmierzyc-trase-biegowa", title: text(mMeasure.title), description: text(mMeasure.description) },
   { slug: "bieganie-do-pracy-poradnik", title: text(mCommute.title), description: text(mCommute.description) },
   { slug: "odbior-pakietu-startowego", title: text(m21.title), description: text(m21.description) },
+  { slug: "zapisy-na-bieg-krok-po-kroku", title: tc("guides.raceSignup.title"), description: tc("guides.raceSignup.description") },
   { slug: "fale-startowe-na-biegu", title: tc("guides.startWaves.title"), description: tc("guides.startWaves.description") },
   { slug: "bieganie-po-zmroku", title: text(m14.title), description: text(m14.description) },
   { slug: "bieganie-z-psem", title: text(m15.title), description: text(m15.description) },

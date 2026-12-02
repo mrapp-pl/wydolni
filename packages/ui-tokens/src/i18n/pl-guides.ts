@@ -1386,6 +1386,56 @@ export const plGuides = {
       a3: "Kalkulator liczy go z temperatury i wilgotności, które wpisujesz z prognozy pogody.",
     },
   },
+  firstMarathon: {
+    name: "Pierwszy maraton: co się zmienia względem półmaratonu",
+    title: "Pierwszy maraton: przygotowanie i logistyka",
+    description:
+      "Pierwszy maraton krok po kroku: plan na kilkanaście tygodni, długie wybiegania, tempo na starcie, taper i dzień startu. Informacje i narzędzia, bez ocen.",
+    lead: "Pierwszy maraton to dłuższe przygotowania i więcej logistyki niż przy półmaratonie. Poniżej lista tematów do zaplanowania i narzędzia, które liczą za Ciebie tempo i tygodnie.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. W razie wątpliwości co do zdrowia lub przygotowania skonsultuj się z lekarzem lub trenerem.",
+    s1Title: "Co zmienia się względem półmaratonu",
+    s1Body:
+      "Maraton ma 42,195 km, czyli dwa razy więcej niż półmaraton, a czas na trasie to zwykle trzy do pięciu godzin. Zmienia się nie tylko dystans: dłużej trwa każde długie wybieganie, więcej uwagi wymaga tempo na starcie, a logistyka dnia startu (pakiet, depozyt, dojazd, picie i jedzenie na trasie) zajmuje więcej czasu. Poniżej porządkujemy te tematy; nie są to zalecenia treningowe, tylko lista rzeczy do zaplanowania.",
+    s2Title: "Ile czasu na przygotowanie",
+    s2Body:
+      "Długość przygotowań zależy od aktualnej objętości biegania i doświadczenia. Plany na maraton w Wydolni mają zwykle kilkanaście tygodni, a ich objętość i liczba dni biegowych wynikają z danych, które podajesz w kreatorze planu. Jeśli nie wiesz, od kiedy zacząć, wpisz datę startu w narzędziu planu na cel; kod policzy, ile tygodni zostało i czy plan się zmieści.",
+    s3Title: "Długie wybiegania: logistyka",
+    s3Body:
+      "Długie wybiegania trwają dłużej niż większość innych treningów, więc warto zaplanować trasę (pętle blisko domu, miejsce z wodą), porę dnia i ubiór. Dobrym momentem na sprawdzenie sprzętu, butów i wybranego sposobu odżywiania na trasie jest właśnie długi bieg; w dniu startu nie warto zmieniać niczego, czego nie sprawdziłeś wcześniej. To praktyczna uwaga organizacyjna, a nie indywidualna porada dietetyczna.",
+    s4Title: "Tempo na starcie",
+    s4Body:
+      "Tempo docelowe maratonu to czas celu podzielony przez 42,195 km. Kalkulatory Wydolni liczą je z czasu celu, a prognozę z wyniku na krótszym dystansie wzorem Riegela; oba to szacunki, a nie obietnice. W poradniku o rozkładzie tempa znajdziesz porównanie równego tempa z negative splitem, a na stronach tempa pod cel gotowe przebiegówki dla popularnych czasów, np. 3:30, 3:45 czy 4:00.",
+    s5Title: "Taper i dzień startu",
+    s5Body:
+      "W ostatnich tygodniach przed maratonem plany zwykle zmniejszają objętość; ten etap nazywa się taperem i ma osobny poradnik oraz kalkulator. W dzień startu pomocny bywa planer poranka: godziny pobudki, dojazdu, depozytu i rozgrzewki, a także lista rzeczy do zabrania w torbie startowej.",
+    s6Title: "Trasa, punkty odżywcze i limit czasu",
+    s6Body:
+      "Przeczytaj w regulaminie, jaki jest limit czasu na mecie i na punktach kontrolnych, gdzie stoją punkty odżywcze i co na nich wydają. Organizator zwykle podaje też profil trasy i miejsca, w których trasa jest wąska lub ma podbiegi. Do sprawdzenia limitu czasowego służy kalkulator limitu czasu, a tempo potrzebne na kolejne odcinki policzysz w kalkulatorze międzyczasów. Zapisz sobie plan na kartce albo opasce tempa, bo w trakcie biegu trudno liczyć w głowie.",
+    s7Title: "Co po biegu",
+    s7Body:
+      "Po maratonie przez kilka dni nie planuje się zwykle intensywnych treningów, a poradnik o regeneracji po zawodach opisuje, jak wygląda ten okres w planach. Zapisz wynik w dzienniku i porównaj go z prognozą: różnice między planem a wynikiem to dane do następnego startu, a nie ocena.",
+    toolsTitle: "Narzędzia i strony w Wydolni",
+    toolPlan: "Plan na cel: od daty startu do planu",
+    toolPlanPage: "Plan na maraton",
+    toolTaperGuide: "Poradnik: tapering przed maratonem",
+    toolWeeks: "Poradnik: ile tygodni przygotowań",
+    toolPacing: "Poradnik: jak rozłożyć tempo na dystansie",
+    toolPredict: "Kalkulator: prognoza maratonu",
+    toolMorning: "Planer poranka startu",
+    toolBag: "Torba startowa",
+    toolTempo: "Maraton w 4 godziny: tempo i przebiegówka",
+    toolWall: "Słownik: ściana maratońska",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Jak policzyć tempo na maraton?",
+      a1: "Podziel czas celu przez 42,195 km. Na stronach tempa pod cel znajdziesz gotowe przebiegówki z czasami na kolejnych kilometrach.",
+      q2: "Ile tygodni zająć się przygotowaniem?",
+      a2: "To zależy od aktualnej objętości i doświadczenia. Narzędzie planu na cel pokaże, ile tygodni zostało do startu i czy plan o danej długości się zmieści.",
+      q3: "Czy prognoza maratonu to obietnica wyniku?",
+      a3: "Nie. To szacunek z wyniku na krótszym dystansie; pogoda, trasa i samopoczucie na starcie mogą go zmienić.",
+    },
+  },
   travelBeforeRace: {
     name: "Dojazd i nocleg przed startem: kiedy przyjechać i jak się zorganizować",
     title: "Dojazd i nocleg przed startem biegu",
@@ -1807,6 +1857,45 @@ export const plGuides = {
       a2: "Nie. Z profilu organizatora możesz przepisać sumę podbiegów i wpisać ją do kalkulatora kilometrów-wysiłku, a pojedyncze odcinki ocenić nachyleniem. GPX daje po prostu dokładniejszy wynik odcinek po odcinku.",
       q3: "Czy plik GPX trafia na serwer?",
       a3: "Nie. Narzędzie do tempa na trasie czyta plik wyłącznie w Twojej przeglądarce i niczego nie wysyła.",
+    },
+  },
+  raceSignup: {
+    name: "Zapisy na bieg krok po kroku",
+    title: "Zapisy na bieg krok po kroku: jak się zapisać",
+    description:
+      "Jak zapisać się na bieg: wybór dystansu, czytanie regulaminu, porównanie opłaty startowej, przypomnienie o otwarciu zapisów i potwierdzenie. Ogólny poradnik.",
+    lead: "Zapisy na popularne biegi bywają szybkie, a regulamin decyduje o szczegółach. Poniżej ogólny przebieg zapisu krok po kroku, bez odniesień do konkretnego organizatora.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani prawna. Zasady zapisów, zwrotów i przepisywania numerów ustala organizator każdego biegu: zawsze sprawdź jego regulamin. Wydolni nie jest związane z żadnym organizatorem.",
+    chooseTitle: "1. Wybierz dystans",
+    chooseBody:
+      "Zacznij od dystansu, który znasz z treningu albo który jest o jeden stopień dłuższy od ostatniego. Orientacyjny czas na nowym dystansie policzysz z niedawnego wyniku kalkulatorem prognozy; to szacunek, nie obietnica.",
+    rulesTitle: "2. Przeczytaj regulamin",
+    rulesBody:
+      "Sprawdź limit wieku, limit czasu na trasie, zasady zwrotu opłaty i przepisania numeru na inną osobę oraz termin zamknięcia zapisów. Regulamin jest dokumentem, który obowiązuje obie strony, więc warto znać go przed płatnością.",
+    feeTitle: "3. Porównaj, co zawiera opłata",
+    feeBody:
+      "Opłata startowa zwykle obejmuje numer, pomiar czasu i zabezpieczenie trasy, a czasem koszulkę lub medal. Zestawienie tego, co dostajesz, pomaga porównać biegi o podobnym dystansie. Zwróć uwagę na to, czy opłata rośnie z czasem i do kiedy obowiązuje niższa.",
+    remindTitle: "4. Ustaw przypomnienie o otwarciu zapisów",
+    remindBody:
+      "Jeśli zapisy jeszcze się nie zaczęły, zapisz datę w kalendarzu telefonu. W kalendarzu biegowym Wydolni możesz wybrać starty i pobrać plik kalendarza do swojej aplikacji. Przy dużych biegach miejsca potrafią się skończyć szybko.",
+    proofTitle: "5. Zachowaj potwierdzenie",
+    proofBody:
+      "Po zapisie i płatności zapisz potwierdzenie (wiadomość lub zrzut ekranu) i sprawdź, czy dane na liście startowej są poprawne. Przyda się przy odbiorze pakietu i w razie pytań do organizatora.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolCalendar: "Kalendarz biegowy z plikiem .ics",
+    toolStarty: "Zestawienie startów",
+    toolPredict: "Kalkulator: prognoza wyniku",
+    toolNoBib: "Poradnik: nie dostałem numeru",
+    toolFirst: "Poradnik: jaki dystans na pierwszy start",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy mogę odzyskać opłatę, jeśli nie wystartuję?",
+      a1: "To zależy od regulaminu: część biegów zwraca opłatę do określonego terminu, inne pozwalają przepisać numer na inną osobę, a niektóre nie robią ani jednego, ani drugiego.",
+      q2: "Co jeśli zapisy są już zamknięte lub miejsca się skończyły?",
+      a2: "Sprawdź, czy organizator prowadzi listę rezerwową albo przepisywanie numerów; więcej w poradniku o braku numeru.",
+      q3: "Czy muszę mieć wynik z poprzedniego biegu?",
+      a3: "Zwykle nie; wynik bywa potrzebny tylko do przydziału do strefy lub fali startowej. Wymagania podaje regulamin.",
     },
   },
   startWaves: {

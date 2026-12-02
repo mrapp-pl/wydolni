@@ -45,7 +45,7 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(126);
+    expect(RACE_TARGETS).toHaveLength(144);
   });
 
   it("batch of 13 extra targets: pace, distance and unique slugs", () => {
@@ -345,8 +345,18 @@ describe("goal pages for 3 km and 30 km", () => {
   });
 });
 
-describe("new polmaraton goals", () => {
-  it.each([
+describe("dense 5 km and 10 km goals and new polmaraton goals", () => {
+  const cases: [string, string][] = [
+    ["5-km-31-min", "6:12"],
+    ["5-km-36-min", "7:12"],
+    ["5-km-37-min", "7:24"],
+    ["5-km-38-min", "7:36"],
+    ["5-km-42-min", "8:24"],
+    ["10-km-53-min", "5:18"],
+    ["10-km-54-min", "5:24"],
+    ["10-km-56-min", "5:36"],
+    ["10-km-57-min", "5:42"],
+    ["10-km-59-min", "5:54"],
     ["polmaraton-1-27", "4:07"],
     ["polmaraton-1-32", "4:22"],
     ["polmaraton-1-37", "4:36"],
@@ -354,6 +364,29 @@ describe("new polmaraton goals", () => {
     ["polmaraton-2-25", "6:52"],
     ["polmaraton-2-35", "7:21"],
     ["polmaraton-2-40", "7:35"],
+  ];
+  it.each(cases)("%s has average pace %s and a finite split table", (slug, pace) => {
+    const target = raceTargetBySlug(slug);
+    expect(target).toBeDefined();
+    const plan = raceTargetPlan(target!);
+    expect(plan.averagePace).toBe(pace);
+    expect(plan.averagePace).not.toMatch(/:60$/);
+    expect(plan.even.length).toBeGreaterThan(0);
+    expect(plan.even.at(-1)?.elapsedSeconds).toBeCloseTo(target!.targetSeconds, 6);
+    for (const r of [...plan.even, ...plan.negative]) expect(Number.isFinite(r.elapsedSeconds)).toBe(true);
+  });
+});
+
+describe("new maraton goals", () => {
+  it.each([
+    ["maraton-3-05", "4:23"],
+    ["maraton-3-55", "5:34"],
+    ["maraton-4-05", "5:48"],
+    ["maraton-4-20", "6:10"],
+    ["maraton-4-25", "6:17"],
+    ["maraton-4-35", "6:31"],
+    ["maraton-4-40", "6:38"],
+    ["maraton-4-50", "6:52"],
   ] as [string, string][])("%s has average pace %s and a finite split table", (slug, pace) => {
     const target = raceTargetBySlug(slug);
     expect(target).toBeDefined();

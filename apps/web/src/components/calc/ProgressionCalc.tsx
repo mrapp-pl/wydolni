@@ -2,29 +2,13 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { formatDistance, parseDecimal } from "@wydolni/core/calculators";
-import { progressionRange } from "@wydolni/core/rules";
+import { formatDistance } from "@wydolni/core/calculators";
+import { parseProgressionWeeks, progressionRange, progressionWeekKm } from "@wydolni/core/rules";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout } from "./fields";
 import { ResultEmpty, ResultHero, ResultNote } from "./results";
 
 const WEEKS = 4;
-const MAX_KM = 500;
-
-/** Liczba km tygodnia: 0 jest dozwolone (przerwa), puste i błędne to null. */
-export function weekKm(text: string): number | null {
-  if (text.trim() === "") return null;
-  const n = parseDecimal(text);
-  return n !== null && n >= 0 && n <= MAX_KM ? n : null;
-}
-
-/** Tygodnie od najstarszego; puste pola z przodu pomijamy, puste lub błędne dalej = brak wyniku. */
-export function parseWeeks(fields: string[]): number[] | null {
-  const first = fields.findIndex((f) => f.trim() !== "");
-  if (first === -1) return null;
-  const values = fields.slice(first).map(weekKm);
-  return values.every((v): v is number => v !== null) ? values : null;
-}
 
 const fromUrl = (raw: string | null): string[] => {
   const parts = (raw ?? "").split(",").slice(0, WEEKS);
@@ -43,7 +27,7 @@ export function ProgressionCalc() {
     window.history.replaceState(null, "", query);
   };
 
-  const weeks = parseWeeks(fields);
+  const weeks = parseProgressionWeeks(fields);
   const result = weeks ? progressionRange(weeks) : null;
   const started = fields.some((f) => f.trim() !== "");
 
@@ -59,7 +43,7 @@ export function ProgressionCalc() {
               value={value}
               onChange={(v) => update(i, v)}
               error={t("calc.calculators.progression.error")}
-              valid={weekKm(value) !== null}
+              valid={progressionWeekKm(value) !== null}
               inputMode="decimal"
             />
           ))}
