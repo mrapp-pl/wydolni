@@ -105,6 +105,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...DISTANCE_IN_TIME_MINUTES.map((m) => page(`/tabela-tempa/${distanceInTimeSlug(m)}`, 0.7)),
     page("/tabela-tempa/tempo-marszu", 0.7),
     page("/tabela-tempa/km-h-na-min-km", 0.7),
+    page("/tabela-tempa/m-s-na-min-km", 0.7),
     page("/tabela-tempa/ile-krokow", 0.7),
     page(`/tabela-tempa/${REP_TIME_TABLE_SLUG}`, 0.7),
     ...TRACK_TIME_PAGE_DISTANCES_M.map((m) => page(`/tabela-tempa/${trackTimeSlug(m)}`, 0.7)),

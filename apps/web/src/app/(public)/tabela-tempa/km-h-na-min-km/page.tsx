@@ -48,6 +48,7 @@ export default function KmhToPacePage() {
   const links = [
     { href: calcPath("speed"), label: tc("calc.paceTable.kmhTable.linkSpeed") },
     { href: "/kalkulatory/nachylenie-biezni", label: tc("calc.paceTable.kmhTable.linkTreadmill") },
+    { href: "/tabela-tempa/m-s-na-min-km", label: tc("calc.paceTable.kmhTable.linkMs") },
     { href: calcPath("pace"), label: tc("calc.paceTable.linkPace") },
     { href: "/poradniki/jak-czytac-tempo", label: tc("calc.paceTable.kmhTable.linkGuide") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },

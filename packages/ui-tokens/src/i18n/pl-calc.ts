@@ -1530,6 +1530,7 @@ export const plCalc = {
       kmhLinkIncline: "Nachylenie bieżni a tempo",
       kmhLinkLaps: "Okrążenia bieżni a czas",
       kmhLinkTable: "Pełna tabela 6–22 km/h",
+      msLinkTable: "Tabela m/s na min/km",
       goalsTitle: "Cele na bieżni: 5 km, 10 km i półmaraton",
       goalsLead: "Ile km/h ustawić na bieżni, żeby przebiec dystans w wybranym czasie? Np. 10 km w 60 minut to 10 km/h, a w 50 minut — 12 km/h.",
       goalsCaption: "Czas mety, potrzebna prędkość bieżni (km/h) i tempo dla 5 km, 10 km i półmaratonu",
