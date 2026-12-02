@@ -27,6 +27,14 @@ export function formatDuration(totalSeconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
+/** Różnica czasu ze znakiem: "+0:45" / "−1:10". Najpierw zaokrągla; po zaokrągleniu do zera bez znaku ("0:00"); NaN → "--:--". */
+export function formatSignedDuration(seconds: number): string {
+  if (!Number.isFinite(seconds)) return "--:--";
+  const rounded = Math.round(seconds);
+  if (rounded === 0) return formatDuration(0);
+  return `${rounded < 0 ? "−" : "+"}${formatDuration(Math.abs(rounded))}`;
+}
+
 /** tempo w s/km → "m:ss". */
 export function formatPace(secondsPerKm: number): string {
   if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) return "--:--";

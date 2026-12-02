@@ -16,6 +16,30 @@ export interface RaceIcsOptions {
   priceRiseDate?: string;
 }
 
+/** Orientacyjny czas wydarzenia na starcie [min] zależnie od dystansu: punkty (km → min), między nimi interpolacja liniowa,
+ *  poniżej 5 km stałe 90 min, powyżej maratonu dalej z nachyleniem ostatniego odcinka (maks. doba). Zły dystans → 120 min. */
+const DURATION_POINTS: readonly (readonly [number, number])[] = [
+  [5, 90],
+  [10, 120],
+  [21.0975, 210],
+  [42.195, 390],
+];
+const FALLBACK_DURATION_MIN = 120;
+const MAX_DURATION_MIN = 24 * 60;
+
+export function defaultRaceDurationMin(distanceKm: number): number {
+  if (!Number.isFinite(distanceKm) || distanceKm <= 0) return FALLBACK_DURATION_MIN;
+  const first = DURATION_POINTS[0]!;
+  if (distanceKm <= first[0]) return first[1];
+  for (let i = 1; i < DURATION_POINTS.length; i++) {
+    const [x0, y0] = DURATION_POINTS[i - 1]!;
+    const [x1, y1] = DURATION_POINTS[i]!;
+    if (distanceKm <= x1) return Math.round(y0 + ((distanceKm - x0) / (x1 - x0)) * (y1 - y0));
+  }
+  const [x0, y0] = DURATION_POINTS[DURATION_POINTS.length - 2]!;
+  const [x1, y1] = DURATION_POINTS[DURATION_POINTS.length - 1]!;
+  return Math.min(MAX_DURATION_MIN, Math.round(y1 + ((distanceKm - x1) * (y1 - y0)) / (x1 - x0)));
+}
 
 /** Plik .ics ze startem (i opcjonalnie terminami zapisów). null, gdy data startu albo opcja jest błędna
  *  (zła data, godzina, termin zapisów nie przed startem). UID stały od id startu — ponowny import nie dubluje. */
@@ -42,7 +66,7 @@ export function raceToIcs(race: CatalogRace, now: Date, options: RaceIcsOptions 
       summary: race.name,
       date: race.date,
       startTime: options.startTime ?? null,
-      durationMin: options.startTime ? 180 : undefined,
+      durationMin: options.startTime ? defaultRaceDurationMin(Math.max(0, ...race.distancesKm)) : undefined,
       description,
       location: race.city,
       url: race.sourceUrl,

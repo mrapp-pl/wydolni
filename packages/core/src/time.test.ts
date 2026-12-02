@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, formatPace, paceFrom, parseDuration, approxDuration } from "./time";
+import { formatDuration, formatPace, formatSignedDuration, paceFrom, parseDuration, approxDuration } from "./time";
 
 describe("parseDuration validation", () => {
   it("rejects minutes or seconds of 60 and above after the leading part", () => {
@@ -68,5 +68,26 @@ describe("approxDuration", () => {
     expect(approxDuration(0)).toBeNull();
     expect(approxDuration(Number.NaN)).toBeNull();
     expect(approxDuration(600, 0)).toBeNull();
+  });
+});
+
+describe("formatSignedDuration", () => {
+  it("has no sign at zero, also after rounding", () => {
+    expect(formatSignedDuration(0)).toBe("0:00");
+    expect(formatSignedDuration(-0.3)).toBe("0:00");
+    expect(formatSignedDuration(0.4)).toBe("0:00");
+  });
+  it("puts the sign before the time", () => {
+    expect(formatSignedDuration(45)).toBe("+0:45");
+    expect(formatSignedDuration(-70)).toBe("−1:10");
+    expect(formatSignedDuration(3725)).toBe("+1:02:05");
+  });
+  it("rounds before it picks the sign and the digits", () => {
+    expect(formatSignedDuration(44.6)).toBe("+0:45");
+    expect(formatSignedDuration(-59.6)).toBe("−1:00");
+  });
+  it("returns the placeholder for non-finite input", () => {
+    expect(formatSignedDuration(NaN)).toBe("--:--");
+    expect(formatSignedDuration(Infinity)).toBe("--:--");
   });
 });
