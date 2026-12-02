@@ -3,6 +3,7 @@
 // Wejście: wysiłki z aktywności BEZ `source = 'strava'` (filtr po stronie wywołującego).
 // Do T10K używamy t10kFromResult (5 km, 10 km, 30 min); okno 20 min nie ma przelicznika i jest pomijane.
 
+import { dayDotMonth } from "./activity-format";
 import type { BestEffort } from "./best-efforts";
 import { t10kFromResult } from "./paces";
 import { formatDuration, formatPace } from "./time";
@@ -47,12 +48,6 @@ const EFFORT_LABEL: Record<BestEffort["key"], string> = {
   "30min": "najlepsze 30 min",
 };
 
-/** `2026-11-12` → `12.11`; niepoprawny zapis zwracamy bez zmian. */
-function shortDate(date: string): string {
-  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(date);
-  return m ? `${m[2]}.${m[1]}` : date;
-}
-
 export function suggestFitnessUpdate(
   efforts: readonly DatedEffort[],
   profile: { t10kSPerKm: number },
@@ -75,7 +70,7 @@ export function suggestFitnessUpdate(
 
   const label = EFFORT_LABEL[best.item.effort.key];
   const reason =
-    `Twój ${label} z ${shortDate(best.item.date)} (${formatDuration(best.item.effort.durationS)}) ` +
+    `Twój ${label} z ${dayDotMonth(best.item.date)} (${formatDuration(best.item.effort.durationS)}) ` +
     `sugeruje T10K ${formatPace(best.t10k)}/km, obecnie ${formatPace(current)}/km.`;
   return {
     direction,
