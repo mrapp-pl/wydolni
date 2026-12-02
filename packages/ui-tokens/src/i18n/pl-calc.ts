@@ -1383,6 +1383,7 @@ export const plCalc = {
       example: "Tempo 5:30 min/km to ok. {kmh} km/h, a 12 km/h to tempo {pace} min/km.",
     },
     milesKm: {
+      paceTableLink: "Tabela min/km na min/milę",
       name: "Przelicznik km na mile",
       title: "Km na mile i min/km na min/milę",
       description:
