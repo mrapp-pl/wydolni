@@ -114,9 +114,9 @@ export default async function UnitPage({ params }: PageProps<"/katalog/[kod]">) 
             { label: t("calc.catalog.phases"), value: unit.phases.map((p) => `${p} (${t(`calc.catalog.phaseNames.${p}`)})`).join(", ") },
             { label: t("calc.catalog.levels"), value: unit.levels.join(", ") },
           ].map((row) => (
-            <div key={row.label} className="flex flex-col gap-0.5 py-2">
+            <div key={row.label} className="flex min-w-0 flex-col gap-0.5 py-2">
               <dt className="text-sm text-muted">{row.label}</dt>
-              <dd className="text-md font-medium text-ink">{row.value}</dd>
+              <dd className="text-md font-medium text-ink [overflow-wrap:anywhere]">{row.value}</dd>
             </div>
           ))}
         </dl>
@@ -214,14 +214,14 @@ export default async function UnitPage({ params }: PageProps<"/katalog/[kod]">) 
 
         <nav aria-label={t("calc.catalog.navLabel")} className="flex flex-wrap justify-between gap-3">
           {prev ? (
-            <Link href={unitPath(prev.code)} title={prev.name} className="flex min-h-11 items-center rounded-control border border-line bg-surface px-3 text-md font-semibold text-ink hover:border-muted">
+            <Link href={unitPath(prev.code)} title={prev.name} className="flex min-h-11 items-center rounded-control border border-line bg-surface px-3 text-md font-semibold text-ink [overflow-wrap:anywhere] hover:border-muted">
               ← {t("calc.catalog.prevUnit", { code: prev.code })}
             </Link>
           ) : (
             <span />
           )}
           {next ? (
-            <Link href={unitPath(next.code)} title={next.name} className="flex min-h-11 items-center rounded-control border border-line bg-surface px-3 text-md font-semibold text-ink hover:border-muted">
+            <Link href={unitPath(next.code)} title={next.name} className="flex min-h-11 items-center rounded-control border border-line bg-surface px-3 text-md font-semibold text-ink [overflow-wrap:anywhere] hover:border-muted">
               {t("calc.catalog.nextUnit", { code: next.code })} →
             </Link>
           ) : null}
