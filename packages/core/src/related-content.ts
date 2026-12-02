@@ -73,6 +73,7 @@ export function relatedForCalculator(id: string): readonly RelatedRef[] {
 
 const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "jak-czytac-wyniki-zawodow": [term("dnf"), term("klasyfikacja-open"), term("pomiar-czasu-chipem")],
+  "zapisy-na-bieg-krok-po-kroku": [term("numer-startowy"), term("pakiet-startowy"), term("kategoria-wiekowa")],
   "fale-startowe-na-biegu": [term("fala-startowa"), term("czas-netto-i-brutto"), term("numer-startowy")],
   "zajac-na-zawodach": [term("pacemaker"), term("negative-split"), term("tempo-docelowe-goal-pace")],
   "odbior-pakietu-startowego": [term("pakiet-startowy"), term("numer-startowy"), term("biuro-zawodow")],
