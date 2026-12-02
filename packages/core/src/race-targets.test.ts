@@ -323,3 +323,23 @@ describe("goal pages for 3 km and 30 km", () => {
     }
   });
 });
+
+describe("new polmaraton goals", () => {
+  it.each([
+    ["polmaraton-1-27", "4:07"],
+    ["polmaraton-1-32", "4:22"],
+    ["polmaraton-1-37", "4:36"],
+    ["polmaraton-1-57", "5:33"],
+    ["polmaraton-2-25", "6:52"],
+    ["polmaraton-2-35", "7:21"],
+    ["polmaraton-2-40", "7:35"],
+  ] as [string, string][])("%s has average pace %s and a finite split table", (slug, pace) => {
+    const target = raceTargetBySlug(slug);
+    expect(target).toBeDefined();
+    const plan = raceTargetPlan(target!);
+    expect(plan.averagePace).toBe(pace);
+    expect(plan.averagePace).not.toMatch(/:60$/);
+    expect(plan.even.at(-1)?.elapsedSeconds).toBeCloseTo(target!.targetSeconds, 6);
+    for (const r of [...plan.even, ...plan.negative]) expect(Number.isFinite(r.elapsedSeconds)).toBe(true);
+  });
+});
