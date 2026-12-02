@@ -70,6 +70,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/pierwsze-10-km", 0.7),
     page("/poradniki/pierwszy-parkrun", 0.7),
     page("/poradniki/nie-dostalem-numeru", 0.7),
+    page("/poradniki/grupa-biegowa-dla-poczatkujacych", 0.7),
     page("/poradniki/jak-czytac-wyniki-zawodow", 0.7),
     page("/poradniki/jak-wybrac-buty-biegowe", 0.7),
     page("/poradniki/ubior-na-bieganie-zima", 0.7),
