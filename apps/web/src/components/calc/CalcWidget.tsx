@@ -49,6 +49,7 @@ const AltitudePaceCalc = dynamic(() => import("./AltitudePaceCalc").then((m) => 
 const RaceBudgetCalc = dynamic(() => import("./RaceBudgetCalc").then((m) => m.RaceBudgetCalc));
 const Mile1500Calc = dynamic(() => import("./Mile1500Calc").then((m) => m.Mile1500Calc));
 const SplitBalanceCalc = dynamic(() => import("./SplitBalanceCalc").then((m) => m.SplitBalanceCalc));
+const TimeConvertCalc = dynamic(() => import("./TimeConvertCalc").then((m) => m.TimeConvertCalc));
 const LongRunShareCalc = dynamic(() => import("./LongRunShareCalc").then((m) => m.LongRunShareCalc));
 const LoopLapsCalc = dynamic(() => import("./LoopLapsCalc").then((m) => m.LoopLapsCalc));
 const WeeklyVolumeCalc = dynamic(() => import("./WeeklyVolumeCalc").then((m) => m.WeeklyVolumeCalc));
@@ -183,6 +184,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <Mile1500Calc />;
     case "splitBalance":
       return <SplitBalanceCalc />;
+    case "timeConvert":
+      return <TimeConvertCalc />;
     case "longRunShare":
       return <LongRunShareCalc />;
     case "loopLaps":

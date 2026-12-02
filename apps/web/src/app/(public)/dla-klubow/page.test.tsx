@@ -23,7 +23,7 @@ describe("/dla-klubow", () => {
     expect(text).toContain("Nie, chyba że wyraźnie napiszemy inaczej");
   });
 
-  it("linkuje tylko do istniejących stron, bez formularza i widżetu", () => {
+  it("linkuje tylko do istniejących stron, bez formularza i żywej ramki", () => {
     const hrefs = [...html.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
     expect(hrefs.length).toBeGreaterThanOrEqual(5);
     expect(html).not.toMatch(/<form|<iframe|<input|href="[^"]*embed\//);
@@ -32,6 +32,12 @@ describe("/dla-klubow", () => {
   it("documents the embed parameters as escaped text", () => {
     expect(text).toContain("distance=hm&amp;theme=dark");
     expect(text).toContain("wydolni:height");
+  });
+
+  it("pokazuje kod do osadzenia obu widżetów jako tekst (nie jako ramkę)", () => {
+    expect(text).toContain("/embed/kalkulator-tempa");
+    expect(text).toContain("/embed/prognoza-wyniku");
+    expect(html).toContain("&lt;iframe");
   });
 
   it("jest w sitemap", async () => {

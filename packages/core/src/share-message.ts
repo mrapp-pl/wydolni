@@ -29,3 +29,11 @@ export function shareChannelUrl(channel: ShareChannel, message: ShareMessage): s
       return `mailto:?subject=${encodeURIComponent(message.subject)}&body=${encodeURIComponent(message.text)}`;
   }
 }
+
+/**
+ * Zdanie do udostępnienia strony „cel czasowy”, np. „Półmaraton w 1:50 = 5:13/km”. `goalName` to nazwa celu
+ * (z treści strony), `pace` — średnie tempo z `raceTargetPlan` (już sformatowane przez `formatPace`). Bez danych osobowych.
+ */
+export function paceTargetShareIntro(goalName: string, pace: string): string {
+  return `${goalName.trim()} = ${pace.trim()}/km`;
+}

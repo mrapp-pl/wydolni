@@ -132,3 +132,13 @@ describe("courseSegments + plan tempa na wysiłek", () => {
     expect(downhill.courseS).toBeLessThan(0);
   });
 });
+
+describe("courseSegments: bad input", () => {
+  const profile = { distanceM: 5000, points: [[0, 100], [5000, 120]], gainM: 20, lossM: 0, minEleM: 100, maxEleM: 120 } as Parameters<typeof courseSegments>[0];
+  it("returns [] for zero, negative, NaN or infinite split/distance and for more than 1000 rows", () => {
+    for (const split of [0, -1000, Number.NaN, Number.POSITIVE_INFINITY, 1]) expect(courseSegments(profile, split), String(split)).toEqual([]);
+    expect(courseSegments({ ...profile, distanceM: Number.POSITIVE_INFINITY })).toEqual([]);
+    expect(courseSegments({ ...profile, distanceM: Number.NaN })).toEqual([]);
+    expect(courseSegments(profile)).toHaveLength(5);
+  });
+});
