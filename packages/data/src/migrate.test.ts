@@ -49,7 +49,7 @@ async function deviceWithData() {
   const food = await nutrition.addFood({ name: "Owsianka", kcal_per_100g: 370 });
   const recipe = await nutrition.addRecipe({ name: "Owsianka z mlekiem", servings: 1, ingredients: [{ food_id: food.id, grams: 60 }] });
   await nutrition.addMeal({ day: "2026-11-02", meal_type: "breakfast", name: "Owsianka", food_id: food.id, recipe_id: recipe.id, kcal: 220 });
-  await createProfileRepo(store).save({ heightCm: 180, level: "B", displayName: "Rafał" });
+  await createProfileRepo(store).save({ heightCm: 180, level: "B", displayName: "Ola" });
   return { store, shoe, race, run, food };
 }
 

@@ -13,7 +13,7 @@ issues in Polish or English.
    For a bug add the page or screen, device and browser.
 3. Do not paste passwords, tokens, e-mail addresses or health data — yours or anyone else’s.
 4. A new issue gets the label `pomysl` (idea) or `blad` (bug). After triage it becomes `gotowe-do-pracy`
-   (ready to work on) or, when it touches data, law or money, `decyzja-rafal` (the owner decides).
+   (ready to work on) or, when it touches data, law or money, `decyzja-wlasciciela` (the owner decides).
 
 ## Run the project
 Requirements: Node ≥ 22 and pnpm 10. No secrets are needed — without environment variables the app runs in local mode.
@@ -68,7 +68,7 @@ Stuck? Open the pull request anyway as a draft and say where; a maintainer will 
 | `pomysl` / `blad` | an idea to assess / a bug in the app |
 | `gotowe-do-pracy` | assessed, low risk, free to take |
 | `w-toku` | someone is working on it |
-| `decyzja-rafal` | needs a decision of the owner (data, law, money); not taken by agents |
+| `decyzja-wlasciciela` | needs a decision of the owner (data, law, money); not taken by agents |
 | `seo`, `spolecznosc`, `promocja` | area: search pages and tools, community features, free promotion |
 | `ux`, `accessibility`, `testy` | area: interface polish, barriers for people with disabilities, tests |
 
