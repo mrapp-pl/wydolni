@@ -6,6 +6,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
 
@@ -68,6 +69,7 @@ export default function FirstRace5kGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.firstRace5k.name")} lead={tc("guides.firstRace5k.lead")} />
+      <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.firstRace5k.disclaimer")}</GuideNote>
       <section className="flex max-w-prose flex-col gap-2">

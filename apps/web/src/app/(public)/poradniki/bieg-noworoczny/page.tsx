@@ -6,6 +6,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
 
@@ -69,6 +70,7 @@ export default function NewYearRunGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.newYearRun.name")} lead={tc("guides.newYearRun.lead")} />
+      <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.newYearRun.disclaimer")}</GuideNote>
       <section className="flex max-w-prose flex-col gap-2">

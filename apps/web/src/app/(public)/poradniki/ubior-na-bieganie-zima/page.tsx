@@ -7,6 +7,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
 
@@ -117,6 +118,7 @@ export default function WinterOutfitGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.winterOutfit.name")} lead={tc("guides.winterOutfit.lead")} />
+      <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.winterOutfit.disclaimer")}</GuideNote>
       <Section name="rule" params={{ offset: OUTFIT_DRESS_OFFSET_C }} />

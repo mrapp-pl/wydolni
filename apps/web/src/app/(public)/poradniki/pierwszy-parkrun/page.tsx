@@ -7,6 +7,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
 
@@ -84,6 +85,7 @@ export default function FirstParkrunGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.parkrun.name")} lead={tc("guides.parkrun.lead")} />
+      <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.parkrun.disclaimer")}</GuideNote>
       {SECTIONS.map((s) => (
