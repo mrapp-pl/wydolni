@@ -589,7 +589,7 @@ export const plCalc = {
     a3: "Tak. Użyj przycisku udostępniania albo wydrukuj kartkę. Link zawiera tylko dystans, czasy i punkty.",
   },
   raceWeek: {
-    title: "Tydzień startu: lista rzeczy do załatwienia na 7 dni przed biegiem",
+    title: "Tydzień startu: lista zadań przed biegiem",
     description:
       "Wpisz datę startu i dostań listę logistyczną na dni od −7 do startu: plan tempa, odbiór numeru, dojazd, torba. Wydruk A4 i link do udostępnienia, bez konta.",
     lead: "Wpisz datę startu. Rozpiszemy 8 dni od tygodnia przed startem do dnia biegu, z linkiem do narzędzia przy każdym dniu. To lista organizacyjna, bez planu treningowego.",

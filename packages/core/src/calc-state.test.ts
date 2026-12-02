@@ -36,6 +36,9 @@ function sample(id: CalcStateId) {
       case "list":
         state[name] = "10 21,1";
         break;
+      case "date":
+        state[name] = "2027-04-18";
+        break;
     }
   }
   return state;
