@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { beatIntervalMs, clampMetronomeBpm, metronomeBpmFromParam, METRONOME_BPM } from "@wydolni/core/metronome";
+import { beatIntervalMs, clampMetronomeBpm, metronomeBpmFromDraft, metronomeBpmFromParam, METRONOME_BPM } from "@wydolni/core/metronome";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { useWakeLock } from "@/lib/wake-lock";
@@ -27,6 +27,8 @@ function click(ctx: AudioContext, at: number) {
 export function Metronome() {
   const params = useSearchParams();
   const [bpm, setBpm] = useState(() => metronomeBpmFromParam(params.get("bpm")));
+  /** Text being typed; null when the field mirrors `bpm`. Clamped only on blur so "160" can be entered digit by digit. */
+  const [draft, setDraft] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [noAudio, setNoAudio] = useState(false);
   const [announce, setAnnounce] = useState("");
@@ -83,7 +85,10 @@ export function Metronome() {
   };
 
   const ms = Math.round(beatIntervalMs(bpm) ?? 0);
-  const step = (d: number) => setBpm((b) => clampMetronomeBpm(b + d));
+  const step = (d: number) => {
+    setDraft(null);
+    setBpm((b) => clampMetronomeBpm(b + d));
+  };
 
   return (
     <section aria-labelledby="metronome-h" className="flex flex-col gap-4">
@@ -105,10 +110,17 @@ export function Metronome() {
             min={METRONOME_BPM.min}
             max={METRONOME_BPM.max}
             step={1}
-            value={bpm}
+            value={draft ?? bpm}
             aria-describedby="metronome-bpm-hint"
             onChange={(e) => {
-              if (e.target.value !== "") setBpm(clampMetronomeBpm(Number(e.target.value)));
+              setDraft(e.target.value);
+              const next = metronomeBpmFromDraft(e.target.value);
+              if (next !== null) setBpm(next);
+            }}
+            onBlur={(e) => {
+              if (draft === null) return;
+              if (e.target.value.trim() !== "") setBpm(clampMetronomeBpm(Number(e.target.value)));
+              setDraft(null);
             }}
             className={`${fieldClass} w-24 text-center font-numeric`}
           />

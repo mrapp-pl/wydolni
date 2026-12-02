@@ -8,6 +8,14 @@ export function clampMetronomeBpm(bpm: number): number {
   return Math.min(METRONOME_BPM.max, Math.max(METRONOME_BPM.min, Math.round(bpm)));
 }
 
+/** Live value while the user is typing: a whole number already inside the range, otherwise null (keep the draft, clamp on blur). */
+export function metronomeBpmFromDraft(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d{1,3}$/.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return n >= METRONOME_BPM.min && n <= METRONOME_BPM.max ? n : null;
+}
+
 /** Reads `?bpm=` from the URL: only a plain integer in range counts, anything else gives the default. */
 export function metronomeBpmFromParam(raw: string | null | undefined): number {
   if (raw == null || !/^\d{2,3}$/.test(raw.trim())) return METRONOME_BPM.default;
