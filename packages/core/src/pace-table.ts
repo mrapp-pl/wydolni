@@ -140,6 +140,25 @@ export function distanceInTimeRows(minutes: number): DistanceInTimeRow[] {
   return rows;
 }
 
+// --- „Znajdź swoje tempo” w tabeli ----------------------------------------------------------------
+
+/**
+ * Indeks najbliższego tempa na rosnącej liście `paces` (s/km). Remis → wolniejsze nie wygrywa (bierzemy szybsze, niższy indeks).
+ * `null` dla pustej listy, nieskończonego/niedodatniego `target` albo celu dalej niż pół kroku poza krańcami tabeli.
+ */
+export function nearestPaceIndex(paces: readonly number[], target: number): number | null {
+  if (paces.length === 0 || !Number.isFinite(target) || target <= 0) return null;
+  const first = paces[0] as number;
+  const last = paces[paces.length - 1] as number;
+  const halfStep = paces.length > 1 ? (last - first) / (paces.length - 1) / 2 : 0;
+  if (target < first - halfStep || target > last + halfStep) return null;
+  let best = 0;
+  for (let i = 1; i < paces.length; i++) {
+    if (Math.abs((paces[i] as number) - target) < Math.abs((paces[best] as number) - target)) best = i;
+  }
+  return best;
+}
+
 // --- Tempo marszu (/tabela-tempa/tempo-marszu): min/km → km/h i czasy marszu ---------------------
 
 /** Zakres tabeli marszu: 8:00–20:00 min/km co 30 s. */

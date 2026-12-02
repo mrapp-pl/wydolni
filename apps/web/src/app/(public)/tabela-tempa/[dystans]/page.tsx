@@ -6,6 +6,8 @@ import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { PaceFinder } from "@/components/calc/PaceFinder";
+import { paceRowId } from "@/components/calc/pace-row-id";
 import { PaceTablePrintSheet } from "@/components/calc/PaceTablePrintSheet";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -93,6 +95,17 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
       <PageHeader title={title} lead={tc(key(def.slug, "lead"))} />
       <FreeNote />
       <Card>
+        <PaceFinder
+          rows={rows.map((r) => ({ paceSecPerKm: r.paceSecPerKm, pace: r.pace, time: r.time }))}
+          labels={{
+            label: tc("calc.paceTable.finderLabel"),
+            placeholder: tc("calc.paceTable.finderPlaceholder"),
+            button: tc("calc.paceTable.finderButton"),
+            error: tc("calc.paceTable.finderError"),
+            outOfRange: tc("calc.paceTable.finderOutOfRange"),
+            summary: tc("calc.paceTable.finderSummary"),
+          }}
+        />
         <ScrollRegion label={tc("calc.paceTable.caption")}>
           <table className="w-full text-md">
             <caption className="pb-2 text-left text-sm font-semibold text-ink">{tc("calc.paceTable.caption")}</caption>
@@ -105,7 +118,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.paceSecPerKm} className="border-b border-line last:border-0">
+                <tr key={r.paceSecPerKm} id={paceRowId(r.paceSecPerKm)} className="border-b border-line last:border-0 aria-[current=true]:bg-lane">
                   <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.pace}</th>
                   <td className="py-2 pr-3 tabular-nums text-ink">{r.time}</td>
                   <td className="py-2 tabular-nums text-ink">{String(r.speedKmh.toFixed(1)).replace(".", ",")}</td>
