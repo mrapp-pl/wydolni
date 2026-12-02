@@ -85,6 +85,7 @@ export const GUIDES = [
   { slug: "co-zabrac-na-zawody-biegowe", title: text(mChk.title), description: text(mChk.description) },
   { slug: "jak-zmierzyc-trase-biegowa", title: text(mMeasure.title), description: text(mMeasure.description) },
   { slug: "odbior-pakietu-startowego", title: text(m21.title), description: text(m21.description) },
+  { slug: "fale-startowe-na-biegu", title: tc("guides.startWaves.title"), description: tc("guides.startWaves.description") },
   { slug: "bieganie-po-zmroku", title: text(m14.title), description: text(m14.description) },
   { slug: "bieganie-z-psem", title: text(m15.title), description: text(m15.description) },
   { slug: "bieganie-pod-wiatr", title: text(mWind.title), description: text(mWind.description) },
