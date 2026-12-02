@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { splits } from "@wydolni/core/activity-analysis";
@@ -16,7 +16,7 @@ import { createFuelRepo, isValidFuelInput } from "@wydolni/data/fuel";
 import { loadRaceHub } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm, type RaceFuelSettings } from "@wydolni/data/races";
 import { shoeName } from "@wydolni/data/shoes";
-import { layout, radius, space } from "@wydolni/ui-tokens";
+import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, useLocalData } from "@/components/plan/data";
 import { dayLabel } from "@/components/plan/format";
@@ -25,11 +25,11 @@ import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { store } from "@/lib/data";
-import { useAppTheme } from "@/theme";
 
 const races = createRacesRepo(store);
 const fuelRepo = createFuelRepo(store);
@@ -66,35 +66,6 @@ function dayItemText(item: RaceDayItem): string {
     default:
       return t(`races.day.item.${item.kind}` as MessageKey);
   }
-}
-
-/** Pole wyboru (checkbox) — cały wiersz jest celem dotyku 44 px. */
-function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  const { c } = useAppTheme();
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      onPress={() => onChange(!checked)}
-      style={{ minHeight: layout.touch, flexDirection: "row", alignItems: "center", gap: space.sm }}
-    >
-      <View
-        style={{
-          width: 22,
-          height: 22,
-          borderRadius: radius.control / 2,
-          borderWidth: 2,
-          borderColor: checked ? c.ink : c.line,
-          backgroundColor: checked ? c.ink : "transparent",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {checked ? <AppText style={{ color: c.bg, fontSize: 14, lineHeight: 16 }}>✓</AppText> : null}
-      </View>
-      <AppText style={{ flexShrink: 1 }}>{label}</AppText>
-    </Pressable>
-  );
 }
 
 /** „Mój start” na telefonie: te same liczby co web (core `raceStrategy`), w formie listy. */
@@ -412,7 +383,7 @@ export function RaceHubScreen({ id }: { id: string }) {
             />
             <AppText variant="caption">{t("races.fuel.products")}</AppText>
             {hub.products.map((p) => (
-              <Check
+              <Checkbox
                 key={p.id}
                 label={`${productLabel(p)} · ${p.carbsG} g`}
                 checked={selected.has(p.id)}
@@ -420,7 +391,7 @@ export function RaceHubScreen({ id }: { id: string }) {
               />
             ))}
             {hub.products.some((p) => p.caffeineMg > 0 && selected.has(p.id)) ? (
-              <Check label={t("races.fuel.caffeine")} checked={fuel?.caffeine ?? false} onChange={(v) => void saveFuel({ caffeine: v })} />
+              <Checkbox label={t("races.fuel.caffeine")} checked={fuel?.caffeine ?? false} onChange={(v) => void saveFuel({ caffeine: v })} />
             ) : null}
           </>
         ) : null}
@@ -520,7 +491,7 @@ export function RaceHubScreen({ id }: { id: string }) {
           {hub.shoes
             .filter((x) => x.status === "active" || x.id === pacing.shoeId)
             .map((shoe) => (
-              <Check
+              <Checkbox
                 key={shoe.id}
                 label={`${shoeName(shoe)} · ${t("races.hub.shoes.km", { km: formatKm(shoe.summary.distanceM / 1000, 0) })}`}
                 checked={pacing.shoeId === shoe.id}
