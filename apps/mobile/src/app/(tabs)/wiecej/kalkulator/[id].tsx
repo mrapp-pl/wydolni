@@ -3,6 +3,7 @@ import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CarboCalc } from "@/components/calc/CarboCalc";
 import { CourseCalc } from "@/components/calc/CourseCalc";
+import { CutoffCalc } from "@/components/calc/CutoffCalc";
 import { GelsCalc } from "@/components/calc/GelsCalc";
 import { HrZonesCalc } from "@/components/calc/HrZonesCalc";
 import { PaceCalc } from "@/components/calc/PaceCalc";
@@ -30,6 +31,7 @@ const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
   gels: GelsCalc,
   runWalkPace: RunWalkPaceCalc,
   shoeCost: ShoeCostCalc,
+  cutoff: CutoffCalc,
 };
 
 /** Jeden kalkulator; tytuł ustawiamy tu, żeby nie zmieniać wspólnego układu „Więcej”. */
