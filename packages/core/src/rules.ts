@@ -1,6 +1,7 @@
 // Walidacja tygodnia i bloku treningowego. Zwraca listę naruszeń (kod + opis po polsku);
 // pusta lista = plan zgodny z zasadami. Daty jako "YYYY-MM-DD" (tylko przenoszone do naruszeń).
 
+import { parseDecimal } from "./calculators";
 import { type Level, type UnitCategory, getUnit, isRotatedUnit } from "./catalog";
 import type { PaceZone } from "./paces";
 import { round1 } from "./round";
@@ -320,6 +321,23 @@ export interface ProgressionRange {
 
 export const PROGRESSION_NOTE = "Widełki orientacyjne, wolumen — nie ocena zdrowia.";
 
+
+export const PROGRESSION_WEEK_MAX_KM = 500;
+
+/** Km jednego tygodnia z pola tekstowego: 0 jest dozwolone (przerwa), puste i błędne (poza 0–500) to null. */
+export function progressionWeekKm(text: string): number | null {
+  if (text.trim() === "") return null;
+  const n = parseDecimal(text);
+  return n !== null && n >= 0 && n <= PROGRESSION_WEEK_MAX_KM ? n : null;
+}
+
+/** Tygodnie od najstarszego; puste pola z przodu pomijamy, puste lub błędne dalej = null (brak wyniku). */
+export function parseProgressionWeeks(fields: readonly string[]): number[] | null {
+  const first = fields.findIndex((f) => f.trim() !== "");
+  if (first === -1) return null;
+  const values = fields.slice(first).map(progressionWeekKm);
+  return values.every((v): v is number => v !== null) ? values : null;
+}
 
 /**
  * Ile km orientacyjnie na kolejny tydzień, na podstawie ostatnich tygodni (km, od najstarszego do najnowszego).

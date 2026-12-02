@@ -82,6 +82,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/jak-rozlozyc-tempo-na-dystansie", 0.7),
     page("/poradniki/dziennik-biegowy", 0.7),
     page("/poradniki/bieganie-w-upale", 0.7),
+    page("/poradniki/pierwszy-maraton", 0.7),
     page("/poradniki/dojazd-i-nocleg-przed-startem", 0.7),
     page("/poradniki/jak-czytac-plan-treningowy", 0.7),
     page("/poradniki/zajac-na-zawodach", 0.7),
