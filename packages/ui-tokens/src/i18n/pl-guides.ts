@@ -341,6 +341,7 @@ export const plGuides = {
     toolRunWalk: "Planer marszobiegu",
     toolPlans: "Plany treningowe",
     toolFirst5k: "Poradnik: pierwszy start na 5 km",
+    toolDog: "Poradnik: bieganie z psem",
     toolGlossary: "Słownik biegacza",
     faqTitle: "Najczęstsze pytania",
     faq: {
@@ -387,6 +388,95 @@ export const plGuides = {
       a2: "Podziel 60 przez prędkość w km/h, żeby dostać minuty na kilometr (np. 12 km/h to 5 minut na kilometr). Gotowe wartości znajdziesz w tabeli na tej stronie i w kalkulatorze.",
       q3: "Czy muszę ustawiać nachylenie 1%?",
       a3: "Nie. To popularna konwencja, nie obowiązek. Możesz biegać bez nachylenia; pamiętaj tylko, że wysiłek na dworze może być nieco większy przy tym samym tempie.",
+    },
+  },
+  runningGroup: {
+    name: "Grupa biegowa dla początkujących",
+    title: "Grupa biegowa dla początkujących: jak dołączyć",
+    description:
+      "Jak znaleźć grupę biegową dla początkujących, o co zapytać przed pierwszym biegiem, jak działają grupy tempa i jak zachować się na wspólnym treningu.",
+    lead: "Wspólne bieganie bywa najłatwiejszym sposobem, żeby biegać regularnie. Poniżej: jak znaleźć grupę, o co zapytać przed pierwszym spotkaniem, jak czytać grupy tempa i na co zwrócić uwagę na pierwszym treningu.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Nie zastępuje trenera ani lekarza. Przy chorobach przewlekłych, bólu albo wątpliwościach co do zdrowia skonsultuj się z lekarzem. Wydolni nie jest związane z żadnym klubem ani organizatorem treningów.",
+    findTitle: "Jak znaleźć grupę",
+    findBody:
+      "Zacznij od miejsc, w których biegacze i tak się spotykają: lokalne kluby i stowarzyszenia, sklepy biegowe, ośrodki sportu, grupy w mediach społecznościowych i cotygodniowe biegi w parkach. Poproś znajomych o polecenie. Każda grupa sama określa swoje zasady, więc informacje o terminach i miejscach bierz od organizatora.",
+    askTitle: "O co zapytać przed pierwszym biegiem",
+    askBody:
+      "Zapytaj o miejsce i godzinę zbiórki, o tempo i dystans na pierwszym treningu, o to, czy można dołączyć bez wcześniejszego zapisu i czy ktoś prowadzi grupę dla osób, które dopiero zaczynają. Dobrze też wiedzieć, czy grupa biega całą trasę razem, czy w kilku tempach.",
+    paceTitle: "Grupy tempa",
+    paceBody:
+      "W wielu grupach biegacze dzielą się według tempa, żeby każdy mógł biec w komfortowym rytmie. Jeśli nie znasz swojego tempa, podaj orientacyjne tempo rozmowne, czyli takie, w którym możesz swobodnie mówić. Prowadzący zwykle pomoże dobrać grupę, a na początku lepiej wybrać wolniejszą.",
+    firstTitle: "Pierwszy trening",
+    firstBody:
+      "Przyjdź z wyprzedzeniem, ubierz się stosownie do pogody i weź coś odblaskowego, gdy robi się ciemno. Przedstaw się prowadzącemu, powiedz, że jesteś nowa lub nowy, i nie wprowadzaj nowości, których nie sprawdzano na treningu. Jeśli czujesz, że to za szybko, zwolnij albo przejdź do marszu; to normalne.",
+    etiquetteTitle: "Dobre praktyki na wspólnym biegu",
+    etiquetteBody:
+      "Biegnij zgodnie z ustaloną trasą, uprzedzaj o zatrzymaniu się, zostawiaj miejsce innym użytkownikom ścieżki i nie zostawiaj nikogo z tyłu bez informacji. Zdjęcia innych osób rób tylko za ich zgodą.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolPaceGroups: "Narzędzie: grupy tempa",
+    toolGroupSession: "Narzędzie: trening grupowy",
+    toolClubs: "Dla klubów i grup biegowych",
+    toolParkrun: "Poradnik: pierwszy parkrun",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy muszę być w dobrej formie, żeby dołączyć do grupy?",
+      a1: "Nie. Wiele grup przyjmuje osoby, które dopiero zaczynają, a część prowadzi osobne spotkania dla początkujących. Zapytaj prowadzącego o tempo na pierwszym treningu.",
+      q2: "Ile kosztuje dołączenie do grupy biegowej?",
+      a2: "To zależy od grupy: część spotkań jest bezpłatna, inne prowadzi klub lub trener na własnych zasadach. Warunki podaje organizator.",
+      q3: "Co jeśli nie nadążę za grupą?",
+      a3: "Zwolnij albo przejdź do marszu i powiedz o tym prowadzącemu. Dobra grupa dopasuje tempo albo wskaże wolniejszą grupę.",
+    },
+  },
+  raceResults: {
+    name: "Jak czytać wyniki zawodów",
+    title: "Jak czytać wyniki zawodów: czas netto i brutto",
+    description:
+      "Jak czytać wyniki biegu: czym różni się czas brutto od netto (chipowego), miejsce w kategorii, międzyczasy i tempo. Przykład z liczbami i linki do kalkulatorów.",
+    lead: "Po pierwszym starcie w tabeli wyników jest kilka czasów i kilka miejsc. Poniżej: co znaczą, dlaczego czas z zegarka bywa inny niż oficjalny i jak z międzyczasów odczytać, jak rozłożyłeś(-aś) siły.",
+    disclaimer:
+      "To informacja ogólna o czytaniu wyników, nie porada medyczna ani indywidualny plan treningowy. O tym, który czas jest oficjalny i jak liczone są miejsca, decyduje regulamin konkretnego biegu; sprawdź go przed startem.",
+    gunTitle: "Czas brutto i netto",
+    gunBody:
+      "Czas brutto (strzałowy) liczy się od sygnału startu, czas netto (chipowy) od chwili, gdy przekroczysz matę pomiarową na linii startu. Przy dużej liczbie uczestników dojście do linii zajmuje czasem kilkadziesiąt sekund, więc to dlatego czas netto jest krótszy. Zegarek włączony na linii startu pokazuje zwykle czas zbliżony do netto.",
+    placeTitle: "Miejsce open, w kategorii i płci",
+    placeBody:
+      "Miejsce open to pozycja wśród wszystkich uczestników, miejsce w kategorii wśród osób w tym samym przedziale wiekowym, a miejsce wśród kobiet lub mężczyzn liczy się osobno. To trzy różne liczby: ta sama osoba może być 120. w open i 8. w swojej kategorii. Ranking może być liczony według brutto albo netto, zależy od regulaminu.",
+    splitsTitle: "Międzyczasy i rozłożenie sił",
+    splitsBody:
+      "Międzyczas to czas na punkcie pomiarowym, np. na 5 km w biegu na 10 km. Porównując czas pierwszej i drugiej połowy, widzisz, czy start był zbyt szybki (druga połowa wolniejsza), równy, czy negatywny (druga połowa szybsza). To zwykłe porównanie dwóch liczb, nie ocena formy.",
+    exampleTitle: "Przykład: bieg na 10 km",
+    exampleCaption: "Przykładowy wynik na 10 km",
+    colItem: "Pozycja",
+    colValue: "Wartość",
+    rowGross: "Czas brutto (od sygnału startu)",
+    rowDelay: "Opóźnienie przekroczenia linii startu",
+    rowNet: "Czas netto",
+    rowPace: "Tempo netto (min/km)",
+    rowFirst: "Pierwsza połowa (5 km)",
+    rowSecond: "Druga połowa (5 km)",
+    rowBalance: "Różnica drugiej połowy względem pierwszej",
+    exampleNote:
+      "Liczby są wymyślone i służą tylko do pokazania, jak to się liczy. Tempo to czas netto podzielony przez dystans, zaokrąglony do sekundy.",
+    whyTitle: "Dlaczego mój zegarek pokazuje co innego",
+    whyBody:
+      "Powody są zwykle trzy: zegarek włączono na linii startu (czas zbliżony do netto), trasa zmierzona przez zegarek jest nieco dłuższa niż oficjalna (zakręty, tłok), albo oficjalny wynik to brutto. Rozstrzyga oficjalna lista wyników organizatora.",
+    toolsTitle: "Przydatne narzędzia i słownik",
+    toolNet: "Kalkulator: czas netto i brutto",
+    toolSplit: "Kalkulator: pierwsza i druga połowa",
+    toolPb: "Kalkulator: ile do życiówki",
+    toolGlossary: "Słownik biegacza",
+    toolPace: "Tabela tempa na 10 km",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Który czas jest oficjalny, brutto czy netto?",
+      a1: "Zależy od regulaminu biegu. Wiele biegów podaje oba czasy, a ranking bywa liczony według jednego z nich. Sprawdź regulamin albo stronę z wynikami.",
+      q2: "Czy do życiówki liczy się czas netto?",
+      a2: "Zwykle do własnych porównań warto używać zawsze tego samego rodzaju czasu, najczęściej netto. Oficjalne rekordy i kwalifikacje mają własne zasady organizatora.",
+      q3: "Co znaczy „miejsce w kategorii”?",
+      a3: "To pozycja wśród uczestników w tym samym przedziale wiekowym (i zwykle tej samej płci), według zasad ustalonych przez organizatora.",
     },
   },
   parkrun: {
@@ -565,6 +655,7 @@ export const plGuides = {
     toolOutfit: "Kalkulator: co założyć na bieg",
     toolHeat: "Tempo w upale",
     toolPaces: "Tempa treningowe",
+    toolDark: "Poradnik: bieganie po zmroku",
     toolGlossary: "Słownik biegacza",
     faqTitle: "Najczęstsze pytania",
     faq: {
@@ -574,6 +665,90 @@ export const plGuides = {
       a2: "Tak — przy każdym opadzie kalkulator dodaje lekką kurtkę przeciwdeszczową (przy ulewie: kurtkę przeciwdeszczową) i czapkę z daszkiem. Wybieraj cienką kurtkę z wentylacją. Mokra odzież szybciej wychładza.",
       q3: "Kiedy zakończyć bieg zimą?",
       a3: "Gdy marzniesz, drżysz albo nie czujesz palców. Zakończ trening i wejdź do ciepłego miejsca. Przy wątpliwościach co do zdrowia zapytaj lekarza.",
+    },
+  },
+  darkRun: {
+    name: "Bieganie po zmroku: widoczność, trasa i oświetlenie",
+    title: "Bieganie po zmroku: widoczność i bezpieczna trasa",
+    description:
+      "Jak biegać, gdy szybko robi się ciemno: odblaski, czołówka, wybór trasy, uprzedzenie bliskich i spokojniejsze tempo. Praktyczny poradnik bez reklam.",
+    lead: "Jesienią i zimą wielu biegaczy trenuje po pracy, już po zachodzie słońca. Poniżej praktyczne zasady: jak być widocznym, co ze światłem, jaką trasę wybrać i komu o niej powiedzieć.",
+    disclaimer:
+      "To informacja ogólna o bezpieczeństwie na treningu, nie porada medyczna ani prawna. Nie zastępuje przepisów ani zdrowego rozsądku. Przy wątpliwościach co do zdrowia skonsultuj się ze specjalistą.",
+    lightTitle: "Ile masz światła dziennego",
+    lightBody:
+      "W Warszawie {date} słońce zachodzi o {sunset}, a dzień trwa {length}. Godzinę zachodu dla swojego miasta i dnia sprawdzisz w kalkulatorze światła dziennego. Zmierzch cywilny trwa jeszcze krótko po zachodzie, ale kierowcy widzą Cię wtedy znacznie gorzej niż Ty ich.",
+    seenTitle: "Bądź widoczny",
+    seenBody:
+      "Najważniejsze są elementy odblaskowe i jasne lub fluorescencyjne ubranie. Odblaski na kostkach, nadgarstkach i plecach pokazują ruch człowieka i kierowca rozpoznaje go wcześniej niż nieruchomą plamkę. Dodaj światło migające z tyłu i stałe z przodu; czołówka oświetla też nawierzchnię.",
+    routeTitle: "Wybierz trasę",
+    routeBody:
+      "Po zmroku wybieraj trasy dobrze znane, oświetlone i bez ruchu samochodowego: ścieżki rowerowe, parki z latarniami, pętlę wokół osiedla. Unikaj odcinków bez chodnika i skrzyżowań ze słabą widocznością. Tam, gdzie nie ma chodnika, przepisy dla pieszych każą iść lewą stroną drogi, twarzą do nadjeżdżających pojazdów.",
+    paceTitle: "Zwolnij i skróć krok",
+    paceBody:
+      "W ciemności gorzej widać dziury, korzenie, kałuże i oblodzenie. Biegnij wolniej niż na dobrze widocznej trasie, patrz kilka metrów przed siebie i nie planuj życiówek na nieznanym terenie. Przy śliskiej nawierzchni krótszy krok daje większą stabilność.",
+    tellTitle: "Powiedz komuś, gdzie biegniesz",
+    tellBody:
+      "Przekaż bliskiej osobie trasę i przewidywaną godzinę powrotu, a telefon miej naładowany i przy sobie. Jeśli możesz, biegaj po zmroku w grupie: razem jesteście lepiej widoczni i łatwiej o pomoc.",
+    soundTitle: "Słuchawki i otoczenie",
+    soundBody:
+      "Muzyka w uszach zagłusza samochody i rowery. Po zmroku ustaw cichy dźwięk, używaj jednej słuchawki albo zrezygnuj z nich na ruchliwych odcinkach. Nie wyprzedzaj pieszych bez sygnału i trzymaj psy na krótkiej smyczy.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Czas zachodu liczy nasz moduł (algorytm NOAA, dokładność ok. ±2 minuty). Obowiązki pieszych na drodze wynikają z ustawy Prawo o ruchu drogowym; sprawdź jej aktualne brzmienie, bo przepisy się zmieniają. Reszta to praktyka opisywana w poradnikach biegowych, nie norma.",
+    toolsTitle: "Przydatne narzędzia",
+    toolDaylight: "Kalkulator: światło dzienne na bieg",
+    toolOutfit: "Poradnik: ubiór zimą i w deszczu",
+    toolPaces: "Tempa treningowe",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy po zmroku trzeba biegać w odblaskach?",
+      a1: "Przepisy wymagają elementów odblaskowych od pieszych poza obszarem zabudowanym po zmierzchu; w mieście to nie obowiązek, ale odblaski wyraźnie zwiększają widoczność. Sprawdź aktualny tekst ustawy Prawo o ruchu drogowym.",
+      q2: "Czy czołówka jest potrzebna, jeśli trasa jest oświetlona?",
+      a2: "Na dobrze oświetlonej ścieżce wystarczą odblaski i światło migające. Czołówka pomaga tam, gdzie latarnie są rzadko, bo pokazuje nawierzchnię; tylko nie świeć nią w oczy innym.",
+      q3: "O której kończy się dzień w Warszawie w grudniu?",
+      a3: "{date} słońce zachodzi w Warszawie o {sunset}, a dzień trwa {length}. Dokładne godziny dla swojego miasta policzy kalkulator światła dziennego.",
+    },
+  },
+  dogRun: {
+    name: "Bieganie z psem: smycz, tempo i dobre maniery",
+    title: "Bieganie z psem: zasady, tempo i etykieta",
+    description:
+      "Jak biegać z psem: smycz i szelki, spokojny początek, nawierzchnia, upał, zasady wobec innych użytkowników trasy i kiedy lepiej zostawić psa w domu.",
+    lead: "Bieganie z psem to dla wielu osób najprostszy sposób na regularny trening. Poniżej ogólne zasady: sprzęt, tempo, nawierzchnia, upał i etykieta na trasie oraz sytuacje, w których pies nie powinien biec z Tobą.",
+    disclaimer:
+      "To informacja ogólna, nie porada weterynaryjna ani medyczna. O kondycję i zdrowie psa zapytaj weterynarza. Nie zastępuje przepisów ani regulaminów parków i imprez.",
+    gearTitle: "Smycz i sprzęt",
+    gearBody:
+      "Wybierz lekką smycz o stałej długości, najlepiej zapinaną na szelki, a nie na obrożę. Smycz zapinana na pas biodrowy zostawia wolne ręce, ale wymaga, żeby pies już dobrze chodził przy nodze. Na ruchliwych odcinkach i przy innych użytkownikach trasy krótka smycz jest bezpieczniejsza niż długa.",
+    startTitle: "Zacznij spokojnie",
+    startBody:
+      "Pies, który dotąd chodził tylko na spacery, potrzebuje czasu, by przyzwyczaić się do biegu, tak jak człowiek. Zaczynaj od krótkich odcinków w tempie rozmownym, z przerwami na marsz, a dystans zwiększaj stopniowo. Młode psy i psy starsze oraz niektóre rasy mają inne możliwości; kondycję psa oceni weterynarz.",
+    surfaceTitle: "Nawierzchnia i pogoda",
+    surfaceBody:
+      "Ziemia i trawa są łagodniejsze dla łap niż rozgrzany asfalt, a w upał zwłaszcza asfalt bywa bardzo gorący. Latem biegaj rano lub wieczorem, zabieraj wodę i rób przerwy w cieniu. Pies nie poci się jak człowiek, więc upał potrafi go przemęczyć szybciej; nie planuj z nim długiego biegu w wysokiej temperaturze.",
+    etiquetteTitle: "Etykieta na trasie",
+    etiquetteBody:
+      "Pies biegnie po jednej stronie, a smycz nie blokuje ścieżki. Ustępuj miejsca pieszym i rowerzystom, zwalniaj przed zakrętami, sprzątaj po psie i zapytaj, zanim pozwolisz mu podejść do obcych ludzi lub psów. W parkach i lasach obowiązują regulaminy i przepisy o prowadzeniu psów na smyczy.",
+    raceTitle: "Kiedy zostawić psa w domu",
+    raceBody:
+      "Większość biegów ulicznych nie dopuszcza psów albo dopuszcza je tylko w wydzielonych kategoriach; zawsze sprawdź regulamin organizatora. Zostaw psa w domu, gdy jest bardzo gorąco, gdy trasa jest zatłoczona, na bardzo długie dystanse i wtedy, gdy pies pokazuje zmęczenie albo niechęć do biegu.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "To praktyka opisywana w poradnikach dla opiekunów psów i biegaczy oraz zdrowy rozsądek, nie norma ani zalecenie weterynaryjne. Przepisy o prowadzeniu psów różnią się w zależności od gminy i terenu, więc sprawdź lokalne zasady.",
+    toolsTitle: "Przydatne narzędzia",
+    toolHeat: "Kalkulator: tempo w upale",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolRunWalk: "Planer marszobiegu",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Od jakiego wieku pies może biegać z człowiekiem?",
+      a1: "To zależy od rasy, wielkości i zdrowia psa, dlatego ogólnej granicy nie podajemy. Zapytaj weterynarza, od kiedy i jak daleko Twój pies może biegać.",
+      q2: "Czy można biegać z psem w upale?",
+      a2: "Lepiej tego unikać. Psy gorzej oddają ciepło niż ludzie, a rozgrzany asfalt parzy łapy. W ciepłe dni biegaj z psem rano lub wieczorem, na krótszych dystansach i z wodą; ile upału znosi Twój pies, powie weterynarz.",
+      q3: "Czy mogę wystartować w biegu z psem?",
+      a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
     },
   },
   newYearRun: {

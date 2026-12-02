@@ -57,7 +57,7 @@ is the owner’s decision). Until then the app works in local mode — your data
 2. Describe the **effect for the runner**: what you wanted to do, what happened, what you expected.
 3. Do not paste passwords, tokens, e-mail addresses or health data.
 
-Details: [`CONTRIBUTING.md`](CONTRIBUTING.md). Polish or English are both fine.
+Details: [`CONTRIBUTING.md`](CONTRIBUTING.md). Polish or English are both fine. Want to add content yourself (a glossary term, a race, a pace table)? See [Contribute content by pull request](CONTRIBUTING.md#contribute-content-by-pull-request).
 
 ### How to help
 

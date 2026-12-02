@@ -7,7 +7,7 @@ import { Field } from "@/components/ui/Field";
 // Pola kalkulatorów bez tekstów ze słownika — import stąd nie ciągnie `pl` do paczki (#1347). fields.tsx je re-eksportuje.
 
 /** Jedna klasa dla ręcznych pól kalkulatorów: 44 px wysokości (cel dotyku) i token `rounded-control`. */
-export const fieldClass = "min-h-11 rounded-control border border-line bg-surface px-3 text-md text-ink";
+export const fieldClass = "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-md text-ink";
 
 export type Option<T extends string> = { value: T; label: string };
 
@@ -33,7 +33,7 @@ export function SelectField<T extends string>({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value as T)}
-        className="min-h-10 pointer-coarse:min-h-11 w-full rounded-control border border-line bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0"
+        className="min-h-10 pointer-coarse:min-h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

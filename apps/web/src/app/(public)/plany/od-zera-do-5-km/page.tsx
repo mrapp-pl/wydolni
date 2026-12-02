@@ -102,7 +102,7 @@ export default function ZeroTo5kPlanPage() {
       <Card>
         <h2 className="text-lg font-semibold text-ink">{t("plans.zero5k.ics.title")}</h2>
         <p className="mb-3 mt-1 max-w-prose text-md text-ink">{t("plans.zero5k.ics.lead")}</p>
-        <RunWalkIcsTool messages={pickMessages(["plans.zero5k.ics"])} />
+        <RunWalkIcsTool messages={pickMessages(["plans.zero5k.ics", "plan.monthGenitive"])} />
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("plans.zero5k.sourcesTitle")}</h2>

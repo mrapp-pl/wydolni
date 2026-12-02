@@ -4,7 +4,7 @@
 export interface ToolLink {
   slug: string;
   /** klucz tłumaczenia tytułu i leadu (calc.<key>.title / .lead) */
-  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline";
+  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare" | "metronome";
 }
 
 export const TOOLS: readonly ToolLink[] = [
@@ -12,10 +12,12 @@ export const TOOLS: readonly ToolLink[] = [
   { slug: "czasy-odcinkow", key: "intervalTimes" },
   { slug: "marszobieg", key: "runWalkDay" },
   { slug: "stoper-interwalow", key: "intervalTimer" },
+  { slug: "metronom-biegowy", key: "metronome" },
   { slug: "trening-grupowy", key: "groupSession" },
   { slug: "konspekt-zajec", key: "outline" },
   { slug: "grupy-tempa", key: "paceGroups" },
   { slug: "negative-split", key: "negativeSplit" },
+  { slug: "porownanie-wynikow", key: "resultCompare" },
   { slug: "sztafeta", key: "relay" },
   { slug: "tempo-na-trasie", key: "routePacing" },
   { slug: "karta-startu", key: "startCard" },

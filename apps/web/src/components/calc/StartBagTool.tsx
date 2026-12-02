@@ -80,7 +80,7 @@ export function StartBagTool({ initialDistance = "hm" }: { initialDistance?: Sta
     update({ ...saved, checked: saved.checked.includes(id) ? saved.checked.filter((x) => x !== id) : [...saved.checked, id] });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="print-area flex flex-col gap-6">
       <div className="grid gap-3 sm:grid-cols-2 print:hidden">
         <SelectField
           label={t("calc.startBag.distance")}

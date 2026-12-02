@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { appReportUrl, maskScreenPath, calcReportUrl, fixTextUrl, feedbackLinks, ideaUrlForPhrase, IDEA_PHRASE_MAX, RACE_SUGGEST_URL, raceCorrectionUrl, CALC_SUGGEST_URL, REPORT_BODY_MAX } from "./feedback-links";
+import { appReportUrl, maskScreenPath, calcReportUrl, fixTextUrl, pageReportUrl, feedbackLinks, ideaUrlForPhrase, IDEA_PHRASE_MAX, RACE_SUGGEST_URL, raceCorrectionUrl, CALC_SUGGEST_URL, GLOSSARY_SUGGEST_URL, REPORT_BODY_MAX } from "./feedback-links";
 
 describe("feedbackLinks", () => {
   it("prowadzą tylko do szablonów zgłoszeń, bez parametrów użytkownika", () => {
@@ -154,5 +154,53 @@ describe("raceCorrectionUrl", () => {
     const yml = readFileSync(resolve(__dirname, "../../../../.github/ISSUE_TEMPLATE/popraw-start.yml"), "utf8");
     expect(yml).toMatch(/id: zrodlo[\s\S]*?required: true/);
     expect(yml).toContain("Nie wpisuj danych osobowych");
+  });
+});
+
+describe("GLOSSARY_SUGGEST_URL", () => {
+  it("uses the idea template with the title prefix and nothing else", () => {
+    const url = new URL(GLOSSARY_SUGGEST_URL);
+    expect(url.origin + url.pathname).toBe("https://github.com/mrapp-pl/wydolni/issues/new");
+    expect([...url.searchParams.keys()].sort()).toEqual(["template", "title"]);
+    expect(url.searchParams.get("template")).toBe("pomysl.yml");
+    expect(url.searchParams.get("title")).toBe("Hasło: ");
+    const yml = readFileSync(resolve(__dirname, "../../../../.github/ISSUE_TEMPLATE/pomysl.yml"), "utf8");
+    expect(yml).toContain('labels: ["pomysl"]');
+  });
+});
+
+describe("pageReportUrl", () => {
+  it("fills only template, title and page address", () => {
+    const url = new URL(pageReportUrl("/narzedzia/stoper-interwalow", "/narzedzia/stoper-interwalow"));
+    expect(url.origin + url.pathname).toBe("https://github.com/mrapp-pl/wydolni/issues/new");
+    expect([...url.searchParams.keys()].sort()).toEqual(["kroki", "template", "title"]);
+    expect(url.searchParams.get("template")).toBe("blad.yml");
+    expect(url.searchParams.get("kroki")).toBe("Strona: https://www.wydolni.pl/narzedzia/stoper-interwalow\n");
+  });
+
+  it("drops query, fragment, whitespace and protocol-relative paths", () => {
+    for (const bad of ["/kalkulatory/a?hr=190#x", "//evil.example/x", "/a b", "no-slash"]) {
+      const kroki = new URL(pageReportUrl(bad, "T")).searchParams.get("kroki");
+      expect(kroki).toBe("Strona: https://www.wydolni.pl/\n");
+    }
+  });
+
+  it("encodes special characters and round-trips them", () => {
+    const title = 'Tempo & "czas" <b>ż/ó</b> #1?x=y';
+    const href = pageReportUrl("/tempo/x", title);
+    expect(href).not.toMatch(/[<>"]/);
+    expect(new URL(href).searchParams.get("title")).toBe(`Błąd na stronie: ${title}`);
+  });
+
+  it("truncates long titles to 120 characters without splitting surrogate pairs", () => {
+    for (const long of ["ż".repeat(500), "🏃".repeat(500)]) {
+      const title = new URL(pageReportUrl("/a", long)).searchParams.get("title")!;
+      expect([...title].length).toBe(120);
+      expect(title).not.toContain("\uFFFD");
+    }
+  });
+
+  it("collapses whitespace in the title", () => {
+    expect(new URL(pageReportUrl("/a", "  A \n  B ")).searchParams.get("title")).toBe("Błąd na stronie: A B");
   });
 });
