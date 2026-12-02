@@ -29,7 +29,8 @@ Directory map: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 ## Contribute content by pull request
 Most of the public content is plain data, so a small PR is often enough. Each row names the file to edit and the test
 that validates it; run `pnpm test` before you push (a failing test message tells you what to fix). Texts users see
-are in Polish; do not add personal data, contact details or copied third-party text.
+are in Polish; do not add personal data, contact details or copied third-party text. Guide and glossary pages also show an
+"Edytuj na GitHubie" link at the bottom that opens the source file in the GitHub editor (mapping: `apps/web/src/lib/content-source.ts`).
 
 | Content | Edit | Validated by | Example |
 |---|---|---|---|
