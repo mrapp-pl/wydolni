@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
 import { planStartsForRace } from "@wydolni/core/plan-page";
-import { fieldClass } from "./fields";
+import { fieldClass } from "./field-class";
 
 /** Texts come from the server page (guide copy is server-only content); `resultLine` has {weeks} and {date}. */
 export interface PlanStartLabels {
