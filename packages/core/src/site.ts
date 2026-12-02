@@ -39,7 +39,6 @@ export const MOBILE_CALC_SLUGS = {
   shoeCost: "koszt-kilometra-butow",
   cutoff: "limit-czasowy",
   treadmillSpeed: "min-km-na-km-h",
-  progression: "progresja-tygodnia",
 } as const;
 
 /** Pełny adres strony „Jak to liczymy” kalkulatora (bez parametrów). */
