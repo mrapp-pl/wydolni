@@ -10,6 +10,7 @@ import { PbGapCalc } from "@/components/calc/PbGapCalc";
 import { PredictCalc } from "@/components/calc/PredictCalc";
 import { isMobileCalcId, type MobileCalcId } from "@/components/calc/registry";
 import { SpeedCalc } from "@/components/calc/SpeedCalc";
+import { TimeConvertCalc } from "@/components/calc/TimeConvertCalc";
 import { TrainingPacesCalc } from "@/components/calc/TrainingPacesCalc";
 import { AppText } from "@/components/ui/AppText";
 import { Screen } from "@/components/ui/Screen";
@@ -22,6 +23,7 @@ const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
   pbGap: PbGapCalc,
   speed: SpeedCalc,
   course: CourseCalc,
+  timeConvert: TimeConvertCalc,
   carbo: CarboCalc,
   gels: GelsCalc,
 };
