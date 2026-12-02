@@ -337,6 +337,7 @@ export function ZonesTable({ zones }: { zones: AthleteZones }) {
       {zones.paces || zones.hr ? (
         <ScrollRegion label={t("plan.profile.zones")}>
           <table className="w-full border-collapse text-md">
+            <caption className="sr-only">{t("plan.profile.zones")}</caption>
             <thead>
               <tr className="border-b border-line text-left text-sm text-muted">
                 <th scope="col" className="py-2 pr-3 font-medium">
