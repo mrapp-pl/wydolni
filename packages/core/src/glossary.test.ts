@@ -193,6 +193,11 @@ describe("race-format and training-volume terms", () => {
     }
   });
 
+  it("has cut-off time and even pace entries linking to existing tools", () => {
+    expect(GLOSSARY.find((g) => g.term === "Limit czasu na mecie")?.href).toBe("/kalkulatory/limit-czasowy");
+    expect(GLOSSARY.find((g) => g.term === "Równe tempo")?.aliases).toContain("even pace");
+  });
+});
 
 describe("heart-rate and interval terms", () => {
   it("has heart-rate monitor, lactate threshold, heart-rate reserve, drift and rest interval, each with an alias and a slug", () => {
@@ -208,8 +213,5 @@ describe("heart-rate and interval terms", () => {
       expect(entry!.aliases?.length, term).toBeGreaterThan(0);
       expect(glossaryBySlug(slug)).toBe(entry);
     }
-  it("has cut-off time and even pace entries linking to existing tools", () => {
-    expect(GLOSSARY.find((g) => g.term === "Limit czasu na mecie")?.href).toBe("/kalkulatory/limit-czasowy");
-    expect(GLOSSARY.find((g) => g.term === "Równe tempo")?.aliases).toContain("even pace");
   });
 });
