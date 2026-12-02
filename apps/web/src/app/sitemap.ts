@@ -66,6 +66,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/jak-zaczac-biegac", 0.7),
     page("/poradniki/pierwsze-10-km", 0.7),
     page("/poradniki/pierwszy-parkrun", 0.7),
+    page("/poradniki/nie-dostalem-numeru", 0.7),
     page("/poradniki/jak-wybrac-buty-biegowe", 0.7),
     page("/poradniki/ubior-na-bieganie-zima", 0.7),
     page("/poradniki/trasa-biegu-gorskiego", 0.7),
