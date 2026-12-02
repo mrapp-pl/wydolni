@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { GLOSSARY } from "@wydolni/core/glossary";
 import type { SearchEntry } from "@wydolni/core/site-search";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { CALCULATORS } from "@/components/calc/registry";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SiteSearch } from "@/components/site/SiteSearch";
@@ -38,7 +38,26 @@ export default function SearchPage() {
   return (
     <>
       <PageHeader title={t("site.search.title")} lead={t("site.search.lead")} />
-      <SiteSearch entries={buildSearchEntries()} />
+      <SiteSearch
+        entries={buildSearchEntries()}
+        labels={{
+          label: t("site.search.label"),
+          empty: t("site.search.empty"),
+          truncated: t("site.search.truncated"),
+          count: {
+            one: tp("site.search.count", 1, { count: "{count}" }),
+            few: tp("site.search.count", 2, { count: "{count}" }),
+            many: tp("site.search.count", 5, { count: "{count}" }),
+            other: tp("site.search.count", 1.5, { count: "{count}" }),
+          },
+          kinds: {
+            calculator: t("site.search.kindCalculator"),
+            tool: t("site.search.kindTool"),
+            guide: t("site.search.kindGuide"),
+            term: t("site.search.kindTerm"),
+          },
+        }}
+      />
     </>
   );
 }

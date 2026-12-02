@@ -3,16 +3,23 @@
 import Link from "next/link";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { SEARCH_MAX_RESULTS, searchEntries, type SearchEntry, type SearchKind } from "@wydolni/core/site-search";
-import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 
-const KIND_LABEL: Record<SearchKind, "site.search.kindCalculator" | "site.search.kindTool" | "site.search.kindGuide" | "site.search.kindTerm"> = {
-  calculator: "site.search.kindCalculator",
-  tool: "site.search.kindTool",
-  guide: "site.search.kindGuide",
-  term: "site.search.kindTerm",
-};
+type PluralForms = { one: string; few: string; many: string; other: string };
+
+/** Texts come from the server page: importing the translator here would add the whole message catalogue to the bundle. */
+export interface SiteSearchLabels {
+  label: string;
+  empty: string;
+  truncated: string;
+  /** Plural forms with a `{count}` placeholder. */
+  count: PluralForms;
+  kinds: Record<SearchKind, string>;
+}
+
+const pluralRules = new Intl.PluralRules("pl");
+const countText = (forms: PluralForms, n: number) => forms[pluralRules.select(n) as keyof PluralForms].replace("{count}", String(n));
 
 const subscribeNever = () => () => {};
 const readInitialQuery = () => (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 100);
@@ -21,7 +28,7 @@ const readInitialQuery = () => (new URLSearchParams(window.location.search).get(
  * Static site search over entries built at render time. No network calls; the first query can come from `?q=`
  * (the plain form on the 404 page submits there). The result count is announced through a polite live region.
  */
-export function SiteSearch({ entries }: { entries: readonly SearchEntry[] }) {
+export function SiteSearch({ entries, labels }: { entries: readonly SearchEntry[]; labels: SiteSearchLabels }) {
   // `typed` overrides the initial `?q=` value as soon as the visitor edits the field.
   const [typed, setTyped] = useState<string | null>(null);
   const initial = useSyncExternalStore(subscribeNever, readInitialQuery, () => "");
@@ -34,7 +41,7 @@ export function SiteSearch({ entries }: { entries: readonly SearchEntry[] }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <label htmlFor={inputId} className="text-sm font-medium text-ink">
-          {t("site.search.label")}
+          {labels.label}
         </label>
         <input
           id={inputId}
@@ -47,14 +54,14 @@ export function SiteSearch({ entries }: { entries: readonly SearchEntry[] }) {
         />
       </div>
       <p role="status" aria-live="polite" className={searching ? "text-sm text-muted" : "sr-only"}>
-        {searching ? (results.length === 0 ? t("site.search.empty") : tp("site.search.count", results.length)) : ""}
+        {searching ? (results.length === 0 ? labels.empty : countText(labels.count, results.length)) : ""}
       </p>
       {results.length > 0 ? (
         <ul className="flex max-w-prose flex-col gap-3">
           {results.map((r) => (
             <li key={`${r.kind}:${r.href}`}>
               <Card as="div" className={CARD_LINKED}>
-                <p className="text-xs font-medium text-muted">{t(KIND_LABEL[r.kind])}</p>
+                <p className="text-xs font-medium text-muted">{labels.kinds[r.kind]}</p>
                 <h2 className="text-lg font-semibold text-ink">
                   <Link href={r.href} className={CARD_LINK}>
                     {r.title}
@@ -66,7 +73,7 @@ export function SiteSearch({ entries }: { entries: readonly SearchEntry[] }) {
           ))}
         </ul>
       ) : null}
-      {results.length >= SEARCH_MAX_RESULTS ? <p className="text-sm text-muted">{t("site.search.truncated")}</p> : null}
+      {results.length >= SEARCH_MAX_RESULTS ? <p className="text-sm text-muted">{labels.truncated}</p> : null}
     </div>
   );
 }

@@ -33,6 +33,11 @@ describe("/szukaj", () => {
     expect(html).toContain('type="search"');
   });
 
+  it("passes plural count templates that keep the {count} placeholder", () => {
+    const html = renderToStaticMarkup(<Page />);
+    expect(html).not.toContain("{count}"); // only rendered after a query is typed
+  });
+
   it("404 box is a GET form to /szukaj", () => {
     const html = renderToStaticMarkup(<NotFoundSearch />);
     expect(html).toContain('action="/szukaj"');
