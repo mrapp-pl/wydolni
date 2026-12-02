@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REP_TIME_DISTANCES_M, REP_TIME_PACE_RANGE_SEC, repTimeTable, repTimeTsv, trackSplits } from "./track-splits";
+import { REP_TIME_DISTANCES_M, REP_TIME_PACE_RANGE_SEC, repTimeTable, repTimeTsv, trackSplits, TRACK_TIME_PAGE_DISTANCES_M, trackTimeDistanceFromSlug, trackTimeLabel, trackTimeSlug, trackTimeTable, trackTimeTsv } from "./track-splits";
 
 describe("trackSplits", () => {
   it("scales pace to each track distance", () => {
@@ -52,5 +52,44 @@ describe("repTimeTable", () => {
     expect(lines).toHaveLength(rows.length + 1);
     expect(lines[0]).toBe("a\tb\tc\td\te\tf");
     expect(lines[1]).toBe("3:00\t0:36\t1:12\t2:24\t3:00\t3:36");
+  });
+});
+
+describe("single-distance track pages", () => {
+  it("has a closed slug list; unknown slugs are rejected", () => {
+    expect(TRACK_TIME_PAGE_DISTANCES_M.map(trackTimeSlug)).toEqual(["czasy-na-200-m", "czasy-na-800-m", "czasy-na-1000-m", "czasy-na-1600-m"]);
+    expect(trackTimeDistanceFromSlug("czasy-na-1600-m")).toBe(1600);
+    expect(trackTimeDistanceFromSlug("czasy-na-400-m")).toBeUndefined();
+    expect(trackTimeDistanceFromSlug("czasy-na-300-m")).toBeUndefined();
+  });
+
+  it("computes golden values", () => {
+    expect(trackTimeLabel(270, 800)).toBe("3:36");
+    expect(trackTimeLabel(300, 1600)).toBe("8:00");
+    expect(trackTimeLabel(240, 1000)).toBe("4:00");
+    expect(trackTimeLabel(270, 200)).toBe("0:54");
+  });
+
+  it("rolls 59.6 s over to 1:00, never 0:60", () => {
+    expect(trackTimeLabel(298, 200)).toBe("1:00");
+    expect(trackTimeLabel(299.5, 200)).toBe("1:00");
+    expect(trackTimeLabel(295, 200)).toBe("0:59");
+  });
+
+  it("table covers 3:00-7:30 in 15 s steps and never prints x:60", () => {
+    for (const m of TRACK_TIME_PAGE_DISTANCES_M) {
+      const rows = trackTimeTable(m);
+      expect(rows[0]!.pace).toBe("3:00");
+      expect(rows[rows.length - 1]!.pace).toBe("7:30");
+      expect(rows).toHaveLength(19);
+      for (const r of rows) expect(`${r.pace} ${r.time}`).not.toMatch(/:60/);
+    }
+  });
+
+  it("TSV has a header and one line per row", () => {
+    const lines = trackTimeTsv(800, ["Tempo", "Czas"]).split("\n");
+    expect(lines[0]).toBe("Tempo\tCzas");
+    expect(lines).toHaveLength(20);
+    expect(lines).toContain("4:30\t3:36");
   });
 });

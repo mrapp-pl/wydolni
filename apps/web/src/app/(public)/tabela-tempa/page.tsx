@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { REP_TIME_TABLE_SLUG } from "@wydolni/core/track-splits";
+import { REP_TIME_TABLE_SLUG, TRACK_TIME_PAGE_DISTANCES_M, trackTimeSlug } from "@wydolni/core/track-splits";
 import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -37,7 +37,10 @@ function hubEntries() {
 
 export default function PaceTablesHubPage() {
   const { distances, times } = hubEntries();
-  const trackLinks = [{ href: `/tabela-tempa/${REP_TIME_TABLE_SLUG}`, label: tc("calc.paceTable.repTable.name") }];
+  const trackLinks = [
+    { href: `/tabela-tempa/${REP_TIME_TABLE_SLUG}`, label: tc("calc.paceTable.repTable.name") },
+    ...TRACK_TIME_PAGE_DISTANCES_M.map((m) => ({ href: `/tabela-tempa/${trackTimeSlug(m)}`, label: tc("calc.paceTable.trackTime.name", { m }) })),
+  ];
   const calcLinks = [
     { href: calcPath("pace"), label: tc("calc.paceTable.linkPace") },
     { href: calcPath("predict"), label: tc("calc.paceTable.linkPredict") },

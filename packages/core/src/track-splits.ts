@@ -52,3 +52,39 @@ export function repTimeTable(): RepTimeRow[] {
 export function repTimeTsv(headers: readonly string[]): string {
   return [headers, ...repTimeTable().map((r) => [r.pace, ...r.times])].map((r) => r.join("\t")).join("\n");
 }
+
+// --- Single-distance track pages (/tabela-tempa/czasy-na-<m>-m for 200, 800, 1000, 1600 m) ---
+
+/** Distances that get their own page besides the 400 m multi-column table (REP_TIME_TABLE_SLUG). */
+export const TRACK_TIME_PAGE_DISTANCES_M = [200, 800, 1000, 1600] as const;
+export type TrackTimePageDistanceM = (typeof TRACK_TIME_PAGE_DISTANCES_M)[number];
+
+export const trackTimeSlug = (distanceM: number): string => `czasy-na-${distanceM}-m`;
+
+/** Page distance for a slug, or undefined when it is not on the closed list. */
+export function trackTimeDistanceFromSlug(slug: string): TrackTimePageDistanceM | undefined {
+  return TRACK_TIME_PAGE_DISTANCES_M.find((m) => trackTimeSlug(m) === slug);
+}
+
+export interface TrackTimeRow {
+  paceSecPerKm: number;
+  /** pace as "m:ss" */
+  pace: string;
+  /** time on the distance, "m:ss" (rounded once, by formatDuration) */
+  time: string;
+}
+
+/** Time over `distanceM` at a pace given in seconds per km, "m:ss"; "1:00", never "0:60". */
+export const trackTimeLabel = (paceSecPerKm: number, distanceM: number): string => formatDuration((paceSecPerKm * distanceM) / 1000);
+
+/** Rows pace -> time for one distance; default paces are those of the 400 m table (3:00-7:30, step 15 s). */
+export function trackTimeTable(distanceM: number, paces?: readonly number[]): TrackTimeRow[] {
+  const { min, max, step } = REP_TIME_PACE_RANGE_SEC;
+  const list = paces ?? Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step);
+  return list.map((paceSecPerKm) => ({ paceSecPerKm, pace: formatPace(paceSecPerKm), time: trackTimeLabel(paceSecPerKm, distanceM) }));
+}
+
+/** Tab-separated copy of a single-distance table (header + rows), `\n` line ends, no trailing newline. */
+export function trackTimeTsv(distanceM: number, headers: readonly [string, string]): string {
+  return [headers, ...trackTimeTable(distanceM).map((r) => [r.pace, r.time])].map((r) => r.join("\t")).join("\n");
+}

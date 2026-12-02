@@ -2437,6 +2437,24 @@ export const plCalcContent = {
       linkTrackSplits: "Kalkulator czasów odcinków na bieżni",
       linkTrackLaps: "Okrążenia bieżni",
     },
+    // Strony pojedynczych odcinków bieżni (/tabela-tempa/czasy-na-<m>-m dla 200, 800, 1000 i 1600 m); {m} = dystans, {example} = czas w tempie 5:00.
+    trackTime: {
+      title: "Czasy na {m} m w tempie: tabela",
+      description: "Ile trwa {m} m w tempie 5:00 min/km? Tabela czasów na {m} m dla tempa od 3:00 do 7:30 min/km. Darmowa, bez konta.",
+      name: "Czasy na {m} m",
+      lead: "Ile ma trwać {m} m, żeby utrzymać swoje tempo na kilometr? Znajdź tempo i odczytaj czas na bieżni.",
+      caption: "Tempo na kilometr i czas na {m} m",
+      colPace: "Tempo (min/km)",
+      colTime: "Czas na {m} m",
+      disclaimer: "Tabela jest informacją orientacyjną: to prosta arytmetyka przy stałym tempie, bez rozbiegu i zmęczenia. Nie zastępuje planu treningowego ani porady lekarza lub trenera.",
+      faqTitle: "Najczęstsze pytania",
+      faq1q: "Ile trwa {m} m w tempie 5:00 min/km?",
+      faq1a: "Odcinek {m} m w tempie 5:00 min/km to {example}.",
+      faq2q: "Jak policzyć czas na {m} m z tempa?",
+      faq2a: "Pomnóż tempo na kilometr (w sekundach) przez {factor}. Tempo 5:00 to 300 s na km, czyli {example} na {m} m.",
+      faq3q: "Co z tempem spoza tabeli?",
+      faq3a: "Użyj kalkulatora czasów odcinków na bieżni albo kalkulatora tempa — policzą dowolne tempo co do sekundy.",
+    },
     // Strona „ile kroków” (/tabela-tempa/ile-krokow): liczba kroków na dystans przy danej długości kroku.
     stepsTable: {
       title: "Ile kroków ma maraton i 10 km? Tabela",
