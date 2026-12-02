@@ -3130,6 +3130,36 @@ export const plCalcContent = {
         name: "Tempo na 10 mil",
         lead: "Ile trwa 10 mil (16,09 km) przy danym tempie? Sprawdź czas mety dla tempa od 3:45 do 8:00 na kilometr.",
       },
+      "11-km": {
+        title: "Tempo na 11 km: tabela czasów",
+        description: "Tempo na 11 km i czas mety: tabela od 3:45 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa, bez konta.",
+        name: "Tempo na 11 km",
+        lead: "Ile trwa 11 km przy danym tempie? Sprawdź czas mety dla tempa od 3:45 do 8:00 na kilometr.",
+      },
+      "13-km": {
+        title: "Tempo na 13 km: tabela czasów",
+        description: "Tempo na 13 km i czas mety: tabela od 3:45 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa, bez konta.",
+        name: "Tempo na 13 km",
+        lead: "Ile trwa 13 km przy danym tempie? Sprawdź czas mety dla tempa od 3:45 do 8:00 na kilometr.",
+      },
+      "17-km": {
+        title: "Tempo na 17 km: tabela czasów",
+        description: "Tempo na 17 km i czas mety: tabela od 4:00 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa, bez konta.",
+        name: "Tempo na 17 km",
+        lead: "Ile trwa 17 km przy danym tempie? Sprawdź czas mety dla tempa od 4:00 do 8:00 na kilometr.",
+      },
+      "18-km": {
+        title: "Tempo na 18 km: tabela czasów",
+        description: "Tempo na 18 km i czas mety: tabela od 4:00 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa, bez konta.",
+        name: "Tempo na 18 km",
+        lead: "Ile trwa 18 km przy danym tempie? Sprawdź czas mety dla tempa od 4:00 do 8:00 na kilometr.",
+      },
+      "40-km": {
+        title: "Tempo na 40 km: tabela czasów",
+        description: "Tempo na 40 km i czas mety: tabela od 4:15 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa, bez konta.",
+        name: "Tempo na 40 km",
+        lead: "Ile trwa 40 km przy danym tempie? Sprawdź czas mety dla tempa od 4:15 do 8:00 na kilometr.",
+      },
     },
   },
 } as const;
