@@ -371,6 +371,35 @@ export function vo2maxCooper(distanceM: number): number | null {
   return v > 0 ? v : null;
 }
 
+/** Dystanse (km), na które przeliczamy wynik testu Coopera. */
+export const COOPER_EQUIVALENT_KM = [5, 10, 21.0975] as const;
+
+export interface CooperEquivalent {
+  distanceKm: number;
+  timeSeconds: number;
+  paceSPerKm: number;
+}
+
+/**
+ * Orientacyjne czasy na 5 km, 10 km i półmaratonie z dystansu przebiegniętego w 12 minut:
+ * wynik testu to indeks formy (Daniels–Gilbert, jak w `fitnessIndex`), a z niego czas na dystansie.
+ * Tylko dla zakresu `COOPER_RANGE_M`; null przy złym wejściu. Test 12 min nie mówi nic o wytrzymałości
+ * na długim dystansie, więc półmaraton to górna granica, nie obietnica.
+ */
+export function cooperEquivalents(distanceM: number): CooperEquivalent[] | null {
+  if (vo2maxCooper(distanceM) === null) return null;
+  const index = fitnessIndex(distanceM / 1000, 12 * 60);
+  if (index === null) return null;
+  const rows: CooperEquivalent[] = [];
+  for (const distanceKm of COOPER_EQUIVALENT_KM) {
+    const timeSeconds = timeForFitnessIndex(index, distanceKm);
+    const paceSPerKm = timeSeconds === null ? null : paceFrom(timeSeconds, distanceKm);
+    if (timeSeconds === null || paceSPerKm === null) return null;
+    rows.push({ distanceKm, timeSeconds, paceSPerKm });
+  }
+  return rows;
+}
+
 /** Największe odchylenie tempa połówek w negatywnym splicie (±%). */
 export const MAX_NEGATIVE_SPLIT_PERCENT = 10;
 

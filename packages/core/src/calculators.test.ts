@@ -52,6 +52,7 @@ import {
   speedPaceTable,
   speedMph,
   t10kFromAnyResult,
+  cooperEquivalents,
   vo2maxCooper,
   toKm,
   raceTimeFromPace,
@@ -925,5 +926,29 @@ describe("non-finite inputs", () => {
   it("t10kFromAnyResult returns null for Infinity", () => {
     expect(t10kFromAnyResult(10, Infinity)).toBeNull();
     expect(t10kFromAnyResult(Infinity, 3000)).toBeNull();
+  });
+});
+
+describe("cooperEquivalents", () => {
+  it("2400 m w 12 min: czasy rosną z dystansem, tempo spada, a indeks formy się zgadza", () => {
+    const rows = cooperEquivalents(2400)!;
+    expect(rows.map((r) => r.distanceKm)).toEqual([5, 10, 21.0975]);
+    const index = fitnessIndex(2.4, 720)!;
+    for (const r of rows) expect(fitnessIndex(r.distanceKm, r.timeSeconds)!).toBeCloseTo(index, 4);
+    expect(rows[0]!.timeSeconds).toBeLessThan(rows[1]!.timeSeconds);
+    expect(rows[1]!.timeSeconds).toBeLessThan(rows[2]!.timeSeconds);
+    expect(rows[0]!.paceSPerKm).toBeGreaterThan(300); // wolniej niż 5:00/km w teście
+    expect(rows[0]!.paceSPerKm).toBeLessThan(380);
+    expect(rows[0]!.paceSPerKm).toBeLessThan(rows[2]!.paceSPerKm);
+  });
+
+  it("dłuższy dystans w teście = krótsze czasy", () => {
+    expect(cooperEquivalents(3000)![0]!.timeSeconds).toBeLessThan(cooperEquivalents(2400)![0]!.timeSeconds);
+  });
+
+  it("null poza zakresem i dla złego wejścia", () => {
+    expect(cooperEquivalents(700)).toBeNull();
+    expect(cooperEquivalents(5001)).toBeNull();
+    expect(cooperEquivalents(Number.NaN)).toBeNull();
   });
 });

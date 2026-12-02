@@ -1413,6 +1413,9 @@ export const plCalc = {
       result: "Szacunkowe VO2max",
       unit: "ml/kg/min",
       empty: "Wpisz dystans przebiegnięty w 12 minut.",
+      equivalents: "Orientacyjne czasy z tego wyniku",
+      equivalentsNote:
+        "Przeliczenie wg indeksu formy Danielsa i Gilberta, jak w kalkulatorze prognozy wyniku. Test trwa 12 minut, więc im dłuższy dystans, tym większa niepewność; półmaraton traktuj jako górną granicę.",
     },
     trackLaps: {
       name: "Okrążenia bieżni",
