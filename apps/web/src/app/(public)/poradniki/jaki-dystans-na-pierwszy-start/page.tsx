@@ -7,6 +7,8 @@ import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
@@ -108,6 +110,7 @@ export default function FirstRaceDistanceGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.firstRaceDistance.name")} lead={tc("guides.firstRaceDistance.lead")} />
+      <RelatedContent refs={relatedForGuide("jaki-dystans-na-pierwszy-start")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.firstRaceDistance.disclaimer")}</GuideNote>
