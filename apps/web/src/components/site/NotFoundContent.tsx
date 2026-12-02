@@ -1,5 +1,6 @@
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcSuggestLink } from "@/components/site/CalcSuggestLink";
+import { NotFoundSearch } from "@/components/site/NotFoundSearch";
 import { ButtonLink } from "@/components/ui/Button";
 
 /** Treść strony 404 — wspólna dla nieznanych adresów i notFound() w stronach publicznych. */
@@ -9,6 +10,7 @@ export function NotFoundContent() {
       <p className="font-numeric text-md font-semibold text-muted">404</p>
       <h1 className="max-w-prose text-xl font-bold text-ink sm:text-xxl">{t("site.notFound.title")}</h1>
       <p className="max-w-prose text-lg text-muted">{t("site.notFound.lead")}</p>
+      <NotFoundSearch />
       <div className="flex flex-wrap gap-3 pt-2">
         <ButtonLink href="/">{t("site.notFound.home")}</ButtonLink>
         <ButtonLink href="/kalkulatory" variant="secondary">
