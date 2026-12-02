@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { daylightForDay, formatClockMinutes, formatDayLength } from "@wydolni/core/daylight";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -71,17 +71,13 @@ function Section({ name, params }: { name: SectionName; params?: Record<string, 
 
 export default function DarkRunGuidePage() {
   const graph = [
-    {
-      "@type": "Article",
+    articleJsonLd({
       headline: tc("guides.darkRun.title"),
       description: tc("guides.darkRun.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
+      path: PATH,
       datePublished: PUBLISHED,
       dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },

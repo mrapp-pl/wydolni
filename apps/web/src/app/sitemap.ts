@@ -14,6 +14,7 @@ import { unitPath } from "@/components/calc/catalog";
 import { CALCULATORS } from "@/components/calc/registry";
 import { absoluteUrl } from "@/components/calc/seo";
 import { getPublishedPosts } from "@/lib/blog";
+import { GUIDE_MODIFIED } from "@/lib/guide-dates";
 import { isRaceIndexable, newYearRaces } from "@wydolni/core/race-catalog";
 import { upcomingRaces } from "@wydolni/core/race-catalog";
 import { localDay } from "@wydolni/core/local-day";
@@ -21,7 +22,7 @@ import { readRouteCatalog } from "@/lib/route-catalog-files";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
 
 // Mapa strony: wyłącznie strony publiczne. Panel (/app) jest poza wyszukiwarkami (noindex w app/app/layout.tsx).
-// `lastModified` tylko tam, gdzie znamy prawdziwą datę (wpisy bloga, /zmiany) — strony statyczne bez daty go nie mają,
+// `lastModified` tylko tam, gdzie znamy prawdziwą datę (wpisy bloga, /zmiany, poradniki — `MODIFIED` strony) — strony statyczne bez daty go nie mają,
 // bo jedna wspólna data na ~110 adresach uczy Google ignorować lastmod (#477).
 // Wpisy bloga: tylko opublikowane (getPublishedPosts), z datą ostatniej zmiany.
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -67,53 +68,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/plany/marszobieg-z-wozkiem", 0.8),
     page("/kalkulatory/trail", 0.8),
     page("/poradniki", 0.8),
-    page("/poradniki/regeneracja-po-zawodach", 0.7),
-    page("/poradniki/tapering-przed-maratonem", 0.7),
-    page("/poradniki/pierwszy-start-na-5-km", 0.7),
-    page("/poradniki/interwaly-biegowe", 0.7),
-    page("/poradniki/pierwszy-polmaraton", 0.7),
-    page("/poradniki/jak-zaczac-biegac", 0.7),
-    page("/poradniki/pierwsze-10-km", 0.7),
-    page("/poradniki/pierwszy-parkrun", 0.7),
-    page("/poradniki/nie-dostalem-numeru", 0.7),
-    page("/poradniki/bieganie-na-bieznii", 0.7),
-    page("/poradniki/bieznia-lekkoatletyczna", 0.7),
-    page("/poradniki/jak-czytac-tempo", 0.7),
-    page("/poradniki/jak-rozlozyc-tempo-na-dystansie", 0.7),
-    page("/poradniki/dziennik-biegowy", 0.7),
-    page("/poradniki/bieganie-w-upale", 0.7),
-    page("/poradniki/pierwszy-maraton", 0.7),
-    page("/poradniki/dojazd-i-nocleg-przed-startem", 0.7),
-    page("/poradniki/jak-czytac-plan-treningowy", 0.7),
-    page("/poradniki/zajac-na-zawodach", 0.7),
-    page("/poradniki/grupa-biegowa-dla-poczatkujacych", 0.7),
-    page("/poradniki/jak-czytac-wyniki-zawodow", 0.7),
-    page("/poradniki/bieganie-do-pracy-poradnik", 0.7),
-    page("/poradniki/odbior-pakietu-startowego", 0.7),
-    page("/poradniki/bieganie-w-deszczu", 0.7),
-    page("/poradniki/co-zabrac-na-zawody-biegowe", 0.7),
-    page("/poradniki/jak-zmierzyc-trase-biegowa", 0.7),
-    page("/poradniki/zapisy-na-bieg-krok-po-kroku", 0.7),
-    page("/poradniki/fale-startowe-na-biegu", 0.7),
-    page("/poradniki/jak-wybrac-buty-biegowe", 0.7),
-    page("/poradniki/koszt-butow-na-kilometr", 0.7),
-    page("/poradniki/jaki-dystans-na-pierwszy-start", 0.7),
-    page("/poradniki/ile-tygodni-przygotowan", 0.7),
-    page("/poradniki/kategorie-wiekowe-w-biegach", 0.7),
-    page("/poradniki/dlugie-wybieganie", 0.7),
-    page("/poradniki/jaki-czas-zadeklarowac-na-starcie", 0.7),
-    page("/poradniki/ubior-na-bieganie-zima", 0.7),
-    page("/poradniki/bieganie-po-zmroku", 0.7),
-    page("/poradniki/bieganie-z-psem", 0.7),
-    page("/poradniki/bieganie-pod-wiatr", 0.7),
-    page("/poradniki/bieganie-pod-gore", 0.7),
-    page("/poradniki/profil-wysokosciowy-trasy", 0.7),
-    page("/poradniki/jaki-zegarek-do-biegania", 0.7),
-    page("/poradniki/bieganie-z-kims-o-innym-tempie", 0.7),
-    page("/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", 0.7),
-    page("/poradniki/trasa-biegu-gorskiego", 0.7),
-    page("/poradniki/wzor-riegela", 0.7),
-    page("/poradniki/bieg-noworoczny", 0.7),
+    ...Object.entries(GUIDE_MODIFIED).map(([slug, modified]) => page(`/poradniki/${slug}`, 0.7, modified)),
     ...PUBLISHED_PLAN_SLUGS.map((slug) => page(`/plany/${slug}`, 0.8)),
     ...CITY_PAGES.map((c) => page(`/bieganie/${c.slug}`, 0.6)),
     page("/plan-na-cel", 0.8),

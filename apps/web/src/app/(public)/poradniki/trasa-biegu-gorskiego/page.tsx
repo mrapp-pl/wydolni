@@ -3,7 +3,7 @@ import Link from "next/link";
 import { formatDecimal, kmEffort } from "@wydolni/core/calculators";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
@@ -47,17 +47,13 @@ const EXAMPLES = [
 
 export default function TrailRouteGuidePage() {
   const graph = [
-    {
-      "@type": "Article",
+    articleJsonLd({
       headline: t("trailGuide.title"),
       description: t("trailGuide.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
+      path: PATH,
       datePublished: PUBLISHED,
       dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },

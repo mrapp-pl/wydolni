@@ -3,7 +3,7 @@ import Link from "next/link";
 import { slopePace } from "@wydolni/core/treadmill";
 import { formatPace } from "@wydolni/core/time";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -70,17 +70,13 @@ export default function ElevationProfileGuidePage() {
   const sp = slopePace(EXAMPLE.flatPaceS, gradePercent);
   if (!sp) throw new Error("elevation-profile example is out of the slopePace range");
   const graph = [
-    {
-      "@type": "Article",
+    articleJsonLd({
       headline: tc("guides.elevationProfile.title"),
       description: tc("guides.elevationProfile.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
+      path: PATH,
       datePublished: PUBLISHED,
       dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },

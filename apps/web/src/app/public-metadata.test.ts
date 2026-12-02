@@ -89,7 +89,7 @@ const articleSources = import.meta.glob<string>("./**/page.tsx", { query: "?raw"
 
 describe("Article JSON-LD w poradnikach i planach", () => {
   const withArticle = Object.entries(articleSources).filter(
-    ([file, src]) => /^\.\/\(public\)\/(poradniki|plany)\/[^/]+\/page\.tsx$/.test(file) && src.includes('"@type": "Article"'),
+    ([file, src]) => /^\.\/\(public\)\/(poradniki|plany)\/[^/]+\/page\.tsx$/.test(file) && src.includes("articleJsonLd("),
   );
 
   it("znajduje poradniki i plany z Article", () => {
@@ -102,6 +102,17 @@ describe("Article JSON-LD w poradnikach i planach", () => {
       expect(src, "brak dateModified").toMatch(/dateModified:\s*MODIFIED/);
       expect(src, "brak modifiedTime w OG").toMatch(/modifiedTime:\s*MODIFIED/);
       expect(src, "MODIFIED w formacie RRRR-MM-DD").toMatch(/export const MODIFIED = "\d{4}-\d{2}-\d{2}"/);
+    });
+  }
+});
+
+// Every guide/plan Article goes through the shared builder (absolute image, author, mainEntityOfPage).
+describe("Article JSON-LD builder in guides and plans", () => {
+  const pages = Object.entries(articleSources).filter(([file]) => /^\.\/\(public\)\/(poradniki)\/[^/]+\/page\.tsx$/.test(file));
+  for (const [file, src] of pages) {
+    it(`${file} — uses articleJsonLd, no hand-built Article`, () => {
+      expect(src).toContain("articleJsonLd(");
+      expect(src).not.toContain('"@type": "Article"');
     });
   }
 });
