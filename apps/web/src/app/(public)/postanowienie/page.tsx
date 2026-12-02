@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { ResolutionTool } from "@/components/calc/ResolutionTool";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -25,17 +25,7 @@ export function generateMetadata(): Metadata {
 
 export default function ResolutionPage() {
   const graph = [
-    {
-      "@type": "WebApplication",
-      name: t("plany.resolution.title"),
-      description: t("plany.resolution.description"),
-      url: absoluteUrl(PATH),
-      applicationCategory: "SportsApplication",
-      operatingSystem: "Web",
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
-      publisher: publisherJsonLd(),
-    },
+    webApplicationJsonLd({ name: t("plany.resolution.title"), description: t("plany.resolution.description"), path: PATH }),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("plany.resolution.breadcrumb"), path: PATH },
