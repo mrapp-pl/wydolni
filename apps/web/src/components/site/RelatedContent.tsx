@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { glossaryBySlug } from "@wydolni/core/glossary";
+import { RELATED_MAX, type RelatedRef } from "@wydolni/core/related-content";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+
+const g = (key: string) => () => tc(`guides.${key}.title` as ContentKey);
+
+/** Guide slug (`/poradniki/<slug>`) → link label. A test checks that every guide in the "see also" mapping is listed here. */
+export const GUIDE_LABELS: Readonly<Record<string, () => string>> = {
+  "bieganie-na-bieznii": g("treadmill"),
+  "bieganie-po-zmroku": g("darkRun"),
+  "bieganie-pod-gore": g("hillRun"),
+  "dlaczego-zegarek-pokazuje-wiecej-km": g("watchDistance"),
+  "interwaly-biegowe": g("intervals"),
+  "jak-czytac-tempo": g("readPace"),
+  "jak-czytac-wyniki-zawodow": g("raceResults"),
+  "bieznia-lekkoatletyczna": g("track"),
+  "pierwsze-10-km": g("first10k"),
+  "pierwszy-polmaraton": g("firstHalf"),
+  "pierwszy-start-na-5-km": g("firstRace5k"),
+  "regeneracja-po-zawodach": () => t("recovery.title"),
+  "tapering-przed-maratonem": g("tapering"),
+  "trasa-biegu-gorskiego": () => t("trailGuide.title"),
+  "ubior-na-bieganie-zima": g("winterOutfit"),
+  "wzor-riegela": g("riegel"),
+};
+
+/** Link target and label for a reference; null when the target is unknown. */
+export function relatedLink(ref: RelatedRef): { href: string; label: string } | null {
+  if (ref.kind === "guide") {
+    const label = GUIDE_LABELS[ref.slug];
+    return label ? { href: `/poradniki/${ref.slug}`, label: label() } : null;
+  }
+  const entry = glossaryBySlug(ref.slug);
+  return entry ? { href: `/slownik/${ref.slug}`, label: entry.term } : null;
+}
+
+/** Up to RELATED_MAX links, skipping targets the page already links (`exclude` = hrefs) and unknown ones. */
+export function relatedLinks(refs: readonly RelatedRef[], exclude: readonly string[] = []): { href: string; label: string }[] {
+  const seen = new Set(exclude);
+  const out: { href: string; label: string }[] = [];
+  for (const ref of refs) {
+    const link = relatedLink(ref);
+    if (!link || seen.has(link.href)) continue;
+    seen.add(link.href);
+    out.push(link);
+    if (out.length === RELATED_MAX) break;
+  }
+  return out;
+}
+
+/** "Zobacz też": guides and glossary terms related to the page; renders nothing when there is nothing to show. */
+export function RelatedContent({ refs, exclude }: { refs: readonly RelatedRef[]; exclude?: readonly string[] }) {
+  const links = relatedLinks(refs, exclude);
+  if (links.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold text-ink">{tc("calc.related.title")}</h2>
+      <ul className="flex flex-wrap gap-2">
+        {links.map((l) => (
+          <li key={l.href}>
+            <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

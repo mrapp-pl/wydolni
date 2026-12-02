@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { relatedForDistanceKm } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { notFound } from "next/navigation";
 import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug, paceTableTsv, paceTableBySlug, paceTableRows } from "@wydolni/core/pace-table";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
@@ -163,6 +165,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
           ))}
         </ul>
       </section>
+      <RelatedContent refs={relatedForDistanceKm(def.distanceKm)} exclude={links.map((l) => l.href)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

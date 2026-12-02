@@ -1032,6 +1032,10 @@ export const plCalcContent = {
     coefficients: "Współczynniki stref Wydolni — opracowanie własne na podstawie praktyki trenerskiej; tabela współczynników na tej stronie.",
   },
   // Hub /tempo: tabele celów dla maratonu, półmaratonu, 10 km i 5 km.
+  // Blok „Zobacz też” (poradniki i hasła słownika) pod kalkulatorami i tabelami.
+  related: {
+    title: "Zobacz też",
+  },
   tempoHub: {
     title: "Tempo pod cel: maraton, półmaraton, 5–20 km",
     description: "Jakie tempo na maraton, półmaraton, 20, 15, 10 i 5 km, żeby zmieścić się w czasie? Tabele tempa i przebiegówki co 5 km, min/km i km/h dla celów co 5 minut.",

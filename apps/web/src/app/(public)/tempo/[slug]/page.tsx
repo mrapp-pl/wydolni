@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { relatedForDistanceKm } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { notFound } from "next/navigation";
 import { paceTargetShareIntro } from "@wydolni/core/share-message";
 import { RACE_TARGETS, raceTargetBySlug, raceTargetFaqValues, raceTargetPlan, type RaceTargetRow } from "@wydolni/core/race-targets";
@@ -178,6 +180,7 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
           ))}
         </ul>
       </section>
+      <RelatedContent refs={relatedForDistanceKm(target.distanceKm)} exclude={calcLinks.map((l) => l.href)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
