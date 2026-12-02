@@ -92,6 +92,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/bieganie-do-pracy-poradnik", 0.7),
     page("/poradniki/odbior-pakietu-startowego", 0.7),
     page("/poradniki/bieganie-w-deszczu", 0.7),
+    page("/poradniki/rozgrzewka-przed-biegiem", 0.7),
     page("/poradniki/co-zabrac-na-zawody-biegowe", 0.7),
     page("/poradniki/jak-zmierzyc-trase-biegowa", 0.7),
     page("/poradniki/zapisy-na-bieg-krok-po-kroku", 0.7),
