@@ -16,7 +16,7 @@ const PATH = "/poradniki/trasa-biegu-gorskiego";
 
 /** Daty (RRRR-MM-DD) z historii gita — do JSON-LD i OG; MODIFIED aktualizuj przy zmianie tekstu. */
 export const PUBLISHED = "2026-11-30";
-export const MODIFIED = "2026-11-30";
+export const MODIFIED = "2026-12-02";
 
 export const metadata: Metadata = {
   title: t("trailGuide.title"),
@@ -117,6 +117,7 @@ export default function TrailRouteGuidePage() {
               ["/kalkulatory/czas-marszu-naismith", "toolNaismith"],
               ["/kalkulatory/tempo-na-podbiegach", "toolSlope"],
               ["/kalkulatory/korekta-trasy", "toolCourse"],
+              ["/poradniki/bieganie-pod-gore", "toolHillGuide"],
             ] as const
           ).map(([href, key]) => (
             <li key={href}>

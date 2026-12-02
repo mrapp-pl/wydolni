@@ -951,6 +951,49 @@ export const plGuides = {
       a3: "Nie, na bieżni w pomieszczeniu nie ma wiatru. Do planowania tempa na bieżni służy osobny kalkulator bieżni.",
     },
   },
+  hillRun: {
+    name: "Bieganie pod górę: jak planować tempo na podbiegach",
+    title: "Bieganie pod górę: tempo na podbiegu i zbiegu",
+    description:
+      "Dlaczego na podbiegu biegniesz wolniej i jak policzyć tempo o tym samym wysiłku? Tabela dla tempa 6:00 na płaskim, nachylenia od −10 do +20 % i przykład trasy.",
+    lead: "Na podbiegu zegarek pokazuje wolniejsze tempo, mimo że wysiłek jest ten sam. Poniżej wyjaśniamy, skąd ta różnica, i pokazujemy orientacyjną tabelę, żeby planować wysiłek, a nie tempo.",
+    disclaimer:
+      "To orientacyjne szacunki z uproszczonego modelu, nie pomiar i nie porada treningowa ani medyczna. Rzeczywiste tempo zależy od terenu, techniki i zmęczenia.",
+    whyTitle: "Dlaczego tempo na podbiegu jest wolniejsze",
+    whyBody:
+      "Pod górę koszt energetyczny każdego kilometra rośnie, więc przy tym samym wysiłku przebiegasz go wolniej. Na łagodnym zbiegu koszt maleje, ale tylko do pewnego nachylenia: na stromym zbiegu hamujesz i zysk słabnie, a model go nie ujmuje w pełni. Dlatego tempo z zegarka na pagórkowatej trasie porównuj z wysiłkiem, a nie z tempem na płaskim.",
+    tableTitle: "Tempo o tym samym wysiłku co 6:00 na płaskim",
+    tableCaption: "Tempo (min/km) o tym samym wysiłku co 6:00 min/km na płaskim, zależnie od nachylenia",
+    colGrade: "Nachylenie",
+    colGradeValue: "{grade} %",
+    colPace: "Tempo przy tym samym wysiłku",
+    colDelta: "Różnica względem płaskiego (s/km)",
+    tableNote:
+      "Liczy to ten sam kod co kalkulator tempa na podbiegach (model Minettiego). Dla innego tempa na płaskim wpisz własną wartość w kalkulatorze.",
+    exampleTitle: "Przykład: trasa z podbiegiem",
+    exampleBody:
+      "Gdy na płaskim biegniesz 6:00 min/km, a trasa ma kilometr pod górę o nachyleniu 5 %, ten kilometr o podobnym wysiłku wyjdzie wolniej, zgodnie z tabelą. Kolejny kilometr zbiegu o −5 % wyjdzie szybciej, ale zwykle nie odda całej straty. Średnia całej trasy będzie więc nieco wolniejsza niż 6:00.",
+    routeTitle: "Jak ułożyć plan na pagórkowatej trasie",
+    routeBody:
+      "Rozbij trasę na odcinki według nachylenia, policz dla każdego tempo o tym samym wysiłku i zsumuj czasy. Robi to narzędzie do tempa na trasie, a kalkulator kilometrów-wysiłku zamienia przewyższenia na doliczone kilometry. Powyżej ok. 15 % większość biegaczy w terenie przechodzi do marszu, więc tam tempo z modelu traktuj tylko jako punkt odniesienia.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Model kosztu energetycznego biegu na nachyleniu: Minetti i in., „Energy cost of walking and running at extreme uphill and downhill slopes”, Journal of Applied Physiology 93 (2002), s. 1039–1046. To uproszczenie, dlatego liczby traktuj jako rząd wielkości.",
+    toolsTitle: "Przydatne narzędzia",
+    toolSlope: "Kalkulator: tempo na podbiegach",
+    toolRoute: "Narzędzie: tempo na trasie",
+    toolKmEffort: "Kalkulator: kilometry-wysiłek",
+    toolTrail: "Poradnik: trasa biegu górskiego",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "O ile wolniej biegnie się pod górę?",
+      a1: "Zależy od nachylenia. Dokładne liczby dla kilku nachyleń podaje tabela powyżej, a dla swojego tempa policzysz je w kalkulatorze tempa na podbiegach.",
+      q2: "Czy zbieg oddaje czas stracony na podbiegu?",
+      a2: "Tylko częściowo. Na łagodnym zbiegu tempo rośnie, ale na stromym zysk słabnie, więc trasa z samymi podbiegami i zbiegami wychodzi wolniejsza niż płaska o tej samej długości.",
+      q3: "Czy mam trzymać stałe tempo na podbiegu?",
+      a3: "Tabela pokazuje tempo o podobnym wysiłku, nie cel do wykonania. Zegarek jest informacją, a o tym, jak biec, decydujesz Ty.",
+    },
+  },
   watchDistance: {
     name: "Dlaczego zegarek pokazuje więcej km niż trasa",
     title: "Dlaczego zegarek pokazuje więcej km niż trasa?",

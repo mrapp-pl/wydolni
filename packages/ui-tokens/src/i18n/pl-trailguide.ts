@@ -45,6 +45,7 @@ export const plTrailGuide = {
   toolNaismith: "Kalkulator: czas marszu w górach (Naismith)",
   toolSlope: "Kalkulator: tempo na podbiegach i zbiegach",
   toolCourse: "Kalkulator: korekta trasy",
+  toolHillGuide: "Poradnik: bieganie pod górę",
   faqTitle: "Pytania i odpowiedzi",
   faq: {
     q1: "Czy D+ to różnica wysokości między startem a metą?",
