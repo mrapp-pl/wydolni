@@ -8,16 +8,6 @@ export function productName(product: FuelProduct | undefined): string {
   return t(`races.fuel.defaults.${product.id}` as MessageKey);
 }
 
-/** "9:00" → "09:00"; null dla niepoprawnej godziny. */
-export function normalizeTime(text: string): string | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(text.trim());
-  if (!m) return null;
-  const h = Number(m[1]);
-  const min = Number(m[2]);
-  if (h > 23 || min > 59) return null;
-  return `${String(h).padStart(2, "0")}:${m[2]}`;
-}
-
 /** "5, 10,15" → [5, 10, 15]; null dla niepoprawnego wpisu, [] dla pustego. */
 export function parseKmList(text: string): number[] | null {
   const v = text.trim();

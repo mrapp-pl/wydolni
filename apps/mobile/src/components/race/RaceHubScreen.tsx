@@ -9,7 +9,7 @@ import { daysBetween } from "@wydolni/core/calendar";
 import { courseProfile, parseCourseGpx } from "@wydolni/core/course";
 import { carbsTarget, type FuelProduct } from "@wydolni/core/fueling";
 import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
-import type { RaceDayItem } from "@wydolni/core/race-day";
+import { normalizeClockTime, type RaceDayItem } from "@wydolni/core/race-day";
 import { biggestLosses, raceBlockSummary, raceStrategy, splitsVsPlan } from "@wydolni/core/race-hub";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createFuelRepo, isValidFuelInput } from "@wydolni/data/fuel";
@@ -39,12 +39,6 @@ async function load(id: string, today: string) {
 }
 
 const productLabel = (p: FuelProduct | undefined) => (!p ? "—" : p.name ? p.name : t(`races.fuel.defaults.${p.id}` as MessageKey));
-
-function normalizeTime(text: string): string | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(text.trim());
-  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
-  return `${m[1]!.padStart(2, "0")}:${m[2]}`;
-}
 
 const num = (text: string) => {
   const v = text.trim().replace(",", ".");
@@ -249,14 +243,14 @@ export function RaceHubScreen({ id }: { id: string }) {
           placeholder="9:00"
           value={time ?? pacing.startTime ?? ""}
           onChangeText={setTime}
-          error={time !== null && time.trim() !== "" && normalizeTime(time) === null ? t("races.hub.startTimeError") : undefined}
+          error={time !== null && time.trim() !== "" && normalizeClockTime(time) === null ? t("races.hub.startTimeError") : undefined}
         />
         {time !== null ? (
           <Button
             label={t("races.hub.save")}
             variant="secondary"
             onPress={async () => {
-              const v = time.trim() === "" ? undefined : normalizeTime(time);
+              const v = time.trim() === "" ? undefined : normalizeClockTime(time);
               if (v === null) return;
               await races.setDetails(race.id, { startTime: v });
               setTime(null);
