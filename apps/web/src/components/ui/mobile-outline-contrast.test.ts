@@ -11,12 +11,10 @@ describe("mobile control outlines (WCAG 1.4.11)", () => {
     expect(read("components/ui/Field.tsx")).toMatch(/c\.lineStrong/);
   });
 
+  // Checkboxes live in components/ui/Checkbox.tsx (covered by mobile-checkbox.test.ts).
   it.each([
-    ["components/race/RaceHubScreen.tsx", /borderColor:\s*checked \? c\.ink : c\.lineStrong/],
-    ["app/(tabs)/cele.tsx", /borderColor:\s*s\.done \? c\.ink : c\.lineStrong/],
     ["components/calc/parts.tsx", /borderColor:\s*selected \? c\.ink : c\.lineStrong/],
     ["components/nutrition/parts.tsx", /borderColor:\s*selected \? c\.ink : c\.lineStrong/],
-    ["components/calc/TrainingPacesCalc.tsx", /beginner \? c\.accent : c\.lineStrong/],
   ])("%s outlines its control with lineStrong", (file, re) => {
     expect(read(file)).toMatch(re);
   });
