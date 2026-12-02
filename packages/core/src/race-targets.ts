@@ -93,6 +93,15 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
   { slug: "maraton-3-50", distance: "marathon", targetSeconds: hms(3, 50) },
   { slug: "maraton-4-10", distance: "marathon", targetSeconds: hms(4, 10) },
   { slug: "maraton-4-45", distance: "marathon", targetSeconds: hms(4, 45) },
+  { slug: "maraton-5-30", distance: "marathon", targetSeconds: hms(5, 30) },
+  { slug: "maraton-6-00", distance: "marathon", targetSeconds: hms(6, 0) },
+  { slug: "maraton-2-45", distance: "marathon", targetSeconds: hms(2, 45) },
+  { slug: "polmaraton-1-15", distance: "hm", targetSeconds: hms(1, 15) },
+  { slug: "polmaraton-2-45", distance: "hm", targetSeconds: hms(2, 45) },
+  { slug: "10-km-80-min", distance: "10k", targetSeconds: hms(1, 20) },
+  { slug: "10-km-38-min", distance: "10k", targetSeconds: hms(0, 38) },
+  { slug: "5-km-19-min", distance: "5k", targetSeconds: hms(0, 19) },
+  { slug: "5-km-50-min", distance: "5k", targetSeconds: hms(0, 50) },
 ];
 
 export const RACE_TARGETS: readonly RaceTarget[] = TARGET_DEFS.map((d) => ({
@@ -190,12 +199,12 @@ export interface TempoHubDistance {
 const STEP_5_MIN = 5 * 60;
 
 export const TEMPO_HUB_DISTANCES: readonly TempoHubDistance[] = [
-  { key: "marathon", distanceKm: DISTANCE_KM.marathon, fromSeconds: hms(3, 0), toSeconds: hms(5, 30), stepSeconds: STEP_5_MIN },
-  { key: "hm", distanceKm: DISTANCE_KM.hm, fromSeconds: hms(1, 30), toSeconds: hms(2, 30), stepSeconds: STEP_5_MIN },
+  { key: "marathon", distanceKm: DISTANCE_KM.marathon, fromSeconds: hms(2, 45), toSeconds: hms(6, 0), stepSeconds: STEP_5_MIN },
+  { key: "hm", distanceKm: DISTANCE_KM.hm, fromSeconds: hms(1, 15), toSeconds: hms(2, 45), stepSeconds: STEP_5_MIN },
   { key: "20k", distanceKm: 20, fromSeconds: hms(1, 40), toSeconds: hms(2, 0), stepSeconds: STEP_5_MIN },
   { key: "15k", distanceKm: 15, fromSeconds: hms(1, 15), toSeconds: hms(1, 30), stepSeconds: STEP_5_MIN },
-  { key: "10k", distanceKm: DISTANCE_KM["10k"], fromSeconds: hms(0, 40), toSeconds: hms(1, 10), stepSeconds: STEP_5_MIN },
-  { key: "5k", distanceKm: DISTANCE_KM["5k"], fromSeconds: hms(0, 20), toSeconds: hms(0, 35), stepSeconds: STEP_5_MIN },
+  { key: "10k", distanceKm: DISTANCE_KM["10k"], fromSeconds: hms(0, 40), toSeconds: hms(1, 20), stepSeconds: STEP_5_MIN },
+  { key: "5k", distanceKm: DISTANCE_KM["5k"], fromSeconds: hms(0, 20), toSeconds: hms(0, 50), stepSeconds: STEP_5_MIN },
 ];
 
 export interface TempoHubRow {
