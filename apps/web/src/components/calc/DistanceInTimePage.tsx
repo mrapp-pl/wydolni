@@ -63,7 +63,7 @@ export function DistanceInTimePage({ minutes }: { minutes: Minutes }) {
     },
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
+      { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
       { name: k("name"), path },
     ]),
   ];
