@@ -2711,6 +2711,17 @@ export const plCalcContent = {
       linkMetronome: "Metronom biegowy",
       linkSteps: "Ile kroków ma maraton i 10 km",
     },
+    // Dodatki na stronach ultra (50 km, 100 km, 50 mil).
+    ultra: {
+      splitsTitle: "Międzyczasy co 10 km (lub 10 mil)",
+      splitsCaption: "Czas na kolejnych punktach trasy przy stałym tempie",
+      colPoint: "Punkt trasy",
+      finish: "Meta",
+      kmUnit: "{km} km",
+      note: "W biegach ultra tempo średnie obejmuje marsz na podbiegach i czas na punktach odżywczych, więc bywa wyraźnie wolniejsze niż na zwykłych dystansach. Tabela to prosta arytmetyka przy stałym tempie; nie uwzględnia terenu ani zmęczenia.",
+      linkGlossary: "Słownik: ultramaraton",
+      linkCutoff: "Limit czasowy — kalkulator",
+    },
     items: {
       "5-km": {
         title: "Tempo na 5 km: tabela czasów",
@@ -2765,6 +2776,24 @@ export const plCalcContent = {
         description: "Tempo na 16 km i czas mety: tabela od 4:00 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa.",
         name: "Tempo na 16 km",
         lead: "Ile trwa 16 km przy danym tempie? Sprawdź czas mety dla tempa od 4:00 do 8:00 na kilometr.",
+      },
+      "50-km": {
+        title: "Tempo na 50 km: tabela czasów",
+        description: "Tempo na 50 km i czas mety: tabela od 5:30 do 12:00 min/km co 5 sekund, z prędkością w km/h i międzyczasami. Darmowy kalkulator tempa.",
+        name: "Tempo na 50 km",
+        lead: "Ile trwa 50 km przy danym tempie? Sprawdź czas mety dla tempa od 5:30 do 12:00 na kilometr — w ultra do tempa zalicza się też marsz i postoje.",
+      },
+      "100-km": {
+        title: "Tempo na 100 km: tabela czasów",
+        description: "Tempo na 100 km i czas mety: tabela od 5:30 do 12:00 min/km co 5 sekund, z prędkością w km/h i międzyczasami. Darmowy kalkulator tempa.",
+        name: "Tempo na 100 km",
+        lead: "Ile trwa 100 km przy danym tempie? Sprawdź czas mety dla tempa od 5:30 do 12:00 na kilometr — w ultra do tempa zalicza się też marsz i postoje.",
+      },
+      "50-mil": {
+        title: "Tempo na 50 mil: tabela czasów",
+        description: "Tempo na 50 mil i czas mety: tabela od 5:30 do 12:00 min/km co 5 sekund, z prędkością w km/h i międzyczasami. Darmowy kalkulator tempa.",
+        name: "Tempo na 50 mil",
+        lead: "Ile trwa 50 mil (80,47 km) przy danym tempie? Sprawdź czas mety dla tempa od 5:30 do 12:00 na kilometr — w ultra do tempa zalicza się też marsz i postoje.",
       },
       "35-km": {
         title: "Tempo na 35 km: tabela czasów",
