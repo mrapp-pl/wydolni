@@ -76,9 +76,12 @@ const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "odbior-pakietu-startowego": [term("pakiet-startowy"), term("numer-startowy"), term("biuro-zawodow")],
   "pierwszy-polmaraton": [term("polmaraton"), term("negative-split"), term("tempo-docelowe-goal-pace")],
   "tapering-przed-maratonem": [term("taper"), term("ladowanie-weglowodanow"), term("sciana-maratonska")],
+  "dziennik-biegowy": [guide("jak-czytac-tempo"), term("pb-rekord-zyciowy"), term("rozbieganie")],
   "pierwsze-10-km": [term("rozgrzewka"), term("rozbieganie"), term("tempo-rozmowne")],
   "pierwszy-start-na-5-km": [term("rozgrzewka"), term("fala-startowa"), term("pb-rekord-zyciowy")],
   "jak-rozlozyc-tempo-na-dystansie": [term("split-podzial-dystansu"), term("opaska-tempa"), term("pacemaker")],
+  "bieganie-w-upale": [term("tempo-rozmowne"), term("pace-tempo"), term("tempo-wyscigowe")],
+  "jak-czytac-plan-treningowy": [term("rozbieganie"), term("tempo-progowe"), term("dlugie-wybieganie")],
   "nie-dostalem-numeru": [term("numer-startowy"), term("pakiet-startowy"), term("biuro-zawodow")],
   "pierwszy-parkrun": [term("parkrun"), term("pb-rekord-zyciowy"), term("przebiezki")],
 };
