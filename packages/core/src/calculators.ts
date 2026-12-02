@@ -104,6 +104,32 @@ export function paceToPerKm(secondsPerUnit: number, unit: DistanceUnit): number 
   return unit === "mi" ? secondsPerUnit / KM_PER_MILE : secondsPerUnit;
 }
 
+// --- wejście z klawiatury telefonu ---------------------------------------------
+// Na Androidzie klawiatura liczbowa nie ma dwukropka, więc w polach czasu i tempa kropka/przecinek bez dwukropka
+// znaczy to samo co dwukropek: „4.05” = „4,05” = „4:05”, „1.39.17” = „1:39:17”. Sama liczba nadal = minuty („45” = 45:00).
+
+/** Kropki i przecinki → dwukropki, gdy dwukropka nie ma ("4.05" → "4:05"). Z dwukropkiem tekst bez zmian ("4:30,5"). */
+export function normalizeClock(text: string): string {
+  return text.includes(":") ? text : text.replace(/[.,]/g, ":");
+}
+
+/** `parseClock` po `normalizeClock`: czas/tempo wpisane na telefonie → sekundy albo null. */
+export function parseClockPhone(text: string): number | null {
+  return parseClock(normalizeClock(text));
+}
+
+/** Tempo wpisane na telefonie na jednostkę `unit` → s/km albo null. */
+export function parsePacePhone(text: string, unit: DistanceUnit): number | null {
+  const s = parseClockPhone(text);
+  return s === null ? null : paceToPerKm(s, unit);
+}
+
+/** Liczba w przedziale (min, max]: poniżej lub równa min albo powyżej max → null. */
+export function parseNumberInRange(text: string, min = 0, max = Number.POSITIVE_INFINITY): number | null {
+  const n = parseDecimal(text);
+  return n !== null && n > min && n <= max ? n : null;
+}
+
 /** Prędkość km/h z tempa s/km. */
 export function speedKmh(secondsPerKm: number): number | null {
   return secondsPerKm > 0 && Number.isFinite(secondsPerKm) ? 3600 / secondsPerKm : null;
