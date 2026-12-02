@@ -10,6 +10,7 @@ import type { MessageKey } from "@wydolni/ui-tokens/i18n";
 import { createScopedT, createScopedTp, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
 import { shareImageFile } from "@/components/journal/shareImage";
 import { Button } from "@/components/ui/Button";
+import { useTransientState } from "@/components/ui/useTransientState";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { resolutionImage } from "./resolutionImage";
 import { CalcField, LiveAnnounce, SelectField, fieldClass, numberValue } from "./fields-base";
@@ -32,7 +33,7 @@ export function ResolutionTool({ messages }: { messages: ScopedMessages }) {
   const [weeklyKm, setWeeklyKm] = useState(String(initial.weeklyKm).replace(".", ","));
   const [goal, setGoal] = useState<ResolutionGoal>(initial.goal);
   const [deadline, setDeadline] = useState(initial.deadline);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useTransientState("");
 
   const kmN = weeklyKm.trim() === "0" ? 0 : numberValue(weeklyKm, 0, RESOLUTION_MAX_KM);
   const result = kmN === null ? null : resolutionPlan({ weeklyKm: kmN, goal, today, deadline });
@@ -154,7 +155,7 @@ export function ResolutionTool({ messages }: { messages: ScopedMessages }) {
             <Button type="button" variant="secondary" onClick={() => void shareCard(true)}>{t("plany.resolution.card.download")}</Button>
           </>
         ) : null}
-        {message ? <span role="status" className="text-sm text-muted">{message}</span> : null}
+        <span role="status" className="text-sm text-muted">{message}</span>
       </div>
       {result?.ok ? <p className="max-w-prose text-sm text-muted">{t("plany.resolution.card.hint")}</p> : null}
       <nav aria-label={t("plany.resolution.nextTitle")} className="flex flex-col gap-1">
