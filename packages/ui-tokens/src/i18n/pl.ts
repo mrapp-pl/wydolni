@@ -178,6 +178,7 @@ export const pl = {
       newTab: "(otwiera się w nowej karcie, na GitHubie)",
       reportResult: "Wynik wygląda źle? Zgłoś",
       fixText: "Popraw ten tekst",
+      reportPage: "Zgłoś błąd na tej stronie",
       reportScreen: "Zgłoś błąd na tym ekranie",
       suggestCalc: "Brakuje kalkulatora? Zaproponuj",
       suggestCalcNote: "Zgłoszenie wymaga darmowego konta na GitHubie i jest publiczne — nie wpisuj danych osobowych ani zdrowotnych.",
