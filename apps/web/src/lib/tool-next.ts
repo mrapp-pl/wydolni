@@ -49,6 +49,7 @@ export const TOOL_NEXT: Record<string, readonly NextId[]> = {
   "porownanie-wynikow": ["predict", "paceTables", "glossary"],
   "kibic-na-trasie": ["firstRace", "pacePlan", "calculators"],
   "poranek-startu": ["firstRace", "pacePlan", "glossary"],
+  "tydzien-startu": ["firstRace", "pacePlan", "glossary"],
 };
 
 /** Kroki dla ścieżki /narzedzia/<slug>; null dla samego /narzedzia (indeks ma własną listę). */

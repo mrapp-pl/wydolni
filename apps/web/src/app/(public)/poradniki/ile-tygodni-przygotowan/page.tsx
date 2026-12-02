@@ -89,7 +89,7 @@ export default function PlanWeeksGuidePage() {
   ];
 
   return (
-    <>
+    <div className="print-content flex flex-col gap-6">
       <PageHeader title={tc("guides.planWeeks.name")} lead={tc("guides.planWeeks.lead")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
@@ -169,6 +169,6 @@ export default function PlanWeeksGuidePage() {
         ))}
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </>
+    </div>
   );
 }

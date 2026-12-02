@@ -113,7 +113,12 @@ export const plGoals = {
       raceTime: "{value} na {race}",
     },
     average7: "średnio {value} z ostatnich 7 dni",
-    daysHit: "{hit} z {logged} dni z celem",
+    daysHit: {
+      one: "{hit} z {count} dnia z celem",
+      few: "{hit} z {count} dni z celem",
+      many: "{hit} z {count} dni z celem",
+      other: "{hit} z {count} dnia z celem",
+    },
     noData: "brak pomiarów z ostatnich 7 dni",
     weekDone: "w tym tygodniu {value} km",
     predicted: "prognoza {value}",
