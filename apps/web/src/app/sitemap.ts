@@ -42,6 +42,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/narzedzia/marszobieg", 0.8),
     page("/narzedzia/czasy-odcinkow", 0.8),
     page("/narzedzia/stoper-interwalow", 0.8),
+    page("/narzedzia/metronom-biegowy", 0.8),
     page("/narzedzia/negative-split", 0.8),
     page("/narzedzia/sztafeta", 0.8),
     page("/narzedzia/trening-grupowy", 0.8),
