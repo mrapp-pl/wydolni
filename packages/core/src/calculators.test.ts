@@ -53,6 +53,7 @@ import {
   speedPaceTable,
   speedMph,
   t10kFromAnyResult,
+  cooperEquivalents,
   vo2maxCooper,
   toKm,
   raceTimeFromPace,
@@ -929,6 +930,30 @@ describe("non-finite inputs", () => {
   });
 });
 
+describe("cooperEquivalents", () => {
+  it("2400 m w 12 min: czasy rosną z dystansem, tempo spada, a indeks formy się zgadza", () => {
+    const rows = cooperEquivalents(2400)!;
+    expect(rows.map((r) => r.distanceKm)).toEqual([5, 10, 21.0975]);
+    const index = fitnessIndex(2.4, 720)!;
+    for (const r of rows) expect(fitnessIndex(r.distanceKm, r.timeSeconds)!).toBeCloseTo(index, 4);
+    expect(rows[0]!.timeSeconds).toBeLessThan(rows[1]!.timeSeconds);
+    expect(rows[1]!.timeSeconds).toBeLessThan(rows[2]!.timeSeconds);
+    expect(rows[0]!.paceSPerKm).toBeGreaterThan(300); // wolniej niż 5:00/km w teście
+    expect(rows[0]!.paceSPerKm).toBeLessThan(380);
+    expect(rows[0]!.paceSPerKm).toBeLessThan(rows[2]!.paceSPerKm);
+  });
+
+  it("dłuższy dystans w teście = krótsze czasy", () => {
+    expect(cooperEquivalents(3000)![0]!.timeSeconds).toBeLessThan(cooperEquivalents(2400)![0]!.timeSeconds);
+  });
+
+  it("null poza zakresem i dla złego wejścia", () => {
+    expect(cooperEquivalents(700)).toBeNull();
+    expect(cooperEquivalents(5001)).toBeNull();
+    expect(cooperEquivalents(Number.NaN)).toBeNull();
+  });
+});
+
 describe("msPaceTable (m/s → tempo)", () => {
   it("covers 2.0–7.0 m/s in 0.1 steps (51 rows)", () => {
     const rows = msPaceTable();
@@ -950,5 +975,16 @@ describe("msPaceTable (m/s → tempo)", () => {
     expect(msPaceTable(0, 5)).toEqual([]);
     expect(msPaceTable(5, 2)).toEqual([]);
     expect(msPaceTable(2, 7, 0)).toEqual([]);
+  });
+});
+
+describe("treadmillGoalTable rows used by the mobile treadmill calculator", () => {
+  it("covers every distance with speeds consistent with the pace", () => {
+    const rows = treadmillGoalTable();
+    for (const distance of ["5k", "10k", "hm"] as const) {
+      expect(rows.filter((r) => r.distance === distance).length).toBeGreaterThan(0);
+    }
+    for (const r of rows) expect(r.kmh).toBeCloseTo(3600 / r.paceSecPerKm, 9);
+    expect(rows.find((r) => r.distance === "10k" && r.timeSeconds === 3600)?.kmh).toBeCloseTo(10, 9);
   });
 });
