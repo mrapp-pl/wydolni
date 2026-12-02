@@ -424,6 +424,13 @@ export const plCalcContent = {
       caveats:
         "Model opisuje wysiłki na maksimum możliwości trwające ok. 2–30 minut, na podobnej trasie i w podobnych warunkach. Dwa wyniki z różnych dni i pogody dadzą niepewną wartość. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
+    efficiencyFactor: {
+      example: "Tempo 6:00/km przy średnim tętnie 150 daje współczynnik ok. {ef} m/min na uderzenie serca.",
+      method:
+        "Współczynnik to prędkość w metrach na minutę podzielona przez średnie tętno. Przy porównaniu dwóch biegów pokazujemy zmianę w procentach (liczoną z niezaokrąglonych wartości). Wynik zaokrąglamy do 0,01.",
+      caveats:
+        "Porównuj biegi o podobnym wysiłku, na podobnej trasie i w podobnej pogodzie: upał, zmęczenie, kawa czy podbiegi zmieniają tętno niezależnie od formy. To jeden z wielu wskaźników, nie diagnoza. Wpisujesz same liczby, bez danych osobowych i bez zapisywania. To nie jest porada treningowa ani medyczna.",
+    },
     paceFade: {
       example: "10 km od 5:00/km ze zwalnianiem o 10 s/km co 5 km to czas {time}, czyli {lost} straty wobec stałego tempa startowego.",
       method:
@@ -863,6 +870,14 @@ export const plCalcContent = {
       a1: "To tempo, które w modelu możesz utrzymać bardzo długo bez „spalania” zapasu D′. W praktyce jest zbliżone do tempa progowego, ale to przybliżenie.",
       q2: "Jakie dwa wyniki wpisać?",
       a2: "Dwa maksymalne wysiłki z przedziału 2–30 minut, np. 3 km i 5 km, najlepiej z podobnych warunków. Dłuższy musi trwać co najmniej 1,3 raza dłużej.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    efficiencyFactor: {
+      q1: "Co to jest współczynnik efektywności?",
+      a1: "Prędkość w metrach na minutę podzielona przez średnie tętno. Im wyższy przy podobnym wysiłku, tym więcej prędkości na jedno uderzenie serca.",
+      q2: "Jak porównywać biegi?",
+      a2: "Wybierz dwa spokojne biegi o podobnej długości, na podobnej trasie i w podobnej pogodzie, i wpisz je jako pierwszy i drugi. Procent pokaże zmianę.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
