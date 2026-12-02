@@ -950,6 +950,9 @@ describe("msPaceTable (m/s → tempo)", () => {
     expect(msPaceTable(0, 5)).toEqual([]);
     expect(msPaceTable(5, 2)).toEqual([]);
     expect(msPaceTable(2, 7, 0)).toEqual([]);
+  });
+});
+
 describe("treadmillGoalTable rows used by the mobile treadmill calculator", () => {
   it("covers every distance with speeds consistent with the pace", () => {
     const rows = treadmillGoalTable();
