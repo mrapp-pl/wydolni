@@ -44,3 +44,24 @@ export function watchPace(officialKm: number, goalSeconds: number, overshootPct:
     overshootPct: Math.round(overshootPct * 10) / 10,
   };
 }
+
+// --- Table for the watch-distance guide (/poradniki/dlaczego-zegarek-pokazuje-wiecej-km) ---
+
+/** Official distances (km) in the guide table: 5 km, 10 km, half marathon, marathon. */
+export const WATCH_TABLE_DISTANCES_KM = [5, 10, 21.0975, 42.195] as const;
+/** Watch overshoot (%) columns of the guide table. */
+export const WATCH_TABLE_OVERSHOOT_PCT = [0.5, 1, 2] as const;
+
+export interface WatchDistanceRow {
+  officialKm: number;
+  /** distance the watch shows at the finish [km, 0.01], same order as WATCH_TABLE_OVERSHOOT_PCT */
+  watchKm: number[];
+}
+
+/** What a watch shows at the finish for each official distance and overshoot, from `watchPace`. */
+export function watchDistanceTable(): WatchDistanceRow[] {
+  return WATCH_TABLE_DISTANCES_KM.map((officialKm) => ({
+    officialKm,
+    watchKm: WATCH_TABLE_OVERSHOOT_PCT.map((pct) => watchPace(officialKm, 1, pct)?.watchDistanceKm ?? NaN),
+  }));
+}
