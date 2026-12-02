@@ -4,6 +4,7 @@
 import { type Level, type UnitCategory, getUnit, isRotatedUnit } from "./catalog";
 import type { PaceZone } from "./paces";
 import { round1 } from "./round";
+import { pluralPl } from "./text";
 
 export interface PlannedSession {
   date: string;
@@ -341,7 +342,7 @@ export function progressionRange(weeks: number[]): ProgressionRange | null {
       minKm: round1(max * 0.8),
       maxKm: round1(max),
       kind: "return",
-      reason: `Przerwa: ${pause} ${pause === 1 ? "tydzień" : pause < 5 ? "tygodnie" : "tygodni"} bez biegania — wracaj do ${Math.round(factor * 100)}% ostatniego wolumenu (${round1(ref)} km) i dopiero potem dokładaj.`,
+      reason: `Przerwa: ${pause} ${pluralPl(pause, "tydzień", "tygodnie", "tygodni")} bez biegania — wracaj do ${Math.round(factor * 100)}% ostatniego wolumenu (${round1(ref)} km) i dopiero potem dokładaj.`,
       note,
     };
   }
@@ -355,7 +356,7 @@ export function progressionRange(weeks: number[]): ProgressionRange | null {
       minKm: round1(km),
       maxKm: round1(km),
       kind: "recovery",
-      reason: `${rises} tygodnie wzrostu z rzędu — czas na tydzień lżejszy (ok. −20%).`,
+      reason: `${rises} ${pluralPl(rises, "tydzień", "tygodnie", "tygodni")} wzrostu z rzędu — czas na tydzień lżejszy (ok. −20%).`,
       note,
     };
   }
