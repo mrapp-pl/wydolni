@@ -101,6 +101,14 @@
   }
 }
 
+/* Pola wyboru w kolorze akcentu (jasny i ciemny motyw); w warstwie base, więc klasy narzędziowe nadal wygrywają. */
+@layer base {
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent);
+  }
+}
+
 /*
  * Telefon: iOS Safari przybliża stronę po fokusie w polu z czcionką < 16 px — na dotyku pola mają 16 px.
  * Reguła jest POZA warstwami celowo: style bez warstwy wygrywają z klasami narzędziowymi (text-md = 15 px,
