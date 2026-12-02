@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 let mockPath = "/narzedzia/sztafeta";
 vi.mock("next/navigation", () => ({ usePathname: () => mockPath }));
 
-import { t } from "@wydolni/ui-tokens/i18n";
-import { NEXT_LINKS, type NextId } from "@/lib/tool-next";
-import { CalcSuggestLink } from "./CalcSuggestLink";
 import { ToolNextSteps } from "./ToolNextSteps";
+import { NEXT_LINKS, type NextId } from "@/lib/tool-next";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { CalcSuggestLink } from "./CalcSuggestLink";
 
 const labels = Object.fromEntries((Object.keys(NEXT_LINKS) as NextId[]).map((id) => [id, t(`calc.toolNext.${id}`)])) as Record<NextId, string>;
 const render = () => renderToStaticMarkup(<ToolNextSteps title={t("calc.toolNext.title")} labels={labels}><CalcSuggestLink /></ToolNextSteps>);

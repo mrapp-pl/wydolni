@@ -2,12 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
 import { nextStepsFor, type NextId } from "@/lib/tool-next";
 
-/** „Co dalej?” pod każdym narzędziem /narzedzia/<slug>: 2–3 powiązane linki + „Zaproponuj kalkulator”. Nie drukuje się. */
-// Texts and the suggest link come from the server layout: importing `t` here would ship the whole dictionary to the browser.
-export function ToolNextSteps({ title, labels, children }: { title: string; labels: Record<NextId, string>; children?: ReactNode }) {
+/**
+ * „Co dalej?” pod każdym narzędziem /narzedzia/<slug>: 2–3 powiązane linki. Nie drukuje się.
+ * Teksty przychodzą z serwera (props), żeby katalog tłumaczeń nie trafił do paczki klienta i nie przekraczał budżetu JS.
+ */
+export function ToolNextSteps({
+  title,
+  labels,
+  children,
+}: {
+  title: string;
+  labels: Record<NextId, string>;
+  children?: React.ReactNode;
+}) {
   const steps = nextStepsFor(usePathname());
   if (!steps) return null;
   return (
