@@ -24,7 +24,7 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(58);
+    expect(RACE_TARGETS).toHaveLength(67);
   });
 
   it("batch of 13 extra targets: pace, distance and unique slugs", () => {
@@ -114,9 +114,9 @@ describe("tempoHubRows", () => {
     const rows = tempoHubRows(TEMPO_HUB_DISTANCES[0]!);
     const row = rows.find((r) => r.time === "4:00:00");
     expect(row).toMatchObject({ pace: "5:41", speedKmh: 10.5, slug: "maraton-4-00" });
-    expect(rows[0]!.time).toBe("3:00:00");
-    expect(rows.at(-1)!.time).toBe("5:30:00");
-    expect(rows).toHaveLength(31);
+    expect(rows[0]!.time).toBe("2:45:00");
+    expect(rows.at(-1)!.time).toBe("6:00:00");
+    expect(rows).toHaveLength(40);
   });
 
   it("żadne tempo nie kończy się „:60”, a czasy rosną", () => {
@@ -177,5 +177,26 @@ describe("raceTargetFaqValues", () => {
 
   it("every value is a non-empty string for every target", () => {
     for (const r of RACE_TARGETS) for (const [k, val] of Object.entries(raceTargetFaqValues(r))) expect(val, `${r.slug}.${k}`).toMatch(/^\d+([:,]\d+)*$/);
+  });
+});
+
+describe("batch of 9 more goals (gaps in the grid)", () => {
+  const plan = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!);
+  it("average pace is correct", () => {
+    expect(plan("maraton-5-30").averagePace).toBe("7:49");
+    expect(plan("maraton-6-00").averagePace).toBe("8:32");
+    expect(plan("maraton-2-45").averagePace).toBe("3:55");
+    expect(plan("polmaraton-1-15").averagePace).toBe("3:33");
+    expect(plan("polmaraton-2-45").averagePace).toBe("7:49");
+    expect(plan("10-km-80-min").averagePace).toBe("8:00");
+    expect(plan("10-km-38-min").averagePace).toBe("3:48");
+    expect(plan("5-km-19-min").averagePace).toBe("3:48");
+    expect(plan("5-km-50-min").averagePace).toBe("10:00");
+  });
+  it("the hub links each new goal in its distance table", () => {
+    const linked = new Set(TEMPO_HUB_DISTANCES.flatMap((d) => tempoHubRows(d)).map((r) => r.slug));
+    for (const slug of ["maraton-5-30", "maraton-6-00", "maraton-2-45", "polmaraton-1-15", "polmaraton-2-45", "10-km-80-min", "5-km-50-min"]) {
+      expect(linked.has(slug), slug).toBe(true);
+    }
   });
 });
