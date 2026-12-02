@@ -353,6 +353,46 @@ export const plGuides = {
       a3: "Wiele osób zauważa po kilku tygodniach, że ten sam odcinek jest łatwiejszy. Efekty bywają różne, więc nie porównuj się z innymi.",
     },
   },
+  runningGroup: {
+    name: "Grupa biegowa dla początkujących",
+    title: "Grupa biegowa dla początkujących: jak dołączyć",
+    description:
+      "Jak znaleźć grupę biegową dla początkujących, o co zapytać przed pierwszym biegiem, jak działają grupy tempa i jak zachować się na wspólnym treningu.",
+    lead: "Wspólne bieganie bywa najłatwiejszym sposobem, żeby biegać regularnie. Poniżej: jak znaleźć grupę, o co zapytać przed pierwszym spotkaniem, jak czytać grupy tempa i na co zwrócić uwagę na pierwszym treningu.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Nie zastępuje trenera ani lekarza. Przy chorobach przewlekłych, bólu albo wątpliwościach co do zdrowia skonsultuj się z lekarzem. Wydolni nie jest związane z żadnym klubem ani organizatorem treningów.",
+    findTitle: "Jak znaleźć grupę",
+    findBody:
+      "Zacznij od miejsc, w których biegacze i tak się spotykają: lokalne kluby i stowarzyszenia, sklepy biegowe, ośrodki sportu, grupy w mediach społecznościowych i cotygodniowe biegi w parkach. Poproś znajomych o polecenie. Każda grupa sama określa swoje zasady, więc informacje o terminach i miejscach bierz od organizatora.",
+    askTitle: "O co zapytać przed pierwszym biegiem",
+    askBody:
+      "Zapytaj o miejsce i godzinę zbiórki, o tempo i dystans na pierwszym treningu, o to, czy można dołączyć bez wcześniejszego zapisu i czy ktoś prowadzi grupę dla osób, które dopiero zaczynają. Dobrze też wiedzieć, czy grupa biega całą trasę razem, czy w kilku tempach.",
+    paceTitle: "Grupy tempa",
+    paceBody:
+      "W wielu grupach biegacze dzielą się według tempa, żeby każdy mógł biec w komfortowym rytmie. Jeśli nie znasz swojego tempa, podaj orientacyjne tempo rozmowne, czyli takie, w którym możesz swobodnie mówić. Prowadzący zwykle pomoże dobrać grupę, a na początku lepiej wybrać wolniejszą.",
+    firstTitle: "Pierwszy trening",
+    firstBody:
+      "Przyjdź z wyprzedzeniem, ubierz się stosownie do pogody i weź coś odblaskowego, gdy robi się ciemno. Przedstaw się prowadzącemu, powiedz, że jesteś nowa lub nowy, i nie wprowadzaj nowości, których nie sprawdzano na treningu. Jeśli czujesz, że to za szybko, zwolnij albo przejdź do marszu; to normalne.",
+    etiquetteTitle: "Dobre praktyki na wspólnym biegu",
+    etiquetteBody:
+      "Biegnij zgodnie z ustaloną trasą, uprzedzaj o zatrzymaniu się, zostawiaj miejsce innym użytkownikom ścieżki i nie zostawiaj nikogo z tyłu bez informacji. Zdjęcia innych osób rób tylko za ich zgodą.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolPaceGroups: "Narzędzie: grupy tempa",
+    toolGroupSession: "Narzędzie: trening grupowy",
+    toolClubs: "Dla klubów i grup biegowych",
+    toolParkrun: "Poradnik: pierwszy parkrun",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy muszę być w dobrej formie, żeby dołączyć do grupy?",
+      a1: "Nie. Wiele grup przyjmuje osoby, które dopiero zaczynają, a część prowadzi osobne spotkania dla początkujących. Zapytaj prowadzącego o tempo na pierwszym treningu.",
+      q2: "Ile kosztuje dołączenie do grupy biegowej?",
+      a2: "To zależy od grupy: część spotkań jest bezpłatna, inne prowadzi klub lub trener na własnych zasadach. Warunki podaje organizator.",
+      q3: "Co jeśli nie nadążę za grupą?",
+      a3: "Zwolnij albo przejdź do marszu i powiedz o tym prowadzącemu. Dobra grupa dopasuje tempo albo wskaże wolniejszą grupę.",
+    },
+  },
   raceResults: {
     name: "Jak czytać wyniki zawodów",
     title: "Jak czytać wyniki zawodów: czas netto i brutto",
