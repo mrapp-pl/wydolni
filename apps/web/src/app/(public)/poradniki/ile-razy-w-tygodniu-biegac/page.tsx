@@ -68,13 +68,7 @@ const TOOLS = [
 export default function RunsPerWeekGuidePage() {
   const caption = tc("guides.runsPerWeek.tableCaption", { km: formatDistance(EXAMPLE.weeklyKm), pace: formatPace(EXAMPLE.paceSecPerKm) });
   const graph = [
-    articleJsonLd({
-      headline: tc("guides.runsPerWeek.title"),
-      description: tc("guides.runsPerWeek.description"),
-      path: PATH,
-      datePublished: PUBLISHED,
-      dateModified: MODIFIED,
-    }),
+    articleJsonLd({ headline: tc("guides.runsPerWeek.title"), description: tc("guides.runsPerWeek.description"), path: PATH, datePublished: PUBLISHED, dateModified: MODIFIED }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },

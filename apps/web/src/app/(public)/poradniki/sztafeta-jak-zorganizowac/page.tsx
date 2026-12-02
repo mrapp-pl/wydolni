@@ -55,13 +55,7 @@ const TOOLS: readonly (readonly [string, string])[] = [
 
 export default function RelayGuidePage() {
   const graph = [
-    articleJsonLd({
-      headline: tc("guides.relayGuide.title"),
-      description: tc("guides.relayGuide.description"),
-      path: PATH,
-      datePublished: PUBLISHED,
-      dateModified: MODIFIED,
-    }),
+    articleJsonLd({ headline: tc("guides.relayGuide.title"), description: tc("guides.relayGuide.description"), path: PATH, datePublished: PUBLISHED, dateModified: MODIFIED }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },
