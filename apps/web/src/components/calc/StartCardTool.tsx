@@ -159,7 +159,7 @@ export function StartCardTool() {
           ) : null}
           <p className="text-sm text-muted">{card.disclaimer}</p>
           <PrintFooter path="/narzedzia/karta-startu" />
-          <Link href="/narzedzia/torba-startowa" className="text-sm font-semibold text-accent underline underline-offset-2 print:hidden">
+          <Link href="/narzedzia/torba-startowa" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent underline underline-offset-2 print:hidden">
             {t("calc.startCard.bagLink")}
           </Link>
         </div>
