@@ -77,6 +77,19 @@ describe("glossary", () => {
     expect(glossarySlug("Pace (tempo)")).toBe("pace-tempo");
   });
 
+  it("has race-logistics entries (bib, drop bag, course record, pacer) linking to existing tools", () => {
+    const expected: Record<string, string> = {
+      "Numer startowy": "/narzedzia/karta-startu",
+      "Depozyt (przechowalnia)": "/narzedzia/torba-startowa",
+      "Rekord trasy": "/kalkulatory/ile-do-zyciowki",
+      Pacer: "/narzedzia/tabliczka-tempa",
+    };
+    for (const [term, href] of Object.entries(expected)) {
+      expect(GLOSSARY.find((g) => g.term === term)?.href, term).toBe(href);
+    }
+    expect(GLOSSARY.find((g) => g.term === "Pacer")?.definition).toContain("Pacemaker");
+  });
+
   it("has long-tail entries: virtual race, shoe drop, relay, race pace, each with a target page", () => {
     const want: Record<string, string> = {
       "Bieg wirtualny": "/kalkulatory/tempo-czas-dystans",

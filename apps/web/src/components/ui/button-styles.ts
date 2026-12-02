@@ -6,7 +6,7 @@ export type Variant = "primary" | "secondary" | "ghost" | "danger";
 export type Size = "md" | "sm";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-pill text-sm font-semibold whitespace-nowrap transition-colors pointer-coarse:min-h-11 disabled:pointer-events-none disabled:bg-lane disabled:text-muted";
+  "inline-flex items-center justify-center gap-2 rounded-pill py-1.5 text-center text-sm font-semibold transition-colors sm:whitespace-nowrap pointer-coarse:min-h-11 disabled:pointer-events-none disabled:bg-lane disabled:text-muted";
 
 const sizes: Record<Size, string> = {
   md: "min-h-10 px-4",
