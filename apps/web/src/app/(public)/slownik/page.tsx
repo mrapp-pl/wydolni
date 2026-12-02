@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { GLOSSARY, glossarySlug } from "@wydolni/core/glossary";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { GLOSSARY_SUGGEST_URL } from "@/lib/feedback-links";
@@ -39,7 +39,22 @@ export default function GlossaryPage() {
     <>
       <PageHeader title={t("calc.glossary.name")} lead={t("calc.glossary.lead")} />
       <FreeNote />
-      <GlossaryList terms={GLOSSARY} />
+      <GlossaryList
+        terms={GLOSSARY}
+        labels={{
+          filter: t("calc.glossary.filterLabel"),
+          empty: t("calc.glossary.filterEmpty"),
+          jump: t("calc.glossary.jump"),
+          open: t("calc.glossary.open"),
+          alsoKnownAs: t("calc.glossary.alsoKnownAs"),
+          count: {
+            one: tp("calc.glossary.filterCount", 1, { count: "{count}" }),
+            few: tp("calc.glossary.filterCount", 2, { count: "{count}" }),
+            many: tp("calc.glossary.filterCount", 5, { count: "{count}" }),
+            other: tp("calc.glossary.filterCount", 1.5, { count: "{count}" }),
+          },
+        }}
+      />
       <section aria-labelledby="glossary-suggest" className="flex max-w-prose flex-col gap-1 print:hidden">
         <h2 id="glossary-suggest" className="text-md font-semibold text-ink">{t("calc.glossary.suggestTitle")}</h2>
         <p className="text-sm text-muted">{t("calc.glossary.suggestLead")}</p>

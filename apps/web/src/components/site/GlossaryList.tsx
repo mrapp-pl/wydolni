@@ -3,14 +3,29 @@
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { findTerms, glossarySlug, type GlossaryTerm } from "@wydolni/core/glossary";
-import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
+
+type PluralForms = { one: string; few: string; many: string; other: string };
+
+/** Texts come from the server page: importing the translator here would add the whole message catalogue to the bundle. */
+export interface GlossaryListLabels {
+  filter: string;
+  empty: string;
+  jump: string;
+  open: string;
+  alsoKnownAs: string;
+  /** Plural forms with a `{count}` placeholder. */
+  count: PluralForms;
+}
+
+const pluralRules = new Intl.PluralRules("pl");
+const countText = (forms: PluralForms, n: number) => forms[pluralRules.select(n) as keyof PluralForms].replace("{count}", String(n));
 
 /**
  * Glossary with a filter box. Without JavaScript (and for crawlers) the full list is in the HTML;
  * with it, typing narrows the list by name or alias (diacritics and case ignored) and the count is announced.
  */
-export function GlossaryList({ terms }: { terms: readonly GlossaryTerm[] }) {
+export function GlossaryList({ terms, labels }: { terms: readonly GlossaryTerm[]; labels: GlossaryListLabels }) {
   const [query, setQuery] = useState("");
   const inputId = useId();
   const shown = useMemo(() => findTerms(terms, query), [terms, query]);
@@ -19,7 +34,7 @@ export function GlossaryList({ terms }: { terms: readonly GlossaryTerm[] }) {
     <>
       <div className="flex max-w-prose flex-col gap-1.5 print:hidden">
         <label htmlFor={inputId} className="text-sm font-medium text-ink">
-          {t("calc.glossary.filterLabel")}
+          {labels.filter}
         </label>
         <input
           id={inputId}
@@ -31,12 +46,12 @@ export function GlossaryList({ terms }: { terms: readonly GlossaryTerm[] }) {
           className="min-h-11 w-full rounded-card border border-line-strong bg-surface px-3 text-md text-ink"
         />
         <p role="status" aria-live="polite" className={filtering ? "text-sm text-muted" : "sr-only"}>
-          {filtering ? (shown.length === 0 ? t("calc.glossary.filterEmpty") : tp("calc.glossary.filterCount", shown.length)) : ""}
+          {filtering ? (shown.length === 0 ? labels.empty : countText(labels.count, shown.length)) : ""}
         </p>
       </div>
       {shown.length > 0 ? (
         <>
-          <nav aria-label={t("calc.glossary.jump")}>
+          <nav aria-label={labels.jump}>
             <ul className="flex flex-wrap gap-x-4 gap-y-1">
               {shown.map((g) => (
                 <li key={g.term}>
@@ -56,12 +71,12 @@ export function GlossaryList({ terms }: { terms: readonly GlossaryTerm[] }) {
                 <dd className="mt-1 text-md text-ink">
                   {g.aliases && g.aliases.length > 0 ? (
                     <p className="text-sm text-muted">
-                      {t("calc.glossary.alsoKnownAs")} {g.aliases.join(", ")}
+                      {labels.alsoKnownAs} {g.aliases.join(", ")}
                     </p>
                   ) : null}
                   <p>{g.definition}</p>
                   <Link href={g.href} className="mt-1 inline-flex min-h-11 items-center font-semibold text-accent underline">
-                    {t("calc.glossary.open")} {g.linkLabel}
+                    {labels.open} {g.linkLabel}
                   </Link>
                 </dd>
               </Card>
