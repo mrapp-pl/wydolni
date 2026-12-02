@@ -74,6 +74,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/pierwszy-parkrun", 0.7),
     page("/poradniki/nie-dostalem-numeru", 0.7),
     page("/poradniki/bieganie-na-bieznii", 0.7),
+    page("/poradniki/bieznia-lekkoatletyczna", 0.7),
     page("/poradniki/grupa-biegowa-dla-poczatkujacych", 0.7),
     page("/poradniki/jak-czytac-wyniki-zawodow", 0.7),
     page("/poradniki/jak-wybrac-buty-biegowe", 0.7),
