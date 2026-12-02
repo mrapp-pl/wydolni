@@ -47,4 +47,13 @@ describe("progressionRange", () => {
     expect(r.minKm).toBeLessThan(r.maxKm);
     expect(r.reason).toContain("Przerwa");
   });
+  it("pluralizes the rise count in the recovery reason (3 and 5 weeks)", () => {
+    expect(progressionRange([20, 22, 24, 26])!.reason).toContain("3 tygodnie wzrostu");
+    expect(progressionRange([20, 22, 24, 26, 28, 30])!.reason).toContain("5 tygodni wzrostu");
+  });
+  it("pluralizes the break length (1, 2 and 5 weeks)", () => {
+    expect(progressionRange([30, 0])!.reason).toContain("1 tydzień bez");
+    expect(progressionRange([30, 0, 0])!.reason).toContain("2 tygodnie bez");
+    expect(progressionRange([30, 0, 0, 0, 0, 0])!.reason).toContain("5 tygodni bez");
+  });
 });
