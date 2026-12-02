@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shoeCost } from "./shoe-cost";
+import { shoeCost, shoeCostTable } from "./shoe-cost";
 
 describe("shoeCost", () => {
   it("600 zł for 600 km, 30 km a week", () => {
@@ -23,5 +23,19 @@ describe("shoeCost", () => {
     expect(shoeCost(600, 600, 301)).toBeNull();
     expect(shoeCost(Number.NaN, 600, 30)).toBeNull();
     expect(shoeCost(600, Number.POSITIVE_INFINITY, 30)).toBeNull();
+  });
+});
+
+describe("shoeCostTable", () => {
+  it("divides price by lifetime for every cell", () => {
+    const rows = shoeCostTable();
+    expect(rows.map((r) => r.priceZl)).toEqual([300, 450, 600, 800]);
+    expect(rows[0]!.zlPerKm).toEqual([300 / 500, 300 / 700, 300 / 900]);
+    expect(rows[2]!.zlPerKm[0]).toBeCloseTo(1.2, 10);
+  });
+
+  it("drops rows with out-of-range input", () => {
+    expect(shoeCostTable([10, 300], [500])).toEqual([{ priceZl: 300, zlPerKm: [0.6] }]);
+    expect(shoeCostTable([300], [50])).toEqual([]);
   });
 });

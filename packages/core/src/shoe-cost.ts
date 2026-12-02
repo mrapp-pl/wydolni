@@ -29,3 +29,26 @@ export function shoeCost(priceZl: number, lifetimeKm: number, weeklyKm: number):
   const pairsPerYear = (weeklyKm * WEEKS_PER_YEAR) / lifetimeKm;
   return { zlPerKm, zlPer10Km: zlPerKm * 10, weeksLasting, pairsPerYear, zlPerYear: pairsPerYear * priceZl };
 }
+
+/** Prices (zł) and assumed lifetimes (km) shown in the shoe cost guide table. Assumptions for comparison only. */
+export const SHOE_COST_TABLE_PRICES_ZL = [300, 450, 600, 800] as const;
+export const SHOE_COST_TABLE_LIFETIMES_KM = [500, 700, 900] as const;
+
+export interface ShoeCostTableRow {
+  priceZl: number;
+  /** zł per km for each lifetime in `SHOE_COST_TABLE_LIFETIMES_KM`, same order */
+  zlPerKm: number[];
+}
+
+/** Table price x assumed lifetime -> zł/km, from `shoeCost`; rows whose values are out of range are dropped. */
+export function shoeCostTable(
+  prices: readonly number[] = SHOE_COST_TABLE_PRICES_ZL,
+  lifetimes: readonly number[] = SHOE_COST_TABLE_LIFETIMES_KM,
+): ShoeCostTableRow[] {
+  const rows: ShoeCostTableRow[] = [];
+  for (const priceZl of prices) {
+    const cells = lifetimes.map((km) => shoeCost(priceZl, km, SHOE_COST_RANGE.weeklyKm.min)?.zlPerKm);
+    if (cells.every((c): c is number => c !== undefined)) rows.push({ priceZl, zlPerKm: cells });
+  }
+  return rows;
+}

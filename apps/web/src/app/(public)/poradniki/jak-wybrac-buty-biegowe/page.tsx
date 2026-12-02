@@ -12,7 +12,7 @@ import { GuideNote } from "@/components/site/GuideNote";
 const PATH = "/poradniki/jak-wybrac-buty-biegowe";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
 export const PUBLISHED = "2026-11-30";
-export const MODIFIED = "2026-11-30";
+export const MODIFIED = "2026-12-02";
 
 export const metadata: Metadata = {
   title: tc("guides.shoes.title"),
@@ -43,6 +43,7 @@ const FAQ: FaqItem[] = ([1, 2, 3] as const).map((n) => ({
 
 const TOOLS = [
   ["/kalkulatory/co-zalozyc-na-bieg", "toolOutfit"],
+  ["/poradniki/koszt-butow-na-kilometr", "toolCostGuide"],
   ["/poradniki/pierwszy-start-na-5-km", "toolFirst5k"],
   ["/plany", "toolPlans"],
   ["/slownik", "toolGlossary"],
