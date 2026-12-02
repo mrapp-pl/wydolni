@@ -107,6 +107,7 @@ export const plGuides = {
     sourcesBody:
       "Układ checklisty to nasze uproszczenie, oparte na ogólnej zasadzie zmniejszania obciążenia przed startem opisanej w przeglądzie Bosqueta i współpracowników (2007) oraz na zwykłej praktyce organizacyjnej biegów masowych. Nie jest to program medyczny.",
     toolsTitle: "Przydatne narzędzia",
+    toolWhichDistance: "Poradnik: jaki dystans na pierwszy start",
     toolCard: "Karta startu do wydruku",
     toolBag: "Torba startowa — lista rzeczy",
     toolPlan: "Plan od zera do 5 km",
@@ -275,6 +276,7 @@ export const plGuides = {
     sourcesBody:
       "Przeliczenia między dystansami opierają się na powszechnie opisywanej zależności Riegela (1981) oraz na wzorach Danielsa i Gilberta (1979); ich dokładność zależy od treningu i trasy. Podział na odcinki to prosta arytmetyka, a zalecenie ostrożnego początku to powszechna praktyka biegów masowych, nie program medyczny. Na koniec zawsze sprawdź trasę i profil u organizatora.",
     toolsTitle: "Przydatne narzędzia",
+    toolWhichDistance: "Poradnik: jaki dystans na pierwszy start",
     toolPredict: "Prognoza wyniku",
     toolHalfPace: "Czas półmaratonu z tempa",
     toolBand: "Opaska tempa do druku",
@@ -1035,6 +1037,52 @@ export const plGuides = {
       a2: "Nie ma jednej liczby, bo zależy to od wielu czynników. W tabeli przyjmujemy przykładowe 500, 700 i 900 km wyłącznie do porównania kosztów.",
       q3: "Czy droższe buty wychodzą drożej na kilometr?",
       a3: "Nie zawsze. Wszystko zależy od tego, ile kilometrów przebiegniesz w danej parze, a to wpisujesz sam w kalkulatorze.",
+    },
+  },
+  firstRaceDistance: {
+    name: "Jaki dystans wybrać na pierwszy start",
+    title: "Jaki dystans na pierwszy start? Porównanie",
+    description:
+      "Jaki dystans na pierwszy start: 5 km, 10 km, półmaraton czy maraton? Neutralne porównanie czasów mety dla kilku temp, długości planów i logistyki.",
+    lead: "Nie ma jednego właściwego dystansu na pierwszy start. Poniżej porównujemy cztery popularne dystanse: ile trwa bieg w kilku tempach, ile tygodni mają nasze przykładowe plany i czym różni się organizacja dnia.",
+    disclaimer:
+      "To neutralne porównanie liczb i organizacji, nie ocena gotowości ani porada treningowa czy medyczna. Wybór dystansu należy do Ciebie.",
+    tableTitle: "Cztery dystanse w liczbach",
+    tableCaption: "Czas mety przy równym tempie 5:00, 6:00 i 7:00 min/km oraz liczba tygodni przykładowego planu",
+    colDistance: "Dystans",
+    colTime: "Czas przy {pace} min/km",
+    colWeeks: "Tygodnie przykładowego planu",
+    colWeeksValue: "{weeks}",
+    distance5k: "5 km",
+    distance10k: "10 km",
+    distanceHm: "Półmaraton",
+    distanceMarathon: "Maraton",
+    tableNote:
+      "Czasy to prosta arytmetyka (dystans razy tempo), a liczba tygodni pochodzi z przykładowych planów na stronie planów. To przykłady do porównania, a nie rekomendacja.",
+    logisticsTitle: "Czym różni się organizacja dnia",
+    logisticsBody:
+      "Na 5 km i 10 km wystarczy zwykle krótki dojazd, a start i meta są blisko siebie. Półmaraton i maraton zajmują dużo więcej czasu: dłużej trwa sam bieg, a na trasie są punkty z napojami i dłuższa logistyka odbioru pakietu i powrotu. Zerknij na regulamin startu: limity czasu, opłaty i dostępne punkty podaje organizator.",
+    chooseTitle: "Jak podejść do wyboru",
+    chooseBody:
+      "Zacznij od pytania o czas i cel, a nie o ambicję: ile tygodni masz do startu, ile dni w tygodniu możesz biegać i co chcesz z tego startu wynieść. Jeśli chcesz to zobaczyć w liczbach, wpisz datę i dystans w generatorze planu albo przejrzyj kalendarz startów.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Czasy liczy ten sam kod co kalkulatory tempa, a liczby tygodni pochodzą z generatora planów na stronie Wydolni. Dystanse to oficjalne długości: półmaraton 21,0975 km, maraton 42,195 km.",
+    toolsTitle: "Przydatne strony",
+    toolPlanGoal: "Plan pod cel",
+    toolStarty: "Kalendarz startów",
+    toolFirst5k: "Poradnik: pierwszy start na 5 km",
+    toolFirst10k: "Poradnik: pierwsze 10 km",
+    toolFirstHalf: "Poradnik: pierwszy półmaraton",
+    toolPlans: "Plany treningowe",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Od jakiego dystansu zacząć starty?",
+      a1: "To zależy od Twojego celu i czasu do startu, więc nie ma jednej odpowiedzi. Tabela pokazuje, jak różnią się dystanse w liczbach, a plan pod cel pozwala zobaczyć przykładowy plan dla wybranej daty.",
+      q2: "Ile trwa bieg na 10 km w tempie 6:00?",
+      a2: "Czas mety to dystans razy tempo; konkretne wartości dla kilku temp są w tabeli powyżej.",
+      q3: "Gdzie znaleźć start?",
+      a3: "Kalendarz startów zbiera biegi podane przez organizatorów. Szczegóły, limity i opłaty zawsze sprawdź w regulaminie danego biegu.",
     },
   },
   watchDistance: {
