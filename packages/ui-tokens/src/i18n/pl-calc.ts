@@ -285,6 +285,8 @@ export const plCalc = {
     half: "półmetek",
     finish: "meta",
     printTitle: "Tabliczka tempa",
+    step: "Punkty pomiaru",
+    steps: { "1": "co 1 km", "2": "co 2 km", "5": "co 5 km" },
     footer: "wydolni.pl",
     scenarios: {
       goal: "Plan",
