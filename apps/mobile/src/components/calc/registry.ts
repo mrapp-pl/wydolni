@@ -1,7 +1,11 @@
 // Kalkulatory w aplikacji — wybrane z listy na stronie /kalkulatory (apps/web/src/components/calc/registry.ts),
 // z tymi samymi identyfikatorami i grupami. Teksty: calc.calculators.<id>; liczenie wyłącznie przez @wydolni/core.
 
-export type MobileCalcId = "pace" | "predict" | "trainingPaces" | "hrZones" | "pbGap" | "speed" | "course" | "timeConvert" | "carbo" | "gels" | "runWalkPace" | "shoeCost" | "cutoff" | "treadmillSpeed";
+import { MOBILE_CALC_SLUGS } from "@wydolni/core/site";
+
+/** Klucze `MOBILE_CALC_SLUGS` (core): każdy kalkulator w aplikacji ma stronę metodyki na stronie. */
+export type MobileCalcId = keyof typeof MOBILE_CALC_SLUGS;
+
 
 export type MobileCalcGroup = "training" | "nutrition";
 
