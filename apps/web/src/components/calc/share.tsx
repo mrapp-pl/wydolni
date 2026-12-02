@@ -116,11 +116,9 @@ export function ShareResult({ id, state }: { id: CalcStateId; state: Readonly<Re
       <Button type="button" variant="ghost" size="sm" onClick={recommend}>
         {t("calc.common.recommend")}
       </Button>
-      {message ? (
-        <span role="status" className="text-sm text-muted">
-          {message}
-        </span>
-      ) : null}
+      <span role="status" className="text-sm text-muted">
+        {message}
+      </span>
       <ShareChannels id={id} state={state} />
     </div>
   );
