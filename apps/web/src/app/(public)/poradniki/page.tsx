@@ -34,6 +34,7 @@ import { metadata as mWind } from "./bieganie-pod-wiatr/page";
 import { metadata as mHill } from "./bieganie-pod-gore/page";
 import { metadata as mElevation } from "./profil-wysokosciowy-trasy/page";
 import { metadata as mWatchBuy } from "./jaki-zegarek-do-biegania/page";
+import { metadata as mPair } from "./bieganie-z-kims-o-innym-tempie/page";
 import { metadata as mShoeCost } from "./koszt-butow-na-kilometr/page";
 import { metadata as mFirstDist } from "./jaki-dystans-na-pierwszy-start/page";
 import { metadata as mWatch } from "./dlaczego-zegarek-pokazuje-wiecej-km/page";
@@ -42,6 +43,10 @@ import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
 import { metadata as mHeat } from "./bieganie-w-upale/page";
 import { metadata as mRelay } from "./sztafeta-jak-zorganizowac/page";
+import { FreeNote } from "@/components/site/FreeNote";
+import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
+
+import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 
@@ -80,6 +85,7 @@ export const GUIDES = [
   { slug: "dziennik-biegowy", title: text(mLog.title), description: text(mLog.description) },
   { slug: "jak-rozlozyc-tempo-na-dystansie", title: text(mPacing.title), description: text(mPacing.description) },
   { slug: "bieganie-w-upale", title: text(mHeat.title), description: text(mHeat.description) },
+  { slug: "jak-czytac-plan-treningowy", title: text(mReadPlan.title), description: text(mReadPlan.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "sztafeta-jak-zorganizowac", title: text(mRelay.title), description: text(mRelay.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
@@ -93,6 +99,7 @@ export const GUIDES = [
   { slug: "bieganie-pod-gore", title: text(mHill.title), description: text(mHill.description) },
   { slug: "profil-wysokosciowy-trasy", title: text(mElevation.title), description: text(mElevation.description) },
   { slug: "jaki-zegarek-do-biegania", title: text(mWatchBuy.title), description: text(mWatchBuy.description) },
+  { slug: "bieganie-z-kims-o-innym-tempie", title: text(mPair.title), description: text(mPair.description) },
   { slug: "koszt-butow-na-kilometr", title: text(mShoeCost.title), description: text(mShoeCost.description) },
   { slug: "jaki-dystans-na-pierwszy-start", title: text(mFirstDist.title), description: text(mFirstDist.description) },
   // Texts come straight from the tokens: importing the page metadata would pull the plan generator into this listing bundle.

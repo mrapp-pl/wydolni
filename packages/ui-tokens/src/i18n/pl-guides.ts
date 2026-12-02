@@ -1384,6 +1384,68 @@ export const plGuides = {
       a3: "Kalkulator liczy go z temperatury i wilgotności, które wpisujesz z prognozy pogody.",
     },
   },
+  readPlan: {
+    name: "Jak czytać plan treningowy: rozbieganie, tempo, interwały i długie wybieganie",
+    title: "Jak czytać plan treningowy: rodzaje jednostek",
+    description:
+      "Co oznaczają rodzaje treningów w planie: easy, próg, interwały, tempo startowe, przebieżki, długie wybieganie i podbiegi. Z przykładami z planów Wydolni.",
+    lead: "Plan treningowy to lista skrótów: E1, P2, V3, D1. Poniżej wyjaśniamy, co kryje się za każdą grupą, z którą strefą tempa jest powiązana i jak zwykle wygląda tydzień.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Opisujemy, jak są nazwane i zbudowane jednostki w planach Wydolni, a nie ile i jak masz trenować. Przy wątpliwościach co do zdrowia skonsultuj się z lekarzem lub trenerem.",
+    whatTitle: "Z czego składa się plan",
+    whatBody:
+      "Plan dzieli się na tygodnie, a tydzień na dni. Każdy dzień ma kod jednostki, np. E1 albo V2: litera oznacza grupę (rodzaj wysiłku), cyfra konkretny wariant. Tempo każdej jednostki liczy kod Wydolni z Twojego wyniku na zawodach, więc ten sam kod daje różne tempa różnym osobom.",
+    tableTitle: "Grupy jednostek w planach",
+    tableCaption: "Grupy jednostek, ich strefy tempa i przykład z katalogu planów Wydolni",
+    colGroup: "Grupa",
+    colMeaning: "Co to jest",
+    colZone: "Strefa tempa",
+    colExample: "Przykład z katalogu",
+    zoneNone: "wysiłek, bez tempa",
+    group: {
+      E: "Spokojny bieg, w którym da się swobodnie rozmawiać. Stanowi większość objętości tygodnia.",
+      P: "Odcinki lub ciągły bieg w tempie progowym, „komfortowo trudnym”. Zwykle poprzedzone rozgrzewką.",
+      V: "Szybkie odcinki w tempie interwałowym z pełnymi przerwami, zwykle od 400 m do 1,5 km.",
+      S: "Odcinki w tempie planowanego startu, żeby oswoić się z celem.",
+      K: "Krótkie, swobodnie szybkie odcinki lub przebieżki, z długą przerwą na marsz.",
+      D: "Najdłuższy bieg tygodnia w spokojnym tempie.",
+      G: "Powtórzenia na wzniesieniu, prowadzone wysiłkiem, z truchtem w dół.",
+    },
+    lineTitle: "Jak przeczytać jeden dzień planu",
+    lineBody:
+      "Weźmy dzień z kodem V1. Litera V mówi, że to odcinki w tempie interwałowym, a pełna nazwa jednostki podaje liczbę i długość powtórzeń. Obok widać przerwę między odcinkami, a tempo na odcinkach plan wylicza z Twojego wyniku. Przed częścią główną plan zakłada rozgrzewkę, a po niej spokojne schłodzenie. W dniach z kodem E nie ma nic do „wykonania”: ważne jest, żeby bieg był na tyle spokojny, że możesz mówić pełnymi zdaniami.",
+    lineBody2:
+      "Jeśli w planie widzisz dwie litery, np. E + R, oznacza to spokojny bieg zakończony krótkimi, swobodnie szybkimi odcinkami. Skrót T10K oznacza tempo, jakie odpowiada Twojemu wynikowi na 10 km, a Q i I to strefy progowa i interwałowa z kalkulatora temp treningowych.",
+    weekTitle: "Jak wygląda typowy tydzień",
+    weekBody:
+      "W planach Wydolni tydzień zwykle ma jeden lub dwa akcenty (próg, interwały albo tempo startowe), jedno długie wybieganie i kilka spokojnych biegów między nimi. Dni po akcentach są lżejsze, a w tygodniach taperu przed startem objętość maleje. Dokładną liczbę dni biegowych wyznacza plan i Twoja dostępność.",
+    phasesTitle: "Fazy planu",
+    phases: {
+      p1: "Baza: spokojne bieganie i krótkie, swobodne odcinki.",
+      p2: "Baza z akcentami: dochodzą progi i pierwsze interwały.",
+      p3: "Blok specyficzny: tempo startowe i dłuższe odcinki.",
+      p4: "Taper: mniejsza objętość tuż przed startem.",
+    },
+    toolsTitle: "Narzędzia i hasła ze słownika",
+    toolPlans: "Plany treningowe",
+    toolPaces: "Kalkulator temp treningowych",
+    toolIntervals: "Poradnik: interwały biegowe",
+    toolWeeks: "Poradnik: ile tygodni przygotowań",
+    toolSegments: "Narzędzie: czasy odcinków",
+    toolGlossary: "Słownik: rozbieganie",
+    toolThreshold: "Słownik: tempo progowe",
+    toolLong: "Słownik: długie wybieganie",
+    toolTaper: "Słownik: taper",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Co znaczy kod jednostki, np. V2?",
+      a1: "Litera to grupa (tu V, odcinki w tempie interwałowym), a cyfra wariant w tej grupie. Pełny opis jednostki i tempa znajdziesz w planie po podaniu wyniku na zawodach.",
+      q2: "Skąd plan zna moje tempa?",
+      a2: "Z Twojego wyniku na zawodach lub z testu, który podajesz w kalkulatorze. Kod Wydolni przelicza go na strefy tempa, a model AI niczego nie liczy.",
+      q3: "Czy muszę trzymać się planu co do minuty?",
+      a3: "Plan jest szkicem, nie zobowiązaniem. Pogoda, zmęczenie i życie wpływają na trening; w razie wątpliwości zapytaj trenera.",
+    },
+  },
   shoeCostGuide: {
     name: "Ile kosztuje kilometr w butach biegowych",
     title: "Koszt kilometra w butach biegowych: tabela zł/km",
@@ -1692,6 +1754,44 @@ export const plGuides = {
       a2: "Nie. Z profilu organizatora możesz przepisać sumę podbiegów i wpisać ją do kalkulatora kilometrów-wysiłku, a pojedyncze odcinki ocenić nachyleniem. GPX daje po prostu dokładniejszy wynik odcinek po odcinku.",
       q3: "Czy plik GPX trafia na serwer?",
       a3: "Nie. Narzędzie do tempa na trasie czyta plik wyłącznie w Twojej przeglądarce i niczego nie wysyła.",
+    },
+  },
+  pairRun: {
+    name: "Bieganie z kimś, kto ma inne tempo",
+    title: "Bieganie razem mimo różnego tempa: 4 sposoby",
+    description:
+      "Jak biegać razem, gdy ktoś jest szybszy: start z handicapem, spotkanie w punkcie, rozgrzewka dla szybszego i ustalenie tempa. Praktyczny poradnik.",
+    lead: "Chcecie pobiegać razem, ale jedno z Was biega wyraźnie szybciej. Oto cztery proste sposoby, żeby oboje byli zadowoleni z treningu.",
+    disclaimer:
+      "To poradnik organizacyjny, nie porada treningowa ani medyczna. Tempo i dystans dobierzcie do tego, jak się czujecie tego dnia.",
+    whyTitle: "Dlaczego wspólny bieg bywa trudny",
+    whyBody:
+      "Przy różnicy kilkudziesięciu sekund na kilometrze wolniejsza osoba biegnie dla siebie za szybko, a szybsza za wolno. Wynik to często frustracja po obu stronach. Nie ma tu winnych: lepiej z góry wybrać sposób, który to uwzględnia, niż liczyć, że „jakoś się ułoży”.",
+    paceTitle: "Sposób 1: ustalcie tempo przed startem",
+    paceBody:
+      "Wybierzcie tempo wspólne, zwykle bliższe wolniejszej osobie, i powiedzcie to na głos przed bieganiem. Pomaga krótki dystans i zgoda, że dziś to bieg towarzyski. Szybszy może dołożyć osobny trening w innym dniu. Jeśli nie wiecie, jak czytać tempo, zajrzyjcie do poradnika o czytaniu tempa.",
+    handicapTitle: "Sposób 2: start z handicapem",
+    handicapBody:
+      "Wolniejsza osoba rusza wcześniej, szybsza dołącza po obliczonym czasie. Dobrze dobrany handicap sprawia, że oboje dobiegacie do mety mniej więcej razem. Czas przewagi policzy kalkulator startu z handicapem: wpisujecie dystans i oba tempa, a on podaje, po ilu minutach ma ruszyć szybszy. Przy wątpliwościach zaokrąglijcie na korzyść wolniejszej osoby.",
+    meetTitle: "Sposób 3: spotkanie w punkcie na pętli",
+    meetBody:
+      "Wybierzcie pętlę albo trasę tam i z powrotem i umówcie się na punkt, w którym się mijacie lub czekacie. Każdy biegnie swoim tempem, a razem jesteście na starcie, w punkcie spotkania i na mecie. To dobre rozwiązanie, gdy trasa ma kilka okrążeń.",
+    warmupTitle: "Sposób 4: dłuższa rozgrzewka szybszego",
+    warmupBody:
+      "Szybsza osoba może dołożyć kilka minut spokojnego truchtu przed wspólnym biegiem albo kilka kilometrów po nim. Wtedy ma swój dystans, a wspólna część pozostaje spokojna. Taki układ dobrze działa, gdy różnica w tempie jest niewielka, a wspólny odcinek krótki.",
+    toolsTitle: "Przydatne narzędzia",
+    toolHandicap: "Kalkulator: start z handicapem",
+    toolGap: "Kalkulator: sekundy na metry",
+    toolPace: "Poradnik: jak czytać tempo",
+    toolGlossary: "Słownik: negative split",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy da się policzyć handicap dokładnie?",
+      a1: "Z dobrą dokładnością policzy go kalkulator startu z handicapem, ale oba tempa są szacunkami, więc w praktyce potraktujcie wynik jako punkt wyjścia i skorygujcie na kolejnym biegu.",
+      q2: "Kto ma wybrać tempo?",
+      a2: "Uzgodnijcie je razem przed startem. Zwykle wygodniej jest wybrać tempo wolniejszej osoby, a szybsza dopełni trening osobno.",
+      q3: "Czy te sposoby sprawdzą się na zawodach?",
+      a3: "Handicap i spotkanie w punkcie najlepiej wypróbować na zwykłym treningu. Na zawodach obowiązuje regulamin organizatora, więc o startach w odstępach i punktach spotkań sprawdźcie zasady konkretnej imprezy.",
     },
   },
 } as const;
