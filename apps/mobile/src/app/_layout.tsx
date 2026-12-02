@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { useFonts } from "expo-font";
-import { Stack, ThemeProvider } from "expo-router";
+import { router, Stack, ThemeProvider, type ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { nativeFontFamily } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { Button } from "@/components/ui/Button";
+import { ScreenMessage } from "@/components/ui/ScreenMessage";
 import { useAccountGate } from "@/components/auth/useAccountGate";
 import {
   Figtree_400Regular,
@@ -17,6 +19,23 @@ import {
 
 // Splash zostaje, dopóki nie wczytają się fonty — inaczej pierwszy ekran mignąłby fontem systemowym.
 SplashScreen.preventAutoHideAsync();
+
+/** Błąd renderowania dowolnego ekranu: polski komunikat, ponowienie i powrót na start (szczegóły błędu nie trafiają na ekran). */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <ScreenMessage title={t("site.error.title")} lead={t("common.screenErrorLead")}>
+      <Button label={t("common.retry")} onPress={() => void retry()} />
+      <Button
+        label={t("common.backToStart")}
+        variant="secondary"
+        onPress={() => {
+          router.replace("/");
+          void retry();
+        }}
+      />
+    </ScreenMessage>
+  );
+}
 
 export default function RootLayout() {
   const { scheme } = useAppTheme();
