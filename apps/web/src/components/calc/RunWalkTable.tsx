@@ -1,13 +1,7 @@
 import type { RunWalkDaySession } from "@wydolni/core/run-walk";
+import { formatDurationWords } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-
-export const mmss = (seconds: number) => {
-  const total = Math.max(0, Math.round(seconds));
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return s === 0 ? `${m} min` : `${m} min ${s} s`;
-};
 
 /** Tabela odcinków marszobiegu — wspólna dla narzędzia (klient) i stanu domyślnego z serwera (fallback). */
 export function RunWalkTable({ session }: { session: RunWalkDaySession }) {
@@ -31,7 +25,7 @@ export function RunWalkTable({ session }: { session: RunWalkDaySession }) {
               <th scope="row" className="py-2 pr-3 text-left font-normal text-ink">
                 {t(`calc.runWalkDay.kinds.${s.kind}`)}
               </th>
-              <td className="font-numeric px-2 py-2 text-right whitespace-nowrap text-ink">{mmss(s.seconds)}</td>
+              <td className="font-numeric px-2 py-2 text-right whitespace-nowrap text-ink">{formatDurationWords(s.seconds)}</td>
             </tr>
           ))}
         </tbody>
