@@ -144,6 +144,36 @@ describe("distanceInTimeRows", () => {
   });
 });
 
+describe("pace tables: 8 km, 12 km, 25 km, 10 miles", () => {
+  const at = (slug: string, paceSec: number) => paceTableRows(paceTableBySlug(slug)!).find((r) => r.paceSecPerKm === paceSec)!;
+
+  it("have the right distances and unique slugs", () => {
+    expect(paceTableBySlug("8-km")?.distanceKm).toBe(8);
+    expect(paceTableBySlug("12-km")?.distanceKm).toBe(12);
+    expect(paceTableBySlug("25-km")?.distanceKm).toBe(25);
+    expect(paceTableBySlug("10-mil")?.distanceKm).toBeCloseTo(16.09344, 5);
+    expect(new Set(PACE_TABLE_DISTANCES.map((d) => d.slug)).size).toBe(PACE_TABLE_DISTANCES.length);
+  });
+
+  it("time = pace x distance, rounded only for display", () => {
+    expect(at("8-km", 300).time).toBe("40:00");
+    expect(at("12-km", 300).time).toBe("1:00:00");
+    expect(at("25-km", 360).time).toBe("2:30:00");
+    expect(at("10-mil", 360).time).toBe("1:36:34");
+  });
+
+  it("rows are monotonic with no ':60'", () => {
+    for (const slug of ["8-km", "12-km", "25-km", "10-mil"]) {
+      const rows = paceTableRows(paceTableBySlug(slug)!);
+      expect(rows.length).toBeGreaterThan(10);
+      rows.forEach((r, i) => {
+        expect(r.time).not.toMatch(/:60|--/);
+        if (i > 0) expect(r.timeSeconds).toBeGreaterThan(rows[i - 1]!.timeSeconds);
+      });
+    }
+  });
+});
+
 describe("milePaceRows (min/km → min/milę)", () => {
   const rows = milePaceRows();
   const at = (pace: string) => rows.find((r) => r.pacePerKm === pace)!;

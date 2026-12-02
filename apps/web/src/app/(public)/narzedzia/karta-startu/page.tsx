@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StartCardTool } from "@/components/calc/StartCardTool";
 import { StartCardFallback } from "@/components/calc/ToolFallbacks";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { TOOL_SPACE } from "@/components/calc/ToolSpace";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -25,17 +25,7 @@ export function generateMetadata(): Metadata {
 
 export default function StartCardPage() {
   const graph = [
-    {
-      "@type": "WebApplication",
-      name: t("calc.startCard.title"),
-      description: t("calc.startCard.description"),
-      url: absoluteUrl(PATH),
-      applicationCategory: "SportsApplication",
-      operatingSystem: "Web",
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
-      publisher: publisherJsonLd(),
-    },
+    webApplicationJsonLd({ name: t("calc.startCard.title"), description: t("calc.startCard.description"), path: PATH }),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
