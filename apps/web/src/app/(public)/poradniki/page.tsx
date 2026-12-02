@@ -31,7 +31,6 @@ import { metadata as mWind } from "./bieganie-pod-wiatr/page";
 import { metadata as mHill } from "./bieganie-pod-gore/page";
 import { metadata as mShoeCost } from "./koszt-butow-na-kilometr/page";
 import { metadata as mFirstDist } from "./jaki-dystans-na-pierwszy-start/page";
-import { metadata as mWeeks } from "./ile-tygodni-przygotowan/page";
 import { metadata as mWatch } from "./dlaczego-zegarek-pokazuje-wiecej-km/page";
 import { metadata as m20 } from "./jak-czytac-tempo/page";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -78,7 +77,8 @@ export const GUIDES = [
   { slug: "bieganie-pod-gore", title: text(mHill.title), description: text(mHill.description) },
   { slug: "koszt-butow-na-kilometr", title: text(mShoeCost.title), description: text(mShoeCost.description) },
   { slug: "jaki-dystans-na-pierwszy-start", title: text(mFirstDist.title), description: text(mFirstDist.description) },
-  { slug: "ile-tygodni-przygotowan", title: text(mWeeks.title), description: text(mWeeks.description) },
+  // Texts come straight from the tokens: importing the page metadata would pull the plan generator into this listing bundle.
+  { slug: "ile-tygodni-przygotowan", title: tc("guides.planWeeks.title"), description: tc("guides.planWeeks.description") },
   { slug: "dlaczego-zegarek-pokazuje-wiecej-km", title: text(mWatch.title), description: text(mWatch.description) },
 ] as const;
 
