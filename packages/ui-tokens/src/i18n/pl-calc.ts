@@ -395,7 +395,7 @@ export const plCalc = {
     loading: "Układam plan…",
     start: "Poniedziałek startu",
     startHint: "Wybierz dowolny dzień — plan zacznie się w poniedziałek tego tygodnia.",
-    summary: "{weeks} tygodnie planu: od {from} do {to}.",
+    summary: { one: "{count} tydzień planu: od {from} do {to}.", few: "{count} tygodnie planu: od {from} do {to}.", many: "{count} tygodni planu: od {from} do {to}.", other: "{count} tygodnia planu: od {from} do {to}." },
     tableLabel: "Plan wyzwania na 4 tygodnie",
     colDay: "Dzień",
     colWeek: "Tydzień",

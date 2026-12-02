@@ -63,32 +63,21 @@ export default function CalculatorsPage() {
       <TempoTargetsLinks />
       <PaceTablesLinks />
       <CityPagesLinks />
-      <p className="text-md text-ink">
-        <Link href="/kalkulatory/trail" className="font-semibold text-accent underline underline-offset-2">
-          {t("calc.trailHub.name")}
-        </Link>
-        : {t("calc.trailHub.lead")}
-      </p>
-      <p className="text-md text-ink">
-        <Link href="/kalkulatory/wyzwanie-4-tygodnie" className="font-semibold text-accent underline underline-offset-2">
-          {t("calc.couchChallenge.title")}
-        </Link>
-        : {t("calc.couchChallenge.lead")}
-      </p>
-      <p className="text-md text-ink">
-        <Link href="/narzedzia" className="font-semibold text-accent underline underline-offset-2">
-          {t("calc.index.toolsTitle")}
-        </Link>
-        : {t("calc.index.toolsLead")}
-      </p>
-      {TOOLS.map((tool) => (
-        <p key={tool.slug} className="text-md text-ink">
-          <Link href={`/narzedzia/${tool.slug}`} className="font-semibold text-accent underline underline-offset-2">
-            {t(`calc.${tool.key}.title`)}
-          </Link>
-          : {t(`calc.${tool.key}.lead`)}
-        </p>
-      ))}
+      <ul className="flex flex-col gap-1">
+        {[
+          { href: "/kalkulatory/trail", title: t("calc.trailHub.name"), lead: t("calc.trailHub.lead") },
+          { href: "/kalkulatory/wyzwanie-4-tygodnie", title: t("calc.couchChallenge.title"), lead: t("calc.couchChallenge.lead") },
+          { href: "/narzedzia", title: t("calc.index.toolsTitle"), lead: t("calc.index.toolsLead") },
+          ...TOOLS.map((tool) => ({ href: `/narzedzia/${tool.slug}`, title: t(`calc.${tool.key}.title`), lead: t(`calc.${tool.key}.lead`) })),
+        ].map((item) => (
+          <li key={item.href} className="text-md text-ink">
+            <Link href={item.href} className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+              {item.title}
+            </Link>
+            : {item.lead}
+          </li>
+        ))}
+      </ul>
       <CalcSuggestLink />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
