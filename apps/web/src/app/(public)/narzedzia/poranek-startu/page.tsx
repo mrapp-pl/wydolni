@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { RaceMorningTool } from "@/components/calc/RaceMorningTool";
 import { faqJsonLd } from "@/components/calc/faq";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -23,17 +23,7 @@ export function generateMetadata(): Metadata {
 export default function RaceMorningPage() {
   const faq = ([1, 2, 3] as const).map((n) => ({ q: t(`calc.raceMorning.q${n}`), a: t(`calc.raceMorning.a${n}`) }));
   const graph = [
-    {
-      "@type": "WebApplication",
-      name: t("calc.raceMorning.title"),
-      description: t("calc.raceMorning.description"),
-      url: absoluteUrl(PATH),
-      applicationCategory: "SportsApplication",
-      operatingSystem: "Web",
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
-      publisher: publisherJsonLd(),
-    },
+    webApplicationJsonLd({ name: t("calc.raceMorning.title"), description: t("calc.raceMorning.description"), path: PATH }),
     faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
