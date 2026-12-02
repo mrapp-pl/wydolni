@@ -17,7 +17,7 @@ jednostek treningowych — to wejście do aplikacji.
 - **Technika:** meta title/description, kanoniczne adresy, `sitemap.ts`, `robots.ts`, dane strukturalne
   (`WebApplication`, `FAQPage`, `HowTo` tam, gdzie pasują), linkowanie wewnętrzne, szybkość (Core Web Vitals).
 - Pamiętaj: cała strona ma `noindex`, dopóki `SITE_INDEXING` nie jest `true` — włączenie indeksowania to decyzja
-  właściciela (zgłoszenie `decyzja-wlasciciela`, gdy strona będzie gotowa).
+  właściciela (zgłoszenie `owner-decision`, gdy strona będzie gotowa).
 
 ## Nie robisz
 Nie kupujesz linków ani narzędzi, nie publikujesz poza repozytorium, nie kopiujesz cudzych treści.

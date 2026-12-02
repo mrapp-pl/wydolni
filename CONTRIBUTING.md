@@ -12,8 +12,8 @@ issues in Polish or English.
 2. Describe the **effect for the runner**: what you wanted to do, what happened, what you expected.
    For a bug add the page or screen, device and browser.
 3. Do not paste passwords, tokens, e-mail addresses or health data — yours or anyone else’s.
-4. A new issue gets the label `pomysl` (idea) or `blad` (bug). After triage it becomes `gotowe-do-pracy`
-   (ready to work on) or, when it touches data, law or money, `decyzja-wlasciciela` (the owner decides).
+4. A new issue gets the label `idea` (idea) or `bug` (bug). After triage it becomes `ready`
+   (ready to work on) or, when it touches data, law or money, `owner-decision` (the owner decides).
 
 ## Run the project
 Requirements: Node ≥ 22 and pnpm 10. No secrets are needed — without environment variables the app runs in local mode.
@@ -41,7 +41,7 @@ are in Polish; do not add personal data, contact details or copied third-party t
 | Guide | a folder under `apps/web/src/app/(public)/poradniki/`, Polish texts in `packages/ui-tokens/src/i18n/pl-guides.ts`, plus the guides index and `apps/web/src/app/sitemap.ts` | the guide's own `page.test.tsx` and `poradniki/page.test.tsx` (index lists every folder) | copy the closest existing guide and its test |
 
 New pages must also appear in the sitemap; the sitemap tests tell you when one is missing. Not sure where something
-belongs? Open an issue with the `pomysl` template and describe the page you have in mind.
+belongs? Open an issue with the `idea` template and describe the page you have in mind.
 
 ## Your first contribution (30 minutes)
 A first pull request does not need to touch the app logic. Fork the repository, create a branch, make one of these
@@ -65,12 +65,12 @@ Stuck? Open the pull request anyway as a draft and say where; a maintainer will 
 ### Labels
 | Label | Meaning |
 |---|---|
-| `pomysl` / `blad` | an idea to assess / a bug in the app |
-| `gotowe-do-pracy` | assessed, low risk, free to take |
-| `w-toku` | someone is working on it |
-| `decyzja-wlasciciela` | needs a decision of the owner (data, law, money); not taken by agents |
-| `seo`, `spolecznosc`, `promocja` | area: search pages and tools, community features, free promotion |
-| `ux`, `accessibility`, `testy` | area: interface polish, barriers for people with disabilities, tests |
+| `idea` / `bug` | an idea to assess / a bug in the app |
+| `ready` | assessed, low risk, free to take |
+| `in-progress` | someone is working on it |
+| `owner-decision` | needs a decision of the owner (data, law, money); not taken by agents |
+| `seo`, `community`, `promotion` | area: search pages and tools, community features, free promotion |
+| `ux`, `accessibility`, `tests` | area: interface polish, barriers for people with disabilities, tests |
 
 ## Rules for changes
 - **One change = one small PR** (usually up to ~300 lines) that links an issue (“Closes #N”).

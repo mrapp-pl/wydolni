@@ -13,8 +13,8 @@ Najpierw przeczytaj [`ZASADY.md`](ZASADY.md) i `CLAUDE.md`.
    - **Wartość** 1–5 (ilu użytkownikom i jak bardzo pomoże),
    - **Ryzyko** niskie / średnie / wysokie (dane osobowe, zdrowie, prawo, migracje = co najmniej średnie),
    - **Nakład** S / M / L (S = jeden mały PR).
-   Etykiety: `gotowe-do-pracy` tylko dla niskiego ryzyka i jasnego zakresu; sprawy z listy „do właściciela” →
-   `decyzja-wlasciciela`; reszta → `pomysl`. Dodaj etykietę obszaru (`seo`, `promocja`, `spolecznosc`, `blad`).
+   Etykiety: `ready` tylko dla niskiego ryzyka i jasnego zakresu; sprawy z listy „do właściciela” →
+   `owner-decision`; reszta → `idea`. Dodaj etykietę obszaru (`seo`, `promotion`, `community`, `bug`).
 5. Nie dubluj: przed utworzeniem zgłoszenia przeszukaj otwarte i zamknięte.
 
 ## Raz w tygodniu (poniedziałek)
