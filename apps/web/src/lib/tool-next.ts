@@ -36,6 +36,7 @@ export const TOOL_NEXT: Record<string, readonly NextId[]> = {
   "czasy-odcinkow": ["nextPace", "intervals", "glossary"],
   marszobieg: ["startRunning", "plan", "calculators"],
   "stoper-interwalow": ["intervals", "plan", "glossary"],
+  "metronom-biegowy": ["nextPace", "intervals", "glossary"],
   "trening-grupowy": ["clubs", "paceTables", "glossary"],
   "konspekt-zajec": ["clubs", "startRunning", "glossary"],
   "grupy-tempa": ["clubs", "paceTables", "nextPace"],

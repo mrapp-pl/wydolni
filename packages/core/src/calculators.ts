@@ -1119,3 +1119,54 @@ export function targetPaceTable(distanceKm: number, targetSeconds: readonly numb
   }
   return rows;
 }
+
+export interface PaceBandCompareRow {
+  distanceKm: number;
+  isHalf: boolean;
+  /** elapsed seconds at this point for the first (A) and second (B) goal */
+  elapsedA: number;
+  elapsedB: number;
+  /** B − A at this point, whole seconds (positive = B is slower) */
+  diffSeconds: number;
+  /** difference of the segment since the previous point (B − A), whole seconds */
+  segmentDiffSeconds: number;
+  /** tempo difference on that segment, B − A, s/km (rounded to whole seconds) */
+  segmentPaceDiffSecPerKm: number;
+}
+
+export interface PaceBandComparison {
+  finishA: number;
+  finishB: number;
+  /** finish difference B − A, whole seconds */
+  finishDiffSeconds: number;
+  /** true when both goals are the same time */
+  equal: boolean;
+  rows: PaceBandCompareRow[];
+}
+
+/**
+ * Two even-pace goal times for one distance side by side: split points every 5 km, at halfway and at the finish,
+ * with the gap at each point and per segment. Empty/null on bad input (same limits as `paceBandScenarios`).
+ */
+export function comparePaceBands(input: { distanceKm: number; goalSecondsA: number; goalSecondsB: number; stepKm?: PaceBandStepKm }): PaceBandComparison | null {
+  const a = paceBandScenarios({ distanceKm: input.distanceKm, goalSeconds: input.goalSecondsA, stepKm: input.stepKm })[0];
+  const b = paceBandScenarios({ distanceKm: input.distanceKm, goalSeconds: input.goalSecondsB, stepKm: input.stepKm })[0];
+  if (!a || !b) return null;
+  const rows = a.points.map((pa, i): PaceBandCompareRow => {
+    const pb = b.points[i]!;
+    const prevA = a.points[i - 1];
+    const prevB = b.points[i - 1];
+    const segmentKm = pa.distanceKm - (prevA?.distanceKm ?? 0);
+    const segmentDiffSeconds = pb.elapsedSeconds - (prevB?.elapsedSeconds ?? 0) - (pa.elapsedSeconds - (prevA?.elapsedSeconds ?? 0));
+    return {
+      distanceKm: pa.distanceKm,
+      isHalf: pa.isHalf,
+      elapsedA: pa.elapsedSeconds,
+      elapsedB: pb.elapsedSeconds,
+      diffSeconds: pb.elapsedSeconds - pa.elapsedSeconds,
+      segmentDiffSeconds,
+      segmentPaceDiffSecPerKm: Math.round(segmentDiffSeconds / segmentKm),
+    };
+  });
+  return { finishA: a.finishSeconds, finishB: b.finishSeconds, finishDiffSeconds: b.finishSeconds - a.finishSeconds, equal: a.finishSeconds === b.finishSeconds, rows };
+}
