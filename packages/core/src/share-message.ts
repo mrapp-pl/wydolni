@@ -1,3 +1,6 @@
+import { encodeCalcState } from "./calc-state";
+import { resolveSiteUrl } from "./site";
+
 /**
  * Gotowe wiadomości „Udostępnij” dla WhatsApp / SMS / e-mail. Wysyła użytkownik, nie my; tekst nie zawiera
  * danych identyfikujących osobę ani zdrowotnych — tylko własny podpis narzędzia i link.
@@ -38,6 +41,26 @@ export function paceTargetShareIntro(goalName: string, pace: string): string {
   return `${goalName.trim()} = ${pace.trim()}/km`;
 }
 
+/** Kalkulatory, których wynik aplikacja mobilna może wysłać dalej. */
+export const SHARE_CALC_SLUGS = {
+  pace: "tempo-czas-dystans",
+  predict: "prognoza-wyniku",
+} as const;
+
+export type MobileShareCalcId = keyof typeof SHARE_CALC_SLUGS;
+
+/**
+ * Adres kalkulatora na stronie z wpisanym stanem (`?unit=…&time=…`), do przycisku „Udostępnij” w aplikacji.
+ * Pola domyślne i niepoprawne są pomijane (jak w `encodeCalcState`); bez pól → sam adres kalkulatora. Bez danych osobowych.
+ */
+export function calcShareUrl(
+  id: MobileShareCalcId,
+  state: Readonly<Record<string, string | undefined>>,
+  siteOverride?: string | null,
+): string {
+  const query = encodeCalcState(id, state);
+  return `${resolveSiteUrl(siteOverride)}/kalkulatory/${SHARE_CALC_SLUGS[id]}${query ? `?${query}` : ""}`;
+}
 export type SplitRowTable = "even" | "negative";
 
 /**
