@@ -139,8 +139,8 @@ export const plCalc = {
     tempoSession: "Rozpiska biegu tempowego i progresywnego",
     yasso800: "Yasso 800",
     ladderSession: "Drabinka odcinków",
-    hillRepeats: "Powtórzenia podbiegów",
     percentPace: "Procent tempa",
+    hillRepeats: "Powtórzenia podbiegów",
     paceGap: "Sekundy na metry",
     timeConvert: "Czas na minuty dziesiętne",
     intensitySplit: "Spokojnie i mocno w tygodniu",
@@ -1460,6 +1460,9 @@ export const plCalc = {
       result: "Szacunkowe VO2max",
       unit: "ml/kg/min",
       empty: "Wpisz dystans przebiegnięty w 12 minut.",
+      equivalents: "Orientacyjne czasy z tego wyniku",
+      equivalentsNote:
+        "Przeliczenie wg indeksu formy Danielsa i Gilberta, jak w kalkulatorze prognozy wyniku. Test trwa 12 minut, więc im dłuższy dystans, tym większa niepewność; półmaraton traktuj jako górną granicę.",
     },
     trackLaps: {
       name: "Okrążenia bieżni",
