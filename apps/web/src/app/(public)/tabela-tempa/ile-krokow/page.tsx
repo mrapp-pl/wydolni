@@ -24,12 +24,7 @@ export const metadata: Metadata = {
   openGraph: { title, description, url, locale: "pl_PL", type: "website", images: [OG_IMAGE] },
 };
 
-const COLUMN_LABELS: Record<(typeof STEPS_TABLE_DISTANCES)[number]["id"], string> = {
-  "5k": "5 km",
-  "10k": "10 km",
-  hm: "Półmaraton",
-  marathon: "Maraton",
-};
+const columnLabel = (id: (typeof STEPS_TABLE_DISTANCES)[number]["id"]) => t(`calc.distances.${id}`);
 
 const fmt = (n: number) => n.toLocaleString("pl-PL");
 
@@ -76,7 +71,7 @@ export default function Page() {
               <tr className="border-b border-line text-left text-sm text-muted">
                 <th scope="col" className="py-2 pr-3 font-medium">{k("colStep")}</th>
                 {STEPS_TABLE_DISTANCES.map((d) => (
-                  <th key={d.id} scope="col" className="py-2 pr-3 font-medium">{COLUMN_LABELS[d.id]}</th>
+                  <th key={d.id} scope="col" className="py-2 pr-3 font-medium">{columnLabel(d.id)}</th>
                 ))}
               </tr>
             </thead>
@@ -98,7 +93,7 @@ export default function Page() {
       <div className="print:hidden">
         <CopyCodeButton
           code={tableToTsv(
-            [k("colStep"), ...STEPS_TABLE_DISTANCES.map((d) => COLUMN_LABELS[d.id])],
+            [k("colStep"), ...STEPS_TABLE_DISTANCES.map((d) => columnLabel(d.id))],
             rows.map((r) => [r.stepM.toLocaleString("pl-PL", { minimumFractionDigits: 1 }), ...r.steps.map((v) => fmt(v))]),
           )}
           label={tc("calc.paceTable.copy")}

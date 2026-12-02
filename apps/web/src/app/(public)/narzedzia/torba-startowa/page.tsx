@@ -43,7 +43,7 @@ export default function StartBagPage() {
         <h2 className="text-lg font-semibold text-ink">{t("calc.startBag.seoHeading")}</h2>
         <p className="text-md text-ink">{t("calc.startBag.seoText")}</p>
         <p className="text-md text-ink">
-          <Link href="/narzedzia/karta-startu" className="font-semibold text-accent underline underline-offset-2">
+          <Link href="/narzedzia/karta-startu" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
             {t("calc.startBag.cardLink")}
           </Link>
         </p>

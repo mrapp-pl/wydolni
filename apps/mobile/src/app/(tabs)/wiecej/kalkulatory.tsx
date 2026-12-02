@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { Link } from "expo-router";
 import { Pressable, View } from "react-native";
+import { filterBySearch } from "@wydolni/core/list-filter";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { MOBILE_CALCULATORS, type MobileCalcGroup } from "@/components/calc/registry";
 import { AppText } from "@/components/ui/AppText";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
@@ -16,10 +20,29 @@ const GROUPS: { group: MobileCalcGroup; title: string }[] = [
 /** Lista kalkulatorów w dwóch grupach; każdy otwiera się jako osobny ekran (wiecej/kalkulator/[id]). */
 export default function CalculatorsScreen() {
   const { c } = useAppTheme();
+  const [query, setQuery] = useState("");
+  const visible = filterBySearch(
+    MOBILE_CALCULATORS.map((calc) => ({
+      ...calc,
+      name: t(`calc.calculators.${calc.id}.name`),
+      description: t(`calc.calculators.${calc.id}.description`),
+    })),
+    query,
+  );
   return (
-    <Screen>
+    <Screen keyboardShouldPersistTaps="handled">
       <AppText tone="muted">{t("calc.index.panelLead")}</AppText>
-      {GROUPS.map(({ group, title }) => (
+      <Field
+        label={t("calc.index.searchLabel")}
+        placeholder={t("calc.index.searchPlaceholder")}
+        value={query}
+        onChangeText={setQuery}
+        autoCorrect={false}
+        returnKeyType="search"
+        clearButtonMode="while-editing"
+      />
+      {visible.length === 0 ? <EmptyState icon="calculators" text={t("calc.index.searchEmpty")} /> : null}
+      {GROUPS.filter(({ group }) => visible.some((calc) => calc.group === group)).map(({ group, title }) => (
         <View key={group} style={{ gap: space.sm }}>
           <AppText variant="label" accessibilityRole="header">
             {title}
@@ -33,7 +56,7 @@ export default function CalculatorsScreen() {
               overflow: "hidden",
             }}
           >
-            {MOBILE_CALCULATORS.filter((calc) => calc.group === group).map(({ id }, index) => (
+            {visible.filter((calc) => calc.group === group).map(({ id }, index) => (
               <Link key={id} href={{ pathname: "/wiecej/kalkulator/[id]", params: { id } }} asChild>
                 <Pressable
                   accessibilityRole="link"
