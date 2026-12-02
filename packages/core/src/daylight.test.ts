@@ -89,6 +89,18 @@ describe("daylightSeries", () => {
     expect(rows[8]!.date).toBe("2027-04-12");
     expect(rows[8]!.dayLengthMin).toBeGreaterThan(rows[0]!.dayLengthMin);
   });
+  it("out-of-range count or step returns [] without hanging or throwing", () => {
+    for (const count of [Infinity, 1e9, NaN, 0, -3, 2.5, 61]) {
+      expect(daylightSeries("warszawa", "2026-12-21", count), `count ${count}`).toEqual([]);
+    }
+    for (const step of [NaN, 0, -14, Infinity, 367]) {
+      expect(daylightSeries("warszawa", "2026-12-21", 9, step), `step ${step}`).toEqual([]);
+    }
+  });
+  it("accepts the boundary values", () => {
+    expect(daylightSeries("warszawa", "2026-12-21", 60, 1)).toHaveLength(60);
+    expect(daylightSeries("warszawa", "2026-12-21", 1, 366)).toHaveLength(1);
+  });
   it("błędne wejście → pusta lista", () => {
     expect(daylightSeries("x", "2026-12-21")).toEqual([]);
     expect(daylightSeries("warszawa", "zła")).toEqual([]);

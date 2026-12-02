@@ -20,6 +20,13 @@ describe("AfterChallengeCards", () => {
     expect(three).toContain('href="/starty"');
   });
 
+  it("link w karcie ma co najmniej 44 px wysokości (min-h-11)", () => {
+    const html = renderToStaticMarkup(<AfterChallengeCards options={afterChallengeOptions({ doneCount: 12 })} />);
+    const links = html.match(/<a [^>]*>/g) ?? [];
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link).toContain("min-h-11");
+  });
+
   it("karty nie mają naruszeń axe (serious/critical)", async () => {
     expect(await seriousViolations(<AfterChallengeCards options={afterChallengeOptions({ doneCount: 12, workoutsLogged: 20 })} />)).toEqual([]);
   });

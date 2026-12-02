@@ -106,7 +106,7 @@ export function trackSplitsTable(): TrackSplitRow[] {
 // --- „Ile kilometrów przebiegnę w X minut” (/tabela-tempa/ile-km-w-<X>-minut) ---------------------
 
 /** Czasy biegu (min), dla których są strony „ile km w X minut”. */
-export const DISTANCE_IN_TIME_MINUTES = [20, 30, 40, 45, 50, 60, 90] as const;
+export const DISTANCE_IN_TIME_MINUTES = [10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 60, 90, 120] as const;
 /** Tempa w tabeli: 4:00–8:00 min/km co 15 s. */
 export const DISTANCE_IN_TIME_PACE_RANGE_SEC = { min: 240, max: 480, step: 15 } as const;
 

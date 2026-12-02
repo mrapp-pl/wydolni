@@ -330,7 +330,7 @@ export const plCalcContent = {
     },
     altitudePace: {
       method:
-        "Przyjmujemy uproszczony model: do 600 m n.p.m. tempo się nie zmienia, a powyżej każde 100 m spowalnia je o 0,35 %. To daje około 5 % na 2000 m i 8 % na 3000 m dla biegacza nieprzystosowanego do wysokości. Tempo na wysokości to planowane tempo razy ten współczynnik.",
+        "Przyjmujemy uproszczony model: do 600 m n.p.m. tempo się nie zmienia, a powyżej każde 100 m spowalnia je o 0,35%. To daje około 5% na 2000 m i 8% na 3000 m dla biegacza nieprzystosowanego do wysokości. Tempo na wysokości to planowane tempo razy ten współczynnik.",
       caveats:
         "To szacunek, nie pomiar: realny wpływ zależy od osoby, aklimatyzacji, dystansu i dnia. Kalkulator liczy wyłącznie tempo i nie mówi nic o zdrowiu ani o tym, jak przygotować się do pobytu w górach. Wpisujesz same liczby, bez danych osobowych.",
     },
@@ -348,13 +348,19 @@ export const plCalcContent = {
     },
     splitBalance: {
       method:
-        "Tempo połowy to jej czas podzielony przez połowę dystansu. Różnica to czas drugiej połowy minus czas pierwszej, a w procentach jej udział w czasie pierwszej. Podział uznajemy za równy, gdy różnica nie przekracza 0,5 % czasu pierwszej połowy; poniżej tej granicy to ujemny, powyżej dodatni.",
+        "Tempo połowy to jej czas podzielony przez połowę dystansu. Różnica to czas drugiej połowy minus czas pierwszej, a w procentach jej udział w czasie pierwszej. Podział uznajemy za równy, gdy różnica nie przekracza 0,5% czasu pierwszej połowy; poniżej tej granicy to ujemny, powyżej dodatni.",
       caveats:
         "Połowę liczymy według dystansu, nie według czasu, więc czasy weź z punktu w połowie trasy. Pagórki, wiatr i zatrzymania zmieniają połówki niezależnie od taktyki. Wpisujesz same liczby, bez danych osobowych. To porównanie, nie ocena biegu.",
     },
+    timeConvert: {
+      method:
+        "Minuty dziesiętne to sekundy podzielone przez 60: 4:30 to 270 s, czyli 4,5 min. W drugą stronę część po przecinku mnożymy przez 60: 4,75 min to 4 min i 45 s. Wynik zaokrąglamy do dwóch miejsc po przecinku albo do pełnej sekundy, więc nigdy nie pokażemy „4:60”. Suma czasów dodaje sekundy każdego wpisu.",
+      caveats:
+        "To czysty rachunek na wpisanych liczbach. 4,30 min to nie to samo co 4:30: po przecinku są ułamki minuty, nie sekundy. Wpisujesz same liczby, bez danych osobowych, i niczego nie zapisujemy.",
+    },
     longRunShare: {
       method:
-        "Udział to długość długiego biegu podzielona przez kilometry całego tygodnia, razy sto. Pasmo 25–35 % to często przywoływana orientacja, nie przepis: pokazujemy, ile kilometrów miałby długi bieg, gdyby zajmował 25 i 35 % Twojego tygodnia.",
+        "Udział to długość długiego biegu podzielona przez kilometry całego tygodnia, razy sto. Pasmo 25–35% to często przywoływana orientacja, nie przepis: pokazujemy, ile kilometrów miałby długi bieg, gdyby zajmował 25 i 35% Twojego tygodnia.",
       caveats:
         "To tylko rachunek na liczbach, które wpiszesz. Nie ocenia, czy bieg jest dla Ciebie odpowiedni, bo nie zna Twojego zdrowia ani doświadczenia. Przy małym kilometrażu udział jednego biegu z natury wychodzi wysoki. Wpisujesz same liczby, bez danych osobowych.",
     },
@@ -699,7 +705,7 @@ export const plCalcContent = {
     },
     mile1500: {
       q1: "Ile to 1500 m w odniesieniu do mili?",
-      a1: "1500 m to około 93,2 % mili. Ten sam bieg w tym samym tempie trwa o około 6,8 % krócej.",
+      a1: "1500 m to około 93,2% mili. Ten sam bieg w tym samym tempie trwa o około 6,8% krócej.",
       q2: "Czy to prognoza wyniku?",
       a2: "Nie. To przelicznik tempa. Do prognozy na inny dystans użyj kalkulatora prognozy wyniku.",
       q3: "Czy wysyłam komuś swoje dane?",
@@ -713,9 +719,17 @@ export const plCalcContent = {
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
+    timeConvert: {
+      q1: "Ile to jest 4:30 w minutach dziesiętnych?",
+      a1: "4:30 to 270 sekund, czyli 4,5 minuty. Sekundy dzielimy przez 60, nie przez 100.",
+      q2: "Czemu 4,30 to nie 4:30?",
+      a2: "Po przecinku jest ułamek minuty: 4,30 min to 4 min i 18 s. Zegar używa sekund, więc 4:30 to 4,5 min.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
     longRunShare: {
       q1: "Jaki procent tygodnia powinien mieć długi bieg?",
-      a1: "Często podaje się orientacyjnie 25–35 %, ale to nie reguła. Kalkulator pokazuje tylko, gdzie wypada Twój bieg względem tego pasma.",
+      a1: "Często podaje się orientacyjnie 25–35%, ale to nie reguła. Kalkulator pokazuje tylko, gdzie wypada Twój bieg względem tego pasma.",
       q2: "Czy kilometry długiego biegu wliczam do tygodnia?",
       a2: "Tak. Wpisz łączny kilometraż tygodnia, razem z długim biegiem.",
       q3: "Czy wysyłam komuś swoje dane?",
@@ -771,7 +785,7 @@ export const plCalcContent = {
     },
     heat: {
       q1: "O ile zwolnić na upale?",
-      a1: "Według reguły „temperatura plus punkt rosy” od 0 do ok. 12 % (przy bardzo dużym upale i wilgotności), zależnie od temperatury i punktu rosy. Kalkulator pokazuje tempo po korekcie dla Twojego planu.",
+      a1: "Według reguły „temperatura plus punkt rosy” od 0 do ok. 12% (przy bardzo dużym upale i wilgotności), zależnie od temperatury i punktu rosy. Kalkulator pokazuje tempo po korekcie dla Twojego planu.",
       q2: "Dlaczego wilgotność ma znaczenie?",
       a2: "Przy wysokiej wilgotności pot paruje wolniej, więc ciało gorzej się chłodzi. Dlatego liczymy też punkt rosy.",
       q3: "Czy kalkulator zapisuje moje dane?",
