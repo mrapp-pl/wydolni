@@ -1,15 +1,29 @@
 // Strony „półmaraton / maraton pod cel” (/tempo/<slug>): zamknięta lista celów i ich tabele międzyczasów.
 // Liczy wyłącznie kod (paceBand + helpery z time.ts); tekst strony tylko to wyświetla.
 
-import { paceBand } from "./calculators";
+import { KM_PER_MILE, paceBand } from "./calculators";
 import { DISTANCE_KM } from "./paces";
 import { formatDuration, formatPace, paceFrom } from "./time";
 import { round1 } from "./round";
 
-export type RaceTargetDistance = "5k" | "10k" | "15k" | "20k" | "hm" | "marathon";
+export type RaceTargetDistance = "4k" | "5k" | "6k" | "7k" | "8k" | "10k" | "12k" | "15k" | "20k" | "25k" | "10mi" | "hm" | "marathon";
 
 /** Dystanse stron celów w km; 15 i 20 km nie mają wpisu w `DISTANCE_KM` (inne kalkulatory ich nie używają). */
-const TARGET_DISTANCE_KM: Record<RaceTargetDistance, number> = { ...DISTANCE_KM, "15k": 15, "20k": 20 };
+const TARGET_DISTANCE_KM: Record<RaceTargetDistance, number> = {
+  ...DISTANCE_KM,
+  "4k": 4,
+  "6k": 6,
+  "7k": 7,
+  "8k": 8,
+  "12k": 12,
+  "15k": 15,
+  "20k": 20,
+  "25k": 25,
+  "10mi": 10 * KM_PER_MILE,
+};
+
+/** Distances whose pages show split times every kilometre (the rest: every 5 km). */
+const KM_STEP_DISTANCES: readonly RaceTargetDistance[] = ["4k", "5k", "6k", "7k", "8k", "10k", "12k"];
 
 export interface RaceTarget {
   /** segment adresu: /tempo/<slug> */
@@ -80,6 +94,27 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
   { slug: "20-km-100-min", distance: "20k", targetSeconds: hms(1, 40) },
   { slug: "20-km-110-min", distance: "20k", targetSeconds: hms(1, 50) },
   { slug: "20-km-120-min", distance: "20k", targetSeconds: hms(2, 0) },
+  { slug: "4-km-20-min", distance: "4k", targetSeconds: hms(0, 20) },
+  { slug: "4-km-24-min", distance: "4k", targetSeconds: hms(0, 24) },
+  { slug: "4-km-28-min", distance: "4k", targetSeconds: hms(0, 28) },
+  { slug: "6-km-30-min", distance: "6k", targetSeconds: hms(0, 30) },
+  { slug: "6-km-36-min", distance: "6k", targetSeconds: hms(0, 36) },
+  { slug: "6-km-42-min", distance: "6k", targetSeconds: hms(0, 42) },
+  { slug: "7-km-35-min", distance: "7k", targetSeconds: hms(0, 35) },
+  { slug: "7-km-42-min", distance: "7k", targetSeconds: hms(0, 42) },
+  { slug: "7-km-49-min", distance: "7k", targetSeconds: hms(0, 49) },
+  { slug: "8-km-40-min", distance: "8k", targetSeconds: hms(0, 40) },
+  { slug: "8-km-48-min", distance: "8k", targetSeconds: hms(0, 48) },
+  { slug: "8-km-56-min", distance: "8k", targetSeconds: hms(0, 56) },
+  { slug: "12-km-60-min", distance: "12k", targetSeconds: hms(1, 0) },
+  { slug: "12-km-72-min", distance: "12k", targetSeconds: hms(1, 12) },
+  { slug: "12-km-84-min", distance: "12k", targetSeconds: hms(1, 24) },
+  { slug: "25-km-125-min", distance: "25k", targetSeconds: hms(2, 5) },
+  { slug: "25-km-150-min", distance: "25k", targetSeconds: hms(2, 30) },
+  { slug: "25-km-175-min", distance: "25k", targetSeconds: hms(2, 55) },
+  { slug: "10-mil-80-min", distance: "10mi", targetSeconds: hms(1, 20) },
+  { slug: "10-mil-100-min", distance: "10mi", targetSeconds: hms(1, 40) },
+  { slug: "10-mil-120-min", distance: "10mi", targetSeconds: hms(2, 0) },
   { slug: "5-km-18-min", distance: "5k", targetSeconds: hms(0, 18) },
   { slug: "5-km-26-min", distance: "5k", targetSeconds: hms(0, 26) },
   { slug: "5-km-32-min", distance: "5k", targetSeconds: hms(0, 32) },
@@ -107,7 +142,7 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
 export const RACE_TARGETS: readonly RaceTarget[] = TARGET_DEFS.map((d) => ({
   ...d,
   distanceKm: TARGET_DISTANCE_KM[d.distance],
-  stepKm: d.distance === "5k" || d.distance === "10k" ? 1 : RACE_TARGET_STEP_KM,
+  stepKm: KM_STEP_DISTANCES.includes(d.distance) ? 1 : RACE_TARGET_STEP_KM,
   label: formatDuration(d.targetSeconds),
 }));
 
