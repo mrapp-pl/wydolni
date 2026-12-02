@@ -551,6 +551,45 @@ export const plGuides = {
       a3: "Zwykle tak, chyba że organizator zdecyduje inaczej, np. przy burzy. Sprawdź regulamin i komunikaty przed startem.",
     },
   },
+  warmUp: {
+    name: "Rozgrzewka przed biegiem i zawodami",
+    title: "Rozgrzewka przed biegiem i zawodami: ile minut",
+    description:
+      "Rozgrzewka przed spokojnym biegiem, szybszym treningiem i zawodami: ile minut, jak robić przebieżki i jak ułożyć czas przed startem. Ogólny poradnik.",
+    lead: "Rozgrzewka to kilka minut spokojnego początku przed właściwym wysiłkiem. Poniżej praktyczny podział czasu na trzy sytuacje: spokojny bieg, trening z szybszymi odcinkami i dzień zawodów.",
+    disclaimer:
+      "To informacja ogólna o organizacji czasu, nie porada medyczna ani indywidualny plan treningowy. Jeśli masz wątpliwości co do zdrowia lub kontuzji, skonsultuj się z lekarzem lub trenerem.",
+    easyTitle: "Przed spokojnym biegiem",
+    easyBody:
+      "Przy łatwym tempie wystarczy zacząć od 8–10 minut: pierwsze kilka minut marszem lub bardzo wolnym truchtem, potem stopniowo do tempa spokojnego biegania. Osobna rozgrzewka nie jest konieczna, jeśli pierwsze minuty biegu i tak są wolne.",
+    qualityTitle: "Przed treningiem z szybszymi odcinkami",
+    qualityBody:
+      "Przed interwałami lub tempem progowym zaplanuj dłuższy początek: 10–15 minut spokojnego biegu, a na końcu kilka przebieżek, czyli krótkich odcinków w szybszym tempie z przerwą na swobodny trucht. Dzięki temu pierwszy szybki odcinek nie jest zimnym startem.",
+    stridesTitle: "Przebieżki w praktyce",
+    stridesBody:
+      "Przebieżka trwa zwykle 15–30 sekund i jest biegana płynnie, nie na maksimum. Między nimi odpoczywaj do pełnego uspokojenia oddechu, na przykład przez minutę truchtu lub marszu. Cztery–sześć powtórzeń zwykle wystarcza; liczbę dopasuj do czasu, który masz.",
+    raceTitle: "W dniu zawodów",
+    raceBody:
+      "Przed krótszym biegiem, na przykład 5 km albo 10 km, rozgrzewka jest zwykle dłuższa niż przed długim. Przed maratonem wielu biegaczy ogranicza ją do marszu i krótkiego truchtu, bo pierwsze kilometry same służą jako rozgrzewka. Zaplanuj ją tak, by skończyć kilka minut przed startem, uwzględniając kolejki do toalet i depozytu oraz dojście do strefy startowej.",
+    shortTitle: "Gdy masz mało czasu",
+    shortBody:
+      "Przy pięciu minutach wybierz najprostsze: szybki marsz, spokojny trucht i dwie–trzy przebieżki, jeśli czeka cię szybszy bieg. Pomiń rozbudowane ćwiczenia, które nie mieszczą się w czasie; ważniejsza jest regularność niż długi zestaw.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolIntervals: "Stoper interwałów (czas na przebieżki)",
+    toolMorning: "Poranek startu: plan rano",
+    toolWarmupTerm: "Słownik: rozgrzewka",
+    toolStridesTerm: "Słownik: przebieżki",
+    toolPaces: "Tempa treningowe: spokojne bieganie",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile minut powinna trwać rozgrzewka?",
+      a1: "To zależy od rodzaju biegu: przed spokojnym biegiem zwykle 8–10 minut, przed szybszym treningiem lub zawodami 10–20 minut. Są to wartości orientacyjne, dobierz je do siebie.",
+      q2: "Czy przebieżki są obowiązkowe?",
+      a2: "Nie. To opcjonalny element, który przydaje się przed szybszymi odcinkami lub krótkim startem. Przed spokojnym bieganiem możesz je pominąć.",
+      q3: "Czy rozgrzewać się przed maratonem?",
+      a3: "Wiele osób ogranicza się do krótkiego marszu lub truchtu, bo początek biegu pełni rolę rozgrzewki. Wybór zależy od celu i doświadczenia; sprawdź też, ile czasu zostaje do startu.",
+    },
+  },
   racePack: {
     name: "Odbiór pakietu startowego: czego się spodziewać",
     title: "Odbiór pakietu startowego: jak to wygląda",
