@@ -48,7 +48,6 @@ import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
 import { metadata as mCommute } from "./bieganie-do-pracy-poradnik/page";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
-import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
 
 const PATH = "/poradniki";
 const TITLE = tc("guides.hub.title");
