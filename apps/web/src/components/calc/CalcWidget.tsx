@@ -39,6 +39,7 @@ const HandicapCalc = dynamic(() => import("./HandicapCalc").then((m) => m.Handic
 const RouteGradeCalc = dynamic(() => import("./RouteGradeCalc").then((m) => m.RouteGradeCalc));
 const CriticalSpeedCalc = dynamic(() => import("./CriticalSpeedCalc").then((m) => m.CriticalSpeedCalc));
 const KmSplitsCalc = dynamic(() => import("./KmSplitsCalc").then((m) => m.KmSplitsCalc));
+const EfficiencyFactorCalc = dynamic(() => import("./EfficiencyFactorCalc").then((m) => m.EfficiencyFactorCalc));
 const PaceGapCalc = dynamic(() => import("./PaceGapCalc").then((m) => m.PaceGapCalc));
 const Yasso800Calc = dynamic(() => import("./Yasso800Calc").then((m) => m.Yasso800Calc));
 const TempoSessionCalc = dynamic(() => import("./TempoSessionCalc").then((m) => m.TempoSessionCalc));
@@ -201,6 +202,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <TempoSessionCalc />;
     case "ladderSession":
       return <LadderSessionCalc />;
+    case "efficiencyFactor":
+      return <EfficiencyFactorCalc />;
     case "paceGap":
       return <PaceGapCalc />;
     case "timeConvert":
