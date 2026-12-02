@@ -73,9 +73,11 @@ export function relatedForCalculator(id: string): readonly RelatedRef[] {
 
 const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "jak-czytac-wyniki-zawodow": [term("dnf"), term("klasyfikacja-open"), term("pomiar-czasu-chipem")],
+  "zajac-na-zawodach": [term("pacemaker"), term("negative-split"), term("tempo-docelowe-goal-pace")],
   "odbior-pakietu-startowego": [term("pakiet-startowy"), term("numer-startowy"), term("biuro-zawodow")],
   "sztafeta-jak-zorganizowac": [term("sztafeta"), term("tempo-docelowe-goal-pace")],
   "pierwszy-polmaraton": [term("polmaraton"), term("negative-split"), term("tempo-docelowe-goal-pace")],
+  "bieganie-do-pracy-poradnik": [term("pace-tempo"), term("tempo-rozmowne")],
   "tapering-przed-maratonem": [term("taper"), term("ladowanie-weglowodanow"), term("sciana-maratonska")],
   "dziennik-biegowy": [guide("jak-czytac-tempo"), term("pb-rekord-zyciowy"), term("rozbieganie")],
   "pierwsze-10-km": [term("rozgrzewka"), term("rozbieganie"), term("tempo-rozmowne")],
@@ -84,6 +86,9 @@ const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "bieganie-w-upale": [term("tempo-rozmowne"), term("pace-tempo"), term("tempo-wyscigowe")],
   "jak-czytac-plan-treningowy": [term("rozbieganie"), term("tempo-progowe"), term("dlugie-wybieganie")],
   "nie-dostalem-numeru": [term("numer-startowy"), term("pakiet-startowy"), term("biuro-zawodow")],
+  "dlaczego-zegarek-pokazuje-wiecej-km": [term("tempo-srednie-i-chwilowe"), term("trasa-petlowa"), term("pace-tempo")],
+  "bieznia-lekkoatletyczna": [term("trasa-petlowa"), term("nawrot-zawracanie"), term("bieznia-lekkoatletyczna")],
+  "jaki-dystans-na-pierwszy-start": [term("strefa-startowa-boks"), term("fala-startowa"), term("bieg-z-przeszkodami-ocr")],
   "pierwszy-parkrun": [term("parkrun"), term("pb-rekord-zyciowy"), term("przebiezki")],
 };
 
