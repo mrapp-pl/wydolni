@@ -7,6 +7,8 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/odbior-pakietu-startowego";
@@ -47,6 +49,7 @@ const TOOLS: readonly (readonly [string, string])[] = [
   ["/narzedzia/torba-startowa", "toolBag"],
   ["/narzedzia/poranek-startu", "toolMorning"],
   ["/narzedzia/karta-startu", "toolCard"],
+  ["/poradniki/co-zabrac-na-zawody-biegowe", "toolChecklist"],
   ["/starty", "toolStarty"],
   ["/slownik", "toolGlossary"],
 ];
@@ -74,6 +77,7 @@ export default function RacePackGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.racePack.name")} lead={tc("guides.racePack.lead")} />
+      <RelatedContent refs={relatedForGuide("odbior-pakietu-startowego")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.racePack.disclaimer")}</GuideNote>

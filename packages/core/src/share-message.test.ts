@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calcShareUrl, paceTargetShareIntro, shareChannelUrl, shareMessage } from "./share-message";
+import { paceTargetShareIntro, rowLinkUrl, shareChannelUrl, shareMessage, splitRowAnchorId } from "./share-message";
 
 const url = "https://www.wydolni.pl/kalkulatory/tempo?a=1&b=2";
 
@@ -65,5 +66,23 @@ describe("calcShareUrl", () => {
   it("combines with shareMessage into text with the link at the end", () => {
     const url = calcShareUrl("predict", { time: "50:00" });
     expect(shareMessage("Prognozy wyników z 10 km w 50:00 w kalkulatorze Wydolni", url).text.endsWith(`: ${url}`)).toBe(true);
+  });
+});
+
+describe("splitRowAnchorId / rowLinkUrl", () => {
+  it("buduje stabilne id z kilometra, z kropką zamienioną na myślnik", () => {
+    expect(splitRowAnchorId("even", 10)).toBe("km-10");
+    expect(splitRowAnchorId("even", 21.0975)).toBe("km-21-0975");
+    expect(splitRowAnchorId("negative", 21.1)).toBe("negatywny-km-21-1");
+  });
+  it("id są bezpieczne w adresie i różne między tabelami", () => {
+    for (const km of [1, 2.5, 5, 21.0975, 42.195]) {
+      expect(splitRowAnchorId("even", km)).toMatch(/^[a-z0-9-]+$/);
+      expect(splitRowAnchorId("even", km)).not.toBe(splitRowAnchorId("negative", km));
+    }
+  });
+  it("dokleja kotwicę i podmienia istniejącą", () => {
+    expect(rowLinkUrl("https://www.wydolni.pl/tempo/x", "km-5")).toBe("https://www.wydolni.pl/tempo/x#km-5");
+    expect(rowLinkUrl("https://www.wydolni.pl/tempo/x#km-10", "km-5")).toBe("https://www.wydolni.pl/tempo/x#km-5");
   });
 });

@@ -129,6 +129,7 @@ export const plCalc = {
     distanceGoal: "Kiedy dobiegnę do celu w km",
     altitudePace: "Tempo na wysokości",
     raceBudget: "Budżet startu",
+    kmSplits: "Analiza tempa kilometrów",
     loopLaps: "Ile pętli do dystansu",
     mile1500: "Mila i 1500 m",
     splitBalance: "Pierwsza i druga połowa biegu",
@@ -136,7 +137,10 @@ export const plCalc = {
     routeGrade: "Nachylenie trasy",
     criticalSpeed: "Prędkość krytyczna",
     tempoSession: "Rozpiska biegu tempowego i progresywnego",
+    yasso800: "Yasso 800",
     ladderSession: "Drabinka odcinków",
+    paceFade: "Zwalnianie tempa",
+    hillRepeats: "Powtórzenia podbiegów",
     paceGap: "Sekundy na metry",
     timeConvert: "Czas na minuty dziesiętne",
     intensitySplit: "Spokojnie i mocno w tygodniu",
@@ -398,7 +402,7 @@ export const plCalc = {
     loading: "Układam plan…",
     start: "Poniedziałek startu",
     startHint: "Wybierz dowolny dzień — plan zacznie się w poniedziałek tego tygodnia.",
-    summary: "{weeks} tygodnie planu: od {from} do {to}.",
+    summary: { one: "{count} tydzień planu: od {from} do {to}.", few: "{count} tygodnie planu: od {from} do {to}.", many: "{count} tygodni planu: od {from} do {to}.", other: "{count} tygodnia planu: od {from} do {to}." },
     tableLabel: "Plan wyzwania na 4 tygodnie",
     colDay: "Dzień",
     colWeek: "Tydzień",
@@ -592,6 +596,49 @@ export const plCalc = {
     a2: "Nie. To plan przy stałym tempie. Tłok na starcie, podbiegi i zmęczenie zmieniają realny czas, więc zaplanuj zapas kilku minut.",
     q3: "Czy mogę wysłać tabelę rodzinie?",
     a3: "Tak. Użyj przycisku udostępniania albo wydrukuj kartkę. Link zawiera tylko dystans, czasy i punkty.",
+  },
+  raceWeek: {
+    title: "Tydzień startu: lista zadań przed biegiem",
+    description:
+      "Wpisz datę startu i dostań listę logistyczną na dni od −7 do startu: plan tempa, odbiór numeru, dojazd, torba. Wydruk A4 i link do udostępnienia, bez konta.",
+    lead: "Wpisz datę startu. Rozpiszemy 8 dni od tygodnia przed startem do dnia biegu, z linkiem do narzędzia przy każdym dniu. To lista organizacyjna, bez planu treningowego.",
+    date: "Data startu",
+    dateHint: "np. 18.04.2027",
+    dateError: "Wpisz datę, np. 18.04.2027 albo 2027-04-18.",
+    tableCaption: "Twój tydzień startu",
+    colDay: "Dzień",
+    colDate: "Data",
+    colTask: "Do zrobienia",
+    daysBefore: "{count} dni przed startem",
+    dayOne: "dzień przed startem",
+    dayZero: "dzień startu",
+    weekdays: { d1: "pon.", d2: "wt.", d3: "śr.", d4: "czw.", d5: "pt.", d6: "sob.", d7: "niedz." },
+    tasks: {
+      pacePlan: "Przejrzyj plan tempa na trasę",
+      organizer: "Przeczytaj komunikat organizatora: godziny, trasa, depozyt",
+      morning: "Rozpisz poranek startu: pobudka, dojazd, strefa startu",
+      kit: "Sprawdź strój i buty na start",
+      bib: "Odbierz pakiet startowy i numer, jeśli organizator wydaje go przed startem",
+      meeting: "Umów się z kibicami, gdzie i kiedy się widzicie",
+      bag: "Spakuj torbę startową i przygotuj rzeczy na rano",
+      race: "Start: sprawdź kartę startu i biegnij",
+    },
+    open: "Otwórz narzędzie",
+    pastNotice: "Ta data już minęła. Wpisz datę nadchodzącego startu.",
+    note: "To lista organizacyjna do dostosowania. Dopasuj ją do informacji od organizatora; nie zastępuje regulaminu zawodów.",
+    print: "Drukuj listę",
+    printTitle: "Tydzień startu",
+    empty: "Wpisz datę startu, a rozpiszemy 8 dni przed biegiem.",
+    seoHeading: "Jak działa lista na tydzień startu?",
+    seoText:
+      "Liczymy wstecz od daty startu: siedem dni przed biegiem, potem każdy kolejny dzień do startu. Przy każdym dniu jest jedno zadanie organizacyjne i link do narzędzia, które pomaga je załatwić. Lista nie zawiera zaleceń treningowych, żywieniowych ani zdrowotnych.",
+    faqTitle: "Pytania i odpowiedzi",
+    q1: "Czy to plan treningowy?",
+    a1: "Nie. To lista organizacyjna: plan tempa, numer startowy, dojazd, torba. Treningiem zajmij się według własnego planu.",
+    q2: "Co jeśli organizator ma inne terminy?",
+    a2: "Jego terminy są ważniejsze. Przesuń zadania, na przykład odbiór numeru, na dzień wskazany w komunikacie organizatora.",
+    q3: "Czy mogę wydrukować listę?",
+    a3: "Tak. Użyj przycisku drukowania, lista mieści się na jednej kartce A4. Możesz też wysłać link do niej znajomym.",
   },
   raceMorning: {
     title: "Poranek startu: o której wstać i wyjść z domu",
@@ -1019,7 +1066,6 @@ export const plCalc = {
       splitStep5: "5 {unit}",
       splitsTooMany: "Za dużo wierszy — wybierz dłuższy odcinek.",
       empty: "Wpisz dwie wartości, a policzymy trzecią.",
-      example: "10 km w 50:00 to tempo {pace}/km ({paceMi}/mi) i prędkość {speed} km/h. Maraton po 5:00/km to {marathon}.",
     },
     predict: {
       name: "Prognoza wyniku",
@@ -1034,7 +1080,6 @@ export const plCalc = {
       formula: "Wzór D–G",
       outOfRange: "Wynik spoza zakresu 1,5 km – maraton daje mniej pewne prognozy.",
       empty: "Wybierz dystans i wpisz wynik, a pokażemy prognozy na inne dystanse.",
-      example: "10 km w 50:00 daje prognozę półmaratonu {hm} i maratonu {marathon}.",
     },
     hrZones: {
       name: "Strefy tętna",
@@ -1069,7 +1114,6 @@ export const plCalc = {
       from: "od {min}",
       between: "{min}–{max}",
       empty: "Wpisz HRmax, LTHR albo progi z badania, a pokażemy strefy.",
-      example: "Przy HRmax 190 easy kończy się na {easy} ud./min, a próg to {q} ud./min.",
     },
     marathon: {
       name: "Prognoza maratonu",
@@ -1087,7 +1131,6 @@ export const plCalc = {
       sameDistance: "Wynik jest już z maratonu — wybierz krótszy dystans.",
       outOfRange: "Wynik spoza zakresu 1,5 km – maraton daje mniej pewną prognozę.",
       empty: "Wybierz dystans i wpisz wynik, a pokażemy prognozę czasu maratonu.",
-      example: "10 km w 50:00 daje prognozę maratonu {marathon}.",
     },
     marathonPace: {
       name: "Czas maratonu z tempa",
@@ -1107,7 +1150,6 @@ export const plCalc = {
       colClock: "Godzina",
       colTime: "Czas",
       finish: "Meta",
-      example: "Tempo 5:30 min/km daje czas maratonu {time}.",
     },
     halfPace: {
       name: "Czas półmaratonu z tempa",
@@ -1127,7 +1169,6 @@ export const plCalc = {
       colClock: "Godzina",
       colTime: "Czas",
       finish: "Meta",
-      example: "Tempo 5:00 min/km daje czas półmaratonu {time}.",
     },
     tenPace: {
       name: "Czas 10 km z tempa",
@@ -1147,7 +1188,6 @@ export const plCalc = {
       colClock: "Godzina",
       colTime: "Czas",
       finish: "Meta",
-      example: "Tempo 5:00 min/km daje czas 10 km {time}.",
     },
     fivePace: {
       name: "Czas 5 km z tempa",
@@ -1167,7 +1207,6 @@ export const plCalc = {
       colClock: "Godzina",
       colTime: "Czas",
       finish: "Meta",
-      example: "Tempo 5:30 min/km daje czas 5 km {time}.",
     },
     fiveTarget: {
       name: "Tempo na 5 km",
@@ -1188,7 +1227,6 @@ export const plCalc = {
       colGoal: "Czas celu",
       colPace: "Tempo",
       colSpeed: "Prędkość",
-      example: "Cel 5 km w 25:00 oznacza tempo 5:00 min/km ({speed} km/h).",
     },
     tenTarget: {
       name: "Tempo na 10 km",
@@ -1209,7 +1247,6 @@ export const plCalc = {
       colGoal: "Czas celu",
       colPace: "Tempo",
       colSpeed: "Prędkość",
-      example: "Cel 10 km w 50:00 oznacza tempo 5:00 min/km ({speed} km/h).",
     },
     halfTarget: {
       name: "Tempo na półmaraton",
@@ -1230,7 +1267,6 @@ export const plCalc = {
       colGoal: "Czas celu",
       colPace: "Tempo",
       colSpeed: "Prędkość",
-      example: "Cel 1:45:00 na półmaraton oznacza tempo 4:59 min/km ({speed} km/h).",
     },
     marathonTarget: {
       name: "Tempo na maraton",
@@ -1251,7 +1287,6 @@ export const plCalc = {
       colGoal: "Czas celu",
       colPace: "Tempo",
       colSpeed: "Prędkość",
-      example: "Cel 4:00:00 na maraton oznacza tempo 5:41 min/km ({speed} km/h).",
     },
     fifteenPace: {
       name: "Czas 15 km z tempa",
@@ -1271,7 +1306,6 @@ export const plCalc = {
       colClock: "Godzina",
       colTime: "Czas",
       finish: "Meta",
-      example: "Tempo 5:30 min/km daje czas 15 km {time}.",
     },
     twentyPace: {
       name: "Czas 20 km z tempa",
@@ -1291,7 +1325,6 @@ export const plCalc = {
       colClock: "Godzina",
       colTime: "Czas",
       finish: "Meta",
-      example: "Tempo 5:30 min/km daje czas 20 km {time}.",
     },
     thirtyPace: {
       name: "Czas 30 km z tempa",
@@ -1311,7 +1344,6 @@ export const plCalc = {
       colClock: "Godzina",
       colTime: "Czas",
       finish: "Meta",
-      example: "Tempo 5:30 min/km daje czas 30 km {time}.",
     },
     trainingPaces: {
       name: "Tempa treningowe",
@@ -1338,7 +1370,6 @@ export const plCalc = {
       coefficientsLead: "Tempo strefy = T10K × współczynnik (szybszy i wolniejszy koniec przedziału).",
       coefficient: "Współczynnik",
       empty: "Wpisz wynik albo dystans z testu 30 minut, a pokażemy tempa stref.",
-      example: "10 km w 50:00 daje easy {easy}/km, próg {q}/km i VO₂max {i}/km.",
     },
     course: {
       name: "Korekta trasy",
@@ -1355,7 +1386,6 @@ export const plCalc = {
       time: "Czas na tej trasie",
       pace: "Średnie tempo",
       empty: "Wpisz dystans, czas na płaskim i przewyższenie, a policzymy czas na trasie.",
-      example: "Pętla 10 km ze 100 m podbiegów przy 50:00 na płaskim to {time} (korekta {correction}).",
     },
     carbo: {
       name: "Carbo-loading",
@@ -1376,7 +1406,6 @@ export const plCalc = {
       grams: "{min}–{max} g",
       weightError: "Wpisz masę od 30 do 200 kg.",
       empty: "Wpisz masę ciała i przewidywany czas biegu.",
-      example: "Osoba ważąca 70 kg przed maratonem w 3:45:00 je {min}–{max} g węglowodanów dziennie przez 1–3 dni.",
     },
     gels: {
       name: "Plan żeli na start",
@@ -1397,7 +1426,6 @@ export const plCalc = {
       noGels: "Bieg krótszy niż 60 minut nie wymaga żeli w trakcie — wystarczy dobry posiłek przed startem.",
       empty: "Wybierz dystans i wpisz przewidywany czas, a rozpiszemy żele.",
       gelsCount: { one: "{count} żel", few: "{count} żele", many: "{count} żeli", other: "{count} żelu" },
-      example: "Maraton w 3:30:00 przy 60 g/h i żelach po 25 g to {count}; pierwszy w {first}. minucie, ostatni w {last}.",
       presetsTitle: "Gotowe ustawienia",
       presetsHint: "Kliknij, a kalkulator wypełni dystans i czas.",
       presets: {
@@ -1425,7 +1453,6 @@ export const plCalc = {
       colPace: "Tempo",
       zonesCaption: "Tempa treningowe z tego wyniku",
       empty: "Wpisz dystans i czas wyniku, a policzymy indeks formy.",
-      example: "10 km w 50:00 daje indeks formy ok. {index} i równoważny półmaraton w {hm}.",
     },
     cooper: {
       name: "VO2max z testu Coopera",
@@ -1438,7 +1465,9 @@ export const plCalc = {
       result: "Szacunkowe VO2max",
       unit: "ml/kg/min",
       empty: "Wpisz dystans przebiegnięty w 12 minut.",
-      example: "2400 m w 12 minut daje szacunkowe VO2max ok. {value} ml/kg/min.",
+      equivalents: "Orientacyjne czasy z tego wyniku",
+      equivalentsNote:
+        "Przeliczenie wg indeksu formy Danielsa i Gilberta, jak w kalkulatorze prognozy wyniku. Test trwa 12 minut, więc im dłuższy dystans, tym większa niepewność; półmaraton traktuj jako górną granicę.",
     },
     trackLaps: {
       name: "Okrążenia bieżni",
@@ -1471,7 +1500,6 @@ export const plCalc = {
       splitsToolLink: "Inny odcinek lub własne tempo? Kalkulator czasów odcinków",
       race: { "1k": "1 km", "3k": "3 km", "5k": "5 km", "10k": "10 km", hm: "Półmaraton", marathon: "Maraton" },
       empty: "Wybierz długość okrążenia i wpisz dystans albo liczbę okrążeń.",
-      example: "5 km to {laps} okrążenia bieżni 400 m, a 25 okrążeń to {km} km.",
     },
     cadence: {
       name: "Kadencja i długość kroku",
@@ -1499,7 +1527,6 @@ export const plCalc = {
       colSteps: "Kroków (obie stopy)",
       distance: { "5k": "5 km", "10k": "10 km", hm: "Półmaraton", marathon: "Maraton" },
       empty: "Wpisz tempo oraz kadencję albo długość kroku.",
-      example: "Przy tempie 5:00/km i kadencji 170 krok ma ok. {step} m, a krok 1,2 m oznacza kadencję ok. {cadence}.",
     },
     segments: {
       name: "Średnie tempo z odcinków",
@@ -1517,7 +1544,6 @@ export const plCalc = {
       totalTime: "Łączny czas",
       speed: "Średnia prędkość",
       empty: "Wpisz dystans i czas przynajmniej jednego odcinka.",
-      example: "Rozgrzewka 2 km po 6:30, 5 km po 5:00 i 1 km po 6:00 to razem {distance} km w średnim tempie {pace}/km.",
     },
     progression: {
       name: "Progresja tygodnia",
@@ -1532,7 +1558,6 @@ export const plCalc = {
       incomplete: "Uzupełnij każdy tydzień od pierwszego wpisanego (tydzień bez biegania to 0).",
       noRuns: "Podaj przynajmniej jeden tydzień z kilometrami większymi od zera.",
       empty: "Wpisz kilometry z ostatnich tygodni.",
-      example: "Po tygodniach 30, 32, 35 i 38 km (trzy wzrosty z rzędu) kalkulator proponuje tydzień lżejszy: ok. {km} km.",
     },
     speed: {
       name: "Przelicznik min/km ↔ km/h",
@@ -1560,6 +1585,7 @@ export const plCalc = {
       kmhLinkIncline: "Nachylenie bieżni a tempo",
       kmhLinkLaps: "Okrążenia bieżni a czas",
       kmhLinkTable: "Pełna tabela 6–22 km/h",
+      msLinkTable: "Tabela m/s na min/km",
       goalsTitle: "Cele na bieżni: 5 km, 10 km i półmaraton",
       goalsLead: "Ile km/h ustawić na bieżni, żeby przebiec dystans w wybranym czasie? Np. 10 km w 60 minut to 10 km/h, a w 50 minut — 12 km/h.",
       goalsCaption: "Czas mety, potrzebna prędkość bieżni (km/h) i tempo dla 5 km, 10 km i półmaratonu",
@@ -1569,7 +1595,17 @@ export const plCalc = {
       goalsDistances: { "5k": "5 km", "10k": "10 km", hm: "Półmaraton" },
       kmhLead: "Ustawiasz bieżnię w km/h? Sprawdź, jakie to tempo: 10 km/h to 6:00 min/km, 12 km/h to 5:00 min/km.",
       empty: "Wpisz tempo albo prędkość.",
-      example: "Tempo 5:30 min/km to ok. {kmh} km/h, a 12 km/h to tempo {pace} min/km.",
+    },
+    treadmillSpeed: {
+      name: "Prędkość bieżni pod cel",
+      description: "Ile km/h ustawić na bieżni, żeby przebiec 5 km, 10 km lub półmaraton w wybranym czasie albo w danym tempie.",
+      mode: "Co sprawdzasz?",
+      modeGoals: "Cel na dystansie",
+      modePace: "Tempo → km/h",
+      modeSteps: "Tabela co 0,5 km/h",
+      resultSpeed: "Ustaw na bieżni",
+      note: "Bieżnie bywają skalibrowane z błędem; sprawdź prędkość na krótkim odcinku.",
+      empty: "Wpisz tempo, np. 5:30.",
     },
     milesKm: {
       paceTableLink: "Tabela min/km na min/milę",
@@ -1589,7 +1625,6 @@ export const plCalc = {
       colDistance: "Dystans",
       tableCaption: "Popularne dystanse biegowe w kilometrach i milach",
       race: { "5k": "5 km", "10k": "10 km", hm: "Półmaraton", marathon: "Maraton" },
-      example: "10 km to ok. {miles} mili, a tempo 5:00 min/km to {pace} min/milę.",
     },
     runKcal: {
       name: "Kalorie spalane w biegu",
@@ -1607,7 +1642,6 @@ export const plCalc = {
       perKm: "Na kilometr",
       estimate: "To szacunek, nie pomiar. Prawdziwy wydatek zależy m.in. od tempa, nawierzchni, wiatru i sylwetki.",
       empty: "Wpisz masę ciała i dystans biegu.",
-      example: "Bieg 10 km przy masie 70 kg to szacunkowo {value} kcal.",
       tableTitle: "Ile kalorii spala bieg 5 km, 10 km i półmaraton?",
       tableCaption: "Szacunkowy wydatek energii w biegu (kcal) wg masy ciała i dystansu",
       tableLead: "Orientacyjne wartości z tego samego wzoru co kalkulator. To szacunek, nie zalecenie dietetyczne.",
@@ -1629,7 +1663,6 @@ export const plCalc = {
       raceWeek: "Tydzień startu",
       share: "{percent}% szczytu",
       info: "Orientacyjne widełki objętości, nie plan treningowy ani porada. Intensywność zostaje, maleje tylko objętość; dostosuj do samopoczucia i planu trenera.",
-      example: "Przy szczycie 50 km taper na maraton to kolejno ok. {a}, {b} i {c} km w ostatnich trzech tygodniach.",
     },
     annualGoal: {
       name: "Cel roczny — kilometry na tydzień",
@@ -1666,7 +1699,6 @@ export const plCalc = {
       required: "Potrzebne tygodniowo do końca roku",
       extreme: "Ten cel to średnio ponad 30 km każdego dnia. Przy tak dużych celach rozkładaj wysiłek stopniowo i nie zwiększaj objętości gwałtownie.",
       info: "Orientacyjny plan równego tempa, nie porada treningowa. Wzrost kilometrażu planuj stopniowo — dobrze zacząć od tego, co biegasz dziś.",
-      example: "1000 km w 2027 roku to ok. {week} km tygodniowo, czyli {run} km na bieg przy trzech biegach w tygodniu.",
     },
     midRace: {
       name: "Na trasie — gdzie jestem względem planu",
@@ -1693,7 +1725,6 @@ export const plCalc = {
       missed: "Cel nie jest już osiągalny — czas upłynął przed metą. Cel B daje realną wartość na dziś.",
       chaseRisk: "Gonienie wymaga tempa o ponad 3% szybszego niż dotychczasowe. Taki pościg często kończy się osłabnięciem pod koniec — rozważ cel B.",
       info: "To informacja orientacyjna, nie porada. Decyzję o tempie podejmujesz Ty, słuchając organizmu.",
-      example: "Półmaraton w 1:45:00, na 10. km masz 50:00: jesteś {delta} za planem, a do mety potrzebujesz tempa {pace}/km.",
     },
     treadmill: {
       name: "Przelicznik nachylenia bieżni",
@@ -1715,7 +1746,6 @@ export const plCalc = {
       gain: "Różnica",
       gainValue: "{sec} s/km szybciej po płaskim",
       empty: "Wpisz prędkość lub tempo oraz nachylenie bieżni.",
-      example: "Prędkość 10 km/h przy nachyleniu 5% to wysiłek jak {pace}/km po płaskim.",
     },
     slopePace: {
       name: "Tempo na podbiegach i zbiegach",
@@ -1742,7 +1772,6 @@ export const plCalc = {
       resultFlat: "Tempo po płaskim",
       resultFlatNote: "Tempo {slope}/km przy nachyleniu {grade}% to wysiłek jak ok. {flat}/km po płaskim.",
       emptyFlat: "Wpisz tempo z nachylenia i nachylenie (wynik musi mieścić się w 2:00–15:00 min/km po płaskim).",
-      example: "Wysiłek jak 6:00/km po płaskim to na podbiegu 10% około {pace}/km.",
     },
     kmEffort: {
       name: "Km-effort — dystans z przewyższeniem",
@@ -1758,7 +1787,6 @@ export const plCalc = {
       resultNote: "{km} km dystansu + {gain} km za przewyższenie (każde 100 m podbiegu liczymy jak 1 km).",
       paceLabel: "Tempo na km-effort",
       empty: "Wpisz dystans i przewyższenie trasy.",
-      example: "Trasa 50 km z 2500 m przewyższenia to ok. {effort} km-effort.",
     },
     cutoff: {
       name: "Limit czasowy na punkcie kontrolnym",
@@ -1784,7 +1812,6 @@ export const plCalc = {
       deficitLabel: "Brakuje do limitu",
       estimateLabel: "Szacowany czas dotarcia",
       empty: "Wpisz dystans, przewyższenie i limit czasu.",
-      example: "Limit 6 godzin na 30 km z 1500 m D+ wymaga średnio ok. {pace}/km.",
     },
     aidSplits: {
       name: "Międzyczasy na punktach trasy górskiej",
@@ -1809,7 +1836,6 @@ export const plCalc = {
       resultNote: "Czas dzielimy proporcjonalnie do km-effort odcinków: podbiegi dostają więcej czasu niż płaskie.",
       incomplete: "Uzupełnij km i D+ w każdym wpisanym punkcie; km muszą rosnąć, a D+ nie może maleć.",
       empty: "Wpisz czas docelowy oraz co najmniej jeden punkt (np. metę).",
-      example: "Cel 8 godzin na trasie z punktem na 20 km i 200 m D+: na tym punkcie plan to ok. {first}.",
     },
     shoeMileage: {
       name: "Przebieg butów — kiedy wymienić",
@@ -1830,7 +1856,6 @@ export const plCalc = {
       reached: "Ten przebieg przekracza wpisany limit ({limit} km). To dobry moment, żeby ocenić stan butów i ewentualnie wymienić je według własnej oceny.",
       empty: "Wpisz przebieg butów i tygodniowy kilometraż, a policzymy datę.",
       diaryCta: "Chcesz mieć przebieg butów liczony automatycznie z treningów? Dodaj buty w dzienniku.",
-      example: "Przy przebiegu 350 km i 30 km tygodniowo do orientacyjnego limitu 650 km zostaje ok. {km} km, czyli ok. {weeks}.",
       exampleWeeks: { one: "{count} tydzień", few: "{count} tygodnie", many: "{count} tygodni", other: "{count} tygodnia" },
     },
     daylight: {
@@ -1855,7 +1880,6 @@ export const plCalc = {
       colDate: "Dzień",
       guideCta: "Bieganie zimą: ubiór i widoczność — poradnik",
       empty: "Wybierz miasto i dzień, a pokażemy godziny światła.",
-      example: "Warszawa 21 grudnia: wschód o {sunrise}, zachód o {sunset}.",
     },
     handicap: {
       name: "Start z handicapem — bieg razem mimo różnych temp",
@@ -1877,7 +1901,6 @@ export const plCalc = {
       meetFromB: "Spotkanie od startu osoby B",
       meetAfter: "Mijacie się po",
       empty: "Wpisz tempa obu osób i dystans.",
-      example: "Przy tempach 5:00 i 6:00 min/km na 10 km szybsza osoba startuje później o {delay}.",
     },
     monthChallenge: {
       name: "Wyzwanie miesięczne — 100, 150, 200 km w miesiącu",
@@ -1898,7 +1921,6 @@ export const plCalc = {
       colKm: "Km",
       empty: "Wpisz cel w kilometrach, a policzymy podział na tygodnie i biegi.",
       planCta: "Masz start na horyzoncie? Zobacz plan na cel.",
-      example: "100 km w styczniu przy 4 biegach w tygodniu to ok. {week} km tygodniowo.",
     },
     verticalSpeed: {
       name: "Prędkość pionowa — metry w górę na godzinę",
@@ -1918,7 +1940,6 @@ export const plCalc = {
       climbResult: "Czas podejścia w tym tempie",
       climbNote: "Orientacyjnie: na długim biegu prędkość pionowa zwykle spada ze zmęczeniem.",
       empty: "Wpisz przewyższenie i czas podbiegu albo własną prędkość pionową.",
-      example: "600 m podbiegu w godzinę to {vam} m/h.",
     },
     netTime: {
       name: "Czas netto a brutto — ile traci się na linii startu",
@@ -1936,7 +1957,6 @@ export const plCalc = {
       saved: "Różnica względem brutto",
       pace: "Tempo netto",
       empty: "Wpisz czas oficjalny i opóźnienie przekroczenia linii.",
-      example: "Czas brutto 50:00 i linia startu po 45 s to czas netto {net}.",
     },
     shortPace: {
       name: "Tempo na krótkich dystansach — 1000 m, 1500 m, mila, 3 km",
@@ -1951,7 +1971,6 @@ export const plCalc = {
       speed: "Prędkość",
       tableCaption: "Czasy na krótkich dystansach przy tym samym tempie",
       empty: "Wybierz dystans i wpisz czas albo tempo.",
-      example: "Tempo 4:00 min/km to 1000 m w {time}.",
     },
     naismith: {
       name: "Czas marszu w górach — reguła Naismitha",
@@ -1968,7 +1987,6 @@ export const plCalc = {
       distancePart: "Za dystans",
       ascentPart: "Za podejścia",
       empty: "Wpisz dystans i przewyższenie odcinka.",
-      example: "10 km z 600 m podejścia to wg reguły Naismitha ok. {time} marszu.",
     },
     outfit: {
       name: "Co założyć na bieg",
@@ -1993,7 +2011,6 @@ export const plCalc = {
       hands: "Dłonie",
       none: "nic dodatkowego",
       empty: "Wpisz temperaturę i wiatr, a podpowiemy ubiór.",
-      example: "Przy 2 °C i wietrze 15 km/h odczuwalna temperatura to ok. {feels} °C, więc ubierasz się jak na {dress} °C.",
     },
     stopsPace: {
       name: "Tempo z postojami",
@@ -2014,7 +2031,6 @@ export const plCalc = {
       totalStops: "Łączny czas postojów",
       empty: "Wpisz dystans, czas celu i postoje, a policzymy tempo w ruchu.",
       tooMany: "Postoje zajmują cały czas celu. Zmniejsz ich liczbę albo długość.",
-      example: "Cel 50:00 na 10 km i 4 postoje po 15 s to tempo w ruchu ok. {pace}/km.",
     },
     runWalkPace: {
       name: "Tempo marszobiegu",
@@ -2033,7 +2049,6 @@ export const plCalc = {
       runShare: "Udział biegu w czasie",
       timesTitle: "Czas na dystansie",
       empty: "Wpisz tempo biegu i marszu oraz długości odcinków, a policzymy średnie tempo.",
-      example: "Minuta biegu w tempie 6:00/km i minuta marszu w tempie 12:00/km to średnio ok. {pace}/km.",
     },
     watchPace: {
       name: "Tempo na zegarku GPS",
@@ -2048,7 +2063,6 @@ export const plCalc = {
       officialPace: "Oficjalne tempo celu",
       watchDistance: "Dystans na zegarku na mecie",
       empty: "Wpisz dystans, czas celu i nadwyżkę zegarka, a policzymy tempo na zegarku.",
-      example: "Maraton w 4:00 i zegarek pokazujący o 1% więcej to tempo na zegarku ok. {pace}/km.",
     },
     stepsDistance: {
       name: "Kroki na kilometry",
@@ -2071,7 +2085,6 @@ export const plCalc = {
       resultSteps: "Liczba kroków",
       unitSteps: "kroków",
       empty: "Wpisz liczbę kroków (albo dystans) i długość kroku, a policzymy wynik.",
-      example: "10 000 kroków po 75 cm to ok. {km} km.",
     },
     runCommute: {
       name: "Bieganie do pracy",
@@ -2094,7 +2107,6 @@ export const plCalc = {
       yearlyHours: "Czas biegania w roku",
       hours: "godz.",
       empty: "Wpisz dystans, tempo, dni i tygodnie, a policzymy czas i kilometry.",
-      example: "5 km do pracy w tempie 6:00/km, 2 dni w tygodniu przez 46 tygodni to ok. {km} km w roku.",
     },
     intervalSession: {
       name: "Sesja interwałowa",
@@ -2117,7 +2129,6 @@ export const plCalc = {
       restTime: "Łączny czas przerw",
       ratio: "Praca do przerwy",
       empty: "Wpisz powtórzenia, odcinek, tempo i przerwę, a policzymy serię.",
-      example: "6 × 400 m w tempie 4:00/km z przerwą 90 s to seria trwająca ok. {total}.",
     },
     intensitySplit: {
       name: "Spokojnie i mocno w tygodniu",
@@ -2137,7 +2148,6 @@ export const plCalc = {
       hardKm: "Kilometry mocne",
       perSession: "Dystans jednej mocnej jednostki",
       empty: "Wpisz kilometry i liczbę mocnych jednostek, a podzielimy tydzień.",
-      example: "Przy 40 km w tygodniu i udziale 20% wychodzi ok. {hard} km mocno i {easy} km spokojnie.",
     },
     shoeCost: {
       name: "Koszt kilometra w butach",
@@ -2160,7 +2170,6 @@ export const plCalc = {
       weeksUnit: "tyg.",
       perYear: "Wydatek na buty w roku",
       empty: "Wpisz cenę, przebieg i kilometry w tygodniu, a policzymy koszt kilometra.",
-      example: "Buty za 600 zł na 600 km to {perKm} zł za kilometr.",
     },
     distanceGoal: {
       name: "Kiedy dobiegnę do celu w km",
@@ -2182,7 +2191,6 @@ export const plCalc = {
       remaining: "Zostało do przebiegnięcia",
       percent: "Cel zrealizowany w",
       empty: "Wpisz cel i kilometry w tygodniu, a policzymy, za ile tygodni go osiągniesz.",
-      example: "Do 1000 km z 250 km na liczniku i 25 km w tygodniu zostaje {weeks} biegania.",
       exampleWeeks: { one: "{count} tydzień", few: "{count} tygodnie", many: "{count} tygodni", other: "{count} tygodnia" },
     },
     altitudePace: {
@@ -2198,7 +2206,6 @@ export const plCalc = {
       extra: "Wolniej o",
       extraUnit: "s/km",
       empty: "Wpisz planowane tempo i wysokość, a policzymy tempo na ten sam wysiłek.",
-      example: "Plan 5:00/km na wysokości 2000 m to orientacyjnie {pace}/km przy tym samym wysiłku.",
     },
     raceBudget: {
       name: "Budżet startu",
@@ -2229,7 +2236,6 @@ export const plCalc = {
       entryShare: "Wpisowe w całości kosztu",
       season: "Suma na sezon",
       empty: "Wpisz wpisowe i dystans, a policzymy, ile kosztuje cały start.",
-      example: "Półmaraton z wpisowym 150 zł, dojazdem 100 zł i noclegiem 200 zł kosztuje razem {total} zł.",
     },
     mile1500: {
       name: "Mila i 1500 m",
@@ -2248,7 +2254,6 @@ export const plCalc = {
       pace: "Wspólne tempo",
       difference: "Różnica czasów",
       empty: "Wpisz czas, a przeliczymy go na drugi dystans.",
-      example: "Mila w 6:00 to w tym samym tempie 1500 m w {time}.",
     },
     splitBalance: {
       name: "Pierwsza i druga połowa biegu",
@@ -2270,7 +2275,6 @@ export const plCalc = {
       difference: "Różnica czasu połówek",
       differencePercent: "Różnica w procentach",
       empty: "Wpisz dystans i czasy obu połówek, a porównamy tempo.",
-      example: "10 km w 25:30 i 24:30 to ujemny podział: druga połowa o {percent} % szybsza.",
     },
     longRunShare: {
       name: "Długi bieg w tygodniu",
@@ -2290,7 +2294,6 @@ export const plCalc = {
       other: "Reszta tygodnia",
       bandRange: "Długi bieg przy 25–35% tygodnia",
       empty: "Wpisz kilometry w tygodniu i długość długiego biegu, a policzymy udział.",
-      example: "Długi bieg 12 km przy 40 km w tygodniu to {share} % tygodnia.",
     },
     routeGrade: {
       name: "Nachylenie trasy",
@@ -2311,7 +2314,6 @@ export const plCalc = {
       steep: "Powyżej 15% większość biegaczy przechodzi do marszu.",
       tooSteep: "Przewyższenie nie może być większe niż długość trasy.",
       empty: "Wpisz długość trasy i przewyższenie, a policzymy nachylenie.",
-      example: "100 m w górę na 2 km to średnie nachylenie {grade}%.",
     },
     criticalSpeed: {
       name: "Prędkość krytyczna",
@@ -2329,7 +2331,23 @@ export const plCalc = {
       speedUnit: "km/h",
       invalid: "Wysiłki muszą trwać od 2 do 30 minut, dłuższy co najmniej 1,3 raza dłużej od krótszego i pokonać większy dystans.",
       empty: "Wpisz dwa wyniki na różnych dystansach, a policzymy tempo krytyczne.",
-      example: "3 km w 12:30 i 5 km w 21:40 dają tempo krytyczne {pace}/km i zapas D′ {reserve} m.",
+    },
+    paceFade: {
+      name: "Zwalnianie tempa",
+      title: "Zwalnianie tempa: ile kosztuje zbyt szybki start",
+      description:
+        "Wpisz tempo startowe, dystans i o ile sekund na km zwalniasz co 5 km: pokażemy czas mety, średnie tempo i stratę. Darmowy kalkulator, bez konta.",
+      distanceLabel: "Dystans (km)",
+      distanceHint: "Od 1 do 100, np. 10.",
+      distanceError: "Wpisz dystans od 1 do 100 km.",
+      fadeLabel: "Zwolnienie co 5 km (s/km)",
+      fadeHint: "Od 0 do 30, np. 10.",
+      fadeError: "Wpisz sekundy od 0 do 30.",
+      result: "Czas na mecie",
+      average: "Średnie tempo",
+      last: "Tempo na ostatnim kilometrze",
+      lost: "Strata wobec stałego tempa startowego",
+      empty: "Wpisz tempo startowe, dystans i zwolnienie, a policzymy czas mety.",
     },
     paceGap: {
       name: "Sekundy na metry",
@@ -2344,7 +2362,6 @@ export const plCalc = {
       per100: "Czas na 100 m w tym tempie",
       seconds: "s",
       empty: "Wpisz tempo i stratę w sekundach, a policzymy metry.",
-      example: "10 sekund straty przy tempie 5:00/km to ok. {meters} m.",
     },
     tempoSession: {
       name: "Rozpiska biegu tempowego i progresywnego",
@@ -2380,7 +2397,44 @@ export const plCalc = {
       colKm: "Dystans (km)",
       invalid: "Przy tych liczbach tempo ostatniego odcinka spadłoby poniżej 2:00/km. Zmniejsz przyspieszenie lub liczbę odcinków.",
       empty: "Wpisz tempo i czas części głównej, a rozpiszemy bieg.",
-      example: "40 minut w 4 odcinkach od 5:30/km, każdy o 10 s/km szybszy, to ok. {km} km w średnim tempie {pace}/km.",
+    },
+    yasso800: {
+      name: "Yasso 800",
+      title: "Yasso 800: czas maratonu z powtórzeń 800 m",
+      description: "Wpisz średni czas 800 m, a policzymy orientacyjny czas maratonu wg reguły Yasso 800. Za darmo, bez konta.",
+      timeLabel: "Średni czas 800 m (m:ss)",
+      timeHint: "Od 2:30 do 8:00.",
+      result: "Orientacyjny czas maratonu",
+      repeatPace: "Tempo powtórzenia",
+      recovery: "Przerwa: trucht 400 m",
+      empty: "Wpisz średni czas 800 m.",
+    },
+    hillRepeats: {
+      name: "Powtórzenia podbiegów",
+      title: "Powtórzenia podbiegów: tempo, przewyższenie i czas",
+      description:
+        "Wpisz nachylenie, długość, powtórzenia i tempo po płaskim: policzymy tempo na podbiegu, metry w górę i czas serii. Darmowy, bez konta.",
+      gradeLabel: "Nachylenie podbiegu (%)",
+      gradeHint: "Od 0 do 30, np. 6.",
+      gradeError: "Wpisz nachylenie w procentach, od 0 do 30.",
+      lengthLabel: "Długość jednego podbiegu (metry)",
+      lengthHint: "Mierzona wzdłuż stoku, od 20 do 2000 m, np. 200.",
+      lengthError: "Wpisz długość w metrach, od 20 do 2000.",
+      repsLabel: "Liczba powtórzeń",
+      repsHint: "Pełna liczba od 1 do 30, np. 8.",
+      repsError: "Wpisz liczbę całkowitą od 1 do 30.",
+      flatPaceLabel: "Tempo po płaskim przy takim samym wysiłku (min/km)",
+      jogPaceLabel: "Tempo zbiegu (min/km)",
+      jogPaceHint: "Zbieg liczymy w podanym tempie, bez przyspieszenia z góry.",
+      result: "Łączny czas serii",
+      repPace: "Tempo na podbiegu",
+      repTime: "Czas jednego podbiegu",
+      jogTime: "Czas jednego zbiegu",
+      gainPerRep: "Przewyższenie jednego podbiegu",
+      totalGain: "Łączne przewyższenie",
+      climbKm: "Dystans podbiegów",
+      meters: "m",
+      empty: "Wpisz nachylenie, długość, powtórzenia i tempa, a policzymy serię.",
     },
     ladderSession: {
       name: "Drabinka odcinków",
@@ -2402,7 +2456,6 @@ export const plCalc = {
       colMeters: "Metry",
       colTime: "Czas",
       empty: "Wpisz długości odcinków, tempo i przerwę, a policzymy serię.",
-      example: "Drabinka 400-800-1200-800-400 m w tempie 4:00/km z przerwą 90 s to {km} km szybkiego biegu i ok. {total} całej serii.",
     },
     timeConvert: {
       name: "Czas na minuty dziesiętne",
@@ -2428,7 +2481,27 @@ export const plCalc = {
       unitMin: "min",
       countNote: "Zsumowano: {count}.",
       empty: "Wpisz wartość, a przeliczymy ją.",
-      example: "Czas 4:30 to {value} minuty dziesiętnej.",
+    },
+    kmSplits: {
+      name: "Analiza tempa kilometrów",
+      title: "Analiza kilometrów: średnie tempo i rozrzut",
+      description:
+        "Wklej tempa kolejnych kilometrów: pokażemy średnie tempo, najszybszy i najwolniejszy km, rozrzut oraz różnicę między połowami biegu. Darmowy kalkulator.",
+      listLabel: "Tempa kolejnych kilometrów",
+      listPlaceholder: "5:10\n5:08\n5:12\n5:05",
+      listHint: "Jedno tempo w wierszu albo oddzielone spacją, np. 5:10 (od 2 do 100 kilometrów).",
+      listError: "Wpisz od 2 do 100 temp w formacie m:ss (od 2:00 do 20:00 na km), po jednym w wierszu lub oddzielonych spacją.",
+      result: "Średnie tempo",
+      total: "Łączny czas",
+      fastest: "Najszybszy kilometr",
+      slowest: "Najwolniejszy kilometr",
+      atKm: "/km, km {km}",
+      spread: "Rozrzut (najwolniejszy minus najszybszy)",
+      firstHalf: "Pierwsza połowa",
+      secondHalf: "Druga połowa",
+      halfDiff: "Druga połowa względem pierwszej",
+      stdDev: "Odchylenie standardowe temp",
+      empty: "Wklej tempa kilometrów, a policzymy średnią, rozrzut i różnicę połówek.",
     },
     loopLaps: {
       name: "Ile pętli do dystansu",
@@ -2447,7 +2520,6 @@ export const plCalc = {
       overshoot: "Ponad cel o",
       lapsBelow: "Pełne pętle bez przekroczenia celu",
       empty: "Wpisz długość pętli i dystans, a policzymy liczbę okrążeń.",
-      example: "Półmaraton na pętli 2,5 km to {laps} pętli, czyli {distance} km.",
     },
     weeklyVolume: {
       name: "Czas biegania w tygodniu",
@@ -2467,7 +2539,6 @@ export const plCalc = {
       yearlyHours: "Czas biegania w roku (52 tygodnie)",
       hours: "godz.",
       empty: "Wpisz kilometry, tempo i liczbę biegów, a policzymy czas w tygodniu.",
-      example: "30 km w tygodniu w tempie 6:00/km to ok. {time} biegania tygodniowo.",
     },
     personalExponent: {
       name: "Twój wykładnik wytrzymałości",
@@ -2491,7 +2562,6 @@ export const plCalc = {
       distance: { "5k": "5 km", "10k": "10 km", hm: "Półmaraton", marathon: "Maraton" },
       invalid: "Te dwa wyniki nie dają wiarygodnego wykładnika. Dystanse powinny różnić się co najmniej 1,5 raza, a dłuższy dystans powinien być wolniejszy w sumie. Sprawdź dane.",
       empty: "Wpisz dwa wyniki z różnych dystansów (np. 5 km i półmaraton), a policzymy Twój wykładnik.",
-      example: "5 km w 25:00 i półmaraton w 1:55:00 dają wykładnik ok. {k}.",
     },
     paceGain: {
       name: "Ile zyskam szybszym tempem",
@@ -2509,7 +2579,6 @@ export const plCalc = {
       colSaved: "Zyskujesz",
       distance: { "5k": "5 km", "10k": "10 km", hm: "Półmaraton", marathon: "Maraton" },
       empty: "Wpisz tempo i o ile sekund na km chcesz biec szybciej.",
-      example: "Przy tempie 5:00/km i przyspieszeniu o 10 s/km maraton skraca się o ok. {saved}.",
     },
     trackSplits: {
       name: "Czasy odcinków na bieżni",
@@ -2521,7 +2590,6 @@ export const plCalc = {
       colDistance: "Odcinek",
       colTime: "Czas",
       empty: "Wpisz tempo (min/km), a policzymy czasy odcinków na bieżni.",
-      example: "Tempo 4:00 min/km to 400 m w {time}.",
     },
     wind: {
       name: "Tempo na wietrze",
@@ -2543,7 +2611,6 @@ export const plCalc = {
       headwindFront: "w twarz",
       headwindBack: "w plecy",
       empty: "Wpisz tempo i prędkość wiatru, a policzymy tempo na wietrze.",
-      example: "Plan 5:00/km przy wietrze w twarz 6 m/s to zmiana tempa o ok. {pct}%, czyli ok. {pace}/km na ten sam wysiłek.",
     },
     heat: {
       name: "Tempo na upał",
@@ -2560,7 +2627,6 @@ export const plCalc = {
       slowdown: "Spowolnienie",
       dewPoint: "Punkt rosy",
       empty: "Wpisz tempo, temperaturę i wilgotność, a policzymy tempo na upał.",
-      example: "Plan 5:00/km przy 28 °C i wilgotności 70% to spowolnienie o ok. {pct}%, czyli tempo ok. {pace}/km.",
     },
     pbGap: {
       name: "Ile do życiówki",
@@ -2579,7 +2645,6 @@ export const plCalc = {
       index: "Indeks formy",
       notFaster: "Cel nie jest szybszy od życiówki — masz go już w nogach.",
       empty: "Wybierz dystans, wpisz życiówkę i cel.",
-      example: "Z 50:00 na 47:30 na 10 km to {diff} mniej — {perKm} s szybciej na każdym kilometrze ({percent}%).",
     },
   },
   // FAQ pod kalkulatorami (/kalkulatory/<slug>): widoczne na stronie i w JSON-LD (FAQPage). Informacyjnie, bez porad medycznych.

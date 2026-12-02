@@ -1,3 +1,4 @@
+import { Redirect } from "expo-router";
 import { View } from "react-native";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -9,7 +10,13 @@ import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 
 // Podgląd komponentów do przeglądów wyglądu (design-refinement). Odpowiednik /app/komponenty na web.
-export default function ComponentsPreviewScreen() {
+// Trasa jest zarejestrowana zawsze, więc w buildzie produkcyjnym (`!__DEV__`) przekierowujemy na start.
+export default function ComponentsPreviewRoute() {
+  if (!__DEV__) return <Redirect href="/" />;
+  return <ComponentsPreview />;
+}
+
+function ComponentsPreview() {
   return (
     <Screen>
       <AppText tone="muted">{t("preview.lead")}</AppText>

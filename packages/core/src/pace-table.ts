@@ -13,6 +13,8 @@ export interface PaceTableDistance {
   /** najszybsze i najwolniejsze tempo w tabeli (s/km) */
   fromPaceSec: number;
   toPaceSec: number;
+  /** Ultra distances only: checkpoint spacing for the split table (km) and a short label for link previews. */
+  ultra?: { stepKm: number; label: string };
 }
 
 /** Krok tabeli: co 5 s/km. */
@@ -40,7 +42,40 @@ export const PACE_TABLE_DISTANCES: readonly PaceTableDistance[] = [
   { slug: "12-km", distanceKm: 12, fromPaceSec: mmss(3, 45), toPaceSec: mmss(8) },
   { slug: "25-km", distanceKm: 25, fromPaceSec: mmss(4), toPaceSec: mmss(8) },
   { slug: "10-mil", distanceKm: 10 * KM_PER_MILE, fromPaceSec: mmss(3, 45), toPaceSec: mmss(8) },
+  { slug: "11-km", distanceKm: 11, fromPaceSec: mmss(3, 45), toPaceSec: mmss(8) },
+  { slug: "13-km", distanceKm: 13, fromPaceSec: mmss(3, 45), toPaceSec: mmss(8) },
+  { slug: "17-km", distanceKm: 17, fromPaceSec: mmss(4), toPaceSec: mmss(8) },
+  { slug: "18-km", distanceKm: 18, fromPaceSec: mmss(4), toPaceSec: mmss(8) },
+  { slug: "40-km", distanceKm: 40, fromPaceSec: mmss(4, 15), toPaceSec: mmss(8) },
+  { slug: "50-km", distanceKm: 50, fromPaceSec: mmss(5, 30), toPaceSec: mmss(12), ultra: { stepKm: 10, label: "50 km" } },
+  { slug: "100-km", distanceKm: 100, fromPaceSec: mmss(5, 30), toPaceSec: mmss(12), ultra: { stepKm: 10, label: "100 km" } },
+  { slug: "50-mil", distanceKm: 50 * KM_PER_MILE, fromPaceSec: mmss(5, 30), toPaceSec: mmss(12), ultra: { stepKm: 10 * KM_PER_MILE, label: "50 mil" } },
 ];
+
+/** Reference paces (s/km) shown as columns in the ultra split table. */
+export const ULTRA_SPLIT_PACES_SEC = [mmss(6), mmss(7), mmss(8), mmss(9), mmss(10), mmss(12)] as const;
+
+export interface UltraSplitRow {
+  /** distance at the checkpoint in km (the last row is the finish) */
+  distanceKm: number;
+  isFinish: boolean;
+  /** elapsed time at the checkpoint for each pace in `ULTRA_SPLIT_PACES_SEC`, in the same order ("1:00:00") */
+  times: string[];
+}
+
+/** Elapsed time at every 10 km (or 10 mi) checkpoint and at the finish for constant paces; empty for non-ultra tables. */
+export function ultraSplitRows(def: PaceTableDistance, paces: readonly number[] = ULTRA_SPLIT_PACES_SEC): UltraSplitRow[] {
+  if (!def.ultra || !(def.ultra.stepKm > 0) || paces.some((p) => !(p > 0) || !Number.isFinite(p))) return [];
+  const rows: UltraSplitRow[] = [];
+  const count = Math.floor(def.distanceKm / def.ultra.stepKm + 1e-9);
+  for (let i = 1; i <= count; i++) {
+    const km = i * def.ultra.stepKm;
+    if (def.distanceKm - km < 1e-6) continue; // the finish row covers it
+    rows.push({ distanceKm: km, isFinish: false, times: paces.map((p) => formatDuration(p * km)) });
+  }
+  rows.push({ distanceKm: def.distanceKm, isFinish: true, times: paces.map((p) => formatDuration(p * def.distanceKm)) });
+  return rows;
+}
 
 export const paceTableBySlug = (slug: string): PaceTableDistance | undefined =>
   PACE_TABLE_DISTANCES.find((d) => d.slug === slug);

@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { Platform, Pressable, ScrollView, View, type KeyboardTypeOptions } from "react-native";
 import {
-  paceToPerKm,
-  parseClock,
+  normalizeClock,
+  parseClockPhone,
   parseDecimal,
+  parseNumberInRange,
+  parsePacePhone,
   RACE_DISTANCES,
   toKm,
   type DistanceUnit,
@@ -50,7 +52,7 @@ export function Chips<T extends string>({
           justifyContent: "center",
           borderRadius: radius.control,
           borderWidth: borderWidth.hairline,
-          borderColor: selected ? c.ink : c.line,
+          borderColor: selected ? c.ink : c.lineStrong,
           backgroundColor: selected ? c.ink : pressed ? c.zebra : c.surface,
         })}
       >
@@ -148,22 +150,10 @@ export function DistancePicker({
 // co dwukropek: „4.05” = „4,05” = „4:05”, „1.39.17” = „1:39:17”. Sama liczba nadal = minuty („45” = 45:00).
 // Zapis dziesiętny minut („4,5”) w tych polach na telefonie jest więc błędem (komunikat podpowiada zapis).
 
-/** Kropki i przecinki → dwukropki, gdy dwukropka nie ma ("4.05" → "4:05"). Z dwukropkiem tekst bez zmian ("4:30,5"). */
-export function normalizeClock(text: string): string {
-  return text.includes(":") ? text : text.replace(/[.,]/g, ":");
-}
-
-export const clockValue = (text: string) => parseClock(normalizeClock(text));
-
-export function paceValue(text: string, unit: DistanceUnit): number | null {
-  const s = clockValue(text);
-  return s === null ? null : paceToPerKm(s, unit);
-}
-
-export function numberValue(text: string, min = 0, max = Number.POSITIVE_INFINITY): number | null {
-  const n = parseDecimal(text);
-  return n !== null && n > min && n <= max ? n : null;
-}
+export { normalizeClock };
+export const clockValue = parseClockPhone;
+export const paceValue = parsePacePhone;
+export const numberValue = parseNumberInRange;
 
 /** iOS: cyfry + dwukropek; Android (i web): cyfry + separator dziesiętny, który dla czasu działa jak dwukropek. */
 const CLOCK_KEYBOARD: KeyboardTypeOptions = Platform.OS === "ios" ? "numbers-and-punctuation" : "decimal-pad";
@@ -261,7 +251,9 @@ export function ResultHero({ label, value, unit, note }: { label: string; value:
         {label}
       </AppText>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.xs }}>
-        <AppText variant="numberLarge">{value}</AppText>
+        <AppText variant="numberLarge" selectable>
+          {value}
+        </AppText>
         {unit ? <AppText tone="muted">{unit}</AppText> : null}
       </View>
       {note ? (
@@ -290,7 +282,7 @@ export function ResultRow({ cells, header, first }: { cells: ReactNode[]; header
       {cells.map((cell, i) => (
         <View key={i} style={{ flex: i === 0 ? 1.4 : 1, alignItems: i === 0 ? "flex-start" : "flex-end" }}>
           {typeof cell === "string" ? (
-            <AppText variant={header ? "caption" : i === 0 ? "body" : "number"} tone={header || i === 0 ? "muted" : "ink"}>
+            <AppText variant={header ? "caption" : i === 0 ? "body" : "number"} tone={header || i === 0 ? "muted" : "ink"} selectable>
               {cell}
             </AppText>
           ) : (

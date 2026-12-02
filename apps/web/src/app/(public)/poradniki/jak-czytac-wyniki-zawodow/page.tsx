@@ -9,6 +9,8 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
@@ -103,6 +105,7 @@ export default function RaceResultsGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.raceResults.name")} lead={tc("guides.raceResults.lead")} />
+      <RelatedContent refs={relatedForGuide("jak-czytac-wyniki-zawodow")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.raceResults.disclaimer")}</GuideNote>

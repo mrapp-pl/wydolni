@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { formatDecimal, formatDistance, fromKm, paceInUnit, solvePaceTimeDistance, type DistanceUnit, type SolveFor } from "@wydolni/core/calculators";
 import { calcShareUrl } from "@wydolni/core/share-message";
+import { formatDecimal, formatDistance, fromKm, paceBand, paceInUnit, solvePaceTimeDistance, toKm, type DistanceUnit, type SolveFor } from "@wydolni/core/calculators";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { SITE_URL } from "@/lib/legal";
 import {
@@ -28,6 +30,7 @@ export function PaceCalc() {
   const [distance, setDistance] = useState<DistanceValue>({ choice: "10k", custom: "" });
   const [time, setTime] = useState("");
   const [pace, setPace] = useState("");
+  const [step, setStep] = useState<"1" | "5">("5");
 
   const result = solvePaceTimeDistance({
     solveFor,
@@ -36,6 +39,8 @@ export function PaceCalc() {
     paceSecPerKm: solveFor === "pace" ? null : paceValue(pace, unit),
   });
   const paceUnit = unit === "mi" ? t("calc.common.perMi") : t("calc.common.perKm");
+  const unitName = unit === "mi" ? "mi" : "km";
+  const splits = result ? paceBand({ distanceKm: result.distanceKm, timeSeconds: result.timeSeconds, stepKm: toKm(Number(step), unit) }) : [];
   const other: DistanceUnit = unit === "km" ? "mi" : "km";
 
   return (
@@ -109,6 +114,36 @@ export function PaceCalc() {
           <ResultEmpty text={t("calc.calculators.pace.empty")} />
         )}
       </Card>
+
+      {result ? (
+        <Card>
+          <AppText variant="heading">{t("calc.calculators.pace.splits")}</AppText>
+          <Chips
+            label={t("calc.calculators.pace.splitsStep")}
+            value={step}
+            onChange={setStep}
+            options={[
+              { value: "1", label: t("calc.calculators.pace.splitStep1", { unit: unitName }) },
+              { value: "5", label: t("calc.calculators.pace.splitStep5", { unit: unitName }) },
+            ]}
+          />
+          {splits.length > 0 ? (
+            <>
+              <ResultRow first header cells={[t("calc.common.distance"), t("calc.common.time"), `${t("calc.common.pace")} ${paceUnit}`]} />
+              {splits.map((s) => (
+                <ResultRow
+                  key={s.distanceKm}
+                  cells={[`${formatDistance(fromKm(s.distanceKm, unit))} ${unitName}`, formatDuration(s.elapsedSeconds), formatPace(paceInUnit(s.paceSecPerKm, unit))]}
+                />
+              ))}
+            </>
+          ) : (
+            <AppText variant="caption" tone="muted">
+              {t("calc.calculators.pace.splitsTooMany")}
+            </AppText>
+          )}
+        </Card>
+      ) : null}
     </>
   );
 }
