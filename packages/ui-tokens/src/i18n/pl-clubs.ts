@@ -13,6 +13,12 @@ export const plClubs = {
     startBag: { text: "Lista kontrolna „torba startowa” do odhaczania i wydruku.", link: "Torba startowa" },
     paceTable: { text: "Tabele tempa dla popularnych dystansów, gotowe do druku.", link: "Tabela tempa" },
   },
+  embedTitle: "Wstaw kalkulator na stronę klubu lub bloga",
+  embedLead: "Skopiuj kod i wklej go na swoją stronę. Widżety są darmowe, bez konta, nie zapisują danych i mają link do Wydolni w stopce.",
+  embedItems: {
+    pace: { name: "Kalkulator tempa", path: "/embed/kalkulator-tempa", title: "Kalkulator tempa Wydolni" },
+    predict: { name: "Prognoza wyniku", path: "/embed/prognoza-wyniku", title: "Prognoza wyniku Wydolni" },
+  },
   faqTitle: "Pytania od trenerów i organizatorów",
   faq: {
     cost: { q: "Ile to kosztuje?", a: "Nic i nigdy. Wydolni jest darmowe, bez planów premium i bez reklam." },
@@ -41,5 +47,12 @@ export const plClubs = {
     printHint: "Wydrukuj ten plakat (Ctrl/Cmd + P, rozmiar A4). Pasek menu i stopka strony nie zostaną wydrukowane.",
     printButton: "Drukuj plakat",
   },
+  embedParamsTitle: "Ustawienia widżetu w adresie",
+  embedParamsLead:
+    "Do adresu widżetu możesz dopisać dystans (distance: 5k, 10k, hm, marathon) i motyw (theme: light, dark, auto). Inne wartości są ignorowane. Widżet wysyła do Twojej strony tylko wysokość treści (komunikat wydolni:height), żeby ramka mogła się dopasować.",
+  codeLabel: "Kod do wklejenia: {name}",
+  paramsCodeLabel: "Kod ramki z dystansem i motywem",
+  heightCodeLabel: "Kod dopasowujący wysokość ramki",
+  embedParamsSrc: "/embed/kalkulator-tempa?distance=hm&theme=dark",
   more: "Masz pomysł na kolejny druk albo narzędzie dla grupy? Zgłoś go w panelu aplikacji lub na GitHubie.",
 } as const;

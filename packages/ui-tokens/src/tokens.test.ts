@@ -37,6 +37,12 @@ describe("contrast (WCAG AA, 4.5:1 for text)", () => {
     ["ink", "moveSoft"], ["ink", "foodSoft"], ["ink", "bodySoft"], ["ink", "restSoft"],
     ["muted", "moveSoft"], ["muted", "foodSoft"], ["muted", "bodySoft"], ["muted", "restSoft"],
   ] as const;
+  // Obrys pól formularzy (WCAG 1.4.11): `lineStrong` ≥ 3:1 z kartą i tłem strony, w obu motywach.
+  it.each(["light", "dark"] as const)("lineStrong reaches 3:1 on surface and bg (%s)", (theme) => {
+    const c = colors[theme];
+    expect(ratio(c.lineStrong, c.surface)).toBeGreaterThanOrEqual(3);
+    expect(ratio(c.lineStrong, c.bg)).toBeGreaterThanOrEqual(3);
+  });
   // Ikony i znaki graficzne (WCAG 1.4.11): 3:1 z kartą; kolory obszarów niosą pierścienie i słupki.
   const graphicPairs = [["move", "surface"], ["food", "surface"], ["body", "surface"], ["rest", "surface"]] as const;
 

@@ -9,6 +9,8 @@ export const plStarty = {
   checked: "Dane sprawdzone: {date}",
   stale: "Dane mogą być nieaktualne — sprawdź na stronie organizatora.",
   add: "Dodaj start",
+  print: "Drukuj listę startów",
+  printTitle: "Starty biegowe — lista",
   addAccount: "Zgłoszenie wymaga darmowego konta GitHub i jest publiczne.",
   addHint: "Brakuje startu? Zgłoś go — podaj nazwę, miasto, datę i link do strony organizatora. Nie przepisujemy danych z cudzych kalendarzy.",
   detail: {

@@ -210,6 +210,7 @@ export interface CourseSegment {
 export function courseSegments(profile: CourseProfile, splitM = 1000): CourseSegment[] {
   const out: CourseSegment[] = [];
   const total = profile.distanceM;
+  if (!Number.isFinite(total) || !Number.isFinite(splitM) || splitM <= 0 || total / splitM > 1000) return [];
   for (let from = 0; from < total - 1e-6; from += splitM) {
     const to = Math.min(total, from + splitM);
     const len = to - from;

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Split } from "@wydolni/core/activity-analysis";
 import { pacingPlan } from "@wydolni/core/race-plan";
 import { raceReview, type RaceReview } from "@wydolni/core/race-review";
-import { formatDuration } from "@wydolni/core/time";
+import { formatDuration, formatSignedDuration } from "@wydolni/core/time";
 import { createRacesRepo, readPacing } from "@wydolni/data/races";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
@@ -12,8 +12,6 @@ import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { getStore } from "@/lib/data";
 
 type Loaded = { raceName: string; review: RaceReview };
-
-const signedDuration = (s: number) => `${s > 0 ? "+" : s < 0 ? "−" : ""}${formatDuration(Math.abs(Math.round(s)))}`;
 
 /**
  * „Po starcie”: karta w szczególe aktywności, którą oznaczono jako wynik startu. Wynik `raceReview` z core;
@@ -72,7 +70,7 @@ export function RaceReviewCard({ activityId, source, splits }: { activityId: str
                 </td>
                 <td className="py-2 pl-3 text-right whitespace-nowrap text-ink">{formatDuration(Math.round(c.actualS))}</td>
                 <td className="py-2 pl-3 text-right whitespace-nowrap text-ink">{formatDuration(Math.round(c.plannedS))}</td>
-                <td className="py-2 pl-3 text-right whitespace-nowrap text-ink">{signedDuration(c.deviationS)}</td>
+                <td className="py-2 pl-3 text-right whitespace-nowrap text-ink">{formatSignedDuration(c.deviationS)}</td>
               </tr>
             ))}
           </tbody>

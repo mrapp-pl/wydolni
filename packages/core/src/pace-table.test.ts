@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_SPLIT_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows, walkingPaceTable } from "./pace-table";
 import { formatDuration } from "./time";
+import { walkingPaceTable, MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows , tableToTsv, paceTableTsv, distanceInTimeTsv, milePaceTsv } from "./pace-table";
 
 describe("pace table", () => {
   it("ma unikalne adresy i znajduje dystans po adresie", () => {
@@ -81,7 +81,7 @@ describe("trackSplitsTable", () => {
   });
   it("czasy dla 4:00/km: 200 m = 0:48, 400 m = 1:36, 1600 m = 6:24", () => {
     const row = rows.find((r) => r.paceSecPerKm === 240)!;
-    expect(TRACK_SPLIT_DISTANCES_M).toEqual([200, 400, 800, 1000, 1600]);
+    expect(TRACK_PACE_TABLE_DISTANCES_M).toEqual([200, 400, 800, 1000, 1600]);
     expect(row.splitSeconds).toEqual([48, 96, 192, 240, 384]);
   });
   it("zaokrągla do pełnej sekundy (3:45/km → 200 m = 45 s, 3:30/km → 200 m = 42 s)", () => {
@@ -134,7 +134,7 @@ describe("distanceInTimeRows", () => {
     const list = [...DISTANCE_IN_TIME_MINUTES];
     expect(new Set(list).size).toBe(list.length);
     expect(list).toEqual([...list].sort((a, b) => a - b));
-    for (const m of [20, 40, 50, 90]) expect(list).toContain(m);
+    for (const m of [10, 12, 15, 20, 25, 35, 40, 50, 90, 120]) expect(list).toContain(m);
     expect(distanceInTimeRows(90).find((r) => r.pace === "6:00")!.distanceKm).toBe(15);
     expect(distanceInTimeRows(20).find((r) => r.pace === "5:00")!.distanceKm).toBe(4);
   });
@@ -162,5 +162,118 @@ describe("walkingPaceTable", () => {
     expect(walkingPaceTable(0)).toEqual([]);
     expect(walkingPaceTable(NaN)).toEqual([]);
     expect(walkingPaceTable(2)).toEqual([]);
+  });
+});
+
+describe("pace tables: 8 km, 12 km, 25 km, 10 miles", () => {
+  const at = (slug: string, paceSec: number) => paceTableRows(paceTableBySlug(slug)!).find((r) => r.paceSecPerKm === paceSec)!;
+
+  it("have the right distances and unique slugs", () => {
+    expect(paceTableBySlug("8-km")?.distanceKm).toBe(8);
+    expect(paceTableBySlug("12-km")?.distanceKm).toBe(12);
+    expect(paceTableBySlug("25-km")?.distanceKm).toBe(25);
+    expect(paceTableBySlug("10-mil")?.distanceKm).toBeCloseTo(16.09344, 5);
+    expect(new Set(PACE_TABLE_DISTANCES.map((d) => d.slug)).size).toBe(PACE_TABLE_DISTANCES.length);
+  });
+
+  it("time = pace x distance, rounded only for display", () => {
+    expect(at("8-km", 300).time).toBe("40:00");
+    expect(at("12-km", 300).time).toBe("1:00:00");
+    expect(at("25-km", 360).time).toBe("2:30:00");
+    expect(at("10-mil", 360).time).toBe("1:36:34");
+  });
+
+  it("rows are monotonic with no ':60'", () => {
+    for (const slug of ["8-km", "12-km", "25-km", "10-mil"]) {
+      const rows = paceTableRows(paceTableBySlug(slug)!);
+      expect(rows.length).toBeGreaterThan(10);
+      rows.forEach((r, i) => {
+        expect(r.time).not.toMatch(/:60|--/);
+        if (i > 0) expect(r.timeSeconds).toBeGreaterThan(rows[i - 1]!.timeSeconds);
+      });
+    }
+  });
+});
+
+describe("milePaceRows (min/km → min/milę)", () => {
+  const rows = milePaceRows();
+  const at = (pace: string) => rows.find((r) => r.pacePerKm === pace)!;
+
+  it("pokrywa 3:00–9:00 co 15 s", () => {
+    const { min, max, step } = MILE_PACE_TABLE_RANGE_SEC;
+    expect(rows).toHaveLength((max - min) / step + 1);
+    expect(rows[0]?.pacePerKm).toBe("3:00");
+    expect(rows.at(-1)?.pacePerKm).toBe("9:00");
+  });
+
+  it("przykładowe wiersze: 4:00 → 6:26, 5:00 → 8:03, 6:00 → 9:39", () => {
+    expect(at("4:00").pacePerMile).toBe("6:26");
+    expect(at("5:00").pacePerMile).toBe("8:03");
+    expect(at("6:00").pacePerMile).toBe("9:39");
+  });
+
+  it("prędkości: 5:00/km → 12,0 km/h i 7,5 mph", () => {
+    expect(at("5:00").speedKmh).toBe(12);
+    expect(at("5:00").speedMph).toBe(7.5);
+  });
+
+  it("nigdy „:60” ani puste wartości", () => {
+    for (const r of rows) {
+      expect(r.pacePerMile).toMatch(/^\d+:[0-5]\d$/);
+      expect(r.pacePerKm).toMatch(/^\d+:[0-5]\d$/);
+    }
+  });
+});
+
+describe("pace tables for 2, 9, 14, 16 and 35 km", () => {
+  const time = (slug: string, pace: string) => paceTableRows(paceTableBySlug(slug)!).find((r) => r.pace === pace)?.time;
+
+  it("exist with the right distance", () => {
+    expect(["2-km", "9-km", "14-km", "16-km", "35-km"].map((s) => paceTableBySlug(s)?.distanceKm)).toEqual([2, 9, 14, 16, 35]);
+  });
+
+  it("compute known finish times", () => {
+    expect(time("2-km", "5:00")).toBe("10:00");
+    expect(time("9-km", "5:00")).toBe("45:00");
+    expect(time("14-km", "6:00")).toBe("1:24:00");
+    expect(time("16-km", "5:30")).toBe("1:28:00");
+    expect(time("35-km", "6:00")).toBe("3:30:00");
+  });
+
+  it("start at a realistic fastest pace and end at 8:00", () => {
+    for (const slug of ["2-km", "9-km", "14-km", "16-km", "35-km"]) {
+      const rows = paceTableRows(paceTableBySlug(slug)!);
+      expect(rows.at(-1)!.pace).toBe("8:00");
+      expect(rows[0]!.paceSecPerKm).toBeLessThanOrEqual(255);
+    }
+  });
+});
+
+describe("tab-separated copy of the tables", () => {
+  it("tableToTsv joins with tabs and newlines, no trailing newline", () => {
+    expect(tableToTsv(["a", "b"], [["1", "2"], ["3", "4"]])).toBe("a\tb\n1\t2\n3\t4");
+  });
+
+  it("paceTableTsv: header + one line per row, cells equal the core formatters", () => {
+    const def = paceTableBySlug("10-km")!;
+    const lines = paceTableTsv(def, ["Tempo", "Czas", "km/h"]).split("\n");
+    const rows = paceTableRows(def);
+    expect(lines[0]).toBe("Tempo\tCzas\tkm/h");
+    expect(lines).toHaveLength(rows.length + 1);
+    expect(lines).toContain("5:00\t50:00\t12,0");
+    lines.slice(1).forEach((l, i) => expect(l.split("\t")).toEqual([rows[i]!.pace, rows[i]!.time, expect.stringMatching(/^\d+,\d$/)]));
+  });
+
+  it("distanceInTimeTsv: 30 minutes at 6:00 is 5 km", () => {
+    const lines = distanceInTimeTsv(30, ["Tempo", "Dystans"]).split("\n");
+    expect(lines[0]).toBe("Tempo\tDystans");
+    expect(lines).toContain("6:00\t5");
+    expect(lines).toHaveLength(distanceInTimeRows(30).length + 1);
+  });
+
+  it("milePaceTsv: four columns on every line", () => {
+    const lines = milePaceTsv(["km", "mi", "km/h", "mph"]).split("\n");
+    expect(lines).toHaveLength(milePaceRows().length + 1);
+    for (const l of lines) expect(l.split("\t")).toHaveLength(4);
   });
 });

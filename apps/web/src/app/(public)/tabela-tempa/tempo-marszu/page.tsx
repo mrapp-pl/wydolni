@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { walkingPaceTable } from "@wydolni/core/pace-table";
+import { tableToTsv, walkingPaceTable } from "@wydolni/core/pace-table";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
@@ -8,6 +8,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, C
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
+import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
 export const WALKING_PATH = "/tabela-tempa/tempo-marszu";
@@ -85,6 +86,17 @@ export default function Page() {
           </table>
         </ScrollRegion>
       </Card>
+      <div className="print:hidden">
+        <CopyCodeButton
+          code={tableToTsv(
+            [tc("calc.paceTable.colPace"), k("colSpeed"), k("col5k"), k("col10k"), k("colSteps")],
+            rows.map((r) => [r.pace, r.speedKmh.toLocaleString("pl-PL", { minimumFractionDigits: 1 }), r.time5k, r.time10k, r.time10kSteps]),
+          )}
+          label={tc("calc.paceTable.copy")}
+          copied={tc("calc.paceTable.copied")}
+          failed={tc("calc.paceTable.copyFailed")}
+        />
+      </div>
       <p className="max-w-prose text-xs text-muted">{k("disclaimer")}</p>
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-ink">{k("faqTitle")}</h2>

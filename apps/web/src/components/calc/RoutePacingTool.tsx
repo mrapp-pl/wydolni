@@ -54,7 +54,7 @@ export function RoutePacingTool() {
   const paces = plan ? plan.rows.map((r) => r.paceSecPerKm) : [];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="print-area flex flex-col gap-6">
       <div className="grid max-w-xl gap-3 sm:grid-cols-2 print:hidden">
         <label className="flex min-w-0 flex-col gap-1 text-md font-semibold text-ink">
           {t("calc.routePacing.file")}
