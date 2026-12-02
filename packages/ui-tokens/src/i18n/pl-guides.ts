@@ -1845,6 +1845,45 @@ export const plGuides = {
       a3: "Nie. Narzędzie do tempa na trasie czyta plik wyłącznie w Twojej przeglądarce i niczego nie wysyła.",
     },
   },
+  raceSignup: {
+    name: "Zapisy na bieg krok po kroku",
+    title: "Zapisy na bieg krok po kroku: jak się zapisać",
+    description:
+      "Jak zapisać się na bieg: wybór dystansu, czytanie regulaminu, porównanie opłaty startowej, przypomnienie o otwarciu zapisów i potwierdzenie. Ogólny poradnik.",
+    lead: "Zapisy na popularne biegi bywają szybkie, a regulamin decyduje o szczegółach. Poniżej ogólny przebieg zapisu krok po kroku, bez odniesień do konkretnego organizatora.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani prawna. Zasady zapisów, zwrotów i przepisywania numerów ustala organizator każdego biegu: zawsze sprawdź jego regulamin. Wydolni nie jest związane z żadnym organizatorem.",
+    chooseTitle: "1. Wybierz dystans",
+    chooseBody:
+      "Zacznij od dystansu, który znasz z treningu albo który jest o jeden stopień dłuższy od ostatniego. Orientacyjny czas na nowym dystansie policzysz z niedawnego wyniku kalkulatorem prognozy; to szacunek, nie obietnica.",
+    rulesTitle: "2. Przeczytaj regulamin",
+    rulesBody:
+      "Sprawdź limit wieku, limit czasu na trasie, zasady zwrotu opłaty i przepisania numeru na inną osobę oraz termin zamknięcia zapisów. Regulamin jest dokumentem, który obowiązuje obie strony, więc warto znać go przed płatnością.",
+    feeTitle: "3. Porównaj, co zawiera opłata",
+    feeBody:
+      "Opłata startowa zwykle obejmuje numer, pomiar czasu i zabezpieczenie trasy, a czasem koszulkę lub medal. Zestawienie tego, co dostajesz, pomaga porównać biegi o podobnym dystansie. Zwróć uwagę na to, czy opłata rośnie z czasem i do kiedy obowiązuje niższa.",
+    remindTitle: "4. Ustaw przypomnienie o otwarciu zapisów",
+    remindBody:
+      "Jeśli zapisy jeszcze się nie zaczęły, zapisz datę w kalendarzu telefonu. W kalendarzu biegowym Wydolni możesz wybrać starty i pobrać plik kalendarza do swojej aplikacji. Przy dużych biegach miejsca potrafią się skończyć szybko.",
+    proofTitle: "5. Zachowaj potwierdzenie",
+    proofBody:
+      "Po zapisie i płatności zapisz potwierdzenie (wiadomość lub zrzut ekranu) i sprawdź, czy dane na liście startowej są poprawne. Przyda się przy odbiorze pakietu i w razie pytań do organizatora.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolCalendar: "Kalendarz biegowy z plikiem .ics",
+    toolStarty: "Zestawienie startów",
+    toolPredict: "Kalkulator: prognoza wyniku",
+    toolNoBib: "Poradnik: nie dostałem numeru",
+    toolFirst: "Poradnik: jaki dystans na pierwszy start",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy mogę odzyskać opłatę, jeśli nie wystartuję?",
+      a1: "To zależy od regulaminu: część biegów zwraca opłatę do określonego terminu, inne pozwalają przepisać numer na inną osobę, a niektóre nie robią ani jednego, ani drugiego.",
+      q2: "Co jeśli zapisy są już zamknięte lub miejsca się skończyły?",
+      a2: "Sprawdź, czy organizator prowadzi listę rezerwową albo przepisywanie numerów; więcej w poradniku o braku numeru.",
+      q3: "Czy muszę mieć wynik z poprzedniego biegu?",
+      a3: "Zwykle nie; wynik bywa potrzebny tylko do przydziału do strefy lub fali startowej. Wymagania podaje regulamin.",
+    },
+  },
   startWaves: {
     name: "Fale startowe na biegu: jak działają i jak wybrać swoją",
     title: "Fale startowe na biegu: jak wybrać swoją",

@@ -96,6 +96,7 @@ export const GUIDES = [
   { slug: "jak-zmierzyc-trase-biegowa", title: text(mMeasure.title), description: text(mMeasure.description) },
   { slug: "bieganie-do-pracy-poradnik", title: text(mCommute.title), description: text(mCommute.description) },
   { slug: "odbior-pakietu-startowego", title: text(m21.title), description: text(m21.description) },
+  { slug: "zapisy-na-bieg-krok-po-kroku", title: tc("guides.raceSignup.title"), description: tc("guides.raceSignup.description") },
   { slug: "fale-startowe-na-biegu", title: tc("guides.startWaves.title"), description: tc("guides.startWaves.description") },
   { slug: "bieganie-po-zmroku", title: text(m14.title), description: text(m14.description) },
   { slug: "bieganie-z-psem", title: text(m15.title), description: text(m15.description) },

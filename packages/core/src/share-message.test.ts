@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paceTargetShareIntro, rowLinkUrl, shareChannelUrl, shareMessage, splitRowAnchorId } from "./share-message";
+import { calcShareUrl, paceTargetShareIntro, rowLinkUrl, shareChannelUrl, shareMessage, splitRowAnchorId } from "./share-message";
 
 const url = "https://www.wydolni.pl/kalkulatory/tempo?a=1&b=2";
 
@@ -38,6 +38,33 @@ describe("paceTargetShareIntro", () => {
   });
   it("nie zawiera „4:60” dla tempa z formatPace", () => {
     expect(paceTargetShareIntro("x", "4:59")).not.toContain("4:60");
+  });
+});
+
+describe("calcShareUrl", () => {
+  it("puts the non-default state into the query of the calculator page", () => {
+    expect(calcShareUrl("predict", { unit: "km", distance: "10k", time: "50:00" })).toBe(
+      "https://www.wydolni.pl/kalkulatory/prognoza-wyniku?time=50%3A00",
+    );
+  });
+  it("custom distance and per-mile unit are kept", () => {
+    const url = calcShareUrl("pace", { unit: "mi", solveFor: "pace", distance: "custom", distanceCustom: "12,5", time: "1:10:00" });
+    expect(url).toContain("/kalkulatory/tempo-czas-dystans?");
+    const q = new URLSearchParams(url.split("?")[1]);
+    expect(q.get("unit")).toBe("mi");
+    expect(q.get("distance")).toBe("custom");
+    expect(q.get("distanceCustom")).toBe("12,5");
+    expect(q.get("time")).toBe("1:10:00");
+  });
+  it("drops invalid values and uses the plain page when nothing is set", () => {
+    expect(calcShareUrl("pace", { time: "abc", pace: "" })).toBe("https://www.wydolni.pl/kalkulatory/tempo-czas-dystans");
+  });
+  it("honours a preview site override", () => {
+    expect(calcShareUrl("pace", {}, "https://preview.example/")).toBe("https://preview.example/kalkulatory/tempo-czas-dystans");
+  });
+  it("combines with shareMessage into text with the link at the end", () => {
+    const url = calcShareUrl("predict", { time: "50:00" });
+    expect(shareMessage("Prognozy wyników z 10 km w 50:00 w kalkulatorze Wydolni", url).text.endsWith(`: ${url}`)).toBe(true);
   });
 });
 
