@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
 
@@ -103,6 +105,7 @@ export default function ShoesGuidePage() {
           ))}
         </ul>
       </Card>
+      <RelatedContent refs={relatedForGuide("jak-wybrac-buty-biegowe")} />
       <section className="flex max-w-prose flex-col gap-3">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.shoes.faqTitle")}</h2>
         {FAQ.map((f) => (

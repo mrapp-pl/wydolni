@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PLAN_PAGES, PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
@@ -10,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
 
@@ -159,6 +161,7 @@ export default function PlanWeeksGuidePage() {
           ))}
         </ul>
       </Card>
+      <RelatedContent refs={relatedForGuide("ile-tygodni-przygotowan")} />
       <section className="flex max-w-prose flex-col gap-3">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.planWeeks.faqTitle")}</h2>
         {FAQ.map((f) => (
