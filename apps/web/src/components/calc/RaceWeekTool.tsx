@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
 import { parseRaceDate, raceWeekPlan } from "@wydolni/core/race-week";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -15,14 +15,15 @@ import { ShareResult, useLinkState } from "./share";
 const PATH = "/narzedzia/tydzien-startu";
 const base = "calc.raceWeek";
 
+const subscribeNever = () => () => {};
+
 const dateLabel = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
 
 /** „Tydzień startu”: data startu → lista 8 dni (−7…0) z linkiem do narzędzia przy każdym. Liczy @wydolni/core. */
 export function RaceWeekTool() {
   const [text, setText] = useState("");
-  // „dziś” dopiero po zamontowaniu, żeby HTML z serwera i klienta był taki sam
-  const [today, setToday] = useState<string | null>(null);
-  useEffect(() => setToday(todayLocal()), []);
+  // „dziś” tylko w przeglądarce (null w HTML z serwera i przy hydratacji), żeby nie było różnicy między serwerem a klientem
+  const today = useSyncExternalStore(subscribeNever, () => todayLocal(), () => null);
 
   useLinkState("raceWeek", (s) => setText(s.date ?? ""));
 
