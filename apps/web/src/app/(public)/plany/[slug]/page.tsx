@@ -144,10 +144,8 @@ export default async function PlanPage({ params }: Props) {
         <h2 className="text-md font-semibold text-ink">{t("plany.common.restHeading")}</h2>
         <p className="max-w-prose text-md text-ink">
           {t("plany.common.restText", {
-            run: plan.days.length,
-            runWord: plan.days.length === 1 ? "dzień" : "dni",
-            rest: plan.restWeekdays.length,
-            restWord: plan.restWeekdays.length === 1 ? "dzień" : "dni",
+            runDays: tp("plany.common.dayCount", plan.days.length),
+            restDays: tp("plany.common.dayCount", plan.restWeekdays.length),
             days: plan.restWeekdays.map((d) => t(`plany.weekdays.d${d as 1 | 2 | 3 | 4 | 5 | 6 | 7}`).toLowerCase()).join(", "),
           })}
         </p>
