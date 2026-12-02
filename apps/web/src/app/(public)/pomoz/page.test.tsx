@@ -9,6 +9,7 @@ vi.mock("@wydolni/core/changelog.data", () => ({
 }));
 
 import { CALC_SUGGEST_URL, RACE_SUGGEST_URL } from "@/lib/feedback-links";
+import { CONTRIBUTING_PR_URL, PR_PATHS } from "@/lib/help-paths";
 import Page from "./page";
 
 const entry = (over: Record<string, unknown>) => ({
@@ -46,11 +47,21 @@ describe("/pomoz — „Wdrożone z waszych pomysłów”", () => {
     expect(html).toContain('href="/zmiany"');
   });
 
-  it("lists 6 paths, each opening in a new tab with the sr-only text, including calculator and race", () => {
+  it("lists 6 paths plus the pull-request card (5 rows and the guide), each opening in a new tab with the sr-only text, including calculator and race", () => {
     const html = renderToStaticMarkup(<Page />);
-    expect(html.match(/target="_blank"/g)).toHaveLength(6);
-    expect(html.match(/otwiera się w nowej karcie/g)).toHaveLength(6);
+    expect(html.match(/target="_blank"/g)).toHaveLength(12);
+    expect(html.match(/otwiera się w nowej karcie/g)).toHaveLength(12);
     expect(html).toContain(`href="${CALC_SUGGEST_URL}"`);
     expect(html).toContain(`href="${RACE_SUGGEST_URL}"`);
+  });
+
+  it("has a pull-request card with 5 labelled rows linking only to the project repository", () => {
+    const html = renderToStaticMarkup(<Page />);
+    expect(html).toContain("Chcesz sam poprawić?");
+    for (const p of PR_PATHS) expect(html).toContain(`href="${p.href.replace(/&/g, "&amp;")}"`);
+    expect(html).toContain(`href="${CONTRIBUTING_PR_URL}"`);
+    expect(PR_PATHS).toHaveLength(5);
+    for (const url of [...PR_PATHS.map((p) => p.href), CONTRIBUTING_PR_URL]) expect(url.startsWith("https://github.com/mrapp-pl/wydolni/")).toBe(true);
+    expect(html).not.toMatch(/\{\w+\}|undefined/);
   });
 });
