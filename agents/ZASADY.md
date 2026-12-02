@@ -9,7 +9,7 @@ Decyzja właściciela (29.11.2026): Wydolni rozwija zespół agentów Claude dzi
   Nie proponuj ich nawet jako opcji.
 - Aplikację **współtworzą użytkownicy**: ich zgłoszenia, głosy i opinie mają pierwszeństwo przed naszymi pomysłami.
 - Rośniemy przez **darmową promocję** (społeczności, kluby, SEO, katalogi), nigdy przez płatne kampanie.
-- Tempo: **dużo małych PR-ów, z dnia na dzień coraz więcej.** Lepiej dziesięć małych zmian niż jedna duża.
+- Tempo: **stała praca, ale mniej i większych PR-ów** — zob. sekcja „Fewer, bigger PRs”.
 
 ## Co agent robi sam (niskie ryzyko)
 Agent przygotowuje zmianę, a recenzent scala ją po **zielonym CI** (lint, typy, testy, build) i przeglądzie:
@@ -33,7 +33,7 @@ Agent przygotowuje zmianę, a recenzent scala ją po **zielonym CI** (lint, typy
 Zgłoszenie do właściciela: jedno zdanie o skutku dla użytkownika, warianty opisane skutkiem i rekomendacja (jak w `CLAUDE.md`).
 
 ## Jak pracujemy
-- **Jeden PR = jedna zmiana**, mały (zwykle do ~300 linii), z testami dla logiki (`packages/core` + Vitest).
+- **Jeden PR = jeden temat** (kilka powiązanych zadań z jednego pasa, zwykle do ~600 linii), z testami dla logiki (`packages/core` + Vitest).
 - Gałąź `claude/<temat>` od aktualnego `main`; Conventional Commits po angielsku; opis PR po polsku z odnośnikiem
   do zgłoszenia („Closes #N”).
 - Przed PR: `pnpm typecheck && pnpm lint && pnpm test` oraz `pnpm --filter @wydolni/web build`.
@@ -132,7 +132,7 @@ Statystyki tempa pracy (PR-y dziennie) prowadzimy w repozytorium wewnętrznym `m
 ## Praca ciągła (decyzja właściciela, 30.11.2026)
 
 Właściciel chce, żeby zespół pracował 24/7 bez przerw. Zadania w chmurze startują najczęściej co godzinę, więc **jeden przebieg = ok. 50 minut pracy**, a nie jedno zadanie:
-- Po skończeniu zadania od razu bierz następne ze swojego pasa (a gdy pas pusty — z ogólnej kolejki `ready`). Nie kończ przebiegu po pierwszym PR-ze.
+- Po skończeniu zadania od razu bierz następne ze swojego pasa (a gdy pas pusty — z ogólnej kolejki `ready`), najlepiej z tego samego tematu, i dołącz je do tej samej gałęzi i tego samego PR-a (najwyżej 2 PR-y na przebieg — sekcja „Fewer, bigger PRs”).
 - Pilnuj czasu od startu sesji (`date`). Po ok. 45 minutach nie zaczynaj nowego zadania; dokończ bieżące albo wypchnij gałąź i otwórz PR-szkic z listą „Zostało do zrobienia”. Zakończ przed upływem ok. 55 minut.
 - Działy planujące (Produkt, Nowe funkcje, SEO, Research) dbają, żeby w kolejce było zawsze co najmniej 2× tyle zadań `ready`, ilu jest programistów.
 
@@ -168,6 +168,21 @@ All GitHub labels are English. If an older instruction or routine prompt uses a 
 `infrastruktura` → `infrastructure` · `testy` / `test` → `tests` · `wydajnosc` → `performance` · `blokuje-rejestracje` →
 `blocks-registration` · `priorytet-1` → `priority-1` · `otwarcie-repo` → `open-source-prep` · `weryfikacja-public` → `pre-public-check`.
 Never create a Polish label again. Issue form file names (`pomysl.yml`, `blad.yml`, …) stay as they are — the live site links to them.
+
+## Fewer, bigger PRs (owner's decision, 2.12.2026)
+
+Every merge is a commit on `main`, a CI run, a review and a Vercel deployment (the free plan allows about 100 a day and
+10 GB of stored deployments). Too many tiny PRs also make the history hard to read. Therefore — **this section takes
+precedence over numbers like "at least 3 PRs" in routine prompts**:
+- **One run = at most 2 PRs.** A PR groups related tasks from the same lane or theme (e.g. "5 SEO guides", "3 calculators",
+  "accessibility fixes on the plan screen"), typically up to ~600 changed lines, and closes every included issue
+  ("Closes #a, Closes #b, …"). The description lists the included tasks. Never mix unrelated themes, and never mix a
+  high-risk change (see the always-high-risk list) with low-risk ones.
+- **Commit as you go on the branch** (small commits are fine there); the PR is squash-merged into one commit on `main`.
+- **Limit of open PRs:** if the team already has **20 or more open PRs**, developers do not open new ones. Instead they
+  help to empty the queue: fix red CI or conflicts in existing team PRs, answer review comments, rebase. Quality merges
+  the oldest green ones first.
+- Draft PRs (work left for the next run) count towards the limit.
 
 ## Language: English on GitHub (the owner's decision, 30.11.2026)
 
