@@ -12,6 +12,7 @@ import {
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
+import { useTransientState } from "@/components/ui/useTransientState";
 import { SelectField } from "./fields";
 import { RunWalkTable, mmss } from "./RunWalkTable";
 
@@ -29,7 +30,7 @@ export function RunWalkDayTool() {
     return isLevel(p) ? p : "pierwszy-raz";
   });
   const [minutes, setMinutes] = useState<RunWalkMinutes>(() => toMinutes(params.get("m")) ?? 30);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useTransientState("");
 
   const sync = (p: RunWalkLevel, m: RunWalkMinutes) => window.history.replaceState(null, "", `?p=${p}&m=${m}`);
   const session = buildRunWalkSession({ level, minutes });
@@ -86,11 +87,9 @@ export function RunWalkDayTool() {
         <Button type="button" variant="secondary" onClick={copy}>
           {t("calc.runWalkDay.copy")}
         </Button>
-        {message ? (
-          <span role="status" className="text-sm text-muted">
-            {message}
-          </span>
-        ) : null}
+        <span role="status" className="text-sm text-muted">
+          {message}
+        </span>
       </div>
     </div>
   );

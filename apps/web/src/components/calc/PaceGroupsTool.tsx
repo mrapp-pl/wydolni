@@ -15,6 +15,7 @@ import { formatDuration } from "@wydolni/core/time";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
+import { useTransientState } from "@/components/ui/useTransientState";
 import { CalcField, SelectField } from "./fields";
 
 const groupOptions = Array.from({ length: PACE_GROUPS_MAX - PACE_GROUPS_MIN + 1 }, (_, i) => String(PACE_GROUPS_MIN + i)).map((value) => ({ value, label: value }));
@@ -26,7 +27,7 @@ export function PaceGroupsTool() {
   const [text, setText] = useState("");
   const [groups, setGroups] = useState("3");
   const [distance, setDistance] = useState("3");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useTransientState("");
 
   const parsed = parseResultList(text);
   const km = parseDecimal(distance);
@@ -132,7 +133,7 @@ export function PaceGroupsTool() {
             <Button type="button" variant="secondary" onClick={copy}>
               {t("calc.paceGroups.copy")}
             </Button>
-            {message ? <span role="status" className="text-sm text-muted">{message}</span> : null}
+            <span role="status" className="text-sm text-muted">{message}</span>
           </div>
         </div>
       ) : (
