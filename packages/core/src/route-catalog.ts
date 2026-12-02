@@ -1,5 +1,5 @@
 // Trasy od biegaczy (#346): pliki `content/trasy/<miasto>/<id>.json` — własny opis i (opcjonalnie) własny ślad autora.
-// Warunki prywatności z decyzji Rafała (30.11): bez danych osobowych autora w pliku, ślad bez punktów w promieniu
+// Warunki prywatności z decyzji właściciela (30.11): bez danych osobowych autora w pliku, ślad bez punktów w promieniu
 // ok. 200 m od startu i mety, zgoda autora na licencję wkładu. Czyste funkcje: bez I/O i UI.
 
 import { haversineM } from "./activity-model";
