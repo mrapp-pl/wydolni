@@ -1036,6 +1036,44 @@ export const plGuides = {
       a3: "Tabela pokazuje tempo o podobnym wysiłku, nie cel do wykonania. Zegarek jest informacją, a o tym, jak biec, decydujesz Ty.",
     },
   },
+  watchBuy: {
+    name: "Jaki zegarek do biegania: na co zwrócić uwagę",
+    title: "Jaki zegarek do biegania? Funkcje, które się liczą",
+    description:
+      "Jaki zegarek do biegania wybrać na początek? Co daje GPS, bateria, alerty tempa i pulsometr, co można pominąć i dlaczego na start wystarczy telefon lub stoper.",
+    lead: "Zegarek nie jest potrzebny, żeby zacząć biegać. Jeśli jednak go rozważasz, oto neutralny przegląd funkcji, które naprawdę coś zmieniają, bez rankingów marek i modeli.",
+    disclaimer:
+      "To neutralny poradnik informacyjny, nie porada zakupowa ani medyczna. Nie porównujemy produktów i nie polecamy marek. Szczegóły i ceny sprawdź u sprzedawców.",
+    whyTitle: "Czy na początek potrzebny jest zegarek",
+    whyBody:
+      "Nie. Do pierwszych tygodni wystarczy telefon z aplikacją albo zwykły stoper: liczy się regularność, nie sprzęt. Zegarek zaczyna pomagać, gdy chcesz znać tempo w trakcie biegu, nagrywać trasy albo trzymać się planu odcinków.",
+    gpsTitle: "GPS i bateria",
+    gpsBody:
+      "Dokładność GPS zależy od odbiornika, anteny, zabudowy i drzew, więc zegarek często pokazuje nieco inny dystans niż trasa organizatora; wyjaśniamy to w osobnym poradniku. Bateria to osobna kwestia: do kilkugodzinnych biegów liczy się deklarowany czas pracy z włączonym GPS, a nie czas w trybie zegarka. Do zawodów na dłuższych dystansach sprawdź ten parametr w opisie producenta.",
+    featuresTitle: "Funkcje, które warto rozważyć",
+    featuresBody:
+      "Alerty tempa i interwały pomagają realizować plan bez patrzenia na ekran. Pomiar tętna z nadgarstka lub pasa daje dodatkową informację dla tych, którzy lubią trenować według strefy, ale nie jest konieczny i bywa niedokładny. Przydatne bywają też automatyczne okrążenia i możliwość eksportu pliku GPX do własnego dziennika. Klasy cenowe są bardzo szerokie, a droższy model nie przekłada się wprost na szybsze bieganie.",
+    skipTitle: "Co można pominąć",
+    skipBody:
+      "Na początek raczej nie potrzebujesz map offline, rozbudowanych wskaźników formy ani płatności zegarkiem. Takie funkcje mają sens, gdy będziesz wiedzieć, że ich użyjesz. Dopóki nie, lepiej poczekać, niż kupować na zapas.",
+    startTitle: "Jak zacząć bez zegarka",
+    startBody:
+      "Wybierz stałą pętlę o znanej długości, mierz czas stoperem w telefonie i zapisuj wyniki. Po kilku tygodniach będziesz wiedzieć, jakich funkcji ci brakuje. Tempo z zegarka lub telefonu możesz porównać z wynikami w kalkulatorze tempa na zegarku GPS.",
+    toolsTitle: "Przydatne narzędzia",
+    toolExtraKm: "Poradnik: dlaczego zegarek pokazuje więcej km",
+    toolWatchPace: "Kalkulator: tempo na zegarku GPS",
+    toolPace: "Poradnik: jak czytać tempo",
+    toolStart: "Poradnik: jak zacząć biegać",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy do biegania potrzebny jest zegarek z GPS?",
+      a1: "Nie. Do nauki regularnego biegania wystarczy telefon albo stoper. GPS przydaje się, gdy chcesz znać dystans i tempo na bieżąco.",
+      q2: "Czy zegarek z pulsometrem jest konieczny?",
+      a2: "Nie. Tętno to jedna z informacji, a wielu biegaczy trenuje bez niej. Pomiar z nadgarstka bywa niedokładny, więc traktuj go orientacyjnie.",
+      q3: "Dlaczego zegarek pokazuje inny dystans niż organizator?",
+      a3: "Wpływają na to błędy GPS, zakręty i to, którą linią biegniesz względem trasy mierzonej przez organizatora. Szczegóły są w osobnym poradniku.",
+    },
+  },
   pacingSplits: {
     name: "Jak rozłożyć tempo na dystansie: równe, negative i positive split",
     title: "Jak rozłożyć tempo: równe i negative split",
