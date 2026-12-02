@@ -41,6 +41,7 @@ import { metadata as m20 } from "./jak-czytac-tempo/page";
 import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
 import { metadata as mHeat } from "./bieganie-w-upale/page";
+import { metadata as mRelay } from "./sztafeta-jak-zorganizowac/page";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 
@@ -80,6 +81,7 @@ export const GUIDES = [
   { slug: "jak-rozlozyc-tempo-na-dystansie", title: text(mPacing.title), description: text(mPacing.description) },
   { slug: "bieganie-w-upale", title: text(mHeat.title), description: text(mHeat.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
+  { slug: "sztafeta-jak-zorganizowac", title: text(mRelay.title), description: text(mRelay.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
   { slug: "bieganie-w-deszczu", title: text(mRain.title), description: text(mRain.description) },
   { slug: "co-zabrac-na-zawody-biegowe", title: text(mChk.title), description: text(mChk.description) },

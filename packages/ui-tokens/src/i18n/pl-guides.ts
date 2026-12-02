@@ -600,6 +600,42 @@ export const plGuides = {
       a3: "Podstawa jest ta sama. Przy półmaratonie i maratonie dochodzą rzeczy zależne od planu żywienia i pogody, więc dopasuj listę do siebie.",
     },
   },
+  relayGuide: {
+    name: "Sztafeta biegowa: jak ją zorganizować",
+    title: "Sztafeta biegowa: zmiany, przekazania, czas",
+    description:
+      "Jak zorganizować sztafetę biegową z klubem lub znajomymi: równe i różne zmiany, przekazanie, logistyka oraz szacowanie czasu drużyny z temp zawodników.",
+    lead: "Sztafeta to bieg drużynowy, w którym każdy pokonuje swoją zmianę. Poniżej ogólny przegląd formatów i logistyki oraz sposób na oszacowanie czasu całej drużyny.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani plan treningowy. Zasady konkretnej sztafety (długość zmian, sposób przekazania, limity czasu) ustala organizator: zawsze sprawdź jego regulamin. Wydolni nie jest związane z żadnym organizatorem.",
+    formatsTitle: "Dwa najczęstsze formaty",
+    formatsBody:
+      "W pierwszym wszyscy biegną zmiany o tej samej długości, na przykład po kilka kilometrów. W drugim zmiany są różne: krótsze i dłuższe, a organizator lub drużyna przypisuje je zawodnikom. Format wynika z regulaminu biegu albo z umowy w gronie znajomych.",
+    legsTitle: "Kto którą zmianę",
+    legsBody:
+      "Przy różnych zmianach najprościej zacząć od listy temp zawodników i dopasować dłuższe odcinki do osób, które chcą je biec. Warto zapisać kolejność z imionami i miejscem zmiany, żeby nikt nie czekał na złym punkcie. W planerze sztafety wpiszesz tempa i długości zmian i zobaczysz czasy.",
+    handoverTitle: "Przekazanie i logistyka",
+    handoverBody:
+      "Ustal, czym przekazujecie (pałeczka, opaska, chip) i gdzie dokładnie odbywa się zmiana. Biegacz rozpoczynający następną zmianę powinien być w strefie zmian wcześniej, niż spodziewacie się nadejścia kolegi. Sprawdź też, jak dojedzie lub dojdzie drużyna między punktami i czy depozyt jest wspólny.",
+    totalTitle: "Jak oszacować czas drużyny",
+    totalBody:
+      "Czas drużyny to suma czasów wszystkich zmian wraz z przekazaniami. Dla każdej zmiany pomnóż długość przez tempo zawodnika, a potem dodaj kilka–kilkanaście sekund na przekazanie. Planer sztafety robi to za Ciebie; to szacunek, a nie prognoza, bo trasa i pogoda zmieniają czas.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolRelay: "Planer sztafety",
+    toolGroups: "Grupy tempa dla różnych temp",
+    toolTables: "Tabele tempa",
+    toolClubs: "Strona dla klubów",
+    toolGlossary: "Słownik: sztafeta",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy wszyscy muszą biec tyle samo?",
+      a1: "Nie zawsze. Część sztafet ma równe zmiany, a część różne; zależy to od regulaminu lub umowy w drużynie.",
+      q2: "Ile doliczyć na przekazanie?",
+      a2: "To zależy od sposobu przekazania i strefy zmian. Do planu wpisz własne założenie w sekundach i sprawdź je na próbnym przekazaniu.",
+      q3: "Jak ustawić kolejność biegaczy?",
+      a3: "Przy różnych zmianach uwzględnij tempo i chęć zawodników. Kolejność wpisz do planera sztafety i porównaj czas całej drużyny.",
+    },
+  },
   racePack: {
     name: "Odbiór pakietu startowego: czego się spodziewać",
     title: "Odbiór pakietu startowego: jak to wygląda",

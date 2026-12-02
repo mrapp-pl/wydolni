@@ -74,6 +74,7 @@ export function relatedForCalculator(id: string): readonly RelatedRef[] {
 const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "jak-czytac-wyniki-zawodow": [term("dnf"), term("klasyfikacja-open"), term("pomiar-czasu-chipem")],
   "odbior-pakietu-startowego": [term("pakiet-startowy"), term("numer-startowy"), term("biuro-zawodow")],
+  "sztafeta-jak-zorganizowac": [term("sztafeta"), term("tempo-docelowe-goal-pace")],
   "pierwszy-polmaraton": [term("polmaraton"), term("negative-split"), term("tempo-docelowe-goal-pace")],
   "tapering-przed-maratonem": [term("taper"), term("ladowanie-weglowodanow"), term("sciana-maratonska")],
   "dziennik-biegowy": [guide("jak-czytac-tempo"), term("pb-rekord-zyciowy"), term("rozbieganie")],
