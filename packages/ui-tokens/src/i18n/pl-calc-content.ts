@@ -364,6 +364,12 @@ export const plCalcContent = {
       caveats:
         "Model opisuje wysiłki na maksimum możliwości trwające ok. 2–30 minut, na podobnej trasie i w podobnych warunkach. Dwa wyniki z różnych dni i pogody dadzą niepewną wartość. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
+    paceGap: {
+      method:
+        "Metry to sekundy straty podzielone przez tempo w sekundach na kilometr, razy 1000. Czas na 100 m to tempo ÷ 10. Wyniki zaokrąglamy do pełnego metra i pełnej sekundy.",
+      caveats:
+        "To rachunek przy stałym tempie obu biegaczy: nie uwzględnia podbiegów ani zmian tempa. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
+    },
     timeConvert: {
       method:
         "Minuty dziesiętne to sekundy podzielone przez 60: 4:30 to 270 s, czyli 4,5 min. W drugą stronę część po przecinku mnożymy przez 60: 4,75 min to 4 min i 45 s. Wynik zaokrąglamy do dwóch miejsc po przecinku albo do pełnej sekundy, więc nigdy nie pokażemy „4:60”. Suma czasów dodaje sekundy każdego wpisu.",
@@ -744,6 +750,14 @@ export const plCalcContent = {
       a1: "To tempo, które w modelu możesz utrzymać bardzo długo bez „spalania” zapasu D′. W praktyce jest zbliżone do tempa progowego, ale to przybliżenie.",
       q2: "Jakie dwa wyniki wpisać?",
       a2: "Dwa maksymalne wysiłki z przedziału 2–30 minut, np. 3 km i 5 km, najlepiej z podobnych warunków. Dłuższy musi trwać co najmniej 1,3 raza dłużej.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    paceGap: {
+      q1: "Ile metrów to 10 sekund straty?",
+      a1: "Przy tempie 5:00/km około 33 metrów. Im szybsze tempo, tym więcej metrów w tej samej liczbie sekund.",
+      q2: "Do czego się to przydaje?",
+      a2: "Do oceny straty do rywala albo grupy na trasie, do planowania odstępów przy starcie falami i do czytania zegarków, które pokazują stratę w sekundach.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
