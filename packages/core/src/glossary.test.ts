@@ -50,6 +50,22 @@ describe("glossary", () => {
     }
   });
 
+  it("has race-vocabulary entries: start pack, start wave, race office, chip timing, strides, conversational pace", () => {
+    const terms = GLOSSARY.map((g) => g.term);
+    for (const t of ["Pakiet startowy", "Fala startowa", "Biuro zawodów", "Pomiar czasu chipem", "Przebieżki", "Tempo rozmowne"]) {
+      expect(terms, t).toContain(t);
+    }
+    expect(GLOSSARY.find((g) => g.term === "Pakiet startowy")?.href).toBe("/narzedzia/karta-startu");
+    expect(GLOSSARY.find((g) => g.term === "Biuro zawodów")?.href).toBe("/starty");
+  });
+
+  it("new race entries contain no injury, medicine or diet wording", () => {
+    const banned = /kontuzj|lek[ai]|leczen|dieta|suplement|choro|ból/i;
+    for (const t of ["Pakiet startowy", "Fala startowa", "Biuro zawodów", "Pomiar czasu chipem", "Przebieżki", "Tempo rozmowne"]) {
+      expect(GLOSSARY.find((g) => g.term === t)!.definition, t).not.toMatch(banned);
+    }
+  });
+
   it("porządek uwzględnia polskie znaki", () => {
     expect(compareGlossaryTerms("ładowanie", "maraton")).toBeLessThan(0);
     expect(compareGlossaryTerms("łyk", "lot")).toBeGreaterThan(0);
