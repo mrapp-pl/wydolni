@@ -38,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/", 1),
     page("/kalkulatory", 0.9),
     ...CALCULATORS.map((c) => page(`/kalkulatory/${c.slug}`, 0.8)),
+    page("/narzedzia", 0.8),
     page("/narzedzia/tabliczka-tempa", 0.8),
     page("/narzedzia/marszobieg", 0.8),
     page("/narzedzia/czasy-odcinkow", 0.8),
