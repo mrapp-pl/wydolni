@@ -353,6 +353,119 @@ export const plGuides = {
       a3: "Wiele osób zauważa po kilku tygodniach, że ten sam odcinek jest łatwiejszy. Efekty bywają różne, więc nie porównuj się z innymi.",
     },
   },
+  noBib: {
+    name: "Nie dostałem numeru startowego",
+    title: "Nie dostałem numeru startowego: co zrobić dalej",
+    description:
+      "Wyprzedany bieg i brak numeru startowego? Sprawdź oficjalną listę rezerwową i przepisanie pakietu, bezpłatne biegi w okolicy oraz plan na nowy termin.",
+    lead: "Zapisy na popularne biegi bywają zamknięte po kilku godzinach. Brak numeru nie przekreśla przygotowań: poniżej kilka konkretnych kroków, od oficjalnych opcji organizatora po plan na własny termin.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Zasady zapisów, list rezerwowych i przepisywania pakietów ustala każdy organizator: sprawdź regulamin na jego stronie. Wydolni nie jest związane z żadnym organizatorem biegów.",
+    officialTitle: "1. Sprawdź oficjalne opcje organizatora",
+    officialBody:
+      "Wejdź na stronę biegu i poszukaj regulaminu oraz informacji o liście rezerwowej, o przepisaniu pakietu na inną osobę i o terminach dodatkowych pul miejsc. Zasady są różne w różnych biegach, a część organizatorów w ogóle ich nie przewiduje. Korzystaj tylko z kanałów wskazanych przez organizatora i nie przekazuj nikomu danych logowania do swojego konta zapisów.",
+    freeTitle: "2. Znajdź bezpłatny bieg w okolicy",
+    freeBody:
+      "Cotygodniowe, bezpłatne biegi na 5 km i lokalne biegi społeczności to dobry sposób, żeby sprawdzić formę w warunkach zbliżonych do startu. Aktualne terminy zawodów znajdziesz w zestawieniu startów, a poradnik o pierwszym parkrun podpowie, jak zacząć.",
+    ownTitle: "3. Pobiegnij swój własny dystans",
+    ownBody:
+      "Wybierz dzień, trasę i dystans, a potem potraktuj ten bieg jak start: ten sam plan tempa, ta sama rozgrzewka. Zaproś znajomych albo kolegów z klubu. Wynik z takiego biegu jest tak samo dobrym punktem odniesienia dla własnych postępów, choć oczywiście nie jest oficjalnym wynikiem zawodów.",
+    planTitle: "4. Ułóż plan pod nowy termin",
+    planBody:
+      "Wpisz nowy termin i cel w darmowym kreatorze planu, a dostaniesz kalendarz treningów do pobrania, bez zakładania konta. Jeśli dalej chcesz pobiec oficjalny start, ustaw przypomnienie o terminie otwarcia zapisów na przyszły rok i przygotuj dane do rejestracji z wyprzedzeniem.",
+    toolsTitle: "Przydatne strony",
+    toolStarty: "Zestawienie startów",
+    toolPlan: "Plan na Twój cel (bez konta, do kalendarza)",
+    toolParkrun: "Poradnik: pierwszy parkrun",
+    toolGlossary: "Słownik biegacza",
+    toolPrediction: "Kalkulator: przewidywany czas na zawodach",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy mogę biec na cudzym numerze startowym?",
+      a1: "Nie, jeśli regulamin biegu tego nie dopuszcza. Numer jest przypisany do osoby, a start na cudzym numerze bywa zabroniony i grozi dyskwalifikacją. Zapytaj organizatora o oficjalne przepisanie pakietu.",
+      q2: "Czy warto zapisać się na listę rezerwową?",
+      a2: "Jeśli organizator ją prowadzi, to najczęściej nic nie kosztuje poza chwilą na formularz. Nie licz jednak na miejsce: zasady przyznawania ustala organizator.",
+      q3: "Czy wynik z własnego biegu można porównać z zawodami?",
+      a3: "Do własnych porównań tak, o ile trasa i warunki są zbliżone. To nie jest oficjalny wynik zawodów i nie zastępuje pomiaru czasu.",
+    },
+  },
+  treadmill: {
+    name: "Bieganie na bieżni",
+    title: "Bieganie na bieżni: km/h na tempo i nachylenie 1%",
+    description:
+      "Bieganie na bieżni mechanicznej: jak przeliczyć prędkość w km/h na tempo min/km, po co nachylenie 1% i jak zacząć. Tabela przeliczeń i linki do kalkulatorów.",
+    lead: "Bieżnia pokazuje prędkość w km/h, a zegarek i plany treningowe podają tempo w min/km. Poniżej: jak jedno przeliczyć na drugie, co znaczy nachylenie 1% i jak spokojnie zacząć.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Nie zastępuje trenera ani lekarza. Przy chorobach przewlekłych, bólu albo wątpliwościach co do zdrowia skonsultuj się z lekarzem. Zasady bezpieczeństwa danej bieżni znajdziesz w jej instrukcji.",
+    convertTitle: "Z km/h na min/km",
+    convertBody:
+      "Tempo w minutach na kilometr to 60 podzielone przez prędkość w km/h, zapisane jako minuty i sekundy. Na przykład 10 km/h to 6:00 min/km, a 12 km/h to 5:00 min/km. Wyświetlacze bieżni bywają przybliżone, więc przy ważnych porównaniach traktuj liczby orientacyjnie.",
+    inclineTitle: "Dlaczego nachylenie 1%",
+    inclineBody:
+      "Na dworze biegacz pokonuje opór powietrza, a na bieżni go nie ma. W badaniu Jonesa i Dousta (1996, Journal of Sports Sciences) nachylenie 1% najlepiej odzwierciedlało koszt energetyczny biegu na dworze przy typowych prędkościach. Dlatego często ustawia się 1%. To przybliżenie: przy wolnym tempie różnica jest mała, a wiele bieżni ma też inną amortyzację niż asfalt.",
+    tableCaption: "Prędkość na bieżni i tempo",
+    colKmh: "Prędkość (km/h)",
+    colPace: "Tempo (min/km)",
+    tableNote: "Tempo to 3600 podzielone przez prędkość, zaokrąglone do sekundy. To przeliczenie, nie zalecenie, jak szybko biegać.",
+    startTitle: "Jak zacząć",
+    startBody:
+      "Zacznij od tempa, w którym możesz swobodnie rozmawiać. Pierwsze minuty potraktuj jak rozgrzewkę, a prędkość zmieniaj małymi krokami. Zwróć uwagę na bezpieczeństwo: stań na bocznych pasach przy starcie, używaj zatrzymania awaryjnego (klucza) i nie schodź z pasa w biegu.",
+    toolsTitle: "Przydatne narzędzia i słownik",
+    toolIncline: "Kalkulator: nachylenie bieżni i tempo po płaskim",
+    toolSpeed: "Kalkulator: min/km na km/h",
+    toolSlope: "Kalkulator: tempo na podbiegach",
+    toolPlan: "Plan od zera do 5 km",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy bieganie na bieżni jest łatwiejsze niż na dworze?",
+      a1: "Przy tej samej prędkości i bez nachylenia bywa nieco łatwiejsze, bo nie ma oporu powietrza. Dlatego często ustawia się nachylenie 1%. Różnice zależą od prędkości i od konkretnej bieżni.",
+      q2: "Jak przeliczyć prędkość bieżni na tempo?",
+      a2: "Podziel 60 przez prędkość w km/h, żeby dostać minuty na kilometr (np. 12 km/h to 5 minut na kilometr). Gotowe wartości znajdziesz w tabeli na tej stronie i w kalkulatorze.",
+      q3: "Czy muszę ustawiać nachylenie 1%?",
+      a3: "Nie. To popularna konwencja, nie obowiązek. Możesz biegać bez nachylenia; pamiętaj tylko, że wysiłek na dworze może być nieco większy przy tym samym tempie.",
+    },
+  },
+  runningGroup: {
+    name: "Grupa biegowa dla początkujących",
+    title: "Grupa biegowa dla początkujących: jak dołączyć",
+    description:
+      "Jak znaleźć grupę biegową dla początkujących, o co zapytać przed pierwszym biegiem, jak działają grupy tempa i jak zachować się na wspólnym treningu.",
+    lead: "Wspólne bieganie bywa najłatwiejszym sposobem, żeby biegać regularnie. Poniżej: jak znaleźć grupę, o co zapytać przed pierwszym spotkaniem, jak czytać grupy tempa i na co zwrócić uwagę na pierwszym treningu.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Nie zastępuje trenera ani lekarza. Przy chorobach przewlekłych, bólu albo wątpliwościach co do zdrowia skonsultuj się z lekarzem. Wydolni nie jest związane z żadnym klubem ani organizatorem treningów.",
+    findTitle: "Jak znaleźć grupę",
+    findBody:
+      "Zacznij od miejsc, w których biegacze i tak się spotykają: lokalne kluby i stowarzyszenia, sklepy biegowe, ośrodki sportu, grupy w mediach społecznościowych i cotygodniowe biegi w parkach. Poproś znajomych o polecenie. Każda grupa sama określa swoje zasady, więc informacje o terminach i miejscach bierz od organizatora.",
+    askTitle: "O co zapytać przed pierwszym biegiem",
+    askBody:
+      "Zapytaj o miejsce i godzinę zbiórki, o tempo i dystans na pierwszym treningu, o to, czy można dołączyć bez wcześniejszego zapisu i czy ktoś prowadzi grupę dla osób, które dopiero zaczynają. Dobrze też wiedzieć, czy grupa biega całą trasę razem, czy w kilku tempach.",
+    paceTitle: "Grupy tempa",
+    paceBody:
+      "W wielu grupach biegacze dzielą się według tempa, żeby każdy mógł biec w komfortowym rytmie. Jeśli nie znasz swojego tempa, podaj orientacyjne tempo rozmowne, czyli takie, w którym możesz swobodnie mówić. Prowadzący zwykle pomoże dobrać grupę, a na początku lepiej wybrać wolniejszą.",
+    firstTitle: "Pierwszy trening",
+    firstBody:
+      "Przyjdź z wyprzedzeniem, ubierz się stosownie do pogody i weź coś odblaskowego, gdy robi się ciemno. Przedstaw się prowadzącemu, powiedz, że jesteś nowa lub nowy, i nie wprowadzaj nowości, których nie sprawdzano na treningu. Jeśli czujesz, że to za szybko, zwolnij albo przejdź do marszu; to normalne.",
+    etiquetteTitle: "Dobre praktyki na wspólnym biegu",
+    etiquetteBody:
+      "Biegnij zgodnie z ustaloną trasą, uprzedzaj o zatrzymaniu się, zostawiaj miejsce innym użytkownikom ścieżki i nie zostawiaj nikogo z tyłu bez informacji. Zdjęcia innych osób rób tylko za ich zgodą.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolPaceGroups: "Narzędzie: grupy tempa",
+    toolGroupSession: "Narzędzie: trening grupowy",
+    toolClubs: "Dla klubów i grup biegowych",
+    toolParkrun: "Poradnik: pierwszy parkrun",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy muszę być w dobrej formie, żeby dołączyć do grupy?",
+      a1: "Nie. Wiele grup przyjmuje osoby, które dopiero zaczynają, a część prowadzi osobne spotkania dla początkujących. Zapytaj prowadzącego o tempo na pierwszym treningu.",
+      q2: "Ile kosztuje dołączenie do grupy biegowej?",
+      a2: "To zależy od grupy: część spotkań jest bezpłatna, inne prowadzi klub lub trener na własnych zasadach. Warunki podaje organizator.",
+      q3: "Co jeśli nie nadążę za grupą?",
+      a3: "Zwolnij albo przejdź do marszu i powiedz o tym prowadzącemu. Dobra grupa dopasuje tempo albo wskaże wolniejszą grupę.",
+    },
+  },
   raceResults: {
     name: "Jak czytać wyniki zawodów",
     title: "Jak czytać wyniki zawodów: czas netto i brutto",

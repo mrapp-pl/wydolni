@@ -9,7 +9,7 @@ export const alt = t("og.alt");
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const DISTANCE_NAMES = { "5k": "5 km", "10k": "10 km", hm: "Polmaraton", marathon: "Maraton" } as const;
+const DISTANCE_NAMES = { "5k": "5 km", "10k": "10 km", "15k": "15 km", "20k": "20 km", hm: "Polmaraton", marathon: "Maraton" } as const;
 
 export function generateStaticParams() {
   return RACE_TARGETS.map((r) => ({ slug: r.slug }));
