@@ -109,6 +109,7 @@ export const GUIDES = [
   { slug: "kategorie-wiekowe-w-biegach", title: tc("guides.ageCategories.title"), description: tc("guides.ageCategories.description") },
   { slug: "dlugie-wybieganie", title: tc("guides.longRun.title"), description: tc("guides.longRun.description") },
   { slug: "jaki-czas-zadeklarowac-na-starcie", title: tc("guides.declaredTime.title"), description: tc("guides.declaredTime.description") },
+  { slug: "ile-razy-w-tygodniu-biegac", title: tc("guides.runsPerWeek.title"), description: tc("guides.runsPerWeek.description") },
   { slug: "ile-tygodni-przygotowan", title: tc("guides.planWeeks.title"), description: tc("guides.planWeeks.description") },
   { slug: "dlaczego-zegarek-pokazuje-wiecej-km", title: text(mWatch.title), description: text(mWatch.description) },
 ] as const;
