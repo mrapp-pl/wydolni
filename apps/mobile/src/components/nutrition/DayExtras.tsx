@@ -146,11 +146,11 @@ export function ExportCard({ day }: { day: string }) {
         {t("nutrition.export.lead")}
       </AppText>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <Button label="‹" variant="secondary" accessibilityLabel={`${t("nutrition.export.month")} −1`} onPress={() => setMonth(shiftMonth(month, -1))} />
+        <Button label="‹" variant="secondary" accessibilityLabel={t("nutrition.export.prevMonth")} onPress={() => setMonth(shiftMonth(month, -1))} />
         <AppText variant="label" style={{ flex: 1, textAlign: "center" }} accessibilityLabel={`${t("nutrition.export.month")}: ${monthLabel(month)}`}>
           {monthLabel(month)}
         </AppText>
-        <Button label="›" variant="secondary" accessibilityLabel={`${t("nutrition.export.month")} +1`} onPress={() => setMonth(shiftMonth(month, 1))} />
+        <Button label="›" variant="secondary" accessibilityLabel={t("nutrition.export.nextMonth")} onPress={() => setMonth(shiftMonth(month, 1))} />
       </View>
       <Button label={busy ? t("nutrition.export.working") : t("nutrition.export.share")} variant="secondary" disabled={busy} onPress={() => void share()} />
       <AppText variant="caption" tone="muted">

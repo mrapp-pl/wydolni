@@ -80,7 +80,7 @@ export function PaceFinder({ rows, labels }: { rows: readonly PaceFinderRow[]; l
             spellCheck={false}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
-            className={`${inputClass} ${error ? "border-bad" : "border-line"}`}
+            className={`${inputClass} ${error ? "border-bad" : "border-line-strong"}`}
           />
           {error ? (
             <p id={`${id}-error`} role="alert" className="text-sm text-bad">

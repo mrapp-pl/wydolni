@@ -3,13 +3,17 @@ import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CarboCalc } from "@/components/calc/CarboCalc";
 import { CourseCalc } from "@/components/calc/CourseCalc";
+import { CutoffCalc } from "@/components/calc/CutoffCalc";
 import { GelsCalc } from "@/components/calc/GelsCalc";
 import { HrZonesCalc } from "@/components/calc/HrZonesCalc";
 import { PaceCalc } from "@/components/calc/PaceCalc";
 import { PbGapCalc } from "@/components/calc/PbGapCalc";
 import { PredictCalc } from "@/components/calc/PredictCalc";
 import { isMobileCalcId, type MobileCalcId } from "@/components/calc/registry";
+import { RunWalkPaceCalc } from "@/components/calc/RunWalkPaceCalc";
+import { ShoeCostCalc } from "@/components/calc/ShoeCostCalc";
 import { SpeedCalc } from "@/components/calc/SpeedCalc";
+import { TimeConvertCalc } from "@/components/calc/TimeConvertCalc";
 import { TrainingPacesCalc } from "@/components/calc/TrainingPacesCalc";
 import { AppText } from "@/components/ui/AppText";
 import { Screen } from "@/components/ui/Screen";
@@ -22,8 +26,12 @@ const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
   pbGap: PbGapCalc,
   speed: SpeedCalc,
   course: CourseCalc,
+  timeConvert: TimeConvertCalc,
   carbo: CarboCalc,
   gels: GelsCalc,
+  runWalkPace: RunWalkPaceCalc,
+  shoeCost: ShoeCostCalc,
+  cutoff: CutoffCalc,
 };
 
 /** Jeden kalkulator; tytuł ustawiamy tu, żeby nie zmieniać wspólnego układu „Więcej”. */
