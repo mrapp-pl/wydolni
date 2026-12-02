@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { Alert, Linking, Pressable, View } from "react-native";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
 import { catalogCodeFromId, planDayHeadline, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
-import { radius, space } from "@wydolni/ui-tokens";
+import { layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { unitHref } from "@/components/catalog/links";
 import { AppText } from "@/components/ui/AppText";
@@ -74,8 +74,14 @@ export function PlanDayItem({
           accessibilityRole="link"
           accessibilityLabel={t("plan.day.catalogLabel", { code: catalog.code, name: catalog.name ? `: ${catalog.name}` : "" })}
           onPress={() => router.push(unitHref(catalog.code))}
-          hitSlop={{ top: 12, bottom: 12 }}
-          style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: space.xs, opacity: pressed ? 0.6 : 1 })}
+          style={({ pressed }) => ({
+            alignSelf: "flex-start",
+            flexDirection: "row",
+            alignItems: "center",
+            minHeight: layout.touch,
+            gap: space.xs,
+            opacity: pressed ? 0.6 : 1,
+          })}
         >
           <View style={{ backgroundColor: c.zebra, borderRadius: radius.pill, paddingHorizontal: 6 }}>
             <AppText variant="caption">{catalog.code}</AppText>

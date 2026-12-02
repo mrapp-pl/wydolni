@@ -1,7 +1,7 @@
 name: Correct race data
 description: Date, place or distances of a race in the catalogue changed (public information only, with a source)
 title: "Race correction: "
-labels: ["spolecznosc"]
+labels: ["community"]
 body:
   - type: markdown
     attributes:
