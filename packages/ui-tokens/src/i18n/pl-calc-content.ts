@@ -370,6 +370,12 @@ export const plCalcContent = {
       caveats:
         "To rachunek przy stałym tempie obu biegaczy: nie uwzględnia podbiegów ani zmian tempa. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
+    ladderSession: {
+      method:
+        "Dystans to suma długości odcinków. Czas każdego odcinka to jego długość w kilometrach razy tempo, a czas pracy to suma tych czasów. Przerw jest o jedną mniej niż odcinków (po ostatnim odcinku nie ma przerwy), więc ich suma to (odcinki − 1) × przerwa. Czas serii to praca plus przerwy.",
+      caveats:
+        "To rachunek przy jednym, stałym tempie wszystkich odcinków i jednakowej przerwie: nie obejmuje rozgrzewki, schłodzenia ani dystansu przebiegniętego w przerwach. Wpisujesz tylko liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
+    },
     timeConvert: {
       method:
         "Minuty dziesiętne to sekundy podzielone przez 60: 4:30 to 270 s, czyli 4,5 min. W drugą stronę część po przecinku mnożymy przez 60: 4,75 min to 4 min i 45 s. Wynik zaokrąglamy do dwóch miejsc po przecinku albo do pełnej sekundy, więc nigdy nie pokażemy „4:60”. Suma czasów dodaje sekundy każdego wpisu.",
@@ -758,6 +764,14 @@ export const plCalcContent = {
       a1: "Przy tempie 5:00/km około 33 metrów. Im szybsze tempo, tym więcej metrów w tej samej liczbie sekund.",
       q2: "Do czego się to przydaje?",
       a2: "Do oceny straty do rywala albo grupy na trasie, do planowania odstępów przy starcie falami i do czytania zegarków, które pokazują stratę w sekundach.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    ladderSession: {
+      q1: "Co to jest drabinka albo piramida odcinków?",
+      a1: "To seria odcinków o różnych długościach, np. 400-800-1200-800-400 m. Kalkulator tylko dodaje dystanse i czasy; nie podpowiada, jaki układ wybrać.",
+      q2: "Czy mogę podać różne tempa dla odcinków?",
+      a2: "Nie, kalkulator liczy jedno tempo dla wszystkich odcinków. Jeśli chcesz równych odcinków, użyj kalkulatora sesji interwałowej.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
