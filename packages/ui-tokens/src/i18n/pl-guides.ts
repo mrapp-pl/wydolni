@@ -1386,6 +1386,56 @@ export const plGuides = {
       a3: "Kalkulator liczy go z temperatury i wilgotności, które wpisujesz z prognozy pogody.",
     },
   },
+  firstMarathon: {
+    name: "Pierwszy maraton: co się zmienia względem półmaratonu",
+    title: "Pierwszy maraton: przygotowanie i logistyka",
+    description:
+      "Pierwszy maraton krok po kroku: plan na kilkanaście tygodni, długie wybiegania, tempo na starcie, taper i dzień startu. Informacje i narzędzia, bez ocen.",
+    lead: "Pierwszy maraton to dłuższe przygotowania i więcej logistyki niż przy półmaratonie. Poniżej lista tematów do zaplanowania i narzędzia, które liczą za Ciebie tempo i tygodnie.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. W razie wątpliwości co do zdrowia lub przygotowania skonsultuj się z lekarzem lub trenerem.",
+    s1Title: "Co zmienia się względem półmaratonu",
+    s1Body:
+      "Maraton ma 42,195 km, czyli dwa razy więcej niż półmaraton, a czas na trasie to zwykle trzy do pięciu godzin. Zmienia się nie tylko dystans: dłużej trwa każde długie wybieganie, więcej uwagi wymaga tempo na starcie, a logistyka dnia startu (pakiet, depozyt, dojazd, picie i jedzenie na trasie) zajmuje więcej czasu. Poniżej porządkujemy te tematy; nie są to zalecenia treningowe, tylko lista rzeczy do zaplanowania.",
+    s2Title: "Ile czasu na przygotowanie",
+    s2Body:
+      "Długość przygotowań zależy od aktualnej objętości biegania i doświadczenia. Plany na maraton w Wydolni mają zwykle kilkanaście tygodni, a ich objętość i liczba dni biegowych wynikają z danych, które podajesz w kreatorze planu. Jeśli nie wiesz, od kiedy zacząć, wpisz datę startu w narzędziu planu na cel; kod policzy, ile tygodni zostało i czy plan się zmieści.",
+    s3Title: "Długie wybiegania: logistyka",
+    s3Body:
+      "Długie wybiegania trwają dłużej niż większość innych treningów, więc warto zaplanować trasę (pętle blisko domu, miejsce z wodą), porę dnia i ubiór. Dobrym momentem na sprawdzenie sprzętu, butów i wybranego sposobu odżywiania na trasie jest właśnie długi bieg; w dniu startu nie warto zmieniać niczego, czego nie sprawdziłeś wcześniej. To praktyczna uwaga organizacyjna, a nie indywidualna porada dietetyczna.",
+    s4Title: "Tempo na starcie",
+    s4Body:
+      "Tempo docelowe maratonu to czas celu podzielony przez 42,195 km. Kalkulatory Wydolni liczą je z czasu celu, a prognozę z wyniku na krótszym dystansie wzorem Riegela; oba to szacunki, a nie obietnice. W poradniku o rozkładzie tempa znajdziesz porównanie równego tempa z negative splitem, a na stronach tempa pod cel gotowe przebiegówki dla popularnych czasów, np. 3:30, 3:45 czy 4:00.",
+    s5Title: "Taper i dzień startu",
+    s5Body:
+      "W ostatnich tygodniach przed maratonem plany zwykle zmniejszają objętość; ten etap nazywa się taperem i ma osobny poradnik oraz kalkulator. W dzień startu pomocny bywa planer poranka: godziny pobudki, dojazdu, depozytu i rozgrzewki, a także lista rzeczy do zabrania w torbie startowej.",
+    s6Title: "Trasa, punkty odżywcze i limit czasu",
+    s6Body:
+      "Przeczytaj w regulaminie, jaki jest limit czasu na mecie i na punktach kontrolnych, gdzie stoją punkty odżywcze i co na nich wydają. Organizator zwykle podaje też profil trasy i miejsca, w których trasa jest wąska lub ma podbiegi. Do sprawdzenia limitu czasowego służy kalkulator limitu czasu, a tempo potrzebne na kolejne odcinki policzysz w kalkulatorze międzyczasów. Zapisz sobie plan na kartce albo opasce tempa, bo w trakcie biegu trudno liczyć w głowie.",
+    s7Title: "Co po biegu",
+    s7Body:
+      "Po maratonie przez kilka dni nie planuje się zwykle intensywnych treningów, a poradnik o regeneracji po zawodach opisuje, jak wygląda ten okres w planach. Zapisz wynik w dzienniku i porównaj go z prognozą: różnice między planem a wynikiem to dane do następnego startu, a nie ocena.",
+    toolsTitle: "Narzędzia i strony w Wydolni",
+    toolPlan: "Plan na cel: od daty startu do planu",
+    toolPlanPage: "Plan na maraton",
+    toolTaperGuide: "Poradnik: tapering przed maratonem",
+    toolWeeks: "Poradnik: ile tygodni przygotowań",
+    toolPacing: "Poradnik: jak rozłożyć tempo na dystansie",
+    toolPredict: "Kalkulator: prognoza maratonu",
+    toolMorning: "Planer poranka startu",
+    toolBag: "Torba startowa",
+    toolTempo: "Maraton w 4 godziny: tempo i przebiegówka",
+    toolWall: "Słownik: ściana maratońska",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Jak policzyć tempo na maraton?",
+      a1: "Podziel czas celu przez 42,195 km. Na stronach tempa pod cel znajdziesz gotowe przebiegówki z czasami na kolejnych kilometrach.",
+      q2: "Ile tygodni zająć się przygotowaniem?",
+      a2: "To zależy od aktualnej objętości i doświadczenia. Narzędzie planu na cel pokaże, ile tygodni zostało do startu i czy plan o danej długości się zmieści.",
+      q3: "Czy prognoza maratonu to obietnica wyniku?",
+      a3: "Nie. To szacunek z wyniku na krótszym dystansie; pogoda, trasa i samopoczucie na starcie mogą go zmienić.",
+    },
+  },
   travelBeforeRace: {
     name: "Dojazd i nocleg przed startem: kiedy przyjechać i jak się zorganizować",
     title: "Dojazd i nocleg przed startem biegu",
