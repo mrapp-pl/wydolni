@@ -23,6 +23,7 @@ import { metadata as m17 } from "./nie-dostalem-numeru/page";
 import { metadata as m18 } from "./bieganie-na-bieznii/page";
 import { metadata as m16 } from "./grupa-biegowa-dla-poczatkujacych/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
+import { metadata as mChk } from "./co-zabrac-na-zawody-biegowe/page";
 import { metadata as m21 } from "./odbior-pakietu-startowego/page";
 import { metadata as m14 } from "./bieganie-po-zmroku/page";
 import { metadata as m15 } from "./bieganie-z-psem/page";
@@ -72,6 +73,7 @@ export const GUIDES = [
   { slug: "jak-rozlozyc-tempo-na-dystansie", title: text(mPacing.title), description: text(mPacing.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
+  { slug: "co-zabrac-na-zawody-biegowe", title: text(mChk.title), description: text(mChk.description) },
   { slug: "odbior-pakietu-startowego", title: text(m21.title), description: text(m21.description) },
   { slug: "bieganie-po-zmroku", title: text(m14.title), description: text(m14.description) },
   { slug: "bieganie-z-psem", title: text(m15.title), description: text(m15.description) },
