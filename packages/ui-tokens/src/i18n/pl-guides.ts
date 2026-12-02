@@ -512,6 +512,45 @@ export const plGuides = {
       a3: "Zegarek mierzy dystans z błędem GPS, a oficjalny wynik jest liczony na zmierzonej trasie. Różnica zwykle rośnie na krętych trasach i wśród wysokich budynków.",
     },
   },
+  rain: {
+    name: "Bieganie w deszczu: ubiór, buty i plan",
+    title: "Bieganie w deszczu: ubiór, buty i plan B",
+    description:
+      "Jak zorganizować bieg w deszczu: warstwy, czapka z daszkiem, suszenie butów, wybór trasy, odblaski i plan B pod dachem. Ogólny poradnik.",
+    lead: "Deszcz nie musi odwoływać treningu. Poniżej praktyczne wskazówki organizacyjne: co założyć, jak przygotować buty i trasę oraz co zrobić, gdy wolisz zostać pod dachem.",
+    disclaimer:
+      "To informacja ogólna o organizacji treningu, nie porada medyczna ani indywidualny plan. Przy burzy, silnym wietrze lub oblodzeniu odpuść bieg na zewnątrz i kieruj się własnym rozsądkiem oraz komunikatami pogodowymi.",
+    layersTitle: "Warstwy i nakrycie głowy",
+    layersBody:
+      "Wybierz cienkie, szybkoschnące warstwy zamiast jednej grubej, a na wierzch lekką kurtkę przeciwdeszczową. Czapka z daszkiem pomaga utrzymać krople z dala od oczu. Bawełna po zmoczeniu długo schnie, więc lepsze są materiały syntetyczne.",
+    shoesTitle: "Buty i skarpety",
+    shoesBody:
+      "Buty z gęstą wierzchnią częścią i bieżnikiem lepiej radzą sobie na mokrej nawierzchni. Po biegu wyjmij wkładki, poluzuj sznurowadła i zostaw buty w przewiewnym miejscu; unikaj grzejnika, bo wysoka temperatura może je zniekształcić. Weź zapasową parę skarpet.",
+    routeTitle: "Trasa i odblaski",
+    routeBody:
+      "Mokre liście, płyty chodnikowe, torowiska i malowane pasy są śliskie, więc wybierz trasę o szorstkiej nawierzchni i zwolnij na zakrętach. W deszczu widoczność jest gorsza, dlatego załóż elementy odblaskowe, szczególnie o zmroku. Szerzej o tym w poradniku o bieganiu po zmroku.",
+    paceTitle: "Tempo i plan treningu",
+    paceBody:
+      "Mokra nawierzchnia i ciężki strój często utrudniają utrzymanie zwykłego tempa, więc skup się na odczuciu wysiłku, a nie na liczbach z zegarka. Tempa spokojnych biegów policzysz w kalkulatorze temp treningowych; w deszczu możesz celowo biec łatwiej.",
+    planbTitle: "Plan B pod dachem",
+    planbBody:
+      "Gdy pogoda jest zbyt trudna, możesz przenieść trening na bieżnię mechaniczną albo zrobić krótki zestaw w domu. Zapisz sobie zamiennik z góry, żeby decyzja zajęła chwilę. Pamiętaj, że jeden opuszczony bieg nie psuje planu.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolWinter: "Ubiór na bieganie zimą",
+    toolDark: "Bieganie po zmroku",
+    toolPaces: "Tempa treningowe: spokojne bieganie",
+    toolMorning: "Poranek startu: plan rano",
+    toolTreadmill: "Bieganie na bieżni",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy w deszczu trzeba biec wolniej?",
+      a1: "Często tak, bo nawierzchnia jest śliska, a strój cięższy. Nie ma jednej wartości: zwolnij tak, żeby biegło się pewnie, i kieruj się odczuciem wysiłku.",
+      q2: "Jak szybko wysuszyć buty po biegu?",
+      a2: "Wyjmij wkładki, poluzuj sznurowadła i zostaw buty w przewiewnym, suchym miejscu. Unikaj bezpośredniego źródła ciepła, bo materiał może się odkształcić.",
+      q3: "Czy zawody odbywają się w deszczu?",
+      a3: "Zwykle tak, chyba że organizator zdecyduje inaczej, np. przy burzy. Sprawdź regulamin i komunikaty przed startem.",
+    },
+  },
   racePack: {
     name: "Odbiór pakietu startowego: czego się spodziewać",
     title: "Odbiór pakietu startowego: jak to wygląda",
