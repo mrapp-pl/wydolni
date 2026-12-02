@@ -2371,6 +2371,7 @@ export const plCalc = {
       repeatPace: "Tempo powtórzenia",
       recovery: "Przerwa: trucht 400 m",
       empty: "Wpisz średni czas 800 m.",
+    },
     hillRepeats: {
       name: "Powtórzenia podbiegów",
       title: "Powtórzenia podbiegów: tempo, przewyższenie i czas",
