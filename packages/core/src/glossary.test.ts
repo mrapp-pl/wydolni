@@ -76,4 +76,18 @@ describe("glossary", () => {
     expect(glossarySlug("Ładowanie węglowodanów")).toBe("ladowanie-weglowodanow");
     expect(glossarySlug("Pace (tempo)")).toBe("pace-tempo");
   });
+
+  it("has long-tail entries: virtual race, shoe drop, relay, race pace, each with a target page", () => {
+    const want: Record<string, string> = {
+      "Bieg wirtualny": "/kalkulatory/tempo-czas-dystans",
+      "Drop buta": "/poradniki/jak-wybrac-buty-biegowe",
+      Sztafeta: "/narzedzia/sztafeta",
+      "Tempo wyścigowe": "/tempo",
+    };
+    for (const [term, href] of Object.entries(want)) expect(GLOSSARY.find((g) => g.term === term)?.href, term).toBe(href);
+    const text = GLOSSARY.filter((g) => term(g, want)).map((g) => g.definition).join(" ");
+    expect(text).not.toMatch(/lecz|zdrow|zaleca|powinien/i);
+  });
 });
+
+const term = (g: { term: string }, want: Record<string, string>) => g.term in want;
