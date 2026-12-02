@@ -49,6 +49,7 @@ const TOOLS: readonly (readonly [string, string])[] = [
   ["/narzedzia/torba-startowa", "toolBag"],
   ["/narzedzia/poranek-startu", "toolMorning"],
   ["/narzedzia/karta-startu", "toolCard"],
+  ["/poradniki/co-zabrac-na-zawody-biegowe", "toolChecklist"],
   ["/starty", "toolStarty"],
   ["/slownik", "toolGlossary"],
 ];
