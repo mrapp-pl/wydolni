@@ -20,6 +20,7 @@ import { metadata as m9 } from "./ubior-na-bieganie-zima/page";
 import { metadata as m10 } from "./wzor-riegela/page";
 import { metadata as m12 } from "./pierwszy-parkrun/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
+import { metadata as m15 } from "./bieganie-z-psem/page";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 
@@ -52,6 +53,7 @@ export const GUIDES = [
   { slug: "bieg-noworoczny", title: text(m11.title), description: text(m11.description) },
   { slug: "pierwszy-parkrun", title: text(m12.title), description: text(m12.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
+  { slug: "bieganie-z-psem", title: text(m15.title), description: text(m15.description) },
 ] as const;
 
 export default function GuidesHubPage() {

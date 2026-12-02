@@ -52,7 +52,7 @@ export function PaceGroupsTool() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="print-area flex flex-col gap-6">
       <p className="hidden text-lg font-bold print:block">{t("calc.paceGroups.printTitle")}</p>
       <div className="flex flex-col gap-4 print:hidden">
         <div className="flex flex-col gap-1">

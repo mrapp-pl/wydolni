@@ -29,6 +29,11 @@ describe("/dla-klubow", () => {
     expect(html).not.toMatch(/<form|<iframe|<input|href="[^"]*embed\//);
   });
 
+  it("documents the embed parameters as escaped text", () => {
+    expect(text).toContain("distance=hm&amp;theme=dark");
+    expect(text).toContain("wydolni:height");
+  });
+
   it("pokazuje kod do osadzenia obu widżetów jako tekst (nie jako ramkę)", () => {
     expect(text).toContain("/embed/kalkulator-tempa");
     expect(text).toContain("/embed/prognoza-wyniku");

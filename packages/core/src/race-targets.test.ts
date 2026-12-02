@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RACE_TARGETS, TEMPO_HUB_DISTANCES, raceTargetBySlug, raceTargetPlan, tempoHubRows } from "./race-targets";
+import { RACE_TARGETS, TEMPO_HUB_DISTANCES, raceTargetBySlug, raceTargetFaqValues, raceTargetPlan, tempoHubRows } from "./race-targets";
 
 describe("race targets", () => {
   it("ma unikalne adresy i znajduje cel po adresie", () => {
@@ -164,5 +164,18 @@ describe("tempoHubRows", () => {
     expect(plan("10-km-75-min").averagePace).toBe("7:30");
     expect(plan("10-km-75-min").even[4]!.elapsed).toBe("37:30");
     expect(plan("5-km-45-min").even[1]!.elapsed).toBe("18:00");
+  });
+});
+
+describe("raceTargetFaqValues", () => {
+  it("computes pace, speed and even-pace split times from the target", () => {
+    const v = raceTargetFaqValues(raceTargetBySlug("polmaraton-2-00")!);
+    expect(v).toMatchObject({ pace: "5:41", speed: "10,5", t5: "28:26" });
+    const tenK = raceTargetFaqValues(RACE_TARGETS.find((r) => r.distance === "10k" && r.targetSeconds === 3000)!);
+    expect(tenK).toMatchObject({ pace: "5:00", speed: "12,0", t2: "10:00", t4: "20:00", t5: "25:00", t8: "40:00", tHalf: "25:00" });
+  });
+
+  it("every value is a non-empty string for every target", () => {
+    for (const r of RACE_TARGETS) for (const [k, val] of Object.entries(raceTargetFaqValues(r))) expect(val, `${r.slug}.${k}`).toMatch(/^\d+([:,]\d+)*$/);
   });
 });

@@ -195,6 +195,10 @@ export function SpeedKmhTable({ unit = "km" }: { unit?: DistanceUnit }) {
         <Link href="/kalkulatory/okrazenia-biezni" className="inline-flex min-h-11 items-center font-semibold text-accent underline">
           {t("calc.calculators.speed.kmhLinkLaps")}
         </Link>
+        {" · "}
+        <Link href="/tabela-tempa/km-h-na-min-km" className="inline-flex min-h-11 items-center font-semibold text-accent underline">
+          {t("calc.calculators.speed.kmhLinkTable")}
+        </Link>
       </p>
     </section>
   );

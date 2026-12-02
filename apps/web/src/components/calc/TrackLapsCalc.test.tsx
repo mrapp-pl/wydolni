@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { TRACK_SPLIT_DISTANCES_M, trackSplitsTable } from "@wydolni/core/pace-table";
+import { TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable } from "@wydolni/core/pace-table";
 import sitemap from "@/app/sitemap";
 import { TrackLapsCalc } from "./TrackLapsCalc";
 
@@ -9,7 +9,7 @@ const html = renderToStaticMarkup(<TrackLapsCalc />);
 describe("TrackLapsCalc — czasy odcinków", () => {
   it("tabela czasów jest w HTML bez JS: wiersz na każde tempo, kolumna na każdy odcinek", () => {
     expect(html).toContain("Czasy odcinków na bieżni");
-    for (const m of TRACK_SPLIT_DISTANCES_M) expect(html).toContain(`${m} m`);
+    for (const m of TRACK_PACE_TABLE_DISTANCES_M) expect(html).toContain(`${m} m`);
     expect(trackSplitsTable().length).toBeGreaterThan(10);
   });
 
