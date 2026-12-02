@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { formatDistance } from "@wydolni/core/calculators";
 import { paceTargetShareIntro } from "@wydolni/core/share-message";
 import { RACE_TARGETS, raceTargetBySlug, raceTargetFaqValues, raceTargetPlan, type RaceTargetRow } from "@wydolni/core/race-targets";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
@@ -56,7 +57,7 @@ function SplitTable({ caption, rows }: { caption: string; rows: RaceTargetRow[] 
             <tr key={r.distanceKm} className="border-b border-line last:border-0">
               <th scope="row" className="py-2 pr-3 text-left font-semibold text-ink">
                 {r.isFinish
-                  ? tc("calc.targets.finishLabel", { km: String(Number(r.distanceKm.toFixed(2))).replace(".", ",") })
+                  ? tc("calc.targets.finishLabel", { km: formatDistance(r.distanceKm, 2) })
                   : tc("calc.targets.kmLabel", { km: r.distanceKm })}
               </th>
               <td className="py-2 pr-3 tabular-nums text-ink">{r.elapsed}</td>

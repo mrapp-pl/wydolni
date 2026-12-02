@@ -1,3 +1,4 @@
+import { formatDistance } from "@wydolni/core/calculators";
 import type { RaceTargetRow } from "@wydolni/core/race-targets";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 
@@ -43,7 +44,7 @@ export function RaceTargetPrintSheet({
                 <tr key={r.distanceKm}>
                   <th scope="row" className="border border-black px-2 py-0.5 text-left font-semibold">
                     {r.isFinish
-                      ? tc("calc.targets.finishLabel", { km: String(Number(r.distanceKm.toFixed(2))).replace(".", ",") })
+                      ? tc("calc.targets.finishLabel", { km: formatDistance(r.distanceKm, 2) })
                       : tc("calc.targets.kmLabel", { km: r.distanceKm })}
                   </th>
                   <td className="border border-black px-2 py-0.5 tabular-nums">{r.elapsed}</td>

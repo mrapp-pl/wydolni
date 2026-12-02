@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { negativeSplits, paceBand, raceDistanceKm, type RaceDistanceId } from "@wydolni/core/calculators";
+import { formatDistance, negativeSplits, paceBand, raceDistanceKm, type RaceDistanceId } from "@wydolni/core/calculators";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, Segmented, SelectField, clockValue } from "./fields";
@@ -80,7 +80,7 @@ export function NegativeSplitTool() {
               { label: t("calc.negativeSplit.colTime"), numeric: true },
               { label: t("calc.negativeSplit.colPace"), numeric: true },
             ]}
-            rows={rows.map((r) => [`${Number(r.distanceKm.toFixed(2))} ${t("calc.common.km")}`, formatDuration(r.elapsedSeconds), formatPace(r.paceSecPerKm)])}
+            rows={rows.map((r) => [`${formatDistance(r.distanceKm, 2)} ${t("calc.common.km")}`, formatDuration(r.elapsedSeconds), formatPace(r.paceSecPerKm)])}
           />
         </div>
       ) : (

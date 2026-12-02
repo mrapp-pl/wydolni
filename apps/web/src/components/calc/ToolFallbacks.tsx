@@ -1,4 +1,4 @@
-import { paceBandScenarios, parseClock, raceDistanceKm } from "@wydolni/core/calculators";
+import { formatDistance, paceBandScenarios, parseClock, raceDistanceKm } from "@wydolni/core/calculators";
 import { intervalTimes } from "@wydolni/core/pace-table";
 import { metronomeTable } from "@wydolni/core/metronome";
 import { formatDuration, formatPace } from "@wydolni/core/time";
@@ -80,7 +80,7 @@ export function StartCardFallback() {
           { label: t("calc.startCard.colPace"), numeric: true },
         ]}
         rows={card.rows.map((r) => [
-          r.isFinish ? t("calc.startCard.finish") : `${Number(r.km.toFixed(2))} ${t("calc.common.km")}`,
+          r.isFinish ? t("calc.startCard.finish") : `${formatDistance(r.km, 2)} ${t("calc.common.km")}`,
           formatDuration(r.cumulativeS),
           formatPace(r.paceSecPerKm),
         ])}
