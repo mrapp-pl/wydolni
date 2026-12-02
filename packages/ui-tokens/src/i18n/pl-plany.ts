@@ -237,7 +237,7 @@ export const plPlany = {
     weeksGuide: "Ile tygodni trwa plan? Długości planów i pierwszy poniedziałek dla daty startu",
     goalText: "Podaj cel, datę startu i dni w tygodniu — dostaniesz plan jako plik do kalendarza w telefonie. Bez konta.",
     guidesHeading: "Poradniki przed startem",
-    guideTaper: "Tapering przed startem: ile tygodni i o ile mniej biegać",
+    guideTaper: "Taper przed startem: ile tygodni i o ile mniej biegać",
     guideRecovery: "Regeneracja po zawodach: ile dni do kolejnego startu",
   },
 } as const;
