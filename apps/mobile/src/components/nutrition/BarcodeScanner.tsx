@@ -8,6 +8,7 @@ import { OFF, isBarcode, offProductPage, type OffFood } from "@wydolni/core/off"
 import { radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextLink } from "@/components/ui/TextLink";
@@ -79,7 +80,7 @@ export function BarcodeScanner({ visible, onClose, onSave }: { visible: boolean;
         {!offAvailable ? (
           <Note text={t("nutrition.barcode.needsServer")} tone="warn" />
         ) : !permission ? (
-          <AppText tone="muted">{t("common.loading")}</AppText>
+          <LoadingState />
         ) : !permission.granted ? (
           <View style={{ gap: space.md }}>
             <Note text={permission.canAskAgain ? t("nutrition.barcode.permission") : t("nutrition.barcode.denied")} />

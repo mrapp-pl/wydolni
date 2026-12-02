@@ -6,6 +6,7 @@ import { createShoesRepo, DEFAULT_SHOE_LIMIT_M, loadShoeOverview, SHOE_ROLES, sh
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -61,7 +62,7 @@ export function ShoesList() {
   if (!items) {
     return (
       <Screen>
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       </Screen>
     );
   }

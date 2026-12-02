@@ -12,6 +12,7 @@ import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
 import { Notice, Row, Segmented, Stat } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -144,7 +145,7 @@ export default function PlanScreen() {
   if (!data || !today) {
     return (
       <Screen>
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       </Screen>
     );
   }

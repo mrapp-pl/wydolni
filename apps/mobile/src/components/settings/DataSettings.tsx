@@ -6,6 +6,7 @@ import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
 import { Row } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAccount } from "@/lib/account";
@@ -70,7 +71,7 @@ export function DataSettings() {
 
       <AppText variant="label">{t("settings.data.summary")}</AppText>
       {!counts ? (
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       ) : modules.length === 0 ? (
         <AppText tone="muted">{t("settings.data.summaryEmpty")}</AppText>
       ) : (

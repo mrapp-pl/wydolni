@@ -10,6 +10,7 @@ import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
 import { Badge, Row, Stat } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -32,7 +33,7 @@ export default function TodayScreen() {
   if (!data || !today) {
     return (
       <Screen>
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       </Screen>
     );
   }

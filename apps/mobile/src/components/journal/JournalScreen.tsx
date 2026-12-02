@@ -7,6 +7,7 @@ import type { ActivityRow } from "@wydolni/data/activities";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -142,7 +143,7 @@ export function JournalScreen() {
       ) : null}
 
       {rows === null ? (
-        <AppText tone="muted">{t("journal.loading")}</AppText>
+        <LoadingState label={t("journal.loading")} />
       ) : rows.length === 0 ? (
         <Card>
           <EmptyState icon="journal" text={t("journal.empty")} />
