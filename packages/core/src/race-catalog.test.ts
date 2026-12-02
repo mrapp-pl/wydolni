@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
+import { todayLocal } from "./calendar";
+import { daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, isStaleRace, staleUpcomingRaceIds, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
 
 const valid = {
   id: "polmaraton-przyklad-2027",
@@ -94,6 +95,32 @@ describe("isStaleRace", () => {
     expect(isStaleRace(race({ checkedAt: "2026-11-30" }), "2027-02-28")).toBe(false);
     expect(isStaleRace(race({ checkedAt: "2026-11-30" }), "2027-03-01")).toBe(true);
     expect(isStaleRace(race({ checkedAt: "2026-11-30" }), "2026-12-31", 30)).toBe(true);
+  });
+});
+
+describe("staleUpcomingRaceIds", () => {
+  const upcoming = (checkedAt: string) => race({ id: "r", date: "2027-06-01", checkedAt });
+  it("flags nothing at 89 and 90 days, flags the race at 91 days", () => {
+    // checked 2026-11-30: +89 = 2027-02-27, +90 = 2027-02-28, +91 = 2027-03-01
+    expect(staleUpcomingRaceIds([upcoming("2026-11-30")], "2027-02-27")).toEqual([]);
+    expect(staleUpcomingRaceIds([upcoming("2026-11-30")], "2027-02-28")).toEqual([]);
+    expect(staleUpcomingRaceIds([upcoming("2026-11-30")], "2027-03-01")).toEqual(["r"]);
+  });
+  it("ignores races that already took place", () => {
+    expect(staleUpcomingRaceIds([race({ id: "old", date: "2027-01-10", checkedAt: "2026-11-30" })], "2027-05-01")).toEqual([]);
+  });
+});
+
+describe("content/starty freshness", () => {
+  it("no upcoming race in the catalogue has data older than 90 days (refresh checkedAt or remove the file)", () => {
+    const dir = join(__dirname, "../../../content/starty");
+    const races = readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .flatMap((file) => {
+        const parsed = parseCatalogRace(JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown);
+        return parsed.ok ? [parsed.race] : [];
+      });
+    expect(staleUpcomingRaceIds(races, todayLocal())).toEqual([]);
   });
 });
 

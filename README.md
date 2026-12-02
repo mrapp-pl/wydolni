@@ -64,6 +64,7 @@ Details: [`CONTRIBUTING.md`](CONTRIBUTING.md). Polish or English are both fine. 
 - Report bugs and unclear spots — ideally with your device and browser.
 - Tell us what your training is missing. We judge ideas by how many people would use them.
 - Tell your running club or group about Wydolni.
+- Send a small pull request — a glossary term, a race or a text fix takes about 30 minutes: see [Your first contribution](CONTRIBUTING.md#your-first-contribution-30-minutes) and the [label legend](CONTRIBUTING.md#labels).
 
 > Content in the app is general training information and does not replace the advice of a doctor or coach.
 

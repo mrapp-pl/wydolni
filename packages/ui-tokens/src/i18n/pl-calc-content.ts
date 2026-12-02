@@ -376,6 +376,12 @@ export const plCalcContent = {
       caveats:
         "To rachunek na liczbach, które sam podajesz: nie wskazujemy, jakie tempo, czas czy przyspieszenie są dla Ciebie właściwe. Pomijamy zmiany nachylenia, wiatr i zmęczenie. Wpisujesz same liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     },
+    ladderSession: {
+      method:
+        "Dystans to suma długości odcinków. Czas każdego odcinka to jego długość w kilometrach razy tempo, a czas pracy to suma tych czasów. Przerw jest o jedną mniej niż odcinków (po ostatnim odcinku nie ma przerwy), więc ich suma to (odcinki − 1) × przerwa. Czas serii to praca plus przerwy.",
+      caveats:
+        "To rachunek przy jednym, stałym tempie wszystkich odcinków i jednakowej przerwie: nie obejmuje rozgrzewki, schłodzenia ani dystansu przebiegniętego w przerwach. Wpisujesz tylko liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
+    },
     timeConvert: {
       method:
         "Minuty dziesiętne to sekundy podzielone przez 60: 4:30 to 270 s, czyli 4,5 min. W drugą stronę część po przecinku mnożymy przez 60: 4,75 min to 4 min i 45 s. Wynik zaokrąglamy do dwóch miejsc po przecinku albo do pełnej sekundy, więc nigdy nie pokażemy „4:60”. Suma czasów dodaje sekundy każdego wpisu.",
@@ -775,6 +781,14 @@ export const plCalcContent = {
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
+    ladderSession: {
+      q1: "Co to jest drabinka albo piramida odcinków?",
+      a1: "To seria odcinków o różnych długościach, np. 400-800-1200-800-400 m. Kalkulator tylko dodaje dystanse i czasy; nie podpowiada, jaki układ wybrać.",
+      q2: "Czy mogę podać różne tempa dla odcinków?",
+      a2: "Nie, kalkulator liczy jedno tempo dla wszystkich odcinków. Jeśli chcesz równych odcinków, użyj kalkulatora sesji interwałowej.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
     timeConvert: {
       q1: "Ile to jest 4:30 w minutach dziesiętnych?",
       a1: "4:30 to 270 sekund, czyli 4,5 minuty. Sekundy dzielimy przez 60, nie przez 100.",
@@ -1046,6 +1060,10 @@ export const plCalcContent = {
     coefficients: "Współczynniki stref Wydolni — opracowanie własne na podstawie praktyki trenerskiej; tabela współczynników na tej stronie.",
   },
   // Hub /tempo: tabele celów dla maratonu, półmaratonu, 10 km i 5 km.
+  // Blok „Zobacz też” (poradniki i hasła słownika) pod kalkulatorami i tabelami.
+  related: {
+    title: "Zobacz też",
+  },
   tempoHub: {
     title: "Tempo pod cel: maraton, półmaraton, 5–20 km",
     description: "Jakie tempo na maraton, półmaraton, 20, 15, 10 i 5 km, żeby zmieścić się w czasie? Tabele tempa i przebiegówki co 5 km, min/km i km/h dla celów co 5 minut.",

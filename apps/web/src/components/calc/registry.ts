@@ -1,7 +1,7 @@
 // Lista kalkulatorów: adres strony, grupa i źródła. Teksty w packages/ui-tokens/src/i18n/pl-calc.ts
 // pod kluczem calc.calculators.<id>; liczenie wyłącznie przez @wydolni/core.
 
-export type CalcId = "pace" | "predict" | "marathon" | "marathonPace" | "halfPace" | "tenPace" | "fivePace" | "fiveTarget" | "tenTarget" | "halfTarget" | "marathonTarget" | "fifteenPace" | "twentyPace" | "thirtyPace" | "trainingPaces" | "fitnessIndex" | "hrZones" | "pbGap" | "cooper" | "runKcal" | "course" | "carbo" | "gels" | "speed" | "milesKm" | "cadence" | "segments" | "trackLaps" | "progression" | "annualGoal" | "midRace" | "treadmill" | "slopePace" | "kmEffort" | "verticalSpeed" | "taper" | "outfit" | "heat" | "cutoff" | "aidSplits" | "netTime" | "shortPace" | "naismith" | "shoeMileage" | "monthChallenge" | "daylight" | "handicap" | "wind" | "runWalkPace" | "stopsPace" | "watchPace" | "stepsDistance" | "paceGain" | "trackSplits" | "intervalSession" | "weeklyVolume" | "runCommute" | "personalExponent" | "shoeCost" | "intensitySplit" | "distanceGoal" | "altitudePace" | "raceBudget" | "loopLaps" | "mile1500" | "splitBalance" | "longRunShare" | "timeConvert" | "routeGrade" | "criticalSpeed" | "paceGap" | "tempoSession";
+export type CalcId = "pace" | "predict" | "marathon" | "marathonPace" | "halfPace" | "tenPace" | "fivePace" | "fiveTarget" | "tenTarget" | "halfTarget" | "marathonTarget" | "fifteenPace" | "twentyPace" | "thirtyPace" | "trainingPaces" | "fitnessIndex" | "hrZones" | "pbGap" | "cooper" | "runKcal" | "course" | "carbo" | "gels" | "speed" | "milesKm" | "cadence" | "segments" | "trackLaps" | "progression" | "annualGoal" | "midRace" | "treadmill" | "slopePace" | "kmEffort" | "verticalSpeed" | "taper" | "outfit" | "heat" | "cutoff" | "aidSplits" | "netTime" | "shortPace" | "naismith" | "shoeMileage" | "monthChallenge" | "daylight" | "handicap" | "wind" | "runWalkPace" | "stopsPace" | "watchPace" | "stepsDistance" | "paceGain" | "trackSplits" | "intervalSession" | "weeklyVolume" | "runCommute" | "personalExponent" | "shoeCost" | "intensitySplit" | "distanceGoal" | "altitudePace" | "raceBudget" | "loopLaps" | "mile1500" | "splitBalance" | "longRunShare" | "timeConvert" | "routeGrade" | "criticalSpeed" | "paceGap" | "ladderSession" | "tempoSession";
 
 export type SourceId =
   | "riegel"
@@ -68,6 +68,7 @@ export const CALCULATORS: readonly CalcEntry[] = [
   { id: "criticalSpeed", slug: "predkosc-krytyczna", group: "training", sources: [], related: ["personalExponent", "trainingPaces", "predict"] },
   { id: "paceGap", slug: "sekundy-na-metry", group: "training", sources: [], related: ["handicap", "pace", "speed"] },
   { id: "tempoSession", slug: "rozpiska-biegu-tempowego", group: "training", sources: [], related: ["intervalSession", "trainingPaces", "progression"] },
+  { id: "ladderSession", slug: "drabinka-odcinkow", group: "training", sources: [], related: ["intervalSession", "trackSplits", "trainingPaces"] },
   { id: "loopLaps", slug: "ile-petli", group: "training", sources: [], related: ["trackLaps", "pace", "distanceGoal"] },
   { id: "splitBalance", slug: "pierwsza-i-druga-polowa", group: "training", sources: [], related: ["midRace", "paceGain", "trackSplits"] },
   { id: "midRace", slug: "na-trasie", group: "training", sources: ["riegel"], related: ["predict", "marathon", "splitBalance"] },
@@ -90,7 +91,7 @@ export const CALCULATORS: readonly CalcEntry[] = [
   { id: "watchPace", slug: "tempo-na-zegarku-gps", group: "training", sources: [], related: ["pace", "marathonPace", "halfPace"] },
   { id: "stepsDistance", slug: "kroki-na-kilometry", group: "training", sources: [], related: ["cadence", "speed", "pace"] },
   { id: "runCommute", slug: "bieganie-do-pracy", group: "training", sources: [], related: ["pace", "stopsPace", "wind"] },
-  { id: "intervalSession", slug: "sesja-interwalowa", group: "training", sources: [], related: ["trackLaps", "trainingPaces", "tempoSession"] },
+  { id: "intervalSession", slug: "sesja-interwalowa", group: "training", sources: [], related: ["trackLaps", "ladderSession", "tempoSession"] },
   { id: "weeklyVolume", slug: "czas-biegania-w-tygodniu", group: "training", sources: [], related: ["progression", "intensitySplit", "pace"] },
   { id: "intensitySplit", slug: "spokojnie-i-mocno-w-tygodniu", group: "training", sources: [], related: ["weeklyVolume", "longRunShare", "progression"] },
   { id: "personalExponent", slug: "wykladnik-wytrzymalosci", group: "training", sources: ["riegel"], related: ["predict", "marathon", "criticalSpeed"] },
