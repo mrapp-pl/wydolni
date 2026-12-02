@@ -93,11 +93,9 @@ export function GroupAnnouncement({ workout, plans }: { workout: GroupWorkout; p
         <Button type="button" variant="secondary" onClick={send} disabled={!text}>
           {t("calc.groupSession.announce.share")}
         </Button>
-        {message ? (
-          <span role="status" className="text-sm text-muted">
-            {message}
-          </span>
-        ) : null}
+        <span role="status" className="text-sm text-muted">
+          {message}
+        </span>
       </div>
     </section>
   );

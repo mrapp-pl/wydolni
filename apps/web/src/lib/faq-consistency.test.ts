@@ -16,6 +16,6 @@ describe("FAQ kalkulatorów zgodne z core", () => {
 
   it("upał: maksymalne spowolnienie z tabeli HEAT_SLOWDOWN", () => {
     const maxPct = HEAT_SLOWDOWN[HEAT_SLOWDOWN.length - 1]![1];
-    expect(t("calc.faq.heat.a1")).toContain(`ok. ${maxPct} %`);
+    expect(t("calc.faq.heat.a1")).toContain(`ok. ${maxPct}%`);
   });
 });

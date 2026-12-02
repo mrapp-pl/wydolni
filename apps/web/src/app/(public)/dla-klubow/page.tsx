@@ -24,6 +24,7 @@ const TOOLS = [
   { id: "startBag", href: "/narzedzia/torba-startowa" },
   { id: "paceTable", href: "/tabela-tempa/10-km" },
 ] as const;
+const EMBEDS = ["pace", "predict"] as const;
 const FAQ = ["cost", "data", "partner", "share"] as const;
 const NOT = ["one", "two", "three"] as const;
 
@@ -66,12 +67,36 @@ export default function ClubsPage() {
         </ul>
       </section>
       <p className="max-w-prose text-md text-ink">
+        <Link href="/narzedzia" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+          {t("calc.index.toolsTitle")}
+        </Link>
+      </p>
+      <p className="max-w-prose text-md text-ink">
         <Link href="/dla-klubow/plakat" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
           {t("clubs.poster.link")}
         </Link>
         {" — "}
         {t("clubs.poster.linkText")}
       </p>
+      <section aria-labelledby="clubs-embed" className="flex max-w-prose flex-col gap-3">
+        <h2 id="clubs-embed" className="text-lg font-semibold text-ink">
+          {t("clubs.embedTitle")}
+        </h2>
+        <p className="text-md text-ink">{t("clubs.embedLead")}</p>
+        {EMBEDS.map((id) => {
+          const item = t(`clubs.embedItems.${id}.name`);
+          const src = absoluteUrl(t(`clubs.embedItems.${id}.path`));
+          const snippet = `<iframe src="${src}" title="${t(`clubs.embedItems.${id}.title`)}" width="100%" height="460" style="border:0" loading="lazy"></iframe>`;
+          return (
+            <Card as="div" key={id}>
+              <p className="font-semibold text-ink">{item}</p>
+              <pre className="mt-2 overflow-x-auto rounded-md bg-surface p-3 text-sm text-ink">
+                <code>{snippet}</code>
+              </pre>
+            </Card>
+          );
+        })}
+      </section>
       <section aria-labelledby="clubs-faq" className="flex max-w-prose flex-col gap-3">
         <h2 id="clubs-faq" className="text-lg font-semibold text-ink">
           {t("clubs.faqTitle")}
@@ -94,6 +119,20 @@ export default function ClubsPage() {
             <li key={id}>{t(`clubs.not.${id}`)}</li>
           ))}
         </ul>
+      </section>
+      <section aria-labelledby="clubs-embed-params" className="flex max-w-prose flex-col gap-3">
+        <h2 id="clubs-embed-params" className="text-lg font-semibold text-ink">
+          {t("clubs.embedParamsTitle")}
+        </h2>
+        <p className="text-md text-ink">{t("clubs.embedParamsLead")}</p>
+        <pre className="overflow-x-auto rounded-md border border-line p-3 text-sm text-ink">
+          <code>{`<iframe src="${absoluteUrl(t("clubs.embedParamsSrc"))}" title="${t("embed.paceTitle")}" width="100%" height="460" style="border:0"></iframe>`}</code>
+        </pre>
+        <pre className="overflow-x-auto rounded-md border border-line p-3 text-sm text-ink">
+          <code>{`window.addEventListener("message", (e) => {
+  if (e.data && e.data.type === "wydolni:height") iframe.height = e.data.height;
+});`}</code>
+        </pre>
       </section>
       <p className="max-w-prose text-sm text-muted">{t("clubs.more")}</p>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />

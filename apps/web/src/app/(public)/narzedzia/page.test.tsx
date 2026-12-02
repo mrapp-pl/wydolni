@@ -1,0 +1,34 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { t } from "@wydolni/ui-tokens/i18n";
+import sitemap from "@/app/sitemap";
+import { TOOLS } from "@/lib/tools";
+import Page, { generateMetadata } from "./page";
+
+const html = renderToStaticMarkup(<Page />);
+
+describe("/narzedzia", () => {
+  it("has a title ≤ 60 chars, a description ≤ 160 chars and a canonical", () => {
+    const meta = generateMetadata();
+    expect(String(meta.title).length).toBeLessThanOrEqual(60);
+    expect(String(meta.description).length).toBeLessThanOrEqual(160);
+    expect(String(meta.alternates?.canonical)).toMatch(/\/narzedzia$/);
+  });
+
+  it("lists every tool with its name and link in the static HTML", () => {
+    for (const tool of TOOLS) {
+      expect(html).toContain(`href="/narzedzia/${tool.slug}"`);
+      expect(html).toContain(t(`calc.${tool.key}.title`).replace(/&/g, "&amp;"));
+    }
+  });
+
+  it("has one h1, an ItemList and breadcrumbs", () => {
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain("ItemList");
+    expect(html).toContain("BreadcrumbList");
+  });
+
+  it("is in the sitemap", () => {
+    expect(sitemap().some((e) => e.url.endsWith("/narzedzia"))).toBe(true);
+  });
+});

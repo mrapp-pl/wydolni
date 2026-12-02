@@ -101,6 +101,8 @@ export const colors = {
     ink: "#151A16",
     muted: "#5E655F",
     line: "#E0E2DC",
+    /** Obrys pól formularzy: ≥ 3:1 z `surface` i `bg` (WCAG 1.4.11). Karty i separatory zostają na `line`. */
+    lineStrong: "#80867F",
     accent: "#0A7D4F",
     accentSoft: "#EAF6EF",
     onAccent: "#FFFFFF",
@@ -120,6 +122,7 @@ export const colors = {
     ink: "#ECEFEA",
     muted: "#9AA39C",
     line: "#27302A",
+    lineStrong: "#68726B",
     accent: "#3DD68C",
     accentSoft: "#13291E",
     onAccent: "#0E1411",

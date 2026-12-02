@@ -692,6 +692,17 @@ describe("kmhPaceTable (prędkość bieżni → tempo)", () => {
     expect(rows.find((r) => r.kmh === 10)?.paceSecPerKm).toBe(360);
     expect(rows.find((r) => r.kmh === 12)?.paceSecPerKm).toBe(300);
   });
+  it("6–22 km/h co 0,5 (strona /tabela-tempa/km-h-na-min-km): 33 wiersze = 3600/v, bez „:60”", () => {
+    const rows = kmhPaceTable(6, 22, 0.5);
+    expect(rows).toHaveLength(33);
+    expect(rows[0]).toEqual({ paceSecPerKm: 600, kmh: 6 });
+    for (const r of rows) {
+      expect(r.paceSecPerKm).toBeCloseTo(3600 / r.kmh, 9);
+      expect(formatPace(r.paceSecPerKm)).not.toMatch(/:60$/);
+    }
+    expect(formatPace(rows.find((r) => r.kmh === 22)!.paceSecPerKm)).toBe("2:44");
+    expect(formatPace(rows.find((r) => r.kmh === 11)!.paceSecPerKm)).toBe("5:27");
+  });
   it("zwraca pustą tablicę przy złych granicach", () => {
     expect(kmhPaceTable(0)).toEqual([]);
     expect(kmhPaceTable(12, 8)).toEqual([]);

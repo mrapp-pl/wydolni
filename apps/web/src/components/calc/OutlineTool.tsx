@@ -11,6 +11,7 @@ import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
+import { useTransientState } from "@/components/ui/useTransientState";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { CalcField, numberValue, paceValue } from "./fields";
 
@@ -37,7 +38,7 @@ export function OutlineTool() {
   const [pace, setPace] = useState(formatDuration(initial.paceSPerKm));
   const [rest, setRest] = useState(String(initial.restS));
   const [cooldown, setCooldown] = useState(String(initial.cooldownMin));
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useTransientState("");
 
   const startOk = timeText(start);
   const warmupN = intText(warmup, OUTLINE_LIMITS.minutes);
@@ -88,7 +89,7 @@ export function OutlineTool() {
   const day = (offset: number) => (offset > 0 ? ` ${t(`${base}.nextDay`)}` : "");
 
   return (
-    <div className="flex flex-col gap-6" onBlur={syncUrl}>
+    <div className="print-area flex flex-col gap-6" onBlur={syncUrl}>
       <div className="grid gap-3 sm:grid-cols-2 print:hidden">
         <CalcField label={t(`${base}.start`)} value={start} onChange={setStart} placeholder={t(`${base}.startPlaceholder`)} error={t(`${base}.startError`)} valid={startOk !== null} />
         <CalcField label={t(`${base}.warmup`)} value={warmup} onChange={setWarmup} error={t(`${base}.minutesError`)} valid={warmupN !== null} inputMode="numeric" />
@@ -158,7 +159,7 @@ export function OutlineTool() {
         <Button type="button" variant="secondary" onClick={shareMessage} disabled={!state}>
           {t(`${base}.shareMessage`)}
         </Button>
-        {message ? <span role="status" className="text-sm text-muted">{message}</span> : null}
+        <span role="status" className="text-sm text-muted">{message}</span>
       </div>
     </div>
   );
