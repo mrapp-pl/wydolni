@@ -41,5 +41,9 @@ export const plClubs = {
     printHint: "Wydrukuj ten plakat (Ctrl/Cmd + P, rozmiar A4). Pasek menu i stopka strony nie zostaną wydrukowane.",
     printButton: "Drukuj plakat",
   },
+  embedParamsTitle: "Ustawienia widżetu w adresie",
+  embedParamsLead:
+    "Do adresu widżetu możesz dopisać dystans (distance: 5k, 10k, hm, marathon) i motyw (theme: light, dark, auto). Inne wartości są ignorowane. Widżet wysyła do Twojej strony tylko wysokość treści (komunikat wydolni:height), żeby ramka mogła się dopasować.",
+  embedParamsSrc: "/embed/kalkulator-tempa?distance=hm&theme=dark",
   more: "Masz pomysł na kolejny druk albo narzędzie dla grupy? Zgłoś go w panelu aplikacji lub na GitHubie.",
 } as const;

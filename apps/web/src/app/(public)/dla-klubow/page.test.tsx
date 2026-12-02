@@ -26,7 +26,12 @@ describe("/dla-klubow", () => {
   it("linkuje tylko do istniejących stron, bez formularza i widżetu", () => {
     const hrefs = [...html.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
     expect(hrefs.length).toBeGreaterThanOrEqual(5);
-    expect(html).not.toMatch(/<form|<iframe|<input|embed\//);
+    expect(html).not.toMatch(/<form|<iframe|<input|href="[^"]*embed\//);
+  });
+
+  it("documents the embed parameters as escaped text", () => {
+    expect(text).toContain("distance=hm&amp;theme=dark");
+    expect(text).toContain("wydolni:height");
   });
 
   it("jest w sitemap", async () => {

@@ -95,6 +95,20 @@ export default function ClubsPage() {
           ))}
         </ul>
       </section>
+      <section aria-labelledby="clubs-embed-params" className="flex max-w-prose flex-col gap-3">
+        <h2 id="clubs-embed-params" className="text-lg font-semibold text-ink">
+          {t("clubs.embedParamsTitle")}
+        </h2>
+        <p className="text-md text-ink">{t("clubs.embedParamsLead")}</p>
+        <pre className="overflow-x-auto rounded-md border border-line p-3 text-sm text-ink">
+          <code>{`<iframe src="${absoluteUrl(t("clubs.embedParamsSrc"))}" title="${t("embed.paceTitle")}" width="100%" height="460" style="border:0"></iframe>`}</code>
+        </pre>
+        <pre className="overflow-x-auto rounded-md border border-line p-3 text-sm text-ink">
+          <code>{`window.addEventListener("message", (e) => {
+  if (e.data && e.data.type === "wydolni:height") iframe.height = e.data.height;
+});`}</code>
+        </pre>
+      </section>
       <p className="max-w-prose text-sm text-muted">{t("clubs.more")}</p>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
