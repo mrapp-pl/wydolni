@@ -18,3 +18,20 @@ describe("/slownik suggest block", () => {
     expect(html).toMatch(/<section[^>]*print:hidden[^>]*>[\s\S]*Zgłoś brakujące hasło/);
   });
 });
+
+describe("/slownik filter", () => {
+  const html = renderToStaticMarkup(<Page />);
+
+  it("has a labelled filter input and keeps the full list in the HTML", () => {
+    expect(html).toMatch(/<label[^>]*for="[^"]+"[^>]*>Szukaj hasła/);
+    expect(html).toContain('type="search"');
+    expect(html).toContain("Półmaraton");
+    expect(html).toContain("Ściana maratońska");
+  });
+
+  it("shows aliases as visible text", () => {
+    expect(html).toContain("Także:");
+    expect(html).toMatch(/Także:[^<]*bonk/);
+    expect(html).toMatch(/Także:[^<]*personal best/);
+  });
+});

@@ -82,7 +82,7 @@ export function RunWalkPanel({ today, onSaved }: { today: string; onSaved: (star
         </Button>
         {saved ? (
           <p className="text-md text-ok" role="status">
-            {t("plan.runWalk.saved", saved)}
+            {tp("plan.runWalk.saved", saved.count, { date: saved.date })}
           </p>
         ) : null}
       </div>

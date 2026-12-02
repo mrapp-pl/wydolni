@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { warsawHour } from "@wydolni/core/activity-model";
 import { grantedFrom } from "@wydolni/data/consents";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { HabitsToday } from "@/components/goals/Habits";
@@ -76,7 +77,7 @@ const noSubscription = () => () => {};
 
 /** Powitanie zależne od pory dnia; godzinę znamy dopiero w przeglądarce (prerender pokazuje neutralne). */
 function useGreeting(): string {
-  const hour = useSyncExternalStore(noSubscription, () => new Date().getHours(), () => null);
+  const hour = useSyncExternalStore(noSubscription, () => warsawHour(new Date()), () => null);
   if (hour === null) return t("dashboard.title");
   return t(hour < 11 ? "dashboard.greeting.morning" : hour < 18 ? "dashboard.greeting.day" : "dashboard.greeting.evening");
 }

@@ -27,6 +27,15 @@ export function formatDuration(totalSeconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
+/** sekundy → "2 min" / "1 min 30 s"; zaokrągla do pełnych sekund przed rozbiciem (nigdy "1 min 60 s"). Niepoprawne wejście → "--". */
+export function formatDurationWords(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds)) return "--";
+  const total = Math.max(0, Math.round(totalSeconds));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return s === 0 ? `${m} min` : `${m} min ${s} s`;
+}
+
 /** Różnica czasu ze znakiem: "+0:45" / "−1:10". Najpierw zaokrągla; po zaokrągleniu do zera bez znaku ("0:00"); NaN → "--:--". */
 export function formatSignedDuration(seconds: number): string {
   if (!Number.isFinite(seconds)) return "--:--";

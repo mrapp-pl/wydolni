@@ -141,7 +141,7 @@ export const plPlan = {
     peak: "Szczyt: {km} km",
     save: "Zapisz plan",
     replaceNote: "Zastąpię dni ze statusem „Plan” od {from} do {to}. Zrobione, zmienione i pominięte zostają.",
-    saved: "Zapisano {count} dni planu.",
+    saved: { one: "Zapisano {count} dzień planu.", few: "Zapisano {count} dni planu.", many: "Zapisano {count} dni planu.", other: "Zapisano {count} dnia planu." },
     tooClose: "Start jest za blisko, żeby zbudować blok. Zaplanuj kilka spokojnych tygodni ręcznie.",
     noViolations: "Plan bez naruszeń zasad.",
     otherRaces: "Starty B i C w tym okresie zastąpią akcent tygodnia.",
@@ -267,7 +267,7 @@ export const plPlan = {
     icsHint: "Osobny plik z tym samym planem (dla telefonu lub komputera); nic nie jest wysyłane, a ponowny import nie dubluje wpisów.",
     replaceNote: "Zastąpię dni ze statusem „Plan” od {from} do {to}. Zrobione, zmienione i pominięte zostają.",
     save: "Zapisz plan",
-    saved: "Zapisano {count} treningów. Pierwszy: {date}.",
+    saved: { one: "Zapisano {count} trening. Pierwszy: {date}.", few: "Zapisano {count} treningi. Pierwszy: {date}.", many: "Zapisano {count} treningów. Pierwszy: {date}.", other: "Zapisano {count} treningu. Pierwszy: {date}." },
     close: "Zwiń",
   },
   today: {

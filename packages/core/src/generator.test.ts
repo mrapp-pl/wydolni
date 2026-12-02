@@ -234,6 +234,15 @@ describe("odstępy między startami", () => {
     expect(w[0]).toMatchObject({ raceId: "b", previousId: "a", gapDays: 7, minDays: 10 });
   });
 
+  it("writes the gap with the right word form (1 dzień, 7 dni)", () => {
+    const at = (date: string) => checkRaceSpacing([
+      { id: "a", date: "2026-11-14", distanceKm: 5, priority: "B", name: "5K" },
+      { id: "b", date, distanceKm: 10, priority: "A", name: "10K" },
+    ])[0]?.message ?? "";
+    expect(at("2026-11-15")).toContain("1 dzień po starcie");
+    expect(at("2026-11-21")).toContain("7 dni po starcie");
+  });
+
   it("HM min. 5 tygodni przed startem A na 10 km", () => {
     const w = checkRaceSpacing([
       { id: "hm", date: "2026-03-01", distanceKm: 21.0975, priority: "B", name: "HM" },

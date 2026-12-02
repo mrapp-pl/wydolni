@@ -106,6 +106,7 @@ export function Markdown({ text }: { text: string }) {
             return (
               <ScrollRegion key={index} label={t("assistant.chat.tableLabel")}>
                 <table className="w-full border-collapse text-sm">
+                  <caption className="sr-only">{t("assistant.chat.tableLabel")}</caption>
                   <thead>
                     <tr>
                       {(head ?? []).map((cell, i) => (

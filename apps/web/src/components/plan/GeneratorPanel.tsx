@@ -90,7 +90,7 @@ export function GeneratorPanel({
         <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>{t("plan.generator.open")}</Button>
         {saved !== null ? (
           <p className="text-md text-ok" role="status">
-            {t("plan.generator.saved", { count: saved })}
+            {tp("plan.generator.saved", saved)}
           </p>
         ) : null}
       </div>
