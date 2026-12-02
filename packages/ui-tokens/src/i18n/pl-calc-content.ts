@@ -352,6 +352,12 @@ export const plCalcContent = {
       caveats:
         "Połowę liczymy według dystansu, nie według czasu, więc czasy weź z punktu w połowie trasy. Pagórki, wiatr i zatrzymania zmieniają połówki niezależnie od taktyki. Wpisujesz same liczby, bez danych osobowych. To porównanie, nie ocena biegu.",
     },
+    timeConvert: {
+      method:
+        "Minuty dziesiętne to sekundy podzielone przez 60: 4:30 to 270 s, czyli 4,5 min. W drugą stronę część po przecinku mnożymy przez 60: 4,75 min to 4 min i 45 s. Wynik zaokrąglamy do dwóch miejsc po przecinku albo do pełnej sekundy, więc nigdy nie pokażemy „4:60”. Suma czasów dodaje sekundy każdego wpisu.",
+      caveats:
+        "To czysty rachunek na wpisanych liczbach. 4,30 min to nie to samo co 4:30: po przecinku są ułamki minuty, nie sekundy. Wpisujesz same liczby, bez danych osobowych, i niczego nie zapisujemy.",
+    },
     longRunShare: {
       method:
         "Udział to długość długiego biegu podzielona przez kilometry całego tygodnia, razy sto. Pasmo 25–35% to często przywoływana orientacja, nie przepis: pokazujemy, ile kilometrów miałby długi bieg, gdyby zajmował 25 i 35% Twojego tygodnia.",
@@ -710,6 +716,14 @@ export const plCalcContent = {
       a1: "Druga połowa biegu jest szybsza od pierwszej. Wielu biegaczy dąży do niego na dłuższych dystansach, bo łatwiej nie opaść z sił pod koniec.",
       q2: "Kiedy podział jest równy?",
       a2: "Gdy różnica połówek nie przekracza pół procenta czasu pierwszej połowy. Na 10 km w 50 minut to około 7 sekund.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    timeConvert: {
+      q1: "Ile to jest 4:30 w minutach dziesiętnych?",
+      a1: "4:30 to 270 sekund, czyli 4,5 minuty. Sekundy dzielimy przez 60, nie przez 100.",
+      q2: "Czemu 4,30 to nie 4:30?",
+      a2: "Po przecinku jest ułamek minuty: 4,30 min to 4 min i 18 s. Zegar używa sekund, więc 4:30 to 4,5 min.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
