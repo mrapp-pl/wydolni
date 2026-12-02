@@ -44,6 +44,12 @@ export function defaultRaceDurationMin(distanceKm: number): number {
 /** Plik .ics ze startem (i opcjonalnie terminami zapisów). null, gdy data startu albo opcja jest błędna
  *  (zła data, godzina, termin zapisów nie przed startem). UID stały od id startu — ponowny import nie dubluje. */
 export function raceToIcs(race: CatalogRace, now: Date, options: RaceIcsOptions = {}): string | null {
+  const events = raceIcsEvents(race, options);
+  return events === null ? null : buildICalendar(events, { now, name: race.name });
+}
+
+/** Wydarzenia jednego startu (start + opcjonalnie zapisy); null przy błędnej dacie lub opcji. `pageUrl` dopisuje link do strony startu. */
+function raceIcsEvents(race: CatalogRace, options: RaceIcsOptions, pageUrl?: string): ICalEvent[] | null {
   if (!isIsoDate(race.date)) return null;
   if (options.startTime !== undefined && parseClockTime(options.startTime) === null) return null;
   for (const day of [options.registrationDeadline, options.priceRiseDate]) {
@@ -55,6 +61,7 @@ export function raceToIcs(race: CatalogRace, now: Date, options: RaceIcsOptions 
   const description = [
     distances ? `Dystanse: ${distances}` : null,
     `Źródło i zapisy: ${race.sourceUrl}`,
+    pageUrl ? `Strona startu: ${pageUrl}` : null,
     `Dane sprawdzone: ${race.checkedAt}. Zweryfikuj termin u organizatora.`,
   ]
     .filter(Boolean)
@@ -102,5 +109,19 @@ export function raceToIcs(race: CatalogRace, now: Date, options: RaceIcsOptions 
       url: race.sourceUrl,
     });
   }
-  return buildICalendar(events, { now, name: race.name });
+  return events;
+}
+
+/**
+ * Jeden plik .ics ze wszystkimi nadchodzącymi startami katalogu (start w `today` lub później), w kolejności dat.
+ * Zapisy, które już ruszyły, są pomijane. UID jak w `raceToIcs`, więc import obok pojedynczych startów nie dubluje.
+ * Starty z błędną datą są pomijane. `baseUrl` (np. https://www.wydolni.pl) dodaje do opisu link do strony startu.
+ */
+export function racesToIcs(races: readonly CatalogRace[], now: Date, options: { today: string; baseUrl?: string; name: string }): string {
+  const upcoming = races.filter((r) => isIsoDate(r.date) && r.date >= options.today).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  const events = upcoming.flatMap((race) => {
+    const pageUrl = options.baseUrl ? `${options.baseUrl.replace(/\/+$/, "")}/starty/${race.id}` : undefined;
+    return (raceIcsEvents(race, {}, pageUrl) ?? []).filter((e) => e.date >= options.today);
+  });
+  return buildICalendar(events, { now, name: options.name });
 }

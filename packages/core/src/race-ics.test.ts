@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogRace } from "./race-catalog";
-import { defaultRaceDurationMin, raceToIcs } from "./race-ics";
+import { defaultRaceDurationMin, raceToIcs, racesToIcs } from "./race-ics";
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const race: CatalogRace = {
@@ -101,5 +101,43 @@ describe("defaultRaceDurationMin", () => {
   });
   it("race without startTime stays all-day", () => {
     expect(raceToIcs(race, NOW)!).toContain("DTSTART;VALUE=DATE:20270411");
+  });
+});
+
+describe("racesToIcs", () => {
+  const OPTS = { today: "2026-12-02", name: "Starty", baseUrl: "https://www.wydolni.pl/" };
+  const past: CatalogRace = { ...race, id: "stary-start", date: "2026-11-01" };
+  const sooner: CatalogRace = { ...race, id: "wczesniejszy", name: "Wcześniejszy", date: "2027-01-10" };
+
+  it("includes only races from today on, ordered by date, one event each with stable UIDs", () => {
+    const ics = unfold(racesToIcs([race, past, sooner], NOW, OPTS));
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(ics).not.toContain("stary-start");
+    expect(ics.indexOf("UID:start-wczesniejszy@")).toBeLessThan(ics.indexOf("UID:start-polmaraton-przyklad-2027@"));
+    expect(ics).toContain("DTSTAMP:20261130T120000Z");
+    expect(ics).toContain("Strona startu: https://www.wydolni.pl/starty/wczesniejszy");
+  });
+
+  it("a race on today's date is kept; an empty list is still a valid calendar", () => {
+    expect(racesToIcs([{ ...race, date: "2026-12-02" }], NOW, OPTS)).toContain("DTSTART;VALUE=DATE:20261202");
+    const empty = racesToIcs([], NOW, OPTS);
+    expect(empty.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
+    expect(empty).toContain("X-WR-CALNAME:Starty");
+    expect(empty.trimEnd().endsWith("END:VCALENDAR")).toBe(true);
+    expect(empty).not.toContain("VEVENT");
+  });
+
+  it("skips a registration-open reminder that is already in the past, keeps a future one at Warsaw time across DST", () => {
+    const withOpens: CatalogRace = { ...race, registrationOpens: { date: "2027-03-28", time: "10:00" } };
+    const ics = unfold(racesToIcs([withOpens], NOW, OPTS));
+    expect(ics).toContain("UID:start-polmaraton-przyklad-2027-zapisy-start@");
+    expect(ics).toContain("DTSTART;TZID=Europe/Warsaw:20270328T100000");
+    expect(ics).toContain("BEGIN:VTIMEZONE");
+    const past2: CatalogRace = { ...race, registrationOpens: { date: "2026-11-15" } };
+    expect(unfold(racesToIcs([past2], NOW, OPTS)).match(/BEGIN:VEVENT/g)).toHaveLength(1);
+  });
+
+  it("single-race output is unchanged by the refactor (no page link line)", () => {
+    expect(unfold(raceToIcs(race, NOW)!)).not.toContain("Strona startu:");
   });
 });

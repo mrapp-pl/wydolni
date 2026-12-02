@@ -71,8 +71,12 @@ export default async function RacesCatalogPage() {
         />
       ) : (
         <>
-          <div className="flex print:hidden">
+          <div className="flex flex-col items-start gap-2 print:hidden">
             <PrintButton label={t("starty.print")} />
+            <a href="/starty/kalendarz.ics" download className={buttonClasses("secondary", "md")}>
+              {t("starty.allIcs")}
+            </a>
+            <p className="max-w-prose text-sm text-muted">{t("starty.allIcsHint")}</p>
           </div>
           <div className="flex max-w-prose flex-col gap-6 print:hidden">
             {months.map((g) => (
