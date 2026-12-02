@@ -91,6 +91,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/bieganie-w-deszczu", 0.7),
     page("/poradniki/co-zabrac-na-zawody-biegowe", 0.7),
     page("/poradniki/jak-zmierzyc-trase-biegowa", 0.7),
+    page("/poradniki/fale-startowe-na-biegu", 0.7),
     page("/poradniki/jak-wybrac-buty-biegowe", 0.7),
     page("/poradniki/koszt-butow-na-kilometr", 0.7),
     page("/poradniki/jaki-dystans-na-pierwszy-start", 0.7),
