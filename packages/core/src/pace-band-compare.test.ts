@@ -33,3 +33,11 @@ describe("comparePaceBands", () => {
     expect(comparePaceBands({ distanceKm: 10, goalSecondsA: NaN, goalSecondsB: 700 })).toBeNull();
   });
 });
+
+describe("comparePaceBands with a split step", () => {
+  it("uses the same finer step for both goals", () => {
+    const c = comparePaceBands({ distanceKm: 5, goalSecondsA: 1500, goalSecondsB: 1600, stepKm: 1 })!;
+    expect(c.rows.map((r) => r.distanceKm)).toEqual([1, 2, 2.5, 3, 4, 5]);
+    expect(c.finishDiffSeconds).toBe(100);
+  });
+});

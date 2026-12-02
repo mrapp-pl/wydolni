@@ -897,6 +897,18 @@ export const BAD_DAY_FROM_KM = 25;
 export const CAUTIOUS_SLOWDOWN = 0.03;
 export const BAD_DAY_SLOWDOWN = 0.07;
 
+/** Allowed spacing of split points on the pace band, km. */
+export const PACE_BAND_STEPS_KM = [1, 2, 5] as const;
+export type PaceBandStepKm = (typeof PACE_BAND_STEPS_KM)[number];
+/** More rows than this would not fit one A4 sheet at 14 pt, so a finer step falls back to 5 km. */
+export const PACE_BAND_MAX_POINTS = 25;
+
+/** The spacing actually used: the requested one (default 5 km), or 5 km when unknown or it would give too many rows. */
+export function paceBandStepFor(distanceKm: number, requested: number = 5): PaceBandStepKm {
+  const step = PACE_BAND_STEPS_KM.find((s) => s === requested) ?? 5;
+  return Math.ceil(distanceKm / step) + 1 > PACE_BAND_MAX_POINTS ? 5 : step;
+}
+
 const PACE_BAND_MIN_KM = 3;
 const PACE_BAND_MAX_KM = 100;
 
@@ -912,14 +924,15 @@ function elapsedAt(km: number, paceSecPerKm: number, breakKm: number | null, slo
  * - `badDay` — tempo celu, od 25. km (na krótszych: od 60% trasy) +7%.
  * Pusta lista przy złym wejściu (dystans 3–100 km, czas > 0).
  */
-export function paceBandScenarios(input: { distanceKm: number; goalSeconds: number }): PaceScenario[] {
+export function paceBandScenarios(input: { distanceKm: number; goalSeconds: number; stepKm?: PaceBandStepKm }): PaceScenario[] {
   const { distanceKm, goalSeconds } = input;
+  const stepKm = paceBandStepFor(distanceKm, input.stepKm);
   if (!Number.isFinite(distanceKm) || !Number.isFinite(goalSeconds)) return [];
   if (distanceKm < PACE_BAND_MIN_KM || distanceKm > PACE_BAND_MAX_KM || !(goalSeconds > 0)) return [];
 
   const goalPace = goalSeconds / distanceKm;
   const kms = new Set<number>();
-  for (let km = 5; km < distanceKm - 1e-9; km += 5) kms.add(km);
+  for (let km = stepKm; km < distanceKm - 1e-9; km += stepKm) kms.add(km);
   kms.add(distanceKm / 2);
   kms.add(distanceKm);
   // półmetek zbyt blisko punktu co 5 km (np. 10 km → 5 km) to ten sam punkt
@@ -1135,9 +1148,9 @@ export interface PaceBandComparison {
  * Two even-pace goal times for one distance side by side: split points every 5 km, at halfway and at the finish,
  * with the gap at each point and per segment. Empty/null on bad input (same limits as `paceBandScenarios`).
  */
-export function comparePaceBands(input: { distanceKm: number; goalSecondsA: number; goalSecondsB: number }): PaceBandComparison | null {
-  const a = paceBandScenarios({ distanceKm: input.distanceKm, goalSeconds: input.goalSecondsA })[0];
-  const b = paceBandScenarios({ distanceKm: input.distanceKm, goalSeconds: input.goalSecondsB })[0];
+export function comparePaceBands(input: { distanceKm: number; goalSecondsA: number; goalSecondsB: number; stepKm?: PaceBandStepKm }): PaceBandComparison | null {
+  const a = paceBandScenarios({ distanceKm: input.distanceKm, goalSeconds: input.goalSecondsA, stepKm: input.stepKm })[0];
+  const b = paceBandScenarios({ distanceKm: input.distanceKm, goalSeconds: input.goalSecondsB, stepKm: input.stepKm })[0];
   if (!a || !b) return null;
   const rows = a.points.map((pa, i): PaceBandCompareRow => {
     const pb = b.points[i]!;

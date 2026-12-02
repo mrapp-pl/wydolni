@@ -285,6 +285,8 @@ export const plCalc = {
     half: "półmetek",
     finish: "meta",
     printTitle: "Tabliczka tempa",
+    step: "Punkty pomiaru",
+    steps: { "1": "co 1 km", "2": "co 2 km", "5": "co 5 km" },
     goalB: "Drugi czas docelowy (opcjonalnie)",
     goalBHint: "np. 1:50:00, żeby porównać dwa cele",
     compareTitle: "Porównanie dwóch celów",

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { z } from "zod";
-import { raceDistanceKm, paceBandScenarios, comparePaceBands, type RaceDistanceId } from "@wydolni/core/calculators";
+import { raceDistanceKm, paceBandScenarios, comparePaceBands, PACE_BAND_STEPS_KM, paceBandStepFor, type PaceBandStepKm, type RaceDistanceId } from "@wydolni/core/calculators";
 import { formatDuration } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
@@ -14,6 +14,13 @@ import { CalcField, LiveAnnounce, SelectField, clockValue } from "./fields";
 
 export const PACE_BAND_DISTANCES = ["5k", "10k", "hm", "marathon"] as const;
 type BandDistance = (typeof PACE_BAND_DISTANCES)[number];
+
+/** Split spacing from the address (?s=1|2|5): anything else → default 5 km. */
+const stepParam = z.enum(["1", "2", "5"]).transform((v) => Number(v) as PaceBandStepKm);
+export const readStepParam = (v: string | null): PaceBandStepKm => {
+  const r = v === null ? null : stepParam.safeParse(v);
+  return r?.success ? r.data : 5;
+};
 
 const isBandDistance = (v: string | null): v is BandDistance => PACE_BAND_DISTANCES.includes(v as BandDistance);
 
@@ -34,24 +41,29 @@ export function PaceBandTool() {
   const [goal, setGoal] = useState(() => readGoalParam(params.get("t")));
   const [goalB, setGoalB] = useState(() => readGoalParam(params.get("t2")));
 
-  const sync = (d: BandDistance, g: string, g2: string) => {
+  const [step, setStep] = useState<PaceBandStepKm>(() => readStepParam(params.get("s")));
+
+  const sync = (d: BandDistance, g: string, g2: string, st: PaceBandStepKm = step) => {
     const next = new URLSearchParams();
     next.set("d", d);
     if (g.trim() !== "") next.set("t", g.trim());
     if (g2.trim() !== "") next.set("t2", g2.trim());
+    if (st !== 5) next.set("s", String(st));
     window.history.replaceState(null, "", `?${next.toString()}`);
   };
 
   const km = raceDistanceKm(distance as RaceDistanceId);
   const goalSeconds = clockValue(goal);
-  const scenarios = goalSeconds !== null ? paceBandScenarios({ distanceKm: km, goalSeconds }) : [];
+  const scenarios = goalSeconds !== null ? paceBandScenarios({ distanceKm: km, goalSeconds, stepKm: step }) : [];
   const goalBSeconds = clockValue(goalB);
   const comparison =
-    goalSeconds !== null && goalBSeconds !== null ? comparePaceBands({ distanceKm: km, goalSecondsA: goalSeconds, goalSecondsB: goalBSeconds }) : null;
+    goalSeconds !== null && goalBSeconds !== null
+      ? comparePaceBands({ distanceKm: km, goalSecondsA: goalSeconds, goalSecondsB: goalBSeconds, stepKm: step })
+      : null;
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-3 sm:grid-cols-2 print:hidden">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
         <SelectField
           label={t("calc.paceBand.distance")}
           value={distance}
@@ -71,6 +83,16 @@ export function PaceBandTool() {
           placeholder={t("calc.paceBand.goalHint")}
           error={t("calc.paceBand.errorGoal")}
           valid={goalSeconds !== null}
+        />
+        <SelectField
+          label={t("calc.paceBand.step")}
+          value={String(paceBandStepFor(km, step))}
+          options={PACE_BAND_STEPS_KM.map((n) => ({ value: String(n), label: t(`calc.paceBand.steps.${n}`) }))}
+          onChange={(v) => {
+            const next = readStepParam(v);
+            setStep(next);
+            sync(distance, goal, goalB, next);
+          }}
         />
         <CalcField
           label={t("calc.paceBand.goalB")}
