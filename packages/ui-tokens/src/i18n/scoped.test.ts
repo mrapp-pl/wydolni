@@ -24,6 +24,20 @@ describe("pickMessages + createScopedT", () => {
     expect(tp("plany.common.factWeeksValue", 22)).toBe("22 tygodnie");
     expect(tp("plany.hub.planLead", 2)).toContain("2 tygodnie");
   });
+  it("race block summary and done strings use correct plural forms", () => {
+    const days = [1, 2, 5, 22, 25].map((n) => tp("races.hub.block.summary", n, { weeks: 3, km: "40" }));
+    expect(days).toEqual([
+      "3 tyg. · 1 dzień planu · 40 km",
+      "3 tyg. · 2 dni planu · 40 km",
+      "3 tyg. · 5 dni planu · 40 km",
+      "3 tyg. · 22 dni planu · 40 km",
+      "3 tyg. · 25 dni planu · 40 km",
+    ]);
+    expect(tp("races.hub.block.done", 1, { done: 0, km: "0" })).toBe("Wykonane: 0 z 1 dnia, który już minął · z dziennika 0 km");
+    for (const n of [2, 5, 21, 22, 25]) {
+      expect(tp("races.hub.block.done", n, { done: 1, km: "5" })).toContain(`1 z ${n} dni, które już minęły`);
+    }
+  });
   it("zwraca tylko wybrane poddrzewa", () => {
     expect(Object.keys(pickMessages(["badge"]))).toEqual(["badge"]);
     expect(createScopedT(pickMessages(["badge"]))("nav.today")).toBe("nav.today");

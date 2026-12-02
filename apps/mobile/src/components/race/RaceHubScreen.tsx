@@ -503,9 +503,9 @@ export function RaceHubScreen({ id }: { id: string }) {
         <AppText variant="title">{t("races.hub.block.title")}</AppText>
         {block ? (
           <>
-            <AppText variant="number">{t("races.hub.block.summary", { weeks: block.weeks, days: block.days, km: formatKm(block.plannedKm) })}</AppText>
+            <AppText variant="number">{tp("races.hub.block.summary", block.days, { weeks: block.weeks, km: formatKm(block.plannedKm) })}</AppText>
             {block.pastDays > 0 ? (
-              <AppText tone="muted">{t("races.hub.block.done", { done: block.doneDays, past: block.pastDays, km: formatKm(block.executedKm) })}</AppText>
+              <AppText tone="muted">{tp("races.hub.block.done", block.pastDays, { done: block.doneDays, km: formatKm(block.executedKm) })}</AppText>
             ) : null}
           </>
         ) : (
