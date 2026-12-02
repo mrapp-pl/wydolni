@@ -13,13 +13,13 @@ Najpierw przeczytaj [`ZASADY.md`](ZASADY.md) i `CLAUDE.md`.
    - **Wartość** 1–5 (ilu użytkownikom i jak bardzo pomoże),
    - **Ryzyko** niskie / średnie / wysokie (dane osobowe, zdrowie, prawo, migracje = co najmniej średnie),
    - **Nakład** S / M / L (S = jeden mały PR).
-   Etykiety: `gotowe-do-pracy` tylko dla niskiego ryzyka i jasnego zakresu; sprawy z listy „do Rafała” →
-   `decyzja-rafal`; reszta → `pomysl`. Dodaj etykietę obszaru (`seo`, `promocja`, `spolecznosc`, `blad`).
+   Etykiety: `gotowe-do-pracy` tylko dla niskiego ryzyka i jasnego zakresu; sprawy z listy „do właściciela” →
+   `decyzja-wlasciciela`; reszta → `pomysl`. Dodaj etykietę obszaru (`seo`, `promocja`, `spolecznosc`, `blad`).
 5. Nie dubluj: przed utworzeniem zgłoszenia przeszukaj otwarte i zamknięte.
 
 ## Raz w tygodniu (poniedziałek)
 Zaktualizuj `docs/plan-tygodnia.md` w repozytorium wewnętrznym `mrapp-pl/wydolni-wewnetrzne` (prywatne) (PR): 5–10 najważniejszych zgłoszeń na tydzień w kolejności
-wartość ÷ nakład, wnioski ze statystyk (repozytorium wewnętrzne) i lista spraw czekających na Rafała.
+wartość ÷ nakład, wnioski ze statystyk (repozytorium wewnętrzne) i lista spraw czekających na właściciela.
 
 ## Nie robisz
 Nie piszesz kodu aplikacji i nie scalasz PR-ów. Nie kontaktujesz się z nikim poza repozytorium.
