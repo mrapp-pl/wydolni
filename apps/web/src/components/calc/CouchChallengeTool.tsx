@@ -18,6 +18,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { AfterChallengeCards } from "./AfterChallengeCards";
 import { TOOL_SPACE } from "./ToolSpace";
 import { Button } from "@/components/ui/Button";
+import { useTransientState } from "@/components/ui/useTransientState";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { fieldClass } from "./fields";
 
@@ -59,7 +60,7 @@ export function CouchChallengeTool() {
   // Hash znamy tylko w przeglądarce: po stronie serwera snapshot to null → komunikat ładowania.
   const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => null);
   const [override, setOverride] = useState<View | null>(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useTransientState("");
 
   let view: View | null = override;
   if (!view && hash !== null) {
@@ -227,7 +228,7 @@ export function CouchChallengeTool() {
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <Button type="button" onClick={share}>{t("calc.couchChallenge.share")}</Button>
         <Button type="button" onClick={() => window.print()}>{t("calc.couchChallenge.print")}</Button>
-        {message ? <span role="status" className="text-sm text-muted">{message}</span> : null}
+        <span role="status" className="text-sm text-muted">{message}</span>
       </div>
     </div>
   );
