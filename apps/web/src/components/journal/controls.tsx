@@ -6,7 +6,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 // Pola dziennika w stylu ui/Field (select i pole wieloliniowe nie ma we wspólnych komponentach).
 
 const control =
-  "min-h-10 pointer-coarse:min-h-11 w-full rounded-control border border-line bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0";
+  "min-h-10 pointer-coarse:min-h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0";
 
 type SelectFieldProps = ComponentProps<"select"> & { label: string; children: ReactNode };
 

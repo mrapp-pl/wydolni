@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { createActivitiesRepo, type ActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
+import { createActivitiesRepo, loadActivityList, type ActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
 import { loadShoesForJournal, type Shoe } from "@wydolni/data/shoes";
 import { store } from "@/lib/data";
 
@@ -13,21 +13,34 @@ export function useActivitiesRepo() {
 export function useActivities() {
   const repo = useActivitiesRepo();
   const [rows, setRows] = useState<ActivityRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(
+    async (isAlive: () => boolean) => {
+      const list = await loadActivityList(repo);
+      if (!isAlive()) return;
+      setRows(list);
+      setFailed(list === null);
+    },
+    [repo],
+  );
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      void repo.list().then((list) => {
-        if (alive) setRows(list);
-      });
+      void load(() => alive);
       return () => {
         alive = false;
       };
-    }, [repo]),
+    }, [load]),
   );
   const reload = useCallback(() => {
-    void repo.list().then(setRows);
-  }, [repo]);
-  return { repo, rows, reload };
+    void load(() => true);
+  }, [load]);
+  /** Ponowienie po błędzie: wraca do stanu wczytywania, żeby ekran nie pokazywał starego komunikatu. */
+  const retry = useCallback(() => {
+    setFailed(false);
+    reload();
+  }, [reload]);
+  return { repo, rows, failed, reload, retry };
 }
 
 /**
