@@ -548,6 +548,45 @@ export const plGuides = {
       a3: "Zależy od rodzaju chipa: jednorazowy zostaje z numerem, zwrotny trzeba oddać. Informacja jest w regulaminie lub w pakiecie.",
     },
   },
+  runningLog: {
+    name: "Dziennik biegowy: co zapisywać po treningu",
+    title: "Dziennik biegowy: co zapisywać po treningu",
+    description:
+      "Co warto notować po każdym biegu (data, dystans, czas, samopoczucie 1–5, trasa, buty), jak często przeglądać wpisy i jak policzyć z nich tempo oraz prognozę.",
+    lead: "Postęp w bieganiu widać dopiero po kilku tygodniach, a pamięć bywa zawodna. Kilka prostych notatek po treningu pozwala zobaczyć, co faktycznie się zmienia. Poniżej: co zapisywać, jak często zaglądać do wpisów i jak je wykorzystać.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan. Dziennik służy do własnych obserwacji i nie zastępuje trenera ani lekarza. Przy wątpliwościach co do zdrowia skonsultuj się ze specjalistą.",
+    whatTitle: "Co zapisać po biegu",
+    whatBody:
+      "Wystarczy minuta i kilka pól: data, dystans, czas, samopoczucie w skali 1–5 (1 = bardzo ciężko, 5 = lekko), trasa lub miejsce oraz buty, w których biegniesz. Jedno zdanie komentarza, na przykład o pogodzie albo o tym, jak poszła druga połowa, często później pomaga zrozumieć wynik.",
+    whereTitle: "Gdzie to prowadzić",
+    whereBody:
+      "Nadaje się dowolne miejsce, które otworzysz bez wysiłku: zeszyt, notatki w telefonie, arkusz albo dziennik w aplikacji Wydolni po zalogowaniu. Ważniejsze od narzędzia jest to, żeby zapisywać zawsze te same pola, bo wtedy wpisy da się porównać.",
+    reviewTitle: "Jak często przeglądać",
+    reviewBody:
+      "Raz w tygodniu rzuć okiem na ostatnie wpisy: ile biegów się udało, jak wyglądało samopoczucie i czy trasy się powtarzają. Raz w miesiącu porównaj podobne treningi, na przykład ten sam dystans na tej samej trasie. Przy porównaniach pamiętaj o pogodzie, porze dnia i zmęczeniu, bo jeden słabszy wpis o niczym jeszcze nie świadczy.",
+    useTitle: "Co zrobić z danymi",
+    useBody:
+      "Z dystansu i czasu policzysz średnie tempo kalkulatorem tempa, a z dobrego, równego biegu zrobisz orientacyjną prognozę na inny dystans. Te liczby to szacunki, nie obietnica wyniku. Notatki o samopoczuciu pomagają zobaczyć, że łatwiejsze biegi naprawdę są łatwiejsze, a to bywa najlepszym dowodem postępu.",
+    trapsTitle: "Najczęstsze pułapki",
+    trapsBody:
+      "Za dużo pól: długi formularz szybko zniechęca, więc zacznij od kilku. Zmiana skali w trakcie: jeśli raz „3” znaczy łatwo, a raz średnio, porównania tracą sens. Wpisy po tygodniu: im później, tym mniej szczegółów, więc notuj tego samego dnia.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolPace: "Kalkulator tempa, czasu i dystansu",
+    toolPredict: "Prognoza wyniku na inny dystans",
+    toolWeekly: "Kalkulator kilometrażu tygodniowego",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy dziennik biegowy jest potrzebny początkującym?",
+      a1: "Nie jest obowiązkowy, ale pomaga zobaczyć postęp, który trudno zauważyć z dnia na dzień. Wystarczą trzy, cztery pola po każdym biegu.",
+      q2: "Co zapisywać, jeśli biegam bez zegarka?",
+      a2: "Datę, orientacyjny czas biegu, trasę i samopoczucie. Dystans możesz wpisać z mapy, a tempo policzyć później kalkulatorem.",
+      q3: "Jak mierzyć samopoczucie?",
+      a3: "Prostą, własną skalą 1–5, zawsze taką samą. To subiektywna notatka dla Ciebie, a nie pomiar medyczny.",
+    },
+  },
   runningGroup: {
     name: "Grupa biegowa dla początkujących",
     title: "Grupa biegowa dla początkujących: jak dołączyć",

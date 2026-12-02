@@ -80,6 +80,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/bieznia-lekkoatletyczna", 0.7),
     page("/poradniki/jak-czytac-tempo", 0.7),
     page("/poradniki/jak-rozlozyc-tempo-na-dystansie", 0.7),
+    page("/poradniki/dziennik-biegowy", 0.7),
     page("/poradniki/grupa-biegowa-dla-poczatkujacych", 0.7),
     page("/poradniki/jak-czytac-wyniki-zawodow", 0.7),
     page("/poradniki/odbior-pakietu-startowego", 0.7),
