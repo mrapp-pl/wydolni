@@ -36,6 +36,7 @@ const AidSplitsCalc = dynamic(() => import("./AidSplitsCalc").then((m) => m.AidS
 const MonthChallengeCalc = dynamic(() => import("./MonthChallengeCalc").then((m) => m.MonthChallengeCalc));
 const ShoeMileageCalc = dynamic(() => import("./ShoeMileageCalc").then((m) => m.ShoeMileageCalc));
 const HandicapCalc = dynamic(() => import("./HandicapCalc").then((m) => m.HandicapCalc));
+const RouteGradeCalc = dynamic(() => import("./RouteGradeCalc").then((m) => m.RouteGradeCalc));
 const StopsPaceCalc = dynamic(() => import("./StopsPaceCalc").then((m) => m.StopsPaceCalc));
 const RunWalkPaceCalc = dynamic(() => import("./RunWalkPaceCalc").then((m) => m.RunWalkPaceCalc));
 const WatchPaceCalc = dynamic(() => import("./WatchPaceCalc").then((m) => m.WatchPaceCalc));
@@ -184,6 +185,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <Mile1500Calc />;
     case "splitBalance":
       return <SplitBalanceCalc />;
+    case "routeGrade":
+      return <RouteGradeCalc />;
     case "timeConvert":
       return <TimeConvertCalc />;
     case "longRunShare":

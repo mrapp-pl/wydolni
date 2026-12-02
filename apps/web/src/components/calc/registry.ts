@@ -1,7 +1,7 @@
 // Lista kalkulatorów: adres strony, grupa i źródła. Teksty w packages/ui-tokens/src/i18n/pl-calc.ts
 // pod kluczem calc.calculators.<id>; liczenie wyłącznie przez @wydolni/core.
 
-export type CalcId = "pace" | "predict" | "marathon" | "marathonPace" | "halfPace" | "tenPace" | "fivePace" | "fiveTarget" | "tenTarget" | "halfTarget" | "marathonTarget" | "fifteenPace" | "twentyPace" | "thirtyPace" | "trainingPaces" | "fitnessIndex" | "hrZones" | "pbGap" | "cooper" | "runKcal" | "course" | "carbo" | "gels" | "speed" | "milesKm" | "cadence" | "segments" | "trackLaps" | "progression" | "annualGoal" | "midRace" | "treadmill" | "slopePace" | "kmEffort" | "verticalSpeed" | "taper" | "outfit" | "heat" | "cutoff" | "aidSplits" | "netTime" | "shortPace" | "naismith" | "shoeMileage" | "monthChallenge" | "daylight" | "handicap" | "wind" | "runWalkPace" | "stopsPace" | "watchPace" | "stepsDistance" | "paceGain" | "trackSplits" | "intervalSession" | "weeklyVolume" | "runCommute" | "personalExponent" | "shoeCost" | "intensitySplit" | "distanceGoal" | "altitudePace" | "raceBudget" | "loopLaps" | "mile1500" | "splitBalance" | "longRunShare" | "timeConvert";
+export type CalcId = "pace" | "predict" | "marathon" | "marathonPace" | "halfPace" | "tenPace" | "fivePace" | "fiveTarget" | "tenTarget" | "halfTarget" | "marathonTarget" | "fifteenPace" | "twentyPace" | "thirtyPace" | "trainingPaces" | "fitnessIndex" | "hrZones" | "pbGap" | "cooper" | "runKcal" | "course" | "carbo" | "gels" | "speed" | "milesKm" | "cadence" | "segments" | "trackLaps" | "progression" | "annualGoal" | "midRace" | "treadmill" | "slopePace" | "kmEffort" | "verticalSpeed" | "taper" | "outfit" | "heat" | "cutoff" | "aidSplits" | "netTime" | "shortPace" | "naismith" | "shoeMileage" | "monthChallenge" | "daylight" | "handicap" | "wind" | "runWalkPace" | "stopsPace" | "watchPace" | "stepsDistance" | "paceGain" | "trackSplits" | "intervalSession" | "weeklyVolume" | "runCommute" | "personalExponent" | "shoeCost" | "intensitySplit" | "distanceGoal" | "altitudePace" | "raceBudget" | "loopLaps" | "mile1500" | "splitBalance" | "longRunShare" | "timeConvert" | "routeGrade";
 
 export type SourceId =
   | "riegel"
@@ -64,6 +64,7 @@ export const CALCULATORS: readonly CalcEntry[] = [
   { id: "raceBudget", slug: "budzet-startu", group: "training", sources: [], related: ["shoeCost", "annualGoal", "distanceGoal"] },
   { id: "longRunShare", slug: "dlugi-bieg-w-tygodniu", group: "training", sources: [], related: ["intensitySplit", "weeklyVolume", "progression"] },
   { id: "timeConvert", slug: "minuty-dziesietne", group: "training", sources: [], related: ["pace", "speed", "paceGain"] },
+  { id: "routeGrade", slug: "nachylenie-trasy", group: "training", sources: [], related: ["slopePace", "treadmill", "verticalSpeed"] },
   { id: "loopLaps", slug: "ile-petli", group: "training", sources: [], related: ["trackLaps", "pace", "distanceGoal"] },
   { id: "splitBalance", slug: "pierwsza-i-druga-polowa", group: "training", sources: [], related: ["midRace", "paceGain", "trackSplits"] },
   { id: "midRace", slug: "na-trasie", group: "training", sources: ["riegel"], related: ["predict", "marathon", "splitBalance"] },
@@ -71,7 +72,7 @@ export const CALCULATORS: readonly CalcEntry[] = [
   { id: "cooper", slug: "vo2max-cooper", group: "training", sources: ["cooper"], related: ["hrZones", "trainingPaces", "predict"] },
   { id: "runKcal", slug: "kalorie-bieg", group: "training", sources: ["acsm"], related: ["pace", "carbo", "gels"] },
   { id: "treadmill", slug: "nachylenie-biezni", group: "training", sources: ["minetti"], related: ["speed", "trainingPaces", "course"] },
-  { id: "slopePace", slug: "tempo-na-podbiegach", group: "training", sources: ["minetti"], related: ["course", "verticalSpeed", "treadmill"] },
+  { id: "slopePace", slug: "tempo-na-podbiegach", group: "training", sources: ["minetti"], related: ["course", "verticalSpeed", "routeGrade"] },
   { id: "kmEffort", slug: "km-effort-trail", group: "training", sources: ["kmEffortRule"], related: ["cutoff", "aidSplits", "verticalSpeed"] },
   { id: "cutoff", slug: "limit-czasowy", group: "training", sources: [], related: ["kmEffort", "verticalSpeed", "slopePace"] },
   { id: "aidSplits", slug: "miedzyczasy-trail", group: "training", sources: [], related: ["kmEffort", "verticalSpeed", "slopePace"] },
