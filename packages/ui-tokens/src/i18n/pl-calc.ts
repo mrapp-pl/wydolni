@@ -2324,6 +2324,21 @@ export const plCalc = {
       invalid: "Wysiłki muszą trwać od 2 do 30 minut, dłuższy co najmniej 1,3 raza dłużej od krótszego i pokonać większy dystans.",
       empty: "Wpisz dwa wyniki na różnych dystansach, a policzymy tempo krytyczne.",
     },
+    percentPace: {
+      name: "Procent tempa",
+      title: "Procent tempa: tempo przy 85% tempa maratońskiego",
+      description:
+        "Wpisz tempo odniesienia, np. maratońskie: pokażemy tempa przy 80–110% tej prędkości i przy własnym procencie. Darmowy kalkulator, bez konta.",
+      percentLabel: "Własny procent (opcjonalnie)",
+      percentHint: "Od 50 do 130, np. 85.",
+      percentError: "Wpisz procent od 50 do 130.",
+      result: "Tempo przy tym procencie",
+      tableCaption: "Tempa przy 80–110% tempa odniesienia",
+      colPercent: "Procent",
+      colPace: "Tempo",
+      colSpeed: "Prędkość",
+      empty: "Wpisz tempo odniesienia, a policzymy tempa przy różnych procentach.",
+    },
     paceGap: {
       name: "Sekundy na metry",
       title: "Sekundy na metry: ile metrów to 10 sekund straty",
