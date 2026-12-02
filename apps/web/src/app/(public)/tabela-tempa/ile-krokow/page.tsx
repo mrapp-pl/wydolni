@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { tableToTsv } from "@wydolni/core/pace-table";
 import { STEPS_TABLE_DISTANCES, stepsPerDistanceTable } from "@wydolni/core/steps-distance";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
@@ -8,6 +9,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, C
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
+import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
 export const STEPS_TABLE_PATH = "/tabela-tempa/ile-krokow";
@@ -93,6 +95,17 @@ export default function Page() {
           </table>
         </ScrollRegion>
       </Card>
+      <div className="print:hidden">
+        <CopyCodeButton
+          code={tableToTsv(
+            [k("colStep"), ...STEPS_TABLE_DISTANCES.map((d) => COLUMN_LABELS[d.id])],
+            rows.map((r) => [r.stepM.toLocaleString("pl-PL", { minimumFractionDigits: 1 }), ...r.steps.map((v) => fmt(v))]),
+          )}
+          label={tc("calc.paceTable.copy")}
+          copied={tc("calc.paceTable.copied")}
+          failed={tc("calc.paceTable.copyFailed")}
+        />
+      </div>
       <p className="max-w-prose text-xs text-muted">{k("disclaimer")}</p>
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-ink">{k("faqTitle")}</h2>
