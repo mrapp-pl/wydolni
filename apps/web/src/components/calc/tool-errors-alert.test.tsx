@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { RunWalkIcsTool } from "../plan/RunWalkIcsTool";
 import { WeeklySlotsTool } from "./WeeklySlotsTool";
 
-const messages = pickMessages(["plans.zero5k.ics"]);
+const messages = pickMessages(["plans.zero5k.ics", "plan.monthGenitive"]);
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
