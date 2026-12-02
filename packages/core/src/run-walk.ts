@@ -48,6 +48,42 @@ export function stageDurationS(s: RunWalkStage): number {
   return (WARMUP_MIN + stageRunMin(s) + walks + COOLDOWN_MIN) * 60;
 }
 
+/** Jak odcinek czuć w wersji z wózkiem: opis wysiłku zamiast tempa. */
+export type StrollerEffort = "brisk-walk" | "talk-jog" | "easy-walk";
+
+export interface StrollerStep {
+  kind: "warmup" | "run" | "walk" | "cooldown";
+  seconds: number;
+  effort: StrollerEffort;
+}
+
+const STROLLER_EFFORT: Readonly<Record<StrollerStep["kind"], StrollerEffort>> = {
+  warmup: "brisk-walk",
+  run: "talk-jog",
+  walk: "easy-walk",
+  cooldown: "easy-walk",
+};
+
+/**
+ * Trening etapu dla osoby z wózkiem: te same odcinki co `RUN_WALK_STAGES`, ale każdy opisany wysiłkiem
+ * („da się powiedzieć całe zdanie”), nigdy tempem. Ostatni marsz części głównej zastępuje schłodzenie
+ * (jak w `stageDurationS`), więc suma sekund = `stageDurationS(stage)`.
+ */
+export function strollerSteps(stage: RunWalkStage): StrollerStep[] {
+  const step = (kind: StrollerStep["kind"], minutes: number): StrollerStep => ({
+    kind,
+    seconds: minutes * 60,
+    effort: STROLLER_EFFORT[kind],
+  });
+  const steps: StrollerStep[] = [step("warmup", WARMUP_MIN)];
+  for (let i = 0; i < stage.reps; i++) {
+    steps.push(step("run", stage.runMin));
+    if (stage.walkMin > 0 && i < stage.reps - 1) steps.push(step("walk", stage.walkMin));
+  }
+  steps.push(step("cooldown", COOLDOWN_MIN));
+  return steps;
+}
+
 /** Dni tygodnia (ISO: 1 = pon … 7 = niedz.) z trzema treningami bez dwóch dni pod rząd (także niedz.→pon.). */
 export function validTrainingDays(days: readonly number[]): boolean {
   const sorted = [...new Set(days)].sort((a, b) => a - b);

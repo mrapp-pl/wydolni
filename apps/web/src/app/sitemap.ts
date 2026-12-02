@@ -62,6 +62,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/narzedzia/kalendarz-biegowy", 0.7),
     page("/plany/od-zera-do-5-km", 0.8),
     page("/plany/powrot-po-przerwie", 0.8),
+    page("/plany/marszobieg-z-wozkiem", 0.8),
     page("/kalkulatory/trail", 0.8),
     page("/poradniki", 0.8),
     page("/poradniki/regeneracja-po-zawodach", 0.7),

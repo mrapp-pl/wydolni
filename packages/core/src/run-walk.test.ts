@@ -11,6 +11,7 @@ import {
   stageFromParam,
   stageDurationS,
   stageRunMin,
+  strollerSteps,
   validTrainingDays,
 } from "./run-walk";
 
@@ -145,6 +146,44 @@ describe("stageFromParam", () => {
   it("brak, zero, poza zakresem i śmieci dają etap 1", () => {
     for (const raw of [null, "", "0", "11", "99", "abc", "-3", "2.5", "4; drop"]) {
       expect(stageFromParam(raw).stage).toBe(1);
+    }
+  });
+});
+
+describe("wersja z wózkiem (wysiłek zamiast tempa)", () => {
+  it("suma sekund każdego etapu = czas treningu z drabiny", () => {
+    for (const st of RUN_WALK_STAGES) {
+      const total = strollerSteps(st).reduce((a, x) => a + x.seconds, 0);
+      expect(total, `etap ${st.stage}`).toBe(stageDurationS(st));
+    }
+  });
+
+  it("minuty biegu zgadzają się z drabiną, a odcinki są całymi minutami", () => {
+    for (const st of RUN_WALK_STAGES) {
+      const steps = strollerSteps(st);
+      const run = steps.filter((x) => x.kind === "run").reduce((a, x) => a + x.seconds, 0);
+      expect(run).toBe(stageRunMin(st) * 60);
+      expect(steps.every((x) => x.seconds % 60 === 0 && x.seconds > 0)).toBe(true);
+    }
+  });
+
+  it("zaczyna się rozgrzewką, kończy marszem, a ostatni bieg nie ma marszu po sobie", () => {
+    const steps = strollerSteps(RUN_WALK_STAGES[0]!);
+    expect(steps[0]!.kind).toBe("warmup");
+    expect(steps.at(-1)!.kind).toBe("cooldown");
+    expect(steps.at(-2)!.kind).toBe("run");
+    expect(steps.filter((x) => x.kind === "run")).toHaveLength(8);
+    expect(steps.filter((x) => x.kind === "walk")).toHaveLength(7);
+  });
+
+  it("etapy z biegiem ciągłym mają jeden bieg i brak marszów w środku", () => {
+    const steps = strollerSteps(RUN_WALK_STAGES[9]!);
+    expect(steps.map((x) => x.kind)).toEqual(["warmup", "run", "cooldown"]);
+  });
+
+  it("każdy odcinek ma opis wysiłku: bieg = rozmowny, reszta = marsz", () => {
+    for (const x of strollerSteps(RUN_WALK_STAGES[3]!)) {
+      expect(x.effort).toBe(x.kind === "run" ? "talk-jog" : x.kind === "warmup" ? "brisk-walk" : "easy-walk");
     }
   });
 });
