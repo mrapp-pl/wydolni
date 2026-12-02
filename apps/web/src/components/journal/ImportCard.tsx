@@ -145,19 +145,11 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
       <p className="text-sm text-muted">
         {t("journal.import.hint")} {t("journal.sync")}
       </p>
+      {/* Postęp i udane wpisy: uprzejmy komunikat. Błędy są osobno (role="alert"), nigdy wewnątrz regionu aria-live. */}
       <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
         {busy ? <p className="text-sm text-muted">{t("journal.import.reading")}</p> : null}
-        {failed ? (
-          <p role="alert" className="text-sm text-bad">
-            {t("common.saveError")}
-          </p>
-        ) : null}
         {results.map((r, i) =>
-          r.kind === "error" ? (
-            <p key={i} className="rounded-control bg-bad-soft px-3 py-2 text-sm text-ink">
-              {r.message}
-            </p>
-          ) : (
+          r.kind === "error" ? null : (
             <div
               key={i}
               className={[
@@ -166,7 +158,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
               ].join(" ")}
             >
               {r.kind === "added" ? t("journal.import.done", { title: r.title }) : t("journal.import.duplicate", { date: r.date })}
-              <Link href={`/app/dziennik/${r.id}`} className="font-semibold text-accent underline-offset-2 hover:underline">
+              <Link href={`/app/dziennik/${r.id}`} className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline">
                 {t("journal.import.open")}
               </Link>
               {r.kind === "added" && shoes ? (
@@ -180,6 +172,20 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
               ) : null}
             </div>
           ),
+        )}
+      </div>
+      <div className="flex flex-col gap-2 empty:hidden">
+        {failed ? (
+          <p role="alert" className="text-sm text-bad">
+            {t("common.saveError")}
+          </p>
+        ) : null}
+        {results.map((r, i) =>
+          r.kind === "error" ? (
+            <p key={i} role="alert" className="rounded-control bg-bad-soft px-3 py-2 text-sm text-ink">
+              {r.message}
+            </p>
+          ) : null,
         )}
       </div>
     </Card>

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { CATALOG } from "@wydolni/core/catalog";
 import { CHANGELOG } from "@wydolni/core/changelog.data";
 import { changelogUpdatedAt } from "@wydolni/core/changelog";
-import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
+import { DISTANCE_IN_TIME_MINUTES, MILE_PACE_TABLE_SLUG, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { CITY_PAGES } from "@wydolni/core/city-pages";
 import { PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
@@ -38,11 +38,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/", 1),
     page("/kalkulatory", 0.9),
     ...CALCULATORS.map((c) => page(`/kalkulatory/${c.slug}`, 0.8)),
+    page("/narzedzia", 0.8),
     page("/narzedzia/tabliczka-tempa", 0.8),
     page("/narzedzia/marszobieg", 0.8),
     page("/narzedzia/czasy-odcinkow", 0.8),
     page("/narzedzia/stoper-interwalow", 0.8),
+    page("/narzedzia/metronom-biegowy", 0.8),
     page("/narzedzia/negative-split", 0.8),
+    page("/narzedzia/porownanie-wynikow", 0.8),
     page("/narzedzia/sztafeta", 0.8),
     page("/narzedzia/trening-grupowy", 0.8),
     page("/narzedzia/konspekt-zajec", 0.8),
@@ -66,8 +69,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/jak-zaczac-biegac", 0.7),
     page("/poradniki/pierwsze-10-km", 0.7),
     page("/poradniki/pierwszy-parkrun", 0.7),
+    page("/poradniki/jak-czytac-wyniki-zawodow", 0.7),
     page("/poradniki/jak-wybrac-buty-biegowe", 0.7),
     page("/poradniki/ubior-na-bieganie-zima", 0.7),
+    page("/poradniki/bieganie-z-psem", 0.7),
     page("/poradniki/trasa-biegu-gorskiego", 0.7),
     page("/poradniki/wzor-riegela", 0.7),
     page("/poradniki/bieg-noworoczny", 0.7),
@@ -76,8 +81,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/plan-na-cel", 0.8),
     page("/tempo", 0.8),
     ...RACE_TARGETS.map((r) => page(`/tempo/${r.slug}`, 0.7)),
+    page("/tabela-tempa", 0.8),
     ...PACE_TABLE_DISTANCES.map((d) => page(`/tabela-tempa/${d.slug}`, 0.7)),
     ...DISTANCE_IN_TIME_MINUTES.map((m) => page(`/tabela-tempa/${distanceInTimeSlug(m)}`, 0.7)),
+    page("/tabela-tempa/km-h-na-min-km", 0.7),
+    page("/tabela-tempa/ile-krokow", 0.7),
+    page(`/tabela-tempa/${MILE_PACE_TABLE_SLUG}`, 0.7),
     page("/tabela-przeliczen-wynikow", 0.7),
     page("/katalog", 0.8),
     page("/slownik", 0.7),

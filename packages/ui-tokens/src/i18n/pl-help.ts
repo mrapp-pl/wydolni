@@ -2,8 +2,8 @@
 export const plHelp = {
   name: "Pomóż w 10 minut",
   title: "Pomóż w 10 minut i współtwórz Wydolni",
-  lead: "Wydolni jest darmowe i rośnie dzięki biegaczom. Nie musisz znać się na kodzie — wybierz jedną z czterech ścieżek. Zgłoszenia przyjmujemy na GitHubie, więc potrzebne jest darmowe konto GitHub.",
-  description: "Cztery sposoby pomocy bez programowania: zgłoś błąd, sprawdź tekst, podpowiedz pomysł albo zagłosuj na cudze. Wydolni jest darmowe.",
+  lead: "Wydolni jest darmowe i rośnie dzięki biegaczom. Nie musisz znać się na kodzie — wybierz jedną z sześciu ścieżek. Zgłoszenia przyjmujemy na GitHubie, więc potrzebne jest darmowe konto GitHub.",
+  description: "Sześć sposobów pomocy bez programowania: zgłoś błąd, sprawdź tekst, podpowiedz pomysł lub kalkulator, dodaj start albo zagłosuj. Wydolni jest darmowe.",
   paths: {
     bug: {
       title: "Zgłoś błąd",
@@ -19,6 +19,16 @@ export const plHelp = {
       title: "Podpowiedz pomysł",
       text: "Czego brakuje Ci w bieganiu z Wydolni? Opisz sytuację, a nie rozwiązanie — resztą zajmiemy się razem.",
       link: "Zgłoś pomysł",
+    },
+    calc: {
+      title: "Podpowiedz kalkulator",
+      text: "Brakuje Ci narzędzia, które coś przelicza? Napisz, co chcesz policzyć i jakie dane masz pod ręką.",
+      link: "Zgłoś pomysł na kalkulator",
+    },
+    race: {
+      title: "Dodaj start biegowy",
+      text: "Znasz zawody, których nie ma w katalogu startów? Podaj nazwę, termin i adres strony organizatora — tylko publiczne informacje.",
+      link: "Dodaj start do katalogu",
     },
     vote: {
       title: "Zagłosuj na pomysły innych",

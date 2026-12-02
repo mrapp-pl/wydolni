@@ -50,6 +50,22 @@ describe("glossary", () => {
     }
   });
 
+  it("has race-vocabulary entries: start pack, start wave, race office, chip timing, strides, conversational pace", () => {
+    const terms = GLOSSARY.map((g) => g.term);
+    for (const t of ["Pakiet startowy", "Fala startowa", "Biuro zawodów", "Pomiar czasu chipem", "Przebieżki", "Tempo rozmowne"]) {
+      expect(terms, t).toContain(t);
+    }
+    expect(GLOSSARY.find((g) => g.term === "Pakiet startowy")?.href).toBe("/narzedzia/karta-startu");
+    expect(GLOSSARY.find((g) => g.term === "Biuro zawodów")?.href).toBe("/starty");
+  });
+
+  it("new race entries contain no injury, medicine or diet wording", () => {
+    const banned = /kontuzj|lek[ai]|leczen|dieta|suplement|choro|ból/i;
+    for (const t of ["Pakiet startowy", "Fala startowa", "Biuro zawodów", "Pomiar czasu chipem", "Przebieżki", "Tempo rozmowne"]) {
+      expect(GLOSSARY.find((g) => g.term === t)!.definition, t).not.toMatch(banned);
+    }
+  });
+
   it("porządek uwzględnia polskie znaki", () => {
     expect(compareGlossaryTerms("ładowanie", "maraton")).toBeLessThan(0);
     expect(compareGlossaryTerms("łyk", "lot")).toBeGreaterThan(0);
@@ -73,4 +89,18 @@ describe("glossary", () => {
     }
     expect(GLOSSARY.find((g) => g.term === "Pacer")?.definition).toContain("Pacemaker");
   });
+
+  it("has long-tail entries: virtual race, shoe drop, relay, race pace, each with a target page", () => {
+    const want: Record<string, string> = {
+      "Bieg wirtualny": "/kalkulatory/tempo-czas-dystans",
+      "Drop buta": "/poradniki/jak-wybrac-buty-biegowe",
+      Sztafeta: "/narzedzia/sztafeta",
+      "Tempo wyścigowe": "/tempo",
+    };
+    for (const [term, href] of Object.entries(want)) expect(GLOSSARY.find((g) => g.term === term)?.href, term).toBe(href);
+    const text = GLOSSARY.filter((g) => term(g, want)).map((g) => g.definition).join(" ");
+    expect(text).not.toMatch(/lecz|zdrow|zaleca|powinien/i);
+  });
 });
+
+const term = (g: { term: string }, want: Record<string, string>) => g.term in want;

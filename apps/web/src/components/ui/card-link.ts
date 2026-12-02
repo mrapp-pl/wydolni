@@ -5,3 +5,6 @@
  */
 export const CARD_LINKED = "relative hover:border-accent";
 export const CARD_LINK = "underline-offset-2 hover:underline after:absolute after:inset-0 after:rounded-card after:content-['']";
+
+/** Link w tekście strony publicznej z celem dotyku ≥ 40 px (44 px na telefonie). Jedna klasa zamiast kopii w stronach. */
+export const INLINE_LINK = "inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11";

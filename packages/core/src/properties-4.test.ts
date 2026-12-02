@@ -9,7 +9,7 @@ import {
   PACE_TABLE_DISTANCES,
   PACE_TABLE_STEP_SEC,
   paceTableRows,
-  TRACK_SPLIT_DISTANCES_M,
+  TRACK_PACE_TABLE_DISTANCES_M,
   trackSplitsTable,
 } from "./pace-table";
 import { hrZonesFromHrmax } from "./zones";
@@ -91,7 +91,7 @@ describe("tabele tempa (pace-table)", () => {
   it("trackSplitsTable: tempa rosną, czasy całkowite, rosnące po odcinku i niemalejące po tempie", () => {
     const rows = trackSplitsTable();
     rows.forEach((r, i) => {
-      expect(r.splitSeconds).toHaveLength(TRACK_SPLIT_DISTANCES_M.length);
+      expect(r.splitSeconds).toHaveLength(TRACK_PACE_TABLE_DISTANCES_M.length);
       r.splitSeconds.forEach((s, j) => {
         expect(Number.isInteger(s)).toBe(true);
         if (j > 0) expect(s).toBeGreaterThan(r.splitSeconds[j - 1]!);
