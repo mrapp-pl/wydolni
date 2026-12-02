@@ -341,6 +341,7 @@ export const plGuides = {
     toolRunWalk: "Planer marszobiegu",
     toolPlans: "Plany treningowe",
     toolFirst5k: "Poradnik: pierwszy start na 5 km",
+    toolDog: "Poradnik: bieganie z psem",
     toolGlossary: "Słownik biegacza",
     faqTitle: "Najczęstsze pytania",
     faq: {
@@ -390,6 +391,55 @@ export const plGuides = {
       a2: "To zależy od grupy: część spotkań jest bezpłatna, inne prowadzi klub lub trener na własnych zasadach. Warunki podaje organizator.",
       q3: "Co jeśli nie nadążę za grupą?",
       a3: "Zwolnij albo przejdź do marszu i powiedz o tym prowadzącemu. Dobra grupa dopasuje tempo albo wskaże wolniejszą grupę.",
+    },
+  },
+  raceResults: {
+    name: "Jak czytać wyniki zawodów",
+    title: "Jak czytać wyniki zawodów: czas netto i brutto",
+    description:
+      "Jak czytać wyniki biegu: czym różni się czas brutto od netto (chipowego), miejsce w kategorii, międzyczasy i tempo. Przykład z liczbami i linki do kalkulatorów.",
+    lead: "Po pierwszym starcie w tabeli wyników jest kilka czasów i kilka miejsc. Poniżej: co znaczą, dlaczego czas z zegarka bywa inny niż oficjalny i jak z międzyczasów odczytać, jak rozłożyłeś(-aś) siły.",
+    disclaimer:
+      "To informacja ogólna o czytaniu wyników, nie porada medyczna ani indywidualny plan treningowy. O tym, który czas jest oficjalny i jak liczone są miejsca, decyduje regulamin konkretnego biegu; sprawdź go przed startem.",
+    gunTitle: "Czas brutto i netto",
+    gunBody:
+      "Czas brutto (strzałowy) liczy się od sygnału startu, czas netto (chipowy) od chwili, gdy przekroczysz matę pomiarową na linii startu. Przy dużej liczbie uczestników dojście do linii zajmuje czasem kilkadziesiąt sekund, więc to dlatego czas netto jest krótszy. Zegarek włączony na linii startu pokazuje zwykle czas zbliżony do netto.",
+    placeTitle: "Miejsce open, w kategorii i płci",
+    placeBody:
+      "Miejsce open to pozycja wśród wszystkich uczestników, miejsce w kategorii wśród osób w tym samym przedziale wiekowym, a miejsce wśród kobiet lub mężczyzn liczy się osobno. To trzy różne liczby: ta sama osoba może być 120. w open i 8. w swojej kategorii. Ranking może być liczony według brutto albo netto, zależy od regulaminu.",
+    splitsTitle: "Międzyczasy i rozłożenie sił",
+    splitsBody:
+      "Międzyczas to czas na punkcie pomiarowym, np. na 5 km w biegu na 10 km. Porównując czas pierwszej i drugiej połowy, widzisz, czy start był zbyt szybki (druga połowa wolniejsza), równy, czy negatywny (druga połowa szybsza). To zwykłe porównanie dwóch liczb, nie ocena formy.",
+    exampleTitle: "Przykład: bieg na 10 km",
+    exampleCaption: "Przykładowy wynik na 10 km",
+    colItem: "Pozycja",
+    colValue: "Wartość",
+    rowGross: "Czas brutto (od sygnału startu)",
+    rowDelay: "Opóźnienie przekroczenia linii startu",
+    rowNet: "Czas netto",
+    rowPace: "Tempo netto (min/km)",
+    rowFirst: "Pierwsza połowa (5 km)",
+    rowSecond: "Druga połowa (5 km)",
+    rowBalance: "Różnica drugiej połowy względem pierwszej",
+    exampleNote:
+      "Liczby są wymyślone i służą tylko do pokazania, jak to się liczy. Tempo to czas netto podzielony przez dystans, zaokrąglony do sekundy.",
+    whyTitle: "Dlaczego mój zegarek pokazuje co innego",
+    whyBody:
+      "Powody są zwykle trzy: zegarek włączono na linii startu (czas zbliżony do netto), trasa zmierzona przez zegarek jest nieco dłuższa niż oficjalna (zakręty, tłok), albo oficjalny wynik to brutto. Rozstrzyga oficjalna lista wyników organizatora.",
+    toolsTitle: "Przydatne narzędzia i słownik",
+    toolNet: "Kalkulator: czas netto i brutto",
+    toolSplit: "Kalkulator: pierwsza i druga połowa",
+    toolPb: "Kalkulator: ile do życiówki",
+    toolGlossary: "Słownik biegacza",
+    toolPace: "Tabela tempa na 10 km",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Który czas jest oficjalny, brutto czy netto?",
+      a1: "Zależy od regulaminu biegu. Wiele biegów podaje oba czasy, a ranking bywa liczony według jednego z nich. Sprawdź regulamin albo stronę z wynikami.",
+      q2: "Czy do życiówki liczy się czas netto?",
+      a2: "Zwykle do własnych porównań warto używać zawsze tego samego rodzaju czasu, najczęściej netto. Oficjalne rekordy i kwalifikacje mają własne zasady organizatora.",
+      q3: "Co znaczy „miejsce w kategorii”?",
+      a3: "To pozycja wśród uczestników w tym samym przedziale wiekowym (i zwykle tej samej płci), według zasad ustalonych przez organizatora.",
     },
   },
   parkrun: {
@@ -577,6 +627,47 @@ export const plGuides = {
       a2: "Tak — przy każdym opadzie kalkulator dodaje lekką kurtkę przeciwdeszczową (przy ulewie: kurtkę przeciwdeszczową) i czapkę z daszkiem. Wybieraj cienką kurtkę z wentylacją. Mokra odzież szybciej wychładza.",
       q3: "Kiedy zakończyć bieg zimą?",
       a3: "Gdy marzniesz, drżysz albo nie czujesz palców. Zakończ trening i wejdź do ciepłego miejsca. Przy wątpliwościach co do zdrowia zapytaj lekarza.",
+    },
+  },
+  dogRun: {
+    name: "Bieganie z psem: smycz, tempo i dobre maniery",
+    title: "Bieganie z psem: zasady, tempo i etykieta",
+    description:
+      "Jak biegać z psem: smycz i szelki, spokojny początek, nawierzchnia, upał, zasady wobec innych użytkowników trasy i kiedy lepiej zostawić psa w domu.",
+    lead: "Bieganie z psem to dla wielu osób najprostszy sposób na regularny trening. Poniżej ogólne zasady: sprzęt, tempo, nawierzchnia, upał i etykieta na trasie oraz sytuacje, w których pies nie powinien biec z Tobą.",
+    disclaimer:
+      "To informacja ogólna, nie porada weterynaryjna ani medyczna. O kondycję i zdrowie psa zapytaj weterynarza. Nie zastępuje przepisów ani regulaminów parków i imprez.",
+    gearTitle: "Smycz i sprzęt",
+    gearBody:
+      "Wybierz lekką smycz o stałej długości, najlepiej zapinaną na szelki, a nie na obrożę. Smycz zapinana na pas biodrowy zostawia wolne ręce, ale wymaga, żeby pies już dobrze chodził przy nodze. Na ruchliwych odcinkach i przy innych użytkownikach trasy krótka smycz jest bezpieczniejsza niż długa.",
+    startTitle: "Zacznij spokojnie",
+    startBody:
+      "Pies, który dotąd chodził tylko na spacery, potrzebuje czasu, by przyzwyczaić się do biegu, tak jak człowiek. Zaczynaj od krótkich odcinków w tempie rozmownym, z przerwami na marsz, a dystans zwiększaj stopniowo. Młode psy i psy starsze oraz niektóre rasy mają inne możliwości; kondycję psa oceni weterynarz.",
+    surfaceTitle: "Nawierzchnia i pogoda",
+    surfaceBody:
+      "Ziemia i trawa są łagodniejsze dla łap niż rozgrzany asfalt, a w upał zwłaszcza asfalt bywa bardzo gorący. Latem biegaj rano lub wieczorem, zabieraj wodę i rób przerwy w cieniu. Pies nie poci się jak człowiek, więc upał potrafi go przemęczyć szybciej; nie planuj z nim długiego biegu w wysokiej temperaturze.",
+    etiquetteTitle: "Etykieta na trasie",
+    etiquetteBody:
+      "Pies biegnie po jednej stronie, a smycz nie blokuje ścieżki. Ustępuj miejsca pieszym i rowerzystom, zwalniaj przed zakrętami, sprzątaj po psie i zapytaj, zanim pozwolisz mu podejść do obcych ludzi lub psów. W parkach i lasach obowiązują regulaminy i przepisy o prowadzeniu psów na smyczy.",
+    raceTitle: "Kiedy zostawić psa w domu",
+    raceBody:
+      "Większość biegów ulicznych nie dopuszcza psów albo dopuszcza je tylko w wydzielonych kategoriach; zawsze sprawdź regulamin organizatora. Zostaw psa w domu, gdy jest bardzo gorąco, gdy trasa jest zatłoczona, na bardzo długie dystanse i wtedy, gdy pies pokazuje zmęczenie albo niechęć do biegu.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "To praktyka opisywana w poradnikach dla opiekunów psów i biegaczy oraz zdrowy rozsądek, nie norma ani zalecenie weterynaryjne. Przepisy o prowadzeniu psów różnią się w zależności od gminy i terenu, więc sprawdź lokalne zasady.",
+    toolsTitle: "Przydatne narzędzia",
+    toolHeat: "Kalkulator: tempo w upale",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolRunWalk: "Planer marszobiegu",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Od jakiego wieku pies może biegać z człowiekiem?",
+      a1: "To zależy od rasy, wielkości i zdrowia psa, dlatego ogólnej granicy nie podajemy. Zapytaj weterynarza, od kiedy i jak daleko Twój pies może biegać.",
+      q2: "Czy można biegać z psem w upale?",
+      a2: "Lepiej tego unikać. Psy gorzej oddają ciepło niż ludzie, a rozgrzany asfalt parzy łapy. W ciepłe dni biegaj z psem rano lub wieczorem, na krótszych dystansach i z wodą; ile upału znosi Twój pies, powie weterynarz.",
+      q3: "Czy mogę wystartować w biegu z psem?",
+      a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
     },
   },
   newYearRun: {

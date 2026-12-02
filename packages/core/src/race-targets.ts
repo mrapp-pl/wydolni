@@ -71,6 +71,19 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
   { slug: "10-km-48-min", distance: "10k", targetSeconds: hms(0, 48) },
   { slug: "10-km-58-min", distance: "10k", targetSeconds: hms(0, 58) },
   { slug: "polmaraton-1-20", distance: "hm", targetSeconds: hms(1, 20) },
+  { slug: "5-km-18-min", distance: "5k", targetSeconds: hms(0, 18) },
+  { slug: "5-km-26-min", distance: "5k", targetSeconds: hms(0, 26) },
+  { slug: "5-km-32-min", distance: "5k", targetSeconds: hms(0, 32) },
+  { slug: "10-km-35-min", distance: "10k", targetSeconds: hms(0, 35) },
+  { slug: "10-km-42-min", distance: "10k", targetSeconds: hms(0, 42) },
+  { slug: "10-km-52-min", distance: "10k", targetSeconds: hms(0, 52) },
+  { slug: "polmaraton-1-42", distance: "hm", targetSeconds: hms(1, 42) },
+  { slug: "polmaraton-1-47", distance: "hm", targetSeconds: hms(1, 47) },
+  { slug: "polmaraton-2-20", distance: "hm", targetSeconds: hms(2, 20) },
+  { slug: "maraton-3-35", distance: "marathon", targetSeconds: hms(3, 35) },
+  { slug: "maraton-3-50", distance: "marathon", targetSeconds: hms(3, 50) },
+  { slug: "maraton-4-10", distance: "marathon", targetSeconds: hms(4, 10) },
+  { slug: "maraton-4-45", distance: "marathon", targetSeconds: hms(4, 45) },
 ];
 
 export const RACE_TARGETS: readonly RaceTarget[] = TARGET_DEFS.map((d) => ({
@@ -128,6 +141,29 @@ export function raceTargetPlan(target: RaceTarget): RaceTargetPlan {
     averagePaceSeconds,
     even: rows(target, 0),
     negative: rows(target, RACE_TARGET_NEGATIVE_PERCENT),
+  };
+}
+
+/** Distances (km) for which FAQ answers can quote an even-pace split time. */
+export const RACE_TARGET_FAQ_SPLIT_KM = [2, 4, 5, 8] as const;
+
+export type RaceTargetFaqValues = Record<"pace" | "speed" | "tHalf" | `t${(typeof RACE_TARGET_FAQ_SPLIT_KM)[number]}`, string>;
+
+/**
+ * Numbers quoted in the FAQ answers of /tempo/<slug>, all computed from the target:
+ * average pace, speed in km/h (Polish decimal comma), even-pace time at 2/4/5/8 km and at half distance.
+ */
+export function raceTargetFaqValues(target: RaceTarget): RaceTargetFaqValues {
+  const { averagePace, averagePaceSeconds } = raceTargetPlan(target);
+  const at = (km: number) => formatDuration(Math.round(averagePaceSeconds * km));
+  return {
+    pace: averagePace,
+    speed: round1(3600 / averagePaceSeconds).toFixed(1).replace(".", ","),
+    t2: at(2),
+    t4: at(4),
+    t5: at(5),
+    t8: at(8),
+    tHalf: at(target.distanceKm / 2),
   };
 }
 

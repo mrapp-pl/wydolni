@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { convertDistance, formatDecimal, formatDistance, paceInUnit, popularDistancesTable, type DistanceUnit } from "@wydolni/core/calculators";
+import { MILE_PACE_TABLE_SLUG } from "@wydolni/core/pace-table";
 import { formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, numberValue, PaceField, paceValue, Segmented, UnitSwitch } from "./fields";
@@ -65,6 +67,12 @@ export function MilesCalc() {
             <ResultEmpty text={t("calc.calculators.milesKm.empty")} />
           )}
           <PopularDistances />
+          <Link
+            href={`/tabela-tempa/${MILE_PACE_TABLE_SLUG}`}
+            className="flex min-h-11 w-fit items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line"
+          >
+            {t("calc.calculators.milesKm.paceTableLink")}
+          </Link>
         </div>
       }
     />

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { CALC_STATE_SPECS, type CalcStateId } from "@wydolni/core/calc-state";
 
 // Kalkulatory z „Udostępnij wynik”: link musi zawierać każde pole stanu, a wejście z linku — je odtwarzać.
-const WIRED: Record<string, CalcStateId> = { PbGapCalc: "pbGap", CourseCalc: "course", PersonalExponentCalc: "personalExponent" };
+const WIRED: Record<string, CalcStateId> = { PbGapCalc: "pbGap", CourseCalc: "course", PersonalExponentCalc: "personalExponent", ResultCompareTool: "resultCompare" };
 
 describe.each(Object.entries(WIRED))("%s — podpięcie linku", (file, id) => {
   const src = readFileSync(fileURLToPath(new URL(`./${file}.tsx`, import.meta.url)), "utf8");
