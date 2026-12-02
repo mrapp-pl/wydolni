@@ -22,6 +22,7 @@ import { athleteBasis, loadAthlete, useLocalData } from "@/components/plan/data"
 import { dayLabel } from "@/components/plan/format";
 import { Badge, Notice, Row, Stat } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -109,7 +110,7 @@ export function RaceHubScreen({ id }: { id: string }) {
   if (!data || !today) {
     return (
       <Screen>
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       </Screen>
     );
   }

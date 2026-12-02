@@ -28,6 +28,7 @@ import { useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal } from "@/components/plan/format";
 import { Row, Stat } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -403,7 +404,7 @@ export default function GoalsScreen() {
   if (!data || !today || !states) {
     return (
       <Screen>
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       </Screen>
     );
   }

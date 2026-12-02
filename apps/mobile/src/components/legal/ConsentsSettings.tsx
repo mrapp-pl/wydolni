@@ -7,6 +7,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { consentModeText, consentWithdrawEffect, consentWithdrawMessage } from "@wydolni/ui-tokens/i18n/consents";
 import { Row } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
@@ -87,7 +88,7 @@ export function ConsentsSettings() {
       </AppText>
       <AppText tone="muted">{t("legal.settings.consents.lead")}</AppText>
       {!states ? (
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       ) : (
         CONSENTS.filter(({ purpose }) => consentListed(purpose, states[purpose].granted)).map(({ purpose }, index) => {
           const state = states[purpose];

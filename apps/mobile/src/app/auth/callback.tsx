@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { FormMessage, TextButton } from "@/components/auth/parts";
-import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Screen } from "@/components/ui/Screen";
 import { supabase } from "@/lib/supabase";
 
@@ -34,7 +34,7 @@ export default function AuthCallbackScreen() {
           <TextButton label={t("auth.login.submit")} onPress={() => router.replace("/logowanie")} />
         </>
       ) : (
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       )}
     </Screen>
   );

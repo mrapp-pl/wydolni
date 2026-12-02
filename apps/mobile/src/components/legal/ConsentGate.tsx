@@ -3,6 +3,7 @@ import { Switch } from "react-native";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Notice, Row } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
@@ -46,7 +47,7 @@ export function ConsentGate({
   if (!states) {
     return (
       <Frame>
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       </Frame>
     );
   }

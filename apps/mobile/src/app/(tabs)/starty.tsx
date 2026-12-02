@@ -13,6 +13,7 @@ import { type Athlete, type History, athleteBasis, calibrationOf, loadAthlete, p
 import { dayLabel, parseTime } from "@/components/plan/format";
 import { Badge, Notice, Row, Segmented } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -250,7 +251,7 @@ export default function RacesScreen() {
   if (!data || !today) {
     return (
       <Screen>
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       </Screen>
     );
   }

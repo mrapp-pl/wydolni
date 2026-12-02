@@ -17,6 +17,7 @@ import { space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AccountsSoon, Choice, FormMessage, openDocument, Section, SwitchRow, TextButton } from "@/components/auth/parts";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -123,7 +124,7 @@ export default function WelcomeScreen() {
   if (account.status !== "signedIn" || !loaded) {
     return (
       <Screen>
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       </Screen>
     );
   }

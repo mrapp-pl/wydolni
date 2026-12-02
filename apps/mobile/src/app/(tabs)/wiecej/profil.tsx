@@ -12,6 +12,7 @@ import { loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, parseIntOrNull, parseTime } from "@/components/plan/format";
 import { Badge, Row, Segmented } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -199,7 +200,7 @@ export default function ProfileScreen() {
   if (!data || !today) {
     return (
       <Screen>
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       </Screen>
     );
   }

@@ -13,6 +13,7 @@ import { useConsents } from "@/components/legal/useConsents";
 import { Chips, fmt } from "@/components/nutrition/parts";
 import { useLocalData } from "@/components/plan/data";
 import { AppText } from "@/components/ui/AppText";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
@@ -74,7 +75,7 @@ function TrendsScreen() {
   if (!data || !today || !states) {
     return (
       <Screen>
-        <AppText tone="muted">{t("common.loading")}</AppText>
+        <LoadingState />
       </Screen>
     );
   }
