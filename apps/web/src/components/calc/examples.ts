@@ -30,6 +30,7 @@ import { splitBalance } from "@wydolni/core/split-balance";
 import { toDecimalMinutes } from "@wydolni/core/time-convert";
 import { longRunShare } from "@wydolni/core/long-run-share";
 import { loopLaps } from "@wydolni/core/loop-laps";
+import { analyzeKmSplits } from "@wydolni/core/km-splits";
 import { weeklyVolume } from "@wydolni/core/weekly-volume";
 import { personalExponent } from "@wydolni/core/personal-exponent";
 import { paceGainTable } from "@wydolni/core/pace-gain";
@@ -257,6 +258,10 @@ export function calcExample(id: CalcId): string {
     case "longRunShare": {
       const l = longRunShare(40, 12)!;
       return tc("calc.calculators.longRunShare.example", { share: formatDecimal(l.sharePercent, 0) });
+    }
+    case "kmSplits": {
+      const k = analyzeKmSplits([310, 305, 300, 302, 308, 312])!;
+      return tc("calc.calculators.kmSplits.example", { average: formatPace(k.averagePaceSPerKm), spread: String(k.spreadSPerKm) });
     }
     case "loopLaps": {
       const l = loopLaps(2.5, 21.0975)!;

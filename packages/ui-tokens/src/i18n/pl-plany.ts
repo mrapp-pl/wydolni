@@ -82,6 +82,8 @@ export const plPlany = {
     goalLink: "Lub pobierz plan do kalendarza (.ics) z własną datą startu — bez konta",
     moreHeading: "Zobacz też",
     morePace: "Tempo pod cel na {distance}",
+    moreTable: "Tabela tempa i czasów mety: {distance}",
+    moreGoals: "Cele czasowe",
     morePaceCalc: "Kalkulator tempa",
     moreCatalog: "Katalog jednostek treningowych",
     restHeading: "Dzień wolny to część planu",
