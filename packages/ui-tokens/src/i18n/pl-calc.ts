@@ -137,6 +137,7 @@ export const plCalc = {
     routeGrade: "Nachylenie trasy",
     criticalSpeed: "Prędkość krytyczna",
     tempoSession: "Rozpiska biegu tempowego i progresywnego",
+    yasso800: "Yasso 800",
     ladderSession: "Drabinka odcinków",
     paceGap: "Sekundy na metry",
     timeConvert: "Czas na minuty dziesiętne",
@@ -2358,6 +2359,20 @@ export const plCalc = {
       colKm: "Dystans (km)",
       invalid: "Przy tych liczbach tempo ostatniego odcinka spadłoby poniżej 2:00/km. Zmniejsz przyspieszenie lub liczbę odcinków.",
       empty: "Wpisz tempo i czas części głównej, a rozpiszemy bieg.",
+    },
+    yasso800: {
+      name: "Yasso 800",
+      title: "Yasso 800: czas maratonu z powtórzeń 800 m",
+      description:
+        "Wpisz średni czas powtórzenia 800 m (m:ss): pokażemy orientacyjny czas maratonu wg reguły Yasso 800 oraz tempo powtórzenia. Darmowy kalkulator, bez konta.",
+      timeLabel: "Średni czas 800 m (m:ss)",
+      timeHint: "Od 2:30 do 8:00, np. 3:20.",
+      result: "Orientacyjny czas maratonu",
+      repeatPace: "Tempo powtórzenia",
+      recovery: "Umowna przerwa (trucht 400 m)",
+      note: "To reguła kciuka, a nie prognoza: dokładniejszą wartość da kalkulator prognozy wyniku z Twojego wyniku na dłuższym dystansie.",
+      invalid: "Wpisz czas 800 m od 2:30 do 8:00.",
+      empty: "Wpisz średni czas 800 m, a pokażemy orientacyjny czas maratonu.",
     },
     ladderSession: {
       name: "Drabinka odcinków",
