@@ -85,6 +85,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/jak-czytac-plan-treningowy", 0.7),
     page("/poradniki/grupa-biegowa-dla-poczatkujacych", 0.7),
     page("/poradniki/jak-czytac-wyniki-zawodow", 0.7),
+    page("/poradniki/bieganie-do-pracy-poradnik", 0.7),
     page("/poradniki/odbior-pakietu-startowego", 0.7),
     page("/poradniki/bieganie-w-deszczu", 0.7),
     page("/poradniki/co-zabrac-na-zawody-biegowe", 0.7),
