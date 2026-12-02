@@ -1,8 +1,8 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { allRelatedRefs, relatedForCalculator, relatedForDistanceKm, RELATED_MAX } from "@wydolni/core/related-content";
+import { allRelatedRefs, relatedForCalculator, relatedForDistanceKm, relatedForGuide, RELATED_MAX } from "@wydolni/core/related-content";
 import { CALCULATORS } from "@/components/calc/registry";
 import { GUIDE_LABELS, RelatedContent, relatedLink, relatedLinks } from "./RelatedContent";
 
@@ -40,5 +40,15 @@ describe("RelatedContent", () => {
     expect(html).toContain("Zobacz też");
     expect(html).toContain('href="/poradniki/pierwsze-10-km"');
     expect(renderToStaticMarkup(<RelatedContent refs={[]} />)).toBe("");
+  });
+
+  it("at least 8 guides show a glossary block with 2+ links, and each guide page renders it", () => {
+    const dir = join(__dirname, "../../app/(public)/poradniki");
+    const slugs = readdirSync(dir).filter((d) => existsSync(join(dir, d, "page.tsx")) && relatedForGuide(d).length > 0);
+    expect(slugs.length).toBeGreaterThanOrEqual(8);
+    for (const slug of slugs) {
+      expect(relatedLinks(relatedForGuide(slug)).length, slug).toBeGreaterThanOrEqual(2);
+      expect(readFileSync(join(dir, slug, "page.tsx"), "utf8"), slug).toContain(`relatedForGuide("${slug}")`);
+    }
   });
 });
