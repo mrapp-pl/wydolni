@@ -11,6 +11,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
@@ -94,7 +95,7 @@ function ResultLine({ result, onOpen }: { result: ImportResult; onOpen: (id: str
 export function JournalScreen() {
   const router = useRouter();
   const { c } = useAppTheme();
-  const { repo, rows, reload } = useActivities();
+  const { repo, rows, failed, reload, retry } = useActivities();
   const [manual, setManual] = useState(false);
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<ImportResult[]>([]);
@@ -142,7 +143,13 @@ export function JournalScreen() {
         />
       ) : null}
 
-      {rows === null ? (
+      {failed ? (
+        <Card>
+          <ErrorText variant="body">{t("common.loadError")}</ErrorText>
+          <AppText tone="muted">{t("common.loadErrorHint")}</AppText>
+          <Button label={t("common.retry")} onPress={retry} />
+        </Card>
+      ) : rows === null ? (
         <LoadingState label={t("journal.loading")} />
       ) : rows.length === 0 ? (
         <Card>

@@ -70,6 +70,10 @@ export default function RootLayout() {
         <Stack.Screen name="nowe-haslo" options={{ title: t("auth.newPassword.title") }} />
         <Stack.Screen name="witaj" options={{ title: t("auth.onboarding.title"), headerBackVisible: false, gestureEnabled: false }} />
         <Stack.Screen name="auth/callback" options={{ title: t("auth.login.title") }} />
+        {/* Domyślne tytuły szczegółów: widać je i czytnik ekranu je odczytuje, zanim dane się wczytają albo gdy odczyt się nie uda. */}
+        <Stack.Screen name="dziennik/[id]" options={{ title: t("nav.journal") }} />
+        <Stack.Screen name="katalog/[kod]" options={{ title: t("nav.catalog") }} />
+        <Stack.Screen name="start/[id]" options={{ title: t("nav.races") }} />
         <Stack.Screen name="trendy" options={{ title: t("nav.trends"), headerBackButtonDisplayMode: "minimal" }} />
       </Stack>
     </ThemeProvider>
