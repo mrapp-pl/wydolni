@@ -6,6 +6,8 @@ import { MOBILE_CALC_SLUGS } from "@wydolni/core/site";
 /** Klucze `MOBILE_CALC_SLUGS` (core): każdy kalkulator w aplikacji ma stronę metodyki na stronie. */
 export type MobileCalcId = keyof typeof MOBILE_CALC_SLUGS;
 
+export type MobileCalcId = "pace" | "predict" | "trainingPaces" | "hrZones" | "pbGap" | "speed" | "course" | "timeConvert" | "carbo" | "gels" | "runWalkPace" | "shoeCost" | "cutoff" | "treadmillSpeed";
+
 export type MobileCalcGroup = "training" | "nutrition";
 
 export const MOBILE_CALCULATORS: readonly { id: MobileCalcId; group: MobileCalcGroup }[] = [
@@ -15,6 +17,7 @@ export const MOBILE_CALCULATORS: readonly { id: MobileCalcId; group: MobileCalcG
   { id: "hrZones", group: "training" },
   { id: "pbGap", group: "training" },
   { id: "speed", group: "training" },
+  { id: "treadmillSpeed", group: "training" },
   { id: "course", group: "training" },
   { id: "timeConvert", group: "training" },
   { id: "carbo", group: "nutrition" },

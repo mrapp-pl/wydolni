@@ -16,6 +16,7 @@ import { RunWalkPaceCalc } from "@/components/calc/RunWalkPaceCalc";
 import { ShoeCostCalc } from "@/components/calc/ShoeCostCalc";
 import { SpeedCalc } from "@/components/calc/SpeedCalc";
 import { TimeConvertCalc } from "@/components/calc/TimeConvertCalc";
+import { TreadmillSpeedCalc } from "@/components/calc/TreadmillSpeedCalc";
 import { TrainingPacesCalc } from "@/components/calc/TrainingPacesCalc";
 import { AppText } from "@/components/ui/AppText";
 import { Screen } from "@/components/ui/Screen";
@@ -29,6 +30,7 @@ const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
   hrZones: HrZonesCalc,
   pbGap: PbGapCalc,
   speed: SpeedCalc,
+  treadmillSpeed: TreadmillSpeedCalc,
   course: CourseCalc,
   timeConvert: TimeConvertCalc,
   carbo: CarboCalc,
