@@ -92,6 +92,12 @@ const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "dlaczego-zegarek-pokazuje-wiecej-km": [term("tempo-srednie-i-chwilowe"), term("trasa-petlowa"), term("pace-tempo")],
   "bieznia-lekkoatletyczna": [term("trasa-petlowa"), term("nawrot-zawracanie"), term("bieznia-lekkoatletyczna")],
   "jaki-dystans-na-pierwszy-start": [term("strefa-startowa-boks"), term("fala-startowa"), term("bieg-z-przeszkodami-ocr")],
+  "bieganie-pod-gore": [guide("trasa-biegu-gorskiego"), term("nachylenie"), term("zbieg")],
+  "bieganie-pod-wiatr": [guide("jak-czytac-tempo"), term("pace-tempo"), term("tempo-wyscigowe")],
+  "bieganie-po-zmroku": [guide("ubior-na-bieganie-zima"), term("tempo-rozmowne"), term("rozbieganie")],
+  "ile-tygodni-przygotowan": [guide("pierwsze-10-km"), guide("pierwszy-polmaraton"), term("kilometraz-tygodniowy")],
+  "jak-wybrac-buty-biegowe": [term("drop-buta"), term("kadencja"), term("rozbieganie")],
+  "bieganie-z-psem": [guide("ubior-na-bieganie-zima"), term("tempo-rozmowne"), term("marszobieg")],
   "pierwszy-parkrun": [term("parkrun"), term("pb-rekord-zyciowy"), term("przebiezki")],
 };
 
