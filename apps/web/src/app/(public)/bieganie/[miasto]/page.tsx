@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CITY_PAGES, cityVerificationNote, getCityPage } from "@wydolni/core/city-pages";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, locale: "pl_PL", type: "article", images: [OG_IMAGE] },
+    openGraph: { title, description, url, locale: "pl_PL", type: "article" }, // image: from this segment's opengraph-image.tsx
   };
 }
 
