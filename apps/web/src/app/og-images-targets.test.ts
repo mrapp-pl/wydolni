@@ -22,4 +22,8 @@ describe("per-page Open Graph images", () => {
     const src = readFileSync(resolve(app, dir, "page.tsx"), "utf8");
     expect(src).not.toContain("OG_IMAGE");
   });
+  it.each(["tempo/[slug]", "tabela-tempa/[dystans]", "kalkulatory/[slug]"])("%s page does not override the file-based image with the generic one", (dir) => {
+    const src = readFileSync(resolve(app, dir, "page.tsx"), "utf8");
+    expect(src).not.toContain("OG_IMAGE");
+  });
 });
