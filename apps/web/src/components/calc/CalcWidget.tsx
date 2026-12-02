@@ -39,8 +39,11 @@ const HandicapCalc = dynamic(() => import("./HandicapCalc").then((m) => m.Handic
 const RouteGradeCalc = dynamic(() => import("./RouteGradeCalc").then((m) => m.RouteGradeCalc));
 const CriticalSpeedCalc = dynamic(() => import("./CriticalSpeedCalc").then((m) => m.CriticalSpeedCalc));
 const PaceFadeCalc = dynamic(() => import("./PaceFadeCalc").then((m) => m.PaceFadeCalc));
+const KmSplitsCalc = dynamic(() => import("./KmSplitsCalc").then((m) => m.KmSplitsCalc));
 const PaceGapCalc = dynamic(() => import("./PaceGapCalc").then((m) => m.PaceGapCalc));
+const Yasso800Calc = dynamic(() => import("./Yasso800Calc").then((m) => m.Yasso800Calc));
 const TempoSessionCalc = dynamic(() => import("./TempoSessionCalc").then((m) => m.TempoSessionCalc));
+const HillRepeatsCalc = dynamic(() => import("./HillRepeatsCalc").then((m) => m.HillRepeatsCalc));
 const LadderSessionCalc = dynamic(() => import("./LadderSessionCalc").then((m) => m.LadderSessionCalc));
 const StopsPaceCalc = dynamic(() => import("./StopsPaceCalc").then((m) => m.StopsPaceCalc));
 const RunWalkPaceCalc = dynamic(() => import("./RunWalkPaceCalc").then((m) => m.RunWalkPaceCalc));
@@ -194,8 +197,12 @@ function CalcBody({ id }: { id: CalcId }) {
       return <RouteGradeCalc />;
     case "criticalSpeed":
       return <CriticalSpeedCalc />;
+    case "yasso800":
+      return <Yasso800Calc />;
     case "tempoSession":
       return <TempoSessionCalc />;
+    case "hillRepeats":
+      return <HillRepeatsCalc />;
     case "ladderSession":
       return <LadderSessionCalc />;
     case "paceFade":
@@ -206,6 +213,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <TimeConvertCalc />;
     case "longRunShare":
       return <LongRunShareCalc />;
+    case "kmSplits":
+      return <KmSplitsCalc />;
     case "loopLaps":
       return <LoopLapsCalc />;
     case "weeklyVolume":

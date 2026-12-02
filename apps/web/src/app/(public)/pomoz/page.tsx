@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { INLINE_LINK } from "@/components/ui/card-link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDayLong } from "@/lib/format-day";
-import { HELP_PATHS } from "@/lib/help-paths";
+import { CONTRIBUTING_PR_URL, HELP_PATHS, PR_PATHS } from "@/lib/help-paths";
 
 const PATH = "/pomoz";
 const TITLE = t("help.title");
@@ -61,6 +61,45 @@ export default function HelpPage() {
           </li>
         ))}
       </ul>
+      <section aria-labelledby="pr-title" className="flex max-w-prose flex-col gap-3">
+        <h2 id="pr-title" className="text-lg font-semibold text-ink">
+          {t("help.pr.title")}
+        </h2>
+        <p className="text-md text-ink">{t("help.pr.lead")}</p>
+        <Card as="div">
+          <ul className="flex flex-col gap-3">
+            {PR_PATHS.map((p) => (
+              <li key={p.id}>
+                <h3 className="text-md font-semibold text-ink">{t(`help.pr.rows.${p.id}.title`)}</h3>
+                <p className="text-md text-ink">{t(`help.pr.rows.${p.id}.text`)}</p>
+                <a
+                  href={p.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2"
+                >
+                  {t("help.pr.fileLink")}
+                  <span className="sr-only">
+                    {" "}
+                    {t(`help.pr.rows.${p.id}.title`)} {t("help.newTab")}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3">
+            <a
+              href={CONTRIBUTING_PR_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2"
+            >
+              {t("help.pr.guideLink")}
+              <span className="sr-only"> {t("help.newTab")}</span>
+            </a>
+          </p>
+        </Card>
+      </section>
       {shipped.length > 0 ? (
         <section aria-labelledby="shipped-title" className="flex max-w-prose flex-col gap-3">
           <h2 id="shipped-title" className="text-lg font-semibold text-ink">

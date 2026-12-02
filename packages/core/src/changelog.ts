@@ -1,7 +1,7 @@
 import { isIsoDate } from "./calendar";
 
 // „Co weszło od was”: lista zmian dla użytkowników (strona /zmiany). Czyste dane i walidacja — bez I/O i UI.
-// Wpisy dodaje się w `changelog.data.ts` w zwykłym PR-ze; Rafał zatwierdza je przy scaleniu (#90).
+// Wpisy dodaje się w `changelog.data.ts` w zwykłym PR-ze; właściciel zatwierdza je przy scaleniu (#90).
 
 export type ChangelogEntry = {
   /** Unikalny identyfikator wpisu (slug), np. `2026-11-30-narzedzia`. */

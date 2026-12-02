@@ -5,7 +5,7 @@ import { todayLocal } from "@wydolni/core/calendar";
 import { type RunWalkStart, validTrainingDays, DEFAULT_TRAINING_DAYS } from "@wydolni/core/run-walk";
 import { runWalkPlanToIcs } from "@wydolni/core/run-walk-ics";
 import type { MessageKey } from "@wydolni/ui-tokens/i18n";
-import { createScopedT, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
+import { createScopedT, createScopedTp, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
 import { Button } from "@/components/ui/Button";
 import { downloadBlob } from "../../lib/download";
 import { runWalkIcsLabels } from "./run-walk-ics-labels";
@@ -27,6 +27,7 @@ export function longDate(date: string, t: ReturnType<typeof createScopedT>): str
 /** `messages` = pickMessages(["plans.zero5k.ics", "plan.monthGenitive"]) ze strony (serwer). */
 export function RunWalkIcsTool({ messages }: { messages: ScopedMessages }) {
   const t = createScopedT(messages);
+  const tp = createScopedTp(messages);
   const [start, setStart] = useState<RunWalkStart>("zero");
   const [days, setDays] = useState<number[]>([...DEFAULT_TRAINING_DAYS]);
   const [time, setTime] = useState("18:00");
@@ -52,7 +53,7 @@ export function RunWalkIcsTool({ messages }: { messages: ScopedMessages }) {
     if (!result.ok) return setError(t(result.issue === "time" ? "plans.zero5k.ics.badTime" : result.issue === "days" ? "plans.zero5k.ics.badDays" : "plans.zero5k.ics.failed"));
     setError(null);
     downloadBlob(new Blob([result.ics], { type: "text/calendar;charset=utf-8" }), t("plans.zero5k.ics.fileName"));
-    setDone(t("plans.zero5k.ics.done", { n: result.eventCount, start: longDate(result.start, t), end: longDate(result.end, t) }));
+    setDone(tp("plans.zero5k.ics.done", result.eventCount, { start: longDate(result.start, t), end: longDate(result.end, t) }));
   };
 
   return (

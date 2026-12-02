@@ -102,6 +102,118 @@ export const CITY_PAGES: readonly CityPage[] = [
     sources: [{ label: "Toruń — oficjalny serwis miasta", url: "https://www.torun.pl/" }, PARKRUN],
     verifiedAt: null,
   },
+  {
+    slug: "gdynia",
+    name: "Gdynia",
+    locative: "Gdyni",
+    intro:
+      "Gdynia leży między morzem a wzgórzami Trójmiejskiego Parku Krajobrazowego, więc obok płaskiego bulwaru są też leśne podbiegi. Nad morzem wiatr potrafi zmienić tempo bardziej niż nachylenie, więc zaplanuj trasę w obie strony z uwzględnieniem kierunku wiatru.",
+    places: [
+      { name: "Bulwar Nadmorski", note: "Płaski deptak wzdłuż wody w centrum — wygodny na spokojne wybiegania i krótkie odcinki w stałym tempie." },
+      { name: "Kępa Redłowska", note: "Zalesiony teren przy klifie na południu miasta, z wzniesieniami dla tych, którzy chcą poćwiczyć podbiegi." },
+      { name: "Trójmiejski Park Krajobrazowy", note: "Leśne ścieżki nad miastem — urozmaicenie dla biegaczy, którzy wolą nawierzchnię miękką od asfaltu." },
+    ],
+    sources: [{ label: "Gdynia — oficjalny serwis miasta", url: "https://www.gdynia.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "opole",
+    name: "Opole",
+    locative: "Opolu",
+    intro:
+      "Opole to niewielkie, płaskie miasto nad Odrą, w którym łatwo ułożyć trasę z dala od ruchliwych ulic. Wiele ścieżek biegnie przy wodzie, więc po deszczu i w okresie roztopów sprawdź, czy nawierzchnia nie jest podmokła.",
+    places: [
+      { name: "Wyspa Bolko", note: "Teren zieleni na wyspie w centrum miasta, z alejkami nadającymi się na krótkie pętle i bieg w grupie." },
+      { name: "Bulwary nad Odrą", note: "Płaskie nabrzeża, na których łatwo ułożyć trasę w obie strony o dowolnej długości." },
+      { name: "Młynówka", note: "Kanał z ścieżkami wzdłuż wody — spokojne miejsce na rozbieganie z dala od jezdni." },
+    ],
+    sources: [{ label: "Opole — oficjalny serwis miasta", url: "https://www.opole.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "kielce",
+    name: "Kielce",
+    locative: "Kielcach",
+    intro:
+      "Kielce otaczają wzgórza Gór Świętokrzyskich, więc trasy w mieście często mają wyraźne podbiegi i zbiegi. Jeśli przygotowujesz się do biegu płaskiego, zaplanuj jedną pętlę na terenie parkowym, a podbiegi traktuj jako osobny trening.",
+    places: [
+      { name: "Kadzielnia", note: "Teren dawnego kamieniołomu z parkiem i ścieżkami o zmiennym nachyleniu, dobry na podbiegi." },
+      { name: "Park Miejski", note: "Zielony teren w centrum z alejkami, odpowiedni na spokojne wybiegania i krótkie pętle." },
+      { name: "Telegraf", note: "Wzgórze nad miastem z leśnymi ścieżkami — miejsce na bieg terenowy z przewyższeniem." },
+    ],
+    sources: [{ label: "Kielce — oficjalny portal miasta", url: "https://www.kielce.eu/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "olsztyn",
+    name: "Olsztyn",
+    locative: "Olsztynie",
+    intro:
+      "Olsztyn to miasto jezior i lasów, w którym duża część tras prowadzi przez zieleń. Teren jest pofałdowany, więc przy planowaniu tempa licz się z wolniejszym czasem na odcinkach z podbiegami niż na płaskim.",
+    places: [
+      { name: "Jezioro Ukiel (Krzywe)", note: "Ścieżka przy jeziorze w obrębie miasta — dobra na pętlę i bieg w stałym tempie." },
+      { name: "Las Miejski", note: "Rozległy kompleks leśny z ścieżkami o zróżnicowanej nawierzchni, odpowiedni na dłuższe wybiegania." },
+      { name: "Dolina Łyny", note: "Tereny wzdłuż rzeki Łyny — spokojne ścieżki, w części miejsca zacienione." },
+    ],
+    sources: [{ label: "Olsztyn — oficjalny serwis miasta", url: "https://www.olsztyn.eu/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "zielona-gora",
+    name: "Zielona Góra",
+    locative: "Zielonej Górze",
+    intro:
+      "Zielona Góra to miasto winnic i zieleni, gdzie spokojne bieganie po parkach łatwo połączyć z krótszymi podbiegami na wzgórzach. Do planowania pierwszych tras wystarczy kilka parkowych pętli blisko centrum; sprawdź aktualny stan nawierzchni.",
+    places: [
+      { name: "Park Winny", note: "Teren zieleni na wzgórzach blisko centrum — krótkie podbiegi do wplecenia w spokojne wybieganie." },
+      { name: "Park Tysiąclecia", note: "Park z alejkami w centrum miasta, wygodny na krótkie pętle i rozbieganie." },
+      { name: "Zalew Ochla", note: "Okolica zbiornika, pasuje na spokojny bieg w mniej miejskim otoczeniu." },
+    ],
+    sources: [{ label: "Zielona Góra — oficjalny serwis miasta", url: "https://www.zielona-gora.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "gorzow-wielkopolski",
+    name: "Gorzów Wielkopolski",
+    locative: "Gorzowie Wielkopolskim",
+    intro:
+      "Gorzów Wielkopolski leży nad Wartą, więc najprostszy plan na początek to bieg wzdłuż rzeki, a do tego parkowe alejki w mieście. Teren jest w większości łatwy, dobry dla osób zaczynających regularne bieganie.",
+    places: [
+      { name: "Bulwar nad Wartą", note: "Spacerowo-biegowy odcinek wzdłuż rzeki — płaska, łatwa do wydłużania i skracania trasa." },
+      { name: "Park Słowackiego", note: "Miejski park z alejkami — dobry na krótkie, spokojne pętle." },
+      { name: "Park Wiosny Ludów", note: "Zieleń w mieście, przydatna jako dodatek do trasy wzdłuż rzeki." },
+    ],
+    sources: [{ label: "Gorzów Wielkopolski — oficjalny serwis miasta", url: "https://www.gorzow.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "czestochowa",
+    name: "Częstochowa",
+    locative: "Częstochowie",
+    intro:
+      "Częstochowa ma w centrum szeroką aleję i kilka parków, które pozwalają ułożyć krótsze i dłuższe pętle bez dojazdu poza miasto. W dni pielgrzymek centrum bywa zatłoczone, dlatego na bieg wybierz godziny poza szczytem.",
+    places: [
+      { name: "Aleja Najświętszej Maryi Panny", note: "Główna aleja miasta — szeroki, prosty odcinek na krótkie odcinki w tempie; uważaj na pieszych." },
+      { name: "Park Lisiniec", note: "Duży park z alejkami, dobry na dłuższe, spokojne bieganie." },
+      { name: "Park Staszica", note: "Park blisko centrum — wygodne miejsce na rozgrzewkę i krótkie pętle." },
+    ],
+    sources: [{ label: "Częstochowa — oficjalny serwis miasta", url: "https://www.czestochowa.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "radom",
+    name: "Radom",
+    locative: "Radomiu",
+    intro:
+      "Radom to miasto na równinie, więc trasy są w większości płaskie, a do biegu nadają się zarówno parki, jak i okolice zalewu. To dobry wybór na wybieganie i trening tempa dla początkujących; przed wyjściem sprawdź stan nawierzchni.",
+    places: [
+      { name: "Zalew na Borkach", note: "Okolica zbiornika — spokojne, otwarte miejsce na wybieganie." },
+      { name: "Park Kościuszki", note: "Miejski park z alejkami, wygodny na krótkie pętle i rozbieganie." },
+      { name: "Lasek Ludwików", note: "Teren zielony w mieście, przydatny jako przerwa od asfaltu." },
+    ],
+    sources: [{ label: "Radom — oficjalny serwis miasta", url: "https://www.radom.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
 ];
 
 export const getCityPage = (slug: string): CityPage | undefined => CITY_PAGES.find((c) => c.slug === slug);
