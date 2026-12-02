@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { PACE_TABLE_DISTANCES } from "@wydolni/core/pace-table";
+import { PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
 import { CITY_PAGES } from "@wydolni/core/city-pages";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Icon } from "@/components/ui/Icon";
 import { CalcSearch } from "./CalcSearch";
-import { CALCULATORS, type CalcEntry } from "./registry";
+import { CALCULATORS, calcPath, type CalcEntry } from "./registry";
 
 /**
  * Pasek przełączania kalkulatorów: wszystkie osiem pod ręką, jedno kliknięcie zamiast powrotu do listy.
@@ -53,6 +53,40 @@ function CalcLinks({ items, basePath }: { items: readonly CalcEntry[]; basePath:
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Karty „zacznij od celu”: pytanie → istniejąca tabela albo kalkulator. Adresy sprawdza test w CalcIndex.test.tsx. */
+export const QUICK_START = [
+  { href: `/tabela-tempa/${distanceInTimeSlug(45)}`, labelKey: "calc.index.quickTime45" },
+  { href: "/tempo/polmaraton-2-00", labelKey: "calc.index.quickHalf200" },
+  { href: "/tempo/maraton-4-00", labelKey: "calc.index.quickMarathon400" },
+  { href: "/tabela-tempa/10-km", labelKey: "calc.index.quickTen" },
+  { href: calcPath("predict"), labelKey: "calc.index.quickPredict" },
+] as const;
+
+/** Pytania-skróty nad listą kalkulatorów (strona publiczna): lista jest w HTML także bez JS. */
+export function QuickStartCards() {
+  return (
+    <section aria-labelledby="quick-start" className="flex flex-col gap-3">
+      <h2 id="quick-start" className="text-md font-semibold text-ink">
+        {t("calc.index.quickTitle")}
+      </h2>
+      <p className="text-sm text-muted">{t("calc.index.quickLead")}</p>
+      <ul className="grid gap-3 sm:grid-cols-2 wide:grid-cols-3">
+        {QUICK_START.map((q) => (
+          <li key={q.href}>
+            <Link
+              href={q.href}
+              className="group flex h-full items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 py-3 hover:border-muted"
+            >
+              <span className="text-md font-semibold text-ink">{t(q.labelKey)}</span>
+              <Icon name="chevronRight" size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

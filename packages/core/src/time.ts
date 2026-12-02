@@ -1,12 +1,19 @@
 // Czas i tempo. Wszystko w sekundach; formatowanie zaokrągla do pełnych sekund
 // przed rozbiciem na minuty, żeby nigdy nie powstało „4:60”.
 
+/** Upper bound accepted by parseDuration (100 h). */
+export const MAX_DURATION_S = 100 * 3600;
+
 /** "h:mm:ss" | "mm:ss" | "ss" → sekundy; null dla niepoprawnego wejścia. */
 export function parseDuration(input: string): number | null {
   const parts = input.trim().split(":");
   if (parts.length === 0 || parts.length > 3) return null;
   if (!parts.every((p) => /^\d+(\.\d+)?$/.test(p))) return null;
-  return parts.map(Number).reduce((total, part) => total * 60 + part, 0);
+  const numbers = parts.map(Number);
+  // Everything after the leading part is minutes/seconds: "1:90:00" or "1:75" is an error, not 2:30:00.
+  if (numbers.slice(1).some((n) => n >= 60)) return null;
+  const total = numbers.reduce((sum, part) => sum * 60 + part, 0);
+  return Number.isFinite(total) && total <= MAX_DURATION_S ? total : null;
 }
 
 /** sekundy → "m:ss" albo "h:mm:ss". */
@@ -18,6 +25,14 @@ export function formatDuration(totalSeconds: number): string {
   const s = rounded % 60;
   const ss = String(s).padStart(2, "0");
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/** Różnica czasu ze znakiem: "+0:45" / "−1:10". Najpierw zaokrągla; po zaokrągleniu do zera bez znaku ("0:00"); NaN → "--:--". */
+export function formatSignedDuration(seconds: number): string {
+  if (!Number.isFinite(seconds)) return "--:--";
+  const rounded = Math.round(seconds);
+  if (rounded === 0) return formatDuration(0);
+  return `${rounded < 0 ? "−" : "+"}${formatDuration(Math.abs(rounded))}`;
 }
 
 /** tempo w s/km → "m:ss". */

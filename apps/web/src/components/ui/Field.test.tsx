@@ -12,7 +12,7 @@ describe("Field reveal (#885)", () => {
     document.body.innerHTML = "";
   });
 
-  it("przełącza password ↔ text, zachowuje wartość i autoComplete, ustawia aria-pressed", async () => {
+  it("przełącza password ↔ text, zachowuje wartość i autoComplete, a nazwa przycisku zawsze zawiera jego widoczny tekst", async () => {
     const host = document.createElement("div");
     document.body.append(host);
     await act(async () =>
@@ -21,12 +21,16 @@ describe("Field reveal (#885)", () => {
     const input = host.querySelector("input") as HTMLInputElement;
     const button = host.querySelector("button") as HTMLButtonElement;
     expect(input.type).toBe("password");
-    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(button.hasAttribute("aria-pressed")).toBe(false);
+    expect(button.getAttribute("aria-label")).toBe("Pokaż hasło");
+    expect(button.getAttribute("aria-label")).toContain(button.textContent ?? "");
     await act(async () => button.click());
     expect(input.type).toBe("text");
     expect(input.value).toBe("abc12345");
     expect(input.autocomplete).toBe("new-password");
-    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(button.hasAttribute("aria-pressed")).toBe(false);
+    expect(button.getAttribute("aria-label")).toBe("Ukryj hasło");
+    expect(button.getAttribute("aria-label")).toContain(button.textContent ?? "");
     await act(async () => button.click());
     expect(input.type).toBe("password");
   });

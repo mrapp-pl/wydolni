@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug } from "@wydolni/core/pace-table";
+import { DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, distanceInTimeTsv } from "@wydolni/core/pace-table";
 import { formatDistance } from "@wydolni/core/calculators";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
@@ -9,6 +9,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, C
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
+import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
 type Minutes = (typeof DISTANCE_IN_TIME_MINUTES)[number];
@@ -63,7 +64,7 @@ export function DistanceInTimePage({ minutes }: { minutes: Minutes }) {
     },
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
+      { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
       { name: k("name"), path },
     ]),
   ];
@@ -93,6 +94,14 @@ export function DistanceInTimePage({ minutes }: { minutes: Minutes }) {
           </table>
         </ScrollRegion>
       </Card>
+      <div className="print:hidden">
+        <CopyCodeButton
+          code={distanceInTimeTsv(minutes, [tc("calc.paceTable.colPace"), tc("calc.paceTable.distanceInTime.colDistance")])}
+          label={tc("calc.paceTable.copy")}
+          copied={tc("calc.paceTable.copied")}
+          failed={tc("calc.paceTable.copyFailed")}
+        />
+      </div>
       <p className="max-w-prose text-xs text-muted">{k("disclaimer")}</p>
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-ink">{k("faqTitle")}</h2>

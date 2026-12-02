@@ -72,7 +72,7 @@ export function WorkoutExport({ row, athlete }: { row: PlanDayRow; athlete: Athl
           {t("plan.workout.done")}
         </p>
       ) : state === "error" ? (
-        <p className="text-sm text-bad" role="status">
+        <p className="text-sm text-bad" role="alert">
           {t("plan.workout.error")}
         </p>
       ) : null}
