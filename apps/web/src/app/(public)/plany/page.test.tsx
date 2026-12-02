@@ -2,11 +2,24 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import PlanyHubPage from "./page";
 
-describe("/plany — cele dotyku", () => {
-  it("każdy link w nagłówku karty ma min. 44 px wysokości (telefon)", () => {
-    const html = renderToStaticMarkup(<PlanyHubPage />);
-    const links = [...html.matchAll(/<h2[^>]*><a [^>]*class="([^"]*)"/g)].map((m) => m[1] ?? "");
-    expect(links.length).toBeGreaterThanOrEqual(2);
-    for (const cls of links) expect(cls).toContain("min-h-11");
+describe("/plany — układ i cele dotyku", () => {
+  const html = renderToStaticMarkup(<PlanyHubPage />);
+
+  it("karty są jednym linkiem na całą kartę (rozciągnięty link)", () => {
+    const links = [...html.matchAll(/<h3[^>]*><a [^>]*class="([^"]*)"/g)].map((m) => m[1] ?? "");
+    expect(links.length).toBeGreaterThanOrEqual(6);
+    for (const cls of links) expect(cls).toContain("after:absolute");
+  });
+
+  it("ma wiersz „Zacznij tutaj” z planem na cel i postanowieniem", () => {
+    expect(html).toContain("Zacznij tutaj");
+    expect(html).toContain('href="/plan-na-cel"');
+    expect(html).toContain('href="/postanowienie"');
+  });
+
+  it("linki do poradników zostają w DOM pod rozwinięciem", () => {
+    expect(html).toContain("<details");
+    expect(html).toContain('href="/poradniki/tapering-przed-maratonem"');
+    expect(html).toContain('href="/poradniki/ile-tygodni-przygotowan"');
   });
 });

@@ -170,6 +170,9 @@ export const pl = {
           "Blog biegowy Wydolni: cotygodniowy przegląd treningu, startów, sprzętu i żywienia. Własne teksty ze źródłami, informacyjnie, bez porad medycznych.",
         lead: "Cotygodniowy przegląd: trening, starty, sprzęt i żywienie — sprawdzone i opisane po ludzku.",
         empty: "Nie ma jeszcze żadnego wpisu.",
+        nextTitle: "Na razie zajrzyj do poradników",
+        nextText: "Praktyczne teksty o treningu, sprzęcie i startach czekają w poradnikach.",
+        nextLink: "Przejdź do poradników",
       },
     },
     feedback: {
