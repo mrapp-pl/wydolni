@@ -10,6 +10,7 @@ import { handicapStart } from "@wydolni/core/handicap-start";
 import { daylightForDay, formatClockMinutes } from "@wydolni/core/daylight";
 import { slopePace, treadmillEquivalent } from "@wydolni/core/treadmill";
 import { routeGrade } from "@wydolni/core/route-grade";
+import { criticalSpeed } from "@wydolni/core/critical-speed";
 import { stopsPace } from "@wydolni/core/stops-pace";
 import { runWalkPace } from "@wydolni/core/run-walk-pace";
 import { windPaceAdjust } from "@wydolni/core/wind-pace";
@@ -233,6 +234,10 @@ export function calcExample(id: CalcId): string {
     }
     case "routeGrade":
       return t("calc.calculators.routeGrade.example", { grade: formatDecimal(routeGrade(2, 100)!.gradePct, 1) });
+    case "criticalSpeed": {
+      const c = criticalSpeed({ km: 3, seconds: 750 }, { km: 5, seconds: 1300 })!;
+      return t("calc.calculators.criticalSpeed.example", { pace: formatPace(c.paceSPerKm), reserve: String(c.reserveM) });
+    }
     case "timeConvert":
       return t("calc.calculators.timeConvert.example", { value: formatDecimal(toDecimalMinutes(270) ?? 0, 1) });
     case "longRunShare": {
