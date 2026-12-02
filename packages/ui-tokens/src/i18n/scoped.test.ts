@@ -24,6 +24,22 @@ describe("pickMessages + createScopedT", () => {
     expect(tp("plany.common.factWeeksValue", 22)).toBe("22 tygodnie");
     expect(tp("plany.hub.planLead", 2)).toContain("2 tygodnie");
   });
+  it("week recap and goal day summaries pluralise the denominator", () => {
+    expect([1, 2, 5, 12, 22].map((n) => tp("dashboard.lastWeek.sessions", n, { done: 1 }))).toEqual([
+      "1 z 1 treningu",
+      "1 z 2 treningów",
+      "1 z 5 treningów",
+      "1 z 12 treningów",
+      "1 z 22 treningów",
+    ]);
+    expect([1, 2, 5, 12, 22].map((n) => tp("goals.simple.daysHit", n, { hit: 1 }))).toEqual([
+      "1 z 1 dnia z celem",
+      "1 z 2 dni z celem",
+      "1 z 5 dni z celem",
+      "1 z 12 dni z celem",
+      "1 z 22 dni z celem",
+    ]);
+  });
   it("zwraca tylko wybrane poddrzewa", () => {
     expect(Object.keys(pickMessages(["badge"]))).toEqual(["badge"]);
     expect(createScopedT(pickMessages(["badge"]))("nav.today")).toBe("nav.today");
