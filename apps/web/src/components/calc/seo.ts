@@ -1,5 +1,5 @@
 // Adres serwisu i dane strukturalne (JSON-LD) stron publicznych kalkulatorów i katalogu.
-// JSON-LD bez ocen (aggregateRating) i bez cen (offers) — nie mamy ani jednego, ani drugiego.
+// JSON-LD bez ocen (aggregateRating) — nie zbieramy recenzji. Cena tylko jako darmowa oferta (price "0").
 
 import type { Metadata } from "next";
 import { safeJsonLd } from "@wydolni/core";
@@ -43,6 +43,36 @@ export const publisherJsonLd = () => ({
   url: SITE_URL,
   logo: absoluteUrl("/icon-512.png"),
 });
+
+export interface WebApplicationInput {
+  name: string;
+  description: string;
+  /** Page path starting with `/`; the absolute URL is derived from it. */
+  path: string;
+  alternateName?: string;
+  browserRequirements?: string;
+}
+
+/**
+ * schema.org WebApplication for a free calculator or tool page. Static page data only —
+ * no user data, no ratings. The app is free forever, so the single offer has price "0".
+ */
+export function webApplicationJsonLd({ name, description, path, alternateName, browserRequirements }: WebApplicationInput) {
+  return {
+    "@type": "WebApplication",
+    name,
+    ...(alternateName ? { alternateName } : {}),
+    description,
+    url: absoluteUrl(path),
+    applicationCategory: "SportsApplication",
+    operatingSystem: "Web",
+    ...(browserRequirements ? { browserRequirements } : {}),
+    inLanguage: "pl-PL",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "PLN" },
+    publisher: publisherJsonLd(),
+  };
+}
 
 /** Skrypt JSON-LD (z ucieczką `<`, żeby treść nie mogła zamknąć znacznika). */
 export function jsonLdHtml(graph: object[]): { __html: string } {

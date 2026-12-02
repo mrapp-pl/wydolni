@@ -41,3 +41,20 @@ describe("/starty — akcja „Dodaj start”", () => {
     expect(html.match(/Dodaj start/g)).toHaveLength(1);
   });
 });
+
+describe("/starty — grupowanie po miesiącach i wydruk", () => {
+  it("nagłówek miesiąca nad startami, przycisk druku i arkusz A4", async () => {
+    catalog.races = [RACE, { ...RACE, id: "bieg-maj", name: "Bieg Majowy", date: "2099-05-01" }];
+    const html = await render();
+    expect(html).toContain("kwiecień 2099");
+    expect(html).toContain("maj 2099");
+    expect(html).toContain("Drukuj listę startów");
+    expect(html).toContain('class="print-sheet"');
+    expect(html.indexOf("kwiecień 2099")).toBeLessThan(html.indexOf("Półmaraton Testowy"));
+  });
+
+  it("pusty katalog: bez przycisku druku", async () => {
+    catalog.races = [];
+    expect(await render()).not.toContain("Drukuj listę startów");
+  });
+});

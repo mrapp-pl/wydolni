@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { NegativeSplitTool } from "@/components/calc/NegativeSplitTool";
 import { faqJsonLd } from "@/components/calc/faq";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -23,17 +23,7 @@ export function generateMetadata(): Metadata {
 export default function NegativeSplitPage() {
   const faq = ([1, 2, 3] as const).map((n) => ({ q: t(`calc.negativeSplit.q${n}`), a: t(`calc.negativeSplit.a${n}`) }));
   const graph = [
-    {
-      "@type": "WebApplication",
-      name: t("calc.negativeSplit.title"),
-      description: t("calc.negativeSplit.description"),
-      url: absoluteUrl(PATH),
-      applicationCategory: "SportsApplication",
-      operatingSystem: "Web",
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
-      publisher: publisherJsonLd(),
-    },
+    webApplicationJsonLd({ name: t("calc.negativeSplit.title"), description: t("calc.negativeSplit.description"), path: PATH }),
     faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },

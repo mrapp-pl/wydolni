@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { daysUntilRace, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
+import { daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
 
 const valid = {
   id: "polmaraton-przyklad-2027",
@@ -194,5 +194,26 @@ describe("racesBetween / newYearWindow / newYearRaces", () => {
     const r = newYearRaces(races, "2026-12-01");
     expect(r.year).toBe(2027);
     expect(r.races.map((x) => x.id)).toEqual(["fresh"]);
+  });
+});
+
+describe("groupRacesByMonth", () => {
+  const race = (id: string, date: string): CatalogRace => ({ ...(valid as unknown as CatalogRace), id, date, distancesKm: [10] });
+
+  it("empty list → no groups", () => {
+    expect(groupRacesByMonth([])).toEqual([]);
+  });
+
+  it("splits at the month boundary and keeps order", () => {
+    const groups = groupRacesByMonth([race("a", "2027-04-30"), race("b", "2027-05-01"), race("c", "2027-05-02")]);
+    expect(groups.map((g) => [g.month, g.races.map((r) => r.id)])).toEqual([
+      ["2027-04", ["a"]],
+      ["2027-05", ["b", "c"]],
+    ]);
+  });
+
+  it("the same month in different years stays separate", () => {
+    const groups = groupRacesByMonth([race("a", "2026-12-31"), race("b", "2027-12-01")]);
+    expect(groups.map((g) => g.month)).toEqual(["2026-12", "2027-12"]);
   });
 });

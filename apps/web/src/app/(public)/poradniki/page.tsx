@@ -19,7 +19,10 @@ import { metadata as m8 } from "./trasa-biegu-gorskiego/page";
 import { metadata as m9 } from "./ubior-na-bieganie-zima/page";
 import { metadata as m10 } from "./wzor-riegela/page";
 import { metadata as m12 } from "./pierwszy-parkrun/page";
+import { metadata as m18 } from "./bieganie-na-bieznii/page";
+import { metadata as m16 } from "./grupa-biegowa-dla-poczatkujacych/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
+import { metadata as m14 } from "./bieganie-po-zmroku/page";
 import { metadata as m15 } from "./bieganie-z-psem/page";
 import { metadata as m16 } from "./bieganie-pod-wiatr/page";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -53,7 +56,10 @@ export const GUIDES = [
   { slug: "wzor-riegela", title: text(m10.title), description: text(m10.description) },
   { slug: "bieg-noworoczny", title: text(m11.title), description: text(m11.description) },
   { slug: "pierwszy-parkrun", title: text(m12.title), description: text(m12.description) },
+  { slug: "bieganie-na-bieznii", title: text(m18.title), description: text(m18.description) },
+  { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
+  { slug: "bieganie-po-zmroku", title: text(m14.title), description: text(m14.description) },
   { slug: "bieganie-z-psem", title: text(m15.title), description: text(m15.description) },
   { slug: "bieganie-pod-wiatr", title: text(m16.title), description: text(m16.description) },
 ] as const;
