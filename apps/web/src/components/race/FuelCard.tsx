@@ -10,6 +10,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { InlineError } from "@/components/ui/FormErrors";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { getStore } from "@/lib/data";
 import { parseDecimal, parseIntOrNull } from "@/components/plan/format";
@@ -251,13 +252,26 @@ function FuelSummary({ plan }: { plan: FuelPlan }) {
   );
 }
 
-function OwnProducts({ products, onChanged }: { products: readonly FuelProductRow[]; onChanged: () => void }) {
+export function OwnProducts({ products, onChanged }: { products: readonly FuelProductRow[]; onChanged: () => void }) {
   const [name, setName] = useState("");
   const [kind, setKind] = useState<FuelKind>("gel");
   const [carbs, setCarbs] = useState("");
   const [sodium, setSodium] = useState("");
   const [caffeine, setCaffeine] = useState("");
   const [error, setError] = useState(false);
+  const [removing, setRemoving] = useState<FuelProductRow | null>(null);
+  const [removeError, setRemoveError] = useState(false);
+
+  async function remove(product: FuelProductRow) {
+    setRemoving(null);
+    try {
+      await createFuelRepo(getStore()).remove(product.id);
+      setRemoveError(false);
+      onChanged();
+    } catch {
+      setRemoveError(true);
+    }
+  }
 
   async function add() {
     const input: FuelProductInput = {
@@ -295,9 +309,10 @@ function OwnProducts({ products, onChanged }: { products: readonly FuelProductRo
             </span>
             <Button
               variant="danger"
-              onClick={async () => {
-                await createFuelRepo(getStore()).remove(p.id);
-                onChanged();
+              aria-label={t("races.fuel.own.removeNamed", { name: p.name })}
+              onClick={() => {
+                setRemoveError(false);
+                setRemoving(p);
               }}
             >
               {t("races.fuel.own.remove")}
@@ -305,6 +320,13 @@ function OwnProducts({ products, onChanged }: { products: readonly FuelProductRo
           </li>
         ))}
       </ul>
+      {removeError ? <InlineError>{t("races.fuel.own.removeError")}</InlineError> : null}
+      <ConfirmDialog
+        open={removing !== null}
+        message={removing ? t("races.fuel.own.removeConfirm", { name: removing.name }) : ""}
+        onConfirm={() => removing && void remove(removing)}
+        onCancel={() => setRemoving(null)}
+      />
       <div className="mt-2 grid gap-3 sm:grid-cols-3">
         <Field label={t("races.fuel.own.name")} value={name} onChange={(e) => setName(e.target.value)} />
         <Select label={t("races.fuel.own.kind")} value={kind} onChange={(e) => setKind(e.target.value as FuelKind)}>
