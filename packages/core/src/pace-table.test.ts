@@ -225,6 +225,33 @@ describe("pace tables: 8 km, 12 km, 25 km, 10 miles", () => {
   });
 });
 
+describe("pace tables: 11, 13, 17, 18, 40 km", () => {
+  const at = (slug: string, paceSec: number) => paceTableRows(paceTableBySlug(slug)!).find((r) => r.paceSecPerKm === paceSec)!;
+
+  it("have the right distances", () => {
+    for (const n of [11, 13, 17, 18, 40]) expect(paceTableBySlug(`${n}-km`)?.distanceKm).toBe(n);
+  });
+
+  it("last row time matches pace x distance to the second", () => {
+    expect(at("11-km", 480).time).toBe("1:28:00");
+    expect(at("13-km", 480).time).toBe("1:44:00");
+    expect(at("17-km", 480).time).toBe("2:16:00");
+    expect(at("18-km", 300).time).toBe("1:30:00");
+    expect(at("40-km", 480).time).toBe("5:20:00");
+  });
+
+  it("rows are monotonic with no ':60'", () => {
+    for (const n of [11, 13, 17, 18, 40]) {
+      const rows = paceTableRows(paceTableBySlug(`${n}-km`)!);
+      expect(rows.length).toBeGreaterThan(10);
+      rows.forEach((r, i) => {
+        expect(r.time).not.toMatch(/:60|--/);
+        if (i > 0) expect(r.timeSeconds).toBeGreaterThan(rows[i - 1]!.timeSeconds);
+      });
+    }
+  });
+});
+
 describe("milePaceRows (min/km → min/milę)", () => {
   const rows = milePaceRows();
   const at = (pace: string) => rows.find((r) => r.pacePerKm === pace)!;

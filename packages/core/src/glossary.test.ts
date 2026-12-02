@@ -198,3 +198,20 @@ describe("race-format and training-volume terms", () => {
     expect(GLOSSARY.find((g) => g.term === "Równe tempo")?.aliases).toContain("even pace");
   });
 });
+
+describe("heart-rate and interval terms", () => {
+  it("has heart-rate monitor, lactate threshold, heart-rate reserve, drift and rest interval, each with an alias and a slug", () => {
+    for (const [term, slug] of [
+      ["Pulsometr", "pulsometr"],
+      ["Próg mleczanowy", "prog-mleczanowy"],
+      ["Rezerwa tętna", "rezerwa-tetna"],
+      ["Dryf tętna", "dryf-tetna"],
+      ["Przerwa między powtórzeniami", "przerwa-miedzy-powtorzeniami"],
+    ] as const) {
+      const entry = GLOSSARY.find((g) => g.term === term);
+      expect(entry, term).toBeDefined();
+      expect(entry!.aliases?.length, term).toBeGreaterThan(0);
+      expect(glossaryBySlug(slug)).toBe(entry);
+    }
+  });
+});
