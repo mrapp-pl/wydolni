@@ -78,7 +78,7 @@ export default function KmhToPacePage() {
   ];
 
   return (
-    <>
+    <div className="print-content flex flex-col gap-6">
       <PageHeader title={title} lead={tc("calc.paceTable.kmhTable.lead")} />
       <FreeNote />
       <Card>
@@ -131,6 +131,6 @@ export default function KmhToPacePage() {
         </ul>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </>
+    </div>
   );
 }

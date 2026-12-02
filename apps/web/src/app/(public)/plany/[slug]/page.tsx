@@ -74,7 +74,7 @@ export default async function PlanPage({ params }: Props) {
   ];
 
   return (
-    <>
+    <div className="print-content flex flex-col gap-6">
       <PageHeader title={t(key(slug, "h1"))} lead={t(key(slug, "lead"))} />
       <FreeNote />
 
@@ -197,6 +197,6 @@ export default async function PlanPage({ params }: Props) {
         </ul>
       </nav>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </>
+    </div>
   );
 }

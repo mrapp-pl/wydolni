@@ -93,7 +93,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
   ];
 
   return (
-    <>
+    <div className="print-content flex flex-col gap-6">
       <PageHeader title={title} lead={tc(key(def.slug, "lead"))} />
       <FreeNote />
       <Card>
@@ -167,6 +167,6 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
       </section>
       <RelatedContent refs={relatedForDistanceKm(def.distanceKm)} exclude={links.map((l) => l.href)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </>
+    </div>
   );
 }
