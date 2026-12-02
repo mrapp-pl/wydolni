@@ -1109,6 +1109,7 @@ export const plGuides = {
     caveatBody:
       "Liczba tygodni w tabeli to długość planu naszego generatora dla przykładowego punktu wyjścia, a nie reguła. Znaczenie ma, ile już biegasz, ile masz czasu i co chcesz osiągnąć. Dlatego traktuj tabelę jako opis planów, a nie jako termin, po którym start „jest za wcześnie”.",
     toolTitle: "Od którego poniedziałku mieści się plan",
+    showTool: "Wpisz datę startu",
     raceDate: "Data startu",
     raceDateHint: "Daty liczymy w czasie polskim. Generator zaczyna plan w najbliższy poniedziałek (dziś, jeśli to poniedziałek).",
     dateError: "Wpisz datę startu późniejszą niż dziś.",

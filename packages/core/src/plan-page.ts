@@ -1,9 +1,9 @@
 // Publiczne strony planów (/plany/…): przykładowy tydzień z generatora — „model wybiera, kod liczy”, bez AI.
 // Wejście jest stałe (data „dziś” i start), więc strona jest deterministyczna; zmiana generatora zmienia stronę i test.
 
-import { addDays, isIsoDate, isoWeekday } from "./calendar";
+import { addDays, isoWeekday } from "./calendar";
 import type { Level } from "./catalog";
-import { type GeneratedDay, type RaceKind, generateBlock, raceWeekMonday } from "./generator";
+import { type GeneratedDay, type RaceKind, generateBlock } from "./generator";
 
 export interface PlanPageSpec {
   /** fragment adresu: /plany/<slug> */
@@ -88,27 +88,4 @@ export function samplePlan(spec: PlanPageSpec): SamplePlan {
       long: d.long,
     })),
   };
-}
-
-export interface PlanStartInfo {
-  slug: string;
-  weeks: number;
-  /** Monday of the plan's first week, so that the generator plans exactly `weeks` weeks before the race */
-  firstMonday: string;
-  /** whether `today` is early enough: the generator starts on the next Monday (today if it is a Monday) */
-  fits: boolean;
-}
-
-/**
- * Latest start of each example plan length for a race date (`YYYY-MM-DD`): the generator starts its block on the
- * next Monday and ends in the race week, so a plan of N weeks needs `firstMonday = raceWeekMonday - (N - 1) weeks`.
- * `null` for an invalid race date or a race that is not after `today`.
- */
-export function planStartsForRace(raceDate: string, today: string, specs: readonly PlanPageSpec[] = PLAN_PAGES): PlanStartInfo[] | null {
-  if (!isIsoDate(raceDate) || !isIsoDate(today) || raceDate <= today) return null;
-  const raceMonday = raceWeekMonday(raceDate);
-  return specs.map((s) => {
-    const firstMonday = addDays(raceMonday, -(s.weeks - 1) * 7);
-    return { slug: s.slug, weeks: s.weeks, firstMonday, fits: today <= firstMonday };
-  });
 }

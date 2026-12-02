@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
-import { planStartsForRace } from "@wydolni/core/plan-page";
-import { fieldClass } from "./fields";
+import { planStartsForRace, type PlanLength } from "@wydolni/core/plan-start";
+import { fieldClass } from "./fields-base";
 
 /** Texts come from the server page (guide copy is server-only content); `resultLine` has {weeks} and {date}. */
 export interface PlanStartLabels {
@@ -22,9 +22,9 @@ const fmtDate = (iso: string): string =>
   new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 
 /** Race date -> first Monday of each example plan length. Dates are local (Europe/Warsaw); the maths lives in core. */
-export function PlanStartForm({ labels }: { labels: PlanStartLabels }) {
+export function PlanStartForm({ labels, plans }: { labels: PlanStartLabels; plans: readonly PlanLength[] }) {
   const [race, setRace] = useState("");
-  const rows = race ? planStartsForRace(race, todayLocal()) : null;
+  const rows = race ? planStartsForRace(race, todayLocal(), plans) : null;
 
   return (
     <div className="flex flex-col gap-3">

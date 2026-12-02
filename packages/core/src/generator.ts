@@ -5,6 +5,7 @@
 // Daty "YYYY-MM-DD" (calendar.ts). Tempa nie są tu zapisywane — liczy je profil (unitPaces).
 
 import { addDays, daysBetween, isoWeekday, nextMonday, startOfWeek } from "./calendar";
+import { raceWeekMonday } from "./plan-start";
 import { type Level, type Phase, getUnit, isRotatedUnit } from "./catalog";
 import { type PaceZone, zonePace } from "./paces";
 import {
@@ -446,11 +447,6 @@ export function blockPhases(weeks: number, kind: RaceKind): Phase[] {
 }
 
 // --- generator ----------------------------------------------------------------------
-
-/** Monday of the last training week: for a Monday/Tuesday start it is the week before, otherwise the start's own week. */
-export function raceWeekMonday(raceDate: string): string {
-  return isoWeekday(raceDate) <= 2 ? addDays(startOfWeek(raceDate), -7) : startOfWeek(raceDate);
-}
 
 export function generateBlock(input: BlockInput): GeneratedBlock {
   const { race, level } = input;

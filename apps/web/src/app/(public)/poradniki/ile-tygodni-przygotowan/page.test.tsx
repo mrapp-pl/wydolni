@@ -40,8 +40,9 @@ describe("/poradniki/ile-tygodni-przygotowan", () => {
     expect(text).not.toMatch(/musisz|potrzebujesz co najmniej|bezpiecz|zdrow|kontuzj/i);
   });
 
-  it("renders the race-date tool", () => {
-    expect(html).toContain('type="date"');
+  it("offers the race-date form behind a button (loaded on demand for the JS budget)", () => {
+    expect(html).toContain("Wpisz datę startu");
+    expect(html).toContain("<button");
   });
 
   it("has Article (with dateModified), FAQPage with 3 entries and BreadcrumbList JSON-LD", () => {

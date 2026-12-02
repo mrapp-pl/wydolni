@@ -5,7 +5,7 @@ import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
-import { PlanStartForm } from "@/components/calc/PlanStartForm";
+import { PlanStartLoader } from "@/components/calc/PlanStartLoader";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
@@ -131,7 +131,9 @@ export default function PlanWeeksGuidePage() {
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.planWeeks.toolTitle")}</h2>
         <Card>
-          <PlanStartForm
+          <PlanStartLoader
+            showLabel={tc("guides.planWeeks.showTool")}
+            plans={rows.map((p) => ({ slug: p.slug, weeks: p.weeks }))}
             labels={{
               raceDate: tc("guides.planWeeks.raceDate"),
               raceDateHint: tc("guides.planWeeks.raceDateHint"),

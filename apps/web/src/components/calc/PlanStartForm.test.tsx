@@ -14,7 +14,7 @@ const labels: PlanStartLabels = {
 
 describe("PlanStartForm", () => {
   it("renders a labelled date input with a hint and no result before a date is entered", () => {
-    const html = renderToStaticMarkup(<PlanStartForm labels={labels} />);
+    const html = renderToStaticMarkup(<PlanStartForm labels={labels} plans={[{ slug: "5-km", weeks: 10 }]} />);
     expect(html).toContain('type="date"');
     expect(html).toContain('for="plan-weeks-race"');
     expect(html).toContain('aria-describedby="plan-weeks-hint"');
