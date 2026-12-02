@@ -15,7 +15,7 @@ Jeden start = jeden plik `<id>.json` (nazwa pliku = `id`). Format i reguły spra
 }
 ```
 
-Zasady (decyzja Rafała z 30.11):
+Zasady (decyzja właściciela z 30.11):
 - tylko publiczne fakty o zawodach; **źródłem jest strona organizatora** (`sourceUrl`, https), a `checkedAt` to dzień,
   w którym ktoś porównał dane z tą stroną;
 - nic nie przepisujemy z cudzych baz i kalendarzy, nie podajemy danych kontaktowych ani osobowych;
