@@ -40,7 +40,7 @@ for (const v of variants) {
 
     test("karta startu z tabelą międzyczasów", async ({ page }) => {
       await page.goto("/narzedzia/karta-startu");
-      await page.getByLabel("Czas docelowy").fill("50:00");
+      await page.getByLabel("Czas docelowy", { exact: true }).fill("50:00");
       await expect(page.getByRole("table")).toBeVisible();
       expect(await violations(page)).toEqual([]);
     });
@@ -48,7 +48,7 @@ for (const v of variants) {
     test("negative split z wynikiem", async ({ page }) => {
       await page.goto("/narzedzia/negative-split");
       await page.getByLabel("Dystans").selectOption({ label: "10 km" });
-      await page.getByLabel("Czas docelowy").fill("50:00");
+      await page.getByLabel("Czas docelowy", { exact: true }).fill("50:00");
       await expect(page.getByRole("table")).toBeVisible();
       expect(await violations(page)).toEqual([]);
     });
@@ -63,14 +63,14 @@ for (const v of variants) {
     test("tabliczka tempa z wynikiem", async ({ page }) => {
       await page.goto("/narzedzia/tabliczka-tempa");
       await page.getByLabel("Dystans").selectOption({ label: "10 km" });
-      await page.getByLabel("Czas docelowy").fill("50:00");
+      await page.getByLabel("Czas docelowy", { exact: true }).fill("50:00");
       await expect(page.getByRole("table").first()).toBeVisible();
       expect(await violations(page)).toEqual([]);
     });
 
     test("tempo na trasie po wczytaniu GPX", async ({ page }) => {
       await page.goto("/narzedzia/tempo-na-trasie");
-      await page.getByLabel("Czas docelowy").fill("10:00");
+      await page.getByLabel("Czas docelowy", { exact: true }).fill("10:00");
       const pts = Array.from({ length: 9 }, (_, i) => `<trkpt lat="${(52.2297 + i * 0.00225).toFixed(5)}" lon="21.0122"><ele>${100 + (i % 3) * 5}</ele></trkpt>`).join("");
       const gpx = `<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>${pts}</trkseg></trk></gpx>`;
       await page.locator("input[type=file]").setInputFiles({ name: "trasa.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(gpx) });
