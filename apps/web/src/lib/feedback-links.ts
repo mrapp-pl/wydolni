@@ -27,6 +27,9 @@ export function raceCorrectionUrl(race: { id: string; name: string }, title: str
 /** Szablon „Pomysł na kalkulator” (#1116) — bez parametrów użytkownika. */
 export const CALC_SUGGEST_URL = `${ISSUES_NEW_URL}?template=kalkulator.yml`;
 
+/** „Zgłoś brakujące hasło” w słowniku — szablon „Pomysł” z tytułem „Hasło: ”; poza tym nic nie jest podstawiane. */
+export const GLOSSARY_SUGGEST_URL = `${ISSUES_NEW_URL}?${new URLSearchParams({ template: "pomysl.yml", title: "Hasło: " }).toString()}`;
+
 /** Maks. długość treści wstępnie wypełnionej w zgłoszeniu (adres URL musi zostać krótki). */
 export const REPORT_BODY_MAX = 1500;
 
@@ -72,6 +75,21 @@ export function fixTextUrl(path: string, title: string): string {
   url.searchParams.set("template", "popraw-tresc.yml");
   url.searchParams.set("title", `Popraw tekst: ${title}`.replace(/\s+/g, " ").slice(0, 120));
   url.searchParams.set("strona", `https://www.wydolni.pl${safePath}`.slice(0, REPORT_BODY_MAX));
+  return url.toString();
+}
+
+/**
+ * Link „Zgłoś błąd na tej stronie” w stopce każdej strony publicznej: szablon `blad.yml` z adresem strony i jej tytułem.
+ * Podstawia wyłącznie ścieżkę (bez zapytania i fragmentu) i tytuł — nigdy wartości pól ani identyfikatorów;
+ * nic nie jest zapisywane po naszej stronie.
+ */
+export function pageReportUrl(path: string, title: string): string {
+  const safePath = path.startsWith("/") && !path.startsWith("//") && !/[?#\s]/.test(path) ? path : "/";
+  const clean = title.replace(/\s+/g, " ").trim();
+  const url = new URL(ISSUES_NEW_URL);
+  url.searchParams.set("template", "blad.yml");
+  url.searchParams.set("title", [...`Błąd na stronie: ${clean}`].slice(0, 120).join(""));
+  url.searchParams.set("kroki", `Strona: https://www.wydolni.pl${safePath}\n`.slice(0, REPORT_BODY_MAX));
   return url.toString();
 }
 

@@ -26,6 +26,23 @@ pnpm dev:mobile   # Expo
 
 Directory map: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
+## Contribute content by pull request
+Most of the public content is plain data, so a small PR is often enough. Each row names the file to edit and the test
+that validates it; run `pnpm test` before you push (a failing test message tells you what to fix). Texts users see
+are in Polish; do not add personal data, contact details or copied third-party text.
+
+| Content | Edit | Validated by | Example |
+|---|---|---|---|
+| Glossary term | `packages/core/src/glossary.ts` (`GLOSSARY`, keep alphabetical order) | `packages/core/src/glossary.test.ts` | `{ term: "…", definition: "…", href: "/kalkulatory/…", linkLabel: "…" }` — own words, no health advice, link to an existing page |
+| `/tempo` goal page | `TARGET_DEFS` in `packages/core/src/race-targets.ts` and the Polish texts under `calc.targets.items.<slug>` in `packages/ui-tokens/src/i18n/pl-calc-content.ts` | `packages/core/src/race-targets.test.ts`, `apps/web/src/app/tempo-targets-content.test.ts` | `{ slug: "maraton-4-15", distance: "marathon", targetSeconds: hms(4, 15) }` plus title, description, name, lead and three FAQ pairs |
+| Pace table distance | `PACE_TABLE_DISTANCES` in `packages/core/src/pace-table.ts` and `calc.paceTable.items.<slug>` in `pl-calc-content.ts` | `packages/core/src/pace-table.test.ts`, `apps/web/src/app/(public)/tabela-tempa/page.test.tsx` | `{ slug: "13-km", distanceKm: 13, fromPaceSec: mmss(3, 45), toPaceSec: mmss(8) }` |
+| City page | `packages/core/src/city-pages.ts` (own text, official sources only) | `packages/core/src/city-pages.test.ts` | a new `CityPage` with places and https sources |
+| Race in the catalog | one `content/starty/<id>.json` file, see [`content/starty/README.md`](content/starty/README.md) | `packages/core/src/race-catalog.test.ts` | `sourceUrl` is the organizer's own page, `checkedAt` is the day you compared the data |
+| Guide | a folder under `apps/web/src/app/(public)/poradniki/`, Polish texts in `packages/ui-tokens/src/i18n/pl-guides.ts`, plus the guides index and `apps/web/src/app/sitemap.ts` | the guide's own `page.test.tsx` and `poradniki/page.test.tsx` (index lists every folder) | copy the closest existing guide and its test |
+
+New pages must also appear in the sitemap; the sitemap tests tell you when one is missing. Not sure where something
+belongs? Open an issue with the `pomysl` template and describe the page you have in mind.
+
 ## Rules for changes
 - **One change = one small PR** (usually up to ~300 lines) that links an issue (“Closes #N”).
 - Branch from the current `main`; commits follow Conventional Commits, in English. PR descriptions are in English.

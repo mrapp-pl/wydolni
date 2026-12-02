@@ -1,7 +1,7 @@
 // Lista kalkulatorów: adres strony, grupa i źródła. Teksty w packages/ui-tokens/src/i18n/pl-calc.ts
 // pod kluczem calc.calculators.<id>; liczenie wyłącznie przez @wydolni/core.
 
-export type CalcId = "pace" | "predict" | "marathon" | "marathonPace" | "halfPace" | "tenPace" | "fivePace" | "fiveTarget" | "tenTarget" | "halfTarget" | "marathonTarget" | "fifteenPace" | "twentyPace" | "thirtyPace" | "trainingPaces" | "fitnessIndex" | "hrZones" | "pbGap" | "cooper" | "runKcal" | "course" | "carbo" | "gels" | "speed" | "milesKm" | "cadence" | "segments" | "trackLaps" | "progression" | "annualGoal" | "midRace" | "treadmill" | "slopePace" | "kmEffort" | "verticalSpeed" | "taper" | "outfit" | "heat" | "cutoff" | "aidSplits" | "netTime" | "shortPace" | "naismith" | "shoeMileage" | "monthChallenge" | "daylight" | "handicap" | "wind" | "runWalkPace" | "stopsPace" | "watchPace" | "stepsDistance" | "paceGain" | "trackSplits" | "intervalSession" | "weeklyVolume" | "runCommute" | "personalExponent" | "shoeCost" | "intensitySplit" | "distanceGoal" | "altitudePace" | "raceBudget" | "loopLaps" | "mile1500" | "splitBalance" | "longRunShare";
+export type CalcId = "pace" | "predict" | "marathon" | "marathonPace" | "halfPace" | "tenPace" | "fivePace" | "fiveTarget" | "tenTarget" | "halfTarget" | "marathonTarget" | "fifteenPace" | "twentyPace" | "thirtyPace" | "trainingPaces" | "fitnessIndex" | "hrZones" | "pbGap" | "cooper" | "runKcal" | "course" | "carbo" | "gels" | "speed" | "milesKm" | "cadence" | "segments" | "trackLaps" | "progression" | "annualGoal" | "midRace" | "treadmill" | "slopePace" | "kmEffort" | "verticalSpeed" | "taper" | "outfit" | "heat" | "cutoff" | "aidSplits" | "netTime" | "shortPace" | "naismith" | "shoeMileage" | "monthChallenge" | "daylight" | "handicap" | "wind" | "runWalkPace" | "stopsPace" | "watchPace" | "stepsDistance" | "paceGain" | "trackSplits" | "intervalSession" | "weeklyVolume" | "runCommute" | "personalExponent" | "shoeCost" | "intensitySplit" | "distanceGoal" | "altitudePace" | "raceBudget" | "loopLaps" | "mile1500" | "splitBalance" | "longRunShare" | "timeConvert";
 
 export type SourceId =
   | "riegel"
@@ -33,7 +33,7 @@ export interface CalcEntry {
 }
 
 export const CALCULATORS: readonly CalcEntry[] = [
-  { id: "pace", slug: "tempo-czas-dystans", group: "training", sources: [], related: ["speed", "predict", "trainingPaces"] },
+  { id: "pace", slug: "tempo-czas-dystans", group: "training", sources: [], related: ["speed", "predict", "timeConvert"] },
   { id: "predict", slug: "prognoza-wyniku", group: "training", sources: ["riegel", "danielsGilbert"], related: ["marathon", "trainingPaces", "fitnessIndex"] },
   { id: "marathon", slug: "prognoza-maratonu", group: "training", sources: ["riegel", "danielsGilbert"], related: ["predict", "midRace", "gels"] },
   { id: "marathonPace", slug: "czas-maratonu-z-tempa", group: "training", sources: [], related: ["marathonTarget", "marathon", "thirtyPace"] },
@@ -63,6 +63,7 @@ export const CALCULATORS: readonly CalcEntry[] = [
   { id: "altitudePace", slug: "tempo-na-wysokosci", group: "training", sources: [], related: ["wind", "heat", "slopePace"] },
   { id: "raceBudget", slug: "budzet-startu", group: "training", sources: [], related: ["shoeCost", "annualGoal", "distanceGoal"] },
   { id: "longRunShare", slug: "dlugi-bieg-w-tygodniu", group: "training", sources: [], related: ["intensitySplit", "weeklyVolume", "progression"] },
+  { id: "timeConvert", slug: "minuty-dziesietne", group: "training", sources: [], related: ["pace", "speed", "paceGain"] },
   { id: "loopLaps", slug: "ile-petli", group: "training", sources: [], related: ["trackLaps", "pace", "distanceGoal"] },
   { id: "splitBalance", slug: "pierwsza-i-druga-polowa", group: "training", sources: [], related: ["midRace", "paceGain", "trackSplits"] },
   { id: "midRace", slug: "na-trasie", group: "training", sources: ["riegel"], related: ["predict", "marathon", "splitBalance"] },

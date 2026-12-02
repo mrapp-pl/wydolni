@@ -19,6 +19,10 @@ describe("globals.css — dostępność", () => {
     expect(nav).toContain("min-h-14");
   });
 
+  it("checkboxy i radio mają kolor akcentu w warstwie base (#135)", () => {
+    expect(css).toMatch(/@layer base\s*\{\s*input\[type="checkbox"\],\s*input\[type="radio"\]\s*\{\s*accent-color:\s*var\(--accent\);/);
+  });
+
   it("zachowuje widoczny fokus klawiatury", () => {
     expect(css).toContain(":focus-visible");
   });

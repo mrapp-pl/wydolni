@@ -116,6 +116,7 @@ export function GroupSessionTool() {
             onChange={setRest}
             error={t("calc.groupSession.errors.rest")}
             valid={restN !== null}
+            inputMode="numeric"
           />
         </div>
 

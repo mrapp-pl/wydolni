@@ -92,7 +92,7 @@ export const plJournal = {
     saved: "Zapisano trening.",
     errors: {
       date: "Wpisz datę w formacie RRRR-MM-DD.",
-      time: "Wpisz godzinę w formacie gg:mm.",
+      time: "Wpisz godzinę w formacie GG:MM, np. 18:00.",
       distance: "Wpisz dystans w km, np. 10,5.",
       duration: "Wpisz czas, np. 52:30 albo 1:05:00 (minuty i sekundy poniżej 60).",
       durationMax: "Czas nie może być dłuższy niż 48 godzin.",

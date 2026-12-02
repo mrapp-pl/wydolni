@@ -20,7 +20,7 @@ export function Select({ label, hint, error, className, children, ...props }: Se
         aria-invalid={error ? true : undefined}
         className={[
           "min-h-10 pointer-coarse:min-h-11 w-full rounded-control border bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0",
-          error ? "border-bad" : "border-line",
+          error ? "border-bad" : "border-line-strong",
         ].join(" ")}
         {...props}
       >

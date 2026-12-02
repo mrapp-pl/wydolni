@@ -10,9 +10,9 @@ import { ResultEmpty, ResultHero, ResultList } from "./results";
 const EMBED_DISTANCES: RaceDistanceId[] = ["5k", "10k", "hm", "marathon"];
 
 /** Kalkulator tempo ↔ czas do osadzenia: ta sama logika co `/kalkulatory/tempo-czas-dystans`, bez zapisów i udostępniania. */
-export function EmbedPace() {
+export function EmbedPace({ initialDistance = "10k" }: { initialDistance?: RaceDistanceId }) {
   const [solveFor, setSolveFor] = useState<"pace" | "time">("pace");
-  const [distance, setDistance] = useState<RaceDistanceId>("10k");
+  const [distance, setDistance] = useState<RaceDistanceId>(initialDistance);
   const [time, setTime] = useState("");
   const [pace, setPace] = useState("");
 
