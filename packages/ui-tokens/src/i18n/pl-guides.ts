@@ -1188,6 +1188,8 @@ export const plGuides = {
       a2: "Uzgodnijcie je razem przed startem. Zwykle wygodniej jest wybrać tempo wolniejszej osoby, a szybsza dopełni trening osobno.",
       q3: "Czy te sposoby sprawdzą się na zawodach?",
       a3: "Handicap i spotkanie w punkcie najlepiej wypróbować na zwykłym treningu. Na zawodach obowiązuje regulamin organizatora, więc o startach w odstępach i punktach spotkań sprawdźcie zasady konkretnej imprezy.",
+    },
+  },
   declaredTime: {
     name: "Jaki czas zadeklarować przy zapisie na bieg",
     title: "Jaki czas zadeklarować przy zapisie na bieg",
