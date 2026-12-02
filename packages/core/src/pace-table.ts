@@ -1,7 +1,7 @@
 // Strony „tabela tempa” (/tabela-tempa/<dystans>): tempo (min/km) → czas mety na 5 km, 10 km, półmaratonie i maratonie.
 // Liczy wyłącznie kod (solvePaceTimeDistance); tekst strony tylko to wyświetla.
 
-import { KM_PER_MILE, paceInUnit, solvePaceTimeDistance, speedPaceTable } from "./calculators";
+import { KM_PER_MILE, formatDecimal, formatDistance, paceInUnit, solvePaceTimeDistance, speedPaceTable } from "./calculators";
 import { DISTANCE_KM } from "./paces";
 import { formatDuration, formatPace } from "./time";
 import { round1, round2 } from "./round";
@@ -80,13 +80,13 @@ export function intervalTimes(paceSPerKm: number): IntervalTime[] {
 }
 
 /** Odcinki (m) w tabeli „Czasy odcinków” na stronie okrążeń bieżni. */
-export const TRACK_SPLIT_DISTANCES_M = [200, 400, 800, 1000, 1600] as const;
+export const TRACK_PACE_TABLE_DISTANCES_M = [200, 400, 800, 1000, 1600] as const;
 export const TRACK_SPLIT_PACE_RANGE_SEC = { min: 210, max: 390, step: 15 } as const;
 
 export interface TrackSplitRow {
   /** tempo w s/km (całkowite, bez ułamków) */
   paceSecPerKm: number;
-  /** czasy w sekundach pełnych dla TRACK_SPLIT_DISTANCES_M, w tej samej kolejności */
+  /** czasy w sekundach pełnych dla TRACK_PACE_TABLE_DISTANCES_M, w tej samej kolejności */
   splitSeconds: number[];
 }
 
@@ -98,7 +98,7 @@ export function trackSplitsTable(): TrackSplitRow[] {
   const { min, max, step } = TRACK_SPLIT_PACE_RANGE_SEC;
   const rows: TrackSplitRow[] = [];
   for (let pace = min; pace <= max; pace += step) {
-    rows.push({ paceSecPerKm: pace, splitSeconds: TRACK_SPLIT_DISTANCES_M.map((m) => Math.round((pace * m) / 1000)) });
+    rows.push({ paceSecPerKm: pace, splitSeconds: TRACK_PACE_TABLE_DISTANCES_M.map((m) => Math.round((pace * m) / 1000)) });
   }
   return rows;
 }
@@ -157,4 +157,26 @@ export function milePaceRows(): MilePaceRow[] {
     speedKmh: round1(r.kmh),
     speedMph: round1(r.kmh / KM_PER_MILE),
   }));
+}
+
+// --- Plain-text copy of the tables (tab-separated, pastes into notes, chats and spreadsheets) ---
+
+/** Header row plus data rows as TSV with `\n` line ends and no trailing newline. */
+export function tableToTsv(headers: readonly string[], rows: readonly (readonly string[])[]): string {
+  return [headers, ...rows].map((r) => r.join("\t")).join("\n");
+}
+
+/** `/tabela-tempa/<distance>`: pace, finish time, speed in km/h — same strings the page table shows. */
+export function paceTableTsv(def: PaceTableDistance, headers: readonly [string, string, string]): string {
+  return tableToTsv(headers, paceTableRows(def).map((r) => [r.pace, r.time, formatDecimal(r.speedKmh, 1)]));
+}
+
+/** `/tabela-tempa/ile-km-w-<n>-minut`: pace and distance covered in `minutes`. */
+export function distanceInTimeTsv(minutes: number, headers: readonly [string, string]): string {
+  return tableToTsv(headers, distanceInTimeRows(minutes).map((r) => [r.pace, formatDistance(r.distanceKm)]));
+}
+
+/** `/tabela-tempa/min-km-na-min-mila`: min/km, min/mile, km/h, mph. */
+export function milePaceTsv(headers: readonly [string, string, string, string]): string {
+  return tableToTsv(headers, milePaceRows().map((r) => [r.pacePerKm, r.pacePerMile, formatDecimal(r.speedKmh, 1), formatDecimal(r.speedMph, 1)]));
 }

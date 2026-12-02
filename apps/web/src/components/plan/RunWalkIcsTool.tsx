@@ -79,8 +79,10 @@ export function RunWalkIcsTool({ messages }: { messages: ScopedMessages }) {
         <input id="rw-ics-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={field} />
       </div>
       <div><Button type="submit">{t("plans.zero5k.ics.submit")}</Button></div>
-      <div role="status" aria-live="polite">
-        {error ? <p role="alert" className="text-md text-bad">{error}</p> : null}
+      <div role="alert">
+        {error ? <p className="text-md text-bad">{error}</p> : null}
+      </div>
+      <div role="status">
         {done ? <p className="text-md font-semibold text-ink">{done}</p> : null}
       </div>
     </form>

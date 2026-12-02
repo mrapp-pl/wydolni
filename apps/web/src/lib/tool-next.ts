@@ -36,6 +36,7 @@ export const TOOL_NEXT: Record<string, readonly NextId[]> = {
   "czasy-odcinkow": ["nextPace", "intervals", "glossary"],
   marszobieg: ["startRunning", "plan", "calculators"],
   "stoper-interwalow": ["intervals", "plan", "glossary"],
+  "metronom-biegowy": ["nextPace", "intervals", "glossary"],
   "trening-grupowy": ["clubs", "paceTables", "glossary"],
   "konspekt-zajec": ["clubs", "startRunning", "glossary"],
   "grupy-tempa": ["clubs", "paceTables", "nextPace"],
@@ -45,6 +46,7 @@ export const TOOL_NEXT: Record<string, readonly NextId[]> = {
   "karta-startu": ["pacePlan", "firstRace", "glossary"],
   "torba-startowa": ["firstRace", "plan", "glossary"],
   "kalendarz-biegowy": ["plan", "predict", "calculators"],
+  "porownanie-wynikow": ["predict", "paceTables", "glossary"],
 };
 
 /** Kroki dla ścieżki /narzedzia/<slug>; null dla samego /narzedzia (indeks ma własną listę). */
