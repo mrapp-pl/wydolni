@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -55,17 +55,7 @@ const TOOLS: readonly (readonly [string, string])[] = [
 
 export default function WarmUpGuidePage() {
   const graph = [
-    {
-      "@type": "Article",
-      headline: tc("guides.warmUp.title"),
-      description: tc("guides.warmUp.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
-      datePublished: PUBLISHED,
-      dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    articleJsonLd({ headline: tc("guides.warmUp.title"), description: tc("guides.warmUp.description"), path: PATH, datePublished: PUBLISHED, dateModified: MODIFIED }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },
