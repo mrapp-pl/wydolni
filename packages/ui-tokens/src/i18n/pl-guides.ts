@@ -1581,4 +1581,40 @@ export const plGuides = {
       a3: "Warstwami, tak jakby było o 10 °C cieplej niż na zewnątrz, plus czapka i rękawiczki. Szczegóły ma poradnik o ubiorze zimą i kalkulator ubioru.",
     },
   },
+  measureRoute: {
+    name: "Jak zmierzyć trasę biegową",
+    title: "Jak zmierzyć trasę biegową: pętla 5 i 10 km",
+    description:
+      "Jak zmierzyć trasę biegową: pętla 5 lub 10 km na mapie, najkrótsza linia, sprawdzenie na bieżni i liczba pętli do celu. Ogólny poradnik.",
+    lead: "Chcesz mieć własną pętlę 5 albo 10 km? Poniżej prosty sposób: narysuj trasę na mapie, zmierz ją, sprawdź w terenie i policz liczbę okrążeń.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani certyfikacja trasy. Oficjalny pomiar trasy zawodów wykonuje uprawniona osoba według przepisów, a wynik z zegarka jest tylko przybliżeniem. Przy biegu w ruchu drogowym przestrzegaj przepisów.",
+    mapTitle: "Zaplanuj trasę na mapie",
+    mapBody:
+      "Wybierz dowolną mapę z narzędziem do pomiaru odległości i zaznacz punkty co kilkadziesiąt metrów, szczególnie na zakrętach. Im gęstsze punkty, tym mniejszy błąd. Zacznij i skończ w tym samym miejscu, jeśli chcesz pętlę.",
+    lineTitle: "Najkrótsza linia",
+    lineBody:
+      "Oficjalne pomiary liczy się wzdłuż najkrótszej możliwej drogi, którą mógłby pobiec zawodnik: po wewnętrznej stronie zakrętów. Jeśli rysujesz trasę po środku ścieżki, wyjdzie nieco więcej niż po najkrótszej linii.",
+    checkTitle: "Sprawdź w terenie",
+    checkBody:
+      "Przebiegnij trasę i porównaj z zegarkiem, pamiętając o błędzie GPS. Wiele osób sprawdza też krótki odcinek na bieżni lekkoatletycznej o znanej długości i porównuje z pomiarem na mapie.",
+    loopsTitle: "Ile pętli do celu",
+    loopsBody:
+      "Gdy trasa ma stałą długość, podziel dystans celu przez długość pętli. Jeśli wychodzi liczba niecałkowita, przesuń punkt startu wzdłuż pętli albo dobierz inną długość pętli.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolLoops: "Ile pętli do celu",
+    toolCourse: "Korekta trasy za przewyższenie",
+    toolRoutes: "Trasy biegowe",
+    toolGps: "Dlaczego zegarek pokazuje więcej km",
+    toolTrack: "Bieżnia lekkoatletyczna: okrążenia",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Dlaczego mój zegarek pokazuje inny dystans niż mapa?",
+      a1: "Zegarek mierzy położenie z błędem GPS i wygładza ścieżkę, a mapa mierzy narysowaną linię. Różnica jest zwykle większa na krętych trasach i przy wysokiej zabudowie.",
+      q2: "Czy zmierzona przeze mnie trasa nadaje się do oficjalnego rekordu?",
+      a2: "Nie. Rekordy wymagają pomiaru wykonanego przez uprawnioną osobę zgodnie z przepisami, a twój pomiar służy tylko do treningu.",
+      q3: "Jak zmierzyć dokładnie 5 km?",
+      a3: "Zaznacz trasę na mapie i dopasuj punkt końcowy, aż suma wyniesie 5 km, a potem sprawdź w terenie. Wynik z zegarka może się różnić o kilkadziesiąt metrów.",
+    },
+  },
 } as const;
