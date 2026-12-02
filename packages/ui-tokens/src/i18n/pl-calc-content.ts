@@ -1835,6 +1835,27 @@ export const plCalcContent = {
       linkTreadmill: "Nachylenie bieżni i tempo po płaskim",
       linkSpeed: "Kalkulator prędkości i tempa",
     },
+    // Strona „kadencja i długość kroku” (/tabela-tempa/kadencja-i-dlugosc-kroku): tempo × kadencja → długość kroku.
+    strideTable: {
+      title: "Długość kroku do tempa i kadencji: tabela",
+      description: "Jaką długość kroku daje tempo od 4:00 do 7:30 min/km przy kadencji 150–190 kroków na minutę? Tabela w centymetrach, bez konta.",
+      name: "Kadencja i długość kroku",
+      lead: "Znasz tempo i kadencję z zegarka? Odczytaj, ile centymetrów mierzy krok. To sama arytmetyka: długość kroku = prędkość ÷ kadencja.",
+      caption: "Długość kroku (cm) dla tempa i kadencji",
+      colPace: "Tempo (min/km)",
+      colCadence: "{spm} kr./min",
+      disclaimer: "Tabela to prosta arytmetyka, a nie ocena techniki. Nie istnieje jedna „właściwa” kadencja: zależy od wzrostu, tempa i terenu. Nie zastępuje porady trenera ani lekarza.",
+      faqTitle: "Najczęstsze pytania",
+      faq1q: "Jak policzyć długość kroku z tempa i kadencji?",
+      faq1a: "Prędkość w metrach na minutę (60 000 ÷ tempo w sekundach na km) podziel przez kadencję. Przy tempie 5:00 i kadencji 170 krok ma około 118 cm.",
+      faq2q: "Kadencja to kroki jednej czy obu nóg?",
+      faq2a: "W tabeli liczymy kroki obu stóp na minutę, tak jak pokazuje większość zegarków. Jeśli Twój zegarek podaje kroki jednej nogi, pomnóż wartość przez 2.",
+      faq3q: "Jaką kadencję powinienem mieć?",
+      faq3a: "Tabela tego nie rozstrzyga: kadencja zależy od wzrostu, tempa i wygody, a tabela pokazuje tylko zależność między nimi. Wątpliwości o technikę omów z trenerem.",
+      linkMetronome: "Metronom biegowy",
+      linkCadence: "Kalkulator kadencji i długości kroku",
+      linkSteps: "Ile kroków ma dystans",
+    },
     // Strona „ile kroków” (/tabela-tempa/ile-krokow): liczba kroków na dystans przy danej długości kroku.
     stepsTable: {
       title: "Ile kroków ma maraton i 10 km? Tabela",

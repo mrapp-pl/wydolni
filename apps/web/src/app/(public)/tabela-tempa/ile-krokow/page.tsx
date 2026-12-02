@@ -40,6 +40,7 @@ export default function Page() {
   const links = [
     { href: calcPath("stepsDistance"), label: k("linkSteps") },
     { href: calcPath("cadence"), label: k("linkCadence") },
+    { href: "/tabela-tempa/kadencja-i-dlugosc-kroku", label: tc("calc.paceTable.strideTable.name") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
   const graph = [

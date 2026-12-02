@@ -1,0 +1,125 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { STRIDE_TABLE_CADENCES, STRIDE_TABLE_SLUG, strideLengthTable, strideTableTsv } from "@wydolni/core/steps-distance";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { calcPath } from "@/components/calc/registry";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { FreeNote } from "@/components/site/FreeNote";
+import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
+import { ScrollRegion } from "@/components/ui/ScrollRegion";
+
+const PATH = `/tabela-tempa/${STRIDE_TABLE_SLUG}`;
+
+export function generateMetadata(): Metadata {
+  const title = tc("calc.paceTable.strideTable.title");
+  const description = tc("calc.paceTable.strideTable.description");
+  const url = absoluteUrl(PATH);
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+  };
+}
+
+const pillClass = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+
+/** Tempo × kadencja → długość kroku (cm); wszystkie liczby z `strideLengthTable` w core. */
+export default function StrideTablePage() {
+  const k = (field: string) => tc(`calc.paceTable.strideTable.${field}` as Parameters<typeof tc>[0]);
+  const rows = strideLengthTable();
+  const title = k("title");
+  const headers = [k("colPace"), ...STRIDE_TABLE_CADENCES.map((spm) => tc("calc.paceTable.strideTable.colCadence", { spm }))];
+  const faq = [1, 2, 3].map((n) => ({ q: k(`faq${n}q`), a: k(`faq${n}a`) }));
+  const links = [
+    { href: "/narzedzia/metronom-biegowy", label: k("linkMetronome") },
+    { href: calcPath("cadence"), label: k("linkCadence") },
+    { href: "/tabela-tempa/ile-krokow", label: k("linkSteps") },
+    { href: "/tabela-tempa", label: tc("calc.paceTable.homeCrumb") },
+  ];
+
+  const graph = [
+    {
+      "@type": "WebPage",
+      name: title,
+      description: k("description"),
+      url: absoluteUrl(PATH),
+      inLanguage: "pl-PL",
+      isAccessibleForFree: true,
+      dateModified: CONTENT_MODIFIED,
+      publisher: publisherJsonLd(),
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    },
+    breadcrumbJsonLd([
+      { name: t("calc.common.home"), path: "/" },
+      { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
+      { name: k("name"), path: PATH },
+    ]),
+  ];
+
+  return (
+    <>
+      <PageHeader title={title} lead={k("lead")} />
+      <FreeNote />
+      <Card>
+        <ScrollRegion label={k("caption")}>
+          <table className="w-full text-md">
+            <caption className="pb-2 text-left text-sm font-semibold text-ink">{k("caption")}</caption>
+            <thead>
+              <tr className="border-b border-line text-left text-sm text-muted">
+                {headers.map((h, i) => (
+                  <th key={h} scope="col" className={`py-2 font-medium ${i < headers.length - 1 ? "pr-3" : ""}`}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.paceSecPerKm} className="border-b border-line last:border-0">
+                  <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.pace}</th>
+                  {r.strideCm.map((cm, i) => (
+                    <td key={STRIDE_TABLE_CADENCES[i]} className={`py-2 tabular-nums text-ink ${i < r.strideCm.length - 1 ? "pr-3" : ""}`}>{cm}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
+      </Card>
+      <div className="print:hidden">
+        <CopyCodeButton
+          code={strideTableTsv(headers)}
+          label={tc("calc.paceTable.copy")}
+          copied={tc("calc.paceTable.copied")}
+          failed={tc("calc.paceTable.copyFailed")}
+        />
+      </div>
+      <p className="max-w-prose text-xs text-muted">{k("disclaimer")}</p>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold text-ink">{k("faqTitle")}</h2>
+        {faq.map((f) => (
+          <div key={f.q}>
+            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
+            <p className="max-w-prose text-md text-ink">{f.a}</p>
+          </div>
+        ))}
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {links.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className={pillClass}>{l.label}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
+    </>
+  );
+}

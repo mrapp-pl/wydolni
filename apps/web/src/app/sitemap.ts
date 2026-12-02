@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { CATALOG } from "@wydolni/core/catalog";
 import { CHANGELOG } from "@wydolni/core/changelog.data";
 import { changelogUpdatedAt } from "@wydolni/core/changelog";
+import { STRIDE_TABLE_SLUG } from "@wydolni/core/steps-distance";
 import { DISTANCE_IN_TIME_MINUTES, MILE_PACE_TABLE_SLUG, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { CITY_PAGES } from "@wydolni/core/city-pages";
@@ -87,6 +88,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/tabela-tempa/km-h-na-min-km", 0.7),
     page("/tabela-tempa/ile-krokow", 0.7),
     page(`/tabela-tempa/${MILE_PACE_TABLE_SLUG}`, 0.7),
+    page(`/tabela-tempa/${STRIDE_TABLE_SLUG}`, 0.7),
     page("/tabela-przeliczen-wynikow", 0.7),
     page("/katalog", 0.8),
     page("/slownik", 0.7),

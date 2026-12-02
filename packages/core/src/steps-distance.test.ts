@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STEPS_TABLE_DISTANCES, STEPS_TABLE_STEP_M, kmToSteps, stepsPerDistanceTable, stepsToKm } from "./steps-distance";
+import { STEPS_TABLE_DISTANCES, STEPS_TABLE_STEP_M, STRIDE_TABLE_CADENCES, kmToSteps, stepsPerDistanceTable, stepsToKm, strideLengthTable, strideTableTsv } from "./steps-distance";
 
 describe("stepsToKm", () => {
   it("multiplies steps by step length", () => {
@@ -50,5 +50,39 @@ describe("stepsPerDistanceTable", () => {
     expect(rows).toHaveLength(STEPS_TABLE_STEP_M.length);
     for (const r of rows) for (const v of r.steps) expect(v).toBeGreaterThan(0);
     for (let i = 1; i < rows.length; i++) expect(rows[i]!.steps[0]!).toBeLessThan(rows[i - 1]!.steps[0]!);
+  });
+});
+
+describe("strideLengthTable", () => {
+  const rows = strideLengthTable();
+  const at = (pace: string) => rows.find((r) => r.pace === pace)!;
+
+  it("covers 4:00-7:30 every 15 s and 150-190 spm", () => {
+    expect(rows).toHaveLength(15);
+    expect(rows[0]?.pace).toBe("4:00");
+    expect(rows.at(-1)?.pace).toBe("7:30");
+    expect(STRIDE_TABLE_CADENCES).toEqual([150, 160, 170, 180, 190]);
+    for (const r of rows) expect(r.strideCm).toHaveLength(STRIDE_TABLE_CADENCES.length);
+  });
+
+  it("matches hand values: 5:00/km at 170 spm = 118 cm", () => {
+    expect(at("5:00").strideCm[2]).toBe(118);
+    expect(at("5:00").strideCm).toEqual([133, 125, 118, 111, 105]);
+  });
+
+  it("boundary corners: 4:00 at 190 spm = 132 cm, 7:30 at 150 spm = 89 cm", () => {
+    expect(at("4:00").strideCm[4]).toBe(132);
+    expect(at("7:30").strideCm[0]).toBe(89);
+  });
+
+  it("stride shrinks as cadence rises and as pace slows", () => {
+    for (const r of rows) for (let i = 1; i < r.strideCm.length; i++) expect(r.strideCm[i]!).toBeLessThan(r.strideCm[i - 1]!);
+    for (let i = 1; i < rows.length; i++) expect(rows[i]!.strideCm[0]!).toBeLessThan(rows[i - 1]!.strideCm[0]!);
+  });
+
+  it("TSV has a header and one line per pace", () => {
+    const lines = strideTableTsv(["p", "150", "160", "170", "180", "190"]).split("\n");
+    expect(lines).toHaveLength(16);
+    expect(lines[5]).toBe("5:00\t133\t125\t118\t111\t105");
   });
 });

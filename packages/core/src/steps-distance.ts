@@ -8,6 +8,10 @@ export const STEPS_RANGE = {
   km: { min: 0.01, max: 1000 },
 } as const;
 
+import { cadenceTable } from "./calculators";
+import { formatPace } from "./time";
+import { tableToTsv } from "./pace-table";
+
 const inRange = (v: number, r: { min: number; max: number }) => Number.isFinite(v) && v >= r.min && v <= r.max;
 
 /** Dystans [km] z liczby kroków i długości kroku [m]; null poza zakresem. */
@@ -45,4 +49,38 @@ export function stepsPerDistanceTable(): StepsPerDistanceRow[] {
     stepM,
     steps: STEPS_TABLE_DISTANCES.map((d) => kmToSteps(d.km, stepM) ?? 0),
   }));
+}
+
+// --- Stride-length grid (/tabela-tempa/kadencja-i-dlugosc-kroku): pace x cadence -> stride length (cm) ---
+
+export const STRIDE_TABLE_SLUG = "kadencja-i-dlugosc-kroku";
+/** Pace rows 4:00-7:30 min/km every 15 s. */
+export const STRIDE_TABLE_PACE_SEC = { min: 240, max: 450, step: 15 } as const;
+/** Cadence columns (steps/min, both feet): 150-190 every 10. */
+export const STRIDE_TABLE_CADENCES = [150, 160, 170, 180, 190] as const;
+
+export interface StrideTableRow {
+  paceSecPerKm: number;
+  /** pace as "m:ss" */
+  pace: string;
+  /** stride length in whole centimetres, same order as STRIDE_TABLE_CADENCES */
+  strideCm: number[];
+}
+
+/** Grid from the existing `cadenceTable` math (stride = speed / cadence); rounded once, to whole cm. */
+export function strideLengthTable(): StrideTableRow[] {
+  const { min, max, step } = STRIDE_TABLE_PACE_SEC;
+  const first = STRIDE_TABLE_CADENCES[0];
+  const last = STRIDE_TABLE_CADENCES[STRIDE_TABLE_CADENCES.length - 1]!;
+  const rows: StrideTableRow[] = [];
+  for (let pace = min; pace <= max; pace += step) {
+    const cells = cadenceTable(pace, first, last, 10);
+    rows.push({ paceSecPerKm: pace, pace: formatPace(pace), strideCm: cells.map((c) => Math.round(c.stepM * 100)) });
+  }
+  return rows;
+}
+
+/** Tab-separated copy of the grid (header + rows), same numbers the page shows. */
+export function strideTableTsv(headers: readonly string[]): string {
+  return tableToTsv(headers, strideLengthTable().map((r) => [r.pace, ...r.strideCm.map(String)]));
 }
