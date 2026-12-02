@@ -16,6 +16,10 @@ describe("/tabela-tempa hub", () => {
     for (const m of DISTANCE_IN_TIME_MINUTES) expect(html).toContain(`href="/tabela-tempa/${distanceInTimeSlug(m)}"`);
   });
 
+  it("links to the 400 m rep-time table", () => {
+    expect(html).toContain('href="/tabela-tempa/czasy-na-400-m"');
+  });
+
   it("has ItemList and BreadcrumbList JSON-LD", () => {
     expect(html).toContain("ItemList");
     expect(html).toContain("BreadcrumbList");
