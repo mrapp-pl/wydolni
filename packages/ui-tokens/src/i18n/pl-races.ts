@@ -247,7 +247,7 @@ export const plRaces = {
     coffee: "Kawa rano (mg kofeiny)",
     coffeeHint: "filiżanka parzonej ≈ 80–120 mg, duża z przelewu ≈ 150–190 mg",
     aid: "Punkty odżywcze (km)",
-    aidHint: "oddziel przecinkami, np. 5, 10, 15, 20",
+    aidHint: "oddziel przecinkiem i spacją, np. 5, 10, 15, 20 (ułamek: 7,5)",
     aidError: "Wpisz kilometry oddzielone przecinkami.",
     save: "Zapisz ustawienia fuelingu",
     target: "Cel",
