@@ -13,7 +13,7 @@ import { GuideNote } from "@/components/site/GuideNote";
 const PATH = "/poradniki/pierwszy-start-na-5-km";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
 export const PUBLISHED = "2026-11-30";
-export const MODIFIED = "2026-11-30";
+export const MODIFIED = "2026-12-02";
 
 export const metadata: Metadata = {
   title: tc("guides.firstRace5k.title"),
@@ -44,6 +44,7 @@ const TOOLS = [
   ["/plany/od-zera-do-5-km", "toolPlan"],
   ["/kalkulatory/tempo-czas-dystans", "toolPace"],
   ["/kalkulatory/prognoza-wyniku", "toolPredict"],
+  ["/poradniki/jaki-dystans-na-pierwszy-start", "toolWhichDistance"],
 ] as const;
 
 export default function FirstRace5kGuidePage() {

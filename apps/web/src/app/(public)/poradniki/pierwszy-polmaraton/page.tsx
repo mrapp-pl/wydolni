@@ -17,7 +17,7 @@ import { GuideNote } from "@/components/site/GuideNote";
 const PATH = "/poradniki/pierwszy-polmaraton";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
 export const PUBLISHED = "2026-11-30";
-export const MODIFIED = "2026-11-30";
+export const MODIFIED = "2026-12-02";
 
 export const metadata: Metadata = {
   title: tc("guides.firstHalf.title"),
@@ -85,6 +85,7 @@ const TOOLS = [
   ["/narzedzia/karta-startu", "toolCard"],
   ["/narzedzia/torba-startowa", "toolBag"],
   ["/plan-na-cel", "toolGoalPlan"],
+  ["/poradniki/jaki-dystans-na-pierwszy-start", "toolWhichDistance"],
 ] as const;
 
 const km = (n: number) => String(round1(n)).replace(".", ",");
