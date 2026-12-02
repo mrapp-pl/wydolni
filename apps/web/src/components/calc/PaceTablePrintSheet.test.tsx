@@ -14,6 +14,10 @@ describe("PaceTablePrintSheet", () => {
     expect((html.match(/<tr>/g) ?? []).length).toBe(rows.length + 2);
     for (const r of rows) expect(html).toContain(`>${r.pace}</td>`);
   });
+  it("prints speeds with a decimal comma, never a dot", () => {
+    for (const r of rows) expect(html).toContain(`>${r.speedKmh.toFixed(1).replace(".", ",")}</td>`);
+    expect(html).not.toMatch(/>\d+\.\d<\/td>/);
+  });
   it("ma stopkę z adresem strony", () => {
     expect(html).toContain("wydolni.pl");
   });

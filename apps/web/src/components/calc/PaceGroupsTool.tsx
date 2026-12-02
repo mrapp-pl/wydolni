@@ -12,9 +12,10 @@ import {
   type ResultRowIssue,
 } from "@wydolni/core/pace-groups";
 import { formatDuration } from "@wydolni/core/time";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
+import { useTransientState } from "@/components/ui/useTransientState";
 import { CalcField, SelectField } from "./fields";
 
 const groupOptions = Array.from({ length: PACE_GROUPS_MAX - PACE_GROUPS_MIN + 1 }, (_, i) => String(PACE_GROUPS_MIN + i)).map((value) => ({ value, label: value }));
@@ -26,7 +27,7 @@ export function PaceGroupsTool() {
   const [text, setText] = useState("");
   const [groups, setGroups] = useState("3");
   const [distance, setDistance] = useState("3");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useTransientState("");
 
   const parsed = parseResultList(text);
   const km = parseDecimal(distance);
@@ -52,7 +53,7 @@ export function PaceGroupsTool() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="print-area flex flex-col gap-6">
       <p className="hidden text-lg font-bold print:block">{t("calc.paceGroups.printTitle")}</p>
       <div className="flex flex-col gap-4 print:hidden">
         <div className="flex flex-col gap-1">
@@ -102,7 +103,7 @@ export function PaceGroupsTool() {
       {split ? (
         <div className="flex flex-col gap-4">
           <p className="text-md text-ink" role="status">
-            {t("calc.paceGroups.summary", { people: parsed.rows.length, groups: split.length })}
+            {t("calc.paceGroups.summary", { people: tp("calc.paceGroups.summaryPeople", parsed.rows.length), groups: tp("calc.paceGroups.summaryGroups", split.length) })}
           </p>
           <ul className="grid gap-4 sm:grid-cols-2">
             {split.map((g) => (
@@ -132,7 +133,7 @@ export function PaceGroupsTool() {
             <Button type="button" variant="secondary" onClick={copy}>
               {t("calc.paceGroups.copy")}
             </Button>
-            {message ? <span role="status" className="text-sm text-muted">{message}</span> : null}
+            <span role="status" className="text-sm text-muted">{message}</span>
           </div>
         </div>
       ) : (

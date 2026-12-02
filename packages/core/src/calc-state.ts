@@ -3,7 +3,7 @@
 // pomijane i zastępowane wartością domyślną — link od obcej osoby nigdy nie wywala kalkulatora.
 // Import: `@wydolni/core/calc-state`. Bez zależności od UI i serwera.
 
-import { parseClock, parseDecimal, RACE_DISTANCES } from "./calculators";
+import { parseClock, parseDecimal, parseTimeOfDay, RACE_DISTANCES } from "./calculators";
 
 export type CalcStateId =
   | "pace"
@@ -22,16 +22,21 @@ export type CalcStateId =
   | "monthChallenge"
   | "midRace"
   | "handicap"
-  | "personalExponent";
+  | "personalExponent"
+  | "resultCompare"
+  | "raceMorning"
+  | "spectator";
 
 type FieldSpec =
   | { kind: "oneOf"; values: readonly string[]; default: string }
-  | { kind: "clock" | "decimal" | "int"; default: string }
+  | { kind: "clock" | "decimal" | "int" | "tod" | "list"; default: string }
   | { kind: "bool"; default: "0" | "1" };
 
 const oneOf = (values: readonly string[], def = values[0]!): FieldSpec => ({ kind: "oneOf", values, default: def });
 const clock = (def = ""): FieldSpec => ({ kind: "clock", default: def });
 const decimal = (def = ""): FieldSpec => ({ kind: "decimal", default: def });
+const tod = (def = ""): FieldSpec => ({ kind: "tod", default: def });
+const list = (def = ""): FieldSpec => ({ kind: "list", default: def });
 const int = (def = ""): FieldSpec => ({ kind: "int", default: def });
 
 const UNIT = oneOf(["km", "mi"]);
@@ -83,6 +88,10 @@ export const CALC_STATE_SPECS: Record<CalcStateId, Record<string, FieldSpec>> = 
   midRace: { distance: distance("hm"), distanceCustom: decimal(), goal: clock(), atKm: decimal(), elapsed: clock() },
   handicap: { mode: oneOf(["start", "meeting"]), paceA: clock(), paceB: clock(), km: decimal() },
   personalExponent: { distanceA: distance("5k"), distanceACustom: decimal(), timeA: clock(), distanceB: distance("hm"), distanceBCustom: decimal(), timeB: clock() },
+  spectator: { distance: distance("hm"), distanceCustom: decimal(), time: clock(), start: tod(), points: list() },
+  resultCompare: { distance: distance("10k"), distanceCustom: decimal(), timeA: clock(), timeB: clock() },
+  // godzina startu jako dwa pola (h, min): wartości sprawdza kalkulator (parseTimeOfDay)
+  raceMorning: { startH: int(), startM: int(), travel: int(), prep: int("60"), venue: int("45"), warmup: int("15") },
   gels: { distance: distance("hm"), distanceCustom: decimal(), time: clock(), perHour: decimal("60"), gelCarbs: decimal("22") },
 };
 
@@ -90,11 +99,13 @@ export type CalcState = Record<string, string>;
 
 /** Najdłuższa wartość pola i cały zapis (więcej = odrzucone). */
 export const CALC_STATE_MAX_VALUE = 16;
+/** Najdłuższa lista wartości (np. punkty kibica na trasie). */
+export const CALC_STATE_MAX_LIST = 60;
 export const CALC_STATE_MAX_INPUT = 600;
 
 function isValid(spec: FieldSpec, value: string): boolean {
   if (value === "") return spec.kind !== "oneOf" && spec.kind !== "bool";
-  if (value.length > CALC_STATE_MAX_VALUE) return false;
+  if (value.length > (spec.kind === "list" ? CALC_STATE_MAX_LIST : CALC_STATE_MAX_VALUE)) return false;
   switch (spec.kind) {
     case "oneOf":
       return spec.values.includes(value);
@@ -106,6 +117,10 @@ function isValid(spec: FieldSpec, value: string): boolean {
       return parseDecimal(value) !== null;
     case "int":
       return /^\d{1,3}$/.test(value);
+    case "tod":
+      return parseTimeOfDay(value) !== null;
+    case "list":
+      return value.split(/[\s;]+/).every((p) => p === "" || parseDecimal(p) !== null);
   }
 }
 

@@ -324,7 +324,7 @@ export const MAX_SPLITS = 200;
  * Pusta lista przy niepoprawnym wejściu lub zbyt wielu wierszach.
  */
 export function evenSplits(distanceKm: number, timeSeconds: number, stepKm: number): Split[] {
-  if (!(distanceKm > 0) || !(timeSeconds > 0) || !(stepKm > 0)) return [];
+  if (![distanceKm, timeSeconds, stepKm].every(Number.isFinite) || !(distanceKm > 0) || !(timeSeconds > 0) || !(stepKm > 0)) return [];
   const count = Math.ceil(distanceKm / stepKm - 1e-9);
   if (count > MAX_SPLITS) return [];
   const pace = timeSeconds / distanceKm;
@@ -402,6 +402,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
  * inne dystanse — przez prognozę 10 km ze wzoru Danielsa–Gilberta.
  */
 export function t10kFromAnyResult(distanceKm: number, timeSeconds: number): number | null {
+  if (!Number.isFinite(distanceKm) || !Number.isFinite(timeSeconds)) return null;
   if (!(distanceKm > 0) || !(timeSeconds > 0)) return null;
   if (near(distanceKm, DISTANCE_KM["10k"])) return t10kFromResult({ kind: "10k", timeSeconds });
   if (near(distanceKm, DISTANCE_KM["5k"])) return t10kFromResult({ kind: "5k", timeSeconds });
@@ -896,6 +897,18 @@ export const BAD_DAY_FROM_KM = 25;
 export const CAUTIOUS_SLOWDOWN = 0.03;
 export const BAD_DAY_SLOWDOWN = 0.07;
 
+/** Allowed spacing of split points on the pace band, km. */
+export const PACE_BAND_STEPS_KM = [1, 2, 5] as const;
+export type PaceBandStepKm = (typeof PACE_BAND_STEPS_KM)[number];
+/** More rows than this would not fit one A4 sheet at 14 pt, so a finer step falls back to 5 km. */
+export const PACE_BAND_MAX_POINTS = 25;
+
+/** The spacing actually used: the requested one (default 5 km), or 5 km when unknown or it would give too many rows. */
+export function paceBandStepFor(distanceKm: number, requested: number = 5): PaceBandStepKm {
+  const step = PACE_BAND_STEPS_KM.find((s) => s === requested) ?? 5;
+  return Math.ceil(distanceKm / step) + 1 > PACE_BAND_MAX_POINTS ? 5 : step;
+}
+
 const PACE_BAND_MIN_KM = 3;
 const PACE_BAND_MAX_KM = 100;
 
@@ -911,14 +924,15 @@ function elapsedAt(km: number, paceSecPerKm: number, breakKm: number | null, slo
  * - `badDay` — tempo celu, od 25. km (na krótszych: od 60% trasy) +7%.
  * Pusta lista przy złym wejściu (dystans 3–100 km, czas > 0).
  */
-export function paceBandScenarios(input: { distanceKm: number; goalSeconds: number }): PaceScenario[] {
+export function paceBandScenarios(input: { distanceKm: number; goalSeconds: number; stepKm?: PaceBandStepKm }): PaceScenario[] {
   const { distanceKm, goalSeconds } = input;
+  const stepKm = paceBandStepFor(distanceKm, input.stepKm);
   if (!Number.isFinite(distanceKm) || !Number.isFinite(goalSeconds)) return [];
   if (distanceKm < PACE_BAND_MIN_KM || distanceKm > PACE_BAND_MAX_KM || !(goalSeconds > 0)) return [];
 
   const goalPace = goalSeconds / distanceKm;
   const kms = new Set<number>();
-  for (let km = 5; km < distanceKm - 1e-9; km += 5) kms.add(km);
+  for (let km = stepKm; km < distanceKm - 1e-9; km += stepKm) kms.add(km);
   kms.add(distanceKm / 2);
   kms.add(distanceKm);
   // półmetek zbyt blisko punktu co 5 km (np. 10 km → 5 km) to ten sam punkt
@@ -1043,7 +1057,7 @@ export interface CadenceRow {
  * Pokazuje, jak (nie)duża zmiana kadencji zmienia krok. Błędne wejście → pusta lista.
  */
 export function cadenceTable(paceSecPerKm: number, from = 150, to = 190, step = 10): CadenceRow[] {
-  if (!(step > 0) || to < from) return [];
+  if (![from, to, step].every(Number.isFinite) || step <= 0 || to < from || (to - from) / step > 1000) return [];
   const rows: CadenceRow[] = [];
   for (let c = from; c <= to + 1e-9; c += step) {
     const stepM = stepLengthM(paceSecPerKm, c);
@@ -1104,4 +1118,55 @@ export function targetPaceTable(distanceKm: number, targetSeconds: readonly numb
     if (r) rows.push({ timeSeconds, paceSecPerKm: r.paceSecPerKm, speedKmh: r.speedKmh });
   }
   return rows;
+}
+
+export interface PaceBandCompareRow {
+  distanceKm: number;
+  isHalf: boolean;
+  /** elapsed seconds at this point for the first (A) and second (B) goal */
+  elapsedA: number;
+  elapsedB: number;
+  /** B − A at this point, whole seconds (positive = B is slower) */
+  diffSeconds: number;
+  /** difference of the segment since the previous point (B − A), whole seconds */
+  segmentDiffSeconds: number;
+  /** tempo difference on that segment, B − A, s/km (rounded to whole seconds) */
+  segmentPaceDiffSecPerKm: number;
+}
+
+export interface PaceBandComparison {
+  finishA: number;
+  finishB: number;
+  /** finish difference B − A, whole seconds */
+  finishDiffSeconds: number;
+  /** true when both goals are the same time */
+  equal: boolean;
+  rows: PaceBandCompareRow[];
+}
+
+/**
+ * Two even-pace goal times for one distance side by side: split points every 5 km, at halfway and at the finish,
+ * with the gap at each point and per segment. Empty/null on bad input (same limits as `paceBandScenarios`).
+ */
+export function comparePaceBands(input: { distanceKm: number; goalSecondsA: number; goalSecondsB: number; stepKm?: PaceBandStepKm }): PaceBandComparison | null {
+  const a = paceBandScenarios({ distanceKm: input.distanceKm, goalSeconds: input.goalSecondsA, stepKm: input.stepKm })[0];
+  const b = paceBandScenarios({ distanceKm: input.distanceKm, goalSeconds: input.goalSecondsB, stepKm: input.stepKm })[0];
+  if (!a || !b) return null;
+  const rows = a.points.map((pa, i): PaceBandCompareRow => {
+    const pb = b.points[i]!;
+    const prevA = a.points[i - 1];
+    const prevB = b.points[i - 1];
+    const segmentKm = pa.distanceKm - (prevA?.distanceKm ?? 0);
+    const segmentDiffSeconds = pb.elapsedSeconds - (prevB?.elapsedSeconds ?? 0) - (pa.elapsedSeconds - (prevA?.elapsedSeconds ?? 0));
+    return {
+      distanceKm: pa.distanceKm,
+      isHalf: pa.isHalf,
+      elapsedA: pa.elapsedSeconds,
+      elapsedB: pb.elapsedSeconds,
+      diffSeconds: pb.elapsedSeconds - pa.elapsedSeconds,
+      segmentDiffSeconds,
+      segmentPaceDiffSecPerKm: Math.round(segmentDiffSeconds / segmentKm),
+    };
+  });
+  return { finishA: a.finishSeconds, finishB: b.finishSeconds, finishDiffSeconds: b.finishSeconds - a.finishSeconds, equal: a.finishSeconds === b.finishSeconds, rows };
 }

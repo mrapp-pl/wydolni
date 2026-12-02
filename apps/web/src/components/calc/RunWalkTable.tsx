@@ -3,8 +3,9 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
 export const mmss = (seconds: number) => {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
+  const total = Math.max(0, Math.round(seconds));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
   return s === 0 ? `${m} min` : `${m} min ${s} s`;
 };
 

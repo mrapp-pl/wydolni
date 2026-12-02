@@ -43,7 +43,7 @@ for (const v of viewports) {
     test("/narzedzia/tabliczka-tempa: 10 km w 50:00 daje tabliczkę z metą 50:00", async ({ page }) => {
       await page.goto("/narzedzia/tabliczka-tempa");
       await page.getByLabel("Dystans").selectOption({ label: "10 km" });
-      await page.getByLabel("Czas docelowy").fill("50:00");
+      await page.getByLabel("Czas docelowy", { exact: true }).fill("50:00");
       await expect(page.getByRole("table")).toBeVisible();
       await expect(page.getByRole("table").first()).toContainText("50:00");
       expect(await page.locator("main").innerText()).not.toMatch(BAD_TEXT);
@@ -51,17 +51,17 @@ for (const v of viewports) {
 
     test("/narzedzia/tabliczka-tempa: zmiana dystansu na maraton nie zostawia starej tabeli", async ({ page }) => {
       await page.goto("/narzedzia/tabliczka-tempa");
-      await page.getByLabel("Czas docelowy").fill("3:30:00");
+      await page.getByLabel("Czas docelowy", { exact: true }).fill("3:30:00");
       await page.getByLabel("Dystans").selectOption({ label: "Maraton" });
       await expect(page.getByRole("table").first()).toContainText("3:30:00");
-      await page.getByLabel("Czas docelowy").fill("0:00");
-      await page.getByLabel("Czas docelowy").fill("xyz");
+      await page.getByLabel("Czas docelowy", { exact: true }).fill("0:00");
+      await page.getByLabel("Czas docelowy", { exact: true }).fill("xyz");
       expect(await page.locator("main").innerText()).not.toMatch(BAD_TEXT);
     });
 
     test("/narzedzia/tempo-na-trasie: plik GPX + czas celu → tempo km po km, zły plik → komunikat", async ({ page }) => {
       await page.goto("/narzedzia/tempo-na-trasie");
-      await page.getByLabel("Czas docelowy").fill("10:00");
+      await page.getByLabel("Czas docelowy", { exact: true }).fill("10:00");
       await page.locator('input[type=file]').setInputFiles({ name: "trasa.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(gpx()) });
       await expect(page.getByRole("table")).toBeVisible();
       expect(await page.locator("main").innerText()).not.toMatch(BAD_TEXT);
