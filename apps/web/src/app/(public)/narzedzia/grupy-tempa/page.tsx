@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PaceGroupsTool } from "@/components/calc/PaceGroupsTool";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -22,17 +22,7 @@ export function generateMetadata(): Metadata {
 
 export default function PaceGroupsPage() {
   const graph = [
-    {
-      "@type": "WebApplication",
-      name: t("calc.paceGroups.title"),
-      description: t("calc.paceGroups.description"),
-      url: absoluteUrl(PATH),
-      applicationCategory: "SportsApplication",
-      operatingSystem: "Web",
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
-      publisher: publisherJsonLd(),
-    },
+    webApplicationJsonLd({ name: t("calc.paceGroups.title"), description: t("calc.paceGroups.description"), path: PATH }),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },

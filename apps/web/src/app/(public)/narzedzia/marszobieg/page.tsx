@@ -4,7 +4,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { RunWalkDayTool } from "@/components/calc/RunWalkDayTool";
 import { RunWalkDayFallback } from "@/components/calc/ToolFallbacks";
 import { RunWalkTimer } from "@/components/calc/RunWalkTimer";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { TOOL_SPACE, ToolSpace } from "@/components/calc/ToolSpace";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -26,17 +26,7 @@ export function generateMetadata(): Metadata {
 
 export default function RunWalkDayPage() {
   const graph = [
-    {
-      "@type": "WebApplication",
-      name: t("calc.runWalkDay.title"),
-      description: t("calc.runWalkDay.description"),
-      url: absoluteUrl(PATH),
-      applicationCategory: "SportsApplication",
-      operatingSystem: "Web",
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
-      publisher: publisherJsonLd(),
-    },
+    webApplicationJsonLd({ name: t("calc.runWalkDay.title"), description: t("calc.runWalkDay.description"), path: PATH }),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
