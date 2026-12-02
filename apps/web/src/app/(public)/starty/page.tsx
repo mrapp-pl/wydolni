@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { isStaleRace, raceDistanceLabel, upcomingRaces } from "@wydolni/core/race-catalog";
+import { groupRacesByMonth, isStaleRace, raceDistanceLabel, upcomingRaces } from "@wydolni/core/race-catalog";
 import { localDay } from "@wydolni/core/local-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
@@ -12,7 +12,9 @@ import { ExternalLink } from "@/components/ui/ExternalLink";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RACE_SUGGEST_URL } from "@/lib/feedback-links";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
-import { formatDayLong } from "@/lib/format-day";
+import { PrintButton } from "@/components/ui/PrintButton";
+import { PrintFooter } from "@/components/site/PrintFooter";
+import { formatDayLong, formatMonthYear } from "@/lib/format-day";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 
@@ -42,6 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RacesCatalogPage() {
   const { today, races } = await loadRaces();
+  const months = groupRacesByMonth(races);
   const graph = [
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
@@ -67,34 +70,64 @@ export default async function RacesCatalogPage() {
           }
         />
       ) : (
-        <ol className="flex max-w-prose flex-col gap-3">
-          {races.map((r) => (
-            <li key={r.id}>
-              <Card as="div" className={CARD_LINKED}>
-                <h2 className="text-lg font-semibold text-ink">
-                  <Link href={`/starty/${r.id}`} className={CARD_LINK}>
-                    {r.name}
-                  </Link>
+        <>
+          <div className="flex print:hidden">
+            <PrintButton label={t("starty.print")} />
+          </div>
+          <div className="flex max-w-prose flex-col gap-6 print:hidden">
+            {months.map((g) => (
+              <section key={g.month} aria-labelledby={`m-${g.month}`} className="flex flex-col gap-3">
+                <h2 id={`m-${g.month}`} className="text-md font-semibold capitalize text-muted">
+                  {formatMonthYear(g.month)}
                 </h2>
-                <p className="mt-0.5 text-sm text-muted">
-                  <time dateTime={r.date}>{formatDayLong(r.date)}</time> · {r.city}
-                </p>
-                <p className="mt-2 text-md text-ink">
-                  {t("starty.distances")}: {r.distancesKm.map(raceDistanceLabel).join(", ")}
-                </p>
-                <p className="mt-2 text-sm text-muted">
-                  {t("starty.checked", { date: formatDayLong(r.checkedAt) })}
-                  {isStaleRace(r, today) ? <> · {t("starty.stale")}</> : null}
-                </p>
-                <p className="mt-2 text-sm">
-                  <ExternalLink href={r.sourceUrl} className="relative z-10 inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11">
-                    {t("starty.source")}
-                  </ExternalLink>
-                </p>
-              </Card>
-            </li>
-          ))}
-        </ol>
+                <ol className="flex flex-col gap-3">
+                  {g.races.map((r) => (
+                    <li key={r.id}>
+                      <Card as="div" className={CARD_LINKED}>
+                        <h3 className="text-lg font-semibold text-ink">
+                          <Link href={`/starty/${r.id}`} className={CARD_LINK}>
+                            {r.name}
+                          </Link>
+                        </h3>
+                        <p className="mt-0.5 text-sm text-muted">
+                          <time dateTime={r.date}>{formatDayLong(r.date)}</time> · {r.city}
+                        </p>
+                        <p className="mt-2 text-md text-ink">
+                          {t("starty.distances")}: {r.distancesKm.map(raceDistanceLabel).join(", ")}
+                        </p>
+                        <p className="mt-2 text-sm text-muted">
+                          {t("starty.checked", { date: formatDayLong(r.checkedAt) })}
+                          {isStaleRace(r, today) ? <> · {t("starty.stale")}</> : null}
+                        </p>
+                        <p className="mt-2 text-sm">
+                          <ExternalLink href={r.sourceUrl} className="relative z-10 inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11">
+                            {t("starty.source")}
+                          </ExternalLink>
+                        </p>
+                      </Card>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+          </div>
+          <section className="print-sheet" aria-hidden="true">
+            <h2 className="mb-2 text-xl font-bold">{t("starty.printTitle")}</h2>
+            {months.map((g) => (
+              <div key={g.month} className="mb-2">
+                <h3 className="font-semibold capitalize">{formatMonthYear(g.month)}</h3>
+                <ul className="text-[11pt]">
+                  {g.races.map((r) => (
+                    <li key={r.id}>
+                      <time dateTime={r.date}>{formatDayLong(r.date)}</time> — {r.name}, {r.city} ({r.distancesKm.map(raceDistanceLabel).join(", ")})
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <PrintFooter path={PATH} />
+          </section>
+        </>
       )}
       <p className="max-w-prose text-sm text-muted">
         {t("starty.addHint")}{" "}
