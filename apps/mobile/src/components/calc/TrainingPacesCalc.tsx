@@ -89,7 +89,7 @@ export function TrainingPacesCalc() {
                   height: 22,
                   borderRadius: 6,
                   borderWidth: 2,
-                  borderColor: beginner ? c.accent : c.muted,
+                  borderColor: beginner ? c.accent : c.lineStrong,
                   backgroundColor: beginner ? c.accent : "transparent",
                   alignItems: "center",
                   justifyContent: "center",

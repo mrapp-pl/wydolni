@@ -341,7 +341,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
                 height: layout.touch,
                 borderRadius: radius.control,
                 borderWidth: borderWidth.hairline,
-                borderColor: s.done ? c.ink : c.line,
+                borderColor: s.done ? c.ink : c.lineStrong,
                 backgroundColor: s.done ? c.ink : c.surface,
                 alignItems: "center",
                 justifyContent: "center",

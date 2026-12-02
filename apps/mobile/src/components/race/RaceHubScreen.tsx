@@ -84,7 +84,7 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
           height: 22,
           borderRadius: radius.control / 2,
           borderWidth: 2,
-          borderColor: checked ? c.ink : c.line,
+          borderColor: checked ? c.ink : c.lineStrong,
           backgroundColor: checked ? c.ink : "transparent",
           alignItems: "center",
           justifyContent: "center",
