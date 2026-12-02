@@ -2,9 +2,11 @@
 // Czyta <Activity>/<Lap>/<Track>/<Trackpoint>: czas, pozycja, wysokość, dystans z urządzenia, tętno,
 // kadencja i moc (rozszerzenie ActivityExtension/TPX). Plik bez czasu w punktach odrzucamy.
 
-import { tagNumber, tagText } from "./activity-gpx";
+import { openTag, tagNumber, tagText, xmlElements } from "./activity-gpx";
 import {
   ActivityParseError,
+  MAX_ACTIVITY_LAPS,
+  MAX_ACTIVITY_POINTS,
   isPlausibleActivityTime,
   parseXmlTime,
   normalizeRunCadence,
@@ -26,11 +28,30 @@ export function tcxSport(sport: string | undefined): ActivitySport {
   return "other";
 }
 
-const LAP_RE = /<(?:[\w-]+:)?Lap\b([^>]*)>([\s\S]*?)<\/(?:[\w-]+:)?Lap>/gi;
-const POINT_RE = /<(?:[\w-]+:)?Trackpoint\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?Trackpoint>/gi;
-
 function positive(n: number | undefined): number | undefined {
   return n !== undefined && n > 0 ? n : undefined;
+}
+
+/**
+ * Atrybut Sport z pierwszego znacznika <Activity …>, który go ma — jak dawny regex
+ * `<Activity\b[^>]*\bSport\s*=\s*["']([^"']+)["']`, ale bez przewijania pliku od każdego `<Activity`.
+ */
+function activitySportAttr(xml: string): string | undefined {
+  for (let from = 0; from < xml.length; ) {
+    const tag = openTag(xml, "Activity", from);
+    if (!tag) return undefined;
+    // `[^>]*` jest zachłanne: wygrywa ostatnie `Sport=` w znaczniku; wartość może sięgać za `>` (do cudzysłowu)
+    // (atrybuty zaczynają się znakiem spoza \w, więc \b na początku wycinka działa jak w całym tekście)
+    const value = /[^"']+(?=["'])/y;
+    let sport: string | undefined;
+    for (const m of xml.slice(tag.attrsStart, tag.attrsEnd).matchAll(/\bSport\s*=\s*["']/gi)) {
+      value.lastIndex = tag.attrsStart + m.index + m[0].length;
+      sport = value.exec(xml)?.[0] ?? sport;
+    }
+    if (sport !== undefined) return sport;
+    from = tag.next;
+  }
+  return undefined;
 }
 
 /** Parsuje tekst pliku TCX do wspólnego modelu aktywności. */
@@ -42,7 +63,7 @@ export function parseTcx(xml: string): ParsedActivity {
   const actStart = text.search(/<(?:[\w-]+:)?Activity\b/i);
   if (actStart < 0) throw new ActivityParseError(/<(?:[\w-]+:)?Courses?\b/i.test(text) ? "NO_TIME" : "EMPTY");
   const actXml = text.slice(actStart);
-  const sportAttr = /<(?:[\w-]+:)?Activity\b[^>]*\bSport\s*=\s*["']([^"']+)["']/i.exec(actXml)?.[1];
+  const sportAttr = activitySportAttr(actXml);
   const firstLap = actXml.search(/<(?:[\w-]+:)?Lap\b/i);
   const head = firstLap < 0 ? actXml : actXml.slice(0, firstLap);
   const title = tagText(head, "Name|Notes") || null;
@@ -51,14 +72,14 @@ export function parseTcx(xml: string): ParsedActivity {
   const raw: { ms: number; sample: Omit<ActivitySample, "t"> }[] = [];
   const lapRaw: { startMs: number; lap: Omit<ActivityLap, "startT"> }[] = [];
   let points = 0;
+  let lapCount = 0;
 
-  for (const lm of actXml.matchAll(LAP_RE)) {
-    const lapXml = lm[2] ?? "";
-    const startAttr = /\bStartTime\s*=\s*["']([^"']+)["']/i.exec(lm[1] ?? "")?.[1];
+  for (const { attrs: lapAttrs, body: lapXml } of xmlElements(actXml, "Lap")) {
+    if (++lapCount > MAX_ACTIVITY_LAPS) throw new ActivityParseError("TOO_BIG");
+    const startAttr = /\bStartTime\s*=\s*["']([^"']+)["']/i.exec(lapAttrs)?.[1];
     const startMs = startAttr ? parseXmlTime(startAttr) : NaN;
-    for (const pm of lapXml.matchAll(POINT_RE)) {
-      points++;
-      const body = pm[1] ?? "";
+    for (const { body } of xmlElements(lapXml, "Trackpoint")) {
+      if (++points > MAX_ACTIVITY_POINTS) throw new ActivityParseError("TOO_BIG");
       const time = tagText(body, "Time");
       const ms = time ? parseXmlTime(time) : NaN;
       if (!isPlausibleActivityTime(ms)) continue;
