@@ -28,6 +28,7 @@ import { metadata as m15 } from "./bieganie-z-psem/page";
 import { metadata as m19 } from "./bieznia-lekkoatletyczna/page";
 import { metadata as mWind } from "./bieganie-pod-wiatr/page";
 import { metadata as mWatch } from "./dlaczego-zegarek-pokazuje-wiecej-km/page";
+import { metadata as m20 } from "./jak-czytac-tempo/page";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 
@@ -62,6 +63,7 @@ export const GUIDES = [
   { slug: "nie-dostalem-numeru", title: text(m17.title), description: text(m17.description) },
   { slug: "bieganie-na-bieznii", title: text(m18.title), description: text(m18.description) },
   { slug: "bieznia-lekkoatletyczna", title: text(m19.title), description: text(m19.description) },
+  { slug: "jak-czytac-tempo", title: text(m20.title), description: text(m20.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
   { slug: "bieganie-po-zmroku", title: text(m14.title), description: text(m14.description) },
