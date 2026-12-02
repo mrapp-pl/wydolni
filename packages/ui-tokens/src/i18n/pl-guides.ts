@@ -512,6 +512,45 @@ export const plGuides = {
       a3: "Zegarek mierzy dystans z błędem GPS, a oficjalny wynik jest liczony na zmierzonej trasie. Różnica zwykle rośnie na krętych trasach i wśród wysokich budynków.",
     },
   },
+  rain: {
+    name: "Bieganie w deszczu: ubiór, buty i plan",
+    title: "Bieganie w deszczu: ubiór, buty i plan B",
+    description:
+      "Jak zorganizować bieg w deszczu: warstwy, czapka z daszkiem, suszenie butów, wybór trasy, odblaski i plan B pod dachem. Ogólny poradnik.",
+    lead: "Deszcz nie musi odwoływać treningu. Poniżej praktyczne wskazówki organizacyjne: co założyć, jak przygotować buty i trasę oraz co zrobić, gdy wolisz zostać pod dachem.",
+    disclaimer:
+      "To informacja ogólna o organizacji treningu, nie porada medyczna ani indywidualny plan. Przy burzy, silnym wietrze lub oblodzeniu odpuść bieg na zewnątrz i kieruj się własnym rozsądkiem oraz komunikatami pogodowymi.",
+    layersTitle: "Warstwy i nakrycie głowy",
+    layersBody:
+      "Wybierz cienkie, szybkoschnące warstwy zamiast jednej grubej, a na wierzch lekką kurtkę przeciwdeszczową. Czapka z daszkiem pomaga utrzymać krople z dala od oczu. Bawełna po zmoczeniu długo schnie, więc lepsze są materiały syntetyczne.",
+    shoesTitle: "Buty i skarpety",
+    shoesBody:
+      "Buty z gęstą wierzchnią częścią i bieżnikiem lepiej radzą sobie na mokrej nawierzchni. Po biegu wyjmij wkładki, poluzuj sznurowadła i zostaw buty w przewiewnym miejscu; unikaj grzejnika, bo wysoka temperatura może je zniekształcić. Weź zapasową parę skarpet.",
+    routeTitle: "Trasa i odblaski",
+    routeBody:
+      "Mokre liście, płyty chodnikowe, torowiska i malowane pasy są śliskie, więc wybierz trasę o szorstkiej nawierzchni i zwolnij na zakrętach. W deszczu widoczność jest gorsza, dlatego załóż elementy odblaskowe, szczególnie o zmroku. Szerzej o tym w poradniku o bieganiu po zmroku.",
+    paceTitle: "Tempo i plan treningu",
+    paceBody:
+      "Mokra nawierzchnia i ciężki strój często utrudniają utrzymanie zwykłego tempa, więc skup się na odczuciu wysiłku, a nie na liczbach z zegarka. Tempa spokojnych biegów policzysz w kalkulatorze temp treningowych; w deszczu możesz celowo biec łatwiej.",
+    planbTitle: "Plan B pod dachem",
+    planbBody:
+      "Gdy pogoda jest zbyt trudna, możesz przenieść trening na bieżnię mechaniczną albo zrobić krótki zestaw w domu. Zapisz sobie zamiennik z góry, żeby decyzja zajęła chwilę. Pamiętaj, że jeden opuszczony bieg nie psuje planu.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolWinter: "Ubiór na bieganie zimą",
+    toolDark: "Bieganie po zmroku",
+    toolPaces: "Tempa treningowe: spokojne bieganie",
+    toolMorning: "Poranek startu: plan rano",
+    toolTreadmill: "Bieganie na bieżni",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy w deszczu trzeba biec wolniej?",
+      a1: "Często tak, bo nawierzchnia jest śliska, a strój cięższy. Nie ma jednej wartości: zwolnij tak, żeby biegło się pewnie, i kieruj się odczuciem wysiłku.",
+      q2: "Jak szybko wysuszyć buty po biegu?",
+      a2: "Wyjmij wkładki, poluzuj sznurowadła i zostaw buty w przewiewnym, suchym miejscu. Unikaj bezpośredniego źródła ciepła, bo materiał może się odkształcić.",
+      q3: "Czy zawody odbywają się w deszczu?",
+      a3: "Zwykle tak, chyba że organizator zdecyduje inaczej, np. przy burzy. Sprawdź regulamin i komunikaty przed startem.",
+    },
+  },
   racePack: {
     name: "Odbiór pakietu startowego: czego się spodziewać",
     title: "Odbiór pakietu startowego: jak to wygląda",
@@ -546,6 +585,45 @@ export const plGuides = {
       a2: "Zapytaj organizatora, czy możliwy jest odbiór w dniu biegu i do której godziny. Nie zakładaj tego bez sprawdzenia.",
       q3: "Czy muszę oddać chip po biegu?",
       a3: "Zależy od rodzaju chipa: jednorazowy zostaje z numerem, zwrotny trzeba oddać. Informacja jest w regulaminie lub w pakiecie.",
+    },
+  },
+  runningLog: {
+    name: "Dziennik biegowy: co zapisywać po treningu",
+    title: "Dziennik biegowy: co zapisywać po treningu",
+    description:
+      "Co warto notować po każdym biegu (data, dystans, czas, samopoczucie 1–5, trasa, buty), jak często przeglądać wpisy i jak policzyć z nich tempo oraz prognozę.",
+    lead: "Postęp w bieganiu widać dopiero po kilku tygodniach, a pamięć bywa zawodna. Kilka prostych notatek po treningu pozwala zobaczyć, co faktycznie się zmienia. Poniżej: co zapisywać, jak często zaglądać do wpisów i jak je wykorzystać.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan. Dziennik służy do własnych obserwacji i nie zastępuje trenera ani lekarza. Przy wątpliwościach co do zdrowia skonsultuj się ze specjalistą.",
+    whatTitle: "Co zapisać po biegu",
+    whatBody:
+      "Wystarczy minuta i kilka pól: data, dystans, czas, samopoczucie w skali 1–5 (1 = bardzo ciężko, 5 = lekko), trasa lub miejsce oraz buty, w których biegniesz. Jedno zdanie komentarza, na przykład o pogodzie albo o tym, jak poszła druga połowa, często później pomaga zrozumieć wynik.",
+    whereTitle: "Gdzie to prowadzić",
+    whereBody:
+      "Nadaje się dowolne miejsce, które otworzysz bez wysiłku: zeszyt, notatki w telefonie, arkusz albo dziennik w aplikacji Wydolni po zalogowaniu. Ważniejsze od narzędzia jest to, żeby zapisywać zawsze te same pola, bo wtedy wpisy da się porównać.",
+    reviewTitle: "Jak często przeglądać",
+    reviewBody:
+      "Raz w tygodniu rzuć okiem na ostatnie wpisy: ile biegów się udało, jak wyglądało samopoczucie i czy trasy się powtarzają. Raz w miesiącu porównaj podobne treningi, na przykład ten sam dystans na tej samej trasie. Przy porównaniach pamiętaj o pogodzie, porze dnia i zmęczeniu, bo jeden słabszy wpis o niczym jeszcze nie świadczy.",
+    useTitle: "Co zrobić z danymi",
+    useBody:
+      "Z dystansu i czasu policzysz średnie tempo kalkulatorem tempa, a z dobrego, równego biegu zrobisz orientacyjną prognozę na inny dystans. Te liczby to szacunki, nie obietnica wyniku. Notatki o samopoczuciu pomagają zobaczyć, że łatwiejsze biegi naprawdę są łatwiejsze, a to bywa najlepszym dowodem postępu.",
+    trapsTitle: "Najczęstsze pułapki",
+    trapsBody:
+      "Za dużo pól: długi formularz szybko zniechęca, więc zacznij od kilku. Zmiana skali w trakcie: jeśli raz „3” znaczy łatwo, a raz średnio, porównania tracą sens. Wpisy po tygodniu: im później, tym mniej szczegółów, więc notuj tego samego dnia.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolPace: "Kalkulator tempa, czasu i dystansu",
+    toolPredict: "Prognoza wyniku na inny dystans",
+    toolWeekly: "Kalkulator kilometrażu tygodniowego",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy dziennik biegowy jest potrzebny początkującym?",
+      a1: "Nie jest obowiązkowy, ale pomaga zobaczyć postęp, który trudno zauważyć z dnia na dzień. Wystarczą trzy, cztery pola po każdym biegu.",
+      q2: "Co zapisywać, jeśli biegam bez zegarka?",
+      a2: "Datę, orientacyjny czas biegu, trasę i samopoczucie. Dystans możesz wpisać z mapy, a tempo policzyć później kalkulatorem.",
+      q3: "Jak mierzyć samopoczucie?",
+      a3: "Prostą, własną skalą 1–5, zawsze taką samą. To subiektywna notatka dla Ciebie, a nie pomiar medyczny.",
     },
   },
   runningGroup: {
@@ -995,6 +1073,44 @@ export const plGuides = {
       a2: "Tylko częściowo. Na łagodnym zbiegu tempo rośnie, ale na stromym zysk słabnie, więc trasa z samymi podbiegami i zbiegami wychodzi wolniejsza niż płaska o tej samej długości.",
       q3: "Czy mam trzymać stałe tempo na podbiegu?",
       a3: "Tabela pokazuje tempo o podobnym wysiłku, nie cel do wykonania. Zegarek jest informacją, a o tym, jak biec, decydujesz Ty.",
+    },
+  },
+  watchBuy: {
+    name: "Jaki zegarek do biegania: na co zwrócić uwagę",
+    title: "Jaki zegarek do biegania? Funkcje, które się liczą",
+    description:
+      "Jaki zegarek do biegania wybrać na początek? Co daje GPS, bateria, alerty tempa i pulsometr, co można pominąć i dlaczego na start wystarczy telefon lub stoper.",
+    lead: "Zegarek nie jest potrzebny, żeby zacząć biegać. Jeśli jednak go rozważasz, oto neutralny przegląd funkcji, które naprawdę coś zmieniają, bez rankingów marek i modeli.",
+    disclaimer:
+      "To neutralny poradnik informacyjny, nie porada zakupowa ani medyczna. Nie porównujemy produktów i nie polecamy marek. Szczegóły i ceny sprawdź u sprzedawców.",
+    whyTitle: "Czy na początek potrzebny jest zegarek",
+    whyBody:
+      "Nie. Do pierwszych tygodni wystarczy telefon z aplikacją albo zwykły stoper: liczy się regularność, nie sprzęt. Zegarek zaczyna pomagać, gdy chcesz znać tempo w trakcie biegu, nagrywać trasy albo trzymać się planu odcinków.",
+    gpsTitle: "GPS i bateria",
+    gpsBody:
+      "Dokładność GPS zależy od odbiornika, anteny, zabudowy i drzew, więc zegarek często pokazuje nieco inny dystans niż trasa organizatora; wyjaśniamy to w osobnym poradniku. Bateria to osobna kwestia: do kilkugodzinnych biegów liczy się deklarowany czas pracy z włączonym GPS, a nie czas w trybie zegarka. Do zawodów na dłuższych dystansach sprawdź ten parametr w opisie producenta.",
+    featuresTitle: "Funkcje, które warto rozważyć",
+    featuresBody:
+      "Alerty tempa i interwały pomagają realizować plan bez patrzenia na ekran. Pomiar tętna z nadgarstka lub pasa daje dodatkową informację dla tych, którzy lubią trenować według strefy, ale nie jest konieczny i bywa niedokładny. Przydatne bywają też automatyczne okrążenia i możliwość eksportu pliku GPX do własnego dziennika. Klasy cenowe są bardzo szerokie, a droższy model nie przekłada się wprost na szybsze bieganie.",
+    skipTitle: "Co można pominąć",
+    skipBody:
+      "Na początek raczej nie potrzebujesz map offline, rozbudowanych wskaźników formy ani płatności zegarkiem. Takie funkcje mają sens, gdy będziesz wiedzieć, że ich użyjesz. Dopóki nie, lepiej poczekać, niż kupować na zapas.",
+    startTitle: "Jak zacząć bez zegarka",
+    startBody:
+      "Wybierz stałą pętlę o znanej długości, mierz czas stoperem w telefonie i zapisuj wyniki. Po kilku tygodniach będziesz wiedzieć, jakich funkcji ci brakuje. Tempo z zegarka lub telefonu możesz porównać z wynikami w kalkulatorze tempa na zegarku GPS.",
+    toolsTitle: "Przydatne narzędzia",
+    toolExtraKm: "Poradnik: dlaczego zegarek pokazuje więcej km",
+    toolWatchPace: "Kalkulator: tempo na zegarku GPS",
+    toolPace: "Poradnik: jak czytać tempo",
+    toolStart: "Poradnik: jak zacząć biegać",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy do biegania potrzebny jest zegarek z GPS?",
+      a1: "Nie. Do nauki regularnego biegania wystarczy telefon albo stoper. GPS przydaje się, gdy chcesz znać dystans i tempo na bieżąco.",
+      q2: "Czy zegarek z pulsometrem jest konieczny?",
+      a2: "Nie. Tętno to jedna z informacji, a wielu biegaczy trenuje bez niej. Pomiar z nadgarstka bywa niedokładny, więc traktuj go orientacyjnie.",
+      q3: "Dlaczego zegarek pokazuje inny dystans niż organizator?",
+      a3: "Wpływają na to błędy GPS, zakręty i to, którą linią biegniesz względem trasy mierzonej przez organizatora. Szczegóły są w osobnym poradniku.",
     },
   },
   pacingSplits: {

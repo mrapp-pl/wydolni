@@ -12,6 +12,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/jak-rozlozyc-tempo-na-dystansie";
@@ -89,6 +91,7 @@ export default function PacingSplitsGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.pacingSplits.name")} lead={tc("guides.pacingSplits.lead")} />
+      <RelatedContent refs={relatedForGuide("jak-rozlozyc-tempo-na-dystansie")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.pacingSplits.disclaimer")}</GuideNote>
