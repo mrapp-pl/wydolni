@@ -7,10 +7,10 @@ stan prac żyje w trackerze (GitHub Issues), nie tutaj.
 ## Na start każdej sesji
 1. Przeczytaj ten plik i `ARCHITECTURE.md`. Resztę wiedzy dociągaj, gdy jej potrzebujesz (grep, fragmenty — nie całe duże pliki).
 2. Przed projektowaniem modułu sprawdź decyzje w `docs/decisions/` i — jeśli masz dostęp — bazę wiedzy w repozytorium wewnętrznym `mrapp-pl/wydolni-wewnetrzne` (prywatne).
-3. Przy sprawach prawnych (dane zdrowotne, treści, integracje) sprawdź analizę prawną w repozytorium wewnętrznym `mrapp-pl/wydolni-wewnetrzne` (prywatne); w razie wątpliwości `decyzja-rafal`.
+3. Przy sprawach prawnych (dane zdrowotne, treści, integracje) sprawdź analizę prawną w repozytorium wewnętrznym `mrapp-pl/wydolni-wewnetrzne` (prywatne); w razie wątpliwości `owner-decision`.
 4. Agent zespołu w chmurze (zadania cykliczne): przeczytaj `agents/ZASADY.md` i plik swojej roli w `agents/`.
    Zespół scala sam tylko zmiany niskiego ryzyka po zielonym CI (decyzja właściciela z 29.11.2026);
-   wszystko z listy „do Rafała” w `agents/ZASADY.md` i z sekcji „Zawsze decyzja właściciela” niżej — nie.
+   wszystko z listy „do właściciela” w `agents/ZASADY.md` i z sekcji „Zawsze decyzja właściciela” niżej — nie.
 
 ## Język i komunikacja
 - Interfejs, treści i dokumentacja po polsku; teksty UI przez pliki tłumaczeń (EN później). Kod, identyfikatory i commity po angielsku.
@@ -49,6 +49,6 @@ stan prac żyje w trackerze (GitHub Issues), nie tutaj.
 `pnpm typecheck && pnpm lint && pnpm test` w katalogu głównym; dla web dodatkowo `pnpm --filter @wydolni/web build`.
 Zmiana w UI = zrzuty jasny/ciemny/telefon (proces design-refinement) zanim zgłosisz koniec.
 
-## Zawsze decyzja właściciela (Rafał, Maciej)
+## Zawsze decyzja właściciela
 Push do `main`, wydanie, migracje zmieniające dane, nowy dostawca/podprocesor, dokumenty prawne, usuwanie danych,
 publikacja wpisu na blogu, otwarcie rejestracji, płatności.

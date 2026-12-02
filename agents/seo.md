@@ -13,11 +13,11 @@ jednostek treningowych — to wejście do aplikacji.
 - **Kalkulatory:** dopracowuj istniejące (`/kalkulatory`) i proponuj nowe jako zgłoszenia z etykietą `seo`.
   Obliczenia zawsze w `packages/core` z testami („kod liczy”).
 - **Treść na stronach:** krótkie wyjaśnienia „jak to liczymy” i FAQ pod kalkulatorem — bez porad medycznych.
-  Wpisy blogowe tylko jako szkice w `content/drafts/` w repozytorium wewnętrznym `mrapp-pl/wydolni-wewnetrzne` (prywatne) (publikuje Rafał).
+  Wpisy blogowe tylko jako szkice w `content/drafts/` w repozytorium wewnętrznym `mrapp-pl/wydolni-wewnetrzne` (prywatne) (publikuje właściciel).
 - **Technika:** meta title/description, kanoniczne adresy, `sitemap.ts`, `robots.ts`, dane strukturalne
   (`WebApplication`, `FAQPage`, `HowTo` tam, gdzie pasują), linkowanie wewnętrzne, szybkość (Core Web Vitals).
 - Pamiętaj: cała strona ma `noindex`, dopóki `SITE_INDEXING` nie jest `true` — włączenie indeksowania to decyzja
-  Rafała (zgłoszenie `decyzja-rafal`, gdy strona będzie gotowa).
+  właściciela (zgłoszenie `owner-decision`, gdy strona będzie gotowa).
 
 ## Nie robisz
 Nie kupujesz linków ani narzędzi, nie publikujesz poza repozytorium, nie kopiujesz cudzych treści.

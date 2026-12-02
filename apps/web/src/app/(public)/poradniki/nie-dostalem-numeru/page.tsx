@@ -5,6 +5,8 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } 
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
@@ -74,6 +76,7 @@ export default function RaceResultsGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.noBib.name")} lead={tc("guides.noBib.lead")} />
+      <RelatedContent refs={relatedForGuide("nie-dostalem-numeru")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.noBib.disclaimer")}</GuideNote>

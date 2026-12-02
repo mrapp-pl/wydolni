@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { GLOSSARY } from "@wydolni/core/glossary";
 import { GLOSSARY_SUGGEST_URL } from "@/lib/feedback-links";
 import Page from "./page";
 
@@ -33,5 +34,15 @@ describe("/slownik filter", () => {
     expect(html).toContain("Także:");
     expect(html).toMatch(/Także:[^<]*bonk/);
     expect(html).toMatch(/Także:[^<]*personal best/);
+  });
+});
+
+describe("/slownik structured data", () => {
+  const html = renderToStaticMarkup(<Page />);
+
+  it("has a DefinedTermSet with one DefinedTerm per glossary entry, and a breadcrumb", () => {
+    expect(html).toContain('"@type":"DefinedTermSet"');
+    expect(html).toContain('"@type":"BreadcrumbList"');
+    expect(html.split('"@type":"DefinedTerm"').length - 1).toBe(GLOSSARY.length);
   });
 });

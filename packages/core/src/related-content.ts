@@ -1,4 +1,4 @@
-// "See also" mapping: from a distance or a calculator id to a few guides and glossary terms.
+// "See also" mapping: from a distance, a calculator id or a guide slug to a few guides and glossary terms.
 // Pure data + lookups; the web layer turns a reference into a link and a label, and a test checks that every target exists.
 
 export type RelatedRef = { kind: "guide" | "glossary"; slug: string };
@@ -71,7 +71,25 @@ export function relatedForCalculator(id: string): readonly RelatedRef[] {
   return BY_CALCULATOR[id] ?? [];
 }
 
+const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
+  "jak-czytac-wyniki-zawodow": [term("dnf"), term("klasyfikacja-open"), term("pomiar-czasu-chipem")],
+  "odbior-pakietu-startowego": [term("pakiet-startowy"), term("numer-startowy"), term("biuro-zawodow")],
+  "pierwszy-polmaraton": [term("polmaraton"), term("negative-split"), term("tempo-docelowe-goal-pace")],
+  "tapering-przed-maratonem": [term("taper"), term("ladowanie-weglowodanow"), term("sciana-maratonska")],
+  "dziennik-biegowy": [guide("jak-czytac-tempo"), term("pb-rekord-zyciowy"), term("rozbieganie")],
+  "pierwsze-10-km": [term("rozgrzewka"), term("rozbieganie"), term("tempo-rozmowne")],
+  "pierwszy-start-na-5-km": [term("rozgrzewka"), term("fala-startowa"), term("pb-rekord-zyciowy")],
+  "jak-rozlozyc-tempo-na-dystansie": [term("split-podzial-dystansu"), term("opaska-tempa"), term("pacemaker")],
+  "nie-dostalem-numeru": [term("numer-startowy"), term("pakiet-startowy"), term("biuro-zawodow")],
+  "pierwszy-parkrun": [term("parkrun"), term("pb-rekord-zyciowy"), term("przebiezki")],
+};
+
+/** Glossary terms for a guide slug (`/poradniki/<slug>`); empty when the guide has no mapping. */
+export function relatedForGuide(slug: string): readonly RelatedRef[] {
+  return BY_GUIDE[slug] ?? [];
+}
+
 /** Every reference used by the mappings, for the test that checks the targets exist. */
 export function allRelatedRefs(): readonly RelatedRef[] {
-  return [...SHORT, ...TEN_K, ...HALF, ...MARATHON, ...Object.values(BY_CALCULATOR).flat()];
+  return [...SHORT, ...TEN_K, ...HALF, ...MARATHON, ...Object.values(BY_CALCULATOR).flat(), ...Object.values(BY_GUIDE).flat()];
 }
