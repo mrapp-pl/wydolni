@@ -158,7 +158,7 @@ export function GoalPlanTool() {
         ) : null}
         {ready ? (
           <>
-            <p className="text-md font-semibold text-ink">{t("plany.goal.summary", { weeks: ready.weeks, events: ready.events })}</p>
+            <p className="text-md font-semibold text-ink">{tp("plany.goal.summary", ready.weeks, { events: ready.events })}</p>
             <p className="max-w-prose text-sm text-muted">{t("plany.goal.summaryNote")}</p>
             <div><ButtonLink href="/app/plan" variant="secondary">{t("plany.goal.appLink")}</ButtonLink></div>
           </>

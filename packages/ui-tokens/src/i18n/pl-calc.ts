@@ -6,6 +6,13 @@ export const plCalc = {
     title: "Kalkulatory biegowe",
     lead: "Tempo, prognoza wyniku, strefy tętna, tempa treningowe i żywienie na start.",
     panelLead: "Te same kalkulatory co na stronie publicznej. Liczymy na Twoim urządzeniu — nic nie zapisujemy.",
+    quickTitle: "Zacznij od celu",
+    quickLead: "Masz konkretne pytanie? Wybierz je, a przejdziesz od razu do właściwej tabeli albo kalkulatora.",
+    quickTime45: "Mam 45 minut — ile km przebiegnę?",
+    quickHalf200: "Chcę półmaraton w 2:00 — jakie tempo?",
+    quickMarathon400: "Chcę maraton w 4:00 — jakie tempo?",
+    quickTen: "Jaki czas na 10 km przy moim tempie?",
+    quickPredict: "Mam wynik na 5 km — co mogę przebiec na 10 km i w półmaratonie?",
     groupTraining: "Tempo i trening",
     groupNutrition: "Żywienie na start",
     tabsLabel: "Wybierz kalkulator",
@@ -1384,6 +1391,7 @@ export const plCalc = {
       example: "Tempo 5:30 min/km to ok. {kmh} km/h, a 12 km/h to tempo {pace} min/km.",
     },
     milesKm: {
+      paceTableLink: "Tabela min/km na min/milę",
       name: "Przelicznik km na mile",
       title: "Km na mile i min/km na min/milę",
       description:
@@ -2265,6 +2273,9 @@ export const plCalc = {
     disclaimer: "Treści mają charakter informacyjny i nie zastępują porady lekarza ani trenera. Przy złym samopoczuciu lub chorobie skonsultuj się ze specjalistą.",
     jump: "Przejdź do hasła",
     open: "Otwórz:",
+    suggestTitle: "Brakuje jakiegoś pojęcia?",
+    suggestLead: "Podpowiedz hasło, które warto dodać. Zgłoszenie jest publiczne na GitHubie — nie wpisuj danych osobowych ani zdrowotnych. Definicje są opisowe, nie są poradą medyczną.",
+    suggestLink: "Zgłoś brakujące hasło",
   },
   catalog: {
     title: "Katalog jednostek treningowych",

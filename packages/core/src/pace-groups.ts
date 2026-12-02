@@ -30,12 +30,6 @@ export interface ParsedResultList {
 // czas: h:mm:ss albo mm:ss (z opcjonalnym ułamkiem sekundy), dwukropek obowiązkowy — „750” byłoby niejednoznaczne
 const TIME_TOKEN = /(\d{1,2}:\d{1,2}(?::\d{1,2})?(?:[.,]\d+)?)\s*$/;
 
-/** mm:ss i h:mm:ss: sekundy i (przy godzinach) minuty muszą być < 60 — „12:99” to błąd, nie 13:39. */
-function clockParts(token: string): boolean {
-  const parts = token.split(":");
-  return parts.slice(1).every((p) => Number(p) < 60);
-}
-
 /**
  * Wklejona lista → wiersze. Akceptuje „imię; 12:34”, „imię<TAB>12:34”, „imię 12:34” i same czasy;
  * puste linie pomija; przecinek lub kropka przy ułamku sekundy. Błędny wiersz trafia do `errors`, reszta jest czytana.
@@ -59,7 +53,7 @@ export function parseResultList(text: string): ParsedResultList {
       continue;
     }
     const token = m[1]!.replace(",", ".");
-    const seconds = clockParts(token) ? parseDuration(token) : null;
+    const seconds = parseDuration(token);
     if (seconds === null) {
       errors.push({ line, text: raw.slice(0, MAX_NAME_LENGTH), issue: "bad_time" });
       continue;

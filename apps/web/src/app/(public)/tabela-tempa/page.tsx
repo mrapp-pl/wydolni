@@ -1,0 +1,109 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { calcPath } from "@/components/calc/registry";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { FreeNote } from "@/components/site/FreeNote";
+
+const title = tc("calc.paceTable.hub.title");
+const description = tc("calc.paceTable.hub.description");
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: absoluteUrl("/tabela-tempa") },
+  openGraph: { title, description, url: absoluteUrl("/tabela-tempa"), locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+};
+
+const pill = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+
+/** Wszystkie podstrony huba: [adres, nazwa] — jedno źródło dla listy linków i ItemList JSON-LD. */
+function hubEntries() {
+  return {
+    distances: PACE_TABLE_DISTANCES.map((d) => ({
+      href: `/tabela-tempa/${d.slug}`,
+      label: tc(`calc.paceTable.items.${d.slug}.name` as ContentKey),
+    })),
+    times: DISTANCE_IN_TIME_MINUTES.map((m) => ({
+      href: `/tabela-tempa/${distanceInTimeSlug(m)}`,
+      label: tc("calc.paceTable.distanceInTime.linkTimeName", { minutes: m }),
+    })),
+  };
+}
+
+export default function PaceTablesHubPage() {
+  const { distances, times } = hubEntries();
+  const calcLinks = [
+    { href: calcPath("pace"), label: tc("calc.paceTable.linkPace") },
+    { href: calcPath("predict"), label: tc("calc.paceTable.linkPredict") },
+    { href: calcPath("shortPace"), label: tc("calc.paceTable.linkShort") },
+    { href: "/tempo", label: tc("calc.paceTable.hubLink") },
+  ];
+  const graph = [
+    {
+      "@type": "WebPage",
+      name: title,
+      description,
+      url: absoluteUrl("/tabela-tempa"),
+      inLanguage: "pl-PL",
+      isAccessibleForFree: true,
+      dateModified: CONTENT_MODIFIED,
+      publisher: publisherJsonLd(),
+    },
+    {
+      "@type": "ItemList",
+      itemListElement: [...distances, ...times].map((e, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: e.label,
+        url: absoluteUrl(e.href),
+      })),
+    },
+    breadcrumbJsonLd([
+      { name: t("calc.common.home"), path: "/" },
+      { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
+    ]),
+  ];
+
+  return (
+    <>
+      <PageHeader title={title} lead={tc("calc.paceTable.hub.lead")} />
+      <FreeNote />
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.hub.byDistanceTitle")}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {distances.map((e) => (
+            <li key={e.href}>
+              <Link href={e.href} className={pill}>{e.label}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.hub.byTimeTitle")}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {times.map((e) => (
+            <li key={e.href}>
+              <Link href={e.href} className={pill}>{e.label}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <p className="max-w-prose text-xs text-muted">{tc("calc.paceTable.hub.disclaimer")}</p>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {calcLinks.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className={pill}>{l.label}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
+    </>
+  );
+}
