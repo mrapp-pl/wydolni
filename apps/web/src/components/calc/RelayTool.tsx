@@ -9,6 +9,7 @@ import {
   RELAY_MAX_LEGS,
   type RelayLegInput,
 } from "@wydolni/core/relay";
+import { formatDistance } from "@wydolni/core/calculators";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -153,7 +154,7 @@ export function RelayTool() {
         <div className="flex max-w-2xl flex-col gap-3">
           <ResultNote>
             {t("calc.relay.summary", {
-              km: String(Number(plan.totalKm.toFixed(2))),
+              km: formatDistance(plan.totalKm, 2),
               time: formatDuration(plan.totalSeconds),
               pace: formatPace(plan.avgPaceSPerKm),
             })}
@@ -171,7 +172,7 @@ export function RelayTool() {
             ]}
             rows={plan.legs.map((l) => [
               String(l.index),
-              `${Number(l.distanceKm.toFixed(2))} ${t("calc.common.km")}`,
+              `${formatDistance(l.distanceKm, 2)} ${t("calc.common.km")}`,
               formatPace(l.paceSPerKm),
               formatDuration(l.seconds),
               ...(l.endClock

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { decodeUtf8 } from "@wydolni/core/activity-import";
 import { courseProfile, parseCourseGpx, type CourseProfile } from "@wydolni/core/course";
 import { effortPacingPlan, type SplitPolicy } from "@wydolni/core/race-plan";
+import { formatDistance } from "@wydolni/core/calculators";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { CalcField, Segmented, clockValue } from "./fields";
@@ -111,7 +112,7 @@ export function RoutePacingTool() {
               { label: t("calc.routePacing.colTerrain"), wideOnly: true },
             ]}
             rows={plan.rows.map((r) => [
-              String(Number(r.marker.toFixed(1))).replace(".", ","),
+              formatDistance(r.marker, 1),
               formatPace(r.paceSecPerKm),
               formatDuration(r.cumulativeS),
               r.terrain ? t(TERRAIN_LABEL[r.terrain]) : "",

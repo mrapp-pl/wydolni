@@ -1,4 +1,4 @@
-import { type PaceScenario } from "@wydolni/core/calculators";
+import { formatDistance, type PaceScenario } from "@wydolni/core/calculators";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -27,7 +27,7 @@ export function PaceBandTable({ scenarios }: { scenarios: readonly PaceScenario[
               <th scope="row" className="py-2 pr-3 text-left font-normal text-ink">
                 {i === points.length - 1
                   ? t("calc.paceBand.finish")
-                  : `${Number(p.distanceKm.toFixed(2))} ${t("calc.common.km")}${p.isHalf ? ` (${t("calc.paceBand.half")})` : ""}`}
+                  : `${formatDistance(p.distanceKm, 2)} ${t("calc.common.km")}${p.isHalf ? ` (${t("calc.paceBand.half")})` : ""}`}
               </th>
               {scenarios.map((s) => (
                 <td key={s.id} className="font-numeric px-2 py-2 text-right whitespace-nowrap text-ink">

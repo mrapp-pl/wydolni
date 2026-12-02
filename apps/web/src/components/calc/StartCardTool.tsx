@@ -12,6 +12,7 @@ import {
   serializeStartCardState,
   type StartCardDistance,
 } from "@wydolni/core/start-card-url";
+import { formatDistance } from "@wydolni/core/calculators";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
@@ -127,7 +128,7 @@ export function StartCardTool() {
                 {card.rows.map((r) => (
                   <tr key={r.km} className="border-b border-line last:border-b-0">
                     <th scope="row" className="py-2 pr-3 text-left font-normal text-ink">
-                      {r.isFinish ? t("calc.startCard.finish") : `${Number(r.km.toFixed(2))} ${t("calc.common.km")}`}
+                      {r.isFinish ? t("calc.startCard.finish") : `${formatDistance(r.km, 2)} ${t("calc.common.km")}`}
                     </th>
                     <td className="font-numeric px-2 py-2 text-right whitespace-nowrap text-ink">{formatDuration(r.cumulativeS)}</td>
                     <td className="font-numeric px-2 py-2 text-right whitespace-nowrap text-ink">{formatPace(r.paceSecPerKm)}</td>
