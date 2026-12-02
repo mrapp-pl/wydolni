@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { Platform, Pressable, ScrollView, View, type KeyboardTypeOptions } from "react-native";
 import {
-  paceToPerKm,
-  parseClock,
+  normalizeClock,
+  parseClockPhone,
   parseDecimal,
+  parseNumberInRange,
+  parsePacePhone,
   RACE_DISTANCES,
   toKm,
   type DistanceUnit,
@@ -148,22 +150,10 @@ export function DistancePicker({
 // co dwukropek: „4.05” = „4,05” = „4:05”, „1.39.17” = „1:39:17”. Sama liczba nadal = minuty („45” = 45:00).
 // Zapis dziesiętny minut („4,5”) w tych polach na telefonie jest więc błędem (komunikat podpowiada zapis).
 
-/** Kropki i przecinki → dwukropki, gdy dwukropka nie ma ("4.05" → "4:05"). Z dwukropkiem tekst bez zmian ("4:30,5"). */
-export function normalizeClock(text: string): string {
-  return text.includes(":") ? text : text.replace(/[.,]/g, ":");
-}
-
-export const clockValue = (text: string) => parseClock(normalizeClock(text));
-
-export function paceValue(text: string, unit: DistanceUnit): number | null {
-  const s = clockValue(text);
-  return s === null ? null : paceToPerKm(s, unit);
-}
-
-export function numberValue(text: string, min = 0, max = Number.POSITIVE_INFINITY): number | null {
-  const n = parseDecimal(text);
-  return n !== null && n > min && n <= max ? n : null;
-}
+export { normalizeClock };
+export const clockValue = parseClockPhone;
+export const paceValue = parsePacePhone;
+export const numberValue = parseNumberInRange;
 
 /** iOS: cyfry + dwukropek; Android (i web): cyfry + separator dziesiętny, który dla czasu działa jak dwukropek. */
 const CLOCK_KEYBOARD: KeyboardTypeOptions = Platform.OS === "ios" ? "numbers-and-punctuation" : "decimal-pad";
