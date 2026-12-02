@@ -370,6 +370,12 @@ export const plCalcContent = {
       caveats:
         "To rachunek przy stałym tempie obu biegaczy: nie uwzględnia podbiegów ani zmian tempa. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
+    tempoSession: {
+      method:
+        "Czas części głównej dzielimy na równe odcinki w pełnych sekundach (ostatni dostaje resztę). W biegu tempowym jest jeden odcinek w podanym tempie. W progresywnym tempo pierwszego odcinka to Twoje tempo, a każdy kolejny jest szybszy o wybrany krok. Dystans odcinka to jego czas ÷ tempo, dystans całości to suma, a średnie tempo to czas części głównej ÷ dystans. Rozgrzewkę i schłodzenie doliczamy tylko do czasu.",
+      caveats:
+        "To rachunek na liczbach, które sam podajesz: nie wskazujemy, jakie tempo, czas czy przyspieszenie są dla Ciebie właściwe. Pomijamy zmiany nachylenia, wiatr i zmęczenie. Wpisujesz same liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
+    },
     ladderSession: {
       method:
         "Dystans to suma długości odcinków. Czas każdego odcinka to jego długość w kilometrach razy tempo, a czas pracy to suma tych czasów. Przerw jest o jedną mniej niż odcinków (po ostatnim odcinku nie ma przerwy), więc ich suma to (odcinki − 1) × przerwa. Czas serii to praca plus przerwy.",
@@ -764,6 +770,14 @@ export const plCalcContent = {
       a1: "Przy tempie 5:00/km około 33 metrów. Im szybsze tempo, tym więcej metrów w tej samej liczbie sekund.",
       q2: "Do czego się to przydaje?",
       a2: "Do oceny straty do rywala albo grupy na trasie, do planowania odstępów przy starcie falami i do czytania zegarków, które pokazują stratę w sekundach.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    tempoSession: {
+      q1: "Czym różni się bieg tempowy od progresywnego?",
+      a1: "W tempowym utrzymujesz jedno tempo przez całą część główną. W progresywnym każdy kolejny odcinek jest szybszy od poprzedniego, więc kończysz najszybciej.",
+      q2: "Które tempo wpisać w biegu progresywnym?",
+      a2: "Tempo pierwszego, najwolniejszego odcinka. Kolejne policzymy, odejmując od niego podany krok.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },

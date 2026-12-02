@@ -11,6 +11,7 @@ import { daylightForDay, formatClockMinutes } from "@wydolni/core/daylight";
 import { slopePace, treadmillEquivalent } from "@wydolni/core/treadmill";
 import { routeGrade } from "@wydolni/core/route-grade";
 import { criticalSpeed } from "@wydolni/core/critical-speed";
+import { tempoSession } from "@wydolni/core/tempo-session";
 import { ladderSession } from "@wydolni/core/ladder-session";
 import { paceGap } from "@wydolni/core/pace-gap";
 import { stopsPace } from "@wydolni/core/stops-pace";
@@ -242,6 +243,10 @@ export function calcExample(id: CalcId): string {
     }
     case "paceGap":
       return t("calc.calculators.paceGap.example", { meters: String(paceGap(300, 10)!.gapMeters) });
+    case "tempoSession": {
+      const s = tempoSession({ mode: "progressive", mainMinutes: 40, paceSPerKm: 330, segments: 4, stepSPerKm: 10 })!;
+      return t("calc.calculators.tempoSession.example", { km: formatDecimal(s.mainKm, 1), pace: formatPace(Math.round(s.averagePaceSPerKm)) });
+    }
     case "ladderSession": {
       const s = ladderSession({ segmentsM: [400, 800, 1200, 800, 400], paceSPerKm: 240, restSeconds: 90 })!;
       return t("calc.calculators.ladderSession.example", { km: formatDecimal(s.workKm, 1), total: formatDuration(Math.round(s.totalSeconds)) });

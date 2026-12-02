@@ -39,6 +39,7 @@ const HandicapCalc = dynamic(() => import("./HandicapCalc").then((m) => m.Handic
 const RouteGradeCalc = dynamic(() => import("./RouteGradeCalc").then((m) => m.RouteGradeCalc));
 const CriticalSpeedCalc = dynamic(() => import("./CriticalSpeedCalc").then((m) => m.CriticalSpeedCalc));
 const PaceGapCalc = dynamic(() => import("./PaceGapCalc").then((m) => m.PaceGapCalc));
+const TempoSessionCalc = dynamic(() => import("./TempoSessionCalc").then((m) => m.TempoSessionCalc));
 const LadderSessionCalc = dynamic(() => import("./LadderSessionCalc").then((m) => m.LadderSessionCalc));
 const StopsPaceCalc = dynamic(() => import("./StopsPaceCalc").then((m) => m.StopsPaceCalc));
 const RunWalkPaceCalc = dynamic(() => import("./RunWalkPaceCalc").then((m) => m.RunWalkPaceCalc));
@@ -192,6 +193,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <RouteGradeCalc />;
     case "criticalSpeed":
       return <CriticalSpeedCalc />;
+    case "tempoSession":
+      return <TempoSessionCalc />;
     case "ladderSession":
       return <LadderSessionCalc />;
     case "paceGap":
