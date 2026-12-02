@@ -24,7 +24,7 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(94);
+    expect(RACE_TARGETS).toHaveLength(100);
   });
 
   it("batch of 13 extra targets: pace, distance and unique slugs", () => {
@@ -259,5 +259,41 @@ describe("goal pages for 4, 6, 7, 8, 12, 25 km and 10 miles", () => {
       expect(last.isFinish).toBe(true);
       expect(last.elapsedSeconds).toBe(plan.target.targetSeconds);
     }
+  });
+});
+
+describe("goal pages for 3 km and 30 km", () => {
+  const plan = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!);
+
+  it("computes the average pace without a 4:60 rounding", () => {
+    expect(plan("3-km-15-min").averagePace).toBe("5:00");
+    expect(plan("3-km-18-min").averagePace).toBe("6:00");
+    expect(plan("3-km-21-min").averagePace).toBe("7:00");
+    expect(plan("30-km-150-min").averagePace).toBe("5:00");
+    expect(plan("30-km-180-min").averagePace).toBe("6:00");
+    expect(plan("30-km-210-min").averagePace).toBe("7:00");
+    for (const r of RACE_TARGETS.filter((x) => x.distance === "3k" || x.distance === "30k")) {
+      for (const row of [...plan(r.slug).even, ...plan(r.slug).negative]) expect(row.pace).not.toMatch(/:60$/);
+    }
+  });
+
+  it("splits every km on 3 km and every 5 km on 30 km, ending at the target time", () => {
+    const short = plan("3-km-18-min");
+    expect(short.target.stepKm).toBe(1);
+    expect(short.even.map((r) => r.distanceKm)).toEqual([1, 2, 3]);
+    expect(short.even[1]!.elapsed).toBe("12:00");
+    const long = plan("30-km-180-min");
+    expect(long.target.stepKm).toBe(5);
+    expect(long.even.map((r) => r.distanceKm)).toEqual([5, 10, 15, 20, 25, 30]);
+    expect(long.even[2]!.elapsed).toBe("1:30:00");
+    for (const p of [short, long]) {
+      expect(p.even[p.even.length - 1]!.elapsedSeconds).toBe(p.target.targetSeconds);
+      expect(p.negative[p.negative.length - 1]!.elapsedSeconds).toBe(p.target.targetSeconds);
+    }
+  });
+
+  it("each distance has 3 goals", () => {
+    expect(RACE_TARGETS.filter((r) => r.distance === "3k")).toHaveLength(3);
+    expect(RACE_TARGETS.filter((r) => r.distance === "30k")).toHaveLength(3);
   });
 });

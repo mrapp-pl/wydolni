@@ -6,11 +6,12 @@ import { DISTANCE_KM } from "./paces";
 import { formatDuration, formatPace, paceFrom } from "./time";
 import { round1 } from "./round";
 
-export type RaceTargetDistance = "4k" | "5k" | "6k" | "7k" | "8k" | "10k" | "12k" | "15k" | "20k" | "25k" | "10mi" | "hm" | "marathon";
+export type RaceTargetDistance = "3k" | "4k" | "5k" | "6k" | "7k" | "8k" | "10k" | "12k" | "15k" | "20k" | "25k" | "30k" | "10mi" | "hm" | "marathon";
 
 /** Dystanse stron celów w km; 15 i 20 km nie mają wpisu w `DISTANCE_KM` (inne kalkulatory ich nie używają). */
 const TARGET_DISTANCE_KM: Record<RaceTargetDistance, number> = {
   ...DISTANCE_KM,
+  "3k": 3,
   "4k": 4,
   "6k": 6,
   "7k": 7,
@@ -19,11 +20,12 @@ const TARGET_DISTANCE_KM: Record<RaceTargetDistance, number> = {
   "15k": 15,
   "20k": 20,
   "25k": 25,
+  "30k": 30,
   "10mi": 10 * KM_PER_MILE,
 };
 
 /** Distances whose pages show split times every kilometre (the rest: every 5 km). */
-const KM_STEP_DISTANCES: readonly RaceTargetDistance[] = ["4k", "5k", "6k", "7k", "8k", "10k", "12k"];
+const KM_STEP_DISTANCES: readonly RaceTargetDistance[] = ["3k", "4k", "5k", "6k", "7k", "8k", "10k", "12k"];
 
 export interface RaceTarget {
   /** segment adresu: /tempo/<slug> */
@@ -137,6 +139,12 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
   { slug: "10-km-38-min", distance: "10k", targetSeconds: hms(0, 38) },
   { slug: "5-km-19-min", distance: "5k", targetSeconds: hms(0, 19) },
   { slug: "5-km-50-min", distance: "5k", targetSeconds: hms(0, 50) },
+  { slug: "3-km-15-min", distance: "3k", targetSeconds: hms(0, 15) },
+  { slug: "3-km-18-min", distance: "3k", targetSeconds: hms(0, 18) },
+  { slug: "3-km-21-min", distance: "3k", targetSeconds: hms(0, 21) },
+  { slug: "30-km-150-min", distance: "30k", targetSeconds: hms(2, 30) },
+  { slug: "30-km-180-min", distance: "30k", targetSeconds: hms(3, 0) },
+  { slug: "30-km-210-min", distance: "30k", targetSeconds: hms(3, 30) },
 ];
 
 export const RACE_TARGETS: readonly RaceTarget[] = TARGET_DEFS.map((d) => ({
