@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { CalcIndex, CityPagesLinks, PaceTablesLinks, TempoTargetsLinks } from "@/components/calc/CalcIndex";
+import { CalcIndex, CityPagesLinks, PaceTablesLinks, QuickStartCards, TempoTargetsLinks } from "@/components/calc/CalcIndex";
 import { CALCULATORS } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { TOOLS } from "@/lib/tools";
@@ -58,6 +58,7 @@ export default function CalculatorsPage() {
           { href: "/poradniki/jak-zaczac-biegac", label: t("site.january.guide") },
         ]}
       />
+      <QuickStartCards />
       <CalcIndex basePath="/kalkulatory" />
       <TempoTargetsLinks />
       <PaceTablesLinks />
