@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows } from "./pace-table";
 import { formatDuration } from "./time";
+import { MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows , tableToTsv, paceTableTsv, distanceInTimeTsv, milePaceTsv } from "./pace-table";
 
 describe("pace table", () => {
   it("ma unikalne adresy i znajduje dystans po adresie", () => {
@@ -195,5 +195,34 @@ describe("pace tables for 2, 9, 14, 16 and 35 km", () => {
       expect(rows.at(-1)!.pace).toBe("8:00");
       expect(rows[0]!.paceSecPerKm).toBeLessThanOrEqual(255);
     }
+  });
+});
+
+describe("tab-separated copy of the tables", () => {
+  it("tableToTsv joins with tabs and newlines, no trailing newline", () => {
+    expect(tableToTsv(["a", "b"], [["1", "2"], ["3", "4"]])).toBe("a\tb\n1\t2\n3\t4");
+  });
+
+  it("paceTableTsv: header + one line per row, cells equal the core formatters", () => {
+    const def = paceTableBySlug("10-km")!;
+    const lines = paceTableTsv(def, ["Tempo", "Czas", "km/h"]).split("\n");
+    const rows = paceTableRows(def);
+    expect(lines[0]).toBe("Tempo\tCzas\tkm/h");
+    expect(lines).toHaveLength(rows.length + 1);
+    expect(lines).toContain("5:00\t50:00\t12,0");
+    lines.slice(1).forEach((l, i) => expect(l.split("\t")).toEqual([rows[i]!.pace, rows[i]!.time, expect.stringMatching(/^\d+,\d$/)]));
+  });
+
+  it("distanceInTimeTsv: 30 minutes at 6:00 is 5 km", () => {
+    const lines = distanceInTimeTsv(30, ["Tempo", "Dystans"]).split("\n");
+    expect(lines[0]).toBe("Tempo\tDystans");
+    expect(lines).toContain("6:00\t5");
+    expect(lines).toHaveLength(distanceInTimeRows(30).length + 1);
+  });
+
+  it("milePaceTsv: four columns on every line", () => {
+    const lines = milePaceTsv(["km", "mi", "km/h", "mph"]).split("\n");
+    expect(lines).toHaveLength(milePaceRows().length + 1);
+    for (const l of lines) expect(l.split("\t")).toHaveLength(4);
   });
 });
