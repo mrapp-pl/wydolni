@@ -352,6 +352,55 @@ export const plGuides = {
       a3: "Wiele osób zauważa po kilku tygodniach, że ten sam odcinek jest łatwiejszy. Efekty bywają różne, więc nie porównuj się z innymi.",
     },
   },
+  raceResults: {
+    name: "Jak czytać wyniki zawodów",
+    title: "Jak czytać wyniki zawodów: czas netto i brutto",
+    description:
+      "Jak czytać wyniki biegu: czym różni się czas brutto od netto (chipowego), miejsce w kategorii, międzyczasy i tempo. Przykład z liczbami i linki do kalkulatorów.",
+    lead: "Po pierwszym starcie w tabeli wyników jest kilka czasów i kilka miejsc. Poniżej: co znaczą, dlaczego czas z zegarka bywa inny niż oficjalny i jak z międzyczasów odczytać, jak rozłożyłeś(-aś) siły.",
+    disclaimer:
+      "To informacja ogólna o czytaniu wyników, nie porada medyczna ani indywidualny plan treningowy. O tym, który czas jest oficjalny i jak liczone są miejsca, decyduje regulamin konkretnego biegu; sprawdź go przed startem.",
+    gunTitle: "Czas brutto i netto",
+    gunBody:
+      "Czas brutto (strzałowy) liczy się od sygnału startu, czas netto (chipowy) od chwili, gdy przekroczysz matę pomiarową na linii startu. Przy dużej liczbie uczestników dojście do linii zajmuje czasem kilkadziesiąt sekund, więc to dlatego czas netto jest krótszy. Zegarek włączony na linii startu pokazuje zwykle czas zbliżony do netto.",
+    placeTitle: "Miejsce open, w kategorii i płci",
+    placeBody:
+      "Miejsce open to pozycja wśród wszystkich uczestników, miejsce w kategorii wśród osób w tym samym przedziale wiekowym, a miejsce wśród kobiet lub mężczyzn liczy się osobno. To trzy różne liczby: ta sama osoba może być 120. w open i 8. w swojej kategorii. Ranking może być liczony według brutto albo netto, zależy od regulaminu.",
+    splitsTitle: "Międzyczasy i rozłożenie sił",
+    splitsBody:
+      "Międzyczas to czas na punkcie pomiarowym, np. na 5 km w biegu na 10 km. Porównując czas pierwszej i drugiej połowy, widzisz, czy start był zbyt szybki (druga połowa wolniejsza), równy, czy negatywny (druga połowa szybsza). To zwykłe porównanie dwóch liczb, nie ocena formy.",
+    exampleTitle: "Przykład: bieg na 10 km",
+    exampleCaption: "Przykładowy wynik na 10 km",
+    colItem: "Pozycja",
+    colValue: "Wartość",
+    rowGross: "Czas brutto (od sygnału startu)",
+    rowDelay: "Opóźnienie przekroczenia linii startu",
+    rowNet: "Czas netto",
+    rowPace: "Tempo netto (min/km)",
+    rowFirst: "Pierwsza połowa (5 km)",
+    rowSecond: "Druga połowa (5 km)",
+    rowBalance: "Różnica drugiej połowy względem pierwszej",
+    exampleNote:
+      "Liczby są wymyślone i służą tylko do pokazania, jak to się liczy. Tempo to czas netto podzielony przez dystans, zaokrąglony do sekundy.",
+    whyTitle: "Dlaczego mój zegarek pokazuje co innego",
+    whyBody:
+      "Powody są zwykle trzy: zegarek włączono na linii startu (czas zbliżony do netto), trasa zmierzona przez zegarek jest nieco dłuższa niż oficjalna (zakręty, tłok), albo oficjalny wynik to brutto. Rozstrzyga oficjalna lista wyników organizatora.",
+    toolsTitle: "Przydatne narzędzia i słownik",
+    toolNet: "Kalkulator: czas netto i brutto",
+    toolSplit: "Kalkulator: pierwsza i druga połowa",
+    toolPb: "Kalkulator: ile do życiówki",
+    toolGlossary: "Słownik biegacza",
+    toolPace: "Tabela tempa na 10 km",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Który czas jest oficjalny, brutto czy netto?",
+      a1: "Zależy od regulaminu biegu. Wiele biegów podaje oba czasy, a ranking bywa liczony według jednego z nich. Sprawdź regulamin albo stronę z wynikami.",
+      q2: "Czy do życiówki liczy się czas netto?",
+      a2: "Zwykle do własnych porównań warto używać zawsze tego samego rodzaju czasu, najczęściej netto. Oficjalne rekordy i kwalifikacje mają własne zasady organizatora.",
+      q3: "Co znaczy „miejsce w kategorii”?",
+      a3: "To pozycja wśród uczestników w tym samym przedziale wiekowym (i zwykle tej samej płci), według zasad ustalonych przez organizatora.",
+    },
+  },
   parkrun: {
     name: "Pierwszy parkrun",
     title: "Pierwszy parkrun: jak zacząć i jakie tempo na 5 km",
