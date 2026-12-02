@@ -140,13 +140,16 @@ input,
   font-variant-numeric: tabular-nums;
 }
 
-/* Wydruk „opaski tempa”: tylko tabela międzyczasów, ciemny tekst na białym, ≥ 14 pt, jedna strona. */
+/* `.print-area` = korzeń narzędzia z przyciskiem „Drukuj” (pola formularza chowa `print:hidden`).
+   Wydruk „opaski tempa”: tylko tabela międzyczasów, ciemny tekst na białym, ≥ 14 pt, jedna strona. */
 @media print {
   body * {
     visibility: hidden;
   }
   .pace-band,
   .pace-band *,
+  .print-area,
+  .print-area *,
   .print-sheet,
   .print-sheet *,
   .print-poster,
@@ -154,6 +157,7 @@ input,
     visibility: visible;
   }
   .pace-band,
+  .print-area,
   .print-poster,
   .print-sheet {
     position: absolute;
@@ -166,6 +170,7 @@ input,
     break-inside: avoid;
   }
   .pace-band *,
+  .print-area *,
   .print-poster *,
   .print-sheet * {
     color: #000 !important;
