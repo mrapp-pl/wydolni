@@ -88,8 +88,8 @@ export interface PageMetadataInput {
   /** Ścieżka strony (z `/`), np. `/kalkulatory/tempo-czas-dystans`; adres kanoniczny liczymy z niej. */
   path: string;
   type?: "website" | "article";
-  /** Obraz podglądu; domyślnie `OG_IMAGE`. */
-  image?: typeof OG_IMAGE;
+  /** Obraz podglądu; domyślnie `OG_IMAGE`. `null` = bez jawnego obrazu (segment ma własny `opengraph-image.tsx`). */
+  image?: typeof OG_IMAGE | null;
   /** Tylko dla `type: "article"`: data publikacji (RRRR-MM-DD). */
   publishedTime?: string;
 }
@@ -110,9 +110,9 @@ export function pageMetadata({ title, description, path, type = "website", image
       url,
       locale: "pl_PL",
       type,
-      images: [image],
+      ...(image ? { images: [image] } : {}),
       ...(type === "article" && publishedTime ? { publishedTime } : {}),
     },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    twitter: { card: "summary_large_image", title, description, ...(image ? { images: [image] } : {}) },
   };
 }

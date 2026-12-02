@@ -17,6 +17,7 @@ import { hillRepeats } from "@wydolni/core/hill-repeats";
 import { ladderSession } from "@wydolni/core/ladder-session";
 import { paceGap } from "@wydolni/core/pace-gap";
 import { paceAtPercent } from "@wydolni/core/percent-pace";
+import { paceFade } from "@wydolni/core/pace-fade";
 import { stopsPace } from "@wydolni/core/stops-pace";
 import { runWalkPace } from "@wydolni/core/run-walk-pace";
 import { windPaceAdjust } from "@wydolni/core/wind-pace";
@@ -248,6 +249,10 @@ export function calcExample(id: CalcId): string {
     }
     case "percentPace":
       return tc("calc.calculators.percentPace.example", { pace: formatPace(paceAtPercent(300, 85)!.paceSPerKm) });
+    case "paceFade": {
+      const f = paceFade(300, 10, 10)!;
+      return tc("calc.calculators.paceFade.example", { time: formatDuration(f.totalSeconds), lost: formatDuration(f.lostSeconds) });
+    }
     case "paceGap":
       return tc("calc.calculators.paceGap.example", { meters: String(paceGap(300, 10)!.gapMeters) });
     case "yasso800":
