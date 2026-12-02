@@ -20,3 +20,27 @@ export function printSiteUrl(path: string, override?: string | null): string {
   const clean = path.split(/[?#]/)[0]!.replace(/\/+$/, "");
   return clean.startsWith("/") ? `${host}${clean}` : host;
 }
+
+/** Strony metodyki kalkulatorów dostępnych w aplikacji mobilnej: identyfikator → ścieżka `/kalkulatory/<slug>` na stronie.
+ *  Typ `MobileCalcId` wynika z kluczy, więc każdy kalkulator w aplikacji ma stronę metodyki. */
+export const MOBILE_CALC_SLUGS = {
+  pace: "tempo-czas-dystans",
+  predict: "prognoza-wyniku",
+  trainingPaces: "tempa-treningowe",
+  hrZones: "strefy-tetna",
+  pbGap: "ile-do-zyciowki",
+  speed: "min-km-na-km-h",
+  course: "korekta-trasy",
+  carbo: "carbo-loading",
+  gels: "plan-zeli",
+  timeConvert: "minuty-dziesietne",
+  runWalkPace: "tempo-marszobiegu",
+  shoeCost: "koszt-kilometra-butow",
+  cutoff: "limit-czasowy",
+  treadmillSpeed: "min-km-na-km-h",
+} as const;
+
+/** Pełny adres strony „Jak to liczymy” kalkulatora (bez parametrów). */
+export function calcMethodUrl(slug: string, override?: string | null): string {
+  return `${resolveSiteUrl(override)}/kalkulatory/${slug}`;
+}
