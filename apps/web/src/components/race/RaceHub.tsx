@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { normalizeClockTime } from "@wydolni/core/race-day";
 import type { FuelIntake } from "@wydolni/core/fueling";
 import { longRunReadiness } from "@wydolni/core/long-run-readiness";
 import { raceBlockSummary, raceStrategy } from "@wydolni/core/race-hub";
@@ -23,7 +24,7 @@ import { Badge, Loading, Notice, SectionTitle } from "@/components/plan/ui";
 import { CourseCard } from "./CourseCard";
 import { FuelCard } from "./FuelCard";
 import { downloadCalendar } from "./ical";
-import { normalizeTime, productName } from "./labels";
+import { productName } from "./labels";
 import { AfterRaceSplits, BlockCard, LessonsCard, PacingCard, RaceDayCard, ReadinessCard, ShoesCard, TaperCard } from "./sections";
 
 async function load(id: string, today: string) {
@@ -89,12 +90,12 @@ export function RaceHub({ id }: { id: string }) {
   const byId = new Map(hub.products.map((p) => [p.id, p]));
   const intakeLabel = (x: FuelIntake) => `${formatKm(x.km)} km · ${productName(byId.get(x.productId))} · ${x.carbsG} g`;
   const timeValue = time ?? pacing.startTime ?? "";
-  const timeError = time !== null && time.trim() !== "" && normalizeTime(time) === null ? t("races.hub.startTimeError") : undefined;
+  const timeError = time !== null && time.trim() !== "" && normalizeClockTime(time) === null ? t("races.hub.startTimeError") : undefined;
   const countdown = days > 0 ? tp("races.hub.countdownDays", days) : days === 0 ? t("races.hub.raceToday") : tp("races.card.ago", -days);
 
   async function saveTime() {
     if (time === null) return;
-    const value = time.trim() === "" ? undefined : normalizeTime(time);
+    const value = time.trim() === "" ? undefined : normalizeClockTime(time);
     if (value === null) return;
     await createRacesRepo(getStore()).setDetails(race.id, { startTime: value });
     setTime(null);

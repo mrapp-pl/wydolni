@@ -100,6 +100,12 @@ export function clockAt(minutes: number): { time: string; dayOffset: number } {
   return { time: `${pad(h)}:${pad(m % 60)}`, dayOffset: dayOffset + (m >= 1440 ? 1 : 0) };
 }
 
+/** "9:00" → "09:00"; null dla niepoprawnej godziny (jedna implementacja dla web i mobile). */
+export function normalizeClockTime(value: string): string | null {
+  const minutes = parseClockTime(value);
+  return minutes === null ? null : clockAt(minutes).time;
+}
+
 export interface RaceDayInput {
   /** godzina startu "HH:MM" */
   startTime: string;

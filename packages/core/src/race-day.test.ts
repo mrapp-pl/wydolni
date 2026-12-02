@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clockAt, parseClockTime, raceDayPlan } from "./race-day";
+import { clockAt, normalizeClockTime, parseClockTime, raceDayPlan } from "./race-day";
 
 const at = (plan: NonNullable<ReturnType<typeof raceDayPlan>>, kind: string) => plan.find((i) => i.kind === kind);
 
@@ -58,5 +58,19 @@ describe("raceDayPlan", () => {
   it("niepoprawna godzina lub dystans → null", () => {
     expect(raceDayPlan({ startTime: "25:00", distanceKm: 10 })).toBeNull();
     expect(raceDayPlan({ startTime: "10:00", distanceKm: 0 })).toBeNull();
+  });
+});
+
+describe("normalizeClockTime", () => {
+  it("pads the hour and keeps valid times unchanged", () => {
+    expect(normalizeClockTime("9:00")).toBe("09:00");
+    expect(normalizeClockTime(" 09:05 ")).toBe("09:05");
+    expect(normalizeClockTime("0:00")).toBe("00:00");
+    expect(normalizeClockTime("23:59")).toBe("23:59");
+  });
+  it("rejects invalid input", () => {
+    for (const bad of ["", "24:00", "9:60", "9", "9:5", "abc", "100:00", "9:00:00"]) {
+      expect(normalizeClockTime(bad), bad).toBeNull();
+    }
   });
 });
