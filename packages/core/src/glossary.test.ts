@@ -77,3 +77,18 @@ describe("glossary", () => {
     expect(glossarySlug("Pace (tempo)")).toBe("pace-tempo");
   });
 });
+
+describe("glossary: relay, virtual run, shoe drop, race pace", () => {
+  const terms = ["Bieg wirtualny", "Drop buta", "Sztafeta", "Tempo wyścigowe"];
+
+  it("has the new entries with the expected link targets", () => {
+    for (const t of terms) expect(GLOSSARY.find((g) => g.term === t), t).toBeDefined();
+    expect(GLOSSARY.find((g) => g.term === "Sztafeta")?.href).toBe("/narzedzia/sztafeta");
+    expect(GLOSSARY.find((g) => g.term === "Drop buta")?.href).toBe("/kalkulatory/przebieg-butow");
+  });
+
+  it("contains no injury, medicine or diet wording", () => {
+    const banned = /kontuzj|lek[ai]|leczen|dieta|suplement|choro|ból/i;
+    for (const t of terms) expect(GLOSSARY.find((g) => g.term === t)!.definition, t).not.toMatch(banned);
+  });
+});
