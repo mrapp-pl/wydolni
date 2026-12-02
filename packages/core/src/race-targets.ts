@@ -145,6 +145,11 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
   { slug: "30-km-150-min", distance: "30k", targetSeconds: hms(2, 30) },
   { slug: "30-km-180-min", distance: "30k", targetSeconds: hms(3, 0) },
   { slug: "30-km-210-min", distance: "30k", targetSeconds: hms(3, 30) },
+  { slug: "5-km-21-min", distance: "5k", targetSeconds: hms(0, 21) },
+  { slug: "5-km-23-min", distance: "5k", targetSeconds: hms(0, 23) },
+  { slug: "5-km-29-min", distance: "5k", targetSeconds: hms(0, 29) },
+  { slug: "5-km-33-min", distance: "5k", targetSeconds: hms(0, 33) },
+  { slug: "5-km-34-min", distance: "5k", targetSeconds: hms(0, 34) },
 ];
 
 export const RACE_TARGETS: readonly RaceTarget[] = TARGET_DEFS.map((d) => ({
