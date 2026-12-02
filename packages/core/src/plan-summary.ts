@@ -3,6 +3,7 @@
 import { addDays, startOfWeek } from "./calendar";
 import { shareMessage } from "./share-message";
 import { round1 } from "./round";
+import { pluralPl } from "./text";
 
 export interface PlanSummaryDay {
   date: string;
@@ -68,6 +69,6 @@ const fmtKm = (km: number) => String(km).replace(".", ",");
 
 /** Tekst do skopiowania: mieści się w jednym SMS-ie (≤ 160 znaków) i kończy się linkiem do /plan-na-cel. */
 export function planSummaryText(s: PlanSummary): string {
-  const intro = `Skończyłem/am plan: ${s.runs} biegów, ${fmtKm(s.totalKm)} km, najdłuższy ${fmtKm(s.longestKm)} km`;
+  const intro = `Skończyłem/am plan: ${s.runs} ${pluralPl(s.runs, "bieg", "biegi", "biegów")}, ${fmtKm(s.totalKm)} km, najdłuższy ${fmtKm(s.longestKm)} km`;
   return shareMessage(intro, PLAN_SUMMARY_URL).text;
 }
