@@ -5,6 +5,7 @@ describe("city-pages (pilot #181)", () => {
   it("ma miasta pilota i partię D z unikalnymi adresami", () => {
     const slugs = CITY_PAGES.map((c) => c.slug);
     expect(slugs).toEqual(expect.arrayContaining(["warszawa", "krakow", "wroclaw", "poznan", "torun"]));
+    expect(slugs).toEqual(expect.arrayContaining(["gdynia", "opole", "kielce", "olsztyn"]));
     expect(slugs).toEqual(expect.arrayContaining(["zielona-gora", "gorzow-wielkopolski", "czestochowa", "radom"]));
     expect(new Set(CITY_PAGES.map((c) => c.slug)).size).toBe(CITY_PAGES.length);
   });
