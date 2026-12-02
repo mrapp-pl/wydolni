@@ -140,6 +140,7 @@ export const plCalc = {
     tempoSession: "Rozpiska biegu tempowego i progresywnego",
     yasso800: "Yasso 800",
     ladderSession: "Drabinka odcinków",
+    efficiencyFactor: "Współczynnik efektywności",
     paceFade: "Zwalnianie tempa",
     hillRepeats: "Powtórzenia podbiegów",
     paceGap: "Sekundy na metry",
@@ -271,6 +272,11 @@ export const plCalc = {
   mobile: {
     timeHint: "Np. 49:30 albo 1:45:00 (albo 49.30, 1.45.00). Sama liczba to minuty.",
     paceHint: "Np. 4:30 albo 4.30",
+    share: {
+      button: "Udostępnij wynik",
+      pace: "Mój wynik w kalkulatorze tempa Wydolni: {distance} {unit} w {time}, tempo {pace} {paceUnit}",
+      predict: "Prognozy wyników z {distance} w {time} w kalkulatorze Wydolni",
+    },
     errors: {
       time: "Wpisz czas jako mm:ss albo g:mm:ss, np. 49:30 lub 49.30 (sekundy i minuty do 59).",
       pace: "Wpisz tempo jako m:ss, np. 4:30 lub 4.30.",
@@ -2327,6 +2333,22 @@ export const plCalc = {
       speedUnit: "km/h",
       invalid: "Wysiłki muszą trwać od 2 do 30 minut, dłuższy co najmniej 1,3 raza dłużej od krótszego i pokonać większy dystans.",
       empty: "Wpisz dwa wyniki na różnych dystansach, a policzymy tempo krytyczne.",
+    },
+    efficiencyFactor: {
+      name: "Współczynnik efektywności",
+      title: "Współczynnik efektywności biegu",
+      description:
+        "Wpisz tempo i średnie tętno biegu (oraz opcjonalnie drugiego): policzymy prędkość na uderzenie serca i zmianę w procentach. Darmowy kalkulator, bez konta.",
+      hrLabel: "Średnie tętno (uderzeń/min)",
+      hrLabelB: "Średnie tętno drugiego biegu (uderzeń/min)",
+      hrHint: "Od 60 do 230, np. 150.",
+      hrError: "Wpisz tętno od 60 do 230.",
+      secondRun: "Drugi bieg do porównania (opcjonalnie)",
+      result: "Współczynnik efektywności",
+      unit: "m/min na uderzenie",
+      efSecond: "Współczynnik drugiego biegu",
+      change: "Zmiana względem pierwszego biegu",
+      empty: "Wpisz tempo i średnie tętno biegu, a policzymy współczynnik efektywności.",
     },
     paceFade: {
       name: "Zwalnianie tempa",

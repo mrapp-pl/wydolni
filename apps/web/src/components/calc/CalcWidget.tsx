@@ -41,6 +41,7 @@ const CriticalSpeedCalc = dynamic(() => import("./CriticalSpeedCalc").then((m) =
 const TrackLaneCalc = dynamic(() => import("./TrackLaneCalc").then((m) => m.TrackLaneCalc));
 const PaceFadeCalc = dynamic(() => import("./PaceFadeCalc").then((m) => m.PaceFadeCalc));
 const KmSplitsCalc = dynamic(() => import("./KmSplitsCalc").then((m) => m.KmSplitsCalc));
+const EfficiencyFactorCalc = dynamic(() => import("./EfficiencyFactorCalc").then((m) => m.EfficiencyFactorCalc));
 const PaceGapCalc = dynamic(() => import("./PaceGapCalc").then((m) => m.PaceGapCalc));
 const Yasso800Calc = dynamic(() => import("./Yasso800Calc").then((m) => m.Yasso800Calc));
 const TempoSessionCalc = dynamic(() => import("./TempoSessionCalc").then((m) => m.TempoSessionCalc));
@@ -206,6 +207,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <HillRepeatsCalc />;
     case "ladderSession":
       return <LadderSessionCalc />;
+    case "efficiencyFactor":
+      return <EfficiencyFactorCalc />;
     case "paceFade":
       return <PaceFadeCalc />;
     case "paceGap":

@@ -32,3 +32,10 @@ export interface CalcOgLines {
 export function calcOgLines(name: string, description: string): CalcOgLines {
   return { headline: truncateWords(asciiFold(name), 44), sub: truncateWords(asciiFold(description), 110) };
 }
+
+/** Headline (city name) and a line with the number of places listed on the page; ASCII-only. */
+export function cityOgLines(name: string, placeCount: number): CalcOgLines {
+  const n = placeCount;
+  const noun = n === 1 ? "miejsce" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "miejsca" : "miejsc";
+  return { headline: truncateWords(asciiFold(name), 24), sub: `${n} ${noun} do biegania - trasy, parki, parkrun` };
+}
