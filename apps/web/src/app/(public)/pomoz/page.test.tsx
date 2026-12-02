@@ -8,6 +8,7 @@ vi.mock("@wydolni/core/changelog.data", () => ({
   },
 }));
 
+import { CALC_SUGGEST_URL, RACE_SUGGEST_URL } from "@/lib/feedback-links";
 import Page from "./page";
 
 const entry = (over: Record<string, unknown>) => ({
@@ -43,5 +44,13 @@ describe("/pomoz — „Wdrożone z waszych pomysłów”", () => {
     expect(html).not.toContain("Od nas");
     expect(html).not.toContain("Ktoś");
     expect(html).toContain('href="/zmiany"');
+  });
+
+  it("lists 6 paths, each opening in a new tab with the sr-only text, including calculator and race", () => {
+    const html = renderToStaticMarkup(<Page />);
+    expect(html.match(/target="_blank"/g)).toHaveLength(6);
+    expect(html.match(/otwiera się w nowej karcie/g)).toHaveLength(6);
+    expect(html).toContain(`href="${CALC_SUGGEST_URL}"`);
+    expect(html).toContain(`href="${RACE_SUGGEST_URL}"`);
   });
 });

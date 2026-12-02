@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PLAN_PAGES, PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { Card } from "@/components/ui/Card";
@@ -28,7 +28,7 @@ export default function PlanyHubPage() {
   const plans = PLAN_PAGES.filter((p) => PUBLISHED_PLAN_SLUGS.includes(p.slug)).map((p) => ({
     path: `/plany/${p.slug}`,
     name: t(`plany.${p.slug}.h1` as MessageKey),
-    lead: t("plany.hub.planLead", { weeks: p.weeks }),
+    lead: tp("plany.hub.planLead", p.weeks),
   }));
   const graph = [
     { "@type": "CollectionPage", name: title, description, url: absoluteUrl("/plany"), inLanguage: "pl-PL", isAccessibleForFree: true, publisher: publisherJsonLd() },

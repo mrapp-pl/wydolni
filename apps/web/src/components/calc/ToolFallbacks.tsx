@@ -1,5 +1,6 @@
 import { paceBandScenarios, parseClock, raceDistanceKm } from "@wydolni/core/calculators";
 import { intervalTimes } from "@wydolni/core/pace-table";
+import { metronomeTable } from "@wydolni/core/metronome";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { buildRunWalkSession } from "@wydolni/core/run-walk";
 import { startCard } from "@wydolni/core/start-card";
@@ -151,6 +152,20 @@ export function IntervalTimerFallback() {
           cooldown: formatDuration(workout.cooldownS),
         })}
       </p>
+    </div>
+  );
+}
+
+/** Metronome: interval table for 150–200 steps per minute without JavaScript. */
+export function MetronomeFallback() {
+  return (
+    <div className={`flex flex-col gap-4 ${TOOL_SPACE.metronome}`}>
+      <p className="text-md text-muted print:hidden">{t("calc.metronome.exampleNote")}</p>
+      <ResultTable
+        label={t("calc.metronome.tableLabel")}
+        columns={[{ label: t("calc.metronome.colBpm"), numeric: true }, { label: t("calc.metronome.colInterval"), numeric: true }]}
+        rows={metronomeTable().map((r) => [String(r.bpm), String(Math.round(r.intervalMs))])}
+      />
     </div>
   );
 }

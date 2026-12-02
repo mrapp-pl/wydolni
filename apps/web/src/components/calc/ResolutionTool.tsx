@@ -7,7 +7,7 @@ import { todayLocal } from "@wydolni/core/calendar";
 import { RESOLUTION_MAX_KM, resolutionPlan, type ResolutionGoal } from "@wydolni/core/resolution-plan";
 import { RESOLUTION_GOAL_IDS, parseResolutionState, serializeResolutionState } from "@wydolni/core/resolution-url";
 import type { MessageKey } from "@wydolni/ui-tokens/i18n";
-import { createScopedT, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
+import { createScopedT, createScopedTp, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
 import { shareImageFile } from "@/components/journal/shareImage";
 import { Button } from "@/components/ui/Button";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
@@ -24,6 +24,7 @@ const km = (n: number): string => String(n).replace(".", ",");
 /** `messages` = pickMessages(["plany.resolution"]) ze strony (serwer) — dzięki temu słownik nie trafia do paczki klienta. */
 export function ResolutionTool({ messages }: { messages: ScopedMessages }) {
   const t = createScopedT(messages);
+  const tp = createScopedTp(messages);
   const goalName = (g: ResolutionGoal): string => t(`plany.resolution.goals.${g}` as MessageKey);
   const params = useSearchParams();
   const today = todayLocal();
@@ -56,7 +57,7 @@ export function ResolutionTool({ messages }: { messages: ScopedMessages }) {
       const blob = await resolutionImage(result.stages, {
         title: t("plany.resolution.card.title"),
         goalLine: t("plany.resolution.card.goalLine", { goal: goalName(goal) }),
-        summary: t("plany.resolution.card.summary", { weeks: result.weeksAvailable, km: km(result.reachedKm) }),
+        summary: t("plany.resolution.card.summary", { weeks: tp("plany.resolution.weeks", result.weeksAvailable), km: km(result.reachedKm) }),
         barsLabel: t("plany.resolution.card.barsLabel"),
         footer: t("plany.resolution.card.footer"),
         monthLabels: result.stages.map((s) => shortMonth(s.month)),
@@ -108,9 +109,9 @@ export function ResolutionTool({ messages }: { messages: ScopedMessages }) {
           <>
             <h2 className="text-lg font-semibold text-ink">{t("plany.resolution.resultTitle")}</h2>
             <p aria-hidden="true" className="max-w-prose text-md text-ink">
-              {t(result.tooAmbitious ? "plany.resolution.summaryTight" : "plany.resolution.summaryOk", { weeks: result.weeksAvailable, km: km(result.reachedKm) })}
+              {t(result.tooAmbitious ? "plany.resolution.summaryTight" : "plany.resolution.summaryOk", { weeks: tp("plany.resolution.weeks", result.weeksAvailable), km: km(result.reachedKm) })}
             </p>
-            <LiveAnnounce>{t(result.tooAmbitious ? "plany.resolution.summaryTight" : "plany.resolution.summaryOk", { weeks: result.weeksAvailable, km: km(result.reachedKm) })}</LiveAnnounce>
+            <LiveAnnounce>{t(result.tooAmbitious ? "plany.resolution.summaryTight" : "plany.resolution.summaryOk", { weeks: tp("plany.resolution.weeks", result.weeksAvailable), km: km(result.reachedKm) })}</LiveAnnounce>
             {result.fromBeginner ? <p className="max-w-prose text-sm text-muted">{t("plany.resolution.beginner")}</p> : null}
             {result.tooAmbitious ? (
               <p className="max-w-prose text-md text-ink">

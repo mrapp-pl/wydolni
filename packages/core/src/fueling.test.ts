@@ -30,6 +30,18 @@ describe("defaultAidStations", () => {
   });
 });
 
+describe("defaultAidStations: bad input", () => {
+  it("returns [] for zero, negative, NaN or infinite values and for more than 1000 stations", () => {
+    expect(defaultAidStations(42, 0)).toEqual([]);
+    expect(defaultAidStations(42, -5)).toEqual([]);
+    expect(defaultAidStations(42, Number.NaN)).toEqual([]);
+    expect(defaultAidStations(42, Number.POSITIVE_INFINITY)).toEqual([]);
+    expect(defaultAidStations(Number.POSITIVE_INFINITY, 5)).toEqual([]);
+    expect(defaultAidStations(10000, 1)).toEqual([]);
+    expect(defaultAidStations(42.195).length).toBeGreaterThan(0);
+  });
+});
+
 describe("fuelPlan", () => {
   it("10 km w 40 min: bez węglowodanów, bez płynów w planie", () => {
     const plan = fuelPlan({ expectedS: 2400, distanceKm: 10, products: [gel25] });

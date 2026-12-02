@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { formatDistance } from "@wydolni/core/calculators";
 import { goalPlanHref } from "@wydolni/core/goal-ics";
 import { getPlanPage, PUBLISHED_PLAN_SLUGS, samplePlan } from "@wydolni/core/plan-page";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
@@ -94,7 +94,7 @@ export default async function PlanPage({ params }: Props) {
         <p className="max-w-prose text-md text-ink">{t(key(slug, "weeksText"))}</p>
         <dl className="grid grid-cols-1 gap-2 text-md sm:grid-cols-2">
           {[
-            [t("plany.common.factWeeks"), t("plany.common.factWeeksValue", { weeks: plan.weeks })],
+            [t("plany.common.factWeeks"), tp("plany.common.factWeeksValue", plan.weeks)],
             [t("plany.common.factDays"), String(plan.days.length)],
             [t("plany.common.factPeak"), t("plany.common.factPeakValue", { km: km(plan.peakWeekKm) })],
             [t("plany.common.factLong"), t("plany.common.factLongValue", { km: km(plan.longestRunKm) })],
