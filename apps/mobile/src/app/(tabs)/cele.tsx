@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { dayRange } from "@wydolni/core/calendar";
 import { HEALTH_GOAL_KINDS } from "@wydolni/core/consent-scope";
@@ -320,6 +320,19 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
   const defaultName = (k: HabitKind) =>
     k === "custom" ? "" : t(`goals.habits.defaultName.${k}`, { target: HABIT_DEFAULTS[k] === null ? "" : fmt(HABIT_DEFAULTS[k]!, 1) });
 
+  function confirmRemove(id: string, habitName: string) {
+    Alert.alert(t("goals.habits.confirmRemove", { name: habitName }), undefined, [
+      { text: t("goals.simple.cancel"), style: "cancel" },
+      {
+        text: t("goals.habits.remove"),
+        style: "destructive",
+        onPress: () => {
+          goalRepos.habits.remove(id).then(reload, () => Alert.alert(t("goals.habits.removeError")));
+        },
+      },
+    ]);
+  }
+
   return (
     <Card>
       <AppText variant="title">{t("goals.habits.today")}</AppText>
@@ -347,10 +360,8 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
             <Button
               label={t("goals.habits.remove")}
               variant="danger"
-              onPress={async () => {
-                await goalRepos.habits.remove(s.habit.id);
-                reload();
-              }}
+              accessibilityLabel={`${t("goals.habits.remove")}: ${s.habit.name}`}
+              onPress={() => confirmRemove(s.habit.id, s.habit.name)}
             />
           </View>
         );
