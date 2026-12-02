@@ -459,6 +459,13 @@ export const plCalcContent = {
       caveats:
         "To tylko rachunek na liczbach, które wpiszesz. Nie ocenia, czy bieg jest dla Ciebie odpowiedni, bo nie zna Twojego zdrowia ani doświadczenia. Przy małym kilometrażu udział jednego biegu z natury wychodzi wysoki. Wpisujesz same liczby, bez danych osobowych.",
     },
+    yasso: {
+      example: "Średni czas odcinka 800 m równy 3:40 odpowiada według tej reguły maratonowi w {time}, czyli tempu {pace}/km.",
+      method:
+        "Reguła Yasso 800 mówi, że średni czas dziesięciu odcinków po 800 m zapisany jako minuty:sekundy to czas maratonu zapisany jako godziny:minuty. Liczymy to wprost: sekundy odcinka razy 60 to sekundy maratonu. Tempo maratonu to ten czas ÷ 42,195 km, a tempo odcinków to czas odcinka ÷ 0,8 km. Zwyczajowo między odcinkami jest trucht 400 m w podobnym czasie. Wyniki zaokrąglamy do pełnej sekundy.",
+      caveats:
+        "To przybliżona reguła z praktyki biegaczy, a nie zmierzony model: na czas maratonu wpływają m.in. objętość treningu, trasa i pogoda. Wpisujesz same liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
+    },
     loopLaps: {
       example: "Półmaraton na pętli 2,5 km to {laps} pętli, czyli {distance} km.",
       method:
@@ -875,6 +882,14 @@ export const plCalcContent = {
       a1: "Często podaje się orientacyjnie 25–35%, ale to nie reguła. Kalkulator pokazuje tylko, gdzie wypada Twój bieg względem tego pasma.",
       q2: "Czy kilometry długiego biegu wliczam do tygodnia?",
       a2: "Tak. Wpisz łączny kilometraż tygodnia, razem z długim biegiem.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    yasso: {
+      q1: "Co to są Yasso 800?",
+      a1: "Reguła z praktyki biegaczy: średni czas dziesięciu odcinków 800 m w minutach i sekundach odpowiada czasowi maratonu w godzinach i minutach. Przy 3:40 na 800 m wychodzi 3:40:00.",
+      q2: "Czy to dokładna prognoza?",
+      a2: "Nie, to orientacyjny szacunek. Do porównania możesz użyć prognozy z innych kalkulatorów, na przykład wzoru Riegela z jednego z Twoich wyników.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
