@@ -24,7 +24,7 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(45);
+    expect(RACE_TARGETS).toHaveLength(51);
   });
 
   it("nowe cele półmaratonu: 1:25, 2:10, 2:30", () => {
@@ -88,6 +88,29 @@ describe("race targets", () => {
     const plan = raceTargetPlan(raceTargetBySlug("polmaraton-1-50")!);
     const firstPace = plan.negative[0]!.elapsedSeconds / plan.negative[0]!.distanceKm;
     expect(firstPace).toBeGreaterThan(plan.averagePaceSeconds);
+  });
+});
+
+describe("15 km and 20 km goals", () => {
+  it("average paces, 5 km splits and hub links", () => {
+    const plan = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!);
+    expect(plan("15-km-75-min").averagePace).toBe("5:00");
+    expect(plan("15-km-80-min").averagePace).toBe("5:20");
+    expect(plan("15-km-90-min").averagePace).toBe("6:00");
+    expect(plan("20-km-100-min").averagePace).toBe("5:00");
+    expect(plan("20-km-110-min").averagePace).toBe("5:30");
+    expect(plan("20-km-120-min").averagePace).toBe("6:00");
+    const even = plan("20-km-110-min").even;
+    expect(even.map((r) => r.elapsed)).toEqual(["27:30", "55:00", "1:22:30", "1:50:00"]);
+    expect(even.at(-1)).toMatchObject({ distanceKm: 20, isFinish: true });
+    for (const key of ["15k", "20k"] as const) {
+      const def = TEMPO_HUB_DISTANCES.find((d) => d.key === key)!;
+      expect(tempoHubRows(def).some((r) => r.slug !== null)).toBe(true);
+    }
+  });
+
+  it("slugs stay unique", () => {
+    expect(new Set(RACE_TARGETS.map((r) => r.slug)).size).toBe(RACE_TARGETS.length);
   });
 });
 
