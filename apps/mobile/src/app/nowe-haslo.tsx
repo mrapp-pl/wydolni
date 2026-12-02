@@ -66,7 +66,7 @@ export default function NewPasswordScreen() {
           onChangeText={setPassword}
           hint={t("auth.fields.passwordHint")}
           error={error}
-          secureTextEntry
+          reveal
           autoComplete="new-password"
           textContentType="newPassword"
         />
