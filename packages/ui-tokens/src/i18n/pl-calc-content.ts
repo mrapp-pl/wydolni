@@ -1207,6 +1207,10 @@ export const plCalcContent = {
     shareHint: "Wyślij znajomym z klubu: cel, tempo i link do tej strony. Bez konta.",
     shareCopied: "Skopiowano tekst do schowka",
     shareFailed: "Nie udało się skopiować tekstu. Skopiuj adres z paska przeglądarki.",
+    colLink: "Link",
+    rowLinkLabel: "Kopiuj link do wiersza: {row}",
+    rowLinkCopied: "Skopiowano link do wiersza",
+    rowLinkFailed: "Nie udało się skopiować linku. Skopiuj adres z paska przeglądarki.",
     linksTitle: "Przydatne kalkulatory",
     others: "Inne cele",
     items: {
