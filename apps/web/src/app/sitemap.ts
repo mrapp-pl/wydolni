@@ -89,6 +89,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/koszt-butow-na-kilometr", 0.7),
     page("/poradniki/jaki-dystans-na-pierwszy-start", 0.7),
     page("/poradniki/ile-tygodni-przygotowan", 0.7),
+    page("/poradniki/dlugie-wybieganie", 0.7),
     page("/poradniki/ubior-na-bieganie-zima", 0.7),
     page("/poradniki/bieganie-po-zmroku", 0.7),
     page("/poradniki/bieganie-z-psem", 0.7),
