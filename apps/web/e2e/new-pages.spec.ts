@@ -115,8 +115,11 @@ for (const v of viewports) {
 
     test("/kalkulatory/wyzwanie-4-tygodnie: odhaczenie dnia przeżywa przeładowanie", async ({ page }) => {
       await page.goto("/kalkulatory/wyzwanie-4-tygodnie");
-      const box = page.getByRole("checkbox").first();
-      await box.check();
+      // The tool renders only after hydration; a click that lands during it is lost, so retry until it is saved.
+      await expect(async () => {
+        await page.getByRole("checkbox").first().check();
+        expect(await page.evaluate(() => window.localStorage.getItem("wydolni.couchChallenge.v1"))).not.toBeNull();
+      }).toPass();
       await page.reload();
       await expect(page.getByRole("checkbox").first()).toBeChecked();
     });

@@ -54,10 +54,14 @@ for (const v of viewports) {
 
     test("/kalkulatory/tempo-na-krotkich-dystansach: czas 4:00 na 1000 m = tempo 4:00, tabela czasów", async ({ page }) => {
       await page.goto("/kalkulatory/tempo-na-krotkich-dystansach");
-      await page.getByLabel("Czas", { exact: true }).fill("4:00");
-      await expect(page.locator("main")).toContainText("4:00");
       const main = page.locator("main");
-      await expect(main).toContainText(/1500 m\s*6:00/);
+      // A value typed before hydration is lost, so clear and type again until the result table shows.
+      await expect(async () => {
+        const field = page.getByLabel("Czas", { exact: true });
+        await field.fill(""); // re-typing the same value would not fire a change event
+        await field.fill("4:00");
+        await expect(main).toContainText(/1500 m\s*6:00/, { timeout: 1000 });
+      }).toPass();
       await expect(main).toContainText(/1 mila\s*6:26/);
       await expect(main).toContainText(/3000 m\s*12:00/);
       expect(await page.locator("main").innerText()).not.toMatch(BAD_TEXT);
