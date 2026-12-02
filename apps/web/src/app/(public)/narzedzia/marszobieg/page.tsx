@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { RunWalkDayTool } from "@/components/calc/RunWalkDayTool";
@@ -56,6 +57,9 @@ export default function RunWalkDayPage() {
         <h2 className="text-lg font-semibold text-ink">{t("calc.runWalkDay.seoHeading")}</h2>
         <p className="text-md text-ink">{t("calc.runWalkDay.seoText")}</p>
       </section>
+      <Link href="/plany/marszobieg-z-wozkiem" className="inline-flex min-h-11 items-center font-semibold text-accent underline print:hidden">
+        {t("calc.runWalkDay.strollerLink")}
+      </Link>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

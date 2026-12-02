@@ -314,6 +314,7 @@ export const plCalc = {
   },
   // Strona „Marszobieg na dziś” (/narzedzia/marszobieg): jeden trening bieg/marsz o wybranej długości.
   runWalkDay: {
+    strollerLink: "Biegasz z wózkiem? Plan marszobiegu według wysiłku, bez tempa",
     title: "Marszobieg na dziś",
     description:
       "Wybierz poziom i czas (20, 30 albo 40 minut): dostaniesz trening z rozgrzewką, odcinkami biegu i marszu oraz schłodzeniem. Wydrukuj lub skopiuj.",

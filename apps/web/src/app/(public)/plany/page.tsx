@@ -69,6 +69,12 @@ export default function PlanyHubPage() {
         </h2>
         <p className="max-w-prose text-md text-ink">{t("plany.hub.breakText")}</p>
       </Card>
+      <Card className="flex flex-col gap-2">
+        <h2 className="text-md font-semibold text-ink">
+          <Link href="/plany/marszobieg-z-wozkiem" className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">{t("plany.hub.strollerHeading")}</Link>
+        </h2>
+        <p className="max-w-prose text-md text-ink">{t("plany.hub.strollerText")}</p>
+      </Card>
       <Card className="flex flex-col gap-1">
         <h2 className="text-md font-semibold text-ink">{t("plany.hub.guidesHeading")}</h2>
         <ul className="flex flex-col">

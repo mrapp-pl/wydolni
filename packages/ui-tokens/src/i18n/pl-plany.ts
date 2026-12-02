@@ -229,6 +229,8 @@ export const plPlany = {
     planLead: { one: "Przykład na {count} tydzień i przykładowy tydzień z generatora.", few: "Przykład na {count} tygodnie i przykładowy tydzień z generatora.", many: "Przykład na {count} tygodni i przykładowy tydzień z generatora.", other: "Przykład na {count} tygodnia i przykładowy tydzień z generatora." },
     breakHeading: "Powrót po przerwie",
     breakText: "Ile dni przerwy, tyle łagodniejszy powrót: o ile skrócić pierwsze biegi i na jak długo odpuścić akcenty.",
+    strollerHeading: "Marszobieg z wózkiem",
+    strollerText: "Te same odcinki bieg/marsz co w planie od zera, opisane wysiłkiem zamiast tempa.",
     goalHeading: "Plan na cel do kalendarza",
     goalText: "Podaj cel, datę startu i dni w tygodniu — dostaniesz plan jako plik do kalendarza w telefonie. Bez konta.",
     guidesHeading: "Poradniki przed startem",
