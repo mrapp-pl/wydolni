@@ -75,6 +75,7 @@ function Table({ label, head, rows }: { label: string; head: string[]; rows: Rea
   return (
     <ScrollRegion label={label} className="-mx-4 px-4 sm:mx-0 sm:px-0">
       <table className="w-full font-numeric text-md">
+        <caption className="sr-only">{label}</caption>
         <thead>
           <tr className="border-b border-line text-left text-sm text-muted">
             {head.map((h, i) => (

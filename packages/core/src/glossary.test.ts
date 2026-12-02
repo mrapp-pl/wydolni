@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareGlossaryTerms, GLOSSARY, GLOSSARY_META_MAX, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossarySlug } from "./glossary";
+import { compareGlossaryTerms, findTerms, GLOSSARY, GLOSSARY_META_MAX, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossarySlug } from "./glossary";
 
 describe("glossary", () => {
   it("ma co najmniej 20 haseł", () => {
@@ -137,5 +137,37 @@ describe("glossary term pages", () => {
     expect(glossaryNeighbours(GLOSSARY[0]!).next).toBe(GLOSSARY[1]);
     expect(glossaryNeighbours(GLOSSARY.at(-1)!).next).toBeNull();
     expect(glossaryNeighbours(GLOSSARY.at(-1)!).prev).toBe(GLOSSARY.at(-2));
+  });
+});
+
+describe("findTerms", () => {
+  it("finds the personal-best term by English aliases", () => {
+    for (const q of ["pb", "PB", "personal best", "PR"]) {
+      expect(findTerms(GLOSSARY, q).map((g) => g.term), q).toContain("PB / rekord życiowy");
+    }
+  });
+
+  it("finds loanwords through aliases and ignores diacritics and case", () => {
+    expect(findTerms(GLOSSARY, "bonk").map((g) => g.term)).toEqual(["Ściana maratońska"]);
+    expect(findTerms(GLOSSARY, "SCIANA").map((g) => g.term)).toContain("Ściana maratońska");
+    expect(findTerms(GLOSSARY, "taper").map((g) => g.term)).toContain("Taper");
+  });
+
+  it("puts prefix matches before substring matches and keeps the glossary order otherwise", () => {
+    const r = findTerms(GLOSSARY, "maraton").map((g) => g.term);
+    expect(r.indexOf("Maraton")).toBeLessThan(r.indexOf("Tempo maratońskie"));
+  });
+
+  it("returns the whole glossary for an empty query and nothing for an unknown one", () => {
+    expect(findTerms(GLOSSARY, "  ")).toHaveLength(GLOSSARY.length);
+    expect(findTerms(GLOSSARY, "zzzzqq")).toEqual([]);
+  });
+
+  it("keeps aliases unique per term and non-empty", () => {
+    for (const g of GLOSSARY) {
+      const a = g.aliases ?? [];
+      expect(new Set(a.map(glossarySlug)).size, g.term).toBe(a.length);
+      for (const x of a) expect(glossarySlug(x), g.term).not.toBe("");
+    }
   });
 });

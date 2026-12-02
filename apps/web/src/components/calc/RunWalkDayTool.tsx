@@ -9,12 +9,13 @@ import {
   type RunWalkLevel,
   type RunWalkMinutes,
 } from "@wydolni/core/run-walk";
+import { formatDurationWords } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
 import { useTransientState } from "@/components/ui/useTransientState";
 import { SelectField } from "./fields";
-import { RunWalkTable, mmss } from "./RunWalkTable";
+import { RunWalkTable } from "./RunWalkTable";
 
 const isLevel = (v: string | null): v is RunWalkLevel => RUN_WALK_LEVELS.includes(v as RunWalkLevel);
 const toMinutes = (v: string | null): RunWalkMinutes | null => {
@@ -34,11 +35,11 @@ export function RunWalkDayTool() {
 
   const sync = (p: RunWalkLevel, m: RunWalkMinutes) => window.history.replaceState(null, "", `?p=${p}&m=${m}`);
   const session = buildRunWalkSession({ level, minutes });
-  const lines = session.segments.map((s) => `${t(`calc.runWalkDay.kinds.${s.kind}`)}: ${mmss(s.seconds)}`);
+  const lines = session.segments.map((s) => `${t(`calc.runWalkDay.kinds.${s.kind}`)}: ${formatDurationWords(s.seconds)}`);
   const summary = t("calc.runWalkDay.summary", { total: minutes, run: Math.round(session.runSeconds / 60) });
 
   const copy = async () => {
-    const text = [`${t("calc.runWalkDay.printTitle")} (${t(`calc.runWalkDay.levels.${level}`)}, ${minutes} min)`, ...lines, summary, t("calc.runWalkDay.footer")].join("\n");
+    const text = [`${t("calc.runWalkDay.printTitle")} (${t(`calc.runWalkDay.levels.${level}`)}, ${t("calc.runWalkDay.minutesOption", { n: minutes })})`, ...lines, summary, t("calc.runWalkDay.footer")].join("\n");
     try {
       await navigator.clipboard.writeText(text);
       setMessage(t("calc.runWalkDay.copied"));
@@ -73,7 +74,7 @@ export function RunWalkDayTool() {
 
       <div className="flex flex-col gap-4">
         <p className="hidden text-lg font-bold print:block">
-          {t("calc.runWalkDay.printTitle")}: {t(`calc.runWalkDay.levels.${level}`)}, {minutes} min
+          {t("calc.runWalkDay.printTitle")}: {t(`calc.runWalkDay.levels.${level}`)}, {t("calc.runWalkDay.minutesOption", { n: minutes })}
         </p>
         <RunWalkTable session={session} />
         <p className="text-md text-ink">{summary}</p>

@@ -2481,6 +2481,10 @@ export const plCalc = {
     prevTerm: "Poprzednie hasło",
     nextTerm: "Następne hasło",
     openTerm: "Osobna strona hasła",
+    filterLabel: "Szukaj hasła (także po angielsku: PB, bonk, taper…)",
+    alsoKnownAs: "Także:",
+    filterCount: { one: "{count} hasło", few: "{count} hasła", many: "{count} haseł", other: "{count} hasła" },
+    filterEmpty: "Nie ma takiego hasła. Zgłoś je poniżej, a dodamy.",
   },
   catalog: {
     title: "Katalog jednostek treningowych",
