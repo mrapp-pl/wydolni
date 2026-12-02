@@ -8,7 +8,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { isContentPath } from "@/lib/feedback-links";
 import { ContentFixLink } from "./ContentFixLink";
 
-const texts = { label: t("site.feedback.fixText"), newTab: t("site.feedback.newTab") };
+const texts = { label: t("site.feedback.fixText"), reportLabel: t("site.feedback.reportPage"), newTab: t("site.feedback.newTab") };
 
 describe("ContentFixLink", () => {
   it("pokazuje link na stronie treści, z adresem strony i klasą ukrywającą w druku", () => {
@@ -20,10 +20,15 @@ describe("ContentFixLink", () => {
     expect(html).toContain("rel=\"noopener noreferrer\"");
   });
 
-  it("nie pokazuje się na narzędziach, stronie głównej ani prawnych", () => {
-    for (const p of ["/", "/kalkulatory/tempo", "/regulamin", "/prywatnosc"]) {
+  it("na stronach spoza treści pokazuje „Zgłoś błąd na tej stronie” z szablonem błędu i adresem strony", () => {
+    for (const p of ["/", "/kalkulatory/tempo", "/narzedzia/stoper-interwalow", "/regulamin", "/tabela-tempa/10-km", "/tempo/maraton-4-00"]) {
       mockPath = p;
-      expect(renderToStaticMarkup(<ContentFixLink {...texts} />)).toBe("");
+      const html = renderToStaticMarkup(<ContentFixLink {...texts} />);
+      expect(html).toContain("Zgłoś błąd na tej stronie");
+      expect(html).not.toContain("Popraw ten tekst");
+      expect(html).toContain("template=blad.yml");
+      expect(html).toContain("print:hidden");
+      expect(html).toContain("noopener noreferrer");
     }
   });
 });

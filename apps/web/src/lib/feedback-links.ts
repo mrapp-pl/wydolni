@@ -78,6 +78,21 @@ export function fixTextUrl(path: string, title: string): string {
   return url.toString();
 }
 
+/**
+ * Link „Zgłoś błąd na tej stronie” w stopce każdej strony publicznej: szablon `blad.yml` z adresem strony i jej tytułem.
+ * Podstawia wyłącznie ścieżkę (bez zapytania i fragmentu) i tytuł — nigdy wartości pól ani identyfikatorów;
+ * nic nie jest zapisywane po naszej stronie.
+ */
+export function pageReportUrl(path: string, title: string): string {
+  const safePath = path.startsWith("/") && !path.startsWith("//") && !/[?#\s]/.test(path) ? path : "/";
+  const clean = title.replace(/\s+/g, " ").trim();
+  const url = new URL(ISSUES_NEW_URL);
+  url.searchParams.set("template", "blad.yml");
+  url.searchParams.set("title", [...`Błąd na stronie: ${clean}`].slice(0, 120).join(""));
+  url.searchParams.set("kroki", `Strona: https://www.wydolni.pl${safePath}\n`.slice(0, REPORT_BODY_MAX));
+  return url.toString();
+}
+
 const ID_SEGMENT = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{3,}|[0-9a-f]{16,})$/i;
 
 /** Ścieżka ekranu panelu bez zapytania, fragmentu i identyfikatorów (`/app/dziennik/<uuid>` → `/app/dziennik/…`). */
