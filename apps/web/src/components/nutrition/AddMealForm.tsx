@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
+import { warsawHour } from "@wydolni/core/activity-model";
+import { mealTypeForHour, scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
 import { MEAL_TYPES, parseTemplateItems, type Food, type MealType } from "@wydolni/data/nutrition";
 import { foodEntry, offToFoodInput } from "@wydolni/data/nutrition-day";
@@ -25,14 +26,9 @@ const SOURCES_WITH_AI: readonly Source[] = ["ai", ...SOURCES];
 
 type Props = { data: DayData; repos: Repos; onClose: () => void; onSaved: () => void };
 
-/** Grupa posiłku wg pory dnia (do zmiany w formularzu). */
+/** Grupa posiłku wg pory dnia w Europe/Warsaw (do zmiany w formularzu). */
 function defaultMealType(): MealType {
-  const h = new Date().getHours();
-  if (h < 10) return "breakfast";
-  if (h < 12) return "second_breakfast";
-  if (h < 16) return "lunch";
-  if (h < 21) return "dinner";
-  return "snack";
+  return mealTypeForHour(warsawHour(new Date()) ?? 12);
 }
 
 type Picked = { kind: "food"; food: Food } | { kind: "off"; food: OffFood } | null;
