@@ -33,6 +33,7 @@ import { metadata as mShoeCost } from "./koszt-butow-na-kilometr/page";
 import { metadata as mFirstDist } from "./jaki-dystans-na-pierwszy-start/page";
 import { metadata as mWatch } from "./dlaczego-zegarek-pokazuje-wiecej-km/page";
 import { metadata as m20 } from "./jak-czytac-tempo/page";
+import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
@@ -69,6 +70,7 @@ export const GUIDES = [
   { slug: "bieganie-na-bieznii", title: text(m18.title), description: text(m18.description) },
   { slug: "bieznia-lekkoatletyczna", title: text(m19.title), description: text(m19.description) },
   { slug: "jak-czytac-tempo", title: text(m20.title), description: text(m20.description) },
+  { slug: "dziennik-biegowy", title: text(mLog.title), description: text(mLog.description) },
   { slug: "jak-rozlozyc-tempo-na-dystansie", title: text(mPacing.title), description: text(mPacing.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
