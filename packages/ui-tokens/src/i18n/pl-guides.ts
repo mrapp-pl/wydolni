@@ -11,6 +11,16 @@ export const plGuides = {
     plans: "plany treningowe",
     calculators: "kalkulatory",
     glossary: "słownik biegacza",
+    jump: "Przejdź do działu",
+    groups: {
+      start: "Zaczynam biegać",
+      race: "Start w zawodach",
+      training: "Trening i tempo",
+      gear: "Sprzęt i ubiór",
+      conditions: "Pogoda i pora dnia",
+      routes: "Trasy, bieżnie i pomiar",
+      other: "Pozostałe",
+    },
   },
   home: "Strona główna",
   tapering: {

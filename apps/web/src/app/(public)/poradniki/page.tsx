@@ -53,6 +53,7 @@ import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
 import { metadata as mCommute } from "./bieganie-do-pracy-poradnik/page";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
+import { groupGuides } from "./groups";
 
 const PATH = "/poradniki";
 const TITLE = tc("guides.hub.title");
@@ -125,6 +126,7 @@ export const GUIDES = [
 ] as const;
 
 export default function GuidesHubPage() {
+  const groups = groupGuides(GUIDES);
   const graph = [
     {
       "@type": "CollectionPage",
@@ -151,20 +153,41 @@ export default function GuidesHubPage() {
     <>
       <PageHeader title={tc("guides.hub.name")} lead={tc("guides.hub.lead")} />
       <FreeNote />
-      <ul className="flex max-w-prose flex-col gap-3">
-        {GUIDES.map((g) => (
-          <li key={g.slug}>
-            <Card as="div" className={CARD_LINKED}>
-              <h2 className="text-lg font-semibold text-ink">
-                <Link href={`${PATH}/${g.slug}`} className={CARD_LINK}>
-                  {g.title}
-                </Link>
-              </h2>
-              <p className="mt-1 text-md text-ink">{g.description}</p>
-            </Card>
-          </li>
-        ))}
-      </ul>
+      <nav aria-label={tc("guides.hub.jump")}>
+        <ul className="flex flex-wrap gap-2">
+          {groups.map((group) => (
+            <li key={group.id}>
+              <a
+                href={`#${group.id}`}
+                className="inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-3 text-sm font-medium text-ink hover:border-accent pointer-coarse:min-h-11"
+              >
+                {tc(group.labelKey)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {groups.map((group) => (
+        <section key={group.id} id={group.id} aria-labelledby={`guides-${group.id}`} className="flex max-w-prose scroll-mt-4 flex-col gap-3">
+          <h2 id={`guides-${group.id}`} className="text-xl font-semibold text-ink">
+            {tc(group.labelKey)}
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {group.items.map((g) => (
+              <li key={g.slug}>
+                <Card as="div" className={CARD_LINKED}>
+                  <h3 className="text-lg font-semibold text-ink">
+                    <Link href={`${PATH}/${g.slug}`} className={CARD_LINK}>
+                      {g.title}
+                    </Link>
+                  </h3>
+                  <p className="mt-1 text-md text-ink">{g.description}</p>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
       <p className="max-w-prose text-sm text-muted">
         {tc("guides.hub.more")}{" "}
         <Link href="/plany" className="text-accent underline underline-offset-2">
