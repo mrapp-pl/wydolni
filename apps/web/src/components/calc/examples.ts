@@ -16,6 +16,7 @@ import { tempoSession } from "@wydolni/core/tempo-session";
 import { hillRepeats } from "@wydolni/core/hill-repeats";
 import { ladderSession } from "@wydolni/core/ladder-session";
 import { paceGap } from "@wydolni/core/pace-gap";
+import { paceFade } from "@wydolni/core/pace-fade";
 import { stopsPace } from "@wydolni/core/stops-pace";
 import { runWalkPace } from "@wydolni/core/run-walk-pace";
 import { windPaceAdjust } from "@wydolni/core/wind-pace";
@@ -244,6 +245,10 @@ export function calcExample(id: CalcId): string {
     case "criticalSpeed": {
       const c = criticalSpeed({ km: 3, seconds: 750 }, { km: 5, seconds: 1300 })!;
       return tc("calc.calculators.criticalSpeed.example", { pace: formatPace(c.paceSPerKm), reserve: String(c.reserveM) });
+    }
+    case "paceFade": {
+      const f = paceFade(300, 10, 10)!;
+      return tc("calc.calculators.paceFade.example", { time: formatDuration(f.totalSeconds), lost: formatDuration(f.lostSeconds) });
     }
     case "paceGap":
       return tc("calc.calculators.paceGap.example", { meters: String(paceGap(300, 10)!.gapMeters) });
