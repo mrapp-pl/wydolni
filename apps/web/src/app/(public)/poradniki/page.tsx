@@ -45,10 +45,7 @@ import { metadata as mHeat } from "./bieganie-w-upale/page";
 import { metadata as mRelay } from "./sztafeta-jak-zorganizowac/page";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
-
 import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
-import { FreeNote } from "@/components/site/FreeNote";
-import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 
 const PATH = "/poradniki";
 const TITLE = tc("guides.hub.title");
