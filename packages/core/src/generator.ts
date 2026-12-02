@@ -19,6 +19,7 @@ import {
   validateBlock,
 } from "./rules";
 import { round1 } from "./round";
+import { pluralPl } from "./text";
 
 export type RaceKind = "5k" | "10k" | "hm" | "marathon";
 
@@ -805,7 +806,7 @@ export function checkRaceSpacing(
           previousId: prev.id,
           gapDays: gap,
           minDays: min,
-          message: `${next.name}: ${gap} dni po starcie „${prev.name}”; zalecane co najmniej ${min} dni przed kolejnym mocnym startem.`,
+          message: `${next.name}: ${gap} ${pluralPl(gap, "dzień", "dni", "dni")} po starcie „${prev.name}”; zalecane co najmniej ${min} dni przed kolejnym mocnym startem.`,
         });
         break;
       }

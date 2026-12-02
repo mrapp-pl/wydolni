@@ -342,6 +342,7 @@ export const plGuides = {
     toolPlans: "Plany treningowe",
     toolFirst5k: "Poradnik: pierwszy start na 5 km",
     toolDog: "Poradnik: bieganie z psem",
+    toolWind: "Poradnik: bieganie pod wiatr",
     toolGlossary: "Słownik biegacza",
     faqTitle: "Najczęstsze pytania",
     faq: {
@@ -550,6 +551,7 @@ export const plGuides = {
     toolPb: "Kalkulator: ile do życiówki",
     toolGlossary: "Słownik biegacza",
     toolPace: "Tabela tempa na 10 km",
+    toolWatch: "Poradnik: dlaczego zegarek pokazuje więcej km",
     faqTitle: "Najczęstsze pytania",
     faq: {
       q1: "Który czas jest oficjalny, brutto czy netto?",
@@ -830,6 +832,92 @@ export const plGuides = {
       a2: "Lepiej tego unikać. Psy gorzej oddają ciepło niż ludzie, a rozgrzany asfalt parzy łapy. W ciepłe dni biegaj z psem rano lub wieczorem, na krótszych dystansach i z wodą; ile upału znosi Twój pies, powie weterynarz.",
       q3: "Czy mogę wystartować w biegu z psem?",
       a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
+    },
+  },
+  windRun: {
+    name: "Bieganie pod wiatr: o ile zwolnić tempo",
+    title: "Bieganie pod wiatr: o ile zwolnić? Tabela tempa",
+    description:
+      "O ile wolniej biec pod wiatr i o ile szybciej z wiatrem? Orientacyjna tabela dla tempa 5:00 i 6:00 oraz wiatru 3, 5 i 8 m/s, plus układ trasy pętli.",
+    lead: "Wiatr w twarz potrafi zjeść kilkanaście sekund na kilometrze, a wiatr w plecy oddaje tylko część tego czasu. Poniżej orientacyjna tabela i prosty sposób, jak ułożyć trasę.",
+    disclaimer:
+      "To orientacyjne szacunki z uproszczonego modelu, nie pomiar i nie porada treningowa ani medyczna. Rzeczywisty wpływ zależy od osłon terenu, porywów i Twojej sylwetki.",
+    whyTitle: "Dlaczego wiatr zmienia tempo",
+    whyBody:
+      "Opór powietrza rośnie szybciej niż prędkość, więc ten sam wysiłek daje wolniejsze tempo pod wiatr. Z wiatrem w plecy zyskujesz mniej, niż tracisz pod wiatr, bo pomaga tylko część siły wiatru, a opór nie spada poniżej zera. Dlatego lepiej planować wysiłek niż samo tempo na zegarku.",
+    tableTitle: "Tempo o tym samym wysiłku przy wietrze",
+    tableCaption: "Tempo (min/km) o tym samym wysiłku co plan w bezwietrzny dzień, pod wiatr i z wiatrem",
+    colWind: "Wiatr",
+    colWindValue: "{ms} m/s",
+    colHead: "Plan {pace}: pod wiatr",
+    colTail: "Plan {pace}: z wiatrem",
+    tableNote:
+      "Liczy to ten sam kod co kalkulator wiatru (wiatr wprost w twarz i wprost w plecy, stały na całej trasie, zawodnik 70 kg). Wiatr boczny działa słabiej, a kalkulator pozwala podać dowolny kąt.",
+    routeTitle: "Jak ułożyć trasę",
+    routeBody:
+      "Na pętli lub trasie tam i z powrotem zacznij pod wiatr, a wracaj z wiatrem: pierwsza część jest wtedy wolniejsza, a druga szybsza i łatwiej utrzymać równy wysiłek do końca. Na trasie z odcinkami w różnych kierunkach pilnuj wysiłku, a nie tempa na każdym kilometrze, i porównuj średnią całego biegu.",
+    rainTitle: "A deszcz?",
+    rainBody:
+      "Dla deszczu nie mamy wiarygodnej poprawki, więc nie podajemy liczb. Kalkulator uwzględnia wyłącznie wiatr; przy deszczu traktuj tempo z zegarka jako informację, a nie cel do wykonania.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Model opiera się na fizyce oporu powietrza (przekrój biegacza ok. 0,24 m², Pugh 1971). To uproszczenie, dlatego liczby traktuj jako rząd wielkości.",
+    toolsTitle: "Przydatne narzędzia",
+    toolWind: "Kalkulator: tempo przy wietrze",
+    toolHeat: "Kalkulator: tempo w upale",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "O ile wolniej biec pod wiatr?",
+      a1: "Przy wietrze 5 m/s w twarz plan 5:00 na km odpowiada orientacyjnie tempu z tabeli powyżej. Dokładną wartość dla swojego wiatru policzysz w kalkulatorze wiatru.",
+      q2: "Czy wiatr w plecy oddaje cały stracony czas?",
+      a2: "Nie. Z wiatrem zyskujesz mniej, niż tracisz pod wiatr, więc na trasie tam i z powrotem średnie tempo wychodzi nieco wolniejsze niż w bezwietrzny dzień.",
+      q3: "Czy dotyczy to też biegu na bieżni?",
+      a3: "Nie, na bieżni w pomieszczeniu nie ma wiatru. Do planowania tempa na bieżni służy osobny kalkulator bieżni.",
+    },
+  },
+  watchDistance: {
+    name: "Dlaczego zegarek pokazuje więcej km niż trasa",
+    title: "Dlaczego zegarek pokazuje więcej km niż trasa?",
+    description:
+      "Zegarek GPS po maratonie pokazał 42,6 km? To normalne: trasę mierzy się po najkrótszej linii. Wyjaśniamy dlaczego i liczymy, jakie tempo ustawić na zegarku.",
+    lead: "Po starcie zegarek często pokazuje kilkaset metrów więcej niż oficjalny dystans. Zwykle to nie błąd trasy ani zegarka, tylko różnica między drogą, którą faktycznie przebiegłeś, a najkrótszą linią, po której mierzy się trasę.",
+    disclaimer:
+      "To informacja ogólna i orientacyjne obliczenia, nie pomiar ani porada treningowa. Nadwyżka zależy od trasy, zabudowy i zegarka, więc podane liczby to przykłady, nie normy.",
+    whyTitle: "Skąd różnica",
+    whyBody:
+      "Organizatorzy mierzą trasę po najkrótszej możliwej linii, czyli tak, jakby biegacz idealnie ścinał każdy zakręt. W tłumie biegniesz szerzej, zmieniasz tor, omijasz innych i zbiegasz z linii idealnej, więc faktycznie pokonujesz kilkadziesiąt do kilkuset metrów więcej. Certyfikowane trasy mają przy tym niewielki margines na błąd pomiaru po stronie „za długo”, żeby nie były krótsze niż nominalnie.",
+    gpsTitle: "Co jeszcze zaburza zapis GPS",
+    gpsBody:
+      "Wysokie budynki, tunele, mosty i gęste drzewa odbijają lub zasłaniają sygnał, przez co zapis „skacze” na boki i wydłuża trasę. Pomaga czekanie na stabilny sygnał przed startem i tryb pomiaru z kilkoma systemami satelitarnymi, jeśli zegarek go ma. Pierwsze minuty po starcie bywają mniej dokładne.",
+    tableTitle: "Co pokaże zegarek na mecie",
+    tableCaption: "Dystans na zegarku (km) na mecie przy nadwyżce 0,5%, 1% i 2%",
+    colOfficial: "Oficjalny dystans",
+    colOvershoot: "Nadwyżka {pct}%",
+    tableNote: "Liczy to ten sam kod co kalkulator tempa na zegarku GPS; wartości to przykłady, nie zalecane wartości.",
+    exampleTitle: "Przykład: maraton w 4:00:00",
+    exampleBody:
+      "Zegarek pokazał {watch} km zamiast {official} km, czyli nadwyżkę ok. {pct}%. Oficjalne tempo celu 4:00:00 to {officialPace} na km, a na zegarku wyświetlało się średnio {watchPace} na km. To dlatego tempo „z zegarka” wygląda na szybsze niż na kilometrowych tabliczkach.",
+    useTitle: "Jak z tego korzystać",
+    useBody:
+      "Porównaj dystans z zegarka z oficjalnym po poprzednim starcie na podobnej trasie i wpisz nadwyżkę do kalkulatora tempa na zegarku. Na trasie traktuj tabliczki kilometrowe jako punkt odniesienia, a tempo z zegarka jako informację pomocniczą.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "To ogólny opis zasad pomiaru tras biegowych (najkrótsza możliwa linia) i działania GPS, nie dokument certyfikacyjny. Szczegóły pomiaru tras opisują zasady organizacji lekkoatletycznych, a konkretnej trasy dotyczy regulamin biegu.",
+    toolsTitle: "Przydatne narzędzia",
+    toolWatch: "Kalkulator: tempo na zegarku GPS",
+    toolResults: "Poradnik: jak czytać wyniki zawodów",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy trasa była za długa, skoro zegarek pokazał więcej?",
+      a1: "Najczęściej nie. Trasę mierzy się po najkrótszej linii, a Ty biegniesz szerzej, więc zegarek pokazuje więcej. Wątpliwości co do pomiaru zgłoś organizatorowi.",
+      q2: "Który dystans jest „prawdziwy” do liczenia tempa?",
+      a2: "Oficjalny wynik i oficjalne tempo liczy się z dystansu trasy, nie z zegarka. Zegarek służy do orientacji na trasie.",
+      q3: "Jak zmniejszyć różnicę?",
+      a3: "Zacznij od stabilnego sygnału GPS, biegnij bliżej wewnętrznej strony zakrętów, gdy trasa na to pozwala, i pamiętaj, że w tłumie różnica będzie większa niż na pustej trasie.",
     },
   },
   newYearRun: {

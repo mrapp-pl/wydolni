@@ -49,6 +49,7 @@ const TOOLS = [
   ["/kalkulatory/pierwsza-i-druga-polowa", "toolSplit"],
   ["/kalkulatory/ile-do-zyciowki", "toolPb"],
   ["/tabela-tempa/10-km", "toolPace"],
+  ["/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", "toolWatch"],
   ["/slownik", "toolGlossary"],
 ] as const;
 

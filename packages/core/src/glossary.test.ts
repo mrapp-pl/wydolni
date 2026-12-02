@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareGlossaryTerms, findTerms, GLOSSARY, glossarySlug } from "./glossary";
+import { compareGlossaryTerms, findTerms, GLOSSARY, GLOSSARY_META_MAX, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossarySlug } from "./glossary";
 
 describe("glossary", () => {
   it("ma co najmniej 20 haseł", () => {
@@ -104,6 +104,41 @@ describe("glossary", () => {
 });
 
 const term = (g: { term: string }, want: Record<string, string>) => g.term in want;
+
+describe("glossary term pages", () => {
+  it("every slug resolves back to its term and unknown slugs do not", () => {
+    for (const g of GLOSSARY) expect(glossaryBySlug(glossarySlug(g.term))).toBe(g);
+    expect(glossaryBySlug("nie-ma-takiego-hasla")).toBeUndefined();
+  });
+
+  it("slugs are non-empty, URL-safe and unique", () => {
+    const slugs = GLOSSARY.map((g) => glossarySlug(g.term));
+    for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    expect(new Set(slugs).size).toBe(slugs.length);
+  });
+
+  it("meta description is 50-160 chars, starts with the term and is not cut mid-word", () => {
+    for (const g of GLOSSARY) {
+      const d = glossaryMetaDescription(g);
+      expect(d.length, g.term).toBeGreaterThanOrEqual(50);
+      expect(d.length, g.term).toBeLessThanOrEqual(GLOSSARY_META_MAX);
+      expect(d.startsWith(`${g.term}: `)).toBe(true);
+      if (d.endsWith("…")) expect(`${g.term}: ${g.definition}`.startsWith(d.slice(0, -1))).toBe(true);
+    }
+  });
+
+  it("short definitions are kept whole", () => {
+    const short = GLOSSARY.find((g) => `${g.term}: ${g.definition}`.length <= GLOSSARY_META_MAX)!;
+    expect(glossaryMetaDescription(short)).toBe(`${short.term}: ${short.definition}`);
+  });
+
+  it("neighbours: none before the first and after the last", () => {
+    expect(glossaryNeighbours(GLOSSARY[0]!).prev).toBeNull();
+    expect(glossaryNeighbours(GLOSSARY[0]!).next).toBe(GLOSSARY[1]);
+    expect(glossaryNeighbours(GLOSSARY.at(-1)!).next).toBeNull();
+    expect(glossaryNeighbours(GLOSSARY.at(-1)!).prev).toBe(GLOSSARY.at(-2));
+  });
+});
 
 describe("findTerms", () => {
   it("finds the personal-best term by English aliases", () => {

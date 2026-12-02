@@ -115,7 +115,7 @@ export function trackSplitsTable(): TrackSplitRow[] {
 // --- „Ile kilometrów przebiegnę w X minut” (/tabela-tempa/ile-km-w-<X>-minut) ---------------------
 
 /** Czasy biegu (min), dla których są strony „ile km w X minut”. */
-export const DISTANCE_IN_TIME_MINUTES = [10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 60, 90, 120] as const;
+export const DISTANCE_IN_TIME_MINUTES = [10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 100, 120, 150, 180] as const;
 /** Tempa w tabeli: 4:00–8:00 min/km co 15 s. */
 export const DISTANCE_IN_TIME_PACE_RANGE_SEC = { min: 240, max: 480, step: 15 } as const;
 
@@ -138,6 +138,25 @@ export function distanceInTimeRows(minutes: number): DistanceInTimeRow[] {
     rows.push({ paceSecPerKm: pace, pace: formatPace(pace), distanceKm: round2((minutes * 60) / pace) });
   }
   return rows;
+}
+
+// --- „Znajdź swoje tempo” w tabeli ----------------------------------------------------------------
+
+/**
+ * Indeks najbliższego tempa na rosnącej liście `paces` (s/km). Remis → wolniejsze nie wygrywa (bierzemy szybsze, niższy indeks).
+ * `null` dla pustej listy, nieskończonego/niedodatniego `target` albo celu dalej niż pół kroku poza krańcami tabeli.
+ */
+export function nearestPaceIndex(paces: readonly number[], target: number): number | null {
+  if (paces.length === 0 || !Number.isFinite(target) || target <= 0) return null;
+  const first = paces[0] as number;
+  const last = paces[paces.length - 1] as number;
+  const halfStep = paces.length > 1 ? (last - first) / (paces.length - 1) / 2 : 0;
+  if (target < first - halfStep || target > last + halfStep) return null;
+  let best = 0;
+  for (let i = 1; i < paces.length; i++) {
+    if (Math.abs((paces[i] as number) - target) < Math.abs((paces[best] as number) - target)) best = i;
+  }
+  return best;
 }
 
 // --- Tempo marszu (/tabela-tempa/tempo-marszu): min/km → km/h i czasy marszu ---------------------

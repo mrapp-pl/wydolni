@@ -121,6 +121,29 @@ export function glossarySlug(term: string): string {
     .replace(/^-|-$/g, "");
 }
 
+/** Entry for a page slug (`/slownik/<slug>`), or undefined for an unknown slug. */
+export function glossaryBySlug(slug: string): GlossaryTerm | undefined {
+  return GLOSSARY.find((g) => glossarySlug(g.term) === slug);
+}
+
+/** Longest meta description we publish (search results cut the rest). */
+export const GLOSSARY_META_MAX = 160;
+
+/** "<term>: <definition>" cut at a word boundary with an ellipsis so it fits `GLOSSARY_META_MAX`. */
+export function glossaryMetaDescription(entry: GlossaryTerm): string {
+  const full = `${entry.term}: ${entry.definition}`;
+  if (full.length <= GLOSSARY_META_MAX) return full;
+  const cut = full.slice(0, GLOSSARY_META_MAX - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 40 ? cut.slice(0, lastSpace) : cut).replace(/[\s.,;:–—-]+$/, "")}…`;
+}
+
+/** Previous and next term in the (alphabetical) glossary, for "see also" links; null at the ends. */
+export function glossaryNeighbours(entry: GlossaryTerm): { prev: GlossaryTerm | null; next: GlossaryTerm | null } {
+  const i = GLOSSARY.indexOf(entry);
+  return { prev: i > 0 ? GLOSSARY[i - 1]! : null, next: i >= 0 && i < GLOSSARY.length - 1 ? GLOSSARY[i + 1]! : null };
+}
+
 /**
  * Terms whose name or alias contains the query (case-, diacritics- and punctuation-insensitive, via `glossarySlug`).
  * Terms whose name or alias starts with the query come first; otherwise the glossary order is kept.

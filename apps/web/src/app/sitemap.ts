@@ -1,3 +1,4 @@
+import { GLOSSARY, glossarySlug } from "@wydolni/core/glossary";
 import type { MetadataRoute } from "next";
 import { CATALOG } from "@wydolni/core/catalog";
 import { CHANGELOG } from "@wydolni/core/changelog.data";
@@ -81,6 +82,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/ubior-na-bieganie-zima", 0.7),
     page("/poradniki/bieganie-po-zmroku", 0.7),
     page("/poradniki/bieganie-z-psem", 0.7),
+    page("/poradniki/bieganie-pod-wiatr", 0.7),
+    page("/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", 0.7),
     page("/poradniki/trasa-biegu-gorskiego", 0.7),
     page("/poradniki/wzor-riegela", 0.7),
     page("/poradniki/bieg-noworoczny", 0.7),
@@ -101,6 +104,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/tabela-przeliczen-wynikow", 0.7),
     page("/katalog", 0.8),
     page("/slownik", 0.7),
+    ...GLOSSARY.map((g) => page(`/slownik/${glossarySlug(g.term)}`, 0.5)),
     page("/pomoz", 0.5),
     page("/dla-klubow", 0.6),
     page("/dla-klubow/plakat", 0.4),

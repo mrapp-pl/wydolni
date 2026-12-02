@@ -13,6 +13,8 @@ export interface GlossaryListLabels {
   empty: string;
   jump: string;
   open: string;
+  /** Screen-reader suffix of the link to the term's own page. */
+  openTerm: string;
   alsoKnownAs: string;
   /** Plural forms with a `{count}` placeholder. */
   count: PluralForms;
@@ -66,7 +68,10 @@ export function GlossaryList({ terms, labels }: { terms: readonly GlossaryTerm[]
             {shown.map((g) => (
               <Card as="div" key={g.term}>
                 <dt id={glossarySlug(g.term)} className="scroll-mt-20 text-lg font-semibold text-ink">
-                  {g.term}
+                  <Link href={`/slownik/${glossarySlug(g.term)}`} className="inline-flex min-h-11 items-center text-ink underline decoration-line underline-offset-4 hover:text-accent">
+                    {g.term}
+                    <span className="sr-only"> — {labels.openTerm}</span>
+                  </Link>
                 </dt>
                 <dd className="mt-1 text-md text-ink">
                   {g.aliases && g.aliases.length > 0 ? (
