@@ -67,7 +67,7 @@ export const CALCULATORS: readonly CalcEntry[] = [
   { id: "routeGrade", slug: "nachylenie-trasy", group: "training", sources: [], related: ["slopePace", "treadmill", "verticalSpeed"] },
   { id: "criticalSpeed", slug: "predkosc-krytyczna", group: "training", sources: [], related: ["personalExponent", "trainingPaces", "predict"] },
   { id: "paceGap", slug: "sekundy-na-metry", group: "training", sources: [], related: ["handicap", "pace", "speed"] },
-  { id: "tempoSession", slug: "rozpiska-biegu-tempowego", group: "training", sources: [], related: ["intervalSession", "trainingPaces", "progression"] },
+  { id: "tempoSession", slug: "rozpiska-biegu-tempowego", group: "training", sources: [], related: ["intervalSession", "trainingPaces", "percentPace"] },
   { id: "percentPace", slug: "procent-tempa", group: "training", sources: [], related: ["trainingPaces", "tempoSession", "pace"] },
   { id: "yasso800", slug: "yasso-800", group: "training", sources: [], related: ["marathon", "intervalSession", "predict"] },
   { id: "ladderSession", slug: "drabinka-odcinkow", group: "training", sources: [], related: ["intervalSession", "yasso800", "hillRepeats"] },
