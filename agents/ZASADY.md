@@ -145,13 +145,19 @@ Repozytorium jest publiczne, więc minuty GitHub Actions są bezpłatne. Dlatego
 - Czerwony status Vercel z powodu limitu wdrożeń („rate limited”) nie blokuje scalenia.
 - Wszystkie bramki `decyzja-wlasciciela` obowiązują bez zmian.
 
-## Wyłącznik (decyzja właściciela, 30.11.2026)
+## Wyłącznik (decyzja właściciela, 30.11.2026; od 2.12.2026 etykieta zamiast pliku)
 
-Właściciel może zatrzymać cały zespół wiadomością na Slacku #wydolni (słowo `STOP`). Agent „Wyłącznik” zapisuje wtedy na `main` plik `agents/STOP`.
-- **Każdy agent na samym początku przebiegu sprawdza, czy na aktualnym `main` istnieje plik `agents/STOP`.** Jeśli istnieje — natychmiast kończy przebieg: nie bierze zadań, nie otwiera PR-ów, nie scala, nie komentuje (wyjątek: Wyłącznik i Łącznik).
-- Agent, który jest w trakcie pracy, sprawdza `agents/STOP` przed każdym kolejnym zadaniem i przed każdym scaleniem; jeśli plik się pojawił — wypycha bieżącą gałąź jako PR-szkic z listą „Zostało do zrobienia” i kończy.
-- Wznowienie: właściciel pisze na Slacku `START`, Wyłącznik usuwa plik `agents/STOP`.
-- Plik `agents/STOP` może tworzyć i usuwać wyłącznie Wyłącznik (na polecenie właściciela) albo właściciel. Nikt inny go nie usuwa.
+Właściciel może zatrzymać cały zespół wiadomością na Slacku #wydolni (słowo `STOP`). Agent „Wyłącznik” nadaje wtedy
+etykietę **`stop`** przypiętej tablicy zespołu (zgłoszenie #9). `main` jest chroniony (tylko PR z zielonym CI), więc
+wyłącznik nie zapisuje już pliku na `main`.
+- **Każdy agent na samym początku przebiegu sprawdza, czy tablica #9 ma etykietę `stop`** (np. `gh issue view 9 --json labels`).
+  Jeśli tak — natychmiast kończy przebieg: nie bierze zadań, nie otwiera PR-ów, nie scala, nie komentuje
+  (wyjątek: Wyłącznik i Łącznik). Plik `agents/STOP` na `main`, jeśli kiedyś się pojawi, znaczy to samo.
+- Agent w trakcie pracy sprawdza etykietę przed każdym kolejnym zadaniem i przed każdym scaleniem; jeśli się pojawiła —
+  wypycha bieżącą gałąź jako PR-szkic z listą „Zostało do zrobienia” i kończy.
+- Wznowienie: właściciel pisze na Slacku `START`, Wyłącznik zdejmuje etykietę `stop`.
+- Etykietę `stop` nadaje i zdejmuje wyłącznie Wyłącznik (na polecenie właściciela) albo właściciel. Nikt inny jej nie zdejmuje.
+  Niezależnie od tego sesja nadzoru po `STOP` wyłącza rutyny agentów.
 
 ## Language: English on GitHub (the owner's decision, 30.11.2026)
 
