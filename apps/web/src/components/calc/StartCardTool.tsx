@@ -17,6 +17,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { dayItemText } from "@/components/race/day-text";
 import { Button } from "@/components/ui/Button";
+import { useTransientState } from "@/components/ui/useTransientState";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { CalcField, LiveAnnounce, SelectField, clockValue } from "./fields";
 
@@ -32,7 +33,7 @@ export function StartCardTool() {
   const [target, setTarget] = useState(initial.targetS !== null ? formatDuration(initial.targetS) : "");
   const [startTime, setStartTime] = useState(initial.startTime ?? "");
   const [fuel, setFuel] = useState(initial.fuel);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useTransientState("");
 
   const targetS = clockValue(target);
   const timeOk = startTime.trim() === "" || validClock(startTime);
@@ -170,7 +171,7 @@ export function StartCardTool() {
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <Button type="button" onClick={() => window.print()} disabled={!card}>{t("calc.startCard.print")}</Button>
         <Button type="button" variant="secondary" onClick={share} disabled={!card}>{t("calc.startCard.share")}</Button>
-        {message ? <span role="status" className="text-sm text-muted">{message}</span> : null}
+        <span role="status" className="text-sm text-muted">{message}</span>
       </div>
     </div>
   );
