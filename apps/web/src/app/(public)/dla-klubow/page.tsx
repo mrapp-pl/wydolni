@@ -24,6 +24,7 @@ const TOOLS = [
   { id: "startBag", href: "/narzedzia/torba-startowa" },
   { id: "paceTable", href: "/tabela-tempa/10-km" },
 ] as const;
+const EMBEDS = ["pace", "predict"] as const;
 const FAQ = ["cost", "data", "partner", "share"] as const;
 const NOT = ["one", "two", "three"] as const;
 
@@ -77,6 +78,25 @@ export default function ClubsPage() {
         {" — "}
         {t("clubs.poster.linkText")}
       </p>
+      <section aria-labelledby="clubs-embed" className="flex max-w-prose flex-col gap-3">
+        <h2 id="clubs-embed" className="text-lg font-semibold text-ink">
+          {t("clubs.embedTitle")}
+        </h2>
+        <p className="text-md text-ink">{t("clubs.embedLead")}</p>
+        {EMBEDS.map((id) => {
+          const item = t(`clubs.embedItems.${id}.name`);
+          const src = absoluteUrl(t(`clubs.embedItems.${id}.path`));
+          const snippet = `<iframe src="${src}" title="${t(`clubs.embedItems.${id}.title`)}" width="100%" height="460" style="border:0" loading="lazy"></iframe>`;
+          return (
+            <Card as="div" key={id}>
+              <p className="font-semibold text-ink">{item}</p>
+              <pre className="mt-2 overflow-x-auto rounded-md bg-surface p-3 text-sm text-ink">
+                <code>{snippet}</code>
+              </pre>
+            </Card>
+          );
+        })}
+      </section>
       <section aria-labelledby="clubs-faq" className="flex max-w-prose flex-col gap-3">
         <h2 id="clubs-faq" className="text-lg font-semibold text-ink">
           {t("clubs.faqTitle")}
