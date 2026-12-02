@@ -4,7 +4,7 @@
 export interface ToolLink {
   slug: string;
   /** klucz tłumaczenia tytułu i leadu (calc.<key>.title / .lead) */
-  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare";
+  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare" | "metronome";
 }
 
 export const TOOLS: readonly ToolLink[] = [
@@ -12,6 +12,7 @@ export const TOOLS: readonly ToolLink[] = [
   { slug: "czasy-odcinkow", key: "intervalTimes" },
   { slug: "marszobieg", key: "runWalkDay" },
   { slug: "stoper-interwalow", key: "intervalTimer" },
+  { slug: "metronom-biegowy", key: "metronome" },
   { slug: "trening-grupowy", key: "groupSession" },
   { slug: "konspekt-zajec", key: "outline" },
   { slug: "grupy-tempa", key: "paceGroups" },

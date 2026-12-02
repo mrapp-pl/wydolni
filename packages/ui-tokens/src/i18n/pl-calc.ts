@@ -461,6 +461,33 @@ export const plCalc = {
     colReps: "Powtórzenia",
     colTime: "Czas",
   },
+  metronome: {
+    title: "Metronom biegowy: 150–200 kroków na minutę",
+    description:
+      "Darmowy metronom dla biegaczy: ustaw kadencję od 150 do 200 kroków na minutę i biegnij równo z rytmem. Działa w przeglądarce, bez konta.",
+    lead: "Ustaw liczbę kroków na minutę i naciśnij Start: rytm słychać przy każdym kroku, a ekran zostaje włączony. Liczymy na Twoim urządzeniu, bez konta.",
+    heading: "Metronom",
+    bpm: "Kroki na minutę",
+    bpmHint: "Od {min} do {max}.",
+    lower: "Zmniejsz o 1",
+    higher: "Zwiększ o 1",
+    interval: "Jeden krok co {ms} ms",
+    start: "Start",
+    stop: "Stop",
+    started: "Metronom włączony: {bpm} kroków na minutę",
+    stopped: "Metronom wyłączony",
+    noAudio: "Ta przeglądarka nie obsługuje dźwięku z poziomu strony. Metronom nie zagra.",
+    wakeNote: "Ta przeglądarka nie pozwala utrzymać ekranu włączonego. Wyłącz wygaszanie ekranu w ustawieniach telefonu na czas biegu.",
+    exampleNote: "Przykładowe wartości: odstęp między krokami przy różnej kadencji. Włącz JavaScript, aby uruchomić metronom.",
+    tableLabel: "Odstęp między krokami przy podanej kadencji",
+    colBpm: "Kroki na minutę",
+    colInterval: "Odstęp (ms)",
+    seoHeading: "Po co biegać z metronomem",
+    seoText:
+      "Wielu biegaczy w tempie rekreacyjnym ma kadencję między 160 a 180 kroków na minutę. Rytm w uchu pomaga trzymać równy krok. Jeśli chcesz zmienić kadencję, rób to stopniowo, o kilka kroków na minutę. Ile wynosi Twoja kadencja przy danym tempie i długości kroku, sprawdzisz w kalkulatorze kadencji.",
+    cadenceLink: "Kalkulator kadencji i długości kroku",
+    glossaryLink: "Słownik: kadencja",
+  },
   intervalTimes: {
     title: "Czasy odcinków: 200, 400, 800 m i więcej",
     description:
