@@ -427,6 +427,51 @@ export const plGuides = {
       a3: "Nie. To popularna konwencja, nie obowiązek. Możesz biegać bez nachylenia; pamiętaj tylko, że wysiłek na dworze może być nieco większy przy tym samym tempie.",
     },
   },
+  track: {
+    name: "Bieżnia lekkoatletyczna 400 m: okrążenia i tory",
+    title: "Bieżnia 400 m: ile okrążeń na 5000 m i 10 km",
+    description:
+      "Jak działa standardowa bieżnia 400 m: ile okrążeń to 1 km, 5 km, 10 km i półmaraton, jak zachować się na torach i jak podzielić trening. Tabela i kalkulatory.",
+    lead: "Stadionowa bieżnia ma 400 metrów, więc kilometry da się liczyć w okrążeniach. Poniżej: ile okrążeń to popularne dystanse, jak poruszać się po torach i jak policzyć trening z odcinków.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Nie zastępuje trenera ani lekarza. Zasady korzystania z obiektu ustala jego zarządca; stosuj się do regulaminu i oznaczeń na miejscu.",
+    lapsTitle: "Ile okrążeń to ile kilometrów",
+    lapsBody:
+      "Długość standardowej bieżni mierzy się po torze pierwszym, zwykle 400 metrów. Dlatego 2,5 okrążenia to kilometr, a 12,5 okrążenia to 5000 metrów. Nietypowe obiekty (np. 200 m w hali albo bieżnie osiedlowe) mają inną długość, więc sprawdź ją na miejscu.",
+    tableCaption: "Dystanse w okrążeniach bieżni 400 m",
+    colDistance: "Dystans",
+    colLaps: "Okrążenia",
+    race: {
+      "1k": "1 km",
+      "3k": "3 km",
+      "5k": "5 km (5000 m)",
+      "10k": "10 km (10 000 m)",
+      hm: "Półmaraton",
+      marathon: "Maraton",
+    },
+    tableNote: "Okrążenia to dystans podzielony przez 400 m. Ułamek oznacza, że start albo meta wypada w innym miejscu niż linia mety.",
+    lanesTitle: "Tory i kulturalne bieganie",
+    lanesBody:
+      "Każdy kolejny tor jest nieco dłuższy od pierwszego, dlatego w zawodach na dystansach z zakrętami zawodnicy startują z przesunięciem. Na treningach zwykle biega się w kierunku przeciwnym do ruchu wskazówek zegara, a wewnętrzne tory zostawia się osobom wykonującym szybsze odcinki. Wolniejsze bieganie i marsz zwykle trzymają się zewnętrznych torów. Rozglądaj się przed zmianą toru i wyprzedzaj z zewnątrz. Konkretne zasady bywają różne, więc zapytaj obsługę obiektu.",
+    sessionTitle: "Jak policzyć trening z odcinków",
+    sessionBody:
+      "Odcinki na bieżni zapisuje się w okrążeniach lub metrach. Na przykład {laps} × 400 m to łącznie {km} km biegu w odcinkach, nie licząc przerw między powtórzeniami. Czas jednego okrążenia to tempo (min/km) pomnożone przez 0,4. Gotowe czasy odcinków policzy kalkulator, a przerwy i liczbę powtórzeń ustalasz sam albo z trenerem.",
+    toolsTitle: "Przydatne narzędzia i słownik",
+    toolLaps: "Kalkulator: okrążenia bieżni",
+    toolSplits: "Kalkulator: czasy odcinków na bieżni",
+    toolInterval: "Kalkulator: sesja interwałowa",
+    toolTimer: "Stoper interwałów",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile okrążeń bieżni ma 5 km?",
+      a1: "Na standardowej bieżni 400 m to 12,5 okrążenia. Pół okrążenia oznacza, że start jest w innym miejscu niż meta.",
+      q2: "Czy każda bieżnia ma 400 metrów?",
+      a2: "Nie. To standard stadionowy, ale hale mają zwykle 200 m, a obiekty szkolne i osiedlowe bywają inne. Sprawdź długość u zarządcy obiektu.",
+      q3: "Czy mogę biegać po bieżni stadionowej, kiedy chcę?",
+      a3: "To zależy od obiektu: część jest otwarta dla wszystkich, część ma godziny dla klubów i szkół. Zapytaj zarządcę albo sprawdź regulamin.",
+    },
+  },
   runningGroup: {
     name: "Grupa biegowa dla początkujących",
     title: "Grupa biegowa dla początkujących: jak dołączyć",

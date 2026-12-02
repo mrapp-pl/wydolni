@@ -25,6 +25,7 @@ import { metadata as m16 } from "./grupa-biegowa-dla-poczatkujacych/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
 import { metadata as m14 } from "./bieganie-po-zmroku/page";
 import { metadata as m15 } from "./bieganie-z-psem/page";
+import { metadata as m19 } from "./bieznia-lekkoatletyczna/page";
 import { metadata as mWind } from "./bieganie-pod-wiatr/page";
 import { metadata as mWatch } from "./dlaczego-zegarek-pokazuje-wiecej-km/page";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -60,6 +61,7 @@ export const GUIDES = [
   { slug: "pierwszy-parkrun", title: text(m12.title), description: text(m12.description) },
   { slug: "nie-dostalem-numeru", title: text(m17.title), description: text(m17.description) },
   { slug: "bieganie-na-bieznii", title: text(m18.title), description: text(m18.description) },
+  { slug: "bieznia-lekkoatletyczna", title: text(m19.title), description: text(m19.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
   { slug: "bieganie-po-zmroku", title: text(m14.title), description: text(m14.description) },
