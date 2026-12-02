@@ -1025,6 +1025,10 @@ export const plCalcContent = {
     cta: "Policz własny cel",
     ctaLead: "Wpisz swój wynik z innego dystansu i sprawdź, czy ten cel jest realny.",
     faqTitle: "Najczęstsze pytania",
+    shareButton: "Udostępnij to tempo",
+    shareHint: "Wyślij znajomym z klubu: cel, tempo i link do tej strony. Bez konta.",
+    shareCopied: "Skopiowano tekst do schowka",
+    shareFailed: "Nie udało się skopiować tekstu. Skopiuj adres z paska przeglądarki.",
     linksTitle: "Przydatne kalkulatory",
     others: "Inne cele",
     items: {
