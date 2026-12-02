@@ -24,7 +24,7 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(73);
+    expect(RACE_TARGETS).toHaveLength(94);
   });
 
   it("batch of 13 extra targets: pace, distance and unique slugs", () => {
@@ -220,6 +220,44 @@ describe("batch of 9 more goals (gaps in the grid)", () => {
     const linked = new Set(TEMPO_HUB_DISTANCES.flatMap((d) => tempoHubRows(d)).map((r) => r.slug));
     for (const slug of ["maraton-5-30", "maraton-6-00", "maraton-2-45", "polmaraton-1-15", "polmaraton-2-45", "10-km-80-min", "5-km-50-min"]) {
       expect(linked.has(slug), slug).toBe(true);
+    }
+  });
+});
+
+describe("goal pages for 4, 6, 7, 8, 12, 25 km and 10 miles", () => {
+  const pace = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!).averagePace;
+
+  it("computes the average pace", () => {
+    expect(pace("4-km-20-min")).toBe("5:00");
+    expect(pace("6-km-36-min")).toBe("6:00");
+    expect(pace("7-km-49-min")).toBe("7:00");
+    expect(pace("8-km-48-min")).toBe("6:00");
+    expect(pace("12-km-60-min")).toBe("5:00");
+    expect(pace("25-km-150-min")).toBe("6:00");
+    expect(pace("10-mil-80-min")).toBe("4:58");
+  });
+
+  it("10 miles = 16.09 km, split every 5 km; shorter ones every km", () => {
+    const mile = raceTargetBySlug("10-mil-100-min")!;
+    expect(mile.distanceKm).toBeCloseTo(16.09344, 5);
+    expect(mile.stepKm).toBe(5);
+    expect(raceTargetBySlug("25-km-125-min")!.stepKm).toBe(5);
+    expect(raceTargetBySlug("8-km-40-min")!.stepKm).toBe(1);
+    expect(raceTargetBySlug("12-km-72-min")!.stepKm).toBe(1);
+  });
+
+  it("each new distance has 3 goals, and no distance+time pair repeats", () => {
+    for (const d of ["4k", "6k", "7k", "8k", "12k", "25k", "10mi"]) expect(RACE_TARGETS.filter((r) => r.distance === d)).toHaveLength(3);
+    const pairs = RACE_TARGETS.map((r) => `${r.distance}:${r.targetSeconds}`);
+    expect(new Set(pairs).size).toBe(pairs.length);
+  });
+
+  it("last row of the plan is the finish at the target time", () => {
+    for (const slug of ["4-km-24-min", "10-mil-120-min", "25-km-175-min"]) {
+      const plan = raceTargetPlan(raceTargetBySlug(slug)!);
+      const last = plan.even[plan.even.length - 1]!;
+      expect(last.isFinish).toBe(true);
+      expect(last.elapsedSeconds).toBe(plan.target.targetSeconds);
     }
   });
 });
