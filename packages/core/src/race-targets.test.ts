@@ -45,7 +45,7 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(128);
+    expect(RACE_TARGETS).toHaveLength(134);
     expect(RACE_TARGETS).toHaveLength(126);
   });
 
