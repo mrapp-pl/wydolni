@@ -40,12 +40,12 @@ export const TOOL_NEXT: Record<string, readonly NextId[]> = {
   "konspekt-zajec": ["clubs", "startRunning", "glossary"],
   "grupy-tempa": ["clubs", "paceTables", "nextPace"],
   "negative-split": ["predict", "pacePlan", "glossary"],
-  "porownanie-wynikow": ["predict", "nextPace", "glossary"],
   sztafeta: ["nextPace", "clubs", "calculators"],
   "tempo-na-trasie": ["pacePlan", "predict", "glossary"],
   "karta-startu": ["pacePlan", "firstRace", "glossary"],
   "torba-startowa": ["firstRace", "plan", "glossary"],
   "kalendarz-biegowy": ["plan", "predict", "calculators"],
+  "porownanie-wynikow": ["predict", "paceTables", "glossary"],
 };
 
 /** Kroki dla ścieżki /narzedzia/<slug>; null dla samego /narzedzia (indeks ma własną listę). */

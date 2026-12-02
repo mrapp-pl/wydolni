@@ -14,9 +14,8 @@ export default function EmbedPredictPage() {
       <h1 className="text-lg font-semibold text-ink">{t("embed.predictTitle")}</h1>
       <EmbedPredict />
       <footer className="border-t border-line pt-2 text-sm text-muted">
-        <a href={SITE_URL} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-medium text-accent underline">
+        <a href={SITE_URL} target="_blank" rel="noopener" className="font-medium text-accent underline">
           {t("embed.footer")}
-          <span className="sr-only"> {t("common.newTab")}</span>
         </a>
       </footer>
     </>
