@@ -2397,7 +2397,6 @@ export const plCalc = {
       climbKm: "Dystans podbiegów",
       meters: "m",
       empty: "Wpisz nachylenie, długość, powtórzenia i tempa, a policzymy serię.",
-      example: "8 podbiegów po 200 m na 6% to ok. {gain} m w górę i ok. {total} całej serii (ze zbiegami).",
     },
     ladderSession: {
       name: "Drabinka odcinków",

@@ -445,6 +445,7 @@ export const plCalcContent = {
       caveats:
         "To szacunek oparty na zwyczaju, nie na badaniu: nie uwzględnia Twojego treningu, trasy, pogody ani sposobu liczenia średniej z powtórzeń. Wynik traktuj orientacyjnie i porównaj z prognozą z kalkulatora wyniku. Wpisujesz tylko jedną liczbę, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     hillRepeats: {
+      example: "8 podbiegów po 200 m na 6% to ok. {gain} m w górę i ok. {total} całej serii (ze zbiegami).",
       method:
         "Tempo na podbiegu liczymy modelem kosztu energetycznego biegu na nachyleniu (Minetti i in. 2002) jak w kalkulatorze tempa na podbiegach: ten sam wysiłek co po płaskim, więc wolniejsze tempo. Czas podbiegu to długość w kilometrach razy to tempo. Przewyższenie jednego podbiegu to długość razy sinus kąta nachylenia (w przybliżeniu długość razy nachylenie), a łączne to suma po wszystkich powtórzeniach. Czas serii to powtórzenia razy podbieg plus zbieg.",
       caveats:
