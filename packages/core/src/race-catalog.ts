@@ -152,6 +152,13 @@ export function isStaleRace(race: CatalogRace, today: string, maxAgeDays = 90): 
   return dayNumber(today) - dayNumber(race.checkedAt) > maxAgeDays;
 }
 
+/** Ids of upcoming races whose data is stale on `today` (see `isStaleRace`); past races are not flagged. `today` is a parameter, never read from the clock. */
+export function staleUpcomingRaceIds(races: readonly CatalogRace[], today: string, maxAgeDays = 90): string[] {
+  return upcomingRaces(races, today)
+    .filter((r) => isStaleRace(r, today, maxAgeDays))
+    .map((r) => r.id);
+}
+
 /** Etykieta dystansu: „półmaraton”, „maraton”, a inne w km z przecinkiem (10 → „10 km”, 7.5 → „7,5 km”). */
 export function raceDistanceLabel(km: number): string {
   if (Math.abs(km - 21.0975) < 0.01) return "półmaraton";
