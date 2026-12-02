@@ -31,7 +31,7 @@ const inputClass = "min-h-11 rounded-control border bg-surface px-3 text-md text
 export function PaceFinder({ rows, labels }: { rows: readonly PaceFinderRow[]; labels: PaceFinderLabels }) {
   const id = useId();
   const [value, setValue] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
 
   const clearCurrent = () => {
@@ -43,14 +43,14 @@ export function PaceFinder({ rows, labels }: { rows: readonly PaceFinderRow[]; l
     clearCurrent();
     const sec = parseClock(value);
     if (sec === null) {
-      setMessage(null);
+      setMessage("");
       setError(labels.error);
       return;
     }
     const index = nearestPaceIndex(rows.map((r) => r.paceSecPerKm), sec);
     const row = index === null ? undefined : rows[index];
     if (!row) {
-      setMessage(null);
+      setMessage("");
       setError(labels.outOfRange);
       return;
     }
@@ -92,11 +92,9 @@ export function PaceFinder({ rows, labels }: { rows: readonly PaceFinderRow[]; l
           {labels.button}
         </button>
       </div>
-      {message ? (
-        <p role="status" className="text-sm text-ink">
-          {message}
-        </p>
-      ) : null}
+      <p role="status" className="text-sm text-ink empty:hidden">
+        {message}
+      </p>
     </form>
   );
 }

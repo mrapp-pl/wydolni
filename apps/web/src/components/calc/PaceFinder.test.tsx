@@ -9,11 +9,11 @@ const labels = { label: "Znajdź tempo", placeholder: "np. 5:30", button: "Poka�
 describe("PaceFinder (#36)", () => {
   const rows = paceTableRows(paceTableBySlug("10-km")!).map((r) => ({ paceSecPerKm: r.paceSecPerKm, pace: r.pace, time: r.time }));
 
-  it("renderuje pole z etykietą i przycisk, bez pustego regionu status", () => {
+  it("renderuje pole z etykietą i przycisk oraz pusty region status od pierwszego renderu", () => {
     const html = renderToStaticMarkup(<PaceFinder rows={rows} labels={labels} />);
     expect(html).toContain("Znajdź tempo");
     expect(html).toContain("<button");
-    expect(html).not.toContain('role="status"');
+    expect(html).toMatch(/<p role="status"[^>]*><\/p>/);
   });
 
   it("id wiersza jest stabilne i jednoznaczne", () => {
