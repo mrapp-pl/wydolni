@@ -18,8 +18,13 @@ const STARTS: readonly [RunWalkStart, MessageKey][] = [
   ["break_short", "plans.zero5k.ics.startBreakShort"],
 ];
 
+/** "7 grudnia 2026" z daty RRRR-MM-DD (nazwy miesięcy ze słownika `plan.monthGenitive`). */
+export function longDate(date: string, t: ReturnType<typeof createScopedT>): string {
+  return `${Number(date.slice(8, 10))} ${t(`plan.monthGenitive.m${Number(date.slice(5, 7))}` as MessageKey)} ${date.slice(0, 4)}`;
+}
+
 /** „Dodaj plan do kalendarza”: dni + godzina → plik .ics z treningami marszobiegu. Tylko w przeglądarce, bez zapisu i konta. */
-/** `messages` = pickMessages(["plans.zero5k.ics"]) ze strony (serwer). */
+/** `messages` = pickMessages(["plans.zero5k.ics", "plan.monthGenitive"]) ze strony (serwer). */
 export function RunWalkIcsTool({ messages }: { messages: ScopedMessages }) {
   const t = createScopedT(messages);
   const [start, setStart] = useState<RunWalkStart>("zero");
@@ -47,7 +52,7 @@ export function RunWalkIcsTool({ messages }: { messages: ScopedMessages }) {
     if (!result.ok) return setError(t(result.issue === "time" ? "plans.zero5k.ics.badTime" : result.issue === "days" ? "plans.zero5k.ics.badDays" : "plans.zero5k.ics.failed"));
     setError(null);
     downloadBlob(new Blob([result.ics], { type: "text/calendar;charset=utf-8" }), t("plans.zero5k.ics.fileName"));
-    setDone(t("plans.zero5k.ics.done", { n: result.eventCount, start: result.start, end: result.end }));
+    setDone(t("plans.zero5k.ics.done", { n: result.eventCount, start: longDate(result.start, t), end: longDate(result.end, t) }));
   };
 
   return (
