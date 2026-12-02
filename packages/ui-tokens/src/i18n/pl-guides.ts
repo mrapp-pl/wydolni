@@ -109,6 +109,7 @@ export const plGuides = {
     toolsTitle: "Przydatne narzędzia",
     toolWhichDistance: "Poradnik: jaki dystans na pierwszy start",
     toolCard: "Karta startu do wydruku",
+    toolChecklist: "Co zabrać na zawody: lista kontrolna",
     toolBag: "Torba startowa — lista rzeczy",
     toolPlan: "Plan od zera do 5 km",
     toolPace: "Kalkulator tempa",
@@ -549,6 +550,54 @@ export const plGuides = {
       a2: "Wyjmij wkładki, poluzuj sznurowadła i zostaw buty w przewiewnym, suchym miejscu. Unikaj bezpośredniego źródła ciepła, bo materiał może się odkształcić.",
       q3: "Czy zawody odbywają się w deszczu?",
       a3: "Zwykle tak, chyba że organizator zdecyduje inaczej, np. przy burzy. Sprawdź regulamin i komunikaty przed startem.",
+    },
+  },
+  raceChecklist: {
+    name: "Co zabrać na zawody biegowe: lista kontrolna",
+    title: "Co zabrać na zawody biegowe: lista rzeczy",
+    description:
+      "Co zabrać na zawody biegowe: lista kontrolna na wieczór przed startem, na rano w dniu biegu i na po mecie. Ogólny poradnik z linkami do narzędzi i wydruku.",
+    lead: "Spokojny start zaczyna się od spakowanej torby. Poniżej lista kontrolna w trzech częściach: wieczór przed, rano w dniu biegu i po mecie. Dopasuj ją do pogody i regulaminu swojego biegu.",
+    disclaimer:
+      "To informacja ogólna o organizacji, nie porada medyczna. Wymagania co do numeru, chipa, depozytu i wyposażenia ustala organizator: sprawdź regulamin swojego biegu.",
+    eveningTitle: "Wieczór przed startem",
+    morningTitle: "Rano w dniu biegu",
+    afterTitle: "Po przekroczeniu mety",
+    evening: {
+      i1: "Numer startowy, agrafki lub pas na numer oraz chip, jeśli wydawany osobno",
+      i2: "Dokument ze zdjęciem i potwierdzenie zapisu, jeśli organizator o nie prosi",
+      i3: "Strój startowy i buty, w których już biegałeś; nic nowego w dniu zawodów",
+      i4: "Zegarek lub telefon naładowane, a trasa i plan tempa zapisane",
+      i5: "Prognoza pogody i dojazd: godzina wyjazdu z zapasem na parking",
+    },
+    morning: {
+      i1: "Strój zgodny z pogodą oraz warstwa do zdjęcia przed startem",
+      i2: "Numer przypięty z przodu i chip zamocowany zgodnie z instrukcją",
+      i3: "Torba do depozytu opisana zgodnie z zasadami organizatora",
+      i4: "Pieniądze lub karta i klucze, które zostawisz w depozycie",
+      i5: "Śniadanie i picie, które znasz z treningów, oraz chusteczki",
+    },
+    after: {
+      i1: "Sucha koszulka i bluza do przebrania po biegu",
+      i2: "Ciepła warstwa, np. kurtka lub folia NRC, jeśli jest zimno",
+      i3: "Zapas drobnych, żeby kupić coś do jedzenia i picia po mecie",
+      i4: "Zdjęcie numeru lub potwierdzenie wyniku do sprawdzenia czasu",
+      i5: "Chip do oddania, jeśli organizator tego wymaga",
+    },
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolBag: "Torba startowa do wydruku",
+    toolPack: "Odbiór pakietu startowego",
+    toolOutfit: "Co założyć na bieg",
+    toolMorning: "Poranek startu: plan rano",
+    toolChip: "Słownik: pomiar czasu chipem",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy mogę zabrać plecak na trasę?",
+      a1: "Zależy od regulaminu: część biegów zabrania plecaków albo wymaga ich oddania do depozytu. Sprawdź zasady organizatora.",
+      q2: "Co jeśli zapomnę numeru startowego?",
+      a2: "Zgłoś się do biura zawodów; organizator zdecyduje, czy wyda duplikat. Nie zakładaj, że to będzie możliwe, i sprawdź regulamin.",
+      q3: "Czy lista wygląda inaczej na dłuższy dystans?",
+      a3: "Podstawa jest ta sama. Przy półmaratonie i maratonie dochodzą rzeczy zależne od planu żywienia i pogody, więc dopasuj listę do siebie.",
     },
   },
   racePack: {
@@ -1152,44 +1201,6 @@ export const plGuides = {
       a3: "Nie. Kalkulatory liczą na Twoim urządzeniu i niczego nie zapisują.",
     },
   },
-  pairRun: {
-    name: "Bieganie z kimś, kto ma inne tempo",
-    title: "Bieganie razem mimo różnego tempa: 4 sposoby",
-    description:
-      "Jak biegać razem, gdy ktoś jest szybszy: start z handicapem, spotkanie w punkcie, rozgrzewka dla szybszego i ustalenie tempa. Praktyczny poradnik.",
-    lead: "Chcecie pobiegać razem, ale jedno z Was biega wyraźnie szybciej. Oto cztery proste sposoby, żeby oboje byli zadowoleni z treningu.",
-    disclaimer:
-      "To poradnik organizacyjny, nie porada treningowa ani medyczna. Tempo i dystans dobierzcie do tego, jak się czujecie tego dnia.",
-    whyTitle: "Dlaczego wspólny bieg bywa trudny",
-    whyBody:
-      "Przy różnicy kilkudziesięciu sekund na kilometrze wolniejsza osoba biegnie dla siebie za szybko, a szybsza za wolno. Wynik to często frustracja po obu stronach. Nie ma tu winnych: lepiej z góry wybrać sposób, który to uwzględnia, niż liczyć, że „jakoś się ułoży”.",
-    paceTitle: "Sposób 1: ustalcie tempo przed startem",
-    paceBody:
-      "Wybierzcie tempo wspólne, zwykle bliższe wolniejszej osobie, i powiedzcie to na głos przed bieganiem. Pomaga krótki dystans i zgoda, że dziś to bieg towarzyski. Szybszy może dołożyć osobny trening w innym dniu. Jeśli nie wiecie, jak czytać tempo, zajrzyjcie do poradnika o czytaniu tempa.",
-    handicapTitle: "Sposób 2: start z handicapem",
-    handicapBody:
-      "Wolniejsza osoba rusza wcześniej, szybsza dołącza po obliczonym czasie. Dobrze dobrany handicap sprawia, że oboje dobiegacie do mety mniej więcej razem. Czas przewagi policzy kalkulator startu z handicapem: wpisujecie dystans i oba tempa, a on podaje, po ilu minutach ma ruszyć szybszy. Przy wątpliwościach zaokrąglijcie na korzyść wolniejszej osoby.",
-    meetTitle: "Sposób 3: spotkanie w punkcie na pętli",
-    meetBody:
-      "Wybierzcie pętlę albo trasę tam i z powrotem i umówcie się na punkt, w którym się mijacie lub czekacie. Każdy biegnie swoim tempem, a razem jesteście na starcie, w punkcie spotkania i na mecie. To dobre rozwiązanie, gdy trasa ma kilka okrążeń.",
-    warmupTitle: "Sposób 4: dłuższa rozgrzewka szybszego",
-    warmupBody:
-      "Szybsza osoba może dołożyć kilka minut spokojnego truchtu przed wspólnym biegiem albo kilka kilometrów po nim. Wtedy ma swój dystans, a wspólna część pozostaje spokojna. Taki układ dobrze działa, gdy różnica w tempie jest niewielka, a wspólny odcinek krótki.",
-    toolsTitle: "Przydatne narzędzia",
-    toolHandicap: "Kalkulator: start z handicapem",
-    toolGap: "Kalkulator: sekundy na metry",
-    toolPace: "Poradnik: jak czytać tempo",
-    toolGlossary: "Słownik: negative split",
-    faqTitle: "Najczęstsze pytania",
-    faq: {
-      q1: "Czy da się policzyć handicap dokładnie?",
-      a1: "Z dobrą dokładnością policzy go kalkulator startu z handicapem, ale oba tempa są szacunkami, więc w praktyce potraktujcie wynik jako punkt wyjścia i skorygujcie na kolejnym biegu.",
-      q2: "Kto ma wybrać tempo?",
-      a2: "Uzgodnijcie je razem przed startem. Zwykle wygodniej jest wybrać tempo wolniejszej osoby, a szybsza dopełni trening osobno.",
-      q3: "Czy te sposoby sprawdzą się na zawodach?",
-      a3: "Handicap i spotkanie w punkcie najlepiej wypróbować na zwykłym treningu. Na zawodach obowiązuje regulamin organizatora, więc o startach w odstępach i punktach spotkań sprawdźcie zasady konkretnej imprezy.",
-    },
-  },
   declaredTime: {
     name: "Jaki czas zadeklarować przy zapisie na bieg",
     title: "Jaki czas zadeklarować przy zapisie na bieg",
@@ -1568,6 +1579,121 @@ export const plGuides = {
       a2: "Zależy od organizatora. Część biegów zamyka zapisy przed startem lub gdy skończy się limit miejsc, więc sprawdź regulamin i nie zostawiaj tego na ostatnią chwilę.",
       q3: "Jak się ubrać na bieg zimą?",
       a3: "Warstwami, tak jakby było o 10 °C cieplej niż na zewnątrz, plus czapka i rękawiczki. Szczegóły ma poradnik o ubiorze zimą i kalkulator ubioru.",
+    },
+  },
+  measureRoute: {
+    name: "Jak zmierzyć trasę biegową",
+    title: "Jak zmierzyć trasę biegową: pętla 5 i 10 km",
+    description:
+      "Jak zmierzyć trasę biegową: pętla 5 lub 10 km na mapie, najkrótsza linia, sprawdzenie na bieżni i liczba pętli do celu. Ogólny poradnik.",
+    lead: "Chcesz mieć własną pętlę 5 albo 10 km? Poniżej prosty sposób: narysuj trasę na mapie, zmierz ją, sprawdź w terenie i policz liczbę okrążeń.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani certyfikacja trasy. Oficjalny pomiar trasy zawodów wykonuje uprawniona osoba według przepisów, a wynik z zegarka jest tylko przybliżeniem. Przy biegu w ruchu drogowym przestrzegaj przepisów.",
+    mapTitle: "Zaplanuj trasę na mapie",
+    mapBody:
+      "Wybierz dowolną mapę z narzędziem do pomiaru odległości i zaznacz punkty co kilkadziesiąt metrów, szczególnie na zakrętach. Im gęstsze punkty, tym mniejszy błąd. Zacznij i skończ w tym samym miejscu, jeśli chcesz pętlę.",
+    lineTitle: "Najkrótsza linia",
+    lineBody:
+      "Oficjalne pomiary liczy się wzdłuż najkrótszej możliwej drogi, którą mógłby pobiec zawodnik: po wewnętrznej stronie zakrętów. Jeśli rysujesz trasę po środku ścieżki, wyjdzie nieco więcej niż po najkrótszej linii.",
+    checkTitle: "Sprawdź w terenie",
+    checkBody:
+      "Przebiegnij trasę i porównaj z zegarkiem, pamiętając o błędzie GPS. Wiele osób sprawdza też krótki odcinek na bieżni lekkoatletycznej o znanej długości i porównuje z pomiarem na mapie.",
+    loopsTitle: "Ile pętli do celu",
+    loopsBody:
+      "Gdy trasa ma stałą długość, podziel dystans celu przez długość pętli. Jeśli wychodzi liczba niecałkowita, przesuń punkt startu wzdłuż pętli albo dobierz inną długość pętli.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolLoops: "Ile pętli do celu",
+    toolCourse: "Korekta trasy za przewyższenie",
+    toolRoutes: "Trasy biegowe",
+    toolGps: "Dlaczego zegarek pokazuje więcej km",
+    toolTrack: "Bieżnia lekkoatletyczna: okrążenia",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Dlaczego mój zegarek pokazuje inny dystans niż mapa?",
+      a1: "Zegarek mierzy położenie z błędem GPS i wygładza ścieżkę, a mapa mierzy narysowaną linię. Różnica jest zwykle większa na krętych trasach i przy wysokiej zabudowie.",
+      q2: "Czy zmierzona przeze mnie trasa nadaje się do oficjalnego rekordu?",
+      a2: "Nie. Rekordy wymagają pomiaru wykonanego przez uprawnioną osobę zgodnie z przepisami, a twój pomiar służy tylko do treningu.",
+      q3: "Jak zmierzyć dokładnie 5 km?",
+      a3: "Zaznacz trasę na mapie i dopasuj punkt końcowy, aż suma wyniesie 5 km, a potem sprawdź w terenie. Wynik z zegarka może się różnić o kilkadziesiąt metrów.",
+    },
+  },
+  elevationProfile: {
+    name: "Profil wysokościowy trasy: jak go czytać przed startem",
+    title: "Profil wysokościowy trasy biegu: jak go czytać",
+    description:
+      "Jak czytać profil wysokościowy trasy biegu: przewyższenie, nachylenie w procentach i dlaczego równy wysiłek to nie równe tempo. Przykład z liczbami i GPX.",
+    lead: "Organizator pokazuje wykres z górkami, ale co z niego wynika dla Twojego tempa? Wyjaśniamy, jak odczytać przewyższenie i nachylenie oraz jak zamienić profil na plan odcinków.",
+    disclaimer:
+      "To orientacyjne szacunki z uproszczonego modelu, nie pomiar i nie porada treningowa ani medyczna. Rzeczywiste tempo zależy od terenu, nawierzchni, pogody i Twojej formy tego dnia.",
+    readTitle: "Co pokazuje profil wysokościowy",
+    readBody:
+      "Oś pozioma to dystans, pionowa to wysokość nad poziomem morza. Dwie liczby warto znać od razu: suma podbiegów, czyli przewyższenie dodatnie, oraz suma zbiegów, czyli ujemne. Trasa z 200 m podbiegów na 10 km jest zupełnie inna niż płaska z dwoma wiaduktami, choć obie mają tę samą długość. Uważaj na skalę: wykresy z mocno rozciągniętą osią pionową wyglądają stromo, nawet gdy nachylenie jest łagodne.",
+    gradeTitle: "Jak policzyć nachylenie",
+    gradeBody:
+      "Nachylenie w procentach to przewyższenie podzielone przez długość odcinka, razy 100. Podbieg o 5 % to 5 m w górę na każde 100 m dystansu. Średnie nachylenie całej trasy bywa mylące, bo kilka ostrych podbiegów rozmywa się w płaskich odcinkach. Dlatego patrz na pojedyncze odcinki: ten sam przyrost wysokości na 500 m jest dużo trudniejszy niż na 3 km. Szybko policzysz to w kalkulatorze nachylenia trasy.",
+    exampleTitle: "Przykład z liczbami",
+    exampleBody:
+      "Odcinek 2 km z przewyższeniem 100 m ma nachylenie {grade} %. Gdy na płaskim biegniesz {flat} min/km, przy podobnym wysiłku na tym odcinku wyjdzie około {slope} min/km, czyli o {delta} s/km wolniej. To nie spadek formy, tylko skutek terenu. Na zbiegu o tym samym nachyleniu tempo przy takim samym wysiłku może być szybsze, ale zysk zwykle nie pokrywa całej straty z podbiegu.",
+    effortTitle: "Równy wysiłek to nie równe tempo",
+    effortBody:
+      "Jeśli trzymasz stałe tempo na pagórkowatej trasie, pod górę pracujesz mocniej, a z góry mniej, więc wysiłek jest nierówny. Zamiast tego planuj wysiłek: wolniej na podbiegu, trochę szybciej na zbiegu, i sprawdzaj zegarek jako informację. Uwaga na początek trasy: podbieg w pierwszych kilometrach łatwo „spalić” tempem z płaskiego.",
+    toolTitle: "Jak zamienić profil na plan odcinków",
+    toolBody:
+      "Pobierz plik GPX trasy ze strony organizatora (jeśli go udostępnia) i wgraj go do narzędzia do tempa na trasie. Plik jest przetwarzany tylko w Twojej przeglądarce i nigdzie nie jest wysyłany. Wpisz czas docelowy, a dostaniesz tempo km po km z równym wysiłkiem. Gdy GPX nie ma, przepisz sumy podbiegów z profilu i użyj kalkulatora kilometrów-wysiłku.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Model kosztu energetycznego biegu na nachyleniu: Minetti i in., „Energy cost of walking and running at extreme uphill and downhill slopes”, Journal of Applied Physiology 93 (2002), s. 1039–1046. To uproszczenie, dlatego liczby traktuj jako rząd wielkości. Dane o trasie bierz z materiałów organizatora lub własnego pliku GPX.",
+    toolsTitle: "Przydatne narzędzia",
+    toolRoute: "Narzędzie: tempo na trasie",
+    toolGrade: "Kalkulator: nachylenie trasy",
+    toolHill: "Poradnik: bieganie pod górę",
+    toolPacing: "Poradnik: jak rozłożyć tempo na dystansie",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile przewyższenia to dużo na 10 km?",
+      a1: "Nie ma jednej granicy. Dla porównania: kilkadziesiąt metrów podbiegów to trasa prawie płaska, kilkaset już wyraźnie pagórkowata. Ważniejszy od sumy jest rozkład: jeden długi podbieg działa inaczej niż wiele krótkich.",
+      q2: "Czy muszę mieć GPX, żeby zaplanować tempo?",
+      a2: "Nie. Z profilu organizatora możesz przepisać sumę podbiegów i wpisać ją do kalkulatora kilometrów-wysiłku, a pojedyncze odcinki ocenić nachyleniem. GPX daje po prostu dokładniejszy wynik odcinek po odcinku.",
+      q3: "Czy plik GPX trafia na serwer?",
+      a3: "Nie. Narzędzie do tempa na trasie czyta plik wyłącznie w Twojej przeglądarce i niczego nie wysyła.",
+    },
+  },
+  pairRun: {
+    name: "Bieganie z kimś, kto ma inne tempo",
+    title: "Bieganie razem mimo różnego tempa: 4 sposoby",
+    description:
+      "Jak biegać razem, gdy ktoś jest szybszy: start z handicapem, spotkanie w punkcie, rozgrzewka dla szybszego i ustalenie tempa. Praktyczny poradnik.",
+    lead: "Chcecie pobiegać razem, ale jedno z Was biega wyraźnie szybciej. Oto cztery proste sposoby, żeby oboje byli zadowoleni z treningu.",
+    disclaimer:
+      "To poradnik organizacyjny, nie porada treningowa ani medyczna. Tempo i dystans dobierzcie do tego, jak się czujecie tego dnia.",
+    whyTitle: "Dlaczego wspólny bieg bywa trudny",
+    whyBody:
+      "Przy różnicy kilkudziesięciu sekund na kilometrze wolniejsza osoba biegnie dla siebie za szybko, a szybsza za wolno. Wynik to często frustracja po obu stronach. Nie ma tu winnych: lepiej z góry wybrać sposób, który to uwzględnia, niż liczyć, że „jakoś się ułoży”.",
+    paceTitle: "Sposób 1: ustalcie tempo przed startem",
+    paceBody:
+      "Wybierzcie tempo wspólne, zwykle bliższe wolniejszej osobie, i powiedzcie to na głos przed bieganiem. Pomaga krótki dystans i zgoda, że dziś to bieg towarzyski. Szybszy może dołożyć osobny trening w innym dniu. Jeśli nie wiecie, jak czytać tempo, zajrzyjcie do poradnika o czytaniu tempa.",
+    handicapTitle: "Sposób 2: start z handicapem",
+    handicapBody:
+      "Wolniejsza osoba rusza wcześniej, szybsza dołącza po obliczonym czasie. Dobrze dobrany handicap sprawia, że oboje dobiegacie do mety mniej więcej razem. Czas przewagi policzy kalkulator startu z handicapem: wpisujecie dystans i oba tempa, a on podaje, po ilu minutach ma ruszyć szybszy. Przy wątpliwościach zaokrąglijcie na korzyść wolniejszej osoby.",
+    meetTitle: "Sposób 3: spotkanie w punkcie na pętli",
+    meetBody:
+      "Wybierzcie pętlę albo trasę tam i z powrotem i umówcie się na punkt, w którym się mijacie lub czekacie. Każdy biegnie swoim tempem, a razem jesteście na starcie, w punkcie spotkania i na mecie. To dobre rozwiązanie, gdy trasa ma kilka okrążeń.",
+    warmupTitle: "Sposób 4: dłuższa rozgrzewka szybszego",
+    warmupBody:
+      "Szybsza osoba może dołożyć kilka minut spokojnego truchtu przed wspólnym biegiem albo kilka kilometrów po nim. Wtedy ma swój dystans, a wspólna część pozostaje spokojna. Taki układ dobrze działa, gdy różnica w tempie jest niewielka, a wspólny odcinek krótki.",
+    toolsTitle: "Przydatne narzędzia",
+    toolHandicap: "Kalkulator: start z handicapem",
+    toolGap: "Kalkulator: sekundy na metry",
+    toolPace: "Poradnik: jak czytać tempo",
+    toolGlossary: "Słownik: negative split",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy da się policzyć handicap dokładnie?",
+      a1: "Z dobrą dokładnością policzy go kalkulator startu z handicapem, ale oba tempa są szacunkami, więc w praktyce potraktujcie wynik jako punkt wyjścia i skorygujcie na kolejnym biegu.",
+      q2: "Kto ma wybrać tempo?",
+      a2: "Uzgodnijcie je razem przed startem. Zwykle wygodniej jest wybrać tempo wolniejszej osoby, a szybsza dopełni trening osobno.",
+      q3: "Czy te sposoby sprawdzą się na zawodach?",
+      a3: "Handicap i spotkanie w punkcie najlepiej wypróbować na zwykłym treningu. Na zawodach obowiązuje regulamin organizatora, więc o startach w odstępach i punktach spotkań sprawdźcie zasady konkretnej imprezy.",
     },
   },
 } as const;

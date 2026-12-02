@@ -24,12 +24,15 @@ import { metadata as m18 } from "./bieganie-na-bieznii/page";
 import { metadata as m16 } from "./grupa-biegowa-dla-poczatkujacych/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
 import { metadata as mRain } from "./bieganie-w-deszczu/page";
+import { metadata as mChk } from "./co-zabrac-na-zawody-biegowe/page";
+import { metadata as mMeasure } from "./jak-zmierzyc-trase-biegowa/page";
 import { metadata as m21 } from "./odbior-pakietu-startowego/page";
 import { metadata as m14 } from "./bieganie-po-zmroku/page";
 import { metadata as m15 } from "./bieganie-z-psem/page";
 import { metadata as m19 } from "./bieznia-lekkoatletyczna/page";
 import { metadata as mWind } from "./bieganie-pod-wiatr/page";
 import { metadata as mHill } from "./bieganie-pod-gore/page";
+import { metadata as mElevation } from "./profil-wysokosciowy-trasy/page";
 import { metadata as mWatchBuy } from "./jaki-zegarek-do-biegania/page";
 import { metadata as mPair } from "./bieganie-z-kims-o-innym-tempie/page";
 import { metadata as mShoeCost } from "./koszt-butow-na-kilometr/page";
@@ -80,11 +83,14 @@ export const GUIDES = [
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
   { slug: "bieganie-w-deszczu", title: text(mRain.title), description: text(mRain.description) },
+  { slug: "co-zabrac-na-zawody-biegowe", title: text(mChk.title), description: text(mChk.description) },
+  { slug: "jak-zmierzyc-trase-biegowa", title: text(mMeasure.title), description: text(mMeasure.description) },
   { slug: "odbior-pakietu-startowego", title: text(m21.title), description: text(m21.description) },
   { slug: "bieganie-po-zmroku", title: text(m14.title), description: text(m14.description) },
   { slug: "bieganie-z-psem", title: text(m15.title), description: text(m15.description) },
   { slug: "bieganie-pod-wiatr", title: text(mWind.title), description: text(mWind.description) },
   { slug: "bieganie-pod-gore", title: text(mHill.title), description: text(mHill.description) },
+  { slug: "profil-wysokosciowy-trasy", title: text(mElevation.title), description: text(mElevation.description) },
   { slug: "jaki-zegarek-do-biegania", title: text(mWatchBuy.title), description: text(mWatchBuy.description) },
   { slug: "bieganie-z-kims-o-innym-tempie", title: text(mPair.title), description: text(mPair.description) },
   { slug: "koszt-butow-na-kilometr", title: text(mShoeCost.title), description: text(mShoeCost.description) },
