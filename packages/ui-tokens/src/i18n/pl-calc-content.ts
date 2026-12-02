@@ -424,6 +424,13 @@ export const plCalcContent = {
       caveats:
         "Model opisuje wysiłki na maksimum możliwości trwające ok. 2–30 minut, na podobnej trasie i w podobnych warunkach. Dwa wyniki z różnych dni i pogody dadzą niepewną wartość. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
+    percentPace: {
+      example: "85% prędkości z tempa 5:00/km to tempo ok. {pace}/km.",
+      method:
+        "Procent dotyczy prędkości, nie czasu na kilometr: tempo przy danym procencie to tempo odniesienia podzielone przez ten procent (jako ułamek). Mniej niż 100% oznacza wolniej, więcej niż 100% szybciej. Tempo zaokrąglamy do pełnej sekundy, a prędkość do 0,1 km/h.",
+      caveats:
+        "To rachunek na liczbach: nie uwzględnia podbiegów, upału ani zmęczenia, a procent z planu bywa liczony inaczej (np. od tętna). Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
+    },
     paceGap: {
       example: "10 sekund straty przy tempie 5:00/km to ok. {meters} m.",
       method:
@@ -835,6 +842,14 @@ export const plCalcContent = {
       a1: "To tempo, które w modelu możesz utrzymać bardzo długo bez „spalania” zapasu D′. W praktyce jest zbliżone do tempa progowego, ale to przybliżenie.",
       q2: "Jakie dwa wyniki wpisać?",
       a2: "Dwa maksymalne wysiłki z przedziału 2–30 minut, np. 3 km i 5 km, najlepiej z podobnych warunków. Dłuższy musi trwać co najmniej 1,3 raza dłużej.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    percentPace: {
+      q1: "Co znaczy 85% tempa maratońskiego?",
+      a1: "Prędkość równa 85% prędkości maratońskiej, więc tempo wolniejsze: przy 5:00/km to około 5:53/km. Procent liczymy od prędkości, nie od czasu na kilometr.",
+      q2: "Jakie tempo odniesienia wpisać?",
+      a2: "To, do którego odnosi się plan: najczęściej tempo startowe na maraton, półmaraton lub 10 km albo tempo z kalkulatora tempa treningowego.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },

@@ -14,6 +14,7 @@ import { criticalSpeed } from "@wydolni/core/critical-speed";
 import { tempoSession } from "@wydolni/core/tempo-session";
 import { ladderSession } from "@wydolni/core/ladder-session";
 import { paceGap } from "@wydolni/core/pace-gap";
+import { paceAtPercent } from "@wydolni/core/percent-pace";
 import { stopsPace } from "@wydolni/core/stops-pace";
 import { runWalkPace } from "@wydolni/core/run-walk-pace";
 import { windPaceAdjust } from "@wydolni/core/wind-pace";
@@ -242,6 +243,8 @@ export function calcExample(id: CalcId): string {
       const c = criticalSpeed({ km: 3, seconds: 750 }, { km: 5, seconds: 1300 })!;
       return tc("calc.calculators.criticalSpeed.example", { pace: formatPace(c.paceSPerKm), reserve: String(c.reserveM) });
     }
+    case "percentPace":
+      return tc("calc.calculators.percentPace.example", { pace: formatPace(paceAtPercent(300, 85)!.paceSPerKm) });
     case "paceGap":
       return tc("calc.calculators.paceGap.example", { meters: String(paceGap(300, 10)!.gapMeters) });
     case "tempoSession": {
