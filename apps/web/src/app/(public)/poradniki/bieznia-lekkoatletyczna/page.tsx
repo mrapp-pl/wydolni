@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
+import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/bieznia-lekkoatletyczna";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -83,6 +84,7 @@ export default function TrackGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.track.name")} lead={tc("guides.track.lead")} />
+      <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.track.disclaimer")}</GuideNote>
       <section className="flex max-w-prose flex-col gap-2">

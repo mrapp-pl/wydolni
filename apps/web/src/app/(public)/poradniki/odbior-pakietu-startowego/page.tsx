@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
+import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/odbior-pakietu-startowego";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -73,6 +74,7 @@ export default function RacePackGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.racePack.name")} lead={tc("guides.racePack.lead")} />
+      <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.racePack.disclaimer")}</GuideNote>
       {SECTIONS.map((s) => (
