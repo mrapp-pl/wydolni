@@ -459,6 +459,13 @@ export const plCalcContent = {
       caveats:
         "To tylko rachunek na liczbach, które wpiszesz. Nie ocenia, czy bieg jest dla Ciebie odpowiedni, bo nie zna Twojego zdrowia ani doświadczenia. Przy małym kilometrażu udział jednego biegu z natury wychodzi wysoki. Wpisujesz same liczby, bez danych osobowych.",
     },
+    kmSplits: {
+      example: "Kilometry 5:10, 5:05, 5:00, 5:02, 5:08 i 5:12 dają średnie tempo {average}/km i rozrzut {spread} s między najszybszym a najwolniejszym.",
+      method:
+        "Średnie tempo to średnia arytmetyczna temp kilometrów (przy równych kilometrach to dokładnie czas ÷ dystans). Połowy to pierwsze i ostatnie pół listy; przy nieparzystej liczbie kilometrów środkowy pomijamy. Rozrzut to różnica między najwolniejszym a najszybszym kilometrem, a odchylenie standardowe liczymy dla całej listy. Wyniki zaokrąglamy do pełnej sekundy (odchylenie do 0,1 s).",
+      caveats:
+        "Kilometry w różnej długości, np. ostatni niepełny, zaburzą wynik: wpisz tylko pełne. Tempa z zegarka zależą od GPS i trasy. Wpisujesz same liczby, nic nie zapisujemy ani nie wysyłamy. To nie jest porada treningowa ani zdrowotna.",
+    },
     loopLaps: {
       example: "Półmaraton na pętli 2,5 km to {laps} pętli, czyli {distance} km.",
       method:
@@ -875,6 +882,14 @@ export const plCalcContent = {
       a1: "Często podaje się orientacyjnie 25–35%, ale to nie reguła. Kalkulator pokazuje tylko, gdzie wypada Twój bieg względem tego pasma.",
       q2: "Czy kilometry długiego biegu wliczam do tygodnia?",
       a2: "Tak. Wpisz łączny kilometraż tygodnia, razem z długim biegiem.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    kmSplits: {
+      q1: "Skąd wziąć tempa kilometrów?",
+      a1: "Z zegarka, aplikacji lub strony z wynikami zawodów: wystarczy lista temp kolejnych kilometrów, po jednym w wierszu.",
+      q2: "Co znaczy dodatnia różnica połówek?",
+      a2: "Że druga połowa była wolniejsza od pierwszej o tyle sekund na kilometr. Wartość ujemna oznacza bieg z przyspieszeniem (negative split).",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
