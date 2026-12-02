@@ -7,7 +7,7 @@ import { CalcTabs, RelatedCalcs, RelatedPages } from "@/components/calc/CalcInde
 import { CalcWidget } from "@/components/calc/CalcWidget";
 import { calcFaq, faqJsonLd } from "@/components/calc/faq";
 import { CALCULATORS, calcBySlug } from "@/components/calc/registry";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata, publisherJsonLd } from "@/components/calc/seo";
+import { breadcrumbJsonLd, jsonLdHtml, pageMetadata, webApplicationJsonLd } from "@/components/calc/seo";
 import { GelsAnswer } from "@/components/calc/GelsAnswer";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
@@ -45,19 +45,7 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
 
   // Bez ocen i cen: kalkulator jest darmowy i nie zbieramy recenzji.
   const graph = [
-    {
-      "@type": "WebApplication",
-      name: title,
-      alternateName: name,
-      description,
-      url: absoluteUrl(path),
-      applicationCategory: "SportsApplication",
-      operatingSystem: "Web",
-      browserRequirements: "JavaScript",
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
-      publisher: publisherJsonLd(),
-    },
+    webApplicationJsonLd({ name: title, alternateName: name, description, path, browserRequirements: "JavaScript" }),
     faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },

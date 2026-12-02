@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { GoalPlanTool } from "@/components/calc/GoalPlanTool";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { ToolSpace } from "@/components/calc/ToolSpace";
 import { Card } from "@/components/ui/Card";
@@ -24,17 +24,7 @@ export function generateMetadata(): Metadata {
 
 export default function GoalPlanPage() {
   const graph = [
-    {
-      "@type": "WebApplication",
-      name: t("plany.goal.title"),
-      description: t("plany.goal.description"),
-      url: absoluteUrl(PATH),
-      applicationCategory: "SportsApplication",
-      operatingSystem: "Web",
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
-      publisher: publisherJsonLd(),
-    },
+    webApplicationJsonLd({ name: t("plany.goal.title"), description: t("plany.goal.description"), path: PATH }),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("plany.goal.breadcrumb"), path: PATH },
