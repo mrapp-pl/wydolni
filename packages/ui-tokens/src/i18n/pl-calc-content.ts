@@ -2019,6 +2019,30 @@ export const plCalcContent = {
         name: "Tempo na milę",
         lead: "Ile trwa mila (1,609344 km) przy danym tempie? Sprawdź czas dla tempa od 3:00 do 8:00 na kilometr.",
       },
+      "8-km": {
+        title: "Tempo na 8 km: tabela czasów",
+        description: "Tempo na 8 km i czas mety: tabela od 3:30 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa, bez konta.",
+        name: "Tempo na 8 km",
+        lead: "Ile trwa 8 km przy danym tempie? Sprawdź czas mety dla tempa od 3:30 do 8:00 na kilometr.",
+      },
+      "12-km": {
+        title: "Tempo na 12 km: tabela czasów",
+        description: "Tempo na 12 km i czas mety: tabela od 3:45 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa, bez konta.",
+        name: "Tempo na 12 km",
+        lead: "Ile trwa 12 km przy danym tempie? Sprawdź czas mety dla tempa od 3:45 do 8:00 na kilometr.",
+      },
+      "25-km": {
+        title: "Tempo na 25 km: tabela czasów",
+        description: "Tempo na 25 km i czas mety: tabela od 4:00 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa, bez konta.",
+        name: "Tempo na 25 km",
+        lead: "Ile trwa 25 km przy danym tempie? Sprawdź czas mety dla tempa od 4:00 do 8:00 na kilometr.",
+      },
+      "10-mil": {
+        title: "Tempo na 10 mil: tabela czasów",
+        description: "Tempo na 10 mil (16,09 km) i czas mety: tabela od 3:45 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa.",
+        name: "Tempo na 10 mil",
+        lead: "Ile trwa 10 mil (16,09 km) przy danym tempie? Sprawdź czas mety dla tempa od 3:45 do 8:00 na kilometr.",
+      },
     },
   },
 } as const;
