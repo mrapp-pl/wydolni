@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcShareUrl, paceTargetShareIntro, shareChannelUrl, shareMessage } from "./share-message";
-import { paceTargetShareIntro, rowLinkUrl, shareChannelUrl, shareMessage, splitRowAnchorId } from "./share-message";
+import { calcShareUrl, paceTargetShareIntro, rowLinkUrl, shareChannelUrl, shareMessage, splitRowAnchorId } from "./share-message";
 
 const url = "https://www.wydolni.pl/kalkulatory/tempo?a=1&b=2";
 
