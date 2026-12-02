@@ -266,6 +266,11 @@ export const plCalc = {
   mobile: {
     timeHint: "Np. 49:30 albo 1:45:00 (albo 49.30, 1.45.00). Sama liczba to minuty.",
     paceHint: "Np. 4:30 albo 4.30",
+    share: {
+      button: "Udostępnij wynik",
+      pace: "Mój wynik w kalkulatorze tempa Wydolni: {distance} {unit} w {time}, tempo {pace} {paceUnit}",
+      predict: "Prognozy wyników z {distance} w {time} w kalkulatorze Wydolni",
+    },
     errors: {
       time: "Wpisz czas jako mm:ss albo g:mm:ss, np. 49:30 lub 49.30 (sekundy i minuty do 59).",
       pace: "Wpisz tempo jako m:ss, np. 4:30 lub 4.30.",

@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { formatDecimal, formatDistance, fromKm, paceInUnit, solvePaceTimeDistance, type DistanceUnit, type SolveFor } from "@wydolni/core/calculators";
+import { calcShareUrl } from "@wydolni/core/share-message";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
+import { SITE_URL } from "@/lib/legal";
 import {
   Chips,
   clockValue,
   DistancePicker,
   distanceKm,
   PaceInput,
+  normalizeClock,
   paceValue,
   ResultEmpty,
   ResultHero,
@@ -17,6 +20,7 @@ import {
   UnitChips,
   type DistanceValue,
 } from "./parts";
+import { ShareResultButton } from "./ShareResultButton";
 
 export function PaceCalc() {
   const [unit, setUnit] = useState<DistanceUnit>("km");
@@ -79,6 +83,27 @@ export function PaceCalc() {
             />
             <ResultRow cells={[t("calc.calculators.pace.speed"), `${formatDecimal(result.speedKmh, 1)} ${t("calc.common.kmh")}`]} />
             <ResultRow cells={[t("calc.calculators.pace.speed"), `${formatDecimal(result.speedMph, 2)} ${t("calc.common.mph")}`]} />
+            <ShareResultButton
+              url={calcShareUrl(
+                "pace",
+                {
+                  unit,
+                  solveFor,
+                  distance: distance.choice,
+                  distanceCustom: distance.custom,
+                  time: normalizeClock(time),
+                  pace: normalizeClock(pace),
+                },
+                SITE_URL,
+              )}
+              intro={t("calc.mobile.share.pace", {
+                distance: formatDistance(fromKm(result.distanceKm, unit)),
+                unit: unit === "mi" ? t("calc.common.mi") : t("calc.common.km"),
+                time: formatDuration(result.timeSeconds),
+                pace: formatPace(paceInUnit(result.paceSecPerKm, unit)),
+                paceUnit,
+              })}
+            />
           </>
         ) : (
           <ResultEmpty text={t("calc.calculators.pace.empty")} />
