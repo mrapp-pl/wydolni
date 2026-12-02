@@ -505,6 +505,7 @@ export const plGuides = {
     toolPb: "Kalkulator: ile do życiówki",
     toolGlossary: "Słownik biegacza",
     toolPace: "Tabela tempa na 10 km",
+    toolWatch: "Poradnik: dlaczego zegarek pokazuje więcej km",
     faqTitle: "Najczęstsze pytania",
     faq: {
       q1: "Który czas jest oficjalny, brutto czy netto?",
@@ -785,6 +786,49 @@ export const plGuides = {
       a2: "Lepiej tego unikać. Psy gorzej oddają ciepło niż ludzie, a rozgrzany asfalt parzy łapy. W ciepłe dni biegaj z psem rano lub wieczorem, na krótszych dystansach i z wodą; ile upału znosi Twój pies, powie weterynarz.",
       q3: "Czy mogę wystartować w biegu z psem?",
       a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
+    },
+  },
+  watchDistance: {
+    name: "Dlaczego zegarek pokazuje więcej km niż trasa",
+    title: "Dlaczego zegarek pokazuje więcej km niż trasa?",
+    description:
+      "Zegarek GPS po maratonie pokazał 42,6 km? To normalne: trasę mierzy się po najkrótszej linii. Wyjaśniamy dlaczego i liczymy, jakie tempo ustawić na zegarku.",
+    lead: "Po starcie zegarek często pokazuje kilkaset metrów więcej niż oficjalny dystans. Zwykle to nie błąd trasy ani zegarka, tylko różnica między drogą, którą faktycznie przebiegłeś, a najkrótszą linią, po której mierzy się trasę.",
+    disclaimer:
+      "To informacja ogólna i orientacyjne obliczenia, nie pomiar ani porada treningowa. Nadwyżka zależy od trasy, zabudowy i zegarka, więc podane liczby to przykłady, nie normy.",
+    whyTitle: "Skąd różnica",
+    whyBody:
+      "Organizatorzy mierzą trasę po najkrótszej możliwej linii, czyli tak, jakby biegacz idealnie ścinał każdy zakręt. W tłumie biegniesz szerzej, zmieniasz tor, omijasz innych i zbiegasz z linii idealnej, więc faktycznie pokonujesz kilkadziesiąt do kilkuset metrów więcej. Certyfikowane trasy mają przy tym niewielki margines na błąd pomiaru po stronie „za długo”, żeby nie były krótsze niż nominalnie.",
+    gpsTitle: "Co jeszcze zaburza zapis GPS",
+    gpsBody:
+      "Wysokie budynki, tunele, mosty i gęste drzewa odbijają lub zasłaniają sygnał, przez co zapis „skacze” na boki i wydłuża trasę. Pomaga czekanie na stabilny sygnał przed startem i tryb pomiaru z kilkoma systemami satelitarnymi, jeśli zegarek go ma. Pierwsze minuty po starcie bywają mniej dokładne.",
+    tableTitle: "Co pokaże zegarek na mecie",
+    tableCaption: "Dystans na zegarku (km) na mecie przy nadwyżce 0,5%, 1% i 2%",
+    colOfficial: "Oficjalny dystans",
+    colOvershoot: "Nadwyżka {pct}%",
+    tableNote: "Liczy to ten sam kod co kalkulator tempa na zegarku GPS; wartości to przykłady, nie zalecane wartości.",
+    exampleTitle: "Przykład: maraton w 4:00:00",
+    exampleBody:
+      "Zegarek pokazał {watch} km zamiast {official} km, czyli nadwyżkę ok. {pct}%. Oficjalne tempo celu 4:00:00 to {officialPace} na km, a na zegarku wyświetlało się średnio {watchPace} na km. To dlatego tempo „z zegarka” wygląda na szybsze niż na kilometrowych tabliczkach.",
+    useTitle: "Jak z tego korzystać",
+    useBody:
+      "Porównaj dystans z zegarka z oficjalnym po poprzednim starcie na podobnej trasie i wpisz nadwyżkę do kalkulatora tempa na zegarku. Na trasie traktuj tabliczki kilometrowe jako punkt odniesienia, a tempo z zegarka jako informację pomocniczą.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "To ogólny opis zasad pomiaru tras biegowych (najkrótsza możliwa linia) i działania GPS, nie dokument certyfikacyjny. Szczegóły pomiaru tras opisują zasady organizacji lekkoatletycznych, a konkretnej trasy dotyczy regulamin biegu.",
+    toolsTitle: "Przydatne narzędzia",
+    toolWatch: "Kalkulator: tempo na zegarku GPS",
+    toolResults: "Poradnik: jak czytać wyniki zawodów",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy trasa była za długa, skoro zegarek pokazał więcej?",
+      a1: "Najczęściej nie. Trasę mierzy się po najkrótszej linii, a Ty biegniesz szerzej, więc zegarek pokazuje więcej. Wątpliwości co do pomiaru zgłoś organizatorowi.",
+      q2: "Który dystans jest „prawdziwy” do liczenia tempa?",
+      a2: "Oficjalny wynik i oficjalne tempo liczy się z dystansu trasy, nie z zegarka. Zegarek służy do orientacji na trasie.",
+      q3: "Jak zmniejszyć różnicę?",
+      a3: "Zacznij od stabilnego sygnału GPS, biegnij bliżej wewnętrznej strony zakrętów, gdy trasa na to pozwala, i pamiętaj, że w tłumie różnica będzie większa niż na pustej trasie.",
     },
   },
   newYearRun: {

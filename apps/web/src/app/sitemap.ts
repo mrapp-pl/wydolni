@@ -80,6 +80,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/ubior-na-bieganie-zima", 0.7),
     page("/poradniki/bieganie-po-zmroku", 0.7),
     page("/poradniki/bieganie-z-psem", 0.7),
+    page("/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", 0.7),
     page("/poradniki/trasa-biegu-gorskiego", 0.7),
     page("/poradniki/wzor-riegela", 0.7),
     page("/poradniki/bieg-noworoczny", 0.7),
