@@ -6,6 +6,8 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
@@ -70,6 +72,7 @@ export default function FirstRace5kGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.firstRace5k.name")} lead={tc("guides.firstRace5k.lead")} />
+      <RelatedContent refs={relatedForGuide("pierwszy-start-na-5-km")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.firstRace5k.disclaimer")}</GuideNote>

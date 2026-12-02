@@ -9,6 +9,7 @@ import { PaceCalc } from "@/components/calc/PaceCalc";
 import { PbGapCalc } from "@/components/calc/PbGapCalc";
 import { PredictCalc } from "@/components/calc/PredictCalc";
 import { isMobileCalcId, type MobileCalcId } from "@/components/calc/registry";
+import { RunWalkPaceCalc } from "@/components/calc/RunWalkPaceCalc";
 import { SpeedCalc } from "@/components/calc/SpeedCalc";
 import { ProgressionCalc } from "@/components/calc/ProgressionCalc";
 import { TrainingPacesCalc } from "@/components/calc/TrainingPacesCalc";
@@ -26,6 +27,7 @@ const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
   progression: ProgressionCalc,
   carbo: CarboCalc,
   gels: GelsCalc,
+  runWalkPace: RunWalkPaceCalc,
 };
 
 /** Jeden kalkulator; tytuł ustawiamy tu, żeby nie zmieniać wspólnego układu „Więcej”. */

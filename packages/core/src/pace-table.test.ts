@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatDuration } from "./time";
-import { nearestPaceIndex, walkingPaceTable, MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows , tableToTsv, paceTableTsv, distanceInTimeTsv, milePaceTsv } from "./pace-table";
+import { nearestPaceIndex, walkingPaceTable, MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, ULTRA_SPLIT_PACES_SEC, ultraSplitRows, intervalTimes, paceTableBySlug, paceTableRows , tableToTsv, paceTableTsv, distanceInTimeTsv, milePaceTsv } from "./pace-table";
 
 describe("pace table", () => {
   it("ma unikalne adresy i znajduje dystans po adresie", () => {
@@ -39,7 +39,7 @@ describe("pace table", () => {
       const rows = paceTableRows(def);
       expect(rows.length).toBeGreaterThan(10);
       rows.forEach((r, i) => {
-        expect(r.pace).toMatch(/^\d:[0-5]\d$/);
+        expect(r.pace).toMatch(/^\d+:[0-5]\d$/);
         expect(r.time).not.toContain("--");
         expect(r.time).not.toMatch(/:60/);
         if (i > 0) expect(r.timeSeconds).toBeGreaterThan(rows[i - 1]!.timeSeconds);
@@ -305,5 +305,43 @@ describe("tab-separated copy of the tables", () => {
     const lines = milePaceTsv(["km", "mi", "km/h", "mph"]).split("\n");
     expect(lines).toHaveLength(milePaceRows().length + 1);
     for (const l of lines) expect(l.split("\t")).toHaveLength(4);
+  });
+});
+
+describe("ultra tables (50 km, 100 km, 50 mi)", () => {
+  const slugs = ["50-km", "100-km", "50-mil"];
+
+  it("resolve with a 5:30-12:00 range and finite rows", () => {
+    for (const slug of slugs) {
+      const def = paceTableBySlug(slug);
+      expect(def, slug).toBeDefined();
+      expect(def!.fromPaceSec).toBe(330);
+      expect(def!.toPaceSec).toBe(720);
+      const rows = paceTableRows(def!);
+      expect(rows).toHaveLength((720 - 330) / 5 + 1);
+      for (const r of rows) expect(Number.isFinite(r.timeSeconds)).toBe(true);
+    }
+  });
+
+  it("golden values: 100 km at 6:00/km = 10:00:00; 50 km at 7:00/km = 5:50:00", () => {
+    expect(paceTableRows(paceTableBySlug("100-km")!).find((r) => r.pace === "6:00")?.time).toBe("10:00:00");
+    expect(paceTableRows(paceTableBySlug("50-km")!).find((r) => r.pace === "7:00")?.time).toBe("5:50:00");
+  });
+
+  it("split rows: a checkpoint every 10 km, last row is the finish, no :60", () => {
+    const rows = ultraSplitRows(paceTableBySlug("100-km")!);
+    expect(rows.map((r) => r.distanceKm)).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+    expect(rows.at(-1)?.isFinish).toBe(true);
+    expect(rows[0]!.times).toHaveLength(ULTRA_SPLIT_PACES_SEC.length);
+    expect(rows[0]!.times[0]).toBe("1:00:00"); // 10 km at 6:00
+    for (const r of rows) for (const t of r.times) expect(t).not.toMatch(/:60/);
+  });
+
+  it("50 mi uses 10 mi checkpoints and ends at the finish; shorter tables have no splits", () => {
+    const rows = ultraSplitRows(paceTableBySlug("50-mil")!);
+    expect(rows).toHaveLength(5);
+    expect(rows[0]!.distanceKm).toBeCloseTo(16.09344, 5);
+    expect(rows.at(-1)?.distanceKm).toBeCloseTo(80.4672, 4);
+    expect(ultraSplitRows(paceTableBySlug("maraton")!)).toEqual([]);
   });
 });
