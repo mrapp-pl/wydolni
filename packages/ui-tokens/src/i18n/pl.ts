@@ -108,9 +108,10 @@ export const pl = {
   },
   embed: {
     paceTitle: "Kalkulator tempa",
+    predictTitle: "Prognoza wyniku",
+    fromResult: "Mój wynik z dystansu",
     distance: "Dystans",
     footer: "Policzone w Wydolni",
-    footerLabel: "Otwórz Wydolni — darmowe kalkulatory biegowe",
   },
   site: {
     freeNote: "Wydolni jest darmowe: bez konta i bez reklam.",

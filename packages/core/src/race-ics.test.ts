@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogRace } from "./race-catalog";
-import { raceToIcs } from "./race-ics";
+import { defaultRaceDurationMin, raceToIcs } from "./race-ics";
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const race: CatalogRace = {
@@ -29,7 +29,8 @@ describe("raceToIcs", () => {
   it("z godziną: strefa Europe/Warsaw i VTIMEZONE", () => {
     const ics = unfold(raceToIcs(race, NOW, { startTime: "10:00" })!);
     expect(ics).toContain("DTSTART;TZID=Europe/Warsaw:20270411T100000");
-    expect(ics).toContain("DTEND;TZID=Europe/Warsaw:20270411T130000");
+    // longest distance is 21.0975 km → 210 min
+    expect(ics).toContain("DTEND;TZID=Europe/Warsaw:20270411T133000");
     expect(ics).toContain("BEGIN:VTIMEZONE");
   });
 
@@ -73,5 +74,32 @@ describe("raceToIcs", () => {
   it("nazwa ze średnikiem i przecinkiem jest zabezpieczona", () => {
     const ics = unfold(raceToIcs({ ...race, name: "Bieg; Nocny, 10 km" }, NOW)!);
     expect(ics).toContain("SUMMARY:Bieg\\; Nocny\\, 10 km");
+  });
+});
+
+describe("defaultRaceDurationMin", () => {
+  it("is short for short races and long for a marathon", () => {
+    expect(defaultRaceDurationMin(5)).toBeLessThanOrEqual(120);
+    expect(defaultRaceDurationMin(3)).toBe(90);
+    expect(defaultRaceDurationMin(10)).toBe(120);
+    expect(defaultRaceDurationMin(21.0975)).toBe(210);
+    expect(defaultRaceDurationMin(42.195)).toBeGreaterThanOrEqual(360);
+  });
+  it("grows with distance", () => {
+    const km = [5, 8, 10, 15, 21.0975, 30, 42.195, 50, 100];
+    const mins = km.map(defaultRaceDurationMin);
+    for (let i = 1; i < mins.length; i++) expect(mins[i]!).toBeGreaterThanOrEqual(mins[i - 1]!);
+    expect(mins[mins.length - 1]!).toBeLessThanOrEqual(1440);
+  });
+  it("falls back to 120 min for invalid distances", () => {
+    for (const km of [NaN, 0, -5, Infinity]) expect(defaultRaceDurationMin(km)).toBe(120);
+  });
+  it("raceToIcs uses the longest distance: 5 km run blocks 90 min, marathon 390 min", () => {
+    const ics = (km: number[]) => raceToIcs({ ...race, distancesKm: km }, NOW, { startTime: "10:00" })!.replace(/\r\n /g, "");
+    expect(ics([5])).toContain("DTEND;TZID=Europe/Warsaw:20270411T113000");
+    expect(ics([42.195, 10])).toContain("DTEND;TZID=Europe/Warsaw:20270411T163000");
+  });
+  it("race without startTime stays all-day", () => {
+    expect(raceToIcs(race, NOW)!).toContain("DTSTART;VALUE=DATE:20270411");
   });
 });
