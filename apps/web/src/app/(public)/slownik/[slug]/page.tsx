@@ -1,0 +1,83 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { GLOSSARY, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossarySlug } from "@wydolni/core/glossary";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { FreeNote } from "@/components/site/FreeNote";
+
+// Zamknięta lista adresów, w całości prerenderowana: nieznany adres → HTTP 404 z `noindex`.
+export const instant = false;
+export const ensureStatic = "navigation";
+
+export function generateStaticParams() {
+  return GLOSSARY.map((g) => ({ slug: glossarySlug(g.term) }));
+}
+
+const pathOf = (slug: string) => `/slownik/${slug}`;
+
+export async function generateMetadata({ params }: PageProps<"/slownik/[slug]">): Promise<Metadata> {
+  const slug = (await params).slug;
+  const entry = glossaryBySlug(slug);
+  if (!entry) return { title: t("site.notFound.title"), robots: { index: false } };
+  return pageMetadata({
+    title: t("calc.glossary.termTitle", { term: entry.term }),
+    description: glossaryMetaDescription(entry),
+    path: pathOf(slug),
+  });
+}
+
+const linkClass = "inline-flex min-h-11 items-center font-semibold text-accent underline";
+
+export default async function GlossaryTermPage({ params }: PageProps<"/slownik/[slug]">) {
+  const slug = (await params).slug;
+  const entry = glossaryBySlug(slug);
+  if (!entry) notFound();
+  const path = pathOf(slug);
+  const { prev, next } = glossaryNeighbours(entry);
+  const graph = [
+    {
+      "@type": "DefinedTerm",
+      name: entry.term,
+      description: entry.definition,
+      url: absoluteUrl(path),
+      inLanguage: "pl-PL",
+      inDefinedTermSet: absoluteUrl("/slownik"),
+    },
+    breadcrumbJsonLd([
+      { name: t("calc.common.home"), path: "/" },
+      { name: t("calc.glossary.name"), path: "/slownik" },
+      { name: entry.term, path },
+    ]),
+  ];
+
+  return (
+    <>
+      <PageHeader title={entry.term} lead={t("calc.glossary.termLead")} />
+      <FreeNote />
+      <Card>
+        <p className="max-w-prose text-md text-ink">{entry.definition}</p>
+        <Link href={entry.href} className={`mt-1 ${linkClass}`}>
+          {t("calc.glossary.open")} {entry.linkLabel}
+        </Link>
+      </Card>
+      <nav aria-label={t("calc.glossary.seeAlso")} className="flex flex-wrap gap-x-6 gap-y-1">
+        {prev ? (
+          <Link href={pathOf(glossarySlug(prev.term))} className={linkClass} rel="prev">
+            <span className="sr-only">{t("calc.glossary.prevTerm")}: </span>← {prev.term}
+          </Link>
+        ) : null}
+        {next ? (
+          <Link href={pathOf(glossarySlug(next.term))} className={linkClass} rel="next">
+            <span className="sr-only">{t("calc.glossary.nextTerm")}: </span>{next.term} →
+          </Link>
+        ) : null}
+        <Link href="/slownik" className={linkClass}>{t("calc.glossary.allTerms")}</Link>
+      </nav>
+      <p className="max-w-prose text-sm text-muted">{t("calc.glossary.disclaimer")}</p>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
+    </>
+  );
+}

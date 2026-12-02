@@ -25,7 +25,7 @@ export default function GlossaryPage() {
         "@type": "DefinedTerm",
         name: g.term,
         description: g.definition,
-        url: `${absoluteUrl(PATH)}#${glossarySlug(g.term)}`,
+        url: absoluteUrl(`${PATH}/${glossarySlug(g.term)}`),
         inDefinedTermSet: absoluteUrl(PATH),
       })),
     },
@@ -46,6 +46,7 @@ export default function GlossaryPage() {
           empty: t("calc.glossary.filterEmpty"),
           jump: t("calc.glossary.jump"),
           open: t("calc.glossary.open"),
+          openTerm: t("calc.glossary.openTerm"),
           alsoKnownAs: t("calc.glossary.alsoKnownAs"),
           count: {
             one: tp("calc.glossary.filterCount", 1, { count: "{count}" }),

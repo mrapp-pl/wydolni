@@ -91,7 +91,7 @@ describe("sitemap kompletny względem tras", () => {
   });
 
   it("każdy wpis sitemap wskazuje na istniejącą trasę (statyczną lub dynamiczną) pod www.wydolni.pl", () => {
-    const dynamicRoots = ["/bieganie", "/blog", "/kalkulatory", "/katalog", "/plany", "/tabela-tempa", "/tempo", "/starty"];
+    const dynamicRoots = ["/bieganie", "/blog", "/kalkulatory", "/katalog", "/plany", "/slownik", "/tabela-tempa", "/tempo", "/starty"];
     for (const e of sitemap()) {
       const u = new URL(e.url);
       expect(u.origin, e.url).toBe("https://www.wydolni.pl");
