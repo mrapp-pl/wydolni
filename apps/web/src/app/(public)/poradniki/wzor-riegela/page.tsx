@@ -8,6 +8,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
 
@@ -100,6 +101,7 @@ export default function RiegelGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.riegel.name")} lead={tc("guides.riegel.lead")} />
+      <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.riegel.disclaimer")}</GuideNote>
       {sec(tc("guides.riegel.whatTitle"), tc("guides.riegel.whatBody"))}

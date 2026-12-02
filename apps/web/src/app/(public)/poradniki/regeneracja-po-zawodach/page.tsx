@@ -8,6 +8,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
 
@@ -64,6 +65,7 @@ export default function RecoveryGuidePage() {
   return (
     <>
       <PageHeader title={t("recovery.name")} lead={t("recovery.lead")} />
+      <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{t("recovery.disclaimer")}</GuideNote>
       <section className="flex max-w-prose flex-col gap-2">

@@ -6,6 +6,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
 
@@ -75,6 +76,7 @@ export default function First10kGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.first10k.name")} lead={tc("guides.first10k.lead")} />
+      <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.first10k.disclaimer")}</GuideNote>
       {SECTIONS.map((s) => (

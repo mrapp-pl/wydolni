@@ -115,6 +115,7 @@ export const pl = {
   },
   site: {
     freeNote: "Wydolni jest darmowe: bez konta i bez reklam.",
+    updatedOn: "Zaktualizowano:",
     printFooter: "Wydolni — za darmo, bez konta: {url}",
     meta: {
       title: "Darmowa aplikacja biegowa: plan, dziennik i kalkulatory",
