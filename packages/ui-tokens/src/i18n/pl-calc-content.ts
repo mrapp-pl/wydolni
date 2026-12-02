@@ -1885,6 +1885,36 @@ export const plCalcContent = {
         name: "Tempo na półmaraton",
         lead: "Ile trwa półmaraton (21,0975 km) przy danym tempie? Sprawdź czas mety dla tempa od 4:00 do 8:00 na kilometr.",
       },
+      "2-km": {
+        title: "Tempo na 2 km: tabela czasów",
+        description: "Tempo na 2 km i czas mety: tabela od 3:00 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa.",
+        name: "Tempo na 2 km",
+        lead: "Ile trwa 2 km przy danym tempie? Sprawdź czas mety dla tempa od 3:00 do 8:00 na kilometr.",
+      },
+      "9-km": {
+        title: "Tempo na 9 km: tabela czasów",
+        description: "Tempo na 9 km i czas mety: tabela od 3:45 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa.",
+        name: "Tempo na 9 km",
+        lead: "Ile trwa 9 km przy danym tempie? Sprawdź czas mety dla tempa od 3:45 do 8:00 na kilometr.",
+      },
+      "14-km": {
+        title: "Tempo na 14 km: tabela czasów",
+        description: "Tempo na 14 km i czas mety: tabela od 3:45 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa.",
+        name: "Tempo na 14 km",
+        lead: "Ile trwa 14 km przy danym tempie? Sprawdź czas mety dla tempa od 3:45 do 8:00 na kilometr.",
+      },
+      "16-km": {
+        title: "Tempo na 16 km: tabela czasów",
+        description: "Tempo na 16 km i czas mety: tabela od 4:00 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa.",
+        name: "Tempo na 16 km",
+        lead: "Ile trwa 16 km przy danym tempie? Sprawdź czas mety dla tempa od 4:00 do 8:00 na kilometr.",
+      },
+      "35-km": {
+        title: "Tempo na 35 km: tabela czasów",
+        description: "Tempo na 35 km i czas mety: tabela od 4:15 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa.",
+        name: "Tempo na 35 km",
+        lead: "Ile trwa 35 km przy danym tempie? Sprawdź czas mety dla tempa od 4:15 do 8:00 na kilometr.",
+      },
       "30-km": {
         title: "Tempo na 30 km: tabela czasów",
         description: "Tempo na 30 km i czas mety: tabela od 4:15 do 8:00 min/km co 5 sekund, z prędkością w km/h. Darmowy kalkulator tempa.",
