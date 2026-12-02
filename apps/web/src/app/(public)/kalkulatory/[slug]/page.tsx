@@ -9,6 +9,8 @@ import { calcFaq, faqJsonLd } from "@/components/calc/faq";
 import { CALCULATORS, calcBySlug } from "@/components/calc/registry";
 import { breadcrumbJsonLd, jsonLdHtml, pageMetadata, webApplicationJsonLd } from "@/components/calc/seo";
 import { GelsAnswer } from "@/components/calc/GelsAnswer";
+import { RelatedContent } from "@/components/site/RelatedContent";
+import { relatedForCalculator } from "@wydolni/core/related-content";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -87,6 +89,7 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
       {entry.id === "gels" ? <GelsAnswer /> : null}
       <RelatedCalcs basePath="/kalkulatory" entry={entry} />
       <RelatedPages extra={entry.id === "predict" || entry.id === "marathon" ? [{ href: "/poradniki/wzor-riegela", label: t("calc.index.moreRiegel") }] : []} />
+      <RelatedContent refs={relatedForCalculator(entry.id)} exclude={entry.id === "predict" || entry.id === "marathon" ? ["/poradniki/wzor-riegela"] : []} />
       <p>
         <a
           href={calcReportUrl(path, title)}
