@@ -14,6 +14,11 @@ describe("/tempo target texts", () => {
     expect(tc(key(slug, "description"))).toContain(`${raceTargetPlan(target).averagePace} na km`);
   });
 
+  it.each(RACE_TARGETS.map((r) => [r.slug] as const))("%s: faq1a quotes pace, speed and split times only via placeholders", (slug) => {
+    const raw = tc(key(slug, "faq1a"), { pace: "{pace}", speed: "{speed}", t2: "{t2}", t4: "{t4}", t5: "{t5}", t8: "{t8}", tHalf: "{tHalf}" });
+    expect(raw.replace(/\{\w+\}/g, "")).not.toMatch(/\d+:\d{2}|\d+,\d km\/h/);
+  });
+
   it("titles are unique", () => {
     const titles = RACE_TARGETS.map((r) => tc(key(r.slug, "title")));
     expect(new Set(titles).size).toBe(titles.length);
