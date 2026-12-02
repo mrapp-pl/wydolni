@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { formatDecimal } from "@wydolni/core/calculators";
 import { todayLocal } from "@wydolni/core/calendar";
-import { MONTH_CHALLENGE_MAX_KM, monthlyChallengePlan } from "@wydolni/core/month-challenge";
+import { MONTH_CHALLENGE_MAX_KM, defaultChallengeMonth, monthDate, monthlyChallengePlan } from "@wydolni/core/month-challenge";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, LiveAnnounce, SelectField, numberValue } from "./fields";
 import { ResultEmpty, ResultHero, ResultTable } from "./results";
@@ -13,16 +13,8 @@ import { ShareResult, useLinkState } from "./share";
 const base = "calc.calculators.monthChallenge";
 const subscribeNever = () => () => undefined;
 
-const MONTHS = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
-const monthOptions = MONTHS.map((label, i) => ({ value: String(i + 1), label }));
+const monthOptions = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: t(`plan.monthName.m${(i + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12}`) }));
 const runsOptions = ["1", "2", "3", "4", "5", "6", "7"].map((value) => ({ value, label: value }));
-
-/** Najbliższe wystąpienie miesiąca (1–12): bieżący rok, a jeśli miesiąc już minął — następny. */
-export function monthDate(month: number, today: string): string {
-  const year = Number(today.slice(0, 4));
-  const current = Number(today.slice(5, 7));
-  return `${month < current ? year + 1 : year}-${String(month).padStart(2, "0")}-01`;
-}
 
 const plShort = (iso: string) => `${Number(iso.slice(8, 10))}.${iso.slice(5, 7)}`;
 
@@ -41,7 +33,7 @@ export function MonthChallengeCalc() {
   });
 
   // Domyślnie następny miesiąc (po 20. dniu) albo bieżący — wyzwania zwykle zaczyna się od 1.
-  const defaultMonth = today ? String(Number(today.slice(5, 7)) + (Number(today.slice(8, 10)) > 20 ? 1 : 0)) : "1";
+  const defaultMonth = today ? defaultChallengeMonth(today) : 1;
   const monthValue = String(((Number(month ?? defaultMonth) - 1) % 12) + 1);
   const goalKm = numberValue(goal, 0, MONTH_CHALLENGE_MAX_KM);
   const plan =
