@@ -21,3 +21,28 @@ export function kmToSteps(km: number, stepM: number): number | null {
   if (!inRange(km, STEPS_RANGE.km) || !inRange(stepM, STEPS_RANGE.stepM)) return null;
   return Math.round((km * 1000) / stepM);
 }
+
+/** Dystanse w tabeli „ile kroków”: 5 km, 10 km, półmaraton, maraton [km]. */
+export const STEPS_TABLE_DISTANCES = [
+  { id: "5k", km: 5 },
+  { id: "10k", km: 10 },
+  { id: "hm", km: 21.0975 },
+  { id: "marathon", km: 42.195 },
+] as const;
+
+/** Długości kroku w tabeli [m]: 0,8–1,5 co 0,1. */
+export const STEPS_TABLE_STEP_M = [0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5] as const;
+
+export interface StepsPerDistanceRow {
+  stepM: number;
+  /** Liczba kroków na kolejne dystanse z `STEPS_TABLE_DISTANCES` (ta sama kolejność). */
+  steps: number[];
+}
+
+/** Tabela: wiersz = długość kroku, kolumna = dystans. Czysta arytmetyka z `kmToSteps`. */
+export function stepsPerDistanceTable(): StepsPerDistanceRow[] {
+  return STEPS_TABLE_STEP_M.map((stepM) => ({
+    stepM,
+    steps: STEPS_TABLE_DISTANCES.map((d) => kmToSteps(d.km, stepM) ?? 0),
+  }));
+}

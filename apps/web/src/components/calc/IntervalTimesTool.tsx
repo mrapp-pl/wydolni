@@ -24,7 +24,7 @@ export function IntervalTimesTool() {
   const rows = paceS === null ? [] : intervalTimes(paceS);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="print-area flex flex-col gap-6">
       <div className="max-w-xs print:hidden">
         <PaceField
           value={pace}

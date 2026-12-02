@@ -9,7 +9,6 @@ import {
   type DistanceUnit,
   type RaceDistanceId,
 } from "@wydolni/core/calculators";
-import { formatDuration } from "@wydolni/core/time";
 import type { HrZone } from "@wydolni/core/zones";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -251,11 +250,7 @@ export function formatHrRange(zone: Pick<HrZone, "min" | "max">): string {
   return t("calc.calculators.hrZones.between", { min: zone.min ?? "", max: zone.max ?? "" });
 }
 
-/** "+0:45" / "−1:10" — znak przed czasem. */
-export function formatSignedDuration(seconds: number): string {
-  const sign = seconds < 0 ? "−" : "+";
-  return `${sign}${formatDuration(Math.abs(seconds))}`;
-}
+export { formatSignedDuration } from "@wydolni/core/time";
 
 // --- wynik ---------------------------------------------------------------------
 

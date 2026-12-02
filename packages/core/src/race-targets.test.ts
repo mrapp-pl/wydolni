@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RACE_TARGETS, TEMPO_HUB_DISTANCES, raceTargetBySlug, raceTargetPlan, tempoHubRows } from "./race-targets";
+import { RACE_TARGETS, TEMPO_HUB_DISTANCES, raceTargetBySlug, raceTargetFaqValues, raceTargetPlan, tempoHubRows } from "./race-targets";
 
 describe("race targets", () => {
   it("ma unikalne adresy i znajduje cel po adresie", () => {
@@ -24,7 +24,25 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(51);
+    expect(RACE_TARGETS).toHaveLength(64);
+  });
+
+  it("batch of 13 extra targets: pace, distance and unique slugs", () => {
+    const pace = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!).averagePace;
+    expect(pace("5-km-18-min")).toBe("3:36");
+    expect(pace("5-km-26-min")).toBe("5:12");
+    expect(pace("5-km-32-min")).toBe("6:24");
+    expect(pace("10-km-35-min")).toBe("3:30");
+    expect(pace("10-km-42-min")).toBe("4:12");
+    expect(pace("10-km-52-min")).toBe("5:12");
+    expect(pace("polmaraton-1-42")).toBe("4:50");
+    expect(pace("polmaraton-1-47")).toBe("5:04");
+    expect(pace("polmaraton-2-20")).toBe("6:38");
+    expect(pace("maraton-3-35")).toBe("5:06");
+    expect(pace("maraton-3-50")).toBe("5:27");
+    expect(pace("maraton-4-10")).toBe("5:55");
+    expect(pace("maraton-4-45")).toBe("6:45");
+    expect(raceTargetBySlug("5-km-18-min")!.distanceKm).toBe(5);
   });
 
   it("nowe cele półmaratonu: 1:25, 2:10, 2:30", () => {
@@ -169,5 +187,18 @@ describe("tempoHubRows", () => {
     expect(plan("10-km-75-min").averagePace).toBe("7:30");
     expect(plan("10-km-75-min").even[4]!.elapsed).toBe("37:30");
     expect(plan("5-km-45-min").even[1]!.elapsed).toBe("18:00");
+  });
+});
+
+describe("raceTargetFaqValues", () => {
+  it("computes pace, speed and even-pace split times from the target", () => {
+    const v = raceTargetFaqValues(raceTargetBySlug("polmaraton-2-00")!);
+    expect(v).toMatchObject({ pace: "5:41", speed: "10,5", t5: "28:26" });
+    const tenK = raceTargetFaqValues(RACE_TARGETS.find((r) => r.distance === "10k" && r.targetSeconds === 3000)!);
+    expect(tenK).toMatchObject({ pace: "5:00", speed: "12,0", t2: "10:00", t4: "20:00", t5: "25:00", t8: "40:00", tHalf: "25:00" });
+  });
+
+  it("every value is a non-empty string for every target", () => {
+    for (const r of RACE_TARGETS) for (const [k, val] of Object.entries(raceTargetFaqValues(r))) expect(val, `${r.slug}.${k}`).toMatch(/^\d+([:,]\d+)*$/);
   });
 });

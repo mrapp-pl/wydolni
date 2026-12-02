@@ -16,7 +16,7 @@ export function CopyCodeButton({ code, label, copied, failed }: { code: string; 
   };
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button type="button" variant="secondary" onClick={copy}>
+      <Button type="button" variant="secondary" className="min-h-11" onClick={copy}>
         {label}
       </Button>
       <span role="status" className="text-sm text-muted">
