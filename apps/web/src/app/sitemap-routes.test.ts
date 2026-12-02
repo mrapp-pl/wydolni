@@ -24,6 +24,7 @@ const NOT_IN_SITEMAP: Record<string, string> = {
   "/regulamin": "dokument prawny — j.w.",
   "/zasady-spolecznosci": "dokument prawny — j.w.",
   "/zastrzezenia": "dokument prawny — j.w.",
+  "/szukaj": "wyniki zależą od zapytania — noindex, poza sitemap",
   "/starty": "w sitemap tylko gdy są przyszłe starty (brak = noindex, patrz sitemap.ts)",
   "/starty/noworoczne": "w sitemap tylko gdy są noworoczne starty (brak = noindex, patrz sitemap.ts)",
   "/trasy": "w sitemap tylko gdy katalog tras ma wpisy (pusty = noindex, patrz sitemap.ts)",
