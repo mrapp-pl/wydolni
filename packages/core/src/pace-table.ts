@@ -40,6 +40,11 @@ export const PACE_TABLE_DISTANCES: readonly PaceTableDistance[] = [
   { slug: "12-km", distanceKm: 12, fromPaceSec: mmss(3, 45), toPaceSec: mmss(8) },
   { slug: "25-km", distanceKm: 25, fromPaceSec: mmss(4), toPaceSec: mmss(8) },
   { slug: "10-mil", distanceKm: 10 * KM_PER_MILE, fromPaceSec: mmss(3, 45), toPaceSec: mmss(8) },
+  { slug: "11-km", distanceKm: 11, fromPaceSec: mmss(3, 45), toPaceSec: mmss(8) },
+  { slug: "13-km", distanceKm: 13, fromPaceSec: mmss(3, 45), toPaceSec: mmss(8) },
+  { slug: "17-km", distanceKm: 17, fromPaceSec: mmss(4), toPaceSec: mmss(8) },
+  { slug: "18-km", distanceKm: 18, fromPaceSec: mmss(4), toPaceSec: mmss(8) },
+  { slug: "40-km", distanceKm: 40, fromPaceSec: mmss(4, 15), toPaceSec: mmss(8) },
 ];
 
 export const paceTableBySlug = (slug: string): PaceTableDistance | undefined =>
