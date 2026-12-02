@@ -144,6 +144,36 @@ describe("distanceInTimeRows", () => {
   });
 });
 
+describe("pace tables: 8 km, 12 km, 25 km, 10 miles", () => {
+  const at = (slug: string, paceSec: number) => paceTableRows(paceTableBySlug(slug)!).find((r) => r.paceSecPerKm === paceSec)!;
+
+  it("have the right distances and unique slugs", () => {
+    expect(paceTableBySlug("8-km")?.distanceKm).toBe(8);
+    expect(paceTableBySlug("12-km")?.distanceKm).toBe(12);
+    expect(paceTableBySlug("25-km")?.distanceKm).toBe(25);
+    expect(paceTableBySlug("10-mil")?.distanceKm).toBeCloseTo(16.09344, 5);
+    expect(new Set(PACE_TABLE_DISTANCES.map((d) => d.slug)).size).toBe(PACE_TABLE_DISTANCES.length);
+  });
+
+  it("time = pace x distance, rounded only for display", () => {
+    expect(at("8-km", 300).time).toBe("40:00");
+    expect(at("12-km", 300).time).toBe("1:00:00");
+    expect(at("25-km", 360).time).toBe("2:30:00");
+    expect(at("10-mil", 360).time).toBe("1:36:34");
+  });
+
+  it("rows are monotonic with no ':60'", () => {
+    for (const slug of ["8-km", "12-km", "25-km", "10-mil"]) {
+      const rows = paceTableRows(paceTableBySlug(slug)!);
+      expect(rows.length).toBeGreaterThan(10);
+      rows.forEach((r, i) => {
+        expect(r.time).not.toMatch(/:60|--/);
+        if (i > 0) expect(r.timeSeconds).toBeGreaterThan(rows[i - 1]!.timeSeconds);
+      });
+    }
+  });
+});
+
 describe("milePaceRows (min/km → min/milę)", () => {
   const rows = milePaceRows();
   const at = (pace: string) => rows.find((r) => r.pacePerKm === pace)!;
@@ -170,6 +200,30 @@ describe("milePaceRows (min/km → min/milę)", () => {
     for (const r of rows) {
       expect(r.pacePerMile).toMatch(/^\d+:[0-5]\d$/);
       expect(r.pacePerKm).toMatch(/^\d+:[0-5]\d$/);
+    }
+  });
+});
+
+describe("pace tables for 2, 9, 14, 16 and 35 km", () => {
+  const time = (slug: string, pace: string) => paceTableRows(paceTableBySlug(slug)!).find((r) => r.pace === pace)?.time;
+
+  it("exist with the right distance", () => {
+    expect(["2-km", "9-km", "14-km", "16-km", "35-km"].map((s) => paceTableBySlug(s)?.distanceKm)).toEqual([2, 9, 14, 16, 35]);
+  });
+
+  it("compute known finish times", () => {
+    expect(time("2-km", "5:00")).toBe("10:00");
+    expect(time("9-km", "5:00")).toBe("45:00");
+    expect(time("14-km", "6:00")).toBe("1:24:00");
+    expect(time("16-km", "5:30")).toBe("1:28:00");
+    expect(time("35-km", "6:00")).toBe("3:30:00");
+  });
+
+  it("start at a realistic fastest pace and end at 8:00", () => {
+    for (const slug of ["2-km", "9-km", "14-km", "16-km", "35-km"]) {
+      const rows = paceTableRows(paceTableBySlug(slug)!);
+      expect(rows.at(-1)!.pace).toBe("8:00");
+      expect(rows[0]!.paceSecPerKm).toBeLessThanOrEqual(255);
     }
   });
 });

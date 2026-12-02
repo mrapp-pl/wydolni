@@ -6,7 +6,10 @@ import { DISTANCE_KM } from "./paces";
 import { formatDuration, formatPace, paceFrom } from "./time";
 import { round1 } from "./round";
 
-export type RaceTargetDistance = "5k" | "10k" | "hm" | "marathon";
+export type RaceTargetDistance = "5k" | "10k" | "15k" | "20k" | "hm" | "marathon";
+
+/** Dystanse stron celów w km; 15 i 20 km nie mają wpisu w `DISTANCE_KM` (inne kalkulatory ich nie używają). */
+const TARGET_DISTANCE_KM: Record<RaceTargetDistance, number> = { ...DISTANCE_KM, "15k": 15, "20k": 20 };
 
 export interface RaceTarget {
   /** segment adresu: /tempo/<slug> */
@@ -71,6 +74,12 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
   { slug: "10-km-48-min", distance: "10k", targetSeconds: hms(0, 48) },
   { slug: "10-km-58-min", distance: "10k", targetSeconds: hms(0, 58) },
   { slug: "polmaraton-1-20", distance: "hm", targetSeconds: hms(1, 20) },
+  { slug: "15-km-75-min", distance: "15k", targetSeconds: hms(1, 15) },
+  { slug: "15-km-80-min", distance: "15k", targetSeconds: hms(1, 20) },
+  { slug: "15-km-90-min", distance: "15k", targetSeconds: hms(1, 30) },
+  { slug: "20-km-100-min", distance: "20k", targetSeconds: hms(1, 40) },
+  { slug: "20-km-110-min", distance: "20k", targetSeconds: hms(1, 50) },
+  { slug: "20-km-120-min", distance: "20k", targetSeconds: hms(2, 0) },
   { slug: "5-km-18-min", distance: "5k", targetSeconds: hms(0, 18) },
   { slug: "5-km-26-min", distance: "5k", targetSeconds: hms(0, 26) },
   { slug: "5-km-32-min", distance: "5k", targetSeconds: hms(0, 32) },
@@ -97,7 +106,7 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
 
 export const RACE_TARGETS: readonly RaceTarget[] = TARGET_DEFS.map((d) => ({
   ...d,
-  distanceKm: DISTANCE_KM[d.distance],
+  distanceKm: TARGET_DISTANCE_KM[d.distance],
   stepKm: d.distance === "5k" || d.distance === "10k" ? 1 : RACE_TARGET_STEP_KM,
   label: formatDuration(d.targetSeconds),
 }));
@@ -180,7 +189,7 @@ export function raceTargetFaqValues(target: RaceTarget): RaceTargetFaqValues {
 
 export interface TempoHubDistance {
   /** klucz tekstów strony: calc.tempoHub.distances.<key> */
-  key: "marathon" | "hm" | "10k" | "5k";
+  key: "marathon" | "hm" | "20k" | "15k" | "10k" | "5k";
   distanceKm: number;
   fromSeconds: number;
   toSeconds: number;
@@ -192,6 +201,8 @@ const STEP_5_MIN = 5 * 60;
 export const TEMPO_HUB_DISTANCES: readonly TempoHubDistance[] = [
   { key: "marathon", distanceKm: DISTANCE_KM.marathon, fromSeconds: hms(2, 45), toSeconds: hms(6, 0), stepSeconds: STEP_5_MIN },
   { key: "hm", distanceKm: DISTANCE_KM.hm, fromSeconds: hms(1, 15), toSeconds: hms(2, 45), stepSeconds: STEP_5_MIN },
+  { key: "20k", distanceKm: 20, fromSeconds: hms(1, 40), toSeconds: hms(2, 0), stepSeconds: STEP_5_MIN },
+  { key: "15k", distanceKm: 15, fromSeconds: hms(1, 15), toSeconds: hms(1, 30), stepSeconds: STEP_5_MIN },
   { key: "10k", distanceKm: DISTANCE_KM["10k"], fromSeconds: hms(0, 40), toSeconds: hms(1, 20), stepSeconds: STEP_5_MIN },
   { key: "5k", distanceKm: DISTANCE_KM["5k"], fromSeconds: hms(0, 20), toSeconds: hms(0, 50), stepSeconds: STEP_5_MIN },
 ];

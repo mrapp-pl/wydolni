@@ -127,6 +127,21 @@ export function upcomingRaces(races: readonly CatalogRace[], today: string): Cat
   return races.filter((r) => r.date >= today).sort((a, b) => (a.date === b.date ? a.name.localeCompare(b.name, "pl") : a.date < b.date ? -1 : 1));
 }
 
+/** Starty jednego miesiąca kalendarzowego: `month` = `YYYY-MM`. */
+export type RaceMonthGroup = { month: string; races: CatalogRace[] };
+
+/** Grupuje starty wg miesiąca daty startu, w kolejności wejścia (lista ma być już posortowana, np. `upcomingRaces`); pusta lista → []. */
+export function groupRacesByMonth(races: readonly CatalogRace[]): RaceMonthGroup[] {
+  const groups: RaceMonthGroup[] = [];
+  for (const race of races) {
+    const month = race.date.slice(0, 7);
+    const last = groups[groups.length - 1];
+    if (last && last.month === month) last.races.push(race);
+    else groups.push({ month, races: [race] });
+  }
+  return groups;
+}
+
 function dayNumber(day: string): number {
   const [y, m, d] = day.split("-").map(Number) as [number, number, number];
   return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
