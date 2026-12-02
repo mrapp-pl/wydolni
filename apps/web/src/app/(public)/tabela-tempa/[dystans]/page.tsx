@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug, paceTableBySlug, paceTableRows } from "@wydolni/core/pace-table";
+import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug, paceTableTsv, paceTableBySlug, paceTableRows } from "@wydolni/core/pace-table";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
@@ -10,6 +10,7 @@ import { PaceTablePrintSheet } from "@/components/calc/PaceTablePrintSheet";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
+import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -54,6 +55,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
       href: `/tabela-tempa/${distanceInTimeSlug(m)}`,
       label: tc("calc.paceTable.distanceInTime.linkTimeName", { minutes: m }),
     })),
+    { href: "/tabela-tempa/ile-krokow", label: tc("calc.paceTable.stepsTable.name") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
 
@@ -112,6 +114,14 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
           </table>
         </ScrollRegion>
       </Card>
+      <div className="print:hidden">
+        <CopyCodeButton
+          code={paceTableTsv(def, [tc("calc.paceTable.colPace"), tc("calc.paceTable.colTime"), tc("calc.paceTable.colSpeed")])}
+          label={tc("calc.paceTable.copy")}
+          copied={tc("calc.paceTable.copied")}
+          failed={tc("calc.paceTable.copyFailed")}
+        />
+      </div>
       <PrintButton label={tc("calc.paceTable.print")} />
       <PaceTablePrintSheet title={title} rows={rows} />
       <p className="max-w-prose text-xs text-muted">{tc("calc.paceTable.disclaimer")}</p>

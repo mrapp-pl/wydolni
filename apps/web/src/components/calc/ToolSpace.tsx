@@ -8,6 +8,7 @@ export const TOOL_SPACE = {
   runWalkDay: "min-h-[931px] sm:min-h-[811px]",
   runWalkTimer: "min-h-[374px] sm:min-h-[322px]",
   intervalTimer: "min-h-[436px] sm:min-h-[362px]",
+  metronome: "min-h-[300px] sm:min-h-[260px]",
   groupSession: "min-h-[2130px] sm:min-h-[1332px]",
   outline: "min-h-[1100px] sm:min-h-[700px]",
   startCard: "min-h-[436px] sm:min-h-[262px]",

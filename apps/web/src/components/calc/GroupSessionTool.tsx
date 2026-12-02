@@ -84,7 +84,7 @@ export function GroupSessionTool() {
   const workoutText = `${chosen?.reps ?? repsN ?? "?"} × ${distanceN ?? "?"} m · ${t(`calc.zones.${zone}.name`)}`;
 
   return (
-    <div className="flex flex-col gap-6" onBlur={syncUrl}>
+    <div className="print-area flex flex-col gap-6" onBlur={syncUrl}>
       <div className="flex flex-col gap-4 print:hidden">
         <h2 className="text-lg font-semibold text-ink">{t("calc.groupSession.workout")}</h2>
         <div className="grid gap-3 sm:grid-cols-2">

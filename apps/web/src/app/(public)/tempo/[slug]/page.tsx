@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { paceTargetShareIntro } from "@wydolni/core/share-message";
-import { RACE_TARGETS, raceTargetBySlug, raceTargetPlan, type RaceTargetRow } from "@wydolni/core/race-targets";
+import { RACE_TARGETS, raceTargetBySlug, raceTargetFaqValues, raceTargetPlan, type RaceTargetRow } from "@wydolni/core/race-targets";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
@@ -79,9 +79,10 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
   const name = tc(key(target.slug, "name"));
   const path = `/tempo/${target.slug}`;
   const lead = tc(key(target.slug, "lead"), { pace: plan.averagePace });
+  const faqValues = raceTargetFaqValues(target);
   const faq = [1, 2, 3].map((n) => ({
     q: tc(key(target.slug, `faq${n}q`)),
-    a: tc(key(target.slug, `faq${n}a`), { pace: plan.averagePace }),
+    a: tc(key(target.slug, `faq${n}a`), faqValues),
   }));
   const prediction = target.distance === "marathon" ? "marathon" : "predict";
   const paceCalc = target.distance === "5k" ? "fiveTarget" : target.distance === "10k" ? "tenTarget" : null;

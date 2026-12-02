@@ -144,6 +144,29 @@ export function raceTargetPlan(target: RaceTarget): RaceTargetPlan {
   };
 }
 
+/** Distances (km) for which FAQ answers can quote an even-pace split time. */
+export const RACE_TARGET_FAQ_SPLIT_KM = [2, 4, 5, 8] as const;
+
+export type RaceTargetFaqValues = Record<"pace" | "speed" | "tHalf" | `t${(typeof RACE_TARGET_FAQ_SPLIT_KM)[number]}`, string>;
+
+/**
+ * Numbers quoted in the FAQ answers of /tempo/<slug>, all computed from the target:
+ * average pace, speed in km/h (Polish decimal comma), even-pace time at 2/4/5/8 km and at half distance.
+ */
+export function raceTargetFaqValues(target: RaceTarget): RaceTargetFaqValues {
+  const { averagePace, averagePaceSeconds } = raceTargetPlan(target);
+  const at = (km: number) => formatDuration(Math.round(averagePaceSeconds * km));
+  return {
+    pace: averagePace,
+    speed: round1(3600 / averagePaceSeconds).toFixed(1).replace(".", ","),
+    t2: at(2),
+    t4: at(4),
+    t5: at(5),
+    t8: at(8),
+    tHalf: at(target.distanceKm / 2),
+  };
+}
+
 // Hub /tempo: tabele „czas docelowy → średnie tempo i prędkość” dla czterech dystansów.
 
 export interface TempoHubDistance {
