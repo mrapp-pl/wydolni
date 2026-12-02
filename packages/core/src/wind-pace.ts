@@ -9,6 +9,7 @@
 // porywów ani zmiany kierunku. Moduł liczy wyłącznie tempo; nic nie mówi o zdrowiu ani bezpieczeństwie.
 
 import { round1 } from "./round";
+import { formatPace } from "./time";
 
 /** Dopuszczalny zakres wejścia; poza nim `windPaceAdjust` zwraca null. */
 export const WIND_RANGE = { speedMs: { min: 0, max: 20 }, angleDeg: { min: 0, max: 360 } } as const;
@@ -61,4 +62,33 @@ export function windPaceAdjust(paceSPerKm: number, windMs: number, angleDeg: num
   const adjusted = 1000 / v1;
   const changePct = Math.round(((adjusted - paceSPerKm) / paceSPerKm) * 1000) / 10;
   return { headwindMs: headRounded === 0 ? 0 : headRounded, changePct: changePct === 0 ? 0 : changePct, adjustedPaceSPerKm: adjusted };
+}
+
+// --- Table for the wind guide (/poradniki/bieganie-pod-wiatr): planned pace x wind speed, head- and tailwind ---
+
+/** Planned paces (s/km) shown in the guide table: 5:00 and 6:00 min/km. */
+export const WIND_TABLE_PACES_S = [300, 360] as const;
+/** Wind speeds (m/s) shown in the guide table. */
+export const WIND_TABLE_SPEEDS_MS = [3, 5, 8] as const;
+
+export interface WindTableRow {
+  windMs: number;
+  /** per planned pace, same order as WIND_TABLE_PACES_S: adjusted pace "m:ss" into a headwind and with a tailwind */
+  cells: { plan: string; head: string; tail: string }[];
+}
+
+/** Rows for the guide table; every pace comes from `windPaceAdjust` (angle 0 deg = headwind, 180 deg = tailwind) and `formatPace`. */
+export function windPaceTable(): WindTableRow[] {
+  return WIND_TABLE_SPEEDS_MS.map((windMs) => ({
+    windMs,
+    cells: WIND_TABLE_PACES_S.map((pace) => {
+      const head = windPaceAdjust(pace, windMs, 0);
+      const tail = windPaceAdjust(pace, windMs, 180);
+      return {
+        plan: formatPace(pace),
+        head: head ? formatPace(head.adjustedPaceSPerKm) : "--:--",
+        tail: tail ? formatPace(tail.adjustedPaceSPerKm) : "--:--",
+      };
+    }),
+  }));
 }

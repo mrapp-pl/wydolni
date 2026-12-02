@@ -342,6 +342,7 @@ export const plGuides = {
     toolPlans: "Plany treningowe",
     toolFirst5k: "Poradnik: pierwszy start na 5 km",
     toolDog: "Poradnik: bieganie z psem",
+    toolWind: "Poradnik: bieganie pod wiatr",
     toolGlossary: "Słownik biegacza",
     faqTitle: "Najczęstsze pytania",
     faq: {
@@ -786,6 +787,49 @@ export const plGuides = {
       a2: "Lepiej tego unikać. Psy gorzej oddają ciepło niż ludzie, a rozgrzany asfalt parzy łapy. W ciepłe dni biegaj z psem rano lub wieczorem, na krótszych dystansach i z wodą; ile upału znosi Twój pies, powie weterynarz.",
       q3: "Czy mogę wystartować w biegu z psem?",
       a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
+    },
+  },
+  windRun: {
+    name: "Bieganie pod wiatr: o ile zwolnić tempo",
+    title: "Bieganie pod wiatr: o ile zwolnić? Tabela tempa",
+    description:
+      "O ile wolniej biec pod wiatr i o ile szybciej z wiatrem? Orientacyjna tabela dla tempa 5:00 i 6:00 oraz wiatru 3, 5 i 8 m/s, plus układ trasy pętli.",
+    lead: "Wiatr w twarz potrafi zjeść kilkanaście sekund na kilometrze, a wiatr w plecy oddaje tylko część tego czasu. Poniżej orientacyjna tabela i prosty sposób, jak ułożyć trasę.",
+    disclaimer:
+      "To orientacyjne szacunki z uproszczonego modelu, nie pomiar i nie porada treningowa ani medyczna. Rzeczywisty wpływ zależy od osłon terenu, porywów i Twojej sylwetki.",
+    whyTitle: "Dlaczego wiatr zmienia tempo",
+    whyBody:
+      "Opór powietrza rośnie szybciej niż prędkość, więc ten sam wysiłek daje wolniejsze tempo pod wiatr. Z wiatrem w plecy zyskujesz mniej, niż tracisz pod wiatr, bo pomaga tylko część siły wiatru, a opór nie spada poniżej zera. Dlatego lepiej planować wysiłek niż samo tempo na zegarku.",
+    tableTitle: "Tempo o tym samym wysiłku przy wietrze",
+    tableCaption: "Tempo (min/km) o tym samym wysiłku co plan w bezwietrzny dzień, pod wiatr i z wiatrem",
+    colWind: "Wiatr",
+    colWindValue: "{ms} m/s",
+    colHead: "Plan {pace}: pod wiatr",
+    colTail: "Plan {pace}: z wiatrem",
+    tableNote:
+      "Liczy to ten sam kod co kalkulator wiatru (wiatr wprost w twarz i wprost w plecy, stały na całej trasie, zawodnik 70 kg). Wiatr boczny działa słabiej, a kalkulator pozwala podać dowolny kąt.",
+    routeTitle: "Jak ułożyć trasę",
+    routeBody:
+      "Na pętli lub trasie tam i z powrotem zacznij pod wiatr, a wracaj z wiatrem: pierwsza część jest wtedy wolniejsza, a druga szybsza i łatwiej utrzymać równy wysiłek do końca. Na trasie z odcinkami w różnych kierunkach pilnuj wysiłku, a nie tempa na każdym kilometrze, i porównuj średnią całego biegu.",
+    rainTitle: "A deszcz?",
+    rainBody:
+      "Dla deszczu nie mamy wiarygodnej poprawki, więc nie podajemy liczb. Kalkulator uwzględnia wyłącznie wiatr; przy deszczu traktuj tempo z zegarka jako informację, a nie cel do wykonania.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Model opiera się na fizyce oporu powietrza (przekrój biegacza ok. 0,24 m², Pugh 1971). To uproszczenie, dlatego liczby traktuj jako rząd wielkości.",
+    toolsTitle: "Przydatne narzędzia",
+    toolWind: "Kalkulator: tempo przy wietrze",
+    toolHeat: "Kalkulator: tempo w upale",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "O ile wolniej biec pod wiatr?",
+      a1: "Przy wietrze 5 m/s w twarz plan 5:00 na km odpowiada orientacyjnie tempu z tabeli powyżej. Dokładną wartość dla swojego wiatru policzysz w kalkulatorze wiatru.",
+      q2: "Czy wiatr w plecy oddaje cały stracony czas?",
+      a2: "Nie. Z wiatrem zyskujesz mniej, niż tracisz pod wiatr, więc na trasie tam i z powrotem średnie tempo wychodzi nieco wolniejsze niż w bezwietrzny dzień.",
+      q3: "Czy dotyczy to też biegu na bieżni?",
+      a3: "Nie, na bieżni w pomieszczeniu nie ma wiatru. Do planowania tempa na bieżni służy osobny kalkulator bieżni.",
     },
   },
   watchDistance: {

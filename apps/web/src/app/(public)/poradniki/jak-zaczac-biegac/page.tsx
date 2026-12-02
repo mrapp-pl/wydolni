@@ -51,6 +51,7 @@ const TOOLS = [
   ["/plany", "toolPlans"],
   ["/poradniki/pierwszy-start-na-5-km", "toolFirst5k"],
   ["/poradniki/bieganie-z-psem", "toolDog"],
+  ["/poradniki/bieganie-pod-wiatr", "toolWind"],
   ["/slownik", "toolGlossary"],
 ] as const;
 

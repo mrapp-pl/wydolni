@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { WIND_RANGE, windPaceAdjust } from "./wind-pace";
-import { formatPace } from "./time";
+import { WIND_RANGE, WIND_TABLE_PACES_S, WIND_TABLE_SPEEDS_MS, windPaceAdjust, windPaceTable } from "./wind-pace";
+import { formatPace, parseDuration } from "./time";
 
 describe("windPaceAdjust", () => {
   it("wiatr 0 → tempo bez zmian", () => {
@@ -82,5 +82,40 @@ describe("windPaceAdjust", () => {
   it("granice zakresu są dozwolone", () => {
     expect(windPaceAdjust(300, 20, 360)).not.toBeNull();
     expect(windPaceAdjust(300, 0, 0)).not.toBeNull();
+  });
+});
+
+describe("windPaceTable", () => {
+  const rows = windPaceTable();
+
+  it("has a row per wind speed and a cell per planned pace", () => {
+    expect(rows.map((r) => r.windMs)).toEqual([...WIND_TABLE_SPEEDS_MS]);
+    for (const r of rows) expect(r.cells.map((c) => c.plan)).toEqual(["5:00", "6:00"]);
+  });
+
+  it("matches windPaceAdjust through formatPace", () => {
+    const cell = rows[1]!.cells[0]!; // 5 m/s at 5:00/km
+    expect(cell.head).toBe(formatPace(windPaceAdjust(300, 5, 0)!.adjustedPaceSPerKm));
+    expect(cell.tail).toBe(formatPace(windPaceAdjust(300, 5, 180)!.adjustedPaceSPerKm));
+  });
+
+  it("headwind is never faster and tailwind never slower than the plan; a stronger wind moves it further", () => {
+    for (const [i, pace] of WIND_TABLE_PACES_S.entries()) {
+      let prevHead: number = pace;
+      let prevTail: number = pace;
+      for (const r of rows) {
+        const c = r.cells[i]!;
+        const head = parseDuration(c.head)!;
+        const tail = parseDuration(c.tail)!;
+        expect(head).toBeGreaterThanOrEqual(prevHead);
+        expect(tail).toBeLessThanOrEqual(prevTail);
+        prevHead = head;
+        prevTail = tail;
+      }
+    }
+  });
+
+  it("never prints a 60 in the seconds", () => {
+    for (const r of rows) for (const c of r.cells) for (const v of [c.plan, c.head, c.tail]) expect(v).toMatch(/^\d+:[0-5]\d$/);
   });
 });
