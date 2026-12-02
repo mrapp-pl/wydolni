@@ -992,3 +992,14 @@ describe("phone input helpers", () => {
     expect(parseNumberInRange("abc")).toBeNull();
   });
 });
+
+describe("treadmillGoalTable rows used by the mobile treadmill calculator", () => {
+  it("covers every distance with speeds consistent with the pace", () => {
+    const rows = treadmillGoalTable();
+    for (const distance of ["5k", "10k", "hm"] as const) {
+      expect(rows.filter((r) => r.distance === distance).length).toBeGreaterThan(0);
+    }
+    for (const r of rows) expect(r.kmh).toBeCloseTo(3600 / r.paceSecPerKm, 9);
+    expect(rows.find((r) => r.distance === "10k" && r.timeSeconds === 3600)?.kmh).toBeCloseTo(10, 9);
+  });
+});
