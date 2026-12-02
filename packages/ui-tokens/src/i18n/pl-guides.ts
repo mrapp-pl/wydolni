@@ -510,6 +510,42 @@ export const plGuides = {
       a3: "Zegarek mierzy dystans z błędem GPS, a oficjalny wynik jest liczony na zmierzonej trasie. Różnica zwykle rośnie na krętych trasach i wśród wysokich budynków.",
     },
   },
+  racePack: {
+    name: "Odbiór pakietu startowego: czego się spodziewać",
+    title: "Odbiór pakietu startowego: jak to wygląda",
+    description:
+      "Jak wygląda odbiór pakietu startowego w biurze zawodów: dokument, numer, chip, depozyt i plan dnia przed biegiem oraz rano. Ogólny poradnik i lista narzędzi.",
+    lead: "Pierwszy start to także logistyka: gdzie po numer, co zabrać i kiedy być na miejscu. Poniżej ogólny przebieg odbioru pakietu, bez odniesień do konkretnego organizatora.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan. Zasady odbioru pakietu, depozytu i pomiaru czasu ustala organizator każdego biegu: zawsze sprawdź jego regulamin i komunikaty. Wydolni nie jest związane z żadnym organizatorem.",
+    dayBeforeTitle: "Dzień przed startem",
+    dayBeforeBody:
+      "Wiele biegów prowadzi biuro zawodów dzień przed startem, a część także w dniu biegu. Sprawdź godziny otwarcia i adres w regulaminie, żeby nie zostać z niczym. Zwykle potrzebny jest dokument ze zdjęciem albo potwierdzenie zapisu; jeśli odbiera ktoś inny, organizator może wymagać upoważnienia.",
+    packTitle: "Co jest w pakiecie",
+    packBody:
+      "Najczęściej numer startowy, agrafki albo pas na numer, a czasem koszulka i drobne materiały od organizatora. Przy chipie sprawdź, czy jest przyklejony do numeru, czy wydawany osobno, i czy trzeba go oddać po biegu. Skład pakietu różni się w zależności od biegu.",
+    checkTitle: "Co sprawdzić na miejscu",
+    checkBody:
+      "Porównaj imię, nazwisko i dystans na numerze z zapisem, a rozmiar koszulki z zamówieniem. Zapytaj, gdzie jest depozyt, do której godziny działa i jak oznaczyć torbę. Zrób zdjęcie numeru; ułatwi to rozmowę, gdyby coś się zgubiło.",
+    morningTitle: "Rano w dniu biegu",
+    morningBody:
+      "Przypnij numer z przodu, na koszulce widocznej w trakcie biegu, i nie zginaj chipa. Przyjdź z zapasem czasu na kolejkę do depozytu i toalet oraz na dojście do strefy startowej. Informacje o strefach, falach i limicie czasu znajdziesz w regulaminie.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolBag: "Torba startowa: lista rzeczy",
+    toolMorning: "Poranek startu: plan rano",
+    toolCard: "Karta startu do wydruku",
+    toolStarty: "Zestawienie startów",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy ktoś może odebrać mój pakiet za mnie?",
+      a1: "To zależy od organizatora. Część biegów dopuszcza odbiór przez inną osobę z upoważnieniem i dokumentem, część nie. Sprawdź regulamin.",
+      q2: "Co jeśli nie zdążę do biura zawodów?",
+      a2: "Zapytaj organizatora, czy możliwy jest odbiór w dniu biegu i do której godziny. Nie zakładaj tego bez sprawdzenia.",
+      q3: "Czy muszę oddać chip po biegu?",
+      a3: "Zależy od rodzaju chipa: jednorazowy zostaje z numerem, zwrotny trzeba oddać. Informacja jest w regulaminie lub w pakiecie.",
+    },
+  },
   runningGroup: {
     name: "Grupa biegowa dla początkujących",
     title: "Grupa biegowa dla początkujących: jak dołączyć",

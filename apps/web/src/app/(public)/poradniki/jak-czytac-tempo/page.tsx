@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
+import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/jak-czytac-tempo";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -93,6 +94,7 @@ export default function ReadPaceGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.readPace.name")} lead={tc("guides.readPace.lead")} />
+      <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.readPace.disclaimer")}</GuideNote>
       <section className="flex max-w-prose flex-col gap-2">
