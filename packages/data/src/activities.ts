@@ -232,3 +232,15 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
 }
 
 export type ActivitiesRepo = ReturnType<typeof createActivitiesRepo>;
+
+export type ActivityDetailData = { activity: ActivityRow | null; stream: ActivityStreamRow | null };
+
+/** Aktywność + strumień; `null`, gdy odczyt z magazynu się nie udał (brak aktywności to `activity: null`). */
+export async function loadActivityDetail(repo: Pick<ActivitiesRepo, "get" | "getStream">, id: string): Promise<ActivityDetailData | null> {
+  try {
+    const [activity, stream] = await Promise.all([repo.get(id), repo.getStream(id)]);
+    return { activity, stream };
+  } catch {
+    return null;
+  }
+}

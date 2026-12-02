@@ -3,13 +3,14 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert, View } from "react-native";
 import { DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
 import { getUnit } from "@wydolni/core/catalog";
-import type { ActivityRow, ActivityStreamRow } from "@wydolni/data/activities";
+import { loadActivityDetail, type ActivityDetailData } from "@wydolni/data/activities";
 import { borderWidth, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
@@ -17,7 +18,6 @@ import { activityTitle, durationText, formatDecimal, formatDuration, formatPace,
 import { ShoePicker } from "./ShoePicker";
 import { useActivitiesRepo, useJournalShoes } from "./useJournal";
 
-type Loaded = { activity: ActivityRow | null; stream: ActivityStreamRow | null };
 
 function Stat({ label, value, suffix }: { label: string; value: string | null; suffix?: string }) {
   if (value === null) return null;
@@ -91,7 +91,9 @@ const num = (v: number | null) => (v === null ? null : formatDecimal(v, 0));
 export function ActivityDetailScreen({ id }: { id: string }) {
   const router = useRouter();
   const repo = useActivitiesRepo();
-  const [data, setData] = useState<Loaded | null>(null);
+  const [data, setData] = useState<ActivityDetailData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [unit, setUnit] = useState("");
   const [unitError, setUnitError] = useState<string | undefined>();
   const [saved, setSaved] = useState<string | null>(null);
@@ -99,21 +101,39 @@ export function ActivityDetailScreen({ id }: { id: string }) {
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([repo.get(id), repo.getStream(id)]).then(([activity, stream]) => {
+    void loadActivityDetail(repo, id).then((loaded) => {
       if (!alive) return;
-      setData({ activity, stream });
-      setUnit(activity?.catalog_unit_code ?? "");
+      setFailed(loaded === null);
+      setData(loaded);
+      setUnit(loaded?.activity?.catalog_unit_code ?? "");
     });
     return () => {
       alive = false;
     };
-  }, [repo, id]);
+  }, [repo, id, attempt]);
 
   const samples = data?.stream?.samples;
   const analysis = useMemo(() => {
     if (!samples?.length) return null;
     return { splits: splits(samples), intervals: detectIntervals(samples), drift: hrDrift(samples) };
   }, [samples]);
+
+  if (failed) {
+    return (
+      <Screen>
+        <ErrorText variant="body">{t("common.loadError")}</ErrorText>
+        <AppText tone="muted">{t("common.loadErrorHint")}</AppText>
+        <Button
+          label={t("common.retry")}
+          onPress={() => {
+            setFailed(false);
+            setData(null);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      </Screen>
+    );
+  }
 
   if (!data) {
     return (
