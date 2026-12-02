@@ -15,6 +15,7 @@ import { isMobileCalcId, type MobileCalcId } from "@/components/calc/registry";
 import { RunWalkPaceCalc } from "@/components/calc/RunWalkPaceCalc";
 import { ShoeCostCalc } from "@/components/calc/ShoeCostCalc";
 import { SpeedCalc } from "@/components/calc/SpeedCalc";
+import { ProgressionCalc } from "@/components/calc/ProgressionCalc";
 import { TimeConvertCalc } from "@/components/calc/TimeConvertCalc";
 import { TreadmillSpeedCalc } from "@/components/calc/TreadmillSpeedCalc";
 import { TrainingPacesCalc } from "@/components/calc/TrainingPacesCalc";
@@ -32,6 +33,7 @@ const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
   speed: SpeedCalc,
   treadmillSpeed: TreadmillSpeedCalc,
   course: CourseCalc,
+  progression: ProgressionCalc,
   timeConvert: TimeConvertCalc,
   carbo: CarboCalc,
   gels: GelsCalc,

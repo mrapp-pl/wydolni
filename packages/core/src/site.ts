@@ -34,6 +34,7 @@ export const MOBILE_CALC_SLUGS = {
   carbo: "carbo-loading",
   gels: "plan-zeli",
   timeConvert: "minuty-dziesietne",
+  progression: "progresja-tygodnia",
   runWalkPace: "tempo-marszobiegu",
   shoeCost: "koszt-kilometra-butow",
   cutoff: "limit-czasowy",
