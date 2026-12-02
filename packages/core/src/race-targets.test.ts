@@ -24,7 +24,7 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(108);
+    expect(RACE_TARGETS).toHaveLength(118);
   });
 
   it("batch of 13 extra targets: pace, distance and unique slugs", () => {
@@ -308,5 +308,29 @@ describe("goal pages for 3 km and 30 km", () => {
       expect(plan.even).toHaveLength(10);
       expect(plan.even[9]!.elapsedSeconds).toBe(Number(m) * 60);
     }
+  });
+});
+
+describe("dense recreational 5 km and 10 km goals", () => {
+  const cases: [string, string][] = [
+    ["5-km-31-min", "6:12"],
+    ["5-km-36-min", "7:12"],
+    ["5-km-37-min", "7:24"],
+    ["5-km-38-min", "7:36"],
+    ["5-km-42-min", "8:24"],
+    ["10-km-53-min", "5:18"],
+    ["10-km-54-min", "5:24"],
+    ["10-km-56-min", "5:36"],
+    ["10-km-57-min", "5:42"],
+    ["10-km-59-min", "5:54"],
+  ];
+  it.each(cases)("%s resolves with pace %s and a finite split table", (slug, pace) => {
+    const target = raceTargetBySlug(slug);
+    expect(target).toBeDefined();
+    const plan = raceTargetPlan(target!);
+    expect(plan.averagePace).toBe(pace);
+    expect(plan.even.length).toBeGreaterThan(0);
+    expect(plan.even.at(-1)?.elapsedSeconds).toBeCloseTo(target!.targetSeconds, 6);
+    for (const r of [...plan.even, ...plan.negative]) expect(Number.isFinite(r.elapsedSeconds)).toBe(true);
   });
 });
