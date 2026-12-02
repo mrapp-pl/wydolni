@@ -5,438 +5,511 @@
 export const plCalcContent = {
   calculators: {
     pace: {
+      example: "10 km w 50:00 to tempo {pace}/km ({paceMi}/mi) i prędkość {speed} km/h. Maraton po 5:00/km to {marathon}.",
       method:
         "Tempo to czas podzielony przez dystans: 50 minut na 10 km daje 5 minut na kilometr. Prędkość to odwrotność tempa — 3600 sekund podzielone przez tempo w sekundach na kilometr daje kilometry na godzinę.\n\nMila ma dokładnie 1,609344 km. Międzyczasy zakładają równe tempo; ostatni wiersz zawsze wypada na mecie, także na nieokrągłym dystansie jak półmaraton (21,0975 km).\n\nSekundy zaokrąglamy dopiero przy wyświetlaniu, więc nie zobaczysz tempa „4:60”.",
       caveats:
         "Równe tempo to założenie. Na trasie z podbiegami albo pod wiatr ten sam wysiłek daje wolniejsze tempo — wtedy przelicz czas kalkulatorem korekty trasy.",
     },
     predict: {
+      example: "10 km w 50:00 daje prognozę półmaratonu {hm} i maratonu {marathon}.",
       method:
         "Riegel (1981) zauważył, że czas rośnie z dystansem nieco szybciej niż proporcjonalnie: T₂ = T₁ × (D₂ / D₁)^1,06. To prosta reguła, najlepsza dla dystansów bliskich wynikowi wyjściowemu.\n\nWzór Danielsa–Gilberta (1979) łączy dwie zależności: ile tlenu kosztuje bieg z daną prędkością i jaką część VO₂max da się utrzymać przez dany czas. Z wyniku liczymy indeks formy, a potem szukamy czasu, który na innym dystansie daje ten sam indeks. Liczymy wzorem, nie z tabeli.\n\nPrzedział rozpinamy między obiema metodami. Im dalej od dystansu wyjściowego, tym metody bardziej się rozchodzą — i tym szerszy przedział.",
       caveats:
         "Prognoza zakłada trening pod dany dystans. Bez długich wybiegań i odpowiedniej objętości prognoza maratonu bywa zbyt optymistyczna. Upał, wiatr i trasa z przewyższeniem wydłużają czas.",
     },
     hrZones: {
+      example: "Przy HRmax 190 easy kończy się na {easy} ud./min, a próg to {q} ud./min.",
       method:
         "HRmax: strefy jako procent tętna maksymalnego — easy do 75%, długi 72–80%, drugi zakres 78–85%, próg 86–91%, VO₂max 91–96%.\n\nLTHR (metoda Friela): easy i długi do 89% tętna progowego, drugi zakres 90–94%, próg 95–102%, VO₂max od 103%.\n\nKarvonen: tętno docelowe = spoczynek + % × (HRmax − spoczynek). Strefa 1: 50–60% rezerwy, 2: 60–70%, 3: 70–80%, 4: 80–90%, 5: 90–100%. Uwzględnia tętno spoczynkowe, więc strefy są węższe i bardziej indywidualne niż same procenty HRmax.\n\nBadanie: easy i długi do LT1, drugi zakres od LT1 do początku progu, próg i VO₂max od LT2 jak w metodzie Friela.\n\nGdy podasz kilka wartości, pierwszeństwo ma badanie, potem LTHR, potem HRmax. Strefy, których wybrana metoda nie wyznacza, uzupełniamy z HRmax — w tabeli widać źródło każdej strefy.",
       caveats:
         "Wzory od wieku (220 − wiek, Tanaka) mylą się u pojedynczych osób nawet o kilkanaście uderzeń. Tętno rośnie w upale i ze zmęczeniem, dlatego w easy pilnuj górnej granicy, a akcenty biegaj na tempo.",
     },
     marathon: {
+      example: "10 km w 50:00 daje prognozę maratonu {marathon}.",
       method:
         "Riegel (1981): T₂ = T₁ × (D₂ / D₁)^1,06 — czas rośnie z dystansem nieco szybciej niż proporcjonalnie. Przy mnożniku 42,195 / 10 km ta reguła bywa zbyt optymistyczna, bo maraton obciąża organizm inaczej niż dziesiątka.\n\nWzór Danielsa–Gilberta (1979) z wyniku liczy indeks formy, a potem szuka czasu, który na dystansie maratonu daje ten sam indeks. Przedział rozpinamy między obiema metodami; im dalej od dystansu wyjściowego, tym jest szerszy.\n\nNajlepszą bazą jest wynik z półmaratonu albo z 10 km z ostatnich tygodni, uzyskany na płaskiej trasie.",
       caveats:
         "To szacunek, nie obietnica ani zalecenie treningowe. Zakłada przygotowanie pod maraton: długie wybiegania i odpowiednią objętość. Bez nich prognoza bywa zbyt optymistyczna. Upał, wiatr, trasa z przewyższeniem i tempo startowe też wydłużają czas.",
     },
     marathonPace: {
+      example: "Tempo 5:30 min/km daje czas maratonu {time}.",
       method:
         "Czas = tempo [s/km] × dystans [km], a dystans maratonu to 42,195 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez cały maraton. Upał, trasa z przewyższeniem i zmęczenie na końcówce wydłużają czas. Prognozę z Twojego wyniku na krótszym dystansie znajdziesz w kalkulatorze „Prognoza maratonu”.",
     },
     halfPace: {
+      example: "Tempo 5:00 min/km daje czas półmaratonu {time}.",
       method:
         "Czas = tempo [s/km] × dystans [km], a dystans półmaratonu to 21,0975 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez cały półmaraton. Upał, trasa z przewyższeniem i zmęczenie na końcówce wydłużają czas. Prognozę z Twojego wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”.",
     },
     tenPace: {
+      example: "Tempo 5:00 min/km daje czas 10 km {time}.",
       method:
         "Czas = tempo [s/km] × dystans [km], a dystans to 10 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez całe 10 km. Upał, trasa z przewyższeniem i zmęczenie na końcówce wydłużają czas. Prognozę z Twojego wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”.",
     },
     fivePace: {
+      example: "Tempo 5:30 min/km daje czas 5 km {time}.",
       method:
         "Czas = tempo [s/km] × dystans [km], a dystans to 5 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez całe 5 km. Upał, trasa z przewyższeniem i zmęczenie na końcówce wydłużają czas. Prognozę z Twojego wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”.",
     },
     fiveTarget: {
+      example: "Cel 5 km w 25:00 oznacza tempo 5:00 min/km ({speed} km/h).",
       method:
         "Tempo = czas [s] ÷ dystans [km], a dystans to 5 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez całe 5 km. Upał, trasa z przewyższeniem i zmęczenie na końcówce wydłużają czas. Prognozę z wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”.",
     },
     tenTarget: {
+      example: "Cel 10 km w 50:00 oznacza tempo 5:00 min/km ({speed} km/h).",
       method:
         "Tempo = czas [s] ÷ dystans [km], a dystans to 10 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez całe 10 km. Upał, trasa z przewyższeniem i zmęczenie na końcówce wydłużają czas. Prognozę z wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”.",
     },
     halfTarget: {
+      example: "Cel 1:45:00 na półmaraton oznacza tempo 4:59 min/km ({speed} km/h).",
       method:
         "Tempo = czas [s] ÷ dystans [km], a dystans to 21,0975 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez całe 21,0975 km. Upał, trasa z przewyższeniem i zmęczenie na końcówce wydłużają czas. Prognozę z wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”.",
     },
     marathonTarget: {
+      example: "Cel 4:00:00 na maraton oznacza tempo 5:41 min/km ({speed} km/h).",
       method:
         "Tempo = czas [s] ÷ dystans [km], a dystans to 42,195 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez całe 42,195 km. Upał, trasa z przewyższeniem i zmęczenie na końcówce wydłużają czas. Prognozę z wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”.",
     },
     fifteenPace: {
+      example: "Tempo 5:30 min/km daje czas 15 km {time}.",
       method:
         "Czas = tempo [s/km] × dystans [km], a dystans to 15 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez całe 15 km. Upał, trasa z przewyższeniem i zmęczenie wydłużają czas. Na 15 km biegają zarówno biegacze startujący w biegach ulicznych, jak i przygotowujący się do półmaratonu. Prognozę z Twojego wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”.",
     },
     twentyPace: {
+      example: "Tempo 5:30 min/km daje czas 20 km {time}.",
       method:
         "Czas = tempo [s/km] × dystans [km], a dystans to 20 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez całe 20 km. Upał, trasa z przewyższeniem i zmęczenie wydłużają czas. Dla długiego wybiegania 20 km to zwykle tempo spokojne, a nie startowe. Prognozę z Twojego wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”.",
     },
     thirtyPace: {
+      example: "Tempo 5:30 min/km daje czas 30 km {time}.",
       method:
         "Czas = tempo [s/km] × dystans [km], a dystans to 30 km. Wynik zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „:60”. Międzyczasy zakładają stałe tempo na całej trasie.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: nie mówi, czy utrzymasz takie tempo przez całe 30 km. Upał, trasa z przewyższeniem i zmęczenie wydłużają czas. Prognozę z Twojego wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”.",
     },
     trainingPaces: {
+      example: "10 km w 50:00 daje easy {easy}/km, próg {q}/km i VO₂max {i}/km.",
       method:
         "Punktem wyjścia jest tempo na 10 km (T10K). Wynik z 10 km daje je wprost. Wynik z 5 km mnożymy przez 1,04, a z półmaratonu dzielimy przez 1,045. Dystans z testu 30 minut na maksa traktujemy jak T10K (przy stażu poniżej roku dodajemy 3%). Z innych dystansów, np. 3000 m albo maratonu, najpierw liczymy prognozę 10 km wzorem Danielsa–Gilberta.\n\nTempo każdej strefy to T10K pomnożone przez współczynnik z tabeli poniżej. Dla porównania pokazujemy też próg ze wzoru Danielsa–Gilberta (88% indeksu formy).",
       caveats:
         "Tempa są tak aktualne jak wynik, z którego je liczysz — po kilku tygodniach treningu zrób nowy test. W upale, pod wiatr i na podbiegach easy i długi biegaj według tętna, nie tempa.",
     },
     course: {
+      example: "Pętla 10 km ze 100 m podbiegów przy 50:00 na płaskim to {time} (korekta {correction}).",
       method:
         "Korzystamy z kosztu energetycznego biegu pod górę i z góry (Minetti i in., 2002). Przy łagodnych nachyleniach 1 m podbiegu kosztuje tyle co ok. 6 m biegu po płaskim. Zbieg teoretycznie oddaje ok. 5 m, ale w praktyce mniej — przyjmujemy 4,5 m.\n\nKorekta to (podbiegi × 6 − zbiegi × 4,5) metrów płaskiego, przeliczone Twoim tempem z płaskiej trasy.\n\nPrzedział czasu liczymy tym samym wzorem, ale z kosztem podbiegu dla nachylenia: łagodnego (3%: 1 m podbiegu ≈ 5,8 m płaskiego, zbieg oddaje do 4,5 m) i stromego (12%: ≈ 6,8 m płaskiego, zbieg oddaje mniej). Nie znamy profilu trasy, więc pokazujemy oba skraje zamiast jednej liczby.",
       caveats:
         "Model dotyczy łagodnych nachyleń typowych dla tras ulicznych. Na stromych podbiegach (powyżej ok. 10%) i technicznych zbiegach strata będzie większa. Sumę podbiegów weź z profilu trasy organizatora albo z pliku GPX. Przedział nie uwzględnia techniczności ścieżek, nawierzchni, wysokości nad poziomem morza, pogody ani zmęczenia na długim dystansie — na trasach górskich realny czas bywa dłuższy niż prawy kraniec.",
     },
     carbo: {
+      example: "Osoba ważąca 70 kg przed maratonem w 3:45:00 je {min}–{max} g węglowodanów dziennie przez 1–3 dni.",
       method:
         "Dla biegów trwających 90 minut i dłużej przyjmujemy 8–10 g węglowodanów na kilogram masy ciała dziennie przez 1–3 dni przed startem. To ostrożniej niż górna granica z literatury (10–12 g/kg przez 36–48 h), bo tyle jedzenia trudno zmieścić bez kłopotów z żołądkiem.\n\nPrzy krótszym biegu ładowanie nie daje korzyści — dzień przed startem wystarczy 6–7 g/kg, jak przed mocnym treningiem.",
       caveats:
         "Ładowanie to dużo węglowodanów w małej objętości: pieczywo, ryż, makaron, kasza, soki, owoce suszone — przy mniejszej ilości błonnika i tłuszczu. Przetestuj je przed długim treningiem, nie pierwszy raz przed startem. Przy cukrzycy i chorobach przewodu pokarmowego skonsultuj się z lekarzem lub dietetykiem.",
     },
     gels: {
+      example: "Maraton w 3:30:00 przy 60 g/h i żelach po 25 g to {count}; pierwszy w {first}. minucie, ostatni w {last}.",
       method:
         "Liczbę żeli wyznacza cel węglowodanów na godzinę pomnożony przez czas biegu i podzielony przez zawartość jednego żelu (w górę). Pierwszy żel nie wcześniej niż w 20. minucie, ostatni najpóźniej 15 minut przed metą, pozostałe w równych odstępach. Kilometr liczymy z równego tempa.\n\nCel 30–60 g/h wystarcza w biegach do ok. 2,5 h; dłużej organizm wytrenowany w przyjmowaniu węglowodanów w trakcie wysiłku może przyjąć do 90 g/h, zwykle z mieszanki glukozy i fruktozy (Jeukendrup, 2014).",
       caveats:
         "Każdy żel i cel na godzinę przetestuj na treningu. Żele popijaj wodą, chyba że są izotoniczne. Punkty odżywcze organizatora mogą przesunąć plan o kilka minut — to nie szkodzi.",
     },
     fitnessIndex: {
+      example: "10 km w 50:00 daje indeks formy ok. {index} i równoważny półmaraton w {hm}.",
       method:
         "Indeks formy to szacowane VO₂max wyliczone z wyniku wzorem Danielsa–Gilberta: z tempa biegu liczymy zapotrzebowanie tlenowe, a z czasu trwania — jaką część możliwości da się utrzymać przez tyle minut. Ten sam indeks na innym dystansie daje równoważny czas. Tempa stref liczymy z tempa 10 km (T10K) wyznaczonego z tego samego wyniku, jak w kalkulatorze „Tempa treningowe”.",
       caveats:
         "Indeks to model, nie pomiar laboratoryjny: zakłada wybieganą bazę i przygotowanie do danego dystansu, a upał, trasa i słaby dzień obniżają wynik. Nazwy „VDOT” używamy tylko opisowo; liczymy własną implementacją opublikowanego wzoru. Wynik nie jest oceną zdrowia.",
     },
     cooper: {
+      example: "2400 m w 12 minut daje szacunkowe VO2max ok. {value} ml/kg/min.",
       method:
         "Wzór Coopera: VO2max = (dystans w metrach − 504,9) ÷ 44,73. Test: 12 minut biegu na równym podłożu, najdalej jak się da, po rozgrzewce.",
       caveats:
         "To przybliżenie, nie pomiar laboratoryjny — wynik zależy od pogody, nawierzchni, rozłożenia sił i motywacji. Wynik nie jest oceną zdrowia. Przy chorobach serca lub wątpliwościach co do zdrowia najpierw porozmawiaj z lekarzem.",
     },
     trackLaps: {
+      example: "5 km to {laps} okrążenia bieżni 400 m, a 25 okrążeń to {km} km.",
       method:
         "Liczba okrążeń to dystans w metrach podzielony przez długość okrążenia, a dystans to liczba okrążeń razy długość okrążenia. Standardowy stadion ma 400 m w pierwszym torze, więc 5 km to 12,5 okrążenia. Wyniki zaokrąglamy tylko przy wyświetlaniu.",
       caveats:
         "Długość 400 m dotyczy wewnętrznego toru. Biegnąc dalszym torem, pokonasz więcej metrów na okrążenie — na treningu zwykle pilnuj toru 1 lub 2. Półmaraton i maraton mają dokładnie 21,0975 i 42,195 km, więc ostatnie okrążenie bywa ułamkowe.",
     },
     cadence: {
+      example: "Przy tempie 5:00/km i kadencji 170 krok ma ok. {step} m, a krok 1,2 m oznacza kadencję ok. {cadence}.",
       method:
         "Prędkość w metrach na minutę to 60 000 ÷ tempo w sekundach na kilometr. Długość kroku to prędkość ÷ kadencja, a kadencja to prędkość ÷ długość kroku. Kadencję liczymy w krokach (obie stopy), tak jak podaje zegarek. Wyniki zaokrąglamy tylko przy wyświetlaniu.",
       caveats:
         "To rachunek, nie ocena techniki: nie ma jednej „właściwej” kadencji, a zależy ona od tempa, wzrostu i długości nóg. Zmiany kadencji wprowadzaj stopniowo i obserwuj samopoczucie; przy bólu skonsultuj się ze specjalistą.",
     },
     segments: {
+      example: "Rozgrzewka 2 km po 6:30, 5 km po 5:00 i 1 km po 6:00 to razem {distance} km w średnim tempie {pace}/km.",
       method:
         "Średnie tempo to łączny czas podzielony przez łączny dystans — to średnia ważona dystansem, a nie średnia arytmetyczna temp. Dlatego 1 km w 4:00 i 9 km w 6:00 daje 5:48/km, a nie 5:00. Czas wpisujesz jako mm:ss lub h:mm:ss. Sekundy zaokrąglamy tylko przy wyświetlaniu.",
       caveats:
         "Wynik opisuje cały wpisany czas, także przerwy, jeśli je dopiszesz jako osobny odcinek. Pomiar zegarka na krótkich odcinkach bywa przybliżony, więc różnice rzędu kilku sekund na kilometr to zwykle szum.",
     },
     progression: {
+      example: "Po tygodniach 30, 32, 35 i 38 km (trzy wzrosty z rzędu) kalkulator proponuje tydzień lżejszy: ok. {km} km.",
       method:
         "Opieramy się na prostych regułach objętości: wzrost o maksymalnie ok. 10% tygodniowo (przy małych kilometrażach do 1 km), po trzech tygodniach wzrostu z rzędu tydzień lżejszy (ok. −20%), a po tygodniu z gwałtownym skokiem — utrzymanie objętości. Po przerwie wejście jest ostrożniejsze: po 1 tygodniu bez biegania wracasz do poprzedniej objętości, po 2–3 do ok. 80%, po 4 i dłużej do ok. 60%. Wyniki zaokrąglamy do 0,1 km tylko przy wyświetlaniu.",
       caveats:
         "To widełki orientacyjne dotyczące objętości, a nie ocena zdrowia ani plan treningowy. Nie znamy Twojego samopoczucia, snu ani intensywności treningów — traktuj wynik jako punkt odniesienia i dostosuj go do siebie.",
     },
     speed: {
+      example: "Tempo 5:30 min/km to ok. {kmh} km/h, a 12 km/h to tempo {pace} min/km.",
       method:
         "Prędkość [km/h] = 3600 ÷ tempo [s/km]. Odwrotnie: tempo [s/km] = 3600 ÷ prędkość [km/h]. Tempo w minutach na milę to tempo na kilometr pomnożone przez 1,609344. Wyniki zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „4:60”.",
       caveats:
         "Przelicznik opisuje stałe tempo. Na bieżni prędkość z wyświetlacza bywa przybliżona, a w terenie tempo zmienia się z nachyleniem i wiatrem — na zegarku patrz na tempo odcinka, nie tylko średnie.",
     },
     milesKm: {
+      example: "10 km to ok. {miles} mili, a tempo 5:00 min/km to {pace} min/milę.",
       method:
         "1 mila = 1,609344 km. Dystans w milach to kilometry ÷ 1,609344, a w kilometrach — mile × 1,609344. Tempo na milę to tempo na kilometr pomnożone przez 1,609344 (np. 5:00 min/km to 8:03 min/milę). Wyniki tempa zaokrąglamy do pełnych sekund, więc nigdy nie zobaczysz „4:60”.",
       caveats:
         "Dystanse startowe są zaokrąglane w opisach: półmaraton ma 21,0975 km (13,1 mili), maraton 42,195 km (26,2 mili). Przelicznik opisuje stałe tempo; na zegarku ustaw jednostki zgodnie z trasą.",
     },
     runKcal: {
+      example: "Bieg 10 km przy masie 70 kg to szacunkowo {value} kcal.",
       method:
         "Wydatek energii ≈ masa ciała [kg] × dystans [km] × 0,9 kcal. Wartość 0,9 kcal na kilogram i kilometr to uśrednione koszty biegu w tempie rekreacyjnym (przybliżenie energii ponad spoczynek, nieco poniżej ok. 1,0 kcal/kg/km z równania biegu w ACSM’s Guidelines for Exercise Testing and Prescription). Wzór nie zależy od tempa, bo na kilometr koszt energetyczny zmienia się u biegacza niewiele.",
       caveats:
         "Wynik to przybliżenie z błędem rzędu kilkunastu procent. To nie jest zalecenie dietetyczne ani cel kaloryczny — nie służy do planowania jedzenia ani odchudzania. Przy wątpliwościach co do żywienia lub zdrowia porozmawiaj z lekarzem albo dietetykiem.",
     },
     taper: {
+      example: "Przy szczycie 50 km taper na maraton to kolejno ok. {a}, {b} i {c} km w ostatnich trzech tygodniach.",
       method:
         "Taper skraca objętość w ostatnich trzech tygodniach przed głównym startem: ok. 80%, 60% i 40% szczytowego tygodnia (liczone wstecz od startu). Tydzień startu liczymy łącznie ze startem. Wyniki zaokrąglamy do 0,1 km tylko przy wyświetlaniu.",
       caveats:
         "Przy starcie za więcej niż 3 tygodnie taper jeszcze się nie zaczyna. Krótsze starty (5–10 km) zwykle wymagają krótszego taperu — to kalkulator ogólny, który nie zna Twojego stażu ani samopoczucia.",
     },
     annualGoal: {
+      example: "1000 km w 2027 roku to ok. {week} km tygodniowo, czyli {run} km na bieg przy trzech biegach w tygodniu.",
       method:
         "Dzielimy cel przez liczbę dni w roku (365 lub 366), mnożymy przez 7 — to kilometry na tydzień — i dzielimy przez liczbę biegów. Kamienie milowe to 25, 50, 75 i 100% celu w dniu, w którym osiągnąłbyś je przy równym tempie. Plan na dziś to cel × (dni od początku roku ÷ dni w roku), a potrzebne tygodniowo to pozostałe km podzielone przez pozostałe tygodnie. Wyniki zaokrąglamy do 0,1 km tylko przy wyświetlaniu.",
       caveats:
         "W praktyce nikt nie biega równo co tydzień: urlopy, choroby i przerwy są normalne. Traktuj plan jako punkt odniesienia, a nie zobowiązanie, i stopniowo zwiększaj objętość treningu, szczególnie jeśli cel jest wyraźnie większy niż dotychczasowy.",
     },
     midRace: {
+      example: "Półmaraton w 1:45:00, na 10. km masz 50:00: jesteś {delta} za planem, a do mety potrzebujesz tempa {pace}/km.",
       method:
         "Plan to równe tempo: cel podzielony przez dystans. Różnica to Twój czas minus czas planu w tym punkcie. Tempo do mety to czas, który zostaje do celu, podzielony przez pozostałe kilometry. Scenariusz A zakłada utrzymanie dotychczasowego tempa, B — prognozę wzorem Riegela z dotychczasowego odcinka (uwzględnia zmęczenie, nigdy nie jest szybsza niż A), C — cel z planu.",
       caveats:
         "Wzór nie zna profilu trasy, pogody, odżywiania ani samopoczucia. Zegarek GPS bywa niedokładny, zwłaszcza w tunelach i między wysokimi budynkami. Wyniki zaokrąglamy do sekundy tylko przy wyświetlaniu.",
     },
     treadmill: {
+      example: "Prędkość 10 km/h przy nachyleniu 5% to wysiłek jak {pace}/km po płaskim.",
       method:
         "Korzystamy z kosztu energetycznego biegu w zależności od nachylenia (Minetti i in., 2002). Zakładamy ten sam wysiłek metaboliczny: prędkość po płaskim to prędkość na bieżni pomnożona przez stosunek kosztu biegu na danym nachyleniu do kosztu na płaskim. Zakres to nachylenie 0–15% i prędkość 6–25 km/h. Tempo zaokrąglamy do pełnej sekundy tylko przy wyświetlaniu.",
       caveats:
         "To przybliżenie „takiego samego wysiłku”, nie plan treningowy ani porada zdrowotna. Bieżnia bez nachylenia nie uwzględnia oporu powietrza (ok. 1% nachylenia daje zbliżony wysiłek do biegu na dworze), a wyświetlacze bieżni bywają niedokładne. Słuchaj organizmu, nie tylko liczb.",
     },
     slopePace: {
+      example: "Wysiłek jak 6:00/km po płaskim to na podbiegu 10% około {pace}/km.",
       method:
         "Korzystamy z kosztu energetycznego biegu w zależności od nachylenia (Minetti i in., 2002). Zakładamy ten sam wysiłek metaboliczny: tempo na nachyleniu to tempo po płaskim pomnożone przez stosunek kosztu biegu na danym nachyleniu do kosztu na płaskim. Zakres to nachylenie od -30 do 30% i tempo od 2:00 do 15:00 min/km. Tempo zaokrąglamy do pełnej sekundy tylko przy wyświetlaniu.",
       caveats:
         "To przybliżenie „takiego samego wysiłku”, nie plan treningowy ani porada zdrowotna. Model nie uwzględnia nawierzchni, techniki zbiegu, zmęczenia mięśni na długich dystansach ani wysokości nad poziomem morza; na stromych zbiegach i technicznym terenie realne tempo bywa wolniejsze. Na długich biegach górskich i ultra tempo zwykle ustala samopoczucie, nie liczby.",
     },
     kmEffort: {
+      example: "Trasa 50 km z 2500 m przewyższenia to ok. {effort} km-effort.",
       method:
         "Km-effort to zwyczajowa reguła biegów górskich: dystans w kilometrach plus przewyższenie w górę podzielone przez 100. Trasa 50 km z 2500 m D+ to 75 km-effort. Tempo na km-effort to czas podzielony przez km-effort; pozwala porównać wyniki na trasach o różnym profilu. Wyniki pokazujemy z zaokrągleniem do sekundy tylko przy wyświetlaniu.",
       caveats:
         "To szybka orientacja, nie prognoza czasu, plan treningowy ani porada zdrowotna. Reguła nie uwzględnia zbiegów, nawierzchni, techniczności terenu, wysokości nad poziomem morza, pogody ani zmęczenia na długim dystansie. Na ultra zwykle decyduje samopoczucie i zapas sił, nie liczby.",
     },
     cutoff: {
+      example: "Limit 6 godzin na 30 km z 1500 m D+ wymaga średnio ok. {pace}/km.",
       method:
         "Km-effort do punktu to dystans plus przewyższenie w górę podzielone przez 100. Wymagane tempo to limit czasu podzielony przez dystans, a wymagane tempo na km-effort to limit podzielony przez km-effort. Z Twoim tempem na km-effort szacowany czas to km-effort razy to tempo plus postoje na punktach, a zapas to limit minus szacowany czas. Wyniki zaokrąglamy tylko przy wyświetlaniu.",
       caveats:
         "To orientacyjna kalkulacja, nie prognoza, plan treningowy ani porada zdrowotna. Reguła km-effort nie uwzględnia zbiegów, nawierzchni, wysokości, pogody ani zmęczenia, które na długim dystansie zwykle zwalnia tempo; postoje na punktach wpiszesz sam. Limity i trasę zawsze sprawdź w regulaminie biegu; nie ryzykuj zdrowiem, by zmieścić się w limicie.",
     },
     aidSplits: {
+      example: "Cel 8 godzin na trasie z punktem na 20 km i 200 m D+: na tym punkcie plan to ok. {first}.",
       method:
         "Km-effort odcinka to jego długość w kilometrach plus przewyższenie w górę podzielone przez 100. Czas docelowy dzielimy między odcinki proporcjonalnie do ich km-effort, a czas na punkcie to suma czasów odcinków od startu. Tempo odcinka to jego czas podzielony przez długość. Wyniki zaokrąglamy tylko przy wyświetlaniu.",
       caveats:
         "To orientacyjny podział czasu, nie prognoza, plan treningowy ani porada zdrowotna. Reguła km-effort nie uwzględnia zbiegów, nawierzchni, wysokości, pogody, postojów na punktach ani zmęczenia, które na długim dystansie zwykle zwalnia tempo w drugiej połowie. Na ultra zwykle decyduje samopoczucie i zapas sił, nie liczby.",
     },
     shoeMileage: {
+      example: "Przy przebiegu 350 km i 30 km tygodniowo do orientacyjnego limitu 650 km zostaje ok. {km} km, czyli ok. {weeks}.",
       method:
         "Zostało = limit minus dotychczasowy przebieg. Tygodnie = zostało ÷ kilometry tygodniowo, a data to dzisiejszy dzień (strefa Europe/Warsaw) plus tyle dni, zaokrąglone w górę. Zakładamy stały tygodniowy kilometraż i nie uwzględniamy przerw.",
       caveats:
         "To orientacyjne wyliczenie, nie ocena stanu butów ani porada zdrowotna. Limit w km jest przybliżony: 600–700 km to często podawany zakres, ale zależy od modelu buta, nawierzchni, masy ciała i stylu biegu, więc o wymianie decyduje Twoja ocena butów, nie sama liczba.",
     },
     handicap: {
+      example: "Przy tempach 5:00 i 6:00 min/km na 10 km szybsza osoba startuje później o {delay}.",
       method:
         "Czas na dystansie to tempo × dystans. Przy wspólnej mecie szybsza osoba startuje później o dystans × (tempo wolniejszej − tempo szybszej). W trybie spotkania obie osoby startują jednocześnie z dwóch końców trasy i biegną ku sobie; odległości dzielimy proporcjonalnie do prędkości (1 / tempo). Wyniki zaokrąglamy dopiero przy wyświetlaniu.",
       caveats:
         "To rachunek przy stałych tempach — nie uwzględnia podbiegów, zmęczenia ani zatrzymań, a tempo „na wspólnym biegu” bywa inne niż w pojedynkę. Wpisujesz tylko tempa i dystans, bez imion i danych zdrowotnych. To nie porada treningowa.",
     },
     daylight: {
+      example: "Warszawa 21 grudnia: wschód o {sunrise}, zachód o {sunset}.",
       method:
         "Godziny liczymy z położenia Słońca (uproszczony algorytm NOAA) dla współrzędnych wybranego miasta. Wschód i zachód to chwile, gdy górna krawędź tarczy Słońca jest na horyzoncie (z poprawką na refrakcję), a koniec zmierzchu cywilnego — gdy Słońce jest 6° pod horyzontem. Czas lokalny to Europe/Warsaw z regułą zmiany czasu UE. Nie pytamy o Twoją lokalizację.",
       caveats:
         "To orientacyjne godziny z dokładnością do kilku minut, nie prognoza pogody. Zachmurzenie, zabudowa, las i wzgórza skracają dzień, a miasta leżące kilkadziesiąt kilometrów od wybranego mają godziny przesunięte o kilka minut. Na trasach poza oświetleniem zadbaj o czołówkę i odblaski.",
     },
     monthChallenge: {
+      example: "100 km w styczniu przy 4 biegach w tygodniu to ok. {week} km tygodniowo.",
       method:
         "Liczba biegów to biegi w tygodniu razy dni miesiąca podzielone przez 7, zaokrąglone. Kilometry na bieg to cel podzielony przez liczbę biegów, a tygodnie to kalendarzowe tygodnie (poniedziałek–niedziela) przycięte do miesiąca; biegi rozdzielamy na nie proporcjonalnie do liczby dni. Wyniki zaokrąglamy tylko przy wyświetlaniu.",
       caveats:
         "To rachunek informacyjny, nie plan treningowy ani porada zdrowotna. Kilometry rozkładamy równo, a w praktyce liczy się to, co jest dla Ciebie realne — zwykle rozsądnie jest zwiększać kilometraż stopniowo, a nie nagle. Dni wolne i słabsze tygodnie wpisz w mniejszej liczbie biegów.",
     },
     verticalSpeed: {
+      example: "600 m podbiegu w godzinę to {vam} m/h.",
       method:
         "Prędkość pionowa to przewyższenie w górę podzielone przez czas, przeliczone na godzinę: 600 m w 1 godzinę to 600 m/h. Czas na 1000 m D+ to 1000 podzielone przez tę prędkość. Wyniki zaokrąglamy tylko przy wyświetlaniu.",
       caveats:
         "To orientacyjna miara, nie prognoza czasu, plan treningowy ani porada zdrowotna. Nie uwzględnia nachylenia, nawierzchni, wysokości nad poziomem morza, pogody ani zmęczenia. Na długich biegach górskich tempo na podbiegach zwykle ustala samopoczucie, nie liczby.",
     },
     netTime: {
+      example: "Czas brutto 50:00 i linia startu po 45 s to czas netto {net}.",
       method:
         "Czas netto = czas brutto − opóźnienie przekroczenia linii startu. Brutto liczy się od sygnału startu, netto od chwili, gdy zawodnik przekroczy matę pomiarową na starcie. Tempo to czas netto podzielony przez dystans. Wyniki zaokrąglamy tylko przy wyświetlaniu.",
       caveats:
         "To proste odejmowanie, nie prognoza ani porada treningowa. O tym, który czas jest oficjalny (netto czy brutto), decyduje regulamin biegu; sprawdź go przed startem. Opóźnienie odczytasz z wyników lub z pomiaru chipowego, jeśli organizator go podaje.",
     },
     shortPace: {
+      example: "Tempo 4:00 min/km to 1000 m w {time}.",
       method:
         "Tempo [s/km] = czas [s] ÷ dystans [km]; czas = tempo × dystans. Mila to 1,609344 km. Zakładamy stałe tempo na całym dystansie, a wyniki zaokrąglamy dopiero przy wyświetlaniu, więc nigdy nie zobaczysz „:60”.",
       caveats:
         "To rachunek przy stałym tempie, nie prognoza formy: tempo na 1000 m jest zwykle szybsze niż na 3 km, więc nie przenoś go na dłuższy dystans. Prognozę z wyniku na innym dystansie znajdziesz w kalkulatorze „Prognoza wyniku”. To nie porada treningowa ani zdrowotna.",
     },
     naismith: {
+      example: "10 km z 600 m podejścia to wg reguły Naismitha ok. {time} marszu.",
       method:
         "Reguła Naismitha (William Naismith, 1892) to klasyczny sposób szacowania czasu wędrówki w górach: dystans podzielony przez prędkość marszu (zwykle 5 km/h) plus jedna godzina na każde 600 m podejścia. Wynik to suma obu części; zaokrąglamy go tylko przy wyświetlaniu. Przy własnej prędkości marszu zmieniamy tylko pierwszą część.",
       caveats:
         "To orientacyjna kalkulacja, nie prognoza, plan treningowy ani porada zdrowotna. Reguła nie uwzględnia zejść, technicznego terenu, śniegu, plecaka, wysokości nad poziomem morza, pogody ani zmęczenia. W biegu górskim posłuży do oszacowania odcinków, które i tak przechodzi się marszem; limity i trasę sprawdź w regulaminie.",
     },
     outfit: {
+      example: "Przy 2 °C i wietrze 15 km/h odczuwalna temperatura to ok. {feels} °C, więc ubierasz się jak na {dress} °C.",
       method:
         "Odczuwalną temperaturę liczymy indeksem wiatrochłonnym (Environment Canada / US NWS, 2001) dla temperatury do 10 °C i wiatru od 5 km/h; w cieple albo bez wiatru odczuwalna równa się rzeczywistej. Podczas biegu ciało wytwarza ciepło, więc ubiór dobieramy do temperatury odczuwalnej plus 10 °C — to zasada popularna wśród trenerów, a nie pomiar. Deszcz nie zmienia progów, dodaje lekką kurtkę i czapkę z daszkiem.",
       caveats:
         "To podpowiedź dla zdrowych dorosłych na zwykły, spokojny bieg do godziny. Nie ostrzega o upale ani mrozie i nie jest poradą zdrowotną. Każdy marznie inaczej: zacznij odrobinę chłodniej niż komfortowo i dostosuj do siebie. Przy silnym mrozie, burzy lub gołoledzi rozważ bieg w domu.",
     },
     stopsPace: {
+      example: "Cel 50:00 na 10 km i 4 postoje po 15 s to tempo w ruchu ok. {pace}/km.",
       method:
         "Czas w ruchu to czas celu minus suma postojów (liczba × średnia długość). Tempo w ruchu to czas w ruchu ÷ dystans, a różnica względem tempa celu (cel ÷ dystans) pokazuje, ile sekund na kilometr trzeba odrobić.",
       caveats:
         "To rachunek przy stałym tempie w ruchu: nie uwzględnia rozpędzania po postoju ani zmęczenia. Wpisujesz tylko dystans, czasy i liczbę postojów, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
     runWalkPace: {
+      example: "Minuta biegu w tempie 6:00/km i minuta marszu w tempie 12:00/km to średnio ok. {pace}/km.",
       method:
         "Dystans odcinka to czas ÷ tempo. Cykl bieg + marsz to suma dystansów, a średnie tempo to łączny czas cyklu ÷ jego łączny dystans (ważone czasem, nie zwykła średnia temp). Czas na dystansie liczymy z pełnych cykli i niepełnego ostatniego: zawsze zaczynasz od biegu.",
       caveats:
         "To rachunek przy stałych tempach: nie uwzględnia zmęczenia, podbiegów, rozpędzania po marszu ani postojów. Wpisujesz tylko tempa i czasy odcinków, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
     watchPace: {
+      example: "Maraton w 4:00 i zegarek pokazujący o 1% więcej to tempo na zegarku ok. {pace}/km.",
       method:
         "Dystans na zegarku to oficjalny dystans powiększony o nadwyżkę w procentach. Tempo na zegarku to czas celu ÷ dystans na zegarku, więc jest szybsze niż oficjalne tempo celu o tyle samo procent.",
       caveats:
         "Nadwyżka zależy od trasy, zabudowy, zakrętów i zegarka, a w trakcie biegu zmienia się. To przybliżenie do ustawienia oczekiwań, nie pomiar. Wpisujesz tylko dystans, czas i procent, bez danych osobowych. To nie jest porada treningowa.",
     },
     stepsDistance: {
+      example: "10 000 kroków po 75 cm to ok. {km} km.",
       method:
         "Dystans to liczba kroków razy długość kroku (kroki liczymy tak jak zegarek, obie stopy). Odwrotnie: liczba kroków to dystans podzielony przez długość kroku, zaokrąglona do całości.",
       caveats:
         "Długość kroku zmienia się z tempem, nachyleniem i zmęczeniem, więc wynik jest przybliżeniem. Wpisujesz tylko liczby, bez danych osobowych, i niczego nie zapisujemy. To nie jest porada treningowa ani zdrowotna.",
     },
     runCommute: {
+      example: "5 km do pracy w tempie 6:00/km, 2 dni w tygodniu przez 46 tygodni to ok. {km} km w roku.",
       method:
         "Dzień biegania do pracy to droga tam i z powrotem, czyli dwa razy dystans w jedną stronę. Kilometry w tygodniu to ten dystans razy liczba dni, a w roku razy liczba tygodni. Czas to kilometry razy średnie tempo.",
       caveats:
         "To rachunek przy stałym tempie: nie uwzględnia świateł, plecaka, przebierania się ani pogody. Wpisujesz tylko liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     },
     intervalSession: {
+      example: "6 × 400 m w tempie 4:00/km z przerwą 90 s to seria trwająca ok. {total}.",
       method:
         "Dystans szybkich odcinków to powtórzenia × długość odcinka. Czas pracy to ten dystans razy tempo. Przerw jest o jedną mniej niż odcinków (po ostatnim odcinku nie ma przerwy), więc ich suma to (powtórzenia − 1) × przerwa. Czas serii to praca plus przerwy; stosunek pracy do przerwy to czas pracy ÷ czas przerw.",
       caveats:
         "To rachunek przy stałym tempie każdego odcinka i stałej przerwie: nie obejmuje rozgrzewki, schłodzenia ani dystansu przebiegniętego w przerwach. Wpisujesz tylko liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     },
     intensitySplit: {
+      example: "Przy 40 km w tygodniu i udziale 20% wychodzi ok. {hard} km mocno i {easy} km spokojnie.",
       method:
         "Kilometry mocne to kilometry w tygodniu razy wybrany udział w procentach, a spokojne to reszta. Dystans jednej mocnej jednostki to kilometry mocne podzielone przez liczbę mocnych jednostek.",
       caveats:
         "Reguła 80/20 to popularna zasada orientacyjna, nie wymóg: początkujący często biegają prawie wszystko spokojnie. Kalkulator dzieli same kilometry, nie ocenia tempa ani wysiłku. Wpisujesz tylko liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     },
     shoeCost: {
+      example: "Buty za 600 zł na 600 km to {perKm} zł za kilometr.",
       method:
         "Koszt kilometra to cena podzielona przez spodziewany przebieg pary. Koszt biegu na 10 km to dziesięć kilometrów razy ta stawka. Tygodnie życia pary to przebieg podzielony przez kilometry w tygodniu, a wydatek roczny to liczba par zużytych w 52 tygodnie razy cena.",
       caveats:
         "Przebieg pary to Twoje założenie: zależy od modelu, wagi, nawierzchni i stylu biegu, więc traktuj wynik orientacyjnie. Nie liczymy skarpet, wkładek ani wyprzedaży. Wpisujesz tylko liczby, bez danych osobowych. To nie jest porada zakupowa ani zdrowotna.",
     },
     distanceGoal: {
+      example: "Do 1000 km z 250 km na liczniku i 25 km w tygodniu zostaje {weeks} biegania.",
       method:
         "Zostało do przebiegnięcia to cel minus dotychczasowy przebieg. Tygodnie to ta różnica podzielona przez kilometry w tygodniu, zaokrąglona w górę (ostatni tydzień może być krótszy). Procent to dotychczasowy przebieg podzielony przez cel.",
       caveats:
         "To rachunek przy stałym tygodniowym dystansie: nie uwzględnia przerw, urlopu ani zwiększania obciążenia. Wpisujesz tylko liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     },
     altitudePace: {
+      example: "Plan 5:00/km na wysokości 2000 m to orientacyjnie {pace}/km przy tym samym wysiłku.",
       method:
         "Przyjmujemy uproszczony model: do 600 m n.p.m. tempo się nie zmienia, a powyżej każde 100 m spowalnia je o 0,35%. To daje około 5% na 2000 m i 8% na 3000 m dla biegacza nieprzystosowanego do wysokości. Tempo na wysokości to planowane tempo razy ten współczynnik.",
       caveats:
         "To szacunek, nie pomiar: realny wpływ zależy od osoby, aklimatyzacji, dystansu i dnia. Kalkulator liczy wyłącznie tempo i nie mówi nic o zdrowiu ani o tym, jak przygotować się do pobytu w górach. Wpisujesz same liczby, bez danych osobowych.",
     },
     raceBudget: {
+      example: "Półmaraton z wpisowym 150 zł, dojazdem 100 zł i noclegiem 200 zł kosztuje razem {total} zł.",
       method:
         "Koszt startu to suma wpisowego, dojazdu, noclegu i dodatków. Koszt kilometra to ta suma podzielona przez dystans biegu. Udział wpisowego to wpisowe podzielone przez całość, a suma na sezon to koszt jednego startu razy liczba takich startów.",
       caveats:
         "Liczymy tylko to, co wpiszesz: ceny zmieniają się z terminem zapisów, a kwoty z dojazdu zależą od trasy i liczby osób w aucie. Nie uwzględniamy stroju, butów ani opłat za zmianę pakietu. Wpisujesz same liczby, bez danych osobowych. To zwykły rachunek, nie rada, w którym biegu startować.",
     },
     mile1500: {
+      example: "Mila w 6:00 to w tym samym tempie 1500 m w {time}.",
       method:
         "Mila to 1609,344 m, a 1500 m to 0,932 jej długości. Czas na drugim dystansie to czas pierwszego razy stosunek dystansów, czyli przy tym samym tempie. Wspólne tempo to czas mili podzielony przez 1,609344 km.",
       caveats:
         "To zwykła proporcja, nie prognoza: dłuższy dystans męczy bardziej, więc na zawodach realne czasy różnią się od przelicznika. Wpisujesz same liczby, bez danych osobowych.",
     },
     splitBalance: {
+      example: "10 km w 25:30 i 24:30 to ujemny podział: druga połowa o {percent} % szybsza.",
       method:
         "Tempo połowy to jej czas podzielony przez połowę dystansu. Różnica to czas drugiej połowy minus czas pierwszej, a w procentach jej udział w czasie pierwszej. Podział uznajemy za równy, gdy różnica nie przekracza 0,5% czasu pierwszej połowy; poniżej tej granicy to ujemny, powyżej dodatni.",
       caveats:
         "Połowę liczymy według dystansu, nie według czasu, więc czasy weź z punktu w połowie trasy. Pagórki, wiatr i zatrzymania zmieniają połówki niezależnie od taktyki. Wpisujesz same liczby, bez danych osobowych. To porównanie, nie ocena biegu.",
     },
     routeGrade: {
+      example: "100 m w górę na 2 km to średnie nachylenie {grade}%.",
       method:
         "Nachylenie w procentach to przewyższenie podzielone przez długość trasy, razy 100: 100 m na 2 km to 5%. Kąt liczymy jako arcus tangens tego ilorazu. Przewyższenie na kilometr to metry w górę ÷ kilometry. Wynik zaokrąglamy do 0,1.",
       caveats:
         "To średnia z całej trasy: kilka stromych odcinków i długie płaskie dadzą mały procent. Długość trasy bierzemy jako przybliżenie odległości poziomej, co przy nachyleniach do kilkunastu procent zmienia wynik o ułamki. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
     criticalSpeed: {
+      example: "3 km w 12:30 i 5 km w 21:40 dają tempo krytyczne {pace}/km i zapas D′ {reserve} m.",
       method:
         "Model dwuparametrowy: dystans = prędkość krytyczna × czas + D′. Z dwóch wysiłków prędkość krytyczna to różnica dystansów podzielona przez różnicę czasów, a D′ to dystans krótszego wysiłku minus prędkość krytyczna razy jego czas. Tempo to 1000 ÷ prędkość w m/s, D′ zaokrąglamy do metra.",
       caveats:
         "Model opisuje wysiłki na maksimum możliwości trwające ok. 2–30 minut, na podobnej trasie i w podobnych warunkach. Dwa wyniki z różnych dni i pogody dadzą niepewną wartość. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
     paceGap: {
+      example: "10 sekund straty przy tempie 5:00/km to ok. {meters} m.",
       method:
         "Metry to sekundy straty podzielone przez tempo w sekundach na kilometr, razy 1000. Czas na 100 m to tempo ÷ 10. Wyniki zaokrąglamy do pełnego metra i pełnej sekundy.",
       caveats:
         "To rachunek przy stałym tempie obu biegaczy: nie uwzględnia podbiegów ani zmian tempa. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
     tempoSession: {
+      example: "40 minut w 4 odcinkach od 5:30/km, każdy o 10 s/km szybszy, to ok. {km} km w średnim tempie {pace}/km.",
       method:
         "Czas części głównej dzielimy na równe odcinki w pełnych sekundach (ostatni dostaje resztę). W biegu tempowym jest jeden odcinek w podanym tempie. W progresywnym tempo pierwszego odcinka to Twoje tempo, a każdy kolejny jest szybszy o wybrany krok. Dystans odcinka to jego czas ÷ tempo, dystans całości to suma, a średnie tempo to czas części głównej ÷ dystans. Rozgrzewkę i schłodzenie doliczamy tylko do czasu.",
       caveats:
         "To rachunek na liczbach, które sam podajesz: nie wskazujemy, jakie tempo, czas czy przyspieszenie są dla Ciebie właściwe. Pomijamy zmiany nachylenia, wiatr i zmęczenie. Wpisujesz same liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     },
     ladderSession: {
+      example: "Drabinka 400-800-1200-800-400 m w tempie 4:00/km z przerwą 90 s to {km} km szybkiego biegu i ok. {total} całej serii.",
       method:
         "Dystans to suma długości odcinków. Czas każdego odcinka to jego długość w kilometrach razy tempo, a czas pracy to suma tych czasów. Przerw jest o jedną mniej niż odcinków (po ostatnim odcinku nie ma przerwy), więc ich suma to (odcinki − 1) × przerwa. Czas serii to praca plus przerwy.",
       caveats:
         "To rachunek przy jednym, stałym tempie wszystkich odcinków i jednakowej przerwie: nie obejmuje rozgrzewki, schłodzenia ani dystansu przebiegniętego w przerwach. Wpisujesz tylko liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     },
     timeConvert: {
+      example: "Czas 4:30 to {value} minuty dziesiętnej.",
       method:
         "Minuty dziesiętne to sekundy podzielone przez 60: 4:30 to 270 s, czyli 4,5 min. W drugą stronę część po przecinku mnożymy przez 60: 4,75 min to 4 min i 45 s. Wynik zaokrąglamy do dwóch miejsc po przecinku albo do pełnej sekundy, więc nigdy nie pokażemy „4:60”. Suma czasów dodaje sekundy każdego wpisu.",
       caveats:
         "To czysty rachunek na wpisanych liczbach. 4,30 min to nie to samo co 4:30: po przecinku są ułamki minuty, nie sekundy. Wpisujesz same liczby, bez danych osobowych, i niczego nie zapisujemy.",
     },
     longRunShare: {
+      example: "Długi bieg 12 km przy 40 km w tygodniu to {share} % tygodnia.",
       method:
         "Udział to długość długiego biegu podzielona przez kilometry całego tygodnia, razy sto. Pasmo 25–35% to często przywoływana orientacja, nie przepis: pokazujemy, ile kilometrów miałby długi bieg, gdyby zajmował 25 i 35% Twojego tygodnia.",
       caveats:
         "To tylko rachunek na liczbach, które wpiszesz. Nie ocenia, czy bieg jest dla Ciebie odpowiedni, bo nie zna Twojego zdrowia ani doświadczenia. Przy małym kilometrażu udział jednego biegu z natury wychodzi wysoki. Wpisujesz same liczby, bez danych osobowych.",
     },
     loopLaps: {
+      example: "Półmaraton na pętli 2,5 km to {laps} pętli, czyli {distance} km.",
       method:
         "Liczba pętli to dystans docelowy podzielony przez długość pętli. Zaokrąglona w górę mówi, ile okrążeń trzeba, żeby dobiec do celu, a w dół, ile pełnych okrążeń mieści się bez jego przekroczenia. Dystans to liczba pętli razy długość pętli, a przekroczenie to różnica względem celu.",
       caveats:
         "Długość pętli wpisujesz sam: sprawdź ją na zegarku albo w mapie, bo ścieżki parkowe i bieżnie bywają inne niż w opisie. Nie uwzględniamy startu poza pętlą ani dobiegu do niej. Wpisujesz same liczby, bez danych osobowych.",
     },
     weeklyVolume: {
+      example: "30 km w tygodniu w tempie 6:00/km to ok. {time} biegania tygodniowo.",
       method:
         "Czas w tygodniu to kilometry razy średnie tempo. Dystans i czas jednego biegu to wartości tygodniowe podzielone przez liczbę biegów. Sumy roczne to wartości tygodniowe razy 52, bez przerw na urlop czy kontuzje.",
       caveats:
         "To rachunek przy stałym średnim tempie i równych biegach: w praktyce długi bieg bywa dłuższy, a rozbieganie wolniejsze. Wpisujesz tylko liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     },
     personalExponent: {
+      example: "5 km w 25:00 i półmaraton w 1:55:00 dają wykładnik ok. {k}.",
       method:
         "Wzór Riegela przewiduje czas na innym dystansie jako T2 = T1 × (D2/D1)^k, zwykle z k = 1,06. Z dwóch Twoich wyników odwracamy go: k = ln(T2/T1) / ln(D2/D1). Wykładnik poniżej 1,04 oznacza wolniejsze „siadanie” tempa na dłuższych dystansach, powyżej 1,08 — szybsze. Prognozy liczymy od dłuższego z dwóch wyników.",
       caveats:
         "To orientacyjna zależność z dwóch punktów: zależy od formy w dniach obu startów, trasy i pogody, a nie ocenia zdrowia ani nie jest planem treningowym. Wpisujesz tylko liczby, bez danych osobowych, i niczego nie zapisujemy.",
     },
     paceGain: {
+      example: "Przy tempie 5:00/km i przyspieszeniu o 10 s/km maraton skraca się o ok. {saved}.",
       method:
         "Czas na dystansie to tempo razy dystans. Zysk to zmiana tempa (s/km) razy dystans: 10 s/km na maratonie to ok. 7 minut. Dystanse: 5 km, 10 km, półmaraton 21,0975 km i maraton 42,195 km.",
       caveats:
         "To rachunek przy stałym tempie: pokazuje, ile dałaby zmiana tempa, nie czy da się ją utrzymać. Nie prognozuje formy ani nie jest planem treningowym. Wpisujesz tylko liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
     trackSplits: {
+      example: "Tempo 4:00 min/km to 400 m w {time}.",
       method:
         "Czas odcinka to tempo (sekundy na kilometr) razy dystans odcinka w kilometrach, np. 400 m to 0,4 km. Wyniki podajemy w pełnych sekundach.",
       caveats:
         "To czasy przy stałym tempie: nie uwzględniają rozbiegu, zmęczenia ani toru (bieg po zewnętrznym torze jest dłuższy). Wpisujesz tylko tempo, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
     wind: {
+      example: "Plan 5:00/km przy wietrze w twarz 6 m/s to zmiana tempa o ok. {pct}%, czyli ok. {pace}/km na ten sam wysiłek.",
       method:
         "Model fizyczny: moc biegu to koszt biegu w ciszy (ok. 1 kcal na kg i km) plus dodatkowy opór powietrza, który rośnie z kwadratem prędkości względem powietrza (sylwetka biegacza, CdA ok. 0,24 m², sprawność mięśni 25%). Z kąta i prędkości wiatru bierzemy składową wzdłuż trasy, a tempo po korekcie to takie, przy którym moc jest równa mocy z planu w ciszy. Wiatr w plecy liczymy z połową składowej, bo pomaga mniej, niż wiatr w twarz przeszkadza. Założenia: masa 70 kg, wiatr jednakowy na całej trasie.",
       caveats:
         "To szacunek, nie pomiar: nie uwzględnia osłon terenu, porywów, zmian kierunku ani drafting za innymi biegaczami. Przy trasie tam i z powrotem wiatr w plecy nie odrabia strat z wiatru w twarz, więc w sumie bywa wolniej. Wynik dotyczy tylko tempa; nie jest poradą zdrowotną ani oceną bezpieczeństwa biegu w silnym wietrze.",
     },
     heat: {
+      example: "Plan 5:00/km przy 28 °C i wilgotności 70% to spowolnienie o ok. {pct}%, czyli tempo ok. {pace}/km.",
       method:
         "Reguła trenerska „temperatura plus punkt rosy”: obie wartości w °F sumujemy, a spowolnienie rośnie z sumy — od 0% poniżej 100, przez 3% przy 140, do 12% przy 190 (między punktami liczymy liniowo). Punkt rosy liczymy z temperatury i wilgotności wzorem Magnusa. To popularna reguła praktyczna, nie wynik badania na konkretnej osobie.",
       caveats:
         "To szacunek tempa dla zdrowego, zaaklimatyzowanego biegacza, nie porada zdrowotna. Nie podpowiada nawodnienia ani tego, czy w danych warunkach biegać; słońce, wiatr i zmęczenie zmieniają odczucia. Jeśli czujesz się źle, zwolnij lub przerwij bieg.",
     },
     pbGap: {
+      example: "Z 50:00 na 47:30 na 10 km to {diff} mniej — {perKm} s szybciej na każdym kilometrze ({percent}%).",
       method:
         "Różnica to życiówka minus cel. Dzielimy ją przez dystans, żeby zobaczyć, o ile szybciej trzeba przebiec każdy kilometr. Indeks formy liczymy wzorem Danielsa–Gilberta dla obu czasów — różnica pokazuje, o ile musi wzrosnąć wydolność.",
       caveats:
@@ -2380,6 +2453,102 @@ export const plCalcContent = {
         faq2q: "Co pokazuje ta strona?",
         faq2a: "Kalkulator tylko pokazuje, jakie tempo odpowiada czasowi; to nie jest ocena ani zalecenie treningowe.",
         faq3q: "Jak sprawdzić, czy 50 minut jest realne?",
+        faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
+      },
+      "10-km-30-min": {
+        title: "10 km w 30 minut — tempo i przebiegówka co km",
+        description: "10 km w 30 minut: średnie tempo 3:00 na km, tabela międzyczasów co kilometr i wariant z negative splitem. Darmowy kalkulator, bez konta.",
+        name: "10 km w 30 minut",
+        lead: "Aby przebiec 10 km w 30:00, trzeba biec średnio {pace} na kilometr, czyli ok. 20,0 km/h.",
+        faq1q: "Jakie tempo na 10 km w 30 minut?",
+        faq1a: "Średnio {pace} na kilometr, czyli {speed} km/h. Przy równym tempie 5 km mija po {t5}, a 8 km po {t8}.",
+        faq2q: "Czy warto zacząć wolniej niż średnia?",
+        faq2a: "Wielu biegaczy zaczyna odrobinę wolniej i przyspiesza w drugiej połowie. Tabela pokazuje oba warianty — sprawdź je na treningu przed startem.",
+        faq3q: "Jak sprawdzić, czy 30 minut jest realne?",
+        faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
+      },
+      "10-km-31-min": {
+        title: "10 km w 31 minut — tempo i przebiegówka co km",
+        description: "10 km w 31 minut: średnie tempo 3:06 na km, tabela międzyczasów co kilometr i wariant z negative splitem. Darmowy kalkulator, bez konta.",
+        name: "10 km w 31 minut",
+        lead: "Wynik 31:00 na 10 km oznacza średnie tempo {pace} na kilometr, czyli ok. 19,4 km/h.",
+        faq1q: "Jakie tempo na 10 km w 31 minut?",
+        faq1a: "Średnio {pace} na kilometr, czyli {speed} km/h. Przy równym tempie 5 km mija po {t5}, a 8 km po {t8}.",
+        faq2q: "Co pokazuje ta strona?",
+        faq2a: "Kalkulator tylko pokazuje, jakie tempo odpowiada czasowi; to nie jest ocena ani zalecenie treningowe.",
+        faq3q: "Jak sprawdzić, czy 31 minut jest realne?",
+        faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
+      },
+      "10-km-32-min": {
+        title: "10 km w 32 minuty — tempo i przebiegówka co km",
+        description: "10 km w 32 minuty: średnie tempo 3:12 na km, tabela międzyczasów co kilometr i wariant z negative splitem. Darmowy kalkulator, bez konta.",
+        name: "10 km w 32 minuty",
+        lead: "10 km w 32 minut to średnio {pace} na kilometr, czyli ok. 18,8 km/h — tyle pokazuje tabela poniżej.",
+        faq1q: "Jakie tempo na 10 km w 32 minuty?",
+        faq1a: "Średnio {pace} na kilometr, czyli {speed} km/h. Przy równym tempie 5 km mija po {t5}, a 8 km po {t8}.",
+        faq2q: "Czy tempo w tabeli jest obowiązkowe?",
+        faq2a: "Nie. To tylko przeliczenie czasu na tempo i międzyczasy; trasa, pogoda i samopoczucie decydują, jak pobiegniesz.",
+        faq3q: "Jak sprawdzić, czy 32 minut jest realne?",
+        faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
+      },
+      "10-km-33-min": {
+        title: "10 km w 33 minuty — tempo i przebiegówka co km",
+        description: "10 km w 33 minuty: średnie tempo 3:18 na km, tabela międzyczasów co kilometr i wariant z negative splitem. Darmowy kalkulator, bez konta.",
+        name: "10 km w 33 minuty",
+        lead: "Aby przebiec 10 km w 33:00, trzeba biec średnio {pace} na kilometr, czyli ok. 18,2 km/h.",
+        faq1q: "Jakie tempo na 10 km w 33 minuty?",
+        faq1a: "Średnio {pace} na kilometr, czyli {speed} km/h. Przy równym tempie 5 km mija po {t5}, a 8 km po {t8}.",
+        faq2q: "Czy warto zacząć wolniej niż średnia?",
+        faq2a: "Wielu biegaczy zaczyna odrobinę wolniej i przyspiesza w drugiej połowie. Tabela pokazuje oba warianty — sprawdź je na treningu przed startem.",
+        faq3q: "Jak sprawdzić, czy 33 minut jest realne?",
+        faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
+      },
+      "10-km-34-min": {
+        title: "10 km w 34 minuty — tempo i przebiegówka co km",
+        description: "10 km w 34 minuty: średnie tempo 3:24 na km, tabela międzyczasów co kilometr i wariant z negative splitem. Darmowy kalkulator, bez konta.",
+        name: "10 km w 34 minuty",
+        lead: "Wynik 34:00 na 10 km oznacza średnie tempo {pace} na kilometr, czyli ok. 17,6 km/h.",
+        faq1q: "Jakie tempo na 10 km w 34 minuty?",
+        faq1a: "Średnio {pace} na kilometr, czyli {speed} km/h. Przy równym tempie 5 km mija po {t5}, a 8 km po {t8}.",
+        faq2q: "Co pokazuje ta strona?",
+        faq2a: "Kalkulator tylko pokazuje, jakie tempo odpowiada czasowi; to nie jest ocena ani zalecenie treningowe.",
+        faq3q: "Jak sprawdzić, czy 34 minut jest realne?",
+        faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
+      },
+      "10-km-36-min": {
+        title: "10 km w 36 minut — tempo i przebiegówka co km",
+        description: "10 km w 36 minut: średnie tempo 3:36 na km, tabela międzyczasów co kilometr i wariant z negative splitem. Darmowy kalkulator, bez konta.",
+        name: "10 km w 36 minut",
+        lead: "10 km w 36 minut to średnio {pace} na kilometr, czyli ok. 16,7 km/h — tyle pokazuje tabela poniżej.",
+        faq1q: "Jakie tempo na 10 km w 36 minut?",
+        faq1a: "Średnio {pace} na kilometr, czyli {speed} km/h. Przy równym tempie 5 km mija po {t5}, a 8 km po {t8}.",
+        faq2q: "Czy tempo w tabeli jest obowiązkowe?",
+        faq2a: "Nie. To tylko przeliczenie czasu na tempo i międzyczasy; trasa, pogoda i samopoczucie decydują, jak pobiegniesz.",
+        faq3q: "Jak sprawdzić, czy 36 minut jest realne?",
+        faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
+      },
+      "10-km-37-min": {
+        title: "10 km w 37 minut — tempo i przebiegówka co km",
+        description: "10 km w 37 minut: średnie tempo 3:42 na km, tabela międzyczasów co kilometr i wariant z negative splitem. Darmowy kalkulator, bez konta.",
+        name: "10 km w 37 minut",
+        lead: "Aby przebiec 10 km w 37:00, trzeba biec średnio {pace} na kilometr, czyli ok. 16,2 km/h.",
+        faq1q: "Jakie tempo na 10 km w 37 minut?",
+        faq1a: "Średnio {pace} na kilometr, czyli {speed} km/h. Przy równym tempie 5 km mija po {t5}, a 8 km po {t8}.",
+        faq2q: "Czy warto zacząć wolniej niż średnia?",
+        faq2a: "Wielu biegaczy zaczyna odrobinę wolniej i przyspiesza w drugiej połowie. Tabela pokazuje oba warianty — sprawdź je na treningu przed startem.",
+        faq3q: "Jak sprawdzić, czy 37 minut jest realne?",
+        faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
+      },
+      "10-km-39-min": {
+        title: "10 km w 39 minut — tempo i przebiegówka co km",
+        description: "10 km w 39 minut: średnie tempo 3:54 na km, tabela międzyczasów co kilometr i wariant z negative splitem. Darmowy kalkulator, bez konta.",
+        name: "10 km w 39 minut",
+        lead: "Wynik 39:00 na 10 km oznacza średnie tempo {pace} na kilometr, czyli ok. 15,4 km/h.",
+        faq1q: "Jakie tempo na 10 km w 39 minut?",
+        faq1a: "Średnio {pace} na kilometr, czyli {speed} km/h. Przy równym tempie 5 km mija po {t5}, a 8 km po {t8}.",
+        faq2q: "Co pokazuje ta strona?",
+        faq2a: "Kalkulator tylko pokazuje, jakie tempo odpowiada czasowi; to nie jest ocena ani zalecenie treningowe.",
+        faq3q: "Jak sprawdzić, czy 39 minut jest realne?",
         faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
       },
     },
