@@ -5,6 +5,7 @@ import { KM_PER_MILE, formatDecimal, formatDistance, paceInUnit, solvePaceTimeDi
 import { DISTANCE_KM } from "./paces";
 import { formatDuration, formatPace } from "./time";
 import { round1, round2 } from "./round";
+import { RACE_TARGETS, type RaceTarget } from "./race-targets";
 
 export interface PaceTableDistance {
   /** segment adresu: /tabela-tempa/<slug> */
@@ -280,4 +281,69 @@ export function distanceInTimeTsv(minutes: number, headers: readonly [string, st
 /** `/tabela-tempa/min-km-na-min-mila`: min/km, min/mile, km/h, mph. */
 export function milePaceTsv(headers: readonly [string, string, string, string]): string {
   return tableToTsv(headers, milePaceRows().map((r) => [r.pacePerKm, r.pacePerMile, formatDecimal(r.speedKmh, 1), formatDecimal(r.speedMph, 1)]));
+}
+
+
+// --- Pace pages (/tabela-tempa/tempo-<m>-<ss>): one pace -> speed and finish times ---------------------
+
+const PACE_PAGE_DEFS = [mmss(4), mmss(4, 30), mmss(5), mmss(5, 15), mmss(5, 30), mmss(5, 45), mmss(6), mmss(6, 30), mmss(6, 45), mmss(7)] as const;
+
+/** Paces (s/km) that have their own page. */
+export const PACE_PAGES: readonly number[] = PACE_PAGE_DEFS;
+
+/** `/tabela-tempa/tempo-5-30` for 330 s/km. */
+export const pacePageSlug = (paceSecPerKm: number): string =>
+  `tempo-${Math.floor(paceSecPerKm / 60)}-${String(paceSecPerKm % 60).padStart(2, "0")}`;
+
+/** Pace (s/km) for a page slug, or `undefined` if the slug has no page. */
+export const pacePageBySlug = (slug: string): number | undefined => PACE_PAGES.find((p) => pacePageSlug(p) === slug);
+
+/** Distances shown on a pace page. */
+export const PACE_PAGE_DISTANCES = [
+  { key: "5k", km: DISTANCE_KM["5k"] },
+  { key: "10k", km: DISTANCE_KM["10k"] },
+  { key: "hm", km: DISTANCE_KM.hm },
+  { key: "marathon", km: DISTANCE_KM.marathon },
+] as const;
+
+export interface PacePageTime {
+  key: (typeof PACE_PAGE_DISTANCES)[number]["key"];
+  distanceKm: number;
+  timeSeconds: number;
+  /** "50:00", "3:30:59" */
+  time: string;
+}
+
+export interface PacePageData {
+  paceSecPerKm: number;
+  /** "5:30" */
+  pace: string;
+  /** km/h, one decimal (number) */
+  speedKmh: number;
+  times: PacePageTime[];
+}
+
+/** Speed and finish times at one constant pace. `null` for a non-finite or non-positive pace. */
+export function pacePageData(paceSecPerKm: number): PacePageData | null {
+  if (!Number.isFinite(paceSecPerKm) || paceSecPerKm <= 0) return null;
+  const times: PacePageTime[] = [];
+  let speedKmh = 0;
+  for (const d of PACE_PAGE_DISTANCES) {
+    const r = solvePaceTimeDistance({ solveFor: "time", distanceKm: d.km, paceSecPerKm });
+    if (!r) return null;
+    speedKmh = round1(r.speedKmh);
+    times.push({ key: d.key, distanceKm: d.km, timeSeconds: r.timeSeconds, time: formatDuration(r.timeSeconds) });
+  }
+  return { paceSecPerKm, pace: formatPace(paceSecPerKm), speedKmh, times };
+}
+
+/** /tempo goals whose average pace is within `toleranceSec` of the pace (5 km to marathon only), at most `limit`, closest first. */
+export function raceTargetsNearPace(paceSecPerKm: number, toleranceSec = 3, limit = 4): RaceTarget[] {
+  const distances = new Set<string>(["5k", "10k", "hm", "marathon"]);
+  return RACE_TARGETS.filter((t) => distances.has(t.distance))
+    .map((t) => ({ t, diff: Math.abs(t.targetSeconds / t.distanceKm - paceSecPerKm) }))
+    .filter((x) => x.diff <= toleranceSec)
+    .sort((a, b) => a.diff - b.diff || a.t.slug.localeCompare(b.t.slug))
+    .slice(0, limit)
+    .map((x) => x.t);
 }
