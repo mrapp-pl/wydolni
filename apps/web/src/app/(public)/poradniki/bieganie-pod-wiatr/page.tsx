@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { windPaceTable, WIND_TABLE_PACES_S } from "@wydolni/core/wind-pace";
 import { formatPace } from "@wydolni/core/time";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
@@ -10,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
 
@@ -135,6 +137,7 @@ export default function WindRunGuidePage() {
           ))}
         </ul>
       </Card>
+      <RelatedContent refs={relatedForGuide("bieganie-pod-wiatr")} />
       <section className="flex max-w-prose flex-col gap-3">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.windRun.faqTitle")}</h2>
         {FAQ.map((f) => (

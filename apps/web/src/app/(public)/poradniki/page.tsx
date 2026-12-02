@@ -24,6 +24,7 @@ import { metadata as m18 } from "./bieganie-na-bieznii/page";
 import { metadata as m16 } from "./grupa-biegowa-dla-poczatkujacych/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
 import { metadata as mRain } from "./bieganie-w-deszczu/page";
+import { metadata as mWarm } from "./rozgrzewka-przed-biegiem/page";
 import { metadata as mChk } from "./co-zabrac-na-zawody-biegowe/page";
 import { metadata as mMeasure } from "./jak-zmierzyc-trase-biegowa/page";
 import { metadata as m21 } from "./odbior-pakietu-startowego/page";
@@ -94,6 +95,7 @@ export const GUIDES = [
   { slug: "sztafeta-jak-zorganizowac", title: text(mRelay.title), description: text(mRelay.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
   { slug: "bieganie-w-deszczu", title: text(mRain.title), description: text(mRain.description) },
+  { slug: "rozgrzewka-przed-biegiem", title: text(mWarm.title), description: text(mWarm.description) },
   { slug: "co-zabrac-na-zawody-biegowe", title: text(mChk.title), description: text(mChk.description) },
   { slug: "jak-zmierzyc-trase-biegowa", title: text(mMeasure.title), description: text(mMeasure.description) },
   { slug: "bieganie-do-pracy-poradnik", title: text(mCommute.title), description: text(mCommute.description) },
@@ -113,6 +115,7 @@ export const GUIDES = [
   { slug: "kategorie-wiekowe-w-biegach", title: tc("guides.ageCategories.title"), description: tc("guides.ageCategories.description") },
   { slug: "dlugie-wybieganie", title: tc("guides.longRun.title"), description: tc("guides.longRun.description") },
   { slug: "jaki-czas-zadeklarowac-na-starcie", title: tc("guides.declaredTime.title"), description: tc("guides.declaredTime.description") },
+  { slug: "ile-razy-w-tygodniu-biegac", title: tc("guides.runsPerWeek.title"), description: tc("guides.runsPerWeek.description") },
   { slug: "ile-tygodni-przygotowan", title: tc("guides.planWeeks.title"), description: tc("guides.planWeeks.description") },
   { slug: "dlaczego-zegarek-pokazuje-wiecej-km", title: text(mWatch.title), description: text(mWatch.description) },
 ] as const;

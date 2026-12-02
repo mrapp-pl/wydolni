@@ -552,6 +552,45 @@ export const plGuides = {
       a3: "Zwykle tak, chyba że organizator zdecyduje inaczej, np. przy burzy. Sprawdź regulamin i komunikaty przed startem.",
     },
   },
+  warmUp: {
+    name: "Rozgrzewka przed biegiem i zawodami",
+    title: "Rozgrzewka przed biegiem i zawodami: ile minut",
+    description:
+      "Rozgrzewka przed spokojnym biegiem, szybszym treningiem i zawodami: ile minut, jak robić przebieżki i jak ułożyć czas przed startem. Ogólny poradnik.",
+    lead: "Rozgrzewka to kilka minut spokojnego początku przed właściwym wysiłkiem. Poniżej praktyczny podział czasu na trzy sytuacje: spokojny bieg, trening z szybszymi odcinkami i dzień zawodów.",
+    disclaimer:
+      "To informacja ogólna o organizacji czasu, nie porada medyczna ani indywidualny plan treningowy. Jeśli masz wątpliwości co do zdrowia lub kontuzji, skonsultuj się z lekarzem lub trenerem.",
+    easyTitle: "Przed spokojnym biegiem",
+    easyBody:
+      "Przy łatwym tempie wystarczy zacząć od 8–10 minut: pierwsze kilka minut marszem lub bardzo wolnym truchtem, potem stopniowo do tempa spokojnego biegania. Osobna rozgrzewka nie jest konieczna, jeśli pierwsze minuty biegu i tak są wolne.",
+    qualityTitle: "Przed treningiem z szybszymi odcinkami",
+    qualityBody:
+      "Przed interwałami lub tempem progowym zaplanuj dłuższy początek: 10–15 minut spokojnego biegu, a na końcu kilka przebieżek, czyli krótkich odcinków w szybszym tempie z przerwą na swobodny trucht. Dzięki temu pierwszy szybki odcinek nie jest zimnym startem.",
+    stridesTitle: "Przebieżki w praktyce",
+    stridesBody:
+      "Przebieżka trwa zwykle 15–30 sekund i jest biegana płynnie, nie na maksimum. Między nimi odpoczywaj do pełnego uspokojenia oddechu, na przykład przez minutę truchtu lub marszu. Cztery–sześć powtórzeń zwykle wystarcza; liczbę dopasuj do czasu, który masz.",
+    raceTitle: "W dniu zawodów",
+    raceBody:
+      "Przed krótszym biegiem, na przykład 5 km albo 10 km, rozgrzewka jest zwykle dłuższa niż przed długim. Przed maratonem wielu biegaczy ogranicza ją do marszu i krótkiego truchtu, bo pierwsze kilometry same służą jako rozgrzewka. Zaplanuj ją tak, by skończyć kilka minut przed startem, uwzględniając kolejki do toalet i depozytu oraz dojście do strefy startowej.",
+    shortTitle: "Gdy masz mało czasu",
+    shortBody:
+      "Przy pięciu minutach wybierz najprostsze: szybki marsz, spokojny trucht i dwie–trzy przebieżki, jeśli czeka cię szybszy bieg. Pomiń rozbudowane ćwiczenia, które nie mieszczą się w czasie; ważniejsza jest regularność niż długi zestaw.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolIntervals: "Stoper interwałów (czas na przebieżki)",
+    toolMorning: "Poranek startu: plan rano",
+    toolWarmupTerm: "Słownik: rozgrzewka",
+    toolStridesTerm: "Słownik: przebieżki",
+    toolPaces: "Tempa treningowe: spokojne bieganie",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile minut powinna trwać rozgrzewka?",
+      a1: "To zależy od rodzaju biegu: przed spokojnym biegiem zwykle 8–10 minut, przed szybszym treningiem lub zawodami 10–20 minut. Są to wartości orientacyjne, dobierz je do siebie.",
+      q2: "Czy przebieżki są obowiązkowe?",
+      a2: "Nie. To opcjonalny element, który przydaje się przed szybszymi odcinkami lub krótkim startem. Przed spokojnym bieganiem możesz je pominąć.",
+      q3: "Czy rozgrzewać się przed maratonem?",
+      a3: "Wiele osób ogranicza się do krótkiego marszu lub truchtu, bo początek biegu pełni rolę rozgrzewki. Wybór zależy od celu i doświadczenia; sprawdź też, ile czasu zostaje do startu.",
+    },
+  },
   raceChecklist: {
     name: "Co zabrać na zawody biegowe: lista kontrolna",
     title: "Co zabrać na zawody biegowe: lista rzeczy",
@@ -1321,6 +1360,46 @@ export const plGuides = {
       a2: "Zależy od organizatora: zwykle służy do przydziału do strefy lub fali startowej. Szczegóły są w regulaminie danego biegu.",
       q3: "Czas netto czy brutto we formularzu?",
       a3: "Jeśli formularz nie mówi inaczej, podaj czas netto z oficjalnych wyników; czym się różnią, pokazuje tabela w tym poradniku i kalkulator czasu netto.",
+    },
+  },
+  runsPerWeek: {
+    name: "Ile razy w tygodniu biegać? Ten sam kilometraż, różny podział",
+    title: "Ile razy w tygodniu biegać: przykłady podziału",
+    description:
+      "Ile biegów w tygodniu mieści się w Twoim grafiku? Ten sam kilometraż rozłożony na 2, 3, 4 i 5 dni, z długością i czasem jednego biegu. Policzone kodem.",
+    lead: "Nie ma jednej liczby biegów w tygodniu, która pasuje każdemu. Ten poradnik pokazuje, jak ten sam tygodniowy kilometraż wygląda przy różnej liczbie dni, żebyś mógł zestawić to ze swoim grafikiem i celem.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Tabela to czysta arytmetyka: pokazuje, ile km i minut wypada na jeden bieg, a nie ile biegać. Przy wątpliwościach co do zdrowia lub po przerwie skonsultuj się z lekarzem albo trenerem.",
+    whatTitle: "Od czego zależy liczba biegów w tygodniu",
+    whatBody:
+      "Zwykle od celu (np. pierwsze 5 km albo maraton), czasu, który realnie masz w tygodniu, dni przerwy między biegami oraz tego, jak się czujesz. Wiele planów dla początkujących zaczyna od kilku krótkich biegów w tygodniu; plany pod dłuższe dystanse dokładają dni, gdy rośnie kilometraż.",
+    tableTitle: "Ten sam tydzień, różna liczba biegów",
+    tableCaption: "{km} km w tygodniu przy średnim tempie {pace} min/km: podział na biegi",
+    colRuns: "Biegów w tygodniu",
+    colKm: "Średnio km na bieg",
+    colTime: "Średnio czas jednego biegu",
+    colWeek: "Łączny czas w tygodniu",
+    tableNote: "Wartości policzył kod Wydolni tą samą funkcją co kalkulator tygodniowego wolumenu. To średnie: w praktyce biegi mają różną długość, np. jeden dłuższy i kilka krótszych.",
+    thinkTitle: "Co warto wziąć pod uwagę",
+    think: {
+      t1: "Mniej biegów oznacza dłuższy pojedynczy bieg przy tym samym kilometrażu, więcej biegów skraca każdy z nich, ale zajmuje więcej dni w kalendarzu.",
+      t2: "Dni bez biegania są częścią planu: pozwalają odpocząć i zmieścić inne obowiązki. Plany treningowe zwykle wyznaczają je z góry.",
+      t3: "Kilometraż zwiększaj stopniowo; kalkulator progresji tygodnia pokazuje, jak wygląda wzrost procentowy w kolejnych tygodniach.",
+    },
+    toolsTitle: "Narzędzia i plany",
+    toolVolume: "Kalkulator: tygodniowy wolumen",
+    toolProgression: "Kalkulator: progresja tygodnia",
+    toolLongRun: "Kalkulator: udział długiego biegu",
+    toolPlans: "Gotowe plany treningowe",
+    toolWeeks: "Poradnik: ile tygodni przygotowań",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile razy w tygodniu biegać na początek?",
+      a1: "Zależy od Twojego celu i czasu. Plany dla początkujących na Wydolni opisują kilka krótkich biegów w tygodniu z dniami przerwy; to informacja ogólna, nie zalecenie dla Ciebie.",
+      q2: "Czy więcej biegów w tygodniu oznacza szybszy postęp?",
+      a2: "Kalkulator tego nie rozstrzyga: pokazuje tylko podział kilometrów. Postęp zależy od wielu rzeczy, w tym od regeneracji; w razie wątpliwości zapytaj trenera.",
+      q3: "Jak policzyć, ile czasu zajmuje bieganie w tygodniu?",
+      a3: "Pomnóż tygodniowy kilometraż przez średnie tempo albo użyj kalkulatora tygodniowego wolumenu, który podaje też czas jednego biegu.",
     },
   },
   pacingSplits: {
