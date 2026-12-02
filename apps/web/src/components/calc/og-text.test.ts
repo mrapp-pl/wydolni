@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CITY_PAGES } from "@wydolni/core/city-pages";
 import { asciiFold, calcOgLines, cityOgLines, truncateWords } from "./og-text";
-import { asciiFold, calcOgLines, truncateWords } from "./og-text";
 import { CALCULATORS } from "./registry";
 
 describe("og-text", () => {
