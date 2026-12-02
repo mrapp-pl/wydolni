@@ -22,3 +22,21 @@ export const HELP_PATHS: HelpPath[] = [
     labels: ["idea"],
   },
 ];
+
+const REPO_URL = "https://github.com/mrapp-pl/wydolni";
+
+/** Contributing content by pull request (/pomoz): CONTRIBUTING anchor plus the main file to edit for each kind of content. */
+export const CONTRIBUTING_PR_URL = `${REPO_URL}/blob/main/CONTRIBUTING.md#contribute-content-by-pull-request`;
+
+export interface PrPath {
+  id: "glossary" | "race" | "tempo" | "paceTable" | "guide";
+  href: string;
+}
+
+export const PR_PATHS: PrPath[] = [
+  { id: "glossary", href: `${REPO_URL}/blob/main/packages/core/src/glossary.ts` },
+  { id: "race", href: `${REPO_URL}/blob/main/content/starty/README.md` },
+  { id: "tempo", href: `${REPO_URL}/blob/main/packages/core/src/race-targets.ts` },
+  { id: "paceTable", href: `${REPO_URL}/blob/main/packages/core/src/pace-table.ts` },
+  { id: "guide", href: `${REPO_URL}/tree/main/apps/web/src/app/(public)/poradniki` },
+];
