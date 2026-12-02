@@ -447,6 +447,11 @@ export function blockPhases(weeks: number, kind: RaceKind): Phase[] {
 
 // --- generator ----------------------------------------------------------------------
 
+/** Monday of the last training week: for a Monday/Tuesday start it is the week before, otherwise the start's own week. */
+export function raceWeekMonday(raceDate: string): string {
+  return isoWeekday(raceDate) <= 2 ? addDays(startOfWeek(raceDate), -7) : startOfWeek(raceDate);
+}
+
 export function generateBlock(input: BlockInput): GeneratedBlock {
   const { race, level } = input;
   const kind = raceKind(race.distanceKm);
@@ -455,7 +460,7 @@ export function generateBlock(input: BlockInput): GeneratedBlock {
   const start = nextMonday(input.today);
   // Start w poniedziałek albo wtorek: tydzień startu to tydzień PRZED nim, przedłużony do dnia startu —
   // inaczej taper i rozruch wypadałyby po starcie, a dzień przed startem byłby długim wybieganiem.
-  const raceMonday = isoWeekday(race.date) <= 2 ? addDays(startOfWeek(race.date), -7) : startOfWeek(race.date);
+  const raceMonday = raceWeekMonday(race.date);
   const weekCount = raceMonday < start ? 0 : Math.floor(daysBetween(start, raceMonday) / 7) + 1;
   const phases = blockPhases(weekCount, kind);
   const base = Math.max(MIN_BASE_KM, input.baseWeeklyKm);

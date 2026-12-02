@@ -62,6 +62,9 @@ export default function PlanyHubPage() {
           <Link href="/plan-na-cel" className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">{t("plany.hub.goalHeading")}</Link>
         </h2>
         <p className="max-w-prose text-md text-ink">{t("plany.hub.goalText")}</p>
+        <Link href="/poradniki/ile-tygodni-przygotowan" className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline underline-offset-2">
+          {t("plany.hub.weeksGuide")}
+        </Link>
       </Card>
       <Card className="flex flex-col gap-2">
         <h2 className="text-md font-semibold text-ink">
