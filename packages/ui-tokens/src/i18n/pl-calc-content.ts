@@ -2044,6 +2044,7 @@ export const plCalcContent = {
       faq3q: "Jak zamienić min/km na km/h?",
       faq3a: "Działa to w drugą stronę: podziel 60 przez tempo w minutach. Tempo 5:30 to 5,5 minuty, więc 60 ÷ 5,5 daje około 10,9 km/h.",
       linkTreadmill: "Nachylenie bieżni i tempo po płaskim",
+      linkGuide: "Poradnik: jak czytać tempo",
       linkSpeed: "Kalkulator prędkości i tempa",
     },
     // Strona „czasy na 400 m” (/tabela-tempa/czasy-na-400-m): tempo na km → czasy odcinków 200–1200 m.
