@@ -352,6 +352,12 @@ export const plCalcContent = {
       caveats:
         "Połowę liczymy według dystansu, nie według czasu, więc czasy weź z punktu w połowie trasy. Pagórki, wiatr i zatrzymania zmieniają połówki niezależnie od taktyki. Wpisujesz same liczby, bez danych osobowych. To porównanie, nie ocena biegu.",
     },
+    routeGrade: {
+      method:
+        "Nachylenie w procentach to przewyższenie podzielone przez długość trasy, razy 100: 100 m na 2 km to 5%. Kąt liczymy jako arcus tangens tego ilorazu. Przewyższenie na kilometr to metry w górę ÷ kilometry. Wynik zaokrąglamy do 0,1.",
+      caveats:
+        "To średnia z całej trasy: kilka stromych odcinków i długie płaskie dadzą mały procent. Długość trasy bierzemy jako przybliżenie odległości poziomej, co przy nachyleniach do kilkunastu procent zmienia wynik o ułamki. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
+    },
     timeConvert: {
       method:
         "Minuty dziesiętne to sekundy podzielone przez 60: 4:30 to 270 s, czyli 4,5 min. W drugą stronę część po przecinku mnożymy przez 60: 4,75 min to 4 min i 45 s. Wynik zaokrąglamy do dwóch miejsc po przecinku albo do pełnej sekundy, więc nigdy nie pokażemy „4:60”. Suma czasów dodaje sekundy każdego wpisu.",
@@ -716,6 +722,14 @@ export const plCalcContent = {
       a1: "Druga połowa biegu jest szybsza od pierwszej. Wielu biegaczy dąży do niego na dłuższych dystansach, bo łatwiej nie opaść z sił pod koniec.",
       q2: "Kiedy podział jest równy?",
       a2: "Gdy różnica połówek nie przekracza pół procenta czasu pierwszej połowy. Na 10 km w 50 minut to około 7 sekund.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    routeGrade: {
+      q1: "Jak policzyć nachylenie podbiegu?",
+      a1: "Podziel przewyższenie przez długość trasy i pomnóż przez 100. 100 m w górę na 2 km to 5%.",
+      q2: "Skąd wziąć przewyższenie?",
+      a2: "Z zegarka, aplikacji z mapą albo opisu trasy startu: szukaj sumy podbiegów (D+), nie różnicy między startem a metą.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },

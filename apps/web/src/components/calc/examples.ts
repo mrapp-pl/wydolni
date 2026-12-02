@@ -9,6 +9,7 @@ import { annualGoal } from "@wydolni/core/annual-goal";
 import { handicapStart } from "@wydolni/core/handicap-start";
 import { daylightForDay, formatClockMinutes } from "@wydolni/core/daylight";
 import { slopePace, treadmillEquivalent } from "@wydolni/core/treadmill";
+import { routeGrade } from "@wydolni/core/route-grade";
 import { stopsPace } from "@wydolni/core/stops-pace";
 import { runWalkPace } from "@wydolni/core/run-walk-pace";
 import { windPaceAdjust } from "@wydolni/core/wind-pace";
@@ -230,6 +231,8 @@ export function calcExample(id: CalcId): string {
       const s = splitBalance(10, 1530, 1470)!;
       return t("calc.calculators.splitBalance.example", { percent: formatDecimal(Math.abs(s.differencePercent), 1) });
     }
+    case "routeGrade":
+      return t("calc.calculators.routeGrade.example", { grade: formatDecimal(routeGrade(2, 100)!.gradePct, 1) });
     case "timeConvert":
       return t("calc.calculators.timeConvert.example", { value: formatDecimal(toDecimalMinutes(270) ?? 0, 1) });
     case "longRunShare": {
