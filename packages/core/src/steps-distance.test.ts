@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kmToSteps, stepsToKm } from "./steps-distance";
+import { STEPS_TABLE_DISTANCES, STEPS_TABLE_STEP_M, kmToSteps, stepsPerDistanceTable, stepsToKm } from "./steps-distance";
 
 describe("stepsToKm", () => {
   it("multiplies steps by step length", () => {
@@ -34,5 +34,21 @@ describe("kmToSteps", () => {
   it("round-trips with stepsToKm", () => {
     const steps = kmToSteps(10, 0.8)!;
     expect(stepsToKm(steps, 0.8)).toBeCloseTo(10, 2);
+  });
+});
+
+describe("stepsPerDistanceTable", () => {
+  it("marathon at 1.0 m is 42 195 steps, 5 km at 1.0 m is 5000", () => {
+    const row = stepsPerDistanceTable().find((r) => r.stepM === 1.0)!;
+    const idx = (id: string) => STEPS_TABLE_DISTANCES.findIndex((d) => d.id === id);
+    expect(row.steps[idx("marathon")]).toBe(42195);
+    expect(row.steps[idx("5k")]).toBe(5000);
+    expect(row.steps[idx("hm")]).toBe(21098);
+  });
+  it("has a finite positive value in every cell and fewer steps for longer strides", () => {
+    const rows = stepsPerDistanceTable();
+    expect(rows).toHaveLength(STEPS_TABLE_STEP_M.length);
+    for (const r of rows) for (const v of r.steps) expect(v).toBeGreaterThan(0);
+    for (let i = 1; i < rows.length; i++) expect(rows[i]!.steps[0]!).toBeLessThan(rows[i - 1]!.steps[0]!);
   });
 });

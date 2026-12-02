@@ -5,6 +5,7 @@ import { CHANGELOG } from "@wydolni/core/changelog.data";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
+import { INLINE_LINK } from "@/components/ui/card-link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDayLong } from "@/lib/format-day";
 import { HELP_PATHS } from "@/lib/help-paths";
@@ -79,7 +80,7 @@ export default function HelpPage() {
             ))}
           </ul>
           <p className="text-sm">
-            <Link href="/zmiany" className="inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11">
+            <Link href="/zmiany" className={INLINE_LINK}>
               {t("help.shipped.all")}
             </Link>
           </p>
