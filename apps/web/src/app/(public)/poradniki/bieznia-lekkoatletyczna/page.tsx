@@ -7,6 +7,8 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
@@ -84,6 +86,7 @@ export default function TrackGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.track.name")} lead={tc("guides.track.lead")} />
+      <RelatedContent refs={relatedForGuide("bieznia-lekkoatletyczna")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.track.disclaimer")}</GuideNote>
