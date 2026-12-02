@@ -444,6 +444,11 @@ export const plCalcContent = {
         "Reguła Yasso 800 to popularna reguła kciuka z folkloru biegowego: średni czas jednego powtórzenia 800 m zapisany jako m:ss odczytujemy jako g:mm. Liczymy więc czas 800 m w sekundach razy 60. Tempo powtórzenia to jego czas ÷ 0,8 km, a umowna przerwa to trucht 400 m w takim samym czasie jak powtórzenie.",
       caveats:
         "To szacunek oparty na zwyczaju, nie na badaniu: nie uwzględnia Twojego treningu, trasy, pogody ani sposobu liczenia średniej z powtórzeń. Wynik traktuj orientacyjnie i porównaj z prognozą z kalkulatora wyniku. Wpisujesz tylko jedną liczbę, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
+    hillRepeats: {
+      method:
+        "Tempo na podbiegu liczymy modelem kosztu energetycznego biegu na nachyleniu (Minetti i in. 2002) jak w kalkulatorze tempa na podbiegach: ten sam wysiłek co po płaskim, więc wolniejsze tempo. Czas podbiegu to długość w kilometrach razy to tempo. Przewyższenie jednego podbiegu to długość razy sinus kąta nachylenia (w przybliżeniu długość razy nachylenie), a łączne to suma po wszystkich powtórzeniach. Czas serii to powtórzenia razy podbieg plus zbieg.",
+      caveats:
+        "To szacunek: model nie uwzględnia nawierzchni, techniki ani narastającego zmęczenia, a zbieg liczymy w podanym tempie, bez przyspieszenia z góry. Wpisujesz tylko liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     },
     ladderSession: {
       example: "Drabinka 400-800-1200-800-400 m w tempie 4:00/km z przerwą 90 s to {km} km szybkiego biegu i ok. {total} całej serii.",
@@ -873,6 +878,11 @@ export const plCalcContent = {
       a1: "Reguła kciuka: średni czas powtórzenia 800 m w formacie m:ss, odczytany jako g:mm, ma wskazywać możliwy czas maratonu. Na przykład 3:20 na 800 m to 3:20:00.",
       q2: "Czy to dokładna prognoza?",
       a2: "Nie. To szacunek oparty na zwyczaju, bez badania naukowego. Do porównania użyj kalkulatora prognozy wyniku.",
+    hillRepeats: {
+      q1: "Jak kalkulator liczy tempo na podbiegu?",
+      a1: "Tym samym modelem co kalkulator tempa na podbiegach: zakłada taki sam wysiłek jak po płaskim, więc im bardziej stromo, tym wolniejsze tempo. To szacunek, nie zalecenie treningowe.",
+      q2: "Czy zbieg jest liczony szybciej?",
+      a2: "Nie. Zbieg liczymy w tempie, które wpiszesz, bez przyspieszenia z górki. Dzięki temu czas serii nie jest zaniżony.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
