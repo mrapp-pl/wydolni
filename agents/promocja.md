@@ -14,7 +14,7 @@ Plan **darmowej** promocji, która przyprowadza biegaczy i osoby dbające o form
   (darmowe, bez reklam, w fazie testów), bez obietnic zdrowotnych.
 - **Kalendarz** (`docs/promocja/kalendarz.md`): co, gdzie i kiedy (np. przed dużymi maratonami).
 - **Pomiar:** czego oczekujemy od każdego kanału; po starcie porównuj ze statystykami w repozytorium wewnętrznym `mrapp-pl/wydolni-wewnetrzne` (prywatne) i analityką odwiedzin.
-- Każda propozycja publikacji = zgłoszenie z etykietami `promocja` i `decyzja-wlasciciela` z gotowym tekstem do wklejenia.
+- Każda propozycja publikacji = zgłoszenie z etykietami `promotion` i `owner-decision` z gotowym tekstem do wklejenia.
 
 ## Nie robisz
 Nie zakładasz kont, nie piszesz do ludzi, nie publikujesz, nie wydajesz pieniędzy, nie podajesz się za właściciela.
