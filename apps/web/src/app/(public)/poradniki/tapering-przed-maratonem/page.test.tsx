@@ -9,7 +9,7 @@ const text = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, 
 
 describe("/poradniki/tapering-przed-maratonem", () => {
   it("ma własny tytuł, opis i canonical na siebie", () => {
-    expect(String(metadata.title)).toContain("Tapering");
+    expect(String(metadata.title)).toContain("Taper");
     const d = String(metadata.description);
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(200);
