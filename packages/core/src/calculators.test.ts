@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  normalizeClock,
+  parseClockPhone,
+  parseNumberInRange,
+  parsePacePhone,
   CONVERSION_TABLE_HM_SECONDS,
   kmhPaceTable,
   msPaceTable,
@@ -53,6 +57,7 @@ import {
   speedPaceTable,
   speedMph,
   t10kFromAnyResult,
+  cooperEquivalents,
   vo2maxCooper,
   toKm,
   raceTimeFromPace,
@@ -929,6 +934,30 @@ describe("non-finite inputs", () => {
   });
 });
 
+describe("cooperEquivalents", () => {
+  it("2400 m w 12 min: czasy rosną z dystansem, tempo spada, a indeks formy się zgadza", () => {
+    const rows = cooperEquivalents(2400)!;
+    expect(rows.map((r) => r.distanceKm)).toEqual([5, 10, 21.0975]);
+    const index = fitnessIndex(2.4, 720)!;
+    for (const r of rows) expect(fitnessIndex(r.distanceKm, r.timeSeconds)!).toBeCloseTo(index, 4);
+    expect(rows[0]!.timeSeconds).toBeLessThan(rows[1]!.timeSeconds);
+    expect(rows[1]!.timeSeconds).toBeLessThan(rows[2]!.timeSeconds);
+    expect(rows[0]!.paceSPerKm).toBeGreaterThan(300); // wolniej niż 5:00/km w teście
+    expect(rows[0]!.paceSPerKm).toBeLessThan(380);
+    expect(rows[0]!.paceSPerKm).toBeLessThan(rows[2]!.paceSPerKm);
+  });
+
+  it("dłuższy dystans w teście = krótsze czasy", () => {
+    expect(cooperEquivalents(3000)![0]!.timeSeconds).toBeLessThan(cooperEquivalents(2400)![0]!.timeSeconds);
+  });
+
+  it("null poza zakresem i dla złego wejścia", () => {
+    expect(cooperEquivalents(700)).toBeNull();
+    expect(cooperEquivalents(5001)).toBeNull();
+    expect(cooperEquivalents(Number.NaN)).toBeNull();
+  });
+});
+
 describe("msPaceTable (m/s → tempo)", () => {
   it("covers 2.0–7.0 m/s in 0.1 steps (51 rows)", () => {
     const rows = msPaceTable();
@@ -950,5 +979,52 @@ describe("msPaceTable (m/s → tempo)", () => {
     expect(msPaceTable(0, 5)).toEqual([]);
     expect(msPaceTable(5, 2)).toEqual([]);
     expect(msPaceTable(2, 7, 0)).toEqual([]);
+  });
+});
+
+describe("phone input helpers", () => {
+  it("normalizeClock: dot/comma without colon become colons, colon text is untouched", () => {
+    expect(normalizeClock("4.05")).toBe("4:05");
+    expect(normalizeClock("4,05")).toBe("4:05");
+    expect(normalizeClock("1.39.17")).toBe("1:39:17");
+    expect(normalizeClock("4:30,5")).toBe("4:30,5");
+    expect(normalizeClock("45")).toBe("45");
+  });
+  it("parseClockPhone: 4.05, 4,05 and 4:05 mean the same", () => {
+    expect(parseClockPhone("4.05")).toBe(245);
+    expect(parseClockPhone("4,05")).toBe(245);
+    expect(parseClockPhone("4:05")).toBe(245);
+    expect(parseClockPhone("4:30,5")).toBe(270.5);
+    expect(parseClockPhone("1.39.17")).toBe(5957);
+  });
+  it("parseClockPhone: a bare number is minutes; empty and junk are null", () => {
+    expect(parseClockPhone("45")).toBe(2700);
+    expect(parseClockPhone("")).toBeNull();
+    expect(parseClockPhone("abc")).toBeNull();
+    expect(parseClockPhone("4.75")).toBeNull();
+  });
+  it("parsePacePhone converts a per-mile pace to s/km", () => {
+    expect(parsePacePhone("5.00", "km")).toBe(300);
+    expect(parsePacePhone("8.00", "mi")).toBeCloseTo(480 / 1.609344, 6);
+    expect(parsePacePhone("abc", "km")).toBeNull();
+  });
+  it("parseNumberInRange: min is exclusive, max inclusive", () => {
+    expect(parseNumberInRange("0", 0, 10)).toBeNull();
+    expect(parseNumberInRange("0,1", 0, 10)).toBe(0.1);
+    expect(parseNumberInRange("10", 0, 10)).toBe(10);
+    expect(parseNumberInRange("10,1", 0, 10)).toBeNull();
+    expect(parseNumberInRange("", 0, 10)).toBeNull();
+    expect(parseNumberInRange("abc")).toBeNull();
+  });
+});
+
+describe("treadmillGoalTable rows used by the mobile treadmill calculator", () => {
+  it("covers every distance with speeds consistent with the pace", () => {
+    const rows = treadmillGoalTable();
+    for (const distance of ["5k", "10k", "hm"] as const) {
+      expect(rows.filter((r) => r.distance === distance).length).toBeGreaterThan(0);
+    }
+    for (const r of rows) expect(r.kmh).toBeCloseTo(3600 / r.paceSecPerKm, 9);
+    expect(rows.find((r) => r.distance === "10k" && r.timeSeconds === 3600)?.kmh).toBeCloseTo(10, 9);
   });
 });

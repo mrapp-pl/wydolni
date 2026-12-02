@@ -37,7 +37,8 @@ describe("tabela tempa: czas = tempo [s/km] × dystans [km] (definicja)", () => 
     expect(paceTableRows(paceTableBySlug("5-km")!)).toHaveLength((480 - 210) / 5 + 1);
     expect(paceTableRows(paceTableBySlug("maraton")!)).toHaveLength((480 - 255) / 5 + 1);
     expect(PACE_TABLE_DISTANCES.map((d) => d.distanceKm).slice(0, 15)).toEqual([5, 10, 15, 20, 21.0975, 30, 42.195, 3, 1.5, 1.609344, 2, 9, 14, 16, 35]);
-    expect(PACE_TABLE_DISTANCES.slice(15).map((d) => d.distanceKm)).toEqual([8, 12, 25, expect.closeTo(16.09344, 5), 50, 100, expect.closeTo(80.4672, 4)]);
+    expect(PACE_TABLE_DISTANCES.slice(15, 19).map((d) => d.distanceKm)).toEqual([8, 12, 25, expect.closeTo(16.09344, 5)]);
+    expect(PACE_TABLE_DISTANCES.slice(19).map((d) => d.distanceKm)).toEqual([11, 13, 17, 18, 40, 50, 100, expect.closeTo(80.4672, 4)]);
   });
 });
 

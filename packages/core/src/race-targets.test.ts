@@ -1,6 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { RACE_TARGETS, TEMPO_HUB_DISTANCES, raceTargetBySlug, raceTargetFaqValues, raceTargetPlan, tempoHubRows } from "./race-targets";
 
+describe("10 km goals 41-49 min", () => {
+  const pace = (slug: string) => raceTargetPlan(raceTargetBySlug(slug)!).averagePace;
+
+  it("average pace is time / 10 km, rounded by helpers", () => {
+    expect(pace("10-km-41-min")).toBe("4:06");
+    expect(pace("10-km-43-min")).toBe("4:18");
+    expect(pace("10-km-44-min")).toBe("4:24");
+    expect(pace("10-km-46-min")).toBe("4:36");
+    expect(pace("10-km-47-min")).toBe("4:42");
+    expect(pace("10-km-49-min")).toBe("4:54");
+  });
+
+  it("splits sum to the goal time", () => {
+    for (const m of [41, 43, 44, 46, 47, 49]) {
+      const plan = raceTargetPlan(raceTargetBySlug(`10-km-${m}-min`)!);
+      expect(plan.even).toHaveLength(10);
+      expect(plan.even[9]!.elapsedSeconds).toBeCloseTo(m * 60, 6);
+    }
+  });
+});
+
 describe("race targets", () => {
   it("ma unikalne adresy i znajduje cel po adresie", () => {
     expect(new Set(RACE_TARGETS.map((r) => r.slug)).size).toBe(RACE_TARGETS.length);
@@ -24,7 +45,7 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(115);
+    expect(RACE_TARGETS).toHaveLength(126);
   });
 
   it("batch of 13 extra targets: pace, distance and unique slugs", () => {
@@ -295,6 +316,19 @@ describe("goal pages for 3 km and 30 km", () => {
   it("each distance has 3 goals", () => {
     expect(RACE_TARGETS.filter((r) => r.distance === "3k")).toHaveLength(3);
     expect(RACE_TARGETS.filter((r) => r.distance === "30k")).toHaveLength(3);
+  });
+
+  it("5 km goals for 21, 23, 29, 33 and 34 minutes: pace, distance and final split", () => {
+    const expected: Record<number, string> = { 21: "4:12", 23: "4:36", 29: "5:48", 33: "6:36", 34: "6:48" };
+    for (const [m, pace] of Object.entries(expected)) {
+      const target = raceTargetBySlug(`5-km-${m}-min`)!;
+      expect(target.distanceKm).toBe(5);
+      expect(target.stepKm).toBe(1);
+      const plan = raceTargetPlan(target);
+      expect(plan.averagePace).toBe(pace);
+      expect(plan.even).toHaveLength(5);
+      expect(plan.even[4]!.elapsedSeconds).toBe(Number(m) * 60);
+    }
   });
 
   it("10 km goals for every minute from 30 to 39: pace, distance and final split", () => {
