@@ -97,6 +97,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/bieganie-pod-wiatr", 0.7),
     page("/poradniki/bieganie-pod-gore", 0.7),
     page("/poradniki/jaki-zegarek-do-biegania", 0.7),
+    page("/poradniki/profil-wysokosciowy-trasy", 0.7),
     page("/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", 0.7),
     page("/poradniki/trasa-biegu-gorskiego", 0.7),
     page("/poradniki/wzor-riegela", 0.7),
