@@ -11,6 +11,7 @@ import { daylightForDay, formatClockMinutes } from "@wydolni/core/daylight";
 import { slopePace, treadmillEquivalent } from "@wydolni/core/treadmill";
 import { routeGrade } from "@wydolni/core/route-grade";
 import { criticalSpeed } from "@wydolni/core/critical-speed";
+import { yasso800 } from "@wydolni/core/yasso-800";
 import { tempoSession } from "@wydolni/core/tempo-session";
 import { ladderSession } from "@wydolni/core/ladder-session";
 import { paceGap } from "@wydolni/core/pace-gap";
@@ -244,6 +245,8 @@ export function calcExample(id: CalcId): string {
     }
     case "paceGap":
       return tc("calc.calculators.paceGap.example", { meters: String(paceGap(300, 10)!.gapMeters) });
+    case "yasso800":
+      return tc("calc.calculators.yasso800.example", { marathon: formatDuration(yasso800(200)!.marathonSeconds) });
     case "tempoSession": {
       const s = tempoSession({ mode: "progressive", mainMinutes: 40, paceSPerKm: 330, segments: 4, stepSPerKm: 10 })!;
       return tc("calc.calculators.tempoSession.example", { km: formatDecimal(s.mainKm, 1), pace: formatPace(Math.round(s.averagePaceSPerKm)) });

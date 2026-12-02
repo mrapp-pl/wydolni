@@ -438,6 +438,13 @@ export const plCalcContent = {
       caveats:
         "To rachunek na liczbach, które sam podajesz: nie wskazujemy, jakie tempo, czas czy przyspieszenie są dla Ciebie właściwe. Pomijamy zmiany nachylenia, wiatr i zmęczenie. Wpisujesz same liczby, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
     },
+    yasso800: {
+      example: "Średni czas 800 m równy 3:20 to wg reguły Yasso 800 orientacyjnie {marathon} w maratonie.",
+      method:
+        "Reguła Yasso 800 to popularna reguła kciuka z folkloru biegowego: średni czas jednego powtórzenia 800 m zapisany jako m:ss odczytujemy jako g:mm. Liczymy więc czas 800 m w sekundach razy 60. Tempo powtórzenia to jego czas ÷ 0,8 km, a umowna przerwa to trucht 400 m w takim samym czasie jak powtórzenie.",
+      caveats:
+        "To szacunek oparty na zwyczaju, nie na badaniu: nie uwzględnia Twojego treningu, trasy, pogody ani sposobu liczenia średniej z powtórzeń. Wynik traktuj orientacyjnie i porównaj z prognozą z kalkulatora wyniku. Wpisujesz tylko jedną liczbę, bez danych osobowych. To nie jest plan treningowy ani porada zdrowotna.",
+    },
     ladderSession: {
       example: "Drabinka 400-800-1200-800-400 m w tempie 4:00/km z przerwą 90 s to {km} km szybkiego biegu i ok. {total} całej serii.",
       method:
@@ -851,6 +858,14 @@ export const plCalcContent = {
       a1: "W tempowym utrzymujesz jedno tempo przez całą część główną. W progresywnym każdy kolejny odcinek jest szybszy od poprzedniego, więc kończysz najszybciej.",
       q2: "Które tempo wpisać w biegu progresywnym?",
       a2: "Tempo pierwszego, najwolniejszego odcinka. Kolejne policzymy, odejmując od niego podany krok.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    yasso800: {
+      q1: "Co to jest Yasso 800?",
+      a1: "Reguła kciuka: średni czas powtórzenia 800 m w formacie m:ss, odczytany jako g:mm, ma wskazywać możliwy czas maratonu. Na przykład 3:20 na 800 m to 3:20:00.",
+      q2: "Czy to dokładna prognoza?",
+      a2: "Nie. To szacunek oparty na zwyczaju, bez badania naukowego. Do porównania użyj kalkulatora prognozy wyniku.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
