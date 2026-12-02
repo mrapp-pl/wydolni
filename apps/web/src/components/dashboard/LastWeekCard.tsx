@@ -98,7 +98,7 @@ export function LastWeekCard({ view }: { view: LastWeekView }) {
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
         <li>
           {recap.plannedSessions > 0
-            ? tp("dashboard.lastWeek.sessions", recap.plannedSessions, { done: recap.doneSessions })
+            ? t("dashboard.lastWeek.sessions", { done: recap.doneSessions, planned: recap.plannedSessions })
             : tp("dashboard.lastWeek.sessionsNoPlan", recap.doneSessions)}
         </li>
         {recap.compliancePct !== null ? <li>{t("dashboard.lastWeek.compliance", { pct: recap.compliancePct })}</li> : null}

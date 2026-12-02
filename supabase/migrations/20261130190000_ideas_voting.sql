@@ -1,4 +1,4 @@
--- Głosowanie nad pomysłami (#74, zatwierdzone przez właściciela 30.11.2026): zalogowani zgłaszają pomysły i głosują,
+-- Głosowanie nad pomysłami (#74, zatwierdzone przez Rafała 30.11.2026): zalogowani zgłaszają pomysły i głosują,
 -- publicznie widać tylko zaakceptowane pomysły z licznikiem głosów (widok public_ideas, nigdy author_id/user_id).
 --
 -- Zasady: RLS na obu tabelach; jeden głos na pomysł i wycofywalny; limit 3 zgłoszeń na 24 h; nowy pomysł czeka

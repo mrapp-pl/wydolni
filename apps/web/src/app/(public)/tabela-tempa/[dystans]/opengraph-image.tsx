@@ -20,7 +20,7 @@ export function generateStaticParams() {
 export default async function PaceTableOpengraphImage({ params }: { params: Promise<{ dystans: string }> }) {
   const def = paceTableBySlug((await params).dystans);
   const c = colors.light;
-  const headline = def ? (def.ultra?.label ?? distanceLabel(def.distanceKm)) : "Wydolni";
+  const headline = def ? distanceLabel(def.distanceKm) : "Wydolni";
   const sub = def ? `${formatPace(def.fromPaceSec)} - ${formatPace(def.toPaceSec)} /km` : t("og.tagline");
   return new ImageResponse(
     (

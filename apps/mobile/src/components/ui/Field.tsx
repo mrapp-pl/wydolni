@@ -38,7 +38,7 @@ export function Field({ label, hint, error, numeric, style, onFocus, onBlur, ...
             paddingHorizontal: space.md,
             borderRadius: radius.control,
             borderWidth: focused ? borderWidth.focus : borderWidth.hairline,
-            borderColor: error ? c.bad : focused ? c.accent : c.lineStrong,
+            borderColor: error ? c.bad : focused ? c.accent : c.line,
             backgroundColor: c.surface,
             color: c.ink,
             fontSize: fontSize.md,

@@ -1,7 +1,7 @@
 name: Add a race
 description: Submit a race to the race catalogue (public information only, with a source)
 title: "Race: "
-labels: ["community"]
+labels: ["spolecznosc"]
 body:
   - type: markdown
     attributes:

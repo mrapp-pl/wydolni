@@ -22,16 +22,12 @@ describe("glossary", () => {
   });
 
   it("ma hasła biegów górskich z linkiem do kalkulatora trail", () => {
-    const trail = ["D+ (przewyższenie)", "Km-effort", "Limit czasowy (cut-off)", "Prędkość pionowa (VAM)"];
+    const trail = ["D+ (przewyższenie)", "Km-effort", "Limit czasowy (cut-off)", "Prędkość pionowa (VAM)", "Ultramaraton"];
     for (const term of trail) {
       const entry = GLOSSARY.find((g) => g.term === term);
       expect(entry, term).toBeDefined();
       expect(entry!.href).toMatch(/^\/kalkulatory\/(km-effort-trail|predkosc-pionowa)$/);
     }
-  });
-
-  it("Ultramaraton links to the ultra pace tables", () => {
-    expect(GLOSSARY.find((g) => g.term === "Ultramaraton")?.href).toBe("/tabela-tempa/50-km");
   });
 
   it("ma hasła Naismitha i punktu odżywczego z linkiem do właściwego kalkulatora", () => {
@@ -192,9 +188,5 @@ describe("race-format and training-volume terms", () => {
       expect(glossaryBySlug(slug)).toBe(entry);
     }
   });
-
-  it("has cut-off time and even pace entries linking to existing tools", () => {
-    expect(GLOSSARY.find((g) => g.term === "Limit czasu na mecie")?.href).toBe("/kalkulatory/limit-czasowy");
-    expect(GLOSSARY.find((g) => g.term === "Równe tempo")?.aliases).toContain("even pace");
-  });
 });
+

@@ -223,7 +223,7 @@ export function PlanDayCard({
                 aria-label={t("plan.day.statusLabel")}
                 value={row.status}
                 onChange={(e) => setStatus(e.target.value as PlanDayStatus)}
-                className="min-h-9 rounded-control border border-line-strong bg-surface px-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11"
+                className="min-h-9 rounded-control border border-line bg-surface px-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11"
               >
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>

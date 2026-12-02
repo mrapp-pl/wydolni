@@ -34,7 +34,7 @@ export const plRecovery = {
   toolsTitle: "Zaplanuj starty",
   toolTaper: "Kalkulator: taper przed startem",
   toolPredict: "Prognoza wyniku",
-  toolGuideTaper: "Poradnik: taper przed startem",
+  toolGuideTaper: "Poradnik: tapering przed startem",
   faqTitle: "Najczęstsze pytania",
   faq: {
     q1: "Ile dni odpocząć po maratonie?",

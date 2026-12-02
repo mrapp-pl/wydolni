@@ -138,13 +138,13 @@ export function PlanView() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <ArrowButton aria-label={view === "week" ? t("plan.view.prevWeek") : t("plan.view.prevMonth")} onClick={() => move(-1)}>
+          <ArrowButton aria-label={view === "week" ? t("plan.view.prev") : t("plan.view.prevMonth")} onClick={() => move(-1)}>
             ‹
           </ArrowButton>
           <Button variant="secondary" size="sm" onClick={() => setAnchor(null)}>
             {t("plan.view.today")}
           </Button>
-          <ArrowButton aria-label={view === "week" ? t("plan.view.nextWeek") : t("plan.view.nextMonth")} onClick={() => move(1)}>
+          <ArrowButton aria-label={view === "week" ? t("plan.view.next") : t("plan.view.nextMonth")} onClick={() => move(1)}>
             ›
           </ArrowButton>
           <h2 className="px-1 text-md font-semibold text-ink" aria-live="polite">

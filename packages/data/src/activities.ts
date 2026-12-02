@@ -244,12 +244,3 @@ export async function loadActivityDetail(repo: Pick<ActivitiesRepo, "get" | "get
     return null;
   }
 }
-
-/** Lista aktywności od najnowszej; `null`, gdy odczyt z magazynu się nie udał (ekran pokazuje błąd i ponowienie). */
-export async function loadActivityList(repo: Pick<ActivitiesRepo, "list">): Promise<ActivityRow[] | null> {
-  try {
-    return await repo.list();
-  } catch {
-    return null;
-  }
-}

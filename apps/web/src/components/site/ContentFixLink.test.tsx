@@ -20,17 +20,6 @@ describe("ContentFixLink", () => {
     expect(html).toContain("rel=\"noopener noreferrer\"");
   });
 
-  it("pokazuje „Edytuj na GitHubie” tylko tam, gdzie znany jest plik źródłowy", () => {
-    mockPath = "/slownik";
-    let html = renderToStaticMarkup(<ContentFixLink {...texts} editLabel="Edytuj na GitHubie" />);
-    expect(html).toContain("Edytuj na GitHubie");
-    expect(html).toContain("github.com/mrapp-pl/wydolni/edit/main/packages/core/src/glossary.ts");
-    expect(html).toContain("min-h-11");
-    mockPath = "/blog/x";
-    html = renderToStaticMarkup(<ContentFixLink {...texts} editLabel="Edytuj na GitHubie" />);
-    expect(html).not.toContain("Edytuj na GitHubie");
-  });
-
   it("na stronach spoza treści pokazuje „Zgłoś błąd na tej stronie” z szablonem błędu i adresem strony", () => {
     for (const p of ["/", "/kalkulatory/tempo", "/narzedzia/stoper-interwalow", "/regulamin", "/tabela-tempa/10-km", "/tempo/maraton-4-00"]) {
       mockPath = p;

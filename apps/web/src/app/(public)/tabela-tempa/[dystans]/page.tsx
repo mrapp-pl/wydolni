@@ -3,8 +3,7 @@ import Link from "next/link";
 import { relatedForDistanceKm } from "@wydolni/core/related-content";
 import { RelatedContent } from "@/components/site/RelatedContent";
 import { notFound } from "next/navigation";
-import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug, paceTableTsv, paceTableBySlug, paceTableRows, ULTRA_SPLIT_PACES_SEC, ultraSplitRows } from "@wydolni/core/pace-table";
-import { formatPace } from "@wydolni/core/time";
+import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug, paceTableTsv, paceTableBySlug, paceTableRows } from "@wydolni/core/pace-table";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
@@ -63,15 +62,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
     { href: "/tabela-tempa/tempo-marszu", label: tc("calc.paceTable.walking.name") },
     { href: "/tabela-tempa/ile-krokow", label: tc("calc.paceTable.stepsTable.name") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
-    ...(def.ultra
-      ? [
-          { href: "/slownik/ultramaraton", label: tc("calc.paceTable.ultra.linkGlossary") },
-          { href: calcPath("cutoff"), label: tc("calc.paceTable.ultra.linkCutoff") },
-        ]
-      : []),
   ];
-  const splits = ultraSplitRows(def);
-  const kmLabel = (km: number) => tc("calc.paceTable.ultra.kmUnit", { km: km.toFixed(1).replace(".", ",") });
 
   const graph = [
     {
@@ -102,7 +93,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
   ];
 
   return (
-    <div className="print-content flex flex-col gap-6">
+    <>
       <PageHeader title={title} lead={tc(key(def.slug, "lead"))} />
       <FreeNote />
       <Card>
@@ -149,39 +140,6 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
       </div>
       <PrintButton label={tc("calc.paceTable.print")} />
       <PaceTablePrintSheet title={title} rows={rows} />
-      {def.ultra ? (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.ultra.splitsTitle")}</h2>
-          <Card>
-            <ScrollRegion label={tc("calc.paceTable.ultra.splitsCaption")}>
-              <table className="w-full text-md">
-                <caption className="pb-2 text-left text-sm font-semibold text-ink">{tc("calc.paceTable.ultra.splitsCaption")}</caption>
-                <thead>
-                  <tr className="border-b border-line text-left text-sm text-muted">
-                    <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.paceTable.ultra.colPoint")}</th>
-                    {ULTRA_SPLIT_PACES_SEC.map((p) => (
-                      <th key={p} scope="col" className="py-2 pr-3 font-medium">{formatPace(p)} /km</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {splits.map((r) => (
-                    <tr key={r.distanceKm} className="border-b border-line last:border-0">
-                      <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">
-                        {r.isFinish ? `${tc("calc.paceTable.ultra.finish")} (${kmLabel(r.distanceKm)})` : kmLabel(r.distanceKm)}
-                      </th>
-                      {r.times.map((time, i) => (
-                        <td key={ULTRA_SPLIT_PACES_SEC[i]} className="py-2 pr-3 tabular-nums text-ink">{time}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollRegion>
-          </Card>
-          <p className="max-w-prose text-sm text-muted">{tc("calc.paceTable.ultra.note")}</p>
-        </section>
-      ) : null}
       <p className="max-w-prose text-xs text-muted">{tc("calc.paceTable.disclaimer")}</p>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
@@ -209,6 +167,6 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
       </section>
       <RelatedContent refs={relatedForDistanceKm(def.distanceKm)} exclude={links.map((l) => l.href)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </div>
+    </>
   );
 }

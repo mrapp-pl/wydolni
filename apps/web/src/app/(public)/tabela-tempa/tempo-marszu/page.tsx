@@ -56,7 +56,7 @@ export default function Page() {
   const th = "py-2 pr-3 font-medium";
 
   return (
-    <div className="print-content flex flex-col gap-6">
+    <>
       <PageHeader title={title} lead={k("lead")} />
       <FreeNote />
       <Card>
@@ -120,6 +120,6 @@ export default function Page() {
         </ul>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </div>
+    </>
   );
 }

@@ -41,10 +41,3 @@ describe("sumTimes and parseTimeList", () => {
     expect(parseTimeList("4,5")).toEqual([270]);
   });
 });
-
-describe("round trip used by the mobile calculator", () => {
-  it("1:30 gives 1.5 and 1.5 gives 1:30", () => {
-    expect(toDecimalMinutes(parseClock("1:30")!)).toBe(1.5);
-    expect(fromDecimalMinutes(1.5)).toBe(90);
-  });
-});

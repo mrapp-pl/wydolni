@@ -3,10 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDistance } from "@wydolni/core/calculators";
 import { goalPlanHref } from "@wydolni/core/goal-ics";
-import { getPlanPage, planSeeAlso, PUBLISHED_PLAN_SLUGS, samplePlan } from "@wydolni/core/plan-page";
-import { relatedForDistanceKm } from "@wydolni/core/related-content";
+import { getPlanPage, PUBLISHED_PLAN_SLUGS, samplePlan } from "@wydolni/core/plan-page";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
-import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
@@ -15,7 +13,6 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { RelatedContent } from "@/components/site/RelatedContent";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -53,13 +50,6 @@ export default async function PlanPage({ params }: Props) {
   const faq = [1, 2, 3].map((n) => ({ q: t(key(slug, `faq${n}q`)), a: t(key(slug, `faq${n}a`)) }));
   const url = absoluteUrl(pathOf(slug));
   const goalHref = goalPlanHref(spec.kind);
-  const seeAlso = planSeeAlso(slug);
-  const seeAlsoLinks = [
-    ...seeAlso.goalSlugs.map((g) => ({ href: `/tempo/${g}`, label: tc(`calc.targets.items.${g}.name` as ContentKey) })),
-    ...(seeAlso.tableSlug
-      ? [{ href: `/tabela-tempa/${seeAlso.tableSlug}`, label: t("plany.common.moreTable", { distance: t(key(slug, "distanceName")) }) }]
-      : []),
-  ];
 
   const graph = [
     {
@@ -84,7 +74,7 @@ export default async function PlanPage({ params }: Props) {
   ];
 
   return (
-    <div className="print-content flex flex-col gap-6">
+    <>
       <PageHeader title={t(key(slug, "h1"))} lead={t(key(slug, "lead"))} />
       <FreeNote />
 
@@ -189,22 +179,6 @@ export default async function PlanPage({ params }: Props) {
 
       <HealthDisclaimer kind="general" />
 
-      <section aria-labelledby="plan-see-also" className="flex flex-col gap-2 print:hidden">
-        <h2 id="plan-see-also" className="text-lg font-semibold text-ink">{t("plany.common.moreGoals")}</h2>
-        <ul className="flex flex-wrap gap-2">
-          {seeAlsoLinks.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
-                {l.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <div className="print:hidden">
-        <RelatedContent refs={relatedForDistanceKm(spec.distanceKm)} />
-      </div>
-
       <nav aria-label={t("plany.common.moreHeading")} className="flex flex-col gap-2">
         <h2 className="text-md font-semibold text-ink">{t("plany.common.moreHeading")}</h2>
         <ul className="flex flex-col gap-1 text-md">
@@ -223,6 +197,6 @@ export default async function PlanPage({ params }: Props) {
         </ul>
       </nav>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </div>
+    </>
   );
 }

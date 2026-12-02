@@ -60,7 +60,7 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
                 justifyContent: "center",
                 borderRadius: radius.control,
                 borderWidth: borderWidth.hairline,
-                borderColor: selected ? c.ink : c.lineStrong,
+                borderColor: selected ? c.ink : c.line,
                 backgroundColor: selected ? c.ink : c.surface,
               }}
             >

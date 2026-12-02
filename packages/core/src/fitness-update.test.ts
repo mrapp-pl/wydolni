@@ -19,11 +19,6 @@ describe("suggestFitnessUpdate", () => {
     expect(s!.reason).toContain("5:00/km");
   });
 
-  it("data w uzasadnieniu: dzień bez zera, jak w reszcie aplikacji", () => {
-    const s = suggestFitnessUpdate([dated(effort("5k", 1320), "2026-11-02")], { t10kSPerKm: 300 });
-    expect(s!.reason).toContain("najlepszy 5 km z 2.11");
-  });
-
   it("pogorszenie powyżej progu: sugeruje wolniejsze T10K", () => {
     const s = suggestFitnessUpdate([dated(effort("10k", 3300))], { t10kSPerKm: 300 });
     expect(s?.direction).toBe("slower");

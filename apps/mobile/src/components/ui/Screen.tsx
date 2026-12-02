@@ -12,8 +12,6 @@ export function Screen({ contentContainerStyle, ...props }: ScrollViewProps) {
       contentInsetAdjustmentBehavior="automatic"
       // Pierwszy dotyk w przycisk przy otwartej klawiaturze ma działać, a nie tylko ją zamykać (domyślnie "never").
       keyboardShouldPersistTaps="handled"
-      // iOS: przy otwartej klawiaturze przewiń zawartość tak, by aktywne pole nie chowało się pod nią (Android robi to sam: adjustResize).
-      automaticallyAdjustKeyboardInsets
       {...props}
     />
   );

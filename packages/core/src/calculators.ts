@@ -149,27 +149,6 @@ export function kmhPaceTable(fromKmh = 8, toKmh = 20, stepKmh = 0.5): SpeedPaceR
   return rows;
 }
 
-export interface MsPaceRow {
-  ms: number;
-  kmh: number;
-  paceSecPerKm: number;
-  time5kSec: number;
-  time10kSec: number;
-}
-
-/** Tabela prędkość (m/s) → tempo, km/h oraz czasy na 5 i 10 km; krok liczony na dziesiątych części, bez dryfu zmiennoprzecinkowego. */
-export function msPaceTable(fromMs = 2, toMs = 7, stepMs = 0.1): MsPaceRow[] {
-  if (!(fromMs > 0) || !(stepMs > 0) || toMs < fromMs || (toMs - fromMs) / stepMs > 1000) return [];
-  const count = Math.round((toMs - fromMs) / stepMs);
-  const rows: MsPaceRow[] = [];
-  for (let i = 0; i <= count; i++) {
-    const ms = Math.round((fromMs + i * stepMs) * 1000) / 1000;
-    const paceSecPerKm = 1000 / ms;
-    rows.push({ ms, kmh: ms * 3.6, paceSecPerKm, time5kSec: paceSecPerKm * 5, time10kSec: paceSecPerKm * 10 });
-  }
-  return rows;
-}
-
 /** Wiersz tabeli „cel na bieżni”: dystans, czas mety, potrzebna prędkość (km/h) i tempo (s/km). */
 export interface TreadmillGoalRow {
   distance: "5k" | "10k" | "hm";

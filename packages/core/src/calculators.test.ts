@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   CONVERSION_TABLE_HM_SECONDS,
   kmhPaceTable,
-  msPaceTable,
   treadmillGoalTable,
   TREADMILL_GOAL_TIMES,
   kmEffort,
@@ -926,29 +925,5 @@ describe("non-finite inputs", () => {
   it("t10kFromAnyResult returns null for Infinity", () => {
     expect(t10kFromAnyResult(10, Infinity)).toBeNull();
     expect(t10kFromAnyResult(Infinity, 3000)).toBeNull();
-  });
-});
-
-describe("msPaceTable (m/s → tempo)", () => {
-  it("covers 2.0–7.0 m/s in 0.1 steps (51 rows)", () => {
-    const rows = msPaceTable();
-    expect(rows).toHaveLength(51);
-    expect(rows[0]?.ms).toBe(2);
-    expect(rows[50]?.ms).toBe(7);
-  });
-
-  it("3.0 m/s is 5:33/km and 10.8 km/h", () => {
-    const row = msPaceTable().find((r) => r.ms === 3);
-    expect(row).toBeDefined();
-    expect(formatPace(row!.paceSecPerKm)).toBe("5:33");
-    expect(row!.kmh).toBeCloseTo(10.8, 6);
-    expect(row!.time5kSec).toBeCloseTo(1666.67, 1);
-  });
-
-  it("is consistent with paceFromSpeedMs and rejects bad bounds", () => {
-    for (const r of msPaceTable()) expect(r.paceSecPerKm).toBeCloseTo(paceFromSpeedMs(r.ms) ?? NaN, 9);
-    expect(msPaceTable(0, 5)).toEqual([]);
-    expect(msPaceTable(5, 2)).toEqual([]);
-    expect(msPaceTable(2, 7, 0)).toEqual([]);
   });
 });

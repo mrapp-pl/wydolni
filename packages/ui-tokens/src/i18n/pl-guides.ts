@@ -14,32 +14,32 @@ export const plGuides = {
   },
   home: "Strona główna",
   tapering: {
-    name: "Taper przed maratonem i innymi startami",
-    title: "Taper przed maratonem: ile tygodni",
+    name: "Tapering przed maratonem i innymi startami",
+    title: "Tapering przed maratonem: ile tygodni",
     description:
-      "Czym jest taper, ile trwa przed 10 km, półmaratonem i maratonem oraz o ile zwykle zmniejsza się kilometraż. Tabela z przykładami, źródła i kalkulator.",
-    lead: "Taper to świadome zmniejszenie objętości treningu tuż przed głównym startem, żeby na linię stanąć wypoczętym, a nie zmęczonym. Poniżej: jak to zwykle wygląda i skąd się to bierze.",
+      "Czym jest tapering, ile trwa przed 10 km, półmaratonem i maratonem oraz o ile zwykle zmniejsza się kilometraż. Tabela z przykładami, źródła i kalkulator.",
+    lead: "Tapering to świadome zmniejszenie objętości treningu tuż przed głównym startem, żeby na linię stanąć wypoczętym, a nie zmęczonym. Poniżej: jak to zwykle wygląda i skąd się to bierze.",
     disclaimer:
       "To informacja ogólna o treningu, nie porada medyczna ani indywidualny plan. Nie zastępuje trenera ani lekarza. Przy bólu, chorobie albo wątpliwościach co do zdrowia skonsultuj się ze specjalistą.",
-    whatTitle: "Na czym polega taper",
+    whatTitle: "Na czym polega tapering",
     whatBody:
       "W ostatnich dniach przed startem skracasz treningi i zmniejszasz łączny kilometraż, ale nie rezygnujesz z biegania ani z krótkich, żwawych fragmentów. Chodzi o to, żeby organizm zdążył się zregenerować po wielu tygodniach pracy, zanim stanie na starcie. Zmęczenie schodzi szybciej niż kondycja, dlatego odpoczynek przed startem zwykle się opłaca.",
     whatStays:
       "W większości opracowań przeglądowych zmniejsza się objętość, a intensywność i częstotliwość treningów zostają zbliżone do poprzednich. Nie ma sensu nagle zaczynać nowych rzeczy: innych butów, nowych ćwiczeń czy nietypowego jedzenia.",
-    lengthTitle: "Ile trwa taper",
+    lengthTitle: "Ile trwa tapering",
     lengthBody:
-      "Im dłuższy dystans, tym dłuższy taper. Poniższe zakresy to typowe wartości opisywane w literaturze i poradnikach; to nie reguła i każdy reaguje inaczej.",
-    lengthCaption: "Typowa długość taperu wg dystansu",
+      "Im dłuższy dystans, tym dłuższy tapering. Poniższe zakresy to typowe wartości opisywane w literaturze i poradnikach; to nie reguła i każdy reaguje inaczej.",
+    lengthCaption: "Typowa długość taperingu wg dystansu",
     colDistance: "Dystans",
-    colLength: "Typowy taper",
+    colLength: "Typowy tapering",
     distance10k: "10 km i krócej",
     distanceHalf: "Półmaraton",
     distanceMarathon: "Maraton",
     days: "{min}–{max} dni",
     amountTitle: "O ile mniej biegać",
     amountBody:
-      "W przeglądzie badań Bosqueta i współpracowników (2007) najlepsze efekty opisano przy około dwóch tygodniach taperu, z objętością zmniejszoną łącznie o 40–60%, bez zmiany intensywności i częstotliwości. W kalkulatorze Wydolni stosujemy prosty, orientacyjny schemat trzech tygodni: ok. 80%, 60% i 40% szczytowego tygodnia, liczone wstecz od startu.",
-    exampleCaption: "Przykład: taper trzytygodniowy przed maratonem (kilometry w tygodniu)",
+      "W przeglądzie badań Bosqueta i współpracowników (2007) najlepsze efekty opisano przy około dwóch tygodniach taperingu, z objętością zmniejszoną łącznie o 40–60%, bez zmiany intensywności i częstotliwości. W kalkulatorze Wydolni stosujemy prosty, orientacyjny schemat trzech tygodni: ok. 80%, 60% i 40% szczytowego tygodnia, liczone wstecz od startu.",
+    exampleCaption: "Przykład: tapering trzytygodniowy przed maratonem (kilometry w tygodniu)",
     colPeak: "Szczytowy tydzień",
     colWeek: "{n} tyg. przed startem",
     colRaceWeek: "Tydzień startu",
@@ -54,18 +54,18 @@ export const plGuides = {
     sourcesTitle: "Źródła",
     sourcesBody:
       "Bosquet L. i in., Effects of tapering on performance: a meta-analysis, Medicine & Science in Sports & Exercise 2007; Mujika I., Padilla S., Scientific bases for precompetition tapering strategies, Medicine & Science in Sports & Exercise 2003. Streszczenie własne, bez kopiowania tekstów.",
-    toolsTitle: "Policz swój taper",
+    toolsTitle: "Policz swój tapering",
     toolTaper: "Kalkulator: taper przed startem",
     toolPredict: "Prognoza wyniku",
     toolMarathon: "Kalkulator maratonu",
     toolRecovery: "Poradnik: regeneracja po zawodach",
     faqTitle: "Najczęstsze pytania",
     faq: {
-      q1: "Ile tygodni taper przed maratonem?",
+      q1: "Ile tygodni tapering przed maratonem?",
       a1: "Najczęściej dwa do trzech tygodni z coraz mniejszym kilometrażem. Dla krótszych startów wystarczy zwykle kilka dni do tygodnia.",
-      q2: "Czy w taperze przestać biegać?",
+      q2: "Czy w taperingu przestać biegać?",
       a2: "Nie. Zmniejsza się objętość, ale zwykle zostają krótkie biegi w rytmie startowym, żeby nogi nie „zasnęły”.",
-      q3: "Czy taper jest taki sam dla każdego?",
+      q3: "Czy tapering jest taki sam dla każdego?",
       a3: "Nie. To ogólny schemat. Doświadczenie, wiek, historia treningowa i samopoczucie wpływają na to, ile odpoczynku potrzebujesz.",
     },
   },
@@ -513,43 +513,6 @@ export const plGuides = {
       a3: "Zegarek mierzy dystans z błędem GPS, a oficjalny wynik jest liczony na zmierzonej trasie. Różnica zwykle rośnie na krętych trasach i wśród wysokich budynków.",
     },
   },
-  rain: {
-    name: "Bieganie w deszczu: ubiór, buty i plan",
-    title: "Bieganie w deszczu: ubiór, buty i plan B",
-    description:
-      "Jak zorganizować bieg w deszczu: warstwy, czapka z daszkiem, suszenie butów, wybór trasy, odblaski i plan B pod dachem. Ogólny poradnik.",
-    lead: "Deszcz nie musi odwoływać treningu. Poniżej praktyczne wskazówki organizacyjne: co założyć, jak przygotować buty i trasę oraz co zrobić, gdy wolisz zostać pod dachem.",
-    disclaimer:
-      "To informacja ogólna o organizacji treningu, nie porada medyczna ani indywidualny plan. Przy burzy, silnym wietrze lub oblodzeniu odpuść bieg na zewnątrz i kieruj się własnym rozsądkiem oraz komunikatami pogodowymi.",
-    layersTitle: "Warstwy i nakrycie głowy",
-    layersBody:
-      "Wybierz cienkie, szybkoschnące warstwy zamiast jednej grubej, a na wierzch lekką kurtkę przeciwdeszczową. Czapka z daszkiem pomaga utrzymać krople z dala od oczu. Bawełna po zmoczeniu długo schnie, więc lepsze są materiały syntetyczne.",
-    shoesTitle: "Buty i skarpety",
-    shoesBody:
-      "Buty z gęstą wierzchnią częścią i bieżnikiem lepiej radzą sobie na mokrej nawierzchni. Po biegu wyjmij wkładki, poluzuj sznurowadła i zostaw buty w przewiewnym miejscu; unikaj grzejnika, bo wysoka temperatura może je zniekształcić. Weź zapasową parę skarpet.",
-    routeTitle: "Trasa i odblaski",
-    routeBody:
-      "Mokre liście, płyty chodnikowe, torowiska i malowane pasy są śliskie, więc wybierz trasę o szorstkiej nawierzchni i zwolnij na zakrętach. W deszczu widoczność jest gorsza, dlatego załóż elementy odblaskowe, szczególnie o zmroku. Szerzej o tym w poradniku o bieganiu po zmroku.",
-    paceTitle: "Tempo i plan treningu",
-    paceBody:
-      "Mokra nawierzchnia i ciężki strój często utrudniają utrzymanie zwykłego tempa, więc skup się na odczuciu wysiłku, a nie na liczbach z zegarka. Tempa spokojnych biegów policzysz w kalkulatorze temp treningowych; w deszczu możesz celowo biec łatwiej.",
-    planbTitle: "Plan B pod dachem",
-    planbBody:
-      "Gdy pogoda jest zbyt trudna, możesz przenieść trening na bieżnię mechaniczną albo zrobić krótki zestaw w domu. Zapisz sobie zamiennik z góry, żeby decyzja zajęła chwilę. Pamiętaj, że jeden opuszczony bieg nie psuje planu.",
-    toolsTitle: "Przydatne narzędzia i strony",
-    toolWinter: "Ubiór na bieganie zimą",
-    toolDark: "Bieganie po zmroku",
-    toolPaces: "Tempa treningowe: spokojne bieganie",
-    toolMorning: "Poranek startu: plan rano",
-    toolTreadmill: "Bieganie na bieżni",
-    faqTitle: "Najczęstsze pytania",
-    faq: {
-      q1: "Czy w deszczu trzeba biec wolniej?",
-      a1: "Często tak, bo nawierzchnia jest śliska, a strój cięższy. Nie ma jednej wartości: zwolnij tak, żeby biegło się pewnie, i kieruj się odczuciem wysiłku.",
-      q2: "Jak szybko wysuszyć buty po biegu?",
-      a2: "Wyjmij wkładki, poluzuj sznurowadła i zostaw buty w przewiewnym, suchym miejscu. Unikaj bezpośredniego źródła ciepła, bo materiał może się odkształcić.",
-      q3: "Czy zawody odbywają się w deszczu?",
-      a3: "Zwykle tak, chyba że organizator zdecyduje inaczej, np. przy burzy. Sprawdź regulamin i komunikaty przed startem.",
   raceChecklist: {
     name: "Co zabrać na zawody biegowe: lista kontrolna",
     title: "Co zabrać na zawody biegowe: lista rzeczy",
@@ -632,45 +595,6 @@ export const plGuides = {
       a2: "Zapytaj organizatora, czy możliwy jest odbiór w dniu biegu i do której godziny. Nie zakładaj tego bez sprawdzenia.",
       q3: "Czy muszę oddać chip po biegu?",
       a3: "Zależy od rodzaju chipa: jednorazowy zostaje z numerem, zwrotny trzeba oddać. Informacja jest w regulaminie lub w pakiecie.",
-    },
-  },
-  runningLog: {
-    name: "Dziennik biegowy: co zapisywać po treningu",
-    title: "Dziennik biegowy: co zapisywać po treningu",
-    description:
-      "Co warto notować po każdym biegu (data, dystans, czas, samopoczucie 1–5, trasa, buty), jak często przeglądać wpisy i jak policzyć z nich tempo oraz prognozę.",
-    lead: "Postęp w bieganiu widać dopiero po kilku tygodniach, a pamięć bywa zawodna. Kilka prostych notatek po treningu pozwala zobaczyć, co faktycznie się zmienia. Poniżej: co zapisywać, jak często zaglądać do wpisów i jak je wykorzystać.",
-    disclaimer:
-      "To informacja ogólna, nie porada medyczna ani indywidualny plan. Dziennik służy do własnych obserwacji i nie zastępuje trenera ani lekarza. Przy wątpliwościach co do zdrowia skonsultuj się ze specjalistą.",
-    whatTitle: "Co zapisać po biegu",
-    whatBody:
-      "Wystarczy minuta i kilka pól: data, dystans, czas, samopoczucie w skali 1–5 (1 = bardzo ciężko, 5 = lekko), trasa lub miejsce oraz buty, w których biegniesz. Jedno zdanie komentarza, na przykład o pogodzie albo o tym, jak poszła druga połowa, często później pomaga zrozumieć wynik.",
-    whereTitle: "Gdzie to prowadzić",
-    whereBody:
-      "Nadaje się dowolne miejsce, które otworzysz bez wysiłku: zeszyt, notatki w telefonie, arkusz albo dziennik w aplikacji Wydolni po zalogowaniu. Ważniejsze od narzędzia jest to, żeby zapisywać zawsze te same pola, bo wtedy wpisy da się porównać.",
-    reviewTitle: "Jak często przeglądać",
-    reviewBody:
-      "Raz w tygodniu rzuć okiem na ostatnie wpisy: ile biegów się udało, jak wyglądało samopoczucie i czy trasy się powtarzają. Raz w miesiącu porównaj podobne treningi, na przykład ten sam dystans na tej samej trasie. Przy porównaniach pamiętaj o pogodzie, porze dnia i zmęczeniu, bo jeden słabszy wpis o niczym jeszcze nie świadczy.",
-    useTitle: "Co zrobić z danymi",
-    useBody:
-      "Z dystansu i czasu policzysz średnie tempo kalkulatorem tempa, a z dobrego, równego biegu zrobisz orientacyjną prognozę na inny dystans. Te liczby to szacunki, nie obietnica wyniku. Notatki o samopoczuciu pomagają zobaczyć, że łatwiejsze biegi naprawdę są łatwiejsze, a to bywa najlepszym dowodem postępu.",
-    trapsTitle: "Najczęstsze pułapki",
-    trapsBody:
-      "Za dużo pól: długi formularz szybko zniechęca, więc zacznij od kilku. Zmiana skali w trakcie: jeśli raz „3” znaczy łatwo, a raz średnio, porównania tracą sens. Wpisy po tygodniu: im później, tym mniej szczegółów, więc notuj tego samego dnia.",
-    toolsTitle: "Przydatne narzędzia i strony",
-    toolPace: "Kalkulator tempa, czasu i dystansu",
-    toolPredict: "Prognoza wyniku na inny dystans",
-    toolWeekly: "Kalkulator kilometrażu tygodniowego",
-    toolStart: "Poradnik: jak zacząć biegać",
-    toolGlossary: "Słownik biegacza",
-    faqTitle: "Najczęstsze pytania",
-    faq: {
-      q1: "Czy dziennik biegowy jest potrzebny początkującym?",
-      a1: "Nie jest obowiązkowy, ale pomaga zobaczyć postęp, który trudno zauważyć z dnia na dzień. Wystarczą trzy, cztery pola po każdym biegu.",
-      q2: "Co zapisywać, jeśli biegam bez zegarka?",
-      a2: "Datę, orientacyjny czas biegu, trasę i samopoczucie. Dystans możesz wpisać z mapy, a tempo policzyć później kalkulatorem.",
-      q3: "Jak mierzyć samopoczucie?",
-      a3: "Prostą, własną skalą 1–5, zawsze taką samą. To subiektywna notatka dla Ciebie, a nie pomiar medyczny.",
     },
   },
   runningGroup: {
@@ -1122,83 +1046,6 @@ export const plGuides = {
       a3: "Tabela pokazuje tempo o podobnym wysiłku, nie cel do wykonania. Zegarek jest informacją, a o tym, jak biec, decydujesz Ty.",
     },
   },
-  watchBuy: {
-    name: "Jaki zegarek do biegania: na co zwrócić uwagę",
-    title: "Jaki zegarek do biegania? Funkcje, które się liczą",
-    description:
-      "Jaki zegarek do biegania wybrać na początek? Co daje GPS, bateria, alerty tempa i pulsometr, co można pominąć i dlaczego na start wystarczy telefon lub stoper.",
-    lead: "Zegarek nie jest potrzebny, żeby zacząć biegać. Jeśli jednak go rozważasz, oto neutralny przegląd funkcji, które naprawdę coś zmieniają, bez rankingów marek i modeli.",
-    disclaimer:
-      "To neutralny poradnik informacyjny, nie porada zakupowa ani medyczna. Nie porównujemy produktów i nie polecamy marek. Szczegóły i ceny sprawdź u sprzedawców.",
-    whyTitle: "Czy na początek potrzebny jest zegarek",
-    whyBody:
-      "Nie. Do pierwszych tygodni wystarczy telefon z aplikacją albo zwykły stoper: liczy się regularność, nie sprzęt. Zegarek zaczyna pomagać, gdy chcesz znać tempo w trakcie biegu, nagrywać trasy albo trzymać się planu odcinków.",
-    gpsTitle: "GPS i bateria",
-    gpsBody:
-      "Dokładność GPS zależy od odbiornika, anteny, zabudowy i drzew, więc zegarek często pokazuje nieco inny dystans niż trasa organizatora; wyjaśniamy to w osobnym poradniku. Bateria to osobna kwestia: do kilkugodzinnych biegów liczy się deklarowany czas pracy z włączonym GPS, a nie czas w trybie zegarka. Do zawodów na dłuższych dystansach sprawdź ten parametr w opisie producenta.",
-    featuresTitle: "Funkcje, które warto rozważyć",
-    featuresBody:
-      "Alerty tempa i interwały pomagają realizować plan bez patrzenia na ekran. Pomiar tętna z nadgarstka lub pasa daje dodatkową informację dla tych, którzy lubią trenować według strefy, ale nie jest konieczny i bywa niedokładny. Przydatne bywają też automatyczne okrążenia i możliwość eksportu pliku GPX do własnego dziennika. Klasy cenowe są bardzo szerokie, a droższy model nie przekłada się wprost na szybsze bieganie.",
-    skipTitle: "Co można pominąć",
-    skipBody:
-      "Na początek raczej nie potrzebujesz map offline, rozbudowanych wskaźników formy ani płatności zegarkiem. Takie funkcje mają sens, gdy będziesz wiedzieć, że ich użyjesz. Dopóki nie, lepiej poczekać, niż kupować na zapas.",
-    startTitle: "Jak zacząć bez zegarka",
-    startBody:
-      "Wybierz stałą pętlę o znanej długości, mierz czas stoperem w telefonie i zapisuj wyniki. Po kilku tygodniach będziesz wiedzieć, jakich funkcji ci brakuje. Tempo z zegarka lub telefonu możesz porównać z wynikami w kalkulatorze tempa na zegarku GPS.",
-    toolsTitle: "Przydatne narzędzia",
-    toolExtraKm: "Poradnik: dlaczego zegarek pokazuje więcej km",
-    toolWatchPace: "Kalkulator: tempo na zegarku GPS",
-    toolPace: "Poradnik: jak czytać tempo",
-    toolStart: "Poradnik: jak zacząć biegać",
-    faqTitle: "Najczęstsze pytania",
-    faq: {
-      q1: "Czy do biegania potrzebny jest zegarek z GPS?",
-      a1: "Nie. Do nauki regularnego biegania wystarczy telefon albo stoper. GPS przydaje się, gdy chcesz znać dystans i tempo na bieżąco.",
-      q2: "Czy zegarek z pulsometrem jest konieczny?",
-      a2: "Nie. Tętno to jedna z informacji, a wielu biegaczy trenuje bez niej. Pomiar z nadgarstka bywa niedokładny, więc traktuj go orientacyjnie.",
-      q3: "Dlaczego zegarek pokazuje inny dystans niż organizator?",
-      a3: "Wpływają na to błędy GPS, zakręty i to, którą linią biegniesz względem trasy mierzonej przez organizatora. Szczegóły są w osobnym poradniku.",
-    },
-  },
-  longRun: {
-    name: "Długie wybieganie: jak długie i jak wygląda w tygodniu",
-    title: "Długie wybieganie: długość i miejsce w tygodniu",
-    description:
-      "Czym jest długie wybieganie i jaką część tygodniowego kilometrażu zwykle zajmuje. Przykładowe tygodnie policzone kodem, z linkami do kalkulatorów.",
-    lead: "Długie wybieganie to najdłuższy bieg tygodnia. Ten poradnik pokazuje, jak policzyć jego długość względem całego tygodnia i do czego służą kalkulatory, żebyś mógł zestawić to z własnym planem.",
-    disclaimer:
-      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Przedział udziału długiego biegu to powszechna reguła kciuka do orientacji, a nie zasada. Przy wątpliwościach co do zdrowia lub po przerwie skonsultuj się z lekarzem albo trenerem.",
-    whatTitle: "Czym jest długie wybieganie",
-    whatBody:
-      "To najdłuższy bieg w tygodniu, zwykle w spokojnym, rozmownym tempie, wykonywany raz na kilka dni treningowych. Jego długość zależy od celu, doświadczenia i planu, dlatego w planach na Wydolni jest podana wprost, a nie jako jedna liczba dla wszystkich.",
-    tableTitle: "Przykładowe tygodnie: ile km może wypaść na długi bieg",
-    tableCaption: "Udział długiego biegu 25–35% tygodniowego kilometrażu (reguła kciuka)",
-    colWeek: "Kilometraż tygodnia",
-    colRange: "Długi bieg odpowiadający 25–35% (km)",
-    colOther: "Reszta tygodnia przy 30% (km)",
-    tableNote: "Wartości policzył kod Wydolni tą samą funkcją co kalkulator udziału długiego biegu. To tylko orientacyjny przedział z reguły kciuka; Twój plan może wyznaczać inną długość.",
-    thinkTitle: "Co warto wziąć pod uwagę",
-    think: {
-      t1: "Długość długiego biegu zwykle rośnie stopniowo z tygodnia na tydzień; kalkulator progresji pokazuje, jak wygląda wzrost procentowy.",
-      t2: "Tempo długiego biegu wyznaczysz z kalkulatora temp treningowych na podstawie swojego wyniku, a nie z samego dystansu.",
-      t3: "Gdy kilometraż tygodnia jest niski, sam długi bieg szybko przekracza przedział udziału: wtedy ważniejszy od procentu jest plan i to, jak się czujesz.",
-    },
-    toolsTitle: "Narzędzia i plany",
-    toolShare: "Kalkulator: udział długiego biegu",
-    toolPaces: "Kalkulator: tempa treningowe",
-    toolProgression: "Kalkulator: progresja tygodnia",
-    toolPlans: "Gotowe plany treningowe",
-    toolWeeks: "Poradnik: ile tygodni przygotowań",
-    faqTitle: "Najczęstsze pytania",
-    faq: {
-      q1: "Jak długie powinno być długie wybieganie?",
-      a1: "Nie ma jednej liczby dla wszystkich. Kalkulator pokazuje, jaką część tygodnia zajmuje Twój długi bieg i jak wypada na tle reguły 25–35%. Konkretną długość wyznacza plan albo trener.",
-      q2: "W jakim tempie biegać długie wybieganie?",
-      a2: "Zwykle w spokojnym tempie. Kalkulator temp treningowych podaje przedział tempa łatwego z Twojego wyniku; to informacja, nie zalecenie.",
-      q3: "Czy to wymaga konta?",
-      a3: "Nie. Kalkulatory liczą na Twoim urządzeniu i niczego nie zapisują.",
-    },
-  },
   pacingSplits: {
     name: "Jak rozłożyć tempo na dystansie: równe, negative i positive split",
     title: "Jak rozłożyć tempo: równe i negative split",
@@ -1245,57 +1092,6 @@ export const plGuides = {
       a2: "Kalkulator tego nie rozstrzyga: pokazuje liczby dla każdego wariantu. Wybór zależy od trasy, doświadczenia i samopoczucia; w razie wątpliwości zapytaj trenera.",
       q3: "Jak policzyć czas na półmetku?",
       a3: "Przy równym tempie to połowa czasu docelowego. Przy innym wariancie użyj kalkulatora pierwszej i drugiej połowy albo tabeli w tym poradniku.",
-    },
-  },
-  heatRunning: {
-    name: "Bieganie w upale: o ile zwalnia tempo i jak zaplanować trening",
-    title: "Bieganie w upale: korekta tempa i planowanie",
-    description:
-      "O ile upał i wilgotność spowalniają tempo: tabela korekt z reguły temperatury i punktu rosy, plan pory dnia i trasy. Orientacyjnie, bez porad zdrowotnych.",
-    lead: "W upale to samo tempo kosztuje więcej wysiłku. Poniżej orientacyjna tabela korekt tempa dla kilku warunków i lista rzeczy, które możesz zaplanować: porę dnia, trasę i zapas czasu.",
-    disclaimer:
-      "To informacja ogólna, nie porada medyczna ani zdrowotna. Tabela to szacunek z popularnej reguły trenerskiej dla zdrowego, zaaklimatyzowanego biegacza i niczego nie mówi o nawodnieniu ani bezpieczeństwie. Przy ostrzeżeniach pogodowych i komunikatach organizatora stosuj się do nich; przy wątpliwościach zdrowotnych skonsultuj się z lekarzem.",
-    whatTitle: "Jak upał spowalnia tempo",
-    whatBody:
-      "Wolniejsze tempo w upale to zjawisko opisane w wielu poradnikach trenerskich: im wyższa temperatura i wilgotność, tym ten sam wysiłek daje wolniejszy bieg. Wydolni używa popularnej reguły: sumujemy temperaturę i punkt rosy w stopniach Fahrenheita, a poniżej 100 nie korygujemy tempa. Dalej spowolnienie rośnie z sumą, od ułamka procenta do kilkunastu procent. Punkt rosy liczymy z temperatury i wilgotności wzorem Magnusa.",
-    tableTitle: "Przykładowe korekty tempa",
-    tableCaption: "Tempo bazowe {base} min/km: spowolnienie i tempo po korekcie w wybranych warunkach",
-    colConditions: "Warunki",
-    colDew: "Punkt rosy",
-    colSlow: "Spowolnienie",
-    colAdjusted: "Tempo po korekcie",
-    conditions: "{temp} °C, wilgotność {humidity}%",
-    none: "bez korekty",
-    tableNote: "Wartości policzył kod Wydolni tą samą funkcją co kalkulator temp w upale; zaokrąglamy tempo do pełnej sekundy.",
-    readTitle: "Jak czytać tabelę",
-    readBody:
-      "Każdy wiersz to jedne warunki pogodowe: temperatura i wilgotność z prognozy. Kolumna „Punkt rosy” pokazuje, jak parno jest w powietrzu, a „Spowolnienie” to procent, o jaki reguła każe wydłużyć tempo na kilometr w stosunku do tempa bazowego. Tempo bazowe to tempo, które biegłbyś w umiarkowanej pogodzie, np. z wyniku na zawodach. Ostatnia kolumna to to samo tempo po korekcie. Przy wilgotności 80% to samo upalne popołudnie jest wyraźnie bardziej męczące niż przy 60%, bo pot gorzej odparowuje, co widać po wyższym punkcie rosy.",
-    readBody2:
-      "Tabela nie rozróżnia nasłonecznienia, wiatru ani trasy, nie uwzględnia też aklimatyzacji. Traktuj ją jak szacunek do porównania z własnymi biegami, a nie jak ocenę, czy w danych warunkach da się biec.",
-    planTitle: "Co można zaplanować",
-    plan: {
-      p1: "Porę dnia: w ciągu dnia temperatura zwykle zmienia się o kilka stopni, więc ten sam bieg o innej godzinie wymaga innego tempa. Sprawdź prognozę godzinową.",
-      p2: "Trasę: pętle blisko domu i trasy z miejscami, w których można się zatrzymać, dają większą swobodę niż jedna długa trasa. Cień i wiatr zmieniają odczucia, ale nie zmieniają tabeli.",
-      p3: "Tempo: w upale oceniaj bieg przez wysiłek, a nie przez liczby z zegarka; tabela to punkt odniesienia, nie cel do wykonania.",
-      p4: "Zapas czasu: w upalny dzień startu kolejki do depozytu i toalet bywają dłuższe, więc zaplanuj dojazd z zapasem.",
-      p5: "Komunikaty: organizator może zmienić zasady, godzinę startu lub trasę; to jego komunikaty są wiążące, a nie ten poradnik.",
-    },
-    toolsTitle: "Narzędzia i strony w Wydolni",
-    toolHeat: "Kalkulator: tempo w upale",
-    toolOutfit: "Kalkulator: co założyć na bieg",
-    toolDaylight: "Kalkulator: światło dzienne",
-    toolWind: "Kalkulator: tempo na wietrze",
-    tool10: "10 km w 50 minut: tempo i przebiegówka",
-    toolHalf: "Półmaraton w 1:45: tempo i przebiegówka",
-    toolMorning: "Planer poranka startu",
-    faqTitle: "Najczęstsze pytania",
-    faq: {
-      q1: "O ile upał spowalnia bieg?",
-      a1: "Według reguły użytej w Wydolni od ułamka procenta do kilkunastu procent, zależnie od temperatury i punktu rosy. Tabela w tym poradniku pokazuje przykłady.",
-      q2: "Czy tabela mówi, że w danych warunkach można biegać?",
-      a2: "Nie. Liczy wyłącznie tempo i nie ocenia bezpieczeństwa. O zdrowiu i bezpieczeństwie decydujesz Ty, a w razie wątpliwości lekarz lub organizator.",
-      q3: "Skąd wziąć punkt rosy?",
-      a3: "Kalkulator liczy go z temperatury i wilgotności, które wpisujesz z prognozy pogody.",
     },
   },
   shoeCostGuide: {
@@ -1424,7 +1220,7 @@ export const plGuides = {
     toolPlanGoal: "Plan pod cel",
     toolPlans: "Plany treningowe",
     toolStarty: "Kalendarz startów",
-    toolTaper: "Kalkulator: taper przed startem",
+    toolTaper: "Kalkulator: tapering przed startem",
     faqTitle: "Najczęstsze pytania",
     faq: {
       q1: "Ile tygodni ma plan na 10 km?",

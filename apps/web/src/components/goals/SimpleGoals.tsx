@@ -6,7 +6,7 @@ import { HEALTH_GOAL_KINDS } from "@wydolni/core/consent-scope";
 import { type GoalKind, dailyGoalProgress, raceGoalGap, validateSimpleGoal, weeklyKmProgress } from "@wydolni/core/goals";
 import { formatDuration } from "@wydolni/core/time";
 import { GOAL_KIND_DB, GoalValidationError, type GoalRow } from "@wydolni/data/goals";
-import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { fmt, parseFieldNumber, toField } from "@/components/nutrition/format";
 import { parseTime } from "@/components/plan/format";
 import { SectionTitle, Select } from "@/components/plan/ui";
@@ -46,7 +46,7 @@ function progressOf(kind: SimpleKind, row: GoalRow, goals: GoalsData, today: str
     const value = kind === "steps" ? fmt(p.average, 0) : `${fmt(p.average, 1)} h`;
     return {
       fraction: p.fraction,
-      text: `${t("goals.simple.average7", { value })} · ${tp("goals.simple.daysHit", p.daysLogged, { hit: p.daysHit })}`,
+      text: `${t("goals.simple.average7", { value })} · ${t("goals.simple.daysHit", { hit: p.daysHit, logged: p.daysLogged })}`,
     };
   }
   if (kind === "weeklyKm") {

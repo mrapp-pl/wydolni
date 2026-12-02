@@ -1,6 +1,6 @@
 // Publiczna mapa rozwoju (/roadmapa): pozycje w czterech kolumnach, tylko do odczytu. Czyste dane i walidacja.
-// Zasady treści (decyzja właściciela 30.11): bez obietnic terminów, „planujemy”, nie „będzie”, bez numerów zgłoszeń
-// i danych osobowych. Treść zatwierdza właściciel przy scaleniu PR-a.
+// Zasady treści (decyzja Rafała 30.11): bez obietnic terminów, „planujemy”, nie „będzie”, bez numerów zgłoszeń
+// i danych osobowych. Treść zatwierdza Rafał przy scaleniu PR-a.
 
 export const ROADMAP_STATUSES = ["idea", "planned", "doing", "done"] as const;
 export type RoadmapStatus = (typeof ROADMAP_STATUSES)[number];

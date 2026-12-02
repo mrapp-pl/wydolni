@@ -187,34 +187,6 @@ input,
   }
 }
 
-/* `.print-content` = zwykła strona z tabelami/treścią (plany, tabele tempa): Ctrl+P drukuje sam tytuł i treść,
-   bez nagłówka, stopki i przycisków; strona może się łamać na kolejne kartki. */
-@media print {
-  .print-content,
-  .print-content * {
-    visibility: visible;
-  }
-  .print-content {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    background: #fff;
-    color: #000;
-  }
-  .print-content * {
-    color: #000 !important;
-    background: transparent !important;
-  }
-  .print-content button,
-  .print-content a[href^="http"]::after {
-    display: none;
-  }
-  .print-content tr {
-    break-inside: avoid;
-  }
-}
-
 /* Arkusz „Drukuj tydzień planu”: na ekranie ukryty, w druku jedna strona A4. */
 .print-sheet {
   display: none;

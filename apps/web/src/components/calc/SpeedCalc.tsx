@@ -199,10 +199,6 @@ export function SpeedKmhTable({ unit = "km" }: { unit?: DistanceUnit }) {
         <Link href="/tabela-tempa/km-h-na-min-km" className="inline-flex min-h-11 items-center font-semibold text-accent underline">
           {t("calc.calculators.speed.kmhLinkTable")}
         </Link>
-        {" · "}
-        <Link href="/tabela-tempa/m-s-na-min-km" className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-          {t("calc.calculators.speed.msLinkTable")}
-        </Link>
       </p>
     </section>
   );

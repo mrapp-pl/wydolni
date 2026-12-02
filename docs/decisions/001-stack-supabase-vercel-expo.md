@@ -1,7 +1,7 @@
 # ADR-001: Monorepo Expo + Next.js na Supabase i Vercel
 
 - Data: 2026-10-28
-- Status: przyjęta (właściciel, 28.10.2026 — „działamy” po przedstawieniu planu)
+- Status: przyjęta (Rafał, 28.10.2026 — „działamy” po przedstawieniu planu)
 - Rozchodzi się z: wcześniejszymi doświadczeniami zespołu z innym projektem (własny VPS zamiast Supabase/Vercel)
 
 ## Kontekst

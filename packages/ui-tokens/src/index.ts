@@ -3,8 +3,6 @@
 // prawie czarny tusz i JEDEN kolor sygnałowy (leśna zieleń). Kolor niesie znaczenie, liczby zostają neutralne.
 // „ok” to ta sama zieleń co marka, więc stan „w porządku” zawsze ma też ikonę lub tekst (nie sam kolor).
 
-export { contrastRatio, relativeLuminance } from "./contrast";
-
 /** Jedna rodzina (jak w Stravie): Figtree. Liczby to ten sam font z cyframi tabelarycznymi (tnum). */
 export const fonts = {
   body: "Figtree",

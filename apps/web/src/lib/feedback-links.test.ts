@@ -3,10 +3,6 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { appReportUrl, maskScreenPath, calcReportUrl, fixTextUrl, pageReportUrl, feedbackLinks, ideaUrlForPhrase, IDEA_PHRASE_MAX, RACE_SUGGEST_URL, raceCorrectionUrl, CALC_SUGGEST_URL, GLOSSARY_SUGGEST_URL, REPORT_BODY_MAX } from "./feedback-links";
 
-
-// Issue form file names stay Polish (links from the live site); label names are English.
-const TEMPLATE_LABEL: Record<string, string> = { pomysl: "idea", blad: "bug" };
-
 describe("feedbackLinks", () => {
   it("prowadzą tylko do szablonów zgłoszeń, bez parametrów użytkownika", () => {
     for (const link of feedbackLinks) {
@@ -20,7 +16,7 @@ describe("feedbackLinks", () => {
     for (const link of feedbackLinks) {
       const file = new URL(link.href).searchParams.get("template") ?? "";
       const yml = readFileSync(resolve(__dirname, "../../../../.github/ISSUE_TEMPLATE", file), "utf8");
-      expect(yml).toContain(`labels: ["${TEMPLATE_LABEL[link.template]}"]`);
+      expect(yml).toContain(`labels: ["${link.template}"]`);
       expect(yml).toContain("Nie wpisuj danych osobowych ani zdrowotnych");
     }
   });
@@ -75,7 +71,7 @@ describe("RACE_SUGGEST_URL", () => {
     expect(url.searchParams.get("template")).toBe("start.yml");
     const template = readFileSync(resolve(__dirname, "../../../../.github/ISSUE_TEMPLATE/start.yml"), "utf8");
     expect(template).toContain("id: zrodlo");
-    expect(template).toContain('labels: ["community"]');
+    expect(template).toContain('labels: ["spolecznosc"]');
   });
 });
 
@@ -134,7 +130,7 @@ describe("CALC_SUGGEST_URL", () => {
     expect(url.origin).toBe("https://github.com");
     expect([...url.searchParams.keys()]).toEqual(["template"]);
     const yml = readFileSync(resolve(__dirname, "../../../../.github/ISSUE_TEMPLATE", url.searchParams.get("template") ?? ""), "utf8");
-    expect(yml).toContain('labels: ["idea"]');
+    expect(yml).toContain('labels: ["pomysl"]');
     expect(yml).toContain("Nie wpisuj danych osobowych ani zdrowotnych");
     expect(yml.match(/type: textarea/g)).toHaveLength(2);
   });
@@ -169,7 +165,7 @@ describe("GLOSSARY_SUGGEST_URL", () => {
     expect(url.searchParams.get("template")).toBe("pomysl.yml");
     expect(url.searchParams.get("title")).toBe("Hasło: ");
     const yml = readFileSync(resolve(__dirname, "../../../../.github/ISSUE_TEMPLATE/pomysl.yml"), "utf8");
-    expect(yml).toContain('labels: ["idea"]');
+    expect(yml).toContain('labels: ["pomysl"]');
   });
 });
 

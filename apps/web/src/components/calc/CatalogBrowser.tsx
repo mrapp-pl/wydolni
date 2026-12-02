@@ -76,7 +76,7 @@ export function CatalogBrowser() {
               <Link href={unitPath(unit.code)} className="flex min-h-12 pointer-coarse:min-h-14 items-center gap-4 px-4 py-3 hover:bg-zebra">
                 <span className="w-10 shrink-0 font-numeric text-lg font-semibold text-ink">{unit.code}</span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-md font-medium text-ink [overflow-wrap:anywhere]">{unit.name}</span>
+                  <span className="text-md font-medium text-ink">{unit.name}</span>
                   <span className="text-sm text-muted">
                     {t(`calc.catalog.categoryNames.${unit.category}`)} · {unit.intensity} · {unit.phases.join(", ")} ·{" "}
                     {t("calc.catalog.levels")} {unit.levels.join(", ")}

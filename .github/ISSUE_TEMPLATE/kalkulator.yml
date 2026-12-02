@@ -1,7 +1,7 @@
 name: Calculator idea
 description: Missing a tool for calculating something? Tell us what you want to calculate
 title: "Calculator: "
-labels: ["idea"]
+labels: ["pomysl"]
 body:
   - type: markdown
     attributes:

@@ -82,7 +82,7 @@ export default async function RacePage({ params }: Props) {
     <>
       <PageHeader title={race.name} lead={race.city} />
       <Card as="div" className="max-w-prose">
-        <dl className="flex flex-col gap-3 text-md text-ink [overflow-wrap:anywhere]">
+        <dl className="flex flex-col gap-3 text-md text-ink">
           <div>
             <dt className="text-sm text-muted">{t("starty.detail.when")}</dt>
             <dd className="font-semibold">

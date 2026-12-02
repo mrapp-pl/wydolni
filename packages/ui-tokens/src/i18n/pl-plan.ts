@@ -47,8 +47,8 @@ export const plPlan = {
   view: {
     week: "Tydzień",
     month: "Miesiąc",
-    prevWeek: "Poprzedni tydzień",
-    nextWeek: "Następny tydzień",
+    prev: "Poprzedni",
+    next: "Następny",
     prevMonth: "Poprzedni miesiąc",
     nextMonth: "Następny miesiąc",
     today: "Dziś",

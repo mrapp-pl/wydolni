@@ -1,6 +1,6 @@
-# Wrażliwe ścieżki wymagają przeglądu właścicieli (zespół `wlasciciele` w organizacji mrapp-pl). Wiążące staje się dopiero po włączeniu w ustawieniach
+# Wrażliwe ścieżki wymagają przeglądu właścicieli (zespół `wlasciciele` w organizacji mrapp-pl: Rafał, Maciej). Wiążące staje się dopiero po włączeniu w ustawieniach
 # gałęzi „Require review from Code Owners” — to ustawienie konta, zmienia je właściciel (docs/otwarcie/bot-agentow.md).
-# Zespół agentów nie jest właścicielem tych ścieżek: ich zmiany to zgłoszenie `owner-decision` (agents/ZASADY.md).
+# Zespół agentów nie jest właścicielem tych ścieżek: ich zmiany to zgłoszenie `decyzja-rafal` (agents/ZASADY.md).
 
 /docs/legal/                 @mrapp-pl/wlasciciele
 /agents/                     @mrapp-pl/wlasciciele

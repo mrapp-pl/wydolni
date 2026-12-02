@@ -117,11 +117,11 @@ export function BlockCard({ summary, days, raceId }: { summary: RaceBlockSummary
       {summary ? (
         <>
           <p className="font-numeric text-md text-ink">
-            {tp("races.hub.block.summary", summary.days, { weeks: summary.weeks, km: formatKm(summary.plannedKm) })}
+            {t("races.hub.block.summary", { weeks: summary.weeks, days: summary.days, km: formatKm(summary.plannedKm) })}
           </p>
           {summary.pastDays > 0 ? (
             <p className="text-md text-muted">
-              {tp("races.hub.block.done", summary.pastDays, { done: summary.doneDays, km: formatKm(summary.executedKm) })}
+              {t("races.hub.block.done", { done: summary.doneDays, past: summary.pastDays, km: formatKm(summary.executedKm) })}
             </p>
           ) : null}
           {summary.next.length > 0 ? (

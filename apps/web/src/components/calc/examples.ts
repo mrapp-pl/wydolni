@@ -11,9 +11,7 @@ import { daylightForDay, formatClockMinutes } from "@wydolni/core/daylight";
 import { slopePace, treadmillEquivalent } from "@wydolni/core/treadmill";
 import { routeGrade } from "@wydolni/core/route-grade";
 import { criticalSpeed } from "@wydolni/core/critical-speed";
-import { yasso800 } from "@wydolni/core/yasso-800";
 import { tempoSession } from "@wydolni/core/tempo-session";
-import { hillRepeats } from "@wydolni/core/hill-repeats";
 import { ladderSession } from "@wydolni/core/ladder-session";
 import { paceGap } from "@wydolni/core/pace-gap";
 import { stopsPace } from "@wydolni/core/stops-pace";
@@ -32,7 +30,6 @@ import { splitBalance } from "@wydolni/core/split-balance";
 import { toDecimalMinutes } from "@wydolni/core/time-convert";
 import { longRunShare } from "@wydolni/core/long-run-share";
 import { loopLaps } from "@wydolni/core/loop-laps";
-import { analyzeKmSplits } from "@wydolni/core/km-splits";
 import { weeklyVolume } from "@wydolni/core/weekly-volume";
 import { personalExponent } from "@wydolni/core/personal-exponent";
 import { paceGainTable } from "@wydolni/core/pace-gain";
@@ -247,15 +244,9 @@ export function calcExample(id: CalcId): string {
     }
     case "paceGap":
       return tc("calc.calculators.paceGap.example", { meters: String(paceGap(300, 10)!.gapMeters) });
-    case "yasso800":
-      return tc("calc.calculators.yasso800.example", { marathon: formatDuration(yasso800(200)!.marathonSeconds) });
     case "tempoSession": {
       const s = tempoSession({ mode: "progressive", mainMinutes: 40, paceSPerKm: 330, segments: 4, stepSPerKm: 10 })!;
       return tc("calc.calculators.tempoSession.example", { km: formatDecimal(s.mainKm, 1), pace: formatPace(Math.round(s.averagePaceSPerKm)) });
-    }
-    case "hillRepeats": {
-      const h = hillRepeats({ gradePercent: 6, repeatMeters: 200, reps: 8, flatPaceSPerKm: 300, jogPaceSPerKm: 420 })!;
-      return tc("calc.calculators.hillRepeats.example", { gain: String(h.totalGainM), total: formatDuration(Math.round(h.totalSeconds)) });
     }
     case "ladderSession": {
       const s = ladderSession({ segmentsM: [400, 800, 1200, 800, 400], paceSPerKm: 240, restSeconds: 90 })!;
@@ -266,10 +257,6 @@ export function calcExample(id: CalcId): string {
     case "longRunShare": {
       const l = longRunShare(40, 12)!;
       return tc("calc.calculators.longRunShare.example", { share: formatDecimal(l.sharePercent, 0) });
-    }
-    case "kmSplits": {
-      const k = analyzeKmSplits([310, 305, 300, 302, 308, 312])!;
-      return tc("calc.calculators.kmSplits.example", { average: formatPace(k.averagePaceSPerKm), spread: String(k.spreadSPerKm) });
     }
     case "loopLaps": {
       const l = loopLaps(2.5, 21.0975)!;

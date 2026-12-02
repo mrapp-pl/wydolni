@@ -56,7 +56,7 @@ export function WorkoutExport({ row, athlete }: { row: PlanDayRow; athlete: Athl
             aria-label={t("plan.workout.target")}
             value={target}
             onChange={(e) => setTarget(e.target.value as "pace" | "hr")}
-            className="min-h-10 pointer-coarse:min-h-11 rounded-control border border-line-strong bg-surface px-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-offset-0"
+            className="min-h-10 pointer-coarse:min-h-11 rounded-control border border-line bg-surface px-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-offset-0"
           >
             <option value="pace">
               {t("plan.workout.target")}: {t("plan.workout.targetPace")}

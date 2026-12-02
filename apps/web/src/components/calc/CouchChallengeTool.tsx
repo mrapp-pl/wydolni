@@ -14,7 +14,7 @@ import {
 import { DEFAULT_TRAINING_DAYS } from "@wydolni/core/run-walk";
 import { printSiteUrl } from "@wydolni/core/site";
 import { afterChallengeOptions } from "@wydolni/core/after-challenge";
-import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { t } from "@wydolni/ui-tokens/i18n";
 import { AfterChallengeCards } from "./AfterChallengeCards";
 import { TOOL_SPACE } from "./ToolSpace";
 import { Button } from "@/components/ui/Button";
@@ -131,7 +131,7 @@ export function CouchChallengeTool() {
     <div className="flex flex-col gap-6">
       <div className="print-sheet" aria-hidden="true">
         <h2 className="text-lg font-bold">{t("calc.couchChallenge.printTitle")}</h2>
-        <p>{tp("calc.couchChallenge.summary", COUCH_CHALLENGE_WEEKS, { from: fmtDate(challenge.start), to: fmtDate(challenge.end) })}</p>
+        <p>{t("calc.couchChallenge.summary", { weeks: COUCH_CHALLENGE_WEEKS, from: fmtDate(challenge.start), to: fmtDate(challenge.end) })}</p>
         <ul className="mt-2 list-none p-0">
           {challenge.sessions.map((s, i) => (
             <li key={s.date} className="py-1">
@@ -164,7 +164,7 @@ export function CouchChallengeTool() {
       )}
 
       <p className="text-md text-ink print:hidden" aria-live="polite">
-        {tp("calc.couchChallenge.summary", COUCH_CHALLENGE_WEEKS, { from: fmtDate(challenge.start), to: fmtDate(challenge.end) })}
+        {t("calc.couchChallenge.summary", { weeks: COUCH_CHALLENGE_WEEKS, from: fmtDate(challenge.start), to: fmtDate(challenge.end) })}
       </p>
 
       <div className="print:hidden"><ScrollRegion label={t("calc.couchChallenge.tableLabel")}>

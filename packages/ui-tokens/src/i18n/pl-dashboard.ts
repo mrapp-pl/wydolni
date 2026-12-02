@@ -171,12 +171,7 @@ export const plDashboard = {
     km: "{done} km",
     kmOfPlan: "{done} z {planned} km",
     vsPrevious: "{delta} km wobec tygodnia wcześniej",
-    sessions: {
-      one: "{done} z {count} treningu",
-      few: "{done} z {count} treningów",
-      many: "{done} z {count} treningów",
-      other: "{done} z {count} treningu",
-    },
+    sessions: "{done} z {planned} treningów",
     sessionsNoPlan: { one: "{count} trening", few: "{count} treningi", many: "{count} treningów", other: "{count} treningu" },
     compliance: "zgodność z planem {pct}%",
     longest: "najdłuższy bieg {km} km",

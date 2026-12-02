@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_PAGES, PLAN_SEE_ALSO_MAX_GOALS, PUBLISHED_PLAN_SLUGS, getPlanPage, planSeeAlso, samplePlan } from "./plan-page";
-import { raceTargetBySlug } from "./race-targets";
+import { PLAN_PAGES, PUBLISHED_PLAN_SLUGS, getPlanPage, samplePlan } from "./plan-page";
 
 describe("samplePlan", () => {
   it("ma tyle tygodni, ile w specyfikacji (stałe wejście)", () => {
@@ -50,28 +49,5 @@ describe("samplePlan", () => {
 
   it("nieznany adres → undefined", () => {
     expect(getPlanPage("100-km")).toBeUndefined();
-  });
-});
-
-describe("planSeeAlso", () => {
-  it("gives up to 6 goal pages of the plan's own distance, fastest first, with no duplicates", () => {
-    for (const slug of PUBLISHED_PLAN_SLUGS) {
-      const kind = getPlanPage(slug)!.kind;
-      const { goalSlugs } = planSeeAlso(slug);
-      expect(goalSlugs.length).toBeGreaterThan(0);
-      expect(goalSlugs.length).toBeLessThanOrEqual(PLAN_SEE_ALSO_MAX_GOALS);
-      expect(new Set(goalSlugs).size).toBe(goalSlugs.length);
-      const secs = goalSlugs.map((g) => raceTargetBySlug(g)!.targetSeconds);
-      for (const g of goalSlugs) expect(raceTargetBySlug(g)?.distance).toBe(kind);
-      expect(secs).toEqual([...secs].sort((a, b) => a - b));
-    }
-  });
-
-  it("points at the pace table of the same slug", () => {
-    for (const slug of PUBLISHED_PLAN_SLUGS) expect(planSeeAlso(slug).tableSlug).toBe(slug);
-  });
-
-  it("returns nothing for an unknown slug", () => {
-    expect(planSeeAlso("nie-ma")).toEqual({ goalSlugs: [], tableSlug: null });
   });
 });

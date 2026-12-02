@@ -1,7 +1,7 @@
 name: Idea
 description: Suggest what else should be in Wydolni
 title: "Idea: "
-labels: ["idea"]
+labels: ["pomysl"]
 body:
   - type: markdown
     attributes:

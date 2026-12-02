@@ -75,7 +75,7 @@ export default function RepTimeTablePage() {
 
   const caption = tc("calc.paceTable.repTable.caption");
   return (
-    <div className="print-content flex flex-col gap-6">
+    <>
       <PageHeader title={title} lead={tc("calc.paceTable.repTable.lead")} />
       <FreeNote />
       <Card>
@@ -131,6 +131,6 @@ export default function RepTimeTablePage() {
         </ul>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </div>
+    </>
   );
 }

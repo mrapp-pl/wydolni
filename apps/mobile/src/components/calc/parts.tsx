@@ -50,7 +50,7 @@ export function Chips<T extends string>({
           justifyContent: "center",
           borderRadius: radius.control,
           borderWidth: borderWidth.hairline,
-          borderColor: selected ? c.ink : c.lineStrong,
+          borderColor: selected ? c.ink : c.line,
           backgroundColor: selected ? c.ink : pressed ? c.zebra : c.surface,
         })}
       >
@@ -261,9 +261,7 @@ export function ResultHero({ label, value, unit, note }: { label: string; value:
         {label}
       </AppText>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.xs }}>
-        <AppText variant="numberLarge" selectable>
-          {value}
-        </AppText>
+        <AppText variant="numberLarge">{value}</AppText>
         {unit ? <AppText tone="muted">{unit}</AppText> : null}
       </View>
       {note ? (
@@ -292,7 +290,7 @@ export function ResultRow({ cells, header, first }: { cells: ReactNode[]; header
       {cells.map((cell, i) => (
         <View key={i} style={{ flex: i === 0 ? 1.4 : 1, alignItems: i === 0 ? "flex-start" : "flex-end" }}>
           {typeof cell === "string" ? (
-            <AppText variant={header ? "caption" : i === 0 ? "body" : "number"} tone={header || i === 0 ? "muted" : "ink"} selectable>
+            <AppText variant={header ? "caption" : i === 0 ? "body" : "number"} tone={header || i === 0 ? "muted" : "ink"}>
               {cell}
             </AppText>
           ) : (

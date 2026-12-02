@@ -88,15 +88,15 @@ export default async function RacesCatalogPage() {
                   {g.races.map((r) => (
                     <li key={r.id}>
                       <Card as="div" className={CARD_LINKED}>
-                        <h3 className="text-lg font-semibold text-ink [overflow-wrap:anywhere]">
+                        <h3 className="text-lg font-semibold text-ink">
                           <Link href={`/starty/${r.id}`} className={CARD_LINK}>
                             {r.name}
                           </Link>
                         </h3>
-                        <p className="mt-0.5 text-sm text-muted [overflow-wrap:anywhere]">
+                        <p className="mt-0.5 text-sm text-muted">
                           <time dateTime={r.date}>{formatDayLong(r.date)}</time> · {r.city}
                         </p>
-                        <p className="mt-2 text-md text-ink [overflow-wrap:anywhere]">
+                        <p className="mt-2 text-md text-ink">
                           {t("starty.distances")}: {r.distancesKm.map(raceDistanceLabel).join(", ")}
                         </p>
                         <p className="mt-2 text-sm text-muted">

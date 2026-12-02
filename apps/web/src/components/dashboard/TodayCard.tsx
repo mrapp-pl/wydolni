@@ -22,7 +22,7 @@ import { DomainIcon, Meter } from "./charts";
 import type { FoodTodayData } from "./model";
 
 /** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
-function approxDurationText(seconds: number | null): string | null {
+function durationText(seconds: number | null): string | null {
   const d = seconds === null ? null : approxDuration(seconds);
   if (!d) return null;
   const text =
@@ -65,7 +65,7 @@ function Workout({
   const t10k = athlete.zones.t10k;
   const paces = race ? null : unitPaceText(code, t10k);
   const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones);
-  const duration = approxDurationText(row.planned_duration_s ?? (race ? null : estimateDayDurationS(km, parseWorkKm(row.intensity), t10k, code)));
+  const duration = durationText(row.planned_duration_s ?? (race ? null : estimateDayDurationS(km, parseWorkKm(row.intensity), t10k, code)));
   const done = row.status === "done" || row.status === "changed";
   const minimumChange = minimumSession(toAdaptDay(row));
 
