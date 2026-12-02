@@ -22,9 +22,11 @@ describe("pageMetadata", () => {
     expect(m.openGraph).not.toHaveProperty("publishedTime");
   });
 
-  it("strona główna i kalkulator mają twitter:image (wpis bloga używa tego samego helpera)", async () => {
+  it("strona główna ma twitter:image, a kalkulator bierze obraz z własnego opengraph-image", async () => {
     expect(homeMetadata.twitter).toMatchObject({ images: [OG_IMAGE] });
-    expect((await calcMetadata({ params: Promise.resolve({ slug: "tempo-czas-dystans" }) } as never)).twitter).toMatchObject({ images: [OG_IMAGE] });
+    const calc = await calcMetadata({ params: Promise.resolve({ slug: "tempo-czas-dystans" }) } as never);
+    expect(calc.openGraph).not.toHaveProperty("images");
+    expect(calc.twitter).not.toHaveProperty("images");
   });
 });
 
