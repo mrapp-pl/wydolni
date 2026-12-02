@@ -37,3 +37,19 @@ export function shareChannelUrl(channel: ShareChannel, message: ShareMessage): s
 export function paceTargetShareIntro(goalName: string, pace: string): string {
   return `${goalName.trim()} = ${pace.trim()}/km`;
 }
+
+export type SplitRowTable = "even" | "negative";
+
+/**
+ * Stały identyfikator wiersza tabeli podziału (kotwica `#…` w adresie), np. `km-10` albo `negatywny-km-21-1`.
+ * Tylko `a-z`, cyfry i `-`; kropka dziesiętna → `-`. Dwie tabele na stronie mają różne prefiksy.
+ */
+export function splitRowAnchorId(table: SplitRowTable, distanceKm: number): string {
+  const km = String(Math.round(distanceKm * 10000) / 10000).replace(".", "-");
+  return table === "even" ? `km-${km}` : `negatywny-km-${km}`;
+}
+
+/** Adres strony z kotwicą wiersza; `pageUrl` bez ewentualnego `#…`. */
+export function rowLinkUrl(pageUrl: string, anchorId: string): string {
+  return `${pageUrl.split("#")[0]}#${anchorId}`;
+}
