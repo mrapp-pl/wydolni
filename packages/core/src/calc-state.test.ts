@@ -30,6 +30,12 @@ function sample(id: CalcStateId) {
       case "int":
         state[name] = "185";
         break;
+      case "tod":
+        state[name] = "09:30";
+        break;
+      case "list":
+        state[name] = "10 21,1";
+        break;
     }
   }
   return state;
