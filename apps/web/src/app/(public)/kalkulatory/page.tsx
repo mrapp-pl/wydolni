@@ -74,6 +74,12 @@ export default function CalculatorsPage() {
         </Link>
         : {t("calc.couchChallenge.lead")}
       </p>
+      <p className="text-md text-ink">
+        <Link href="/narzedzia" className="font-semibold text-accent underline underline-offset-2">
+          {t("calc.index.toolsTitle")}
+        </Link>
+        : {t("calc.index.toolsLead")}
+      </p>
       {TOOLS.map((tool) => (
         <p key={tool.slug} className="text-md text-ink">
           <Link href={`/narzedzia/${tool.slug}`} className="font-semibold text-accent underline underline-offset-2">
