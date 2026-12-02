@@ -763,6 +763,7 @@ export const plGuides = {
     },
     toolsTitle: "Przydatne strony",
     toolOutfit: "Co założyć na bieg",
+    toolCostGuide: "Poradnik: ile kosztuje kilometr w butach",
     toolFirst5k: "Poradnik: pierwszy start na 5 km",
     toolPlans: "Plany treningowe",
     toolGlossary: "Słownik biegacza",
@@ -992,6 +993,48 @@ export const plGuides = {
       a2: "Tylko częściowo. Na łagodnym zbiegu tempo rośnie, ale na stromym zysk słabnie, więc trasa z samymi podbiegami i zbiegami wychodzi wolniejsza niż płaska o tej samej długości.",
       q3: "Czy mam trzymać stałe tempo na podbiegu?",
       a3: "Tabela pokazuje tempo o podobnym wysiłku, nie cel do wykonania. Zegarek jest informacją, a o tym, jak biec, decydujesz Ty.",
+    },
+  },
+  shoeCostGuide: {
+    name: "Ile kosztuje kilometr w butach biegowych",
+    title: "Koszt kilometra w butach biegowych: tabela zł/km",
+    description:
+      "Ile kosztuje kilometr w butach biegowych? Tabela zł/km dla cen 300–800 zł i przebiegu 500–900 km oraz uwaga, dlaczego żywotność butów to tylko szacunek.",
+    lead: "Cenę butów łatwiej porównać, gdy podzielisz ją przez kilometry, które w nich przebiegniesz. Poniżej prosta tabela i krótka uwaga o tym, skąd biorą się różnice.",
+    disclaimer:
+      "To zwykła arytmetyka na założeniach, które sam przyjmujesz, nie pomiar i nie porada zakupowa, treningowa ani medyczna. Nie polecamy żadnych marek ani sklepów.",
+    whyTitle: "Jak liczymy koszt kilometra",
+    whyBody:
+      "Koszt kilometra to cena pary podzielona przez liczbę kilometrów, które w niej przebiegniesz. Droższe buty wychodzą taniej na kilometr, jeśli posłużą odpowiednio dłużej, a tańsze drożej, jeśli posłużą krócej. Ten sam wzór liczy kalkulator kosztu kilometra.",
+    tableTitle: "Koszt kilometra zależnie od ceny i przebiegu",
+    tableCaption: "Koszt kilometra (zł/km) zależnie od ceny pary i przyjętego przebiegu w kilometrach",
+    colPrice: "Cena pary",
+    colPriceValue: "{price} zł",
+    colLife: "Przebieg {km} km",
+    tableNote:
+      "Przebiegi 500, 700 i 900 km to przykładowe założenia do porównania, a nie gwarancja producenta ani wynik pomiaru. Własne liczby wpiszesz w kalkulatorze.",
+    limitsTitle: "Dlaczego przebieg to tylko szacunek",
+    limitsBody:
+      "Realny przebieg zależy od wielu rzeczy naraz: masy ciała, sposobu stawiania stopy, nawierzchni, pogody, rotacji kilku par i modelu. Dlatego dwie osoby mogą mieć zupełnie różne doświadczenia z tymi samymi butami. Traktuj liczbę kilometrów jako własne założenie, które możesz zmieniać, a nie jako termin ważności.",
+    trackTitle: "Jak policzyć własny przebieg",
+    trackBody:
+      "Jeśli zapisujesz biegi, dopisz do nich buty i sprawdzaj, ile kilometrów mają już za sobą. Kalkulator przebiegu butów pomaga ustalić, kiedy zacząć porównywać oferty, a wynik z niego możesz wstawić do kalkulatora kosztu kilometra.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Wszystkie liczby w tabeli to dzielenie ceny przez przebieg, liczone w tym samym kodzie co kalkulator. Nie opieramy się na danych producentów ani badaniach: przebieg jest założeniem, które ustawiasz sam.",
+    toolsTitle: "Przydatne narzędzia",
+    toolCost: "Kalkulator: koszt kilometra w butach",
+    toolMileage: "Kalkulator: przebieg butów",
+    toolBudget: "Kalkulator: budżet startu",
+    toolShoes: "Poradnik: jak wybrać buty biegowe",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile kosztuje kilometr w butach biegowych?",
+      a1: "To cena pary podzielona przez przebieg. Konkretne wartości dla kilku cen i przebiegów są w tabeli powyżej, a własne policzysz w kalkulatorze.",
+      q2: "Ile kilometrów wytrzymują buty?",
+      a2: "Nie ma jednej liczby, bo zależy to od wielu czynników. W tabeli przyjmujemy przykładowe 500, 700 i 900 km wyłącznie do porównania kosztów.",
+      q3: "Czy droższe buty wychodzą drożej na kilometr?",
+      a3: "Nie zawsze. Wszystko zależy od tego, ile kilometrów przebiegniesz w danej parze, a to wpisujesz sam w kalkulatorze.",
     },
   },
   watchDistance: {

@@ -82,6 +82,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/jak-czytac-wyniki-zawodow", 0.7),
     page("/poradniki/odbior-pakietu-startowego", 0.7),
     page("/poradniki/jak-wybrac-buty-biegowe", 0.7),
+    page("/poradniki/koszt-butow-na-kilometr", 0.7),
     page("/poradniki/ubior-na-bieganie-zima", 0.7),
     page("/poradniki/bieganie-po-zmroku", 0.7),
     page("/poradniki/bieganie-z-psem", 0.7),
