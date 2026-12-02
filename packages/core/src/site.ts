@@ -37,6 +37,7 @@ export const MOBILE_CALC_SLUGS = {
   runWalkPace: "tempo-marszobiegu",
   shoeCost: "koszt-kilometra-butow",
   cutoff: "limit-czasowy",
+  treadmillSpeed: "min-km-na-km-h",
 } as const;
 
 /** Pełny adres strony „Jak to liczymy” kalkulatora (bez parametrów). */

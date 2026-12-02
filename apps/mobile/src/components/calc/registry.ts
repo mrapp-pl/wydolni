@@ -6,7 +6,6 @@ import { MOBILE_CALC_SLUGS } from "@wydolni/core/site";
 /** Klucze `MOBILE_CALC_SLUGS` (core): każdy kalkulator w aplikacji ma stronę metodyki na stronie. */
 export type MobileCalcId = keyof typeof MOBILE_CALC_SLUGS;
 
-export type MobileCalcId = "pace" | "predict" | "trainingPaces" | "hrZones" | "pbGap" | "speed" | "course" | "timeConvert" | "carbo" | "gels" | "runWalkPace" | "shoeCost" | "cutoff" | "treadmillSpeed";
 
 export type MobileCalcGroup = "training" | "nutrition";
 
