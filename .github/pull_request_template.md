@@ -15,4 +15,4 @@
 - [ ] `pnpm --filter @wydolni/web build`
 - [ ] Domain logic in `packages/core` with tests
 - [ ] No secrets, e-mail addresses or personal data
-- [ ] Does not touch migrations, health data, legal documents or payments (if it does — an issue labelled `decyzja-rafal`)
+- [ ] Does not touch migrations, health data, legal documents or payments (if it does — an issue labelled `decyzja-wlasciciela`)
