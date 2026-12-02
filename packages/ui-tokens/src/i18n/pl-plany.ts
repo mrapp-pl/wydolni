@@ -234,10 +234,11 @@ export const plPlany = {
     strollerHeading: "Marszobieg z wózkiem",
     strollerText: "Te same odcinki bieg/marsz co w planie od zera, opisane wysiłkiem zamiast tempa.",
     goalHeading: "Plan na cel do kalendarza",
+    longRunGuide: "Długie wybieganie: jak długie i jak wygląda w tygodniu",
     weeksGuide: "Ile tygodni trwa plan? Długości planów i pierwszy poniedziałek dla daty startu",
     goalText: "Podaj cel, datę startu i dni w tygodniu — dostaniesz plan jako plik do kalendarza w telefonie. Bez konta.",
     guidesHeading: "Poradniki przed startem",
-    guideTaper: "Tapering przed startem: ile tygodni i o ile mniej biegać",
+    guideTaper: "Taper przed startem: ile tygodni i o ile mniej biegać",
     guideRecovery: "Regeneracja po zawodach: ile dni do kolejnego startu",
   },
 } as const;

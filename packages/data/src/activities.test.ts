@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { syntheticSamples } from "@wydolni/core/activity-fixtures";
 import { prepareImport, type ParsedActivity } from "@wydolni/core/activity-model";
-import { createActivitiesRepo, loadActivityDetail } from "./activities";
+import { createActivitiesRepo, loadActivityDetail, loadActivityList } from "./activities";
 import { LOCAL_USER_ID } from "./index";
 import { memoryStore } from "./store";
 
@@ -130,5 +130,20 @@ describe("loadActivityDetail", () => {
     const { repo } = setup();
     const broken = { get: () => Promise.reject(new Error("boom")), getStream: repo.getStream };
     expect(await loadActivityDetail(broken, "x")).toBeNull();
+  });
+});
+
+describe("loadActivityList", () => {
+  it("pusty magazyn to pusta lista, nie błąd", async () => {
+    const { repo } = setup();
+    expect(await loadActivityList(repo)).toEqual([]);
+  });
+
+  it("zwraca null, gdy odczyt zawodzi, a po naprawie kolejny odczyt się udaje", async () => {
+    let fail = true;
+    const flaky = { list: () => (fail ? Promise.reject(new Error("boom")) : Promise.resolve([])) };
+    expect(await loadActivityList(flaky)).toBeNull();
+    fail = false;
+    expect(await loadActivityList(flaky)).toEqual([]);
   });
 });

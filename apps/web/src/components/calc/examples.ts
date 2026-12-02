@@ -11,9 +11,12 @@ import { daylightForDay, formatClockMinutes } from "@wydolni/core/daylight";
 import { slopePace, treadmillEquivalent } from "@wydolni/core/treadmill";
 import { routeGrade } from "@wydolni/core/route-grade";
 import { criticalSpeed } from "@wydolni/core/critical-speed";
+import { yasso800 } from "@wydolni/core/yasso-800";
 import { tempoSession } from "@wydolni/core/tempo-session";
+import { hillRepeats } from "@wydolni/core/hill-repeats";
 import { ladderSession } from "@wydolni/core/ladder-session";
 import { paceGap } from "@wydolni/core/pace-gap";
+import { paceFade } from "@wydolni/core/pace-fade";
 import { stopsPace } from "@wydolni/core/stops-pace";
 import { runWalkPace } from "@wydolni/core/run-walk-pace";
 import { windPaceAdjust } from "@wydolni/core/wind-pace";
@@ -243,11 +246,21 @@ export function calcExample(id: CalcId): string {
       const c = criticalSpeed({ km: 3, seconds: 750 }, { km: 5, seconds: 1300 })!;
       return tc("calc.calculators.criticalSpeed.example", { pace: formatPace(c.paceSPerKm), reserve: String(c.reserveM) });
     }
+    case "paceFade": {
+      const f = paceFade(300, 10, 10)!;
+      return tc("calc.calculators.paceFade.example", { time: formatDuration(f.totalSeconds), lost: formatDuration(f.lostSeconds) });
+    }
     case "paceGap":
       return tc("calc.calculators.paceGap.example", { meters: String(paceGap(300, 10)!.gapMeters) });
+    case "yasso800":
+      return tc("calc.calculators.yasso800.example", { marathon: formatDuration(yasso800(200)!.marathonSeconds) });
     case "tempoSession": {
       const s = tempoSession({ mode: "progressive", mainMinutes: 40, paceSPerKm: 330, segments: 4, stepSPerKm: 10 })!;
       return tc("calc.calculators.tempoSession.example", { km: formatDecimal(s.mainKm, 1), pace: formatPace(Math.round(s.averagePaceSPerKm)) });
+    }
+    case "hillRepeats": {
+      const h = hillRepeats({ gradePercent: 6, repeatMeters: 200, reps: 8, flatPaceSPerKm: 300, jogPaceSPerKm: 420 })!;
+      return tc("calc.calculators.hillRepeats.example", { gain: String(h.totalGainM), total: formatDuration(Math.round(h.totalSeconds)) });
     }
     case "ladderSession": {
       const s = ladderSession({ segmentsM: [400, 800, 1200, 800, 400], paceSPerKm: 240, restSeconds: 90 })!;
