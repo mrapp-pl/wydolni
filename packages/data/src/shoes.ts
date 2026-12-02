@@ -1,7 +1,7 @@
 // Buty w trybie lokalnym (`shoes`). Przebieg liczy @wydolni/core (shoes.ts): przebieg początkowy
 // + aktywności z dziennika z przypisanym butem (`activities.shoe_id`), jeśli dziennik już jest w magazynie.
 
-import { defaultShoeId, type ShoeHistoryActivity } from "@wydolni/core/shoes";
+import { defaultShoeId, summarizeShoes, type ShoeHistoryActivity, type ShoeSummary } from "@wydolni/core/shoes";
 import { Constants, type Enums, type Tables } from "@wydolni/db";
 import { localCollection, type CollectionOptions } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -124,4 +124,16 @@ export function suggestShoeId(
 ): string | null {
   const active = shoes.filter((s) => s.status === "active").map((s) => s.id);
   return defaultShoeId([...history], training, active, excludeActivityId);
+}
+
+export type ShoeOverview = { list: (Shoe & { summary: ShoeSummary })[]; fromJournal: boolean };
+
+/** Buty z podsumowaniem przebiegu; `null`, gdy odczyt z magazynu się nie udał (ekran pokazuje błąd i ponowienie). */
+export async function loadShoeOverview(repo: Pick<ShoesRepo, "list" | "activities">): Promise<ShoeOverview | null> {
+  try {
+    const [shoes, activities] = await Promise.all([repo.list(), repo.activities()]);
+    return { list: summarizeShoes(shoes, activities ?? []), fromJournal: activities !== null };
+  } catch {
+    return null;
+  }
 }

@@ -4,7 +4,7 @@ import { LOCAL_USER_ID } from "./index";
 import { hasCollection } from "./optional";
 import { summarizeShoes } from "@wydolni/core/shoes";
 import { createActivitiesRepo } from "./activities";
-import { createShoesRepo, DEFAULT_SHOE_LIMIT_M, loadShoesForJournal, shoeChoices, suggestShoeId } from "./shoes";
+import { createShoesRepo, DEFAULT_SHOE_LIMIT_M, loadShoeOverview, loadShoesForJournal, shoeChoices, suggestShoeId } from "./shoes";
 import { memoryStore } from "./store";
 
 describe("createShoesRepo", () => {
@@ -91,5 +91,21 @@ describe("buty w dzienniku", () => {
     // wpis ręczny od razu z parą
     await journal.addManual({ started_at: "2026-11-02T08:00:00Z", local_date: "2026-11-02", distance_m: 5_000, shoe_id: pair.id });
     expect(summarizeShoes(await shoes.list(), (await shoes.activities())!)[0]!.summary.distanceM).toBe(135_500);
+  });
+});
+
+describe("loadShoeOverview", () => {
+  it("zwraca buty z podsumowaniem", async () => {
+    const repo = createShoesRepo(memoryStore());
+    await repo.add({ brand: "A", model: "1", initial_distance_m: 10_000 });
+    const overview = await loadShoeOverview(repo);
+    expect(overview?.list).toHaveLength(1);
+    expect(overview?.list[0]?.summary.distanceM).toBe(10_000);
+  });
+
+  it("zwraca null, gdy odczyt zawodzi", async () => {
+    const repo = createShoesRepo(memoryStore());
+    const broken = { list: () => Promise.reject(new Error("boom")), activities: repo.activities };
+    expect(await loadShoeOverview(broken)).toBeNull();
   });
 });
