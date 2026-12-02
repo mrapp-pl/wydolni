@@ -27,6 +27,7 @@ import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { DIGITS_WITH_PUNCTUATION } from "@/components/ui/keyboard";
 import { Screen } from "@/components/ui/Screen";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
@@ -241,6 +242,9 @@ export function RaceHubScreen({ id }: { id: string }) {
           label={t("races.hub.startTime")}
           hint={t("races.hub.startTimeHint")}
           numeric
+          keyboardType={DIGITS_WITH_PUNCTUATION}
+          autoCorrect={false}
+          maxLength={5}
           placeholder="9:00"
           value={time ?? pacing.startTime ?? ""}
           onChangeText={setTime}
