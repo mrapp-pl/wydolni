@@ -40,6 +40,7 @@ export const TOOL_NEXT: Record<string, readonly NextId[]> = {
   "konspekt-zajec": ["clubs", "startRunning", "glossary"],
   "grupy-tempa": ["clubs", "paceTables", "nextPace"],
   "negative-split": ["predict", "pacePlan", "glossary"],
+  "porownanie-wynikow": ["predict", "pacePlan", "glossary"],
   sztafeta: ["nextPace", "clubs", "calculators"],
   "tempo-na-trasie": ["pacePlan", "predict", "glossary"],
   "karta-startu": ["pacePlan", "firstRace", "glossary"],
