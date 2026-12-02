@@ -158,6 +158,12 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
   { slug: "10-km-36-min", distance: "10k", targetSeconds: hms(0, 36) },
   { slug: "10-km-37-min", distance: "10k", targetSeconds: hms(0, 37) },
   { slug: "10-km-39-min", distance: "10k", targetSeconds: hms(0, 39) },
+  { slug: "10-km-41-min", distance: "10k", targetSeconds: hms(0, 41) },
+  { slug: "10-km-43-min", distance: "10k", targetSeconds: hms(0, 43) },
+  { slug: "10-km-44-min", distance: "10k", targetSeconds: hms(0, 44) },
+  { slug: "10-km-46-min", distance: "10k", targetSeconds: hms(0, 46) },
+  { slug: "10-km-47-min", distance: "10k", targetSeconds: hms(0, 47) },
+  { slug: "10-km-49-min", distance: "10k", targetSeconds: hms(0, 49) },
   { slug: "polmaraton-1-27", distance: "hm", targetSeconds: hms(1, 27) },
   { slug: "polmaraton-1-32", distance: "hm", targetSeconds: hms(1, 32) },
   { slug: "polmaraton-1-37", distance: "hm", targetSeconds: hms(1, 37) },
@@ -165,6 +171,14 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
   { slug: "polmaraton-2-25", distance: "hm", targetSeconds: hms(2, 25) },
   { slug: "polmaraton-2-35", distance: "hm", targetSeconds: hms(2, 35) },
   { slug: "polmaraton-2-40", distance: "hm", targetSeconds: hms(2, 40) },
+  { slug: "maraton-3-05", distance: "marathon", targetSeconds: hms(3, 5) },
+  { slug: "maraton-3-55", distance: "marathon", targetSeconds: hms(3, 55) },
+  { slug: "maraton-4-05", distance: "marathon", targetSeconds: hms(4, 5) },
+  { slug: "maraton-4-20", distance: "marathon", targetSeconds: hms(4, 20) },
+  { slug: "maraton-4-25", distance: "marathon", targetSeconds: hms(4, 25) },
+  { slug: "maraton-4-35", distance: "marathon", targetSeconds: hms(4, 35) },
+  { slug: "maraton-4-40", distance: "marathon", targetSeconds: hms(4, 40) },
+  { slug: "maraton-4-50", distance: "marathon", targetSeconds: hms(4, 50) },
 ];
 
 export const RACE_TARGETS: readonly RaceTarget[] = TARGET_DEFS.map((d) => ({

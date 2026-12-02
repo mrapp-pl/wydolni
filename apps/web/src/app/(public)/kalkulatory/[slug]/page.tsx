@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/kalkulatory/[slug
   if (!entry) return { title: t("site.notFound.title"), robots: { index: false } };
   const title = t(`calc.calculators.${entry.id}.title`);
   const description = t(`calc.calculators.${entry.id}.description`);
-  return pageMetadata({ title, description, path: `/kalkulatory/${entry.slug}` });
+  return pageMetadata({ title, description, path: `/kalkulatory/${entry.slug}`, image: null }); // image: from this segment's opengraph-image.tsx
 }
 
 export default async function CalculatorPage({ params }: PageProps<"/kalkulatory/[slug]">) {

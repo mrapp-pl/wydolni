@@ -1425,6 +1425,57 @@ export const plGuides = {
       a3: "Kalkulator liczy go z temperatury i wilgotności, które wpisujesz z prognozy pogody.",
     },
   },
+  travelBeforeRace: {
+    name: "Dojazd i nocleg przed startem: kiedy przyjechać i jak się zorganizować",
+    title: "Dojazd i nocleg przed startem biegu",
+    description:
+      "Kiedy przyjechać na start poza miastem, jak zaplanować nocleg, depozyt, dojazd i zapas czasu. Lista pytań do regulaminu, bez ocen i poleceń usług.",
+    lead: "Start w innym mieście to dodatkowe pytania: gdzie spać, jak dojechać na linię startu i ile mieć zapasu. Poniżej lista rzeczy do sprawdzenia w regulaminie i zaplanowania z wyprzedzeniem.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan. Godziny, zasady depozytu, parkingi i komunikację podaje organizator w regulaminie i komunikatach przed biegiem; zawsze sprawdź aktualne informacje. Nie polecamy konkretnych serwisów ani obiektów.",
+    s1Title: "Kiedy przyjechać",
+    s1Body:
+      "Przy starcie w tym samym mieście wystarczy zwykle dojazd rano. Przy starcie dalej od domu wiele osób przyjeżdża dzień wcześniej, bo biuro zawodów często działa tylko w dniu startu lub dzień wcześniej, a rano trzeba zmieścić dojazd, depozyt i rozgrzewkę. Sprawdź godziny otwarcia biura zawodów w regulaminie i zaplanuj dojazd tak, by nie zostawać z numerem startowym na ostatnią chwilę.",
+    s2Title: "Nocleg: o co zapytać wcześnie",
+    s2Body:
+      "W dużych biegach noclegi w pobliżu startu kończą się z wyprzedzeniem, więc rezerwację warto zaplanować zaraz po zapisie. Przydatne pytania: jak daleko jest od startu i mety, czy da się wyjść w dniu startu o ustalonej porze, czy obiekt przechowuje bagaż po wymeldowaniu i do której godziny można się wymeldować po biegu. Organizator często podaje w komunikatach listę obiektów blisko trasy.",
+    s3Title: "Dojazd na start w dniu biegu",
+    s3Body:
+      "Trasa biegu bywa zamknięta dla ruchu już na kilka godzin przed startem, a parkingi przy starcie są ograniczone. Przeczytaj w komunikacie organizatora, gdzie jest parking, czy kursuje komunikacja do startu i jakie ulice są wyłączone. Przy dojeździe samochodem i komunikacją miejską zaplanuj zapas czasu na korki i niespodziewane utrudnienia; zapas pomaga także, gdy start jest o poranku, a kolejka do depozytu bywa długa.",
+    s4Title: "Depozyt i bagaż",
+    s4Body:
+      "Depozyt zwykle przyjmuje worek z numerem startowym do określonej godziny i wydaje go po mecie. Zapytaj, czy możesz zostawić bagaż także na czas po biegu, jeśli wymeldowanie jest przed startem, i co organizator pozwala w nim zostawić. Rzeczy wartościowych lepiej nie zostawiać; zapakuj ubranie na po biegu w jeden worek.",
+    s5Title: "Dzień przed startem: co sprawdzić",
+    s5Body:
+      "Wieczorem przed biegiem sprawdź jeszcze raz komunikat organizatora: czy nie zmieniła się godzina startu, trasa dojazdu albo miejsce depozytu. Przygotuj numer startowy, ubranie na start i na po biegu, bilet lub trasę dojazdu w telefonie oraz plan wyjścia z noclegu. Jeśli podróżujesz z osobą, która będzie Cię dopingować, ustalcie miejsce spotkania po mecie; w narzędziu dla kibica znajdziesz orientacyjne czasy przejścia biegacza przez punkty trasy.",
+    s6Title: "Gdy plany się zmieniają",
+    s6Body:
+      "Zdarza się, że pociąg się spóźnia, a droga jest zamknięta. Warto mieć zapasowy wariant dojazdu i numer kontaktowy do organizatora z komunikatu. Jeśli nie zdążysz na start, zasady dotyczące późniejszego startu, limitów czasu i odbioru pakietu opisuje regulamin; nie zakładaj, że da się coś załatwić na miejscu.",
+    bufferTitle: "Zapasy czasu, o których warto pamiętać",
+    buffer: {
+      b1: "dojazd do okolicy startu, w tym parking albo przystanek",
+      b2: "droga z parkingu do biura zawodów i na linię startu",
+      b3: "kolejka do depozytu i toalet",
+      b4: "rozgrzewka i wejście do strefy startowej lub fali",
+      b5: "droga powrotna po mecie i odbiór bagażu",
+    },
+    toolsTitle: "Narzędzia i strony w Wydolni",
+    toolMorning: "Planer poranka startu",
+    toolBag: "Torba startowa",
+    toolStarts: "Katalog startów",
+    toolCard: "Karta startu",
+    toolPack: "Poradnik: odbiór pakietu startowego",
+    toolGlossary: "Słownik: depozyt (przechowalnia)",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy trzeba nocować dzień przed startem?",
+      a1: "Nie zawsze. Zależy od odległości, godziny startu i godzin biura zawodów. Sprawdź regulamin i wybierz wariant, który daje Ci zapas czasu.",
+      q2: "Gdzie znajdę informacje o parkingach i komunikacji?",
+      a2: "W regulaminie i komunikatach organizatora; to oficjalne źródło. W katalogu startów Wydolni znajdziesz odnośnik do strony biegu.",
+      q3: "Co z bagażem, jeśli wymeldowuję się przed startem?",
+      a3: "Zapytaj w obiekcie, czy przechowa bagaż, albo skorzystaj z depozytu organizatora zgodnie z regulaminem.",
+    },
+  },
   readPlan: {
     name: "Jak czytać plan treningowy: rozbieganie, tempo, interwały i długie wybieganie",
     title: "Jak czytać plan treningowy: rodzaje jednostek",
@@ -1795,6 +1846,84 @@ export const plGuides = {
       a2: "Nie. Z profilu organizatora możesz przepisać sumę podbiegów i wpisać ją do kalkulatora kilometrów-wysiłku, a pojedyncze odcinki ocenić nachyleniem. GPX daje po prostu dokładniejszy wynik odcinek po odcinku.",
       q3: "Czy plik GPX trafia na serwer?",
       a3: "Nie. Narzędzie do tempa na trasie czyta plik wyłącznie w Twojej przeglądarce i niczego nie wysyła.",
+    },
+  },
+  raceSignup: {
+    name: "Zapisy na bieg krok po kroku",
+    title: "Zapisy na bieg krok po kroku: jak się zapisać",
+    description:
+      "Jak zapisać się na bieg: wybór dystansu, czytanie regulaminu, porównanie opłaty startowej, przypomnienie o otwarciu zapisów i potwierdzenie. Ogólny poradnik.",
+    lead: "Zapisy na popularne biegi bywają szybkie, a regulamin decyduje o szczegółach. Poniżej ogólny przebieg zapisu krok po kroku, bez odniesień do konkretnego organizatora.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani prawna. Zasady zapisów, zwrotów i przepisywania numerów ustala organizator każdego biegu: zawsze sprawdź jego regulamin. Wydolni nie jest związane z żadnym organizatorem.",
+    chooseTitle: "1. Wybierz dystans",
+    chooseBody:
+      "Zacznij od dystansu, który znasz z treningu albo który jest o jeden stopień dłuższy od ostatniego. Orientacyjny czas na nowym dystansie policzysz z niedawnego wyniku kalkulatorem prognozy; to szacunek, nie obietnica.",
+    rulesTitle: "2. Przeczytaj regulamin",
+    rulesBody:
+      "Sprawdź limit wieku, limit czasu na trasie, zasady zwrotu opłaty i przepisania numeru na inną osobę oraz termin zamknięcia zapisów. Regulamin jest dokumentem, który obowiązuje obie strony, więc warto znać go przed płatnością.",
+    feeTitle: "3. Porównaj, co zawiera opłata",
+    feeBody:
+      "Opłata startowa zwykle obejmuje numer, pomiar czasu i zabezpieczenie trasy, a czasem koszulkę lub medal. Zestawienie tego, co dostajesz, pomaga porównać biegi o podobnym dystansie. Zwróć uwagę na to, czy opłata rośnie z czasem i do kiedy obowiązuje niższa.",
+    remindTitle: "4. Ustaw przypomnienie o otwarciu zapisów",
+    remindBody:
+      "Jeśli zapisy jeszcze się nie zaczęły, zapisz datę w kalendarzu telefonu. W kalendarzu biegowym Wydolni możesz wybrać starty i pobrać plik kalendarza do swojej aplikacji. Przy dużych biegach miejsca potrafią się skończyć szybko.",
+    proofTitle: "5. Zachowaj potwierdzenie",
+    proofBody:
+      "Po zapisie i płatności zapisz potwierdzenie (wiadomość lub zrzut ekranu) i sprawdź, czy dane na liście startowej są poprawne. Przyda się przy odbiorze pakietu i w razie pytań do organizatora.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolCalendar: "Kalendarz biegowy z plikiem .ics",
+    toolStarty: "Zestawienie startów",
+    toolPredict: "Kalkulator: prognoza wyniku",
+    toolNoBib: "Poradnik: nie dostałem numeru",
+    toolFirst: "Poradnik: jaki dystans na pierwszy start",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy mogę odzyskać opłatę, jeśli nie wystartuję?",
+      a1: "To zależy od regulaminu: część biegów zwraca opłatę do określonego terminu, inne pozwalają przepisać numer na inną osobę, a niektóre nie robią ani jednego, ani drugiego.",
+      q2: "Co jeśli zapisy są już zamknięte lub miejsca się skończyły?",
+      a2: "Sprawdź, czy organizator prowadzi listę rezerwową albo przepisywanie numerów; więcej w poradniku o braku numeru.",
+      q3: "Czy muszę mieć wynik z poprzedniego biegu?",
+      a3: "Zwykle nie; wynik bywa potrzebny tylko do przydziału do strefy lub fali startowej. Wymagania podaje regulamin.",
+    },
+  },
+  startWaves: {
+    name: "Fale startowe na biegu: jak działają i jak wybrać swoją",
+    title: "Fale startowe na biegu: jak wybrać swoją",
+    description:
+      "Czym jest fala startowa, jak organizatorzy przydzielają zawodników, jak wybrać swoją i co zrobić, gdy staniesz za daleko. Ogólny poradnik na dzień startu.",
+    lead: "W dużych biegach zawodnicy wychodzą na trasę grupami, żeby nie tłoczyć się na starcie. Poniżej ogólnie, jak to działa i jak wybrać swoją falę, bez odniesień do konkretnego organizatora.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan startowy. Zasady fal, stref i bramek ustala organizator każdego biegu: zawsze sprawdź jego regulamin i komunikaty. Wydolni nie jest związane z żadnym organizatorem.",
+    whatTitle: "Czym jest fala startowa",
+    whatBody:
+      "To grupa zawodników puszczana na trasę w tym samym momencie. Fale (albo strefy czy boksy) ustawia się jedna za drugą, a każda rusza z odstępem kilku minut. Dzięki temu szybsi biegacze nie muszą wyprzedzać tłumu, a wolniejsi nie są spychani na bok.",
+    assignTitle: "Jak organizator przydziela fale",
+    assignBody:
+      "Najczęściej według czasu, który deklarujesz przy zapisie, albo według oficjalnego wyniku z poprzedniego biegu. Część organizatorów losuje albo przydziela fale w kolejności zapisów. Informację o swojej fali dostajesz zwykle w komunikacie przed startem albo na numerze.",
+    chooseTitle: "Jak wybrać swoją falę",
+    chooseBody:
+      "Jeśli możesz wybierać, wpisz czas, który uznasz za realny w dniu startu, a nie życzeniowy. Orientacyjną liczbę policzysz z niedawnego wyniku na innym dystansie kalkulatorem prognozy. Zbyt szybka fala oznacza start wśród szybszych biegaczy, zbyt wolna — start dalej od linii; żadna z nich nie jest „lepsza” sama w sobie.",
+    lateTitle: "Gdy staniesz za daleko",
+    lateBody:
+      "W dużych biegach zdarza się mieć przed sobą wolniejszych zawodników. Czas liczony od przekroczenia maty pomiarowej (netto) pokazuje różnicę względem czasu od strzału (brutto); oficjalnym wynikiem bywa jedno albo drugie, zależnie od regulaminu. Zmiana fali na miejscu jest często niemożliwa, więc sprawdź zasady wcześniej.",
+    morningTitle: "Rano w dniu biegu",
+    morningBody:
+      "Dojdź do strefy startowej z zapasem czasu, bo wejście bywa zamykane przed startem fali. Sprawdź oznaczenie swojej strefy, zostaw torbę w depozycie na czas i ustaw się z tyłu własnej fali, jeśli nie jesteś pewien tempa. Daj innym miejsce i trzymaj się swojej strefy.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolPredict: "Kalkulator: prognoza wyniku",
+    toolNet: "Kalkulator: czas netto i brutto",
+    toolMorning: "Poranek startu: plan rano",
+    toolPack: "Poradnik: odbiór pakietu startowego",
+    toolWave: "Słownik: fala startowa",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy mogę zmienić falę startową?",
+      a1: "To zależy od organizatora. Część biegów pozwala poprosić o zmianę przed startem, inne nie. Sprawdź regulamin i komunikaty.",
+      q2: "Czy fala startowa wpływa na mój wynik?",
+      a2: "Liczy się to, czy oficjalny czas jest netto czy brutto; przy brutto późniejsza fala dodaje do wyniku czas dojścia do linii. Zasady podaje regulamin.",
+      q3: "Czy mogę wystartować z kimś z innej fali?",
+      a3: "Zwykle nie: wejście do strefy kontrolują bramki lub obsługa. Umówcie się na mecie albo biegnijcie w tej samej fali, jeśli organizator na to pozwala.",
     },
   },
   pairRun: {
