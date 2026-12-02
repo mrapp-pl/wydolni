@@ -49,6 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/narzedzia/negative-split", 0.8),
     page("/narzedzia/kibic-na-trasie", 0.8),
     page("/narzedzia/poranek-startu", 0.8),
+    page("/narzedzia/tydzien-startu", 0.8),
     page("/narzedzia/porownanie-wynikow", 0.8),
     page("/narzedzia/sztafeta", 0.8),
     page("/narzedzia/trening-grupowy", 0.8),
