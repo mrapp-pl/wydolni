@@ -400,6 +400,13 @@ export function warsawLocalTime(iso: string): string {
   return `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
 }
 
+/** Godzina (0–23) w Europe/Warsaw dla chwili; niepoprawna data → null. */
+export function warsawHour(at: Date): number | null {
+  const ms = at.getTime();
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms + warsawOffsetMinutes(ms) * 60_000).getUTCHours();
+}
+
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_RE = /^(\d{1,2}):(\d{2})$/;
 
