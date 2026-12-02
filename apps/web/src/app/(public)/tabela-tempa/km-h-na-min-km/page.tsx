@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { kmhPaceTable } from "@wydolni/core/calculators";
+import { tableToTsv } from "@wydolni/core/pace-table";
 import { formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
@@ -10,6 +11,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, C
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
+import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
 const PATH = "/tabela-tempa/km-h-na-min-km";
@@ -99,6 +101,14 @@ export default function KmhToPacePage() {
           </table>
         </ScrollRegion>
       </Card>
+      <div className="print:hidden">
+        <CopyCodeButton
+          code={tableToTsv([tc("calc.paceTable.kmhTable.colSpeed"), tc("calc.paceTable.kmhTable.colPace")], rows.map((r) => [r.kmh, r.pace]))}
+          label={tc("calc.paceTable.copy")}
+          copied={tc("calc.paceTable.copied")}
+          failed={tc("calc.paceTable.copyFailed")}
+        />
+      </div>
       <p className="max-w-prose text-xs text-muted">{tc("calc.paceTable.kmhTable.disclaimer")}</p>
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.kmhTable.faqTitle")}</h2>
