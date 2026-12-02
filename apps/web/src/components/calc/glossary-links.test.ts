@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GLOSSARY } from "@wydolni/core/glossary";
 import { CALCULATORS } from "./registry";
 
-const TOOLS = ["/narzedzia/tabliczka-tempa", "/narzedzia/marszobieg", "/narzedzia/czasy-odcinkow", "/narzedzia/trening-grupowy", "/tabela-przeliczen-wynikow", "/katalog", "/tempo", "/starty", "/narzedzia/karta-startu", "/narzedzia/sztafeta", "/poradniki/jak-wybrac-buty-biegowe", "/narzedzia/torba-startowa"];
+const TOOLS = ["/narzedzia/tabliczka-tempa", "/narzedzia/marszobieg", "/narzedzia/czasy-odcinkow", "/narzedzia/trening-grupowy", "/tabela-przeliczen-wynikow", "/katalog", "/tempo", "/starty", "/narzedzia/karta-startu", "/narzedzia/sztafeta", "/poradniki/jak-wybrac-buty-biegowe", "/poradniki/jak-czytac-wyniki-zawodow", "/narzedzia/torba-startowa"];
 
 describe("słownik: linki wewnętrzne", () => {
   it("każdy link prowadzi do istniejącego kalkulatora lub narzędzia", () => {

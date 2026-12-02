@@ -171,3 +171,22 @@ describe("findTerms", () => {
     }
   });
 });
+
+describe("race-format and training-volume terms", () => {
+  it("has age category, open classification, road run, cross-country, weekly mileage and pace band, each with an alias and a slug", () => {
+    for (const [term, slug] of [
+      ["Kategoria wiekowa", "kategoria-wiekowa"],
+      ["Klasyfikacja open", "klasyfikacja-open"],
+      ["Bieg uliczny", "bieg-uliczny"],
+      ["Bieg przełajowy", "bieg-przelajowy"],
+      ["Kilometraż tygodniowy", "kilometraz-tygodniowy"],
+      ["Opaska tempa", "opaska-tempa"],
+    ] as const) {
+      const entry = GLOSSARY.find((g) => g.term === term);
+      expect(entry, term).toBeDefined();
+      expect(entry!.aliases?.length, term).toBeGreaterThan(0);
+      expect(glossaryBySlug(slug)).toBe(entry);
+    }
+  });
+});
+
