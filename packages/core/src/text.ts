@@ -11,3 +11,17 @@ export function clipAtWord(text: string, max: number): string {
   const base = (lastSpace > 0 ? cut.slice(0, lastSpace) : clean.slice(0, room)).replace(/[\s,;:.–—-]+$/u, "");
   return `${base}…`;
 }
+
+/**
+ * Polish plural form for a whole number: `one` for 1 (1 bieg), `few` for 2–4, 22–24, 32–34… but not 12–14
+ * (3 biegi), `many` for everything else, including 0, 5–21, 25–31 and fractions (5 biegów).
+ * Negative numbers use their absolute value. Returns only the word, so callers compose "n + form" themselves.
+ */
+export function pluralPl(n: number, one: string, few: string, many: string): string {
+  if (!Number.isInteger(n)) return many;
+  const a = Math.abs(n);
+  if (a === 1) return one;
+  const last = a % 10;
+  const lastTwo = a % 100;
+  return last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14) ? few : many;
+}
