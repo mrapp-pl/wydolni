@@ -1587,6 +1587,17 @@ export const plCalc = {
       kmhLead: "Ustawiasz bieżnię w km/h? Sprawdź, jakie to tempo: 10 km/h to 6:00 min/km, 12 km/h to 5:00 min/km.",
       empty: "Wpisz tempo albo prędkość.",
     },
+    treadmillSpeed: {
+      name: "Prędkość bieżni pod cel",
+      description: "Ile km/h ustawić na bieżni, żeby przebiec 5 km, 10 km lub półmaraton w wybranym czasie albo w danym tempie.",
+      mode: "Co sprawdzasz?",
+      modeGoals: "Cel na dystansie",
+      modePace: "Tempo → km/h",
+      modeSteps: "Tabela co 0,5 km/h",
+      resultSpeed: "Ustaw na bieżni",
+      note: "Bieżnie bywają skalibrowane z błędem; sprawdź prędkość na krótkim odcinku.",
+      empty: "Wpisz tempo, np. 5:30.",
+    },
     milesKm: {
       paceTableLink: "Tabela min/km na min/milę",
       name: "Przelicznik km na mile",
