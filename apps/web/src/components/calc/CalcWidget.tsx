@@ -38,6 +38,7 @@ const ShoeMileageCalc = dynamic(() => import("./ShoeMileageCalc").then((m) => m.
 const HandicapCalc = dynamic(() => import("./HandicapCalc").then((m) => m.HandicapCalc));
 const RouteGradeCalc = dynamic(() => import("./RouteGradeCalc").then((m) => m.RouteGradeCalc));
 const CriticalSpeedCalc = dynamic(() => import("./CriticalSpeedCalc").then((m) => m.CriticalSpeedCalc));
+const PaceFadeCalc = dynamic(() => import("./PaceFadeCalc").then((m) => m.PaceFadeCalc));
 const PaceGapCalc = dynamic(() => import("./PaceGapCalc").then((m) => m.PaceGapCalc));
 const TempoSessionCalc = dynamic(() => import("./TempoSessionCalc").then((m) => m.TempoSessionCalc));
 const LadderSessionCalc = dynamic(() => import("./LadderSessionCalc").then((m) => m.LadderSessionCalc));
@@ -197,6 +198,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <TempoSessionCalc />;
     case "ladderSession":
       return <LadderSessionCalc />;
+    case "paceFade":
+      return <PaceFadeCalc />;
     case "paceGap":
       return <PaceGapCalc />;
     case "timeConvert":

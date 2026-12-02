@@ -424,6 +424,13 @@ export const plCalcContent = {
       caveats:
         "Model opisuje wysiłki na maksimum możliwości trwające ok. 2–30 minut, na podobnej trasie i w podobnych warunkach. Dwa wyniki z różnych dni i pogody dadzą niepewną wartość. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
+    paceFade: {
+      example: "10 km od 5:00/km ze zwalnianiem o 10 s/km co 5 km to czas {time}, czyli {lost} straty wobec stałego tempa startowego.",
+      method:
+        "Każdy kolejny kilometr jest wolniejszy o równą część zwolnienia: przy 10 s/km co 5 km o 2 s na kilometr. Czas to suma czasów kilometrów (ostatni, niepełny kilometr liczymy proporcjonalnie). Strata to różnica względem biegu całego dystansu w tempie startowym. Wyniki zaokrąglamy do pełnej sekundy.",
+      caveats:
+        "To uproszczony model równego zwalniania: prawdziwe bieganie zależy od trasy, pogody i przygotowania. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
+    },
     paceGap: {
       example: "10 sekund straty przy tempie 5:00/km to ok. {meters} m.",
       method:
@@ -835,6 +842,14 @@ export const plCalcContent = {
       a1: "To tempo, które w modelu możesz utrzymać bardzo długo bez „spalania” zapasu D′. W praktyce jest zbliżone do tempa progowego, ale to przybliżenie.",
       q2: "Jakie dwa wyniki wpisać?",
       a2: "Dwa maksymalne wysiłki z przedziału 2–30 minut, np. 3 km i 5 km, najlepiej z podobnych warunków. Dłuższy musi trwać co najmniej 1,3 raza dłużej.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    paceFade: {
+      q1: "Ile kosztuje zbyt szybki start?",
+      a1: "Przy 10 km, tempie startowym 5:00/km i zwalnianiu o 10 s/km co 5 km zapłacisz około 1,5 minuty względem stałego tempa startowego, a średnie tempo wyjdzie 5:09/km.",
+      q2: "Jak ustalić zwolnienie?",
+      a2: "Najlepiej z własnego biegu: porównaj tempo pierwszych i ostatnich 5 km. Różnicę podziel przez liczbę 5-kilometrowych kroków między nimi.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
