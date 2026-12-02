@@ -18,7 +18,7 @@ import {
 } from "@wydolni/core/goals";
 import { HABIT_DEFAULTS, HABIT_KINDS, type HabitKind } from "@wydolni/core/habits";
 import { GOAL_KIND_DB, GoalValidationError } from "@wydolni/data/goals";
-import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
+import { borderWidth, layout, space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { goalRepos, loadGoals, type GoalsData } from "@/components/goals/data";
 import { ConsentGate } from "@/components/legal/ConsentGate";
@@ -30,6 +30,7 @@ import { Row, Stat } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -327,28 +328,15 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
         const auto = s.done && !s.checked;
         return (
           <View key={s.habit.id} style={{ flexDirection: "row", alignItems: "center", gap: space.md, borderTopWidth: borderWidth.hairline, borderTopColor: c.line, paddingTop: space.sm }}>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: s.done, disabled: auto }}
+            <Checkbox
               accessibilityLabel={s.habit.name}
+              checked={s.done}
               disabled={auto}
-              onPress={async () => {
+              onChange={async () => {
                 await goalRepos.habits.setChecked(s.habit.id, today, !s.checked);
                 reload();
               }}
-              style={{
-                width: layout.touch,
-                height: layout.touch,
-                borderRadius: radius.control,
-                borderWidth: borderWidth.hairline,
-                borderColor: s.done ? c.ink : c.lineStrong,
-                backgroundColor: s.done ? c.ink : c.surface,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {s.done ? <Icon name="check" size={20} color={c.bg} /> : null}
-            </Pressable>
+            />
             <View style={{ flex: 1 }}>
               <AppText variant="label">{s.habit.name}</AppText>
               <AppText variant="caption" tone="muted">

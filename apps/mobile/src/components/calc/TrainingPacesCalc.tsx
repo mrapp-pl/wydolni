@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
 import { formatPaceRange, paceInUnit, t10kFromAnyResult, type DistanceUnit } from "@wydolni/core/calculators";
 import { fitnessIndex, PACE_ZONES, t10kFromResult, thresholdPace, trainingPaces } from "@wydolni/core/paces";
 import { formatPace } from "@wydolni/core/time";
-import { layout, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
-import { useAppTheme } from "@/theme";
+import { Checkbox } from "@/components/ui/Checkbox";
 import {
   CalcInput,
   Chips,
@@ -26,7 +24,6 @@ import {
 type Source = "race" | "test30";
 
 export function TrainingPacesCalc() {
-  const { c } = useAppTheme();
   const [unit, setUnit] = useState<DistanceUnit>("km");
   const [source, setSource] = useState<Source>("race");
   const [distance, setDistance] = useState<DistanceValue>({ choice: "10k", custom: "" });
@@ -77,32 +74,7 @@ export function TrainingPacesCalc() {
               valid={test !== null}
               keyboard="decimal"
             />
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: beginner }}
-              onPress={() => setBeginner((v) => !v)}
-              style={{ minHeight: layout.touch, flexDirection: "row", alignItems: "center", gap: space.md }}
-            >
-              <View
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 6,
-                  borderWidth: 2,
-                  borderColor: beginner ? c.accent : c.lineStrong,
-                  backgroundColor: beginner ? c.accent : "transparent",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {beginner ? (
-                  <AppText variant="label" tone="onAccent" style={{ lineHeight: 18 }}>
-                    ✓
-                  </AppText>
-                ) : null}
-              </View>
-              <AppText style={{ flex: 1 }}>{t("calc.calculators.trainingPaces.beginner")}</AppText>
-            </Pressable>
+            <Checkbox label={t("calc.calculators.trainingPaces.beginner")} checked={beginner} onChange={setBeginner} />
           </>
         )}
       </Card>
