@@ -89,6 +89,7 @@ export const GUIDES = [
   { slug: "jaki-dystans-na-pierwszy-start", title: text(mFirstDist.title), description: text(mFirstDist.description) },
   // Texts come straight from the tokens: importing the page metadata would pull the plan generator into this listing bundle.
   { slug: "dlugie-wybieganie", title: tc("guides.longRun.title"), description: tc("guides.longRun.description") },
+  { slug: "jaki-czas-zadeklarowac-na-starcie", title: tc("guides.declaredTime.title"), description: tc("guides.declaredTime.description") },
   { slug: "ile-tygodni-przygotowan", title: tc("guides.planWeeks.title"), description: tc("guides.planWeeks.description") },
   { slug: "dlaczego-zegarek-pokazuje-wiecej-km", title: text(mWatch.title), description: text(mWatch.description) },
 ] as const;
