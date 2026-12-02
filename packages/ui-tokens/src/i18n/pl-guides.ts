@@ -352,6 +352,43 @@ export const plGuides = {
       a3: "Wiele osób zauważa po kilku tygodniach, że ten sam odcinek jest łatwiejszy. Efekty bywają różne, więc nie porównuj się z innymi.",
     },
   },
+  treadmill: {
+    name: "Bieganie na bieżni",
+    title: "Bieganie na bieżni: km/h na tempo i nachylenie 1%",
+    description:
+      "Bieganie na bieżni mechanicznej: jak przeliczyć prędkość w km/h na tempo min/km, po co nachylenie 1% i jak zacząć. Tabela przeliczeń i linki do kalkulatorów.",
+    lead: "Bieżnia pokazuje prędkość w km/h, a zegarek i plany treningowe podają tempo w min/km. Poniżej: jak jedno przeliczyć na drugie, co znaczy nachylenie 1% i jak spokojnie zacząć.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Nie zastępuje trenera ani lekarza. Przy chorobach przewlekłych, bólu albo wątpliwościach co do zdrowia skonsultuj się z lekarzem. Zasady bezpieczeństwa danej bieżni znajdziesz w jej instrukcji.",
+    convertTitle: "Z km/h na min/km",
+    convertBody:
+      "Tempo w minutach na kilometr to 60 podzielone przez prędkość w km/h, zapisane jako minuty i sekundy. Na przykład 10 km/h to 6:00 min/km, a 12 km/h to 5:00 min/km. Wyświetlacze bieżni bywają przybliżone, więc przy ważnych porównaniach traktuj liczby orientacyjnie.",
+    inclineTitle: "Dlaczego nachylenie 1%",
+    inclineBody:
+      "Na dworze biegacz pokonuje opór powietrza, a na bieżni go nie ma. W badaniu Jonesa i Dousta (1996, Journal of Sports Sciences) nachylenie 1% najlepiej odzwierciedlało koszt energetyczny biegu na dworze przy typowych prędkościach. Dlatego często ustawia się 1%. To przybliżenie: przy wolnym tempie różnica jest mała, a wiele bieżni ma też inną amortyzację niż asfalt.",
+    tableCaption: "Prędkość na bieżni i tempo",
+    colKmh: "Prędkość (km/h)",
+    colPace: "Tempo (min/km)",
+    tableNote: "Tempo to 3600 podzielone przez prędkość, zaokrąglone do sekundy. To przeliczenie, nie zalecenie, jak szybko biegać.",
+    startTitle: "Jak zacząć",
+    startBody:
+      "Zacznij od tempa, w którym możesz swobodnie rozmawiać. Pierwsze minuty potraktuj jak rozgrzewkę, a prędkość zmieniaj małymi krokami. Zwróć uwagę na bezpieczeństwo: stań na bocznych pasach przy starcie, używaj zatrzymania awaryjnego (klucza) i nie schodź z pasa w biegu.",
+    toolsTitle: "Przydatne narzędzia i słownik",
+    toolIncline: "Kalkulator: nachylenie bieżni i tempo po płaskim",
+    toolSpeed: "Kalkulator: min/km na km/h",
+    toolSlope: "Kalkulator: tempo na podbiegach",
+    toolPlan: "Plan od zera do 5 km",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy bieganie na bieżni jest łatwiejsze niż na dworze?",
+      a1: "Przy tej samej prędkości i bez nachylenia bywa nieco łatwiejsze, bo nie ma oporu powietrza. Dlatego często ustawia się nachylenie 1%. Różnice zależą od prędkości i od konkretnej bieżni.",
+      q2: "Jak przeliczyć prędkość bieżni na tempo?",
+      a2: "Podziel 60 przez prędkość w km/h, żeby dostać minuty na kilometr (np. 12 km/h to 5 minut na kilometr). Gotowe wartości znajdziesz w tabeli na tej stronie i w kalkulatorze.",
+      q3: "Czy muszę ustawiać nachylenie 1%?",
+      a3: "Nie. To popularna konwencja, nie obowiązek. Możesz biegać bez nachylenia; pamiętaj tylko, że wysiłek na dworze może być nieco większy przy tym samym tempie.",
+    },
+  },
   parkrun: {
     name: "Pierwszy parkrun",
     title: "Pierwszy parkrun: jak zacząć i jakie tempo na 5 km",
