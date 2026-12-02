@@ -42,6 +42,7 @@ export const GUIDE_MODIFIED: Readonly<Record<string, string>> = {
   "pierwszy-start-na-5-km": "2026-12-02",
   "profil-wysokosciowy-trasy": "2026-12-02",
   "regeneracja-po-zawodach": "2026-11-30",
+  "sztafeta-jak-zorganizowac": "2026-12-02",
   "tapering-przed-maratonem": "2026-11-30",
   "trasa-biegu-gorskiego": "2026-12-02",
   "ubior-na-bieganie-zima": "2026-11-30",

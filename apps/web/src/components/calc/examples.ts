@@ -16,6 +16,7 @@ import { tempoSession } from "@wydolni/core/tempo-session";
 import { hillRepeats } from "@wydolni/core/hill-repeats";
 import { ladderSession } from "@wydolni/core/ladder-session";
 import { paceGap } from "@wydolni/core/pace-gap";
+import { paceAtPercent } from "@wydolni/core/percent-pace";
 import { efficiencyFactor } from "@wydolni/core/efficiency-factor";
 import { paceFade } from "@wydolni/core/pace-fade";
 import { stopsPace } from "@wydolni/core/stops-pace";
@@ -34,6 +35,7 @@ import { splitBalance } from "@wydolni/core/split-balance";
 import { toDecimalMinutes } from "@wydolni/core/time-convert";
 import { longRunShare } from "@wydolni/core/long-run-share";
 import { loopLaps } from "@wydolni/core/loop-laps";
+import { trackLane } from "@wydolni/core/track-lane";
 import { analyzeKmSplits } from "@wydolni/core/km-splits";
 import { weeklyVolume } from "@wydolni/core/weekly-volume";
 import { personalExponent } from "@wydolni/core/personal-exponent";
@@ -247,6 +249,8 @@ export function calcExample(id: CalcId): string {
       const c = criticalSpeed({ km: 3, seconds: 750 }, { km: 5, seconds: 1300 })!;
       return tc("calc.calculators.criticalSpeed.example", { pace: formatPace(c.paceSPerKm), reserve: String(c.reserveM) });
     }
+    case "percentPace":
+      return tc("calc.calculators.percentPace.example", { pace: formatPace(paceAtPercent(300, 85)!.paceSPerKm) });
     case "efficiencyFactor":
       return tc("calc.calculators.efficiencyFactor.example", { ef: formatDecimal(efficiencyFactor(360, 150)!, 2) });
     case "paceFade": {
@@ -274,6 +278,10 @@ export function calcExample(id: CalcId): string {
     case "longRunShare": {
       const l = longRunShare(40, 12)!;
       return tc("calc.calculators.longRunShare.example", { share: formatDecimal(l.sharePercent, 0) });
+    }
+    case "trackLane": {
+      const l = trackLane(4, 25, 300)!;
+      return tc("calc.calculators.trackLane.example", { total: formatDecimal(l.extraTotalM, 0), seconds: formatDuration(l.extraSeconds) });
     }
     case "kmSplits": {
       const k = analyzeKmSplits([310, 305, 300, 302, 308, 312])!;

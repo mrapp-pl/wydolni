@@ -1,0 +1,150 @@
+# UX direction — calm, lifestyle-running Wydolni
+
+Owner of this document: UX Lead (team set up by the owner on 2026-12-02). Companion to `IDENTYFIKACJA.md`
+(colours, Figtree, radii). Issues and PRs of the UX team carry the label `ux`. A new idea that is not covered here goes to
+the UX Lead on the team board (#9) first.
+
+## 0. Hard constraints (from the owner)
+
+- **Colours stay.** Token values in `packages/ui-tokens` are not changed; WCAG AA is guarded by tests. **Figtree stays.**
+- **No feature or page is removed, no URL changes** (SEO). We reorganise: hubs, grouping, order, "less on screen, more under a disclosure".
+  A URL change is allowed only with a 308 redirect and a note in the PR.
+- **No new npm dependencies** (owner decision).
+- User-visible text stays Polish, through the translation files; this document and everything on GitHub is English.
+- Every visual PR shows screenshots: light, dark, phone (390 px), before and after. No accessibility regressions
+  (focus, 44 px touch targets on coarse pointers, screen readers, 320 px reflow).
+
+## 1. Audit (2026-12-02, local build, 1280 px light/dark and 390 px)
+
+Measured with Playwright on the running app (`main`), full-page height and counts of links inside `<main>`:
+
+| Page | Height desktop / phone | Links in `<main>` | Finding |
+|---|---|---|---|
+| `/` | 1.4k / 2.2k px | 10 | Bare: hero, then 4 "start here" cards, then 3 section cards. No guides, tools, plans or races surfaced. Footer is taller than the content on phone. |
+| `/kalkulatory` | 6.5k / **13.2k px** | **256** | Flat wall of ~75 identical rows plus 5 "quick start" cards, search box *below* the cards, then separate link blocks (tempo targets, pace tables, city pages, tools, trail, January block). Not grouped by task. |
+| `/poradniki` | 5.3k / 7.5k px | 40 | 33 guides in one undifferentiated column (no categories, no thumbnails, no filter, no search); card content is a title plus a 2-line SEO description. Right half of the desktop screen is empty. |
+| `/narzedzia` | 3.6k / 4.4k | 21 | 18 tools as H2 sections; duplicates what `/kalkulatory` already lists under "Tools". |
+| `/slownik` | 19.8k / **23.5k px** | 261 | Single endless list; no A–Z jump bar, no search. |
+| `/tempo` | 8k / 11k | 208 | Link directory without grouping or lead-in. |
+| `/katalog` | 5.9k / 7.1k | 71 | Long list; no filter by goal/level. |
+| `/starty`, `/blog` | ~1k | 2–3 | Empty or nearly empty hubs (catalogue empty); still in the main menu. |
+| Articles (`/poradniki/*`) | 2.9–3.3k | 11–12 | One column, no table of contents, no breadcrumbs, 9 "tools/links" at the end in a flat list. |
+| Footer (all pages) | — | ~25 | Five rows of ad-hoc links (main menu repeated, "more" row, legal row, 4 underlined links, feedback block, roadmap link). Visually noisy, no grouping, inconsistent link styles (plain vs underlined). |
+
+Cross-cutting problems:
+
+1. **Information architecture.** Main menu has 5 items (Kalkulatory, Tempo, Plany, Katalog, Blog), but **Poradniki (33 pages), Narzędzia (18), Starty, Słownik are not in it** — they are reachable only through other pages or the footer. "Tempo" and "Kalkulatory" overlap, "Katalog jednostek" is a niche item given main-menu weight, Blog is almost empty.
+2. **Duplication.** The same links appear in menu + footer + hub + "see also" blocks; tools are listed on `/kalkulatory`, `/narzedzia` and the home page.
+3. **No hierarchy of content.** Every item is a same-weight white card or row; nothing says "start here", "popular", "new". Lists of 30–260 links without categories or search.
+4. **Inconsistent page chrome.** Hub headers use `PageHeader` (24 px title + 14 px lead) on some pages, an H1 at 24/32 px on the home page, different lead sizes (`text-sm` vs `text-lg`); cards vary (`Card`, bare `Link` boxes, rows); spacing between blocks is set per page.
+5. **Phone.** No bottom navigation on the public site (hamburger only); 40 tap targets on `/poradniki` are under 32 px high on desktop emulation; extremely long pages (13k–23k px) with no way to jump or search; search lives only on `/kalkulatory` and `/szukaj`.
+6. **Articles** have no outline, no breadcrumbs (JSON-LD only), and end in a flat link list instead of one clear "next step".
+
+## 2. Research — patterns we adopt (no brands or artwork copied)
+
+- **Bottom tab bar on phone: 3–5 destinations with labels**, a "More" tab for the rest (Smashing Magazine, UX Planet, AppMySite guides on tab-bar design). The panel already follows this; the public site does not.
+- **Match navigation to the user's phase** (plan → do → review) rather than to our feature list (running-app screen reviews). For the public site: *learn → calculate → plan → race*.
+- **Progressive disclosure:** short summary first, details on demand; break long flows into small steps (UXPin; already a Wydolni "kokpit" rule).
+- **Articles:** 50–70 characters per line (we already cap at `prose` 680 px); a table of contents for long pieces, non-sticky inside the article so it does not compete with global navigation (NN/g); related content *outside* the reading column or after the article; **one call to action right after the body** (editorial UX guidance).
+- **Hubs as curated entry points:** categories, "start here" row, popular items, search always at hand — instead of one alphabetical list.
+
+Sources: <https://uxplanet.org/bottom-tab-bar-navigation-design-best-practices-48d46a3b0c36>,
+<https://smashingmagazine.com/2016/11/the-golden-rules-of-mobile-navigation-design>,
+<https://blog.appmysite.com/bottom-navigation-bar-in-mobile-apps-heres-all-you-need-to-know/>,
+<https://screensdesign.com/articles/running-app-screen-design-examples/>,
+<https://www.uxpin.com/studio/blog/mobile-app-design-examples>,
+<https://nngroup.com/articles/table-of-contents>, <https://nngroup.com/articles/formatting-long-form-content>,
+<https://medium.com/james-johnson/ux-for-editorial-design-on-the-web-7e9192df20ef>,
+<https://www.tiny.cloud/resources/content-design-guide/>.
+
+## 3. Principles
+
+1. **One screen, one job.** Each page has a single primary action and at most one "start here" block.
+2. **Fewer links, grouped.** A list longer than ~12 items gets categories, search or a "show all" disclosure. Nothing is deleted — it moves under a disclosure or onto a hub.
+3. **Hubs lead, pages follow.** Every content type has one hub; pages link back to it (breadcrumb) and forward to **one** next step.
+4. **Calm over dense** on public pages (lifestyle feel); the panel stays "kokpit" (dense, numbers first).
+5. **Show the result before the explanation** (tools); methodology, sources and FAQ under disclosures.
+6. **Same thing looks the same.** Use shared components (below); no page-local card or header styles.
+
+## 4. Layout foundation (tokens, no new values)
+
+- **Grid:** `max-w-content` (1120) container, 16 px gutter on phone (`px-4`), 24 px from `sm`. 12-col thinking, expressed as: 1 column phone, 2 columns `sm`, 3 columns `wide` (900) for cards; articles single column `prose` (680) with an optional 2-column layout (prose + aside, aside ≥ `wide`).
+- **Spacing scale** (`space`: 4/8/12/16/24/32/48): inside a card 16 (20 from `sm`); between items in a list/grid 12; between blocks on a page **24** (`gap-6`); between a page header and the first block 24; major sections on the home page 48. No other gaps.
+- **Type scale** (existing 12/14/15/18/24/32): page H1 = `xl` 24 bold (home hero `xxl` 32 from `sm`); section H2 = `lg` 18 semibold; card title = `md` 15–`lg` semibold; body `md` 15; lead = `md` muted (not `lg`); meta/labels `sm` 14 / `xs` 12. Hierarchy by weight and `muted`, not by extra sizes.
+- **Radii/lines:** as in `IDENTYFIKACJA.md` (cards 14, controls 8, pills). Flat, one hairline, no shadows.
+
+## 5. Page templates
+
+### 5.1 Hub (`/poradniki`, `/kalkulatory`, `/narzedzia`, `/plany`, `/starty`, `/slownik`, `/tempo`, `/katalog`, `/blog`)
+`HubHeader` (H1 + one-line lead + **search field** when the list is > 12) → **"Start here"** row (3–4 featured cards, curated list in code) →
+**category chips** (filter or anchors; every category is also a section with an H2 so the full list stays in the HTML for SEO) →
+**card grid** (thumbnail-or-icon, title, one-line description, meta such as reading time or type) → secondary links under a disclosure ("Więcej").
+Long lists (> ~12 in a category) show the first 6–8 with a "Pokaż wszystkie (N)" disclosure — all links remain in the DOM (use `<details>`, not conditional rendering).
+Glossary: A–Z jump bar + search. Pace/city/target link directories: grouped by distance with a lead-in.
+
+### 5.2 Article (guides, blog, plan pages)
+Breadcrumb → H1 → meta line (updated date, reading time) → **short summary / "in short" box** → body at `prose` width →
+(≥ 3 H2: **in-page outline**, non-sticky on phone as a collapsed disclosure, sticky aside on `wide`) → inline tool callouts (one card, max 2 per article) →
+FAQ under disclosures → **one "next step" card** (the single best action: a tool, plan or next guide, chosen per article) →
+"Related" (max 3 cards) → "Edit this page / report" link. The 9-link flat list at the end of guides becomes the "next step" card + 3 related.
+
+### 5.3 Tool (calculators, `/narzedzia/*`)
+Breadcrumb → H1 + one-line lead → **tool first** (inputs and result above the fold on phone) → "How we calculate it" and sources under disclosures →
+FAQ under disclosures → "Next step" card (`ToolNextSteps` already exists — keep, restyle) → neighbouring tools in a horizontal strip (`CalcTabs` pattern), not a 90-link block.
+
+### 5.4 Panel (`/app/*`)
+Keep the "kokpit" rules from `IDENTYFIKACJA.md`. Alignment tasks only: same `PageHeader`, same card and spacing scale, bottom tabs ≤ 5 with labels (already), "Więcej" grouped as the side menu. No new panel features here.
+
+## 6. Information architecture
+
+**Main menu (public, 5 items; hard cap 6):**
+
+| Slot | Label (PL) | Hub URL (unchanged) | Contains |
+|---|---|---|---|
+| 1 | Poradniki | `/poradniki` | guides + blog + glossary (glossary as a hub section and search) |
+| 2 | Kalkulatory | `/kalkulatory` | calculators, pace tables (`/tempo`, `/tabela-tempa`), conversion table, catalogue of units as a section |
+| 3 | Plany | `/plany` | plans, `/plan-na-cel`, `/postanowienie`, challenge pages |
+| 4 | Narzędzia | `/narzedzia` | printable/sharable tools (karta startu, marszobieg, trening grupowy …) |
+| 5 | Starty | `/starty` | race calendar, `/trasy` |
+| — | (right) Zaloguj się · Otwórz panel | | |
+
+- `Tempo` and `Katalog jednostek` leave the top level; their pages stay at the same URLs and are surfaced as hub sections ("Tabele tempa", "Katalog jednostek") and via search. `Blog` moves under Poradniki (hub section "Artykuły") **until it has content**; `/blog` stays reachable.
+- **Phone:** hamburger replaced by a **bottom bar of 4 items + "Więcej"**: Poradniki, Kalkulatory, Plany, Narzędzia, Więcej (Starty, Słownik, Zaloguj, Otwórz panel, Roadmapa, Pomoc). Public pages only; the panel keeps its own bar. Search icon in the top bar on every page (opens `/szukaj` or an inline field).
+- **Breadcrumbs** on every page below a hub (visual + existing JSON-LD): `Wydolni › Poradniki › <title>`.
+- **Footer (calm, 3 columns on desktop, accordions on phone):** *Odkrywaj* (the five hubs + Słownik, Tempo, Katalog), *O Wydolni* (Co weszło od was, Mapa rozwoju, Dla klubów, Odznaka, Kanał RSS, Pomóż), *Prawne* (Regulamin, Prywatność, Zasady społeczności, Zastrzeżenia) + one line of feedback links + one-line disclaimer + copyright. One link style (plain `muted`, underline on hover).
+- **Home:** hero (one primary + one secondary action) → "Start here" (4 task cards, as today) → five hub cards with an icon and one line → "Today's pick" row (latest guide / popular calculator, curated) → install card only when relevant.
+
+## 7. Component patterns (to build in the design system lane)
+
+All in `apps/web/src/components/ui`, tokens only, covered by tests, light/dark/phone screenshots in the PR:
+`HubHeader`, `SectionHeading`, `ContentCard` (variants: icon, thumbnail, compact row), `CardGrid`, `CategoryChips`,
+`SearchField` (filter-in-page, progressive enhancement), `Disclosure` (`<details>` styled; 44 px summary), `Breadcrumbs`,
+`ArticleLayout` (+ `Outline`, `InShort`, `NextStepCard`, `RelatedCards`), `ToolLayout` (+ `ToolSection` disclosures), `BottomNav` (public), `SiteFooter` v2.
+Rules: a card is one link (whole card clickable, `CARD_LINK` pattern), no nested cards, one primary button per screen, focus ring always visible, summary rows ≥ 44 px on coarse pointers.
+
+## 8. What we show at once vs under a disclosure
+
+| Always visible | Under a disclosure ("Więcej" / `<details>`) |
+|---|---|
+| H1, one-line lead, primary action | Methodology, formulas, sources |
+| Result of a tool | FAQ, "limitations", long explanations |
+| "Start here" (3–4) + categories | Items beyond the first 6–8 of a category ("Pokaż wszystkie (N)") |
+| One "next step" | Related lists, rarely used links, city/target page directories |
+| Breadcrumb, search | Footer groups on phone |
+
+## 9. Rollout plan (stages; each stage = few, bigger PRs)
+
+1. **Foundations (System projektowy):** spacing/type rules as documented helpers, `PageHeader` v2 (`HubHeader`), `ContentCard`, `CardGrid`, `Disclosure`, `Breadcrumbs`, `SearchField`, `CategoryChips`; one test that guards the scale (no ad-hoc gaps in page templates). Blocks everything below.
+2. **Navigation (Architektura informacji):** main menu per §6, public bottom bar on phone, footer v2, header search; home page restructure. `navigation.ts` stays the single source.
+3. **Hubs:** `/poradniki` (categories, start here, search), `/kalkulatory` (groups, search first, one directory block), `/narzedzia`, `/plany`, `/slownik` (A–Z), `/tempo` + `/katalog` (grouped), `/starty` + `/blog` (honest empty states).
+4. **Content pages:** `ArticleLayout` rolled out to all guides in batches (one PR per ~8 guides: breadcrumb, in short, outline, next step, related) — content text unchanged.
+5. **Tools and phone:** `ToolLayout` on calculators and `/narzedzia/*`, result above the fold at 390 px, 320 px reflow check, tap targets.
+6. **Visual QA (Tester wizualny):** screenshot matrix (light/dark/390) for every touched page in the PR; regression list; a11y pass (focus order, landmarks, 44 px).
+7. **Panel alignment** (low priority, after 2–6).
+
+Success looks like: `/kalkulatory` ≤ ~3 screens on phone before "show all", `/poradniki` has categories and search, every public page is reachable in ≤ 2 taps from the bottom bar, footer ≤ 40 % of today's height on phone.
+
+## 10. Lanes and issue map
+
+Roles: **Architektura informacji** (A), **System projektowy** (S), **Strony treści** (C), **Narzędzia i telefon** (T), **Tester wizualny** (Q).
+Order and dependencies live in the issues; S issues go first, A/C/T build on them, Q verifies each PR. Conflicting files: `navigation.ts`, `SiteHeader/Footer` belong to lane A only; hub pages to the lane that owns the issue; do not restyle the same page in two PRs at once.

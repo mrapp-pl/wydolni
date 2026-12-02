@@ -424,6 +424,13 @@ export const plCalcContent = {
       caveats:
         "Model opisuje wysiłki na maksimum możliwości trwające ok. 2–30 minut, na podobnej trasie i w podobnych warunkach. Dwa wyniki z różnych dni i pogody dadzą niepewną wartość. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
+    percentPace: {
+      example: "85% prędkości z tempa 5:00/km to tempo ok. {pace}/km.",
+      method:
+        "Procent dotyczy prędkości, nie czasu na kilometr: tempo przy danym procencie to tempo odniesienia podzielone przez ten procent (jako ułamek). Mniej niż 100% oznacza wolniej, więcej niż 100% szybciej. Tempo zaokrąglamy do pełnej sekundy, a prędkość do 0,1 km/h.",
+      caveats:
+        "To rachunek na liczbach: nie uwzględnia podbiegów, upału ani zmęczenia, a procent z planu bywa liczony inaczej (np. od tętna). Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
+    },
     efficiencyFactor: {
       example: "Tempo 6:00/km przy średnim tętnie 150 daje współczynnik ok. {ef} m/min na uderzenie serca.",
       method:
@@ -486,6 +493,13 @@ export const plCalcContent = {
         "Udział to długość długiego biegu podzielona przez kilometry całego tygodnia, razy sto. Pasmo 25–35% to często przywoływana orientacja, nie przepis: pokazujemy, ile kilometrów miałby długi bieg, gdyby zajmował 25 i 35% Twojego tygodnia.",
       caveats:
         "To tylko rachunek na liczbach, które wpiszesz. Nie ocenia, czy bieg jest dla Ciebie odpowiedni, bo nie zna Twojego zdrowia ani doświadczenia. Przy małym kilometrażu udział jednego biegu z natury wychodzi wysoki. Wpisujesz same liczby, bez danych osobowych.",
+    },
+    trackLane: {
+      example: "25 okrążeń na torze 4 w tempie 5:00/km to ok. {total} m więcej niż na torze 1, czyli {seconds} straty.",
+      method:
+        "Oba łuki bieżni to półokręgi, więc każdy tor dalej od wewnętrznego dodaje 2 × π × szerokość toru na okrążenie; proste są takie same. Przyjmujemy typową szerokość toru 1,22 m i okrążenie na torze 1 równe 400 m. Dodatkowy dystans to ta wartość razy liczba okrążeń, a czas to dystans razy tempo. Wyniki zaokrąglamy do 0,1 m i pełnej sekundy.",
+      caveats:
+        "To rachunek dla standardowej bieżni 400 m: na innych obiektach szerokość toru i promień łuku mogą się różnić. Zakładamy, że bieg trzyma się środka toru, a nie krawędzi. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa.",
     },
     kmSplits: {
       example: "Kilometry 5:10, 5:05, 5:00, 5:02, 5:08 i 5:12 dają średnie tempo {average}/km i rozrzut {spread} s między najszybszym a najwolniejszym.",
@@ -873,6 +887,14 @@ export const plCalcContent = {
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
+    percentPace: {
+      q1: "Co znaczy 85% tempa maratońskiego?",
+      a1: "Prędkość równa 85% prędkości maratońskiej, więc tempo wolniejsze: przy 5:00/km to około 5:53/km. Procent liczymy od prędkości, nie od czasu na kilometr.",
+      q2: "Jakie tempo odniesienia wpisać?",
+      a2: "To, do którego odnosi się plan: najczęściej tempo startowe na maraton, półmaraton lub 10 km albo tempo z kalkulatora tempa treningowego.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
     efficiencyFactor: {
       q1: "Co to jest współczynnik efektywności?",
       a1: "Prędkość w metrach na minutę podzielona przez średnie tętno. Im wyższy przy podobnym wysiłku, tym więcej prędkości na jedno uderzenie serca.",
@@ -942,6 +964,14 @@ export const plCalcContent = {
       a1: "Często podaje się orientacyjnie 25–35%, ale to nie reguła. Kalkulator pokazuje tylko, gdzie wypada Twój bieg względem tego pasma.",
       q2: "Czy kilometry długiego biegu wliczam do tygodnia?",
       a2: "Tak. Wpisz łączny kilometraż tygodnia, razem z długim biegiem.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    trackLane: {
+      q1: "O ile metrów dłuższe jest okrążenie na torze 2?",
+      a1: "O około 7,7 m. Każdy kolejny tor dodaje tyle samo, więc tor 8 to ok. 53,7 m więcej na okrążenie.",
+      q2: "Dlaczego w biegu na 400 m zawodnicy startują z przesunięciem?",
+      a2: "Żeby wyrównać dystans: zawodnik z zewnętrznego toru przebiega po łukach dłuższą drogę, więc dostaje wyprzedzenie równe dodatkowemu dystansowi.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
