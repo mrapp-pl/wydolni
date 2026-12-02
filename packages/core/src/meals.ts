@@ -403,3 +403,12 @@ export function dayBalance(targetKcal: number, eatenKcal: number, tolerance = 0.
   const status: BalanceStatus = ratio > 1 + tolerance ? "over" : ratio < 1 - tolerance ? "under" : "onTarget";
   return { remaining, ratio, status };
 }
+
+/** Grupa posiłku wg godziny (0–23, Europe/Warsaw — użyj `warsawHour`): do 10 śniadanie, do 12 drugie śniadanie, do 16 obiad, do 21 kolacja, potem przekąska. */
+export function mealTypeForHour(hour: number): "breakfast" | "second_breakfast" | "lunch" | "dinner" | "snack" {
+  if (hour < 10) return "breakfast";
+  if (hour < 12) return "second_breakfast";
+  if (hour < 16) return "lunch";
+  if (hour < 21) return "dinner";
+  return "snack";
+}

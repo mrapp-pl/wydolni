@@ -75,3 +75,17 @@ export function monthlyChallengePlan(input: MonthChallengeInput): MonthChallenge
     weeks: spans.map((s, i) => ({ ...s, runs: runs[i]!, km: runs[i]! * kmPerRun })),
   };
 }
+
+/** Najbliższe wystąpienie miesiąca (1–12) jako "RRRR-MM-01": bieżący rok, a jeśli miesiąc już minął — następny. */
+export function monthDate(month: number, today: string): string {
+  const year = Number(today.slice(0, 4));
+  const current = Number(today.slice(5, 7));
+  return `${month < current ? year + 1 : year}-${String(month).padStart(2, "0")}-01`;
+}
+
+/** Domyślny miesiąc wyzwania (1–12): po 20. dniu następny miesiąc (grudzień → styczeń), inaczej bieżący. */
+export function defaultChallengeMonth(today: string): number {
+  const month = Number(today.slice(5, 7));
+  const day = Number(today.slice(8, 10));
+  return day > 20 ? (month % 12) + 1 : month;
+}
