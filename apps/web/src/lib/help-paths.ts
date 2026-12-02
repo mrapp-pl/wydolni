@@ -11,15 +11,15 @@ export interface HelpPath {
 }
 
 export const HELP_PATHS: HelpPath[] = [
-  { id: "bug", href: `${ISSUES_NEW_URL}?template=blad.yml`, labels: ["blad"] },
-  { id: "text", href: `${ISSUES_NEW_URL}?template=blad.yml&title=${encodeURIComponent("Tekst: ")}`, labels: ["blad"] },
-  { id: "idea", href: `${ISSUES_NEW_URL}?template=pomysl.yml`, labels: ["pomysl"] },
-  { id: "calc", href: CALC_SUGGEST_URL, labels: ["pomysl"] },
-  { id: "race", href: RACE_SUGGEST_URL, labels: ["spolecznosc"] },
+  { id: "bug", href: `${ISSUES_NEW_URL}?template=blad.yml`, labels: ["bug"] },
+  { id: "text", href: `${ISSUES_NEW_URL}?template=blad.yml&title=${encodeURIComponent("Tekst: ")}`, labels: ["bug"] },
+  { id: "idea", href: `${ISSUES_NEW_URL}?template=pomysl.yml`, labels: ["idea"] },
+  { id: "calc", href: CALC_SUGGEST_URL, labels: ["idea"] },
+  { id: "race", href: RACE_SUGGEST_URL, labels: ["community"] },
   {
     id: "vote",
-    href: `${ISSUES_URL}?q=${encodeURIComponent("is:issue is:open label:pomysl sort:reactions-+1-desc")}`,
-    labels: ["pomysl"],
+    href: `${ISSUES_URL}?q=${encodeURIComponent("is:issue is:open label:idea sort:reactions-+1-desc")}`,
+    labels: ["idea"],
   },
 ];
 

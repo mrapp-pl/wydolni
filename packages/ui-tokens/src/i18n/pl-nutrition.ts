@@ -306,6 +306,8 @@ export const plNutrition = {
     title: "Eksport do arkusza",
     lead: "Plik XLSX z wybranego miesiąca: kalorie, waga i aktywność, treningi, plan a wykonanie, a do tego starty, buty i Twoje produkty. Plik powstaje na tym urządzeniu.",
     month: "Miesiąc",
+    prevMonth: "Poprzedni miesiąc",
+    nextMonth: "Następny miesiąc",
     download: "Pobierz arkusz (XLSX)",
     share: "Udostępnij arkusz (XLSX)",
     working: "Przygotowuję…",

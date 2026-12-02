@@ -3,6 +3,7 @@
 // pomijane i zastępowane wartością domyślną — link od obcej osoby nigdy nie wywala kalkulatora.
 // Import: `@wydolni/core/calc-state`. Bez zależności od UI i serwera.
 
+import { isIsoDate } from "./calendar";
 import { parseClock, parseDecimal, parseTimeOfDay, RACE_DISTANCES } from "./calculators";
 
 export type CalcStateId =
@@ -25,11 +26,12 @@ export type CalcStateId =
   | "personalExponent"
   | "resultCompare"
   | "raceMorning"
+  | "raceWeek"
   | "spectator";
 
 type FieldSpec =
   | { kind: "oneOf"; values: readonly string[]; default: string }
-  | { kind: "clock" | "decimal" | "int" | "tod" | "list"; default: string }
+  | { kind: "clock" | "decimal" | "int" | "tod" | "list" | "date"; default: string }
   | { kind: "bool"; default: "0" | "1" };
 
 const oneOf = (values: readonly string[], def = values[0]!): FieldSpec => ({ kind: "oneOf", values, default: def });
@@ -37,6 +39,7 @@ const clock = (def = ""): FieldSpec => ({ kind: "clock", default: def });
 const decimal = (def = ""): FieldSpec => ({ kind: "decimal", default: def });
 const tod = (def = ""): FieldSpec => ({ kind: "tod", default: def });
 const list = (def = ""): FieldSpec => ({ kind: "list", default: def });
+const date = (def = ""): FieldSpec => ({ kind: "date", default: def });
 const int = (def = ""): FieldSpec => ({ kind: "int", default: def });
 
 const UNIT = oneOf(["km", "mi"]);
@@ -92,6 +95,8 @@ export const CALC_STATE_SPECS: Record<CalcStateId, Record<string, FieldSpec>> = 
   resultCompare: { distance: distance("10k"), distanceCustom: decimal(), timeA: clock(), timeB: clock() },
   // godzina startu jako dwa pola (h, min): wartości sprawdza kalkulator (parseTimeOfDay)
   raceMorning: { startH: int(), startM: int(), travel: int(), prep: int("60"), venue: int("45"), warmup: int("15") },
+  // data startu „RRRR-MM-DD”: kalkulator parsuje ją z formularza (parseRaceDate) i zapisuje w linku w tej postaci
+  raceWeek: { date: date() },
   gels: { distance: distance("hm"), distanceCustom: decimal(), time: clock(), perHour: decimal("60"), gelCarbs: decimal("22") },
 };
 
@@ -119,6 +124,8 @@ function isValid(spec: FieldSpec, value: string): boolean {
       return /^\d{1,3}$/.test(value);
     case "tod":
       return parseTimeOfDay(value) !== null;
+    case "date":
+      return isIsoDate(value);
     case "list":
       return value.split(/[\s;]+/).every((p) => p === "" || parseDecimal(p) !== null);
   }
