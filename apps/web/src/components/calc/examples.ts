@@ -177,7 +177,7 @@ export function calcExample(id: CalcId): string {
     }
     case "shoeMileage": {
       const f = shoeReplacementForecast({ currentKm: 350, weeklyKm: 30, today: "2026-12-31" })!;
-      return t("calc.calculators.shoeMileage.example", { weeks: formatDecimal(f.weeks, 0), km: formatDecimal(f.remainingKm, 0) });
+      return t("calc.calculators.shoeMileage.example", { weeks: tp("calc.calculators.shoeMileage.exampleWeeks", Math.round(f.weeks)), km: formatDecimal(f.remainingKm, 0) });
     }
     case "stopsPace": {
       const s = stopsPace({ distanceKm: 10, goalSeconds: 3000, stops: 4, stopSeconds: 15 })!;
@@ -211,7 +211,7 @@ export function calcExample(id: CalcId): string {
     }
     case "distanceGoal": {
       const g = distanceGoal(1000, 250, 25)!;
-      return t("calc.calculators.distanceGoal.example", { weeks: formatDecimal(g.weeks, 0) });
+      return t("calc.calculators.distanceGoal.example", { weeks: tp("calc.calculators.distanceGoal.exampleWeeks", Math.round(g.weeks)) });
     }
     case "altitudePace": {
       const a = altitudePace(300, 2000)!;
