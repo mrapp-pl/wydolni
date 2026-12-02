@@ -2272,6 +2272,9 @@ export const plCalc = {
     disclaimer: "Treści mają charakter informacyjny i nie zastępują porady lekarza ani trenera. Przy złym samopoczuciu lub chorobie skonsultuj się ze specjalistą.",
     jump: "Przejdź do hasła",
     open: "Otwórz:",
+    suggestTitle: "Brakuje jakiegoś pojęcia?",
+    suggestLead: "Podpowiedz hasło, które warto dodać. Zgłoszenie jest publiczne na GitHubie — nie wpisuj danych osobowych ani zdrowotnych. Definicje są opisowe, nie są poradą medyczną.",
+    suggestLink: "Zgłoś brakujące hasło",
   },
   catalog: {
     title: "Katalog jednostek treningowych",
