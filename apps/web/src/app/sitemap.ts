@@ -84,7 +84,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...PACE_TABLE_DISTANCES.map((d) => page(`/tabela-tempa/${d.slug}`, 0.7)),
     ...DISTANCE_IN_TIME_MINUTES.map((m) => page(`/tabela-tempa/${distanceInTimeSlug(m)}`, 0.7)),
     page("/tabela-tempa/km-h-na-min-km", 0.7),
-    },
     page("/tabela-tempa/ile-krokow", 0.7),
     page(`/tabela-tempa/${MILE_PACE_TABLE_SLUG}`, 0.7),
     page("/tabela-przeliczen-wynikow", 0.7),
