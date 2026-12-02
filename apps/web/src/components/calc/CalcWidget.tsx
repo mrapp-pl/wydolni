@@ -40,6 +40,7 @@ const RouteGradeCalc = dynamic(() => import("./RouteGradeCalc").then((m) => m.Ro
 const CriticalSpeedCalc = dynamic(() => import("./CriticalSpeedCalc").then((m) => m.CriticalSpeedCalc));
 const KmSplitsCalc = dynamic(() => import("./KmSplitsCalc").then((m) => m.KmSplitsCalc));
 const PaceGapCalc = dynamic(() => import("./PaceGapCalc").then((m) => m.PaceGapCalc));
+const Yasso800Calc = dynamic(() => import("./Yasso800Calc").then((m) => m.Yasso800Calc));
 const TempoSessionCalc = dynamic(() => import("./TempoSessionCalc").then((m) => m.TempoSessionCalc));
 const LadderSessionCalc = dynamic(() => import("./LadderSessionCalc").then((m) => m.LadderSessionCalc));
 const StopsPaceCalc = dynamic(() => import("./StopsPaceCalc").then((m) => m.StopsPaceCalc));
@@ -194,6 +195,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <RouteGradeCalc />;
     case "criticalSpeed":
       return <CriticalSpeedCalc />;
+    case "yasso800":
+      return <Yasso800Calc />;
     case "tempoSession":
       return <TempoSessionCalc />;
     case "ladderSession":
