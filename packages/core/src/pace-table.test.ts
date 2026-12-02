@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows } from "./pace-table";
+import { MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows } from "./pace-table";
 import { formatDuration } from "./time";
 
 describe("pace table", () => {
@@ -134,12 +134,42 @@ describe("distanceInTimeRows", () => {
     const list = [...DISTANCE_IN_TIME_MINUTES];
     expect(new Set(list).size).toBe(list.length);
     expect(list).toEqual([...list].sort((a, b) => a - b));
-    for (const m of [20, 40, 50, 90]) expect(list).toContain(m);
+    for (const m of [10, 12, 15, 20, 25, 35, 40, 50, 90, 120]) expect(list).toContain(m);
     expect(distanceInTimeRows(90).find((r) => r.pace === "6:00")!.distanceKm).toBe(15);
     expect(distanceInTimeRows(20).find((r) => r.pace === "5:00")!.distanceKm).toBe(4);
   });
 
   it("adres: ile-km-w-30-minut", () => {
     expect(distanceInTimeSlug(30)).toBe("ile-km-w-30-minut");
+  });
+});
+
+describe("milePaceRows (min/km → min/milę)", () => {
+  const rows = milePaceRows();
+  const at = (pace: string) => rows.find((r) => r.pacePerKm === pace)!;
+
+  it("pokrywa 3:00–9:00 co 15 s", () => {
+    const { min, max, step } = MILE_PACE_TABLE_RANGE_SEC;
+    expect(rows).toHaveLength((max - min) / step + 1);
+    expect(rows[0]?.pacePerKm).toBe("3:00");
+    expect(rows.at(-1)?.pacePerKm).toBe("9:00");
+  });
+
+  it("przykładowe wiersze: 4:00 → 6:26, 5:00 → 8:03, 6:00 → 9:39", () => {
+    expect(at("4:00").pacePerMile).toBe("6:26");
+    expect(at("5:00").pacePerMile).toBe("8:03");
+    expect(at("6:00").pacePerMile).toBe("9:39");
+  });
+
+  it("prędkości: 5:00/km → 12,0 km/h i 7,5 mph", () => {
+    expect(at("5:00").speedKmh).toBe(12);
+    expect(at("5:00").speedMph).toBe(7.5);
+  });
+
+  it("nigdy „:60” ani puste wartości", () => {
+    for (const r of rows) {
+      expect(r.pacePerMile).toMatch(/^\d+:[0-5]\d$/);
+      expect(r.pacePerKm).toMatch(/^\d+:[0-5]\d$/);
+    }
   });
 });

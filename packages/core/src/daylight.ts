@@ -148,10 +148,16 @@ export function latestStartMinutes(day: DaylightDay, durationMin: number, until:
   return start >= dawn ? start : null;
 }
 
+/** Granice `daylightSeries`: zła liczba wierszy lub krok dają pustą listę, nie pętlę bez końca ani wyjątek. */
+const MAX_SERIES_ROWS = 60;
+const MAX_SERIES_STEP_DAYS = 366;
+
 /** Dni co `stepDays` (domyślnie 14) od `from`, `count` wierszy — do tabeli „jak zmienia się światło”. */
 export function daylightSeries(cityId: string, from: string, count = 9, stepDays = 14): DaylightDay[] {
   const rows: DaylightDay[] = [];
   if (!isIsoDate(from) || !daylightCityById(cityId)) return rows;
+  if (!Number.isInteger(count) || count < 1 || count > MAX_SERIES_ROWS) return rows;
+  if (!Number.isFinite(stepDays) || stepDays < 1 || stepDays > MAX_SERIES_STEP_DAYS) return rows;
   for (let i = 0; i < count; i++) {
     const row = daylightForDay(cityId, addDays(from, i * stepDays));
     if (row) rows.push(row);

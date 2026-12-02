@@ -1044,7 +1044,7 @@ export interface CadenceRow {
  * Pokazuje, jak (nie)duża zmiana kadencji zmienia krok. Błędne wejście → pusta lista.
  */
 export function cadenceTable(paceSecPerKm: number, from = 150, to = 190, step = 10): CadenceRow[] {
-  if (!(step > 0) || to < from) return [];
+  if (![from, to, step].every(Number.isFinite) || step <= 0 || to < from || (to - from) / step > 1000) return [];
   const rows: CadenceRow[] = [];
   for (let c = from; c <= to + 1e-9; c += step) {
     const stepM = stepLengthM(paceSecPerKm, c);

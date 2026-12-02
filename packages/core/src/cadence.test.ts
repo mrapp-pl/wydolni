@@ -64,3 +64,12 @@ describe("stepsOnDistances", () => {
     for (const bad of [0, -1, Number.NaN, Infinity]) expect(stepsOnDistances(bad)).toEqual([]);
   });
 });
+
+describe("cadenceTable: bad ranges", () => {
+  it("returns [] for zero, negative, NaN or infinite step/range and for more than 1000 rows", () => {
+    for (const [from, to, step] of [[150, 190, 0], [150, 190, -5], [150, 190, Number.NaN], [150, Number.POSITIVE_INFINITY, 10], [Number.NEGATIVE_INFINITY, 190, 10], [1, 100000, 1]] as const) {
+      expect(cadenceTable(300, from, to, step), `${from},${to},${step}`).toEqual([]);
+    }
+    expect(cadenceTable(300)).toHaveLength(5);
+  });
+});

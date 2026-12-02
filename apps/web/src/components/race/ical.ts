@@ -2,6 +2,7 @@
 
 import { buildICalendar, type ICalEvent } from "@wydolni/core/ical";
 import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
+import { defaultRaceDurationMin } from "@wydolni/core/race-ics";
 import { formatDuration } from "@wydolni/core/time";
 import { catalogCodeFromId, planDayHeadline, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import { raceKm, readPacing, type RaceRow } from "@wydolni/data/races";
@@ -18,7 +19,7 @@ export function raceEvent(race: RaceRow): ICalEvent {
   ]
     .filter(Boolean)
     .join("\n");
-  const durationMin = pacing.prediction ? Math.ceil(pacing.prediction.slow / 60) : race.predicted_time_s ? Math.ceil(race.predicted_time_s / 60) : 120;
+  const durationMin = pacing.prediction ? Math.ceil(pacing.prediction.slow / 60) : race.predicted_time_s ? Math.ceil(race.predicted_time_s / 60) : defaultRaceDurationMin(raceKm(race));
   return {
     uid: `race-${race.id}`,
     summary: `${race.name} · ${formatKm(raceKm(race), 1)} km`,
