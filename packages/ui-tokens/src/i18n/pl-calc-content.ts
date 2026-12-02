@@ -1812,6 +1812,26 @@ export const plCalcContent = {
       otherTimes: "Inne czasy biegu",
       linkTimeName: "Ile km w {minutes} minut",
     },
+    // Strona „km/h na min/km” (/tabela-tempa/km-h-na-min-km): prędkość bieżni → tempo.
+    kmhTable: {
+      title: "Km/h na min/km: tabela dla bieżni (6–22 km/h)",
+      description: "Przelicz prędkość bieżni w km/h na tempo min/km: tabela od 6 do 22 km/h co 0,5. Darmowa, bez konta, do wydruku.",
+      name: "Km/h na min/km",
+      lead: "Bieżnia pokazuje km/h, a plan treningowy podaje min/km? Znajdź prędkość w tabeli i odczytaj tempo.",
+      caption: "Prędkość bieżni (km/h) i tempo (min/km)",
+      colSpeed: "Prędkość (km/h)",
+      colPace: "Tempo (min/km)",
+      disclaimer: "Tabela jest informacją orientacyjną: bieżnie mogą się różnić kalibracją prędkości. Nie zastępuje planu treningowego ani porady lekarza lub trenera.",
+      faqTitle: "Najczęstsze pytania",
+      faq1q: "Jak zamienić km/h na min/km?",
+      faq1a: "Podziel 60 przez prędkość w km/h. Na przykład 12 km/h to 60 ÷ 12 = 5 minut na kilometr, czyli tempo 5:00 min/km.",
+      faq2q: "Jakie tempo daje 10 km/h?",
+      faq2a: "10 km/h to tempo 6:00 min/km, a 12 km/h to 5:00 min/km. Pozostałe wartości znajdziesz w tabeli powyżej.",
+      faq3q: "Jak zamienić min/km na km/h?",
+      faq3a: "Działa to w drugą stronę: podziel 60 przez tempo w minutach. Tempo 5:30 to 5,5 minuty, więc 60 ÷ 5,5 daje około 10,9 km/h.",
+      linkTreadmill: "Nachylenie bieżni i tempo po płaskim",
+      linkSpeed: "Kalkulator prędkości i tempa",
+    },
     // Strona „ile kroków” (/tabela-tempa/ile-krokow): liczba kroków na dystans przy danej długości kroku.
     stepsTable: {
       title: "Ile kroków ma maraton i 10 km? Tabela",
