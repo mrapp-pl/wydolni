@@ -188,5 +188,9 @@ describe("race-format and training-volume terms", () => {
       expect(glossaryBySlug(slug)).toBe(entry);
     }
   });
-});
 
+  it("has cut-off time and even pace entries linking to existing tools", () => {
+    expect(GLOSSARY.find((g) => g.term === "Limit czasu na mecie")?.href).toBe("/kalkulatory/limit-czasowy");
+    expect(GLOSSARY.find((g) => g.term === "Równe tempo")?.aliases).toContain("even pace");
+  });
+});
