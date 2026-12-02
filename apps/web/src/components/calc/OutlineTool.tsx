@@ -88,7 +88,7 @@ export function OutlineTool() {
   const day = (offset: number) => (offset > 0 ? ` ${t(`${base}.nextDay`)}` : "");
 
   return (
-    <div className="flex flex-col gap-6" onBlur={syncUrl}>
+    <div className="print-area flex flex-col gap-6" onBlur={syncUrl}>
       <div className="grid gap-3 sm:grid-cols-2 print:hidden">
         <CalcField label={t(`${base}.start`)} value={start} onChange={setStart} placeholder={t(`${base}.startPlaceholder`)} error={t(`${base}.startError`)} valid={startOk !== null} />
         <CalcField label={t(`${base}.warmup`)} value={warmup} onChange={setWarmup} error={t(`${base}.minutesError`)} valid={warmupN !== null} inputMode="numeric" />
