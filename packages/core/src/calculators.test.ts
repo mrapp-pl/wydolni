@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  normalizeClock,
+  parseClockPhone,
+  parseNumberInRange,
+  parsePacePhone,
   CONVERSION_TABLE_HM_SECONDS,
   kmhPaceTable,
   msPaceTable,
@@ -975,6 +979,42 @@ describe("msPaceTable (m/s → tempo)", () => {
     expect(msPaceTable(0, 5)).toEqual([]);
     expect(msPaceTable(5, 2)).toEqual([]);
     expect(msPaceTable(2, 7, 0)).toEqual([]);
+  });
+});
+
+describe("phone input helpers", () => {
+  it("normalizeClock: dot/comma without colon become colons, colon text is untouched", () => {
+    expect(normalizeClock("4.05")).toBe("4:05");
+    expect(normalizeClock("4,05")).toBe("4:05");
+    expect(normalizeClock("1.39.17")).toBe("1:39:17");
+    expect(normalizeClock("4:30,5")).toBe("4:30,5");
+    expect(normalizeClock("45")).toBe("45");
+  });
+  it("parseClockPhone: 4.05, 4,05 and 4:05 mean the same", () => {
+    expect(parseClockPhone("4.05")).toBe(245);
+    expect(parseClockPhone("4,05")).toBe(245);
+    expect(parseClockPhone("4:05")).toBe(245);
+    expect(parseClockPhone("4:30,5")).toBe(270.5);
+    expect(parseClockPhone("1.39.17")).toBe(5957);
+  });
+  it("parseClockPhone: a bare number is minutes; empty and junk are null", () => {
+    expect(parseClockPhone("45")).toBe(2700);
+    expect(parseClockPhone("")).toBeNull();
+    expect(parseClockPhone("abc")).toBeNull();
+    expect(parseClockPhone("4.75")).toBeNull();
+  });
+  it("parsePacePhone converts a per-mile pace to s/km", () => {
+    expect(parsePacePhone("5.00", "km")).toBe(300);
+    expect(parsePacePhone("8.00", "mi")).toBeCloseTo(480 / 1.609344, 6);
+    expect(parsePacePhone("abc", "km")).toBeNull();
+  });
+  it("parseNumberInRange: min is exclusive, max inclusive", () => {
+    expect(parseNumberInRange("0", 0, 10)).toBeNull();
+    expect(parseNumberInRange("0,1", 0, 10)).toBe(0.1);
+    expect(parseNumberInRange("10", 0, 10)).toBe(10);
+    expect(parseNumberInRange("10,1", 0, 10)).toBeNull();
+    expect(parseNumberInRange("", 0, 10)).toBeNull();
+    expect(parseNumberInRange("abc")).toBeNull();
   });
 });
 
