@@ -30,6 +30,7 @@ import { splitBalance } from "@wydolni/core/split-balance";
 import { toDecimalMinutes } from "@wydolni/core/time-convert";
 import { longRunShare } from "@wydolni/core/long-run-share";
 import { loopLaps } from "@wydolni/core/loop-laps";
+import { trackLane } from "@wydolni/core/track-lane";
 import { weeklyVolume } from "@wydolni/core/weekly-volume";
 import { personalExponent } from "@wydolni/core/personal-exponent";
 import { paceGainTable } from "@wydolni/core/pace-gain";
@@ -257,6 +258,10 @@ export function calcExample(id: CalcId): string {
     case "longRunShare": {
       const l = longRunShare(40, 12)!;
       return tc("calc.calculators.longRunShare.example", { share: formatDecimal(l.sharePercent, 0) });
+    }
+    case "trackLane": {
+      const l = trackLane(4, 25, 300)!;
+      return tc("calc.calculators.trackLane.example", { total: formatDecimal(l.extraTotalM, 0), seconds: formatDuration(l.extraSeconds) });
     }
     case "loopLaps": {
       const l = loopLaps(2.5, 21.0975)!;
