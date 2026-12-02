@@ -2363,16 +2363,13 @@ export const plCalc = {
     yasso800: {
       name: "Yasso 800",
       title: "Yasso 800: czas maratonu z powtórzeń 800 m",
-      description:
-        "Wpisz średni czas powtórzenia 800 m (m:ss): pokażemy orientacyjny czas maratonu wg reguły Yasso 800 oraz tempo powtórzenia. Darmowy kalkulator, bez konta.",
+      description: "Wpisz średni czas 800 m, a policzymy orientacyjny czas maratonu wg reguły Yasso 800. Za darmo, bez konta.",
       timeLabel: "Średni czas 800 m (m:ss)",
-      timeHint: "Od 2:30 do 8:00, np. 3:20.",
+      timeHint: "Od 2:30 do 8:00.",
       result: "Orientacyjny czas maratonu",
       repeatPace: "Tempo powtórzenia",
-      recovery: "Umowna przerwa (trucht 400 m)",
-      note: "To reguła kciuka, a nie prognoza: dokładniejszą wartość da kalkulator prognozy wyniku z Twojego wyniku na dłuższym dystansie.",
-      invalid: "Wpisz czas 800 m od 2:30 do 8:00.",
-      empty: "Wpisz średni czas 800 m, a pokażemy orientacyjny czas maratonu.",
+      recovery: "Przerwa: trucht 400 m",
+      empty: "Wpisz średni czas 800 m.",
     },
     ladderSession: {
       name: "Drabinka odcinków",

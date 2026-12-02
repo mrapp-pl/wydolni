@@ -27,10 +27,9 @@ export function Yasso800Calc() {
                 { label: t(`${base}.recovery`), value: formatDuration(r.recoverySeconds) },
               ]}
             />
-            <ResultNote>{t(`${base}.note`)}</ResultNote>
           </div>
         ) : seconds !== null ? (
-          <ResultNote tone="warn">{t(`${base}.invalid`)}</ResultNote>
+          <ResultNote tone="warn">{t(`${base}.timeHint`)}</ResultNote>
         ) : (
           <ResultEmpty text={t(`${base}.empty`)} />
         )
