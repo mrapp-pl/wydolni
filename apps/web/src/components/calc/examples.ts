@@ -255,7 +255,7 @@ export function calcExample(id: CalcId): string {
     }
     case "hillRepeats": {
       const h = hillRepeats({ gradePercent: 6, repeatMeters: 200, reps: 8, flatPaceSPerKm: 300, jogPaceSPerKm: 420 })!;
-      return t("calc.calculators.hillRepeats.example", { gain: String(h.totalGainM), total: formatDuration(Math.round(h.totalSeconds)) });
+      return tc("calc.calculators.hillRepeats.example", { gain: String(h.totalGainM), total: formatDuration(Math.round(h.totalSeconds)) });
     }
     case "ladderSession": {
       const s = ladderSession({ segmentsM: [400, 800, 1200, 800, 400], paceSPerKm: 240, restSeconds: 90 })!;
