@@ -22,6 +22,7 @@ import { altitudePace } from "@wydolni/core/altitude-pace";
 import { raceBudget } from "@wydolni/core/race-budget";
 import { mileTo1500 } from "@wydolni/core/mile-1500";
 import { splitBalance } from "@wydolni/core/split-balance";
+import { toDecimalMinutes } from "@wydolni/core/time-convert";
 import { longRunShare } from "@wydolni/core/long-run-share";
 import { loopLaps } from "@wydolni/core/loop-laps";
 import { weeklyVolume } from "@wydolni/core/weekly-volume";
@@ -177,7 +178,7 @@ export function calcExample(id: CalcId): string {
     }
     case "shoeMileage": {
       const f = shoeReplacementForecast({ currentKm: 350, weeklyKm: 30, today: "2026-12-31" })!;
-      return t("calc.calculators.shoeMileage.example", { weeks: formatDecimal(f.weeks, 0), km: formatDecimal(f.remainingKm, 0) });
+      return t("calc.calculators.shoeMileage.example", { weeks: tp("calc.calculators.shoeMileage.exampleWeeks", Math.round(f.weeks)), km: formatDecimal(f.remainingKm, 0) });
     }
     case "stopsPace": {
       const s = stopsPace({ distanceKm: 10, goalSeconds: 3000, stops: 4, stopSeconds: 15 })!;
@@ -211,7 +212,7 @@ export function calcExample(id: CalcId): string {
     }
     case "distanceGoal": {
       const g = distanceGoal(1000, 250, 25)!;
-      return t("calc.calculators.distanceGoal.example", { weeks: formatDecimal(g.weeks, 0) });
+      return t("calc.calculators.distanceGoal.example", { weeks: tp("calc.calculators.distanceGoal.exampleWeeks", Math.round(g.weeks)) });
     }
     case "altitudePace": {
       const a = altitudePace(300, 2000)!;
@@ -229,6 +230,8 @@ export function calcExample(id: CalcId): string {
       const s = splitBalance(10, 1530, 1470)!;
       return t("calc.calculators.splitBalance.example", { percent: formatDecimal(Math.abs(s.differencePercent), 1) });
     }
+    case "timeConvert":
+      return t("calc.calculators.timeConvert.example", { value: formatDecimal(toDecimalMinutes(270) ?? 0, 1) });
     case "longRunShare": {
       const l = longRunShare(40, 12)!;
       return t("calc.calculators.longRunShare.example", { share: formatDecimal(l.sharePercent, 0) });

@@ -5,7 +5,7 @@ import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug, pac
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { PaceTablePrintSheet } from "@/components/calc/PaceTablePrintSheet";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/tabela-tempa/[dys
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+    openGraph: { title, description, url, locale: "pl_PL", type: "website" }, // image: from this segment's opengraph-image.tsx
   };
 }
 
@@ -80,7 +80,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
     },
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
+      { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
       { name, path },
     ]),
   ];

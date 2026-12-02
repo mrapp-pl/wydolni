@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { paceTargetShareIntro } from "@wydolni/core/share-message";
 import { RACE_TARGETS, raceTargetBySlug, raceTargetPlan, type RaceTargetRow } from "@wydolni/core/race-targets";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
+import { PaceShareButton } from "@/components/calc/PaceShareButton";
 import { RaceTargetPrintSheet } from "@/components/calc/RaceTargetPrintSheet";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -33,7 +35,7 @@ export async function generateMetadata({ params }: PageProps<"/tempo/[slug]">): 
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+    openGraph: { title, description, url, locale: "pl_PL", type: "website" }, // image: from this segment's opengraph-image.tsx
   };
 }
 
@@ -128,6 +130,16 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
       <Card>
         <SplitTable caption={tc("calc.targets.tableNegative")} rows={plan.negative} />
       </Card>
+      <PaceShareButton
+        intro={paceTargetShareIntro(name, plan.averagePace)}
+        url={absoluteUrl(path)}
+        labels={{
+          button: tc("calc.targets.shareButton"),
+          hint: tc("calc.targets.shareHint"),
+          copied: tc("calc.targets.shareCopied"),
+          failed: tc("calc.targets.shareFailed"),
+        }}
+      />
       <PrintButton label={tc("calc.targets.print")} />
       <RaceTargetPrintSheet title={title} stepKm={target.stepKm} averagePace={plan.averagePace} even={plan.even} negative={plan.negative} />
       <p className="max-w-prose text-xs text-muted">{tc("calc.targets.disclaimer")}</p>
