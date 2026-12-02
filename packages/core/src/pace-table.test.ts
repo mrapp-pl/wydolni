@@ -204,6 +204,30 @@ describe("milePaceRows (min/km → min/milę)", () => {
   });
 });
 
+describe("pace tables for 2, 9, 14, 16 and 35 km", () => {
+  const time = (slug: string, pace: string) => paceTableRows(paceTableBySlug(slug)!).find((r) => r.pace === pace)?.time;
+
+  it("exist with the right distance", () => {
+    expect(["2-km", "9-km", "14-km", "16-km", "35-km"].map((s) => paceTableBySlug(s)?.distanceKm)).toEqual([2, 9, 14, 16, 35]);
+  });
+
+  it("compute known finish times", () => {
+    expect(time("2-km", "5:00")).toBe("10:00");
+    expect(time("9-km", "5:00")).toBe("45:00");
+    expect(time("14-km", "6:00")).toBe("1:24:00");
+    expect(time("16-km", "5:30")).toBe("1:28:00");
+    expect(time("35-km", "6:00")).toBe("3:30:00");
+  });
+
+  it("start at a realistic fastest pace and end at 8:00", () => {
+    for (const slug of ["2-km", "9-km", "14-km", "16-km", "35-km"]) {
+      const rows = paceTableRows(paceTableBySlug(slug)!);
+      expect(rows.at(-1)!.pace).toBe("8:00");
+      expect(rows[0]!.paceSecPerKm).toBeLessThanOrEqual(255);
+    }
+  });
+});
+
 describe("tab-separated copy of the tables", () => {
   it("tableToTsv joins with tabs and newlines, no trailing newline", () => {
     expect(tableToTsv(["a", "b"], [["1", "2"], ["3", "4"]])).toBe("a\tb\n1\t2\n3\t4");

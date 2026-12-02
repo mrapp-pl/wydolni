@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -62,5 +62,32 @@ describe("globals.css — dostępność", () => {
     expect(block).toContain("contain-intrinsic-size: auto");
     const journal = readFileSync(join(__dirname, "../components/journal/JournalScreen.tsx"), "utf8");
     expect(journal).toContain("offscreen-skip");
+  });
+
+  it("fokus klawiatury: globalny :focus-visible rysuje obrys, a żadna klasa go nie usuwa bez zastępstwa", () => {
+    expect(css).toMatch(/:focus-visible\s*\{\s*outline:\s*2px solid var\(--accent\)/);
+    expect(css).not.toMatch(/outline(-style)?:\s*(none|0)\b/);
+
+    const root = join(__dirname, "..");
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name) && !/\.test\./.test(entry.name)) {
+          const lines = readFileSync(path, "utf8").split("\n");
+          lines.forEach((line, i) => {
+            if (!/(^|[\s"'`:])(?:focus(?:-visible)?:)?outline-(?:none|0)\b/.test(line)) return;
+            // Dozwolone tylko: cel fokusu programowego (tabIndex={-1}, np. <main>, nagłówek po błędzie) — nie jest w kolejności Tab.
+            if (/tabIndex=\{-1\}/.test(lines.slice(Math.max(0, i - 3), i + 4).join(" "))) return;
+            // albo zastępstwo w tej samej linii (ring / własny obrys).
+            if (/(focus(-visible)?:ring|focus(-visible)?:outline-(?!none|0))/.test(line)) return;
+            offenders.push(`${path.slice(root.length + 1)}:${i + 1}`);
+          });
+        }
+      }
+    };
+    walk(root);
+    expect(offenders).toEqual([]);
   });
 });
