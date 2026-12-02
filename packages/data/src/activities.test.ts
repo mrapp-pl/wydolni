@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { syntheticSamples } from "@wydolni/core/activity-fixtures";
 import { prepareImport, type ParsedActivity } from "@wydolni/core/activity-model";
-import { createActivitiesRepo } from "./activities";
+import { createActivitiesRepo, loadActivityDetail } from "./activities";
 import { LOCAL_USER_ID } from "./index";
 import { memoryStore } from "./store";
 
@@ -117,5 +117,18 @@ describe("importSource", () => {
   it("TCX zapisujemy jako źródło gpx (enum data_source bez migracji), FIT i GPX bez zmian", async () => {
     const { importSource } = await import("./activities");
     expect([importSource("tcx"), importSource("gpx"), importSource("fit")]).toEqual(["gpx", "gpx", "fit"]);
+  });
+});
+
+describe("loadActivityDetail", () => {
+  it("brak aktywności to activity: null, nie błąd", async () => {
+    const { repo } = setup();
+    expect(await loadActivityDetail(repo, "nie-ma")).toEqual({ activity: null, stream: null });
+  });
+
+  it("zwraca null, gdy odczyt zawodzi", async () => {
+    const { repo } = setup();
+    const broken = { get: () => Promise.reject(new Error("boom")), getStream: repo.getStream };
+    expect(await loadActivityDetail(broken, "x")).toBeNull();
   });
 });
