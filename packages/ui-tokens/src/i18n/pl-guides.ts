@@ -1617,4 +1617,45 @@ export const plGuides = {
       a3: "Zaznacz trasę na mapie i dopasuj punkt końcowy, aż suma wyniesie 5 km, a potem sprawdź w terenie. Wynik z zegarka może się różnić o kilkadziesiąt metrów.",
     },
   },
+  elevationProfile: {
+    name: "Profil wysokościowy trasy: jak go czytać przed startem",
+    title: "Profil wysokościowy trasy biegu: jak go czytać",
+    description:
+      "Jak czytać profil wysokościowy trasy biegu: przewyższenie, nachylenie w procentach i dlaczego równy wysiłek to nie równe tempo. Przykład z liczbami i GPX.",
+    lead: "Organizator pokazuje wykres z górkami, ale co z niego wynika dla Twojego tempa? Wyjaśniamy, jak odczytać przewyższenie i nachylenie oraz jak zamienić profil na plan odcinków.",
+    disclaimer:
+      "To orientacyjne szacunki z uproszczonego modelu, nie pomiar i nie porada treningowa ani medyczna. Rzeczywiste tempo zależy od terenu, nawierzchni, pogody i Twojej formy tego dnia.",
+    readTitle: "Co pokazuje profil wysokościowy",
+    readBody:
+      "Oś pozioma to dystans, pionowa to wysokość nad poziomem morza. Dwie liczby warto znać od razu: suma podbiegów, czyli przewyższenie dodatnie, oraz suma zbiegów, czyli ujemne. Trasa z 200 m podbiegów na 10 km jest zupełnie inna niż płaska z dwoma wiaduktami, choć obie mają tę samą długość. Uważaj na skalę: wykresy z mocno rozciągniętą osią pionową wyglądają stromo, nawet gdy nachylenie jest łagodne.",
+    gradeTitle: "Jak policzyć nachylenie",
+    gradeBody:
+      "Nachylenie w procentach to przewyższenie podzielone przez długość odcinka, razy 100. Podbieg o 5 % to 5 m w górę na każde 100 m dystansu. Średnie nachylenie całej trasy bywa mylące, bo kilka ostrych podbiegów rozmywa się w płaskich odcinkach. Dlatego patrz na pojedyncze odcinki: ten sam przyrost wysokości na 500 m jest dużo trudniejszy niż na 3 km. Szybko policzysz to w kalkulatorze nachylenia trasy.",
+    exampleTitle: "Przykład z liczbami",
+    exampleBody:
+      "Odcinek 2 km z przewyższeniem 100 m ma nachylenie {grade} %. Gdy na płaskim biegniesz {flat} min/km, przy podobnym wysiłku na tym odcinku wyjdzie około {slope} min/km, czyli o {delta} s/km wolniej. To nie spadek formy, tylko skutek terenu. Na zbiegu o tym samym nachyleniu tempo przy takim samym wysiłku może być szybsze, ale zysk zwykle nie pokrywa całej straty z podbiegu.",
+    effortTitle: "Równy wysiłek to nie równe tempo",
+    effortBody:
+      "Jeśli trzymasz stałe tempo na pagórkowatej trasie, pod górę pracujesz mocniej, a z góry mniej, więc wysiłek jest nierówny. Zamiast tego planuj wysiłek: wolniej na podbiegu, trochę szybciej na zbiegu, i sprawdzaj zegarek jako informację. Uwaga na początek trasy: podbieg w pierwszych kilometrach łatwo „spalić” tempem z płaskiego.",
+    toolTitle: "Jak zamienić profil na plan odcinków",
+    toolBody:
+      "Pobierz plik GPX trasy ze strony organizatora (jeśli go udostępnia) i wgraj go do narzędzia do tempa na trasie. Plik jest przetwarzany tylko w Twojej przeglądarce i nigdzie nie jest wysyłany. Wpisz czas docelowy, a dostaniesz tempo km po km z równym wysiłkiem. Gdy GPX nie ma, przepisz sumy podbiegów z profilu i użyj kalkulatora kilometrów-wysiłku.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Model kosztu energetycznego biegu na nachyleniu: Minetti i in., „Energy cost of walking and running at extreme uphill and downhill slopes”, Journal of Applied Physiology 93 (2002), s. 1039–1046. To uproszczenie, dlatego liczby traktuj jako rząd wielkości. Dane o trasie bierz z materiałów organizatora lub własnego pliku GPX.",
+    toolsTitle: "Przydatne narzędzia",
+    toolRoute: "Narzędzie: tempo na trasie",
+    toolGrade: "Kalkulator: nachylenie trasy",
+    toolHill: "Poradnik: bieganie pod górę",
+    toolPacing: "Poradnik: jak rozłożyć tempo na dystansie",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile przewyższenia to dużo na 10 km?",
+      a1: "Nie ma jednej granicy. Dla porównania: kilkadziesiąt metrów podbiegów to trasa prawie płaska, kilkaset już wyraźnie pagórkowata. Ważniejszy od sumy jest rozkład: jeden długi podbieg działa inaczej niż wiele krótkich.",
+      q2: "Czy muszę mieć GPX, żeby zaplanować tempo?",
+      a2: "Nie. Z profilu organizatora możesz przepisać sumę podbiegów i wpisać ją do kalkulatora kilometrów-wysiłku, a pojedyncze odcinki ocenić nachyleniem. GPX daje po prostu dokładniejszy wynik odcinek po odcinku.",
+      q3: "Czy plik GPX trafia na serwer?",
+      a3: "Nie. Narzędzie do tempa na trasie czyta plik wyłącznie w Twojej przeglądarce i niczego nie wysyła.",
+    },
+  },
 } as const;
