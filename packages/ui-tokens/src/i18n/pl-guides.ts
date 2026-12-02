@@ -1162,6 +1162,44 @@ export const plGuides = {
       a3: "Wpływają na to błędy GPS, zakręty i to, którą linią biegniesz względem trasy mierzonej przez organizatora. Szczegóły są w osobnym poradniku.",
     },
   },
+  ageCategories: {
+    name: "Kategorie wiekowe w biegach: M30, K40 i klasyfikacja open",
+    title: "Kategorie wiekowe w biegach: M30, K40 i open",
+    description:
+      "Co oznaczają M30, K40 i klasyfikacja open w wynikach biegu? Typowe przedziały wiekowe co 10 lat i dlaczego trzeba sprawdzić regulamin organizatora.",
+    lead: "W wynikach biegu obok klasyfikacji open często są kategorie wiekowe, np. M30 albo K40. Poniżej co to znaczy i jak zwykle wyglądają przedziały.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani zapis regulaminu. Przedziały wiekowe, sposób liczenia wieku (rocznik czy dzień startu) i nagrody ustala organizator każdego biegu; zawsze sprawdź jego regulamin.",
+    whatTitle: "Open i kategorie wiekowe",
+    whatBody:
+      "Klasyfikacja open (generalna) to jedna lista wszystkich zawodników, bez podziału na wiek. Kategorie wiekowe to osobne listy dla zawodników w podobnym wieku, osobno dla mężczyzn (M) i kobiet (K). Ten sam wynik trafia zwykle na obie listy.",
+    tableTitle: "Typowe przedziały wiekowe",
+    tableCaption: "Przykładowe kategorie wiekowe co 10 lat; u Twojego organizatora mogą wyglądać inaczej",
+    colAge: "Wiek",
+    colMen: "Mężczyźni",
+    colWomen: "Kobiety",
+    tableNote: "Przedziały i oznaczenia policzył kod Wydolni na podstawie typowego podziału co 10 lat. To ilustracja, nie regulamin żadnego biegu.",
+    thinkTitle: "Co warto sprawdzić przed startem",
+    think: {
+      t1: "Czy wiek liczy się na dzień startu, czy według rocznika: urodziny w ciągu roku mogą zmienić kategorię.",
+      t2: "Czy bieg ma kategorie wiekowe w ogóle, a jeśli tak, jakie przedziały (co 5, 10 czy inna liczba lat).",
+      t3: "Czy nagrody lub wyróżnienia dotyczą klasyfikacji open, kategorii wiekowych, czy obu, i czy ta sama osoba może być w obu.",
+    },
+    toolsTitle: "Powiązane strony",
+    toolResults: "Poradnik: jak czytać wyniki zawodów",
+    toolNet: "Kalkulator: czas netto i brutto",
+    toolOpen: "Słownik: klasyfikacja open",
+    toolAge: "Słownik: kategoria wiekowa",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Co oznacza M30 albo K40?",
+      a1: "Litera to płeć w klasyfikacji (M mężczyźni, K kobiety), a liczba to dolna granica przedziału wieku, np. 30 oznacza zwykle 30–39 lat. Dokładny podział podaje regulamin biegu.",
+      q2: "Czy mogę być w klasyfikacji open i w kategorii wiekowej jednocześnie?",
+      a2: "Zwykle tak: wynik jest liczony w obu klasyfikacjach. Czy nagrody się wykluczają, określa regulamin organizatora.",
+      q3: "Czy wiek liczy się na dzień biegu?",
+      a3: "To zależy od organizatora: część liczy wiek na dzień startu, część według rocznika. Sprawdź to w regulaminie przed zapisem.",
+    },
+  },
   longRun: {
     name: "Długie wybieganie: jak długie i jak wygląda w tygodniu",
     title: "Długie wybieganie: długość i miejsce w tygodniu",
@@ -1346,6 +1384,68 @@ export const plGuides = {
       a2: "Nie. Liczy wyłącznie tempo i nie ocenia bezpieczeństwa. O zdrowiu i bezpieczeństwie decydujesz Ty, a w razie wątpliwości lekarz lub organizator.",
       q3: "Skąd wziąć punkt rosy?",
       a3: "Kalkulator liczy go z temperatury i wilgotności, które wpisujesz z prognozy pogody.",
+    },
+  },
+  readPlan: {
+    name: "Jak czytać plan treningowy: rozbieganie, tempo, interwały i długie wybieganie",
+    title: "Jak czytać plan treningowy: rodzaje jednostek",
+    description:
+      "Co oznaczają rodzaje treningów w planie: easy, próg, interwały, tempo startowe, przebieżki, długie wybieganie i podbiegi. Z przykładami z planów Wydolni.",
+    lead: "Plan treningowy to lista skrótów: E1, P2, V3, D1. Poniżej wyjaśniamy, co kryje się za każdą grupą, z którą strefą tempa jest powiązana i jak zwykle wygląda tydzień.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Opisujemy, jak są nazwane i zbudowane jednostki w planach Wydolni, a nie ile i jak masz trenować. Przy wątpliwościach co do zdrowia skonsultuj się z lekarzem lub trenerem.",
+    whatTitle: "Z czego składa się plan",
+    whatBody:
+      "Plan dzieli się na tygodnie, a tydzień na dni. Każdy dzień ma kod jednostki, np. E1 albo V2: litera oznacza grupę (rodzaj wysiłku), cyfra konkretny wariant. Tempo każdej jednostki liczy kod Wydolni z Twojego wyniku na zawodach, więc ten sam kod daje różne tempa różnym osobom.",
+    tableTitle: "Grupy jednostek w planach",
+    tableCaption: "Grupy jednostek, ich strefy tempa i przykład z katalogu planów Wydolni",
+    colGroup: "Grupa",
+    colMeaning: "Co to jest",
+    colZone: "Strefa tempa",
+    colExample: "Przykład z katalogu",
+    zoneNone: "wysiłek, bez tempa",
+    group: {
+      E: "Spokojny bieg, w którym da się swobodnie rozmawiać. Stanowi większość objętości tygodnia.",
+      P: "Odcinki lub ciągły bieg w tempie progowym, „komfortowo trudnym”. Zwykle poprzedzone rozgrzewką.",
+      V: "Szybkie odcinki w tempie interwałowym z pełnymi przerwami, zwykle od 400 m do 1,5 km.",
+      S: "Odcinki w tempie planowanego startu, żeby oswoić się z celem.",
+      K: "Krótkie, swobodnie szybkie odcinki lub przebieżki, z długą przerwą na marsz.",
+      D: "Najdłuższy bieg tygodnia w spokojnym tempie.",
+      G: "Powtórzenia na wzniesieniu, prowadzone wysiłkiem, z truchtem w dół.",
+    },
+    lineTitle: "Jak przeczytać jeden dzień planu",
+    lineBody:
+      "Weźmy dzień z kodem V1. Litera V mówi, że to odcinki w tempie interwałowym, a pełna nazwa jednostki podaje liczbę i długość powtórzeń. Obok widać przerwę między odcinkami, a tempo na odcinkach plan wylicza z Twojego wyniku. Przed częścią główną plan zakłada rozgrzewkę, a po niej spokojne schłodzenie. W dniach z kodem E nie ma nic do „wykonania”: ważne jest, żeby bieg był na tyle spokojny, że możesz mówić pełnymi zdaniami.",
+    lineBody2:
+      "Jeśli w planie widzisz dwie litery, np. E + R, oznacza to spokojny bieg zakończony krótkimi, swobodnie szybkimi odcinkami. Skrót T10K oznacza tempo, jakie odpowiada Twojemu wynikowi na 10 km, a Q i I to strefy progowa i interwałowa z kalkulatora temp treningowych.",
+    weekTitle: "Jak wygląda typowy tydzień",
+    weekBody:
+      "W planach Wydolni tydzień zwykle ma jeden lub dwa akcenty (próg, interwały albo tempo startowe), jedno długie wybieganie i kilka spokojnych biegów między nimi. Dni po akcentach są lżejsze, a w tygodniach taperu przed startem objętość maleje. Dokładną liczbę dni biegowych wyznacza plan i Twoja dostępność.",
+    phasesTitle: "Fazy planu",
+    phases: {
+      p1: "Baza: spokojne bieganie i krótkie, swobodne odcinki.",
+      p2: "Baza z akcentami: dochodzą progi i pierwsze interwały.",
+      p3: "Blok specyficzny: tempo startowe i dłuższe odcinki.",
+      p4: "Taper: mniejsza objętość tuż przed startem.",
+    },
+    toolsTitle: "Narzędzia i hasła ze słownika",
+    toolPlans: "Plany treningowe",
+    toolPaces: "Kalkulator temp treningowych",
+    toolIntervals: "Poradnik: interwały biegowe",
+    toolWeeks: "Poradnik: ile tygodni przygotowań",
+    toolSegments: "Narzędzie: czasy odcinków",
+    toolGlossary: "Słownik: rozbieganie",
+    toolThreshold: "Słownik: tempo progowe",
+    toolLong: "Słownik: długie wybieganie",
+    toolTaper: "Słownik: taper",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Co znaczy kod jednostki, np. V2?",
+      a1: "Litera to grupa (tu V, odcinki w tempie interwałowym), a cyfra wariant w tej grupie. Pełny opis jednostki i tempa znajdziesz w planie po podaniu wyniku na zawodach.",
+      q2: "Skąd plan zna moje tempa?",
+      a2: "Z Twojego wyniku na zawodach lub z testu, który podajesz w kalkulatorze. Kod Wydolni przelicza go na strefy tempa, a model AI niczego nie liczy.",
+      q3: "Czy muszę trzymać się planu co do minuty?",
+      a3: "Plan jest szkicem, nie zobowiązaniem. Pogoda, zmęczenie i życie wpływają na trening; w razie wątpliwości zapytaj trenera.",
     },
   },
   shoeCostGuide: {
@@ -1695,6 +1795,122 @@ export const plGuides = {
       a2: "Liczy się to, czy oficjalny czas jest netto czy brutto; przy brutto późniejsza fala dodaje do wyniku czas dojścia do linii. Zasady podaje regulamin.",
       q3: "Czy mogę wystartować z kimś z innej fali?",
       a3: "Zwykle nie: wejście do strefy kontrolują bramki lub obsługa. Umówcie się na mecie albo biegnijcie w tej samej fali, jeśli organizator na to pozwala.",
+    },
+  },
+  pairRun: {
+    name: "Bieganie z kimś, kto ma inne tempo",
+    title: "Bieganie razem mimo różnego tempa: 4 sposoby",
+    description:
+      "Jak biegać razem, gdy ktoś jest szybszy: start z handicapem, spotkanie w punkcie, rozgrzewka dla szybszego i ustalenie tempa. Praktyczny poradnik.",
+    lead: "Chcecie pobiegać razem, ale jedno z Was biega wyraźnie szybciej. Oto cztery proste sposoby, żeby oboje byli zadowoleni z treningu.",
+    disclaimer:
+      "To poradnik organizacyjny, nie porada treningowa ani medyczna. Tempo i dystans dobierzcie do tego, jak się czujecie tego dnia.",
+    whyTitle: "Dlaczego wspólny bieg bywa trudny",
+    whyBody:
+      "Przy różnicy kilkudziesięciu sekund na kilometrze wolniejsza osoba biegnie dla siebie za szybko, a szybsza za wolno. Wynik to często frustracja po obu stronach. Nie ma tu winnych: lepiej z góry wybrać sposób, który to uwzględnia, niż liczyć, że „jakoś się ułoży”.",
+    paceTitle: "Sposób 1: ustalcie tempo przed startem",
+    paceBody:
+      "Wybierzcie tempo wspólne, zwykle bliższe wolniejszej osobie, i powiedzcie to na głos przed bieganiem. Pomaga krótki dystans i zgoda, że dziś to bieg towarzyski. Szybszy może dołożyć osobny trening w innym dniu. Jeśli nie wiecie, jak czytać tempo, zajrzyjcie do poradnika o czytaniu tempa.",
+    handicapTitle: "Sposób 2: start z handicapem",
+    handicapBody:
+      "Wolniejsza osoba rusza wcześniej, szybsza dołącza po obliczonym czasie. Dobrze dobrany handicap sprawia, że oboje dobiegacie do mety mniej więcej razem. Czas przewagi policzy kalkulator startu z handicapem: wpisujecie dystans i oba tempa, a on podaje, po ilu minutach ma ruszyć szybszy. Przy wątpliwościach zaokrąglijcie na korzyść wolniejszej osoby.",
+    meetTitle: "Sposób 3: spotkanie w punkcie na pętli",
+    meetBody:
+      "Wybierzcie pętlę albo trasę tam i z powrotem i umówcie się na punkt, w którym się mijacie lub czekacie. Każdy biegnie swoim tempem, a razem jesteście na starcie, w punkcie spotkania i na mecie. To dobre rozwiązanie, gdy trasa ma kilka okrążeń.",
+    warmupTitle: "Sposób 4: dłuższa rozgrzewka szybszego",
+    warmupBody:
+      "Szybsza osoba może dołożyć kilka minut spokojnego truchtu przed wspólnym biegiem albo kilka kilometrów po nim. Wtedy ma swój dystans, a wspólna część pozostaje spokojna. Taki układ dobrze działa, gdy różnica w tempie jest niewielka, a wspólny odcinek krótki.",
+    toolsTitle: "Przydatne narzędzia",
+    toolHandicap: "Kalkulator: start z handicapem",
+    toolGap: "Kalkulator: sekundy na metry",
+    toolPace: "Poradnik: jak czytać tempo",
+    toolGlossary: "Słownik: negative split",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy da się policzyć handicap dokładnie?",
+      a1: "Z dobrą dokładnością policzy go kalkulator startu z handicapem, ale oba tempa są szacunkami, więc w praktyce potraktujcie wynik jako punkt wyjścia i skorygujcie na kolejnym biegu.",
+      q2: "Kto ma wybrać tempo?",
+      a2: "Uzgodnijcie je razem przed startem. Zwykle wygodniej jest wybrać tempo wolniejszej osoby, a szybsza dopełni trening osobno.",
+      q3: "Czy te sposoby sprawdzą się na zawodach?",
+      a3: "Handicap i spotkanie w punkcie najlepiej wypróbować na zwykłym treningu. Na zawodach obowiązuje regulamin organizatora, więc o startach w odstępach i punktach spotkań sprawdźcie zasady konkretnej imprezy.",
+    },
+  },
+  runCommute: {
+    name: "Bieganie do pracy: jak to zaplanować",
+    title: "Bieganie do pracy: trasa, czas i bagaż",
+    description:
+      "Jak zaplanować bieganie do pracy: wybór trasy, bilans czasu, przebranie i bagaż oraz darmowy próbny dzień. Ogólny poradnik z przykładem liczonym kalkulatorem.",
+    lead: "Bieg do biura może zastąpić dojazd, ale wymaga logistyki: trasy, czasu i miejsca na rzeczy. Poniżej ogólny plan oraz przykład policzony kalkulatorem.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani plan treningowy. Liczby w przykładzie to prosta arytmetyka przy stałym tempie; prawdziwy czas zależy od trasy, ruchu i pogody. Sprawdź zasady ruchu na swojej trasie.",
+    routeTitle: "Wybór trasy",
+    routeBody:
+      "Najkrótsza trasa nie zawsze jest najlepsza: sprawdź chodniki, ścieżki i oświetlenie, zwłaszcza po zmroku. Przejdź ją raz pieszo albo przejedź, żeby poznać skrzyżowania i miejsca, gdzie trzeba będzie zwolnić. Zapisz dystans w jedną stronę, bo od niego zależy cały bilans czasu.",
+    timeTitle: "Bilans czasu",
+    timeBody:
+      "Czas biegu w jedną stronę to dystans razy tempo. Do niego doliczysz przebranie, prysznic lub odświeżenie i drogę z szatni do biurka, a potem porównasz sumę z dojazdem komunikacją lub samochodem. Własne liczby wpiszesz w kalkulatorze biegania do pracy.",
+    bagTitle: "Przebranie i bagaż",
+    bagBody:
+      "Ustal, czy ubrania zostawiasz w pracy, czy nosisz je w plecaku. Jeśli zostawiasz, przynieś zestaw w inny dzień, np. samochodem lub komunikacją. Lekki plecak z dopasowanymi paskami mniej obija się podczas biegu; ciężkie rzeczy zostaw w biurze. Sprawdź, czy firma ma szatnię i miejsce na mokre rzeczy.",
+    trialTitle: "Darmowy dzień próbny",
+    trialBody:
+      "Zanim zmienisz nawyk, spróbuj jednego dnia: biegnij w jedną stronę, a wracaj komunikacją. Zmierz czas od drzwi do drzwi i zanotuj, co zawiodło (bagaż, trasa, pora). Dopiero wtedy zdecyduj, ile dni w tygodniu ma to sens. Wszystko to nic nie kosztuje.",
+    exampleTitle: "Przykład z kalkulatora",
+    exampleBody:
+      "Przy {km} km w jedną stronę i tempie {pace} min/km droga trwa {oneWay}, czyli {daily} dziennie tam i z powrotem. Biegając {days} dni w tygodniu, daje to {weeklyKm} km tygodniowo i {yearlyKm} km w roku (46 tygodni). To prosta arytmetyka, nie zalecenie.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolCalc: "Kalkulator biegania do pracy",
+    toolDark: "Poradnik: bieganie po zmroku",
+    toolSteps: "Tabela: ile kroków na dystansie",
+    toolPace: "Kalkulator tempa, czasu i dystansu",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile czasu zajmuje bieg do pracy?",
+      a1: "Dystans w jedną stronę razy tempo, plus czas na przebranie. Dla 5 km w tempie 6:00 min/km to 30 minut biegu.",
+      q2: "Czy muszę biegać codziennie?",
+      a2: "Nie. Kalkulator pozwala wybrać liczbę dni w tygodniu, a próbny dzień pomoże ocenić, co jest wykonalne w Twojej sytuacji.",
+      q3: "Co zrobić z ubraniami?",
+      a3: "Zostaw zestaw w pracy albo noś w plecaku. Sprawdź, czy w firmie jest szatnia i miejsce na mokre rzeczy.",
+    },
+  },
+  pacers: {
+    name: "Zając na zawodach: jak działają grupy tempa",
+    title: "Zając na zawodach: jak działają grupy tempa",
+    description:
+      "Jak działają zające na biegach: czas netto i brutto, miejsce na starcie, równe i negatywne tempo oraz wybór grupy. Ogólny poradnik, bez nazw organizatorów.",
+    lead: "Na półmaratonie i maratonie często biegną grupy prowadzone przez zająca. Poniżej ogólnie, jak to działa i o co zapytać organizatora, bez odniesień do konkretnych biegów czy osób.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Zasady grup tempa ustala organizator każdego biegu: zawsze sprawdź jego regulamin i komunikaty. Wydolni nie jest związane z żadnym organizatorem.",
+    whatTitle: "Kim jest zając",
+    whatBody:
+      "Zając (pacemaker) to zawodnik, który biegnie możliwie równo na zadany czas mety, a zwykle niesie balon albo tabliczkę z tym czasem. Grupa trzyma się go zamiast samodzielnie pilnować zegarka. Zając nie jest trenerem ani przewodnikiem trasy i nie gwarantuje wyniku: jego zadaniem jest tempo, nie opieka nad każdym biegaczem.",
+    timeTitle: "Czas netto i czas brutto",
+    timeBody:
+      "Czas brutto liczy się od wystrzału startera, czas netto od przekroczenia maty startowej. W tłumie ta różnica bywa kilkadziesiąt sekund, a nawet więcej. Sprawdź w regulaminie, na który czas biegnie zając: jeśli na netto, jego pierwszy kilometr może wypaść wolniej, a na mecie liczy się Twój zegarek, nie tablica na trasie.",
+    startTitle: "Gdzie ustawić się na starcie",
+    startBody:
+      "Wiele biegów wyznacza strefy czasowe albo osobne miejsce dla grup tempa. Stań blisko swojego zająca, ale nie przed nim: wyprzedzanie w pierwszych minutach tłumu kosztuje więcej, niż daje. Dokładne miejsce i godzinę zbiórki podaje organizator.",
+    styleTitle: "Tempo równe czy negatywne",
+    styleBody:
+      "Część zajęcy prowadzi równe tempo na całym dystansie, inne celowo zaczynają wolniej i przyspieszają w drugiej połowie (negative split). Zerknij do opisu grupy lub zapytaj obsługę. Tempo równe i negatywne porównasz w tabeli na stronie o rozkładaniu tempa, a minuty na kilometr dla swojego celu odczytasz w tabeli tempa.",
+    chooseTitle: "Jak wybrać grupę",
+    chooseBody:
+      "Wybierz czas, który wynika z Twoich ostatnich wyników na krótszych dystansach, a nie z samych marzeń. Przeliczysz go na tempo w kalkulatorze lub w tabeli tempa. Jeśli nie masz pewności, łatwiej z grupy wolniejszej przyspieszyć, niż odpaść z szybszej. To tylko praktyczna wskazówka organizacyjna, nie ocena formy.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolSign: "Tabliczka tempa do wydruku",
+    toolHalf: "Tabela tempa na półmaraton",
+    toolMarathon: "Tabela tempa na maraton",
+    toolSplits: "Jak rozłożyć tempo na dystansie",
+    toolGlossary: "Słownik: pacemaker",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy zając gwarantuje wynik?",
+      a1: "Nie. Zając prowadzi tempo na wybrany czas, ale trasa, pogoda i Twoje samopoczucie mogą to zmienić. Traktuj go jako pomoc w pilnowaniu tempa.",
+      q2: "Czy zając biegnie na czas netto czy brutto?",
+      a2: "To zależy od biegu. Informacja jest w regulaminie lub w opisie grup tempa; w razie wątpliwości zapytaj organizatora.",
+      q3: "Czy mogę biec przed zającem albo za nim?",
+      a3: "Tak, zasady nie wymagają trzymania się go. Niektórzy biegną tuż za nim, inni wybierają własne tempo; ważne, żeby nie utrudniać innym biegu.",
     },
   },
 } as const;

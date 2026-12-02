@@ -1459,6 +1459,9 @@ export const plCalc = {
       result: "Szacunkowe VO2max",
       unit: "ml/kg/min",
       empty: "Wpisz dystans przebiegnięty w 12 minut.",
+      equivalents: "Orientacyjne czasy z tego wyniku",
+      equivalentsNote:
+        "Przeliczenie wg indeksu formy Danielsa i Gilberta, jak w kalkulatorze prognozy wyniku. Test trwa 12 minut, więc im dłuższy dystans, tym większa niepewność; półmaraton traktuj jako górną granicę.",
     },
     trackLaps: {
       name: "Okrążenia bieżni",
@@ -1586,6 +1589,17 @@ export const plCalc = {
       goalsDistances: { "5k": "5 km", "10k": "10 km", hm: "Półmaraton" },
       kmhLead: "Ustawiasz bieżnię w km/h? Sprawdź, jakie to tempo: 10 km/h to 6:00 min/km, 12 km/h to 5:00 min/km.",
       empty: "Wpisz tempo albo prędkość.",
+    },
+    treadmillSpeed: {
+      name: "Prędkość bieżni pod cel",
+      description: "Ile km/h ustawić na bieżni, żeby przebiec 5 km, 10 km lub półmaraton w wybranym czasie albo w danym tempie.",
+      mode: "Co sprawdzasz?",
+      modeGoals: "Cel na dystansie",
+      modePace: "Tempo → km/h",
+      modeSteps: "Tabela co 0,5 km/h",
+      resultSpeed: "Ustaw na bieżni",
+      note: "Bieżnie bywają skalibrowane z błędem; sprawdź prędkość na krótkim odcinku.",
+      empty: "Wpisz tempo, np. 5:30.",
     },
     milesKm: {
       paceTableLink: "Tabela min/km na min/milę",
