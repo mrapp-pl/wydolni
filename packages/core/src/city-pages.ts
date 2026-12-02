@@ -102,6 +102,62 @@ export const CITY_PAGES: readonly CityPage[] = [
     sources: [{ label: "Toruń — oficjalny serwis miasta", url: "https://www.torun.pl/" }, PARKRUN],
     verifiedAt: null,
   },
+  {
+    slug: "gdynia",
+    name: "Gdynia",
+    locative: "Gdyni",
+    intro:
+      "Gdynia leży między morzem a wzgórzami Trójmiejskiego Parku Krajobrazowego, więc obok płaskiego bulwaru są też leśne podbiegi. Nad morzem wiatr potrafi zmienić tempo bardziej niż nachylenie, więc zaplanuj trasę w obie strony z uwzględnieniem kierunku wiatru.",
+    places: [
+      { name: "Bulwar Nadmorski", note: "Płaski deptak wzdłuż wody w centrum — wygodny na spokojne wybiegania i krótkie odcinki w stałym tempie." },
+      { name: "Kępa Redłowska", note: "Zalesiony teren przy klifie na południu miasta, z wzniesieniami dla tych, którzy chcą poćwiczyć podbiegi." },
+      { name: "Trójmiejski Park Krajobrazowy", note: "Leśne ścieżki nad miastem — urozmaicenie dla biegaczy, którzy wolą nawierzchnię miękką od asfaltu." },
+    ],
+    sources: [{ label: "Gdynia — oficjalny serwis miasta", url: "https://www.gdynia.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "opole",
+    name: "Opole",
+    locative: "Opolu",
+    intro:
+      "Opole to niewielkie, płaskie miasto nad Odrą, w którym łatwo ułożyć trasę z dala od ruchliwych ulic. Wiele ścieżek biegnie przy wodzie, więc po deszczu i w okresie roztopów sprawdź, czy nawierzchnia nie jest podmokła.",
+    places: [
+      { name: "Wyspa Bolko", note: "Teren zieleni na wyspie w centrum miasta, z alejkami nadającymi się na krótkie pętle i bieg w grupie." },
+      { name: "Bulwary nad Odrą", note: "Płaskie nabrzeża, na których łatwo ułożyć trasę w obie strony o dowolnej długości." },
+      { name: "Młynówka", note: "Kanał z ścieżkami wzdłuż wody — spokojne miejsce na rozbieganie z dala od jezdni." },
+    ],
+    sources: [{ label: "Opole — oficjalny serwis miasta", url: "https://www.opole.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "kielce",
+    name: "Kielce",
+    locative: "Kielcach",
+    intro:
+      "Kielce otaczają wzgórza Gór Świętokrzyskich, więc trasy w mieście często mają wyraźne podbiegi i zbiegi. Jeśli przygotowujesz się do biegu płaskiego, zaplanuj jedną pętlę na terenie parkowym, a podbiegi traktuj jako osobny trening.",
+    places: [
+      { name: "Kadzielnia", note: "Teren dawnego kamieniołomu z parkiem i ścieżkami o zmiennym nachyleniu, dobry na podbiegi." },
+      { name: "Park Miejski", note: "Zielony teren w centrum z alejkami, odpowiedni na spokojne wybiegania i krótkie pętle." },
+      { name: "Telegraf", note: "Wzgórze nad miastem z leśnymi ścieżkami — miejsce na bieg terenowy z przewyższeniem." },
+    ],
+    sources: [{ label: "Kielce — oficjalny portal miasta", url: "https://www.kielce.eu/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "olsztyn",
+    name: "Olsztyn",
+    locative: "Olsztynie",
+    intro:
+      "Olsztyn to miasto jezior i lasów, w którym duża część tras prowadzi przez zieleń. Teren jest pofałdowany, więc przy planowaniu tempa licz się z wolniejszym czasem na odcinkach z podbiegami niż na płaskim.",
+    places: [
+      { name: "Jezioro Ukiel (Krzywe)", note: "Ścieżka przy jeziorze w obrębie miasta — dobra na pętlę i bieg w stałym tempie." },
+      { name: "Las Miejski", note: "Rozległy kompleks leśny z ścieżkami o zróżnicowanej nawierzchni, odpowiedni na dłuższe wybiegania." },
+      { name: "Dolina Łyny", note: "Tereny wzdłuż rzeki Łyny — spokojne ścieżki, w części miejsca zacienione." },
+    ],
+    sources: [{ label: "Olsztyn — oficjalny serwis miasta", url: "https://www.olsztyn.eu/" }, PARKRUN],
+    verifiedAt: null,
+  },
 ];
 
 export const getCityPage = (slug: string): CityPage | undefined => CITY_PAGES.find((c) => c.slug === slug);

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CITY_PAGES, cityVerificationNote, getCityPage } from "./city-pages";
 
 describe("city-pages (pilot #181)", () => {
-  it("ma pięć miast pilota z unikalnymi adresami", () => {
-    expect(CITY_PAGES.map((c) => c.slug)).toEqual(["warszawa", "krakow", "wroclaw", "poznan", "torun"]);
+  it("ma miasta pilota i partię C z unikalnymi adresami", () => {
+    expect(CITY_PAGES.map((c) => c.slug)).toEqual(["warszawa", "krakow", "wroclaw", "poznan", "torun", "gdynia", "opole", "kielce", "olsztyn"]);
     expect(new Set(CITY_PAGES.map((c) => c.slug)).size).toBe(CITY_PAGES.length);
   });
   it("każde miasto ma własny tekst, miejsca i oficjalne źródła https", () => {
