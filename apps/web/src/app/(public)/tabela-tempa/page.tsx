@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { REP_TIME_TABLE_SLUG, TRACK_TIME_PAGE_DISTANCES_M, trackTimeSlug } from "@wydolni/core/track-splits";
-import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
+import { DISTANCE_IN_TIME_MINUTES, PACE_PAGES, PACE_TABLE_DISTANCES, distanceInTimeSlug, pacePageData, pacePageSlug } from "@wydolni/core/pace-table";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
@@ -32,11 +32,15 @@ function hubEntries() {
       href: `/tabela-tempa/${distanceInTimeSlug(m)}`,
       label: tc("calc.paceTable.distanceInTime.linkTimeName", { minutes: m }),
     })),
+    paces: PACE_PAGES.map((p) => ({
+      href: `/tabela-tempa/${pacePageSlug(p)}`,
+      label: tc("calc.paceTable.pacePage.linkPaceName", { pace: pacePageData(p)?.pace ?? "" }),
+    })),
   };
 }
 
 export default function PaceTablesHubPage() {
-  const { distances, times } = hubEntries();
+  const { distances, times, paces } = hubEntries();
   const trackLinks = [
     { href: `/tabela-tempa/${REP_TIME_TABLE_SLUG}`, label: tc("calc.paceTable.repTable.name") },
     ...TRACK_TIME_PAGE_DISTANCES_M.map((m) => ({ href: `/tabela-tempa/${trackTimeSlug(m)}`, label: tc("calc.paceTable.trackTime.name", { m }) })),
@@ -60,7 +64,7 @@ export default function PaceTablesHubPage() {
     },
     {
       "@type": "ItemList",
-      itemListElement: [...distances, ...times, ...trackLinks].map((e, i) => ({
+      itemListElement: [...distances, ...times, ...paces, ...trackLinks].map((e, i) => ({
         "@type": "ListItem",
         position: i + 1,
         name: e.label,
@@ -91,6 +95,16 @@ export default function PaceTablesHubPage() {
         <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.hub.byTimeTitle")}</h2>
         <ul className="flex flex-wrap gap-2">
           {times.map((e) => (
+            <li key={e.href}>
+              <Link href={e.href} className={pill}>{e.label}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.hub.byPaceTitle")}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {paces.map((e) => (
             <li key={e.href}>
               <Link href={e.href} className={pill}>{e.label}</Link>
             </li>

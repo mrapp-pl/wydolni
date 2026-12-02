@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatDuration } from "./time";
-import { nearestPaceIndex, walkingPaceTable, MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, ULTRA_SPLIT_PACES_SEC, ultraSplitRows, intervalTimes, paceTableBySlug, paceTableRows , tableToTsv, paceTableTsv, distanceInTimeTsv, milePaceTsv } from "./pace-table";
+import { nearestPaceIndex, walkingPaceTable, MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, ULTRA_SPLIT_PACES_SEC, ultraSplitRows, intervalTimes, paceTableBySlug, paceTableRows , tableToTsv, paceTableTsv, distanceInTimeTsv, milePaceTsv, PACE_PAGES, pacePageSlug, pacePageBySlug, pacePageData, raceTargetsNearPace } from "./pace-table";
 
 describe("pace table", () => {
   it("ma unikalne adresy i znajduje dystans po adresie", () => {
@@ -370,5 +370,41 @@ describe("ultra tables (50 km, 100 km, 50 mi)", () => {
     expect(rows[0]!.distanceKm).toBeCloseTo(16.09344, 5);
     expect(rows.at(-1)?.distanceKm).toBeCloseTo(80.4672, 4);
     expect(ultraSplitRows(paceTableBySlug("maraton")!)).toEqual([]);
+  });
+});
+
+describe("pace pages", () => {
+  const at = (pace: number) => pacePageData(pace)!;
+  const time = (pace: number, key: string) => at(pace).times.find((x) => x.key === key)!.time;
+
+  it("has 10 unique slugs that round-trip", () => {
+    expect(PACE_PAGES).toHaveLength(10);
+    expect(new Set(PACE_PAGES.map(pacePageSlug)).size).toBe(10);
+    for (const p of PACE_PAGES) expect(pacePageBySlug(pacePageSlug(p))).toBe(p);
+    expect(pacePageSlug(330)).toBe("tempo-5-30");
+    expect(pacePageSlug(240)).toBe("tempo-4-00");
+    expect(pacePageBySlug("tempo-9-99")).toBeUndefined();
+  });
+
+  it("golden values for 5:00, 5:30 and 6:00", () => {
+    expect(at(300).speedKmh).toBe(12);
+    expect([time(300, "5k"), time(300, "10k"), time(300, "hm"), time(300, "marathon")]).toEqual(["25:00", "50:00", "1:45:29", "3:30:59"]);
+    expect(at(330).speedKmh).toBe(10.9);
+    expect([time(330, "5k"), time(330, "10k"), time(330, "hm"), time(330, "marathon")]).toEqual(["27:30", "55:00", "1:56:02", "3:52:04"]);
+    expect(at(360).speedKmh).toBe(10);
+    expect([time(360, "5k"), time(360, "10k"), time(360, "hm"), time(360, "marathon")]).toEqual(["30:00", "1:00:00", "2:06:35", "4:13:10"]);
+  });
+
+  it("never shows :60 and rejects bad paces", () => {
+    for (const p of PACE_PAGES) for (const x of at(p).times) expect(x.time).not.toMatch(/:60/);
+    expect(pacePageData(0)).toBeNull();
+    expect(pacePageData(Number.NaN)).toBeNull();
+  });
+
+  it("finds matching /tempo goals", () => {
+    const slugs = raceTargetsNearPace(300).map((t) => t.slug);
+    expect(slugs).toContain("10-km-50-min");
+    expect(raceTargetsNearPace(300, 3, 2).length).toBeLessThanOrEqual(2);
+    expect(raceTargetsNearPace(Number.NaN)).toEqual([]);
   });
 });

@@ -4,7 +4,7 @@ import { CATALOG } from "@wydolni/core/catalog";
 import { CHANGELOG } from "@wydolni/core/changelog.data";
 import { changelogUpdatedAt } from "@wydolni/core/changelog";
 import { REP_TIME_TABLE_SLUG, TRACK_TIME_PAGE_DISTANCES_M, trackTimeSlug } from "@wydolni/core/track-splits";
-import { DISTANCE_IN_TIME_MINUTES, MILE_PACE_TABLE_SLUG, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
+import { DISTANCE_IN_TIME_MINUTES, MILE_PACE_TABLE_SLUG, PACE_PAGES, PACE_TABLE_DISTANCES, distanceInTimeSlug, pacePageSlug } from "@wydolni/core/pace-table";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { CITY_PAGES } from "@wydolni/core/city-pages";
 import { PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
@@ -78,6 +78,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...PACE_TABLE_DISTANCES.map((d) => page(`/tabela-tempa/${d.slug}`, 0.7)),
     ...DISTANCE_IN_TIME_MINUTES.map((m) => page(`/tabela-tempa/${distanceInTimeSlug(m)}`, 0.7)),
     page("/tabela-tempa/tempo-marszu", 0.7),
+    ...PACE_PAGES.map((p) => page(`/tabela-tempa/${pacePageSlug(p)}`, 0.7)),
     page("/tabela-tempa/km-h-na-min-km", 0.7),
     page("/tabela-tempa/m-s-na-min-km", 0.7),
     page("/tabela-tempa/ile-krokow", 0.7),
