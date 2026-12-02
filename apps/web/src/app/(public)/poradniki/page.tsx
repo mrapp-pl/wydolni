@@ -43,6 +43,7 @@ import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacers } from "./zajac-na-zawodach/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
 import { metadata as mHeat } from "./bieganie-w-upale/page";
+import { metadata as mRelay } from "./sztafeta-jak-zorganizowac/page";
 import { metadata as mFirstMarathon } from "./pierwszy-maraton/page";
 import { metadata as mTravel } from "./dojazd-i-nocleg-przed-startem/page";
 import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
@@ -90,6 +91,7 @@ export const GUIDES = [
   { slug: "jak-czytac-plan-treningowy", title: text(mReadPlan.title), description: text(mReadPlan.description) },
   { slug: "zajac-na-zawodach", title: text(mPacers.title), description: text(mPacers.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
+  { slug: "sztafeta-jak-zorganizowac", title: text(mRelay.title), description: text(mRelay.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
   { slug: "bieganie-w-deszczu", title: text(mRain.title), description: text(mRain.description) },
   { slug: "co-zabrac-na-zawody-biegowe", title: text(mChk.title), description: text(mChk.description) },
