@@ -80,13 +80,13 @@ export function intervalTimes(paceSPerKm: number): IntervalTime[] {
 }
 
 /** Odcinki (m) w tabeli „Czasy odcinków” na stronie okrążeń bieżni. */
-export const TRACK_SPLIT_DISTANCES_M = [200, 400, 800, 1000, 1600] as const;
+export const TRACK_PACE_TABLE_DISTANCES_M = [200, 400, 800, 1000, 1600] as const;
 export const TRACK_SPLIT_PACE_RANGE_SEC = { min: 210, max: 390, step: 15 } as const;
 
 export interface TrackSplitRow {
   /** tempo w s/km (całkowite, bez ułamków) */
   paceSecPerKm: number;
-  /** czasy w sekundach pełnych dla TRACK_SPLIT_DISTANCES_M, w tej samej kolejności */
+  /** czasy w sekundach pełnych dla TRACK_PACE_TABLE_DISTANCES_M, w tej samej kolejności */
   splitSeconds: number[];
 }
 
@@ -98,7 +98,7 @@ export function trackSplitsTable(): TrackSplitRow[] {
   const { min, max, step } = TRACK_SPLIT_PACE_RANGE_SEC;
   const rows: TrackSplitRow[] = [];
   for (let pace = min; pace <= max; pace += step) {
-    rows.push({ paceSecPerKm: pace, splitSeconds: TRACK_SPLIT_DISTANCES_M.map((m) => Math.round((pace * m) / 1000)) });
+    rows.push({ paceSecPerKm: pace, splitSeconds: TRACK_PACE_TABLE_DISTANCES_M.map((m) => Math.round((pace * m) / 1000)) });
   }
   return rows;
 }

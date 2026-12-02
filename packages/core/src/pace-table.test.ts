@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_SPLIT_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows } from "./pace-table";
+import { MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, intervalTimes, paceTableBySlug, paceTableRows } from "./pace-table";
 import { formatDuration } from "./time";
 
 describe("pace table", () => {
@@ -81,7 +81,7 @@ describe("trackSplitsTable", () => {
   });
   it("czasy dla 4:00/km: 200 m = 0:48, 400 m = 1:36, 1600 m = 6:24", () => {
     const row = rows.find((r) => r.paceSecPerKm === 240)!;
-    expect(TRACK_SPLIT_DISTANCES_M).toEqual([200, 400, 800, 1000, 1600]);
+    expect(TRACK_PACE_TABLE_DISTANCES_M).toEqual([200, 400, 800, 1000, 1600]);
     expect(row.splitSeconds).toEqual([48, 96, 192, 240, 384]);
   });
   it("zaokrągla do pełnej sekundy (3:45/km → 200 m = 45 s, 3:30/km → 200 m = 42 s)", () => {
