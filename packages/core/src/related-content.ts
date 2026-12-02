@@ -81,6 +81,7 @@ const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "pierwszy-start-na-5-km": [term("rozgrzewka"), term("fala-startowa"), term("pb-rekord-zyciowy")],
   "jak-rozlozyc-tempo-na-dystansie": [term("split-podzial-dystansu"), term("opaska-tempa"), term("pacemaker")],
   "bieganie-w-upale": [term("tempo-rozmowne"), term("pace-tempo"), term("tempo-wyscigowe")],
+  "dojazd-i-nocleg-przed-startem": [term("depozyt-przechowalnia"), term("biuro-zawodow"), term("pakiet-startowy")],
   "nie-dostalem-numeru": [term("numer-startowy"), term("pakiet-startowy"), term("biuro-zawodow")],
   "pierwszy-parkrun": [term("parkrun"), term("pb-rekord-zyciowy"), term("przebiezki")],
 };

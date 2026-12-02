@@ -1251,6 +1251,57 @@ export const plGuides = {
       a3: "Kalkulator liczy go z temperatury i wilgotności, które wpisujesz z prognozy pogody.",
     },
   },
+  travelBeforeRace: {
+    name: "Dojazd i nocleg przed startem: kiedy przyjechać i jak się zorganizować",
+    title: "Dojazd i nocleg przed startem biegu",
+    description:
+      "Kiedy przyjechać na start poza miastem, jak zaplanować nocleg, depozyt, dojazd i zapas czasu. Lista pytań do regulaminu, bez ocen i poleceń usług.",
+    lead: "Start w innym mieście to dodatkowe pytania: gdzie spać, jak dojechać na linię startu i ile mieć zapasu. Poniżej lista rzeczy do sprawdzenia w regulaminie i zaplanowania z wyprzedzeniem.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan. Godziny, zasady depozytu, parkingi i komunikację podaje organizator w regulaminie i komunikatach przed biegiem; zawsze sprawdź aktualne informacje. Nie polecamy konkretnych serwisów ani obiektów.",
+    s1Title: "Kiedy przyjechać",
+    s1Body:
+      "Przy starcie w tym samym mieście wystarczy zwykle dojazd rano. Przy starcie dalej od domu wiele osób przyjeżdża dzień wcześniej, bo biuro zawodów często działa tylko w dniu startu lub dzień wcześniej, a rano trzeba zmieścić dojazd, depozyt i rozgrzewkę. Sprawdź godziny otwarcia biura zawodów w regulaminie i zaplanuj dojazd tak, by nie zostawać z numerem startowym na ostatnią chwilę.",
+    s2Title: "Nocleg: o co zapytać wcześnie",
+    s2Body:
+      "W dużych biegach noclegi w pobliżu startu kończą się z wyprzedzeniem, więc rezerwację warto zaplanować zaraz po zapisie. Przydatne pytania: jak daleko jest od startu i mety, czy da się wyjść w dniu startu o ustalonej porze, czy obiekt przechowuje bagaż po wymeldowaniu i do której godziny można się wymeldować po biegu. Organizator często podaje w komunikatach listę obiektów blisko trasy.",
+    s3Title: "Dojazd na start w dniu biegu",
+    s3Body:
+      "Trasa biegu bywa zamknięta dla ruchu już na kilka godzin przed startem, a parkingi przy starcie są ograniczone. Przeczytaj w komunikacie organizatora, gdzie jest parking, czy kursuje komunikacja do startu i jakie ulice są wyłączone. Przy dojeździe samochodem i komunikacją miejską zaplanuj zapas czasu na korki i niespodziewane utrudnienia; zapas pomaga także, gdy start jest o poranku, a kolejka do depozytu bywa długa.",
+    s4Title: "Depozyt i bagaż",
+    s4Body:
+      "Depozyt zwykle przyjmuje worek z numerem startowym do określonej godziny i wydaje go po mecie. Zapytaj, czy możesz zostawić bagaż także na czas po biegu, jeśli wymeldowanie jest przed startem, i co organizator pozwala w nim zostawić. Rzeczy wartościowych lepiej nie zostawiać; zapakuj ubranie na po biegu w jeden worek.",
+    s5Title: "Dzień przed startem: co sprawdzić",
+    s5Body:
+      "Wieczorem przed biegiem sprawdź jeszcze raz komunikat organizatora: czy nie zmieniła się godzina startu, trasa dojazdu albo miejsce depozytu. Przygotuj numer startowy, ubranie na start i na po biegu, bilet lub trasę dojazdu w telefonie oraz plan wyjścia z noclegu. Jeśli podróżujesz z osobą, która będzie Cię dopingować, ustalcie miejsce spotkania po mecie; w narzędziu dla kibica znajdziesz orientacyjne czasy przejścia biegacza przez punkty trasy.",
+    s6Title: "Gdy plany się zmieniają",
+    s6Body:
+      "Zdarza się, że pociąg się spóźnia, a droga jest zamknięta. Warto mieć zapasowy wariant dojazdu i numer kontaktowy do organizatora z komunikatu. Jeśli nie zdążysz na start, zasady dotyczące późniejszego startu, limitów czasu i odbioru pakietu opisuje regulamin; nie zakładaj, że da się coś załatwić na miejscu.",
+    bufferTitle: "Zapasy czasu, o których warto pamiętać",
+    buffer: {
+      b1: "dojazd do okolicy startu, w tym parking albo przystanek",
+      b2: "droga z parkingu do biura zawodów i na linię startu",
+      b3: "kolejka do depozytu i toalet",
+      b4: "rozgrzewka i wejście do strefy startowej lub fali",
+      b5: "droga powrotna po mecie i odbiór bagażu",
+    },
+    toolsTitle: "Narzędzia i strony w Wydolni",
+    toolMorning: "Planer poranka startu",
+    toolBag: "Torba startowa",
+    toolStarts: "Katalog startów",
+    toolCard: "Karta startu",
+    toolPack: "Poradnik: odbiór pakietu startowego",
+    toolGlossary: "Słownik: depozyt (przechowalnia)",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy trzeba nocować dzień przed startem?",
+      a1: "Nie zawsze. Zależy od odległości, godziny startu i godzin biura zawodów. Sprawdź regulamin i wybierz wariant, który daje Ci zapas czasu.",
+      q2: "Gdzie znajdę informacje o parkingach i komunikacji?",
+      a2: "W regulaminie i komunikatach organizatora; to oficjalne źródło. W katalogu startów Wydolni znajdziesz odnośnik do strony biegu.",
+      q3: "Co z bagażem, jeśli wymeldowuję się przed startem?",
+      a3: "Zapytaj w obiekcie, czy przechowa bagaż, albo skorzystaj z depozytu organizatora zgodnie z regulaminem.",
+    },
+  },
   shoeCostGuide: {
     name: "Ile kosztuje kilometr w butach biegowych",
     title: "Koszt kilometra w butach biegowych: tabela zł/km",
