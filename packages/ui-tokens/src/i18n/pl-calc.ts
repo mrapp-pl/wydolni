@@ -581,6 +581,7 @@ export const plCalc = {
     a2: "Nie. To plan przy stałym tempie. Tłok na starcie, podbiegi i zmęczenie zmieniają realny czas, więc zaplanuj zapas kilku minut.",
     q3: "Czy mogę wysłać tabelę rodzinie?",
     a3: "Tak. Użyj przycisku udostępniania albo wydrukuj kartkę. Link zawiera tylko dystans, czasy i punkty.",
+  },
   resultCompare: {
     title: "Porównanie wyników: dwa czasy na jednym dystansie",
     description:
