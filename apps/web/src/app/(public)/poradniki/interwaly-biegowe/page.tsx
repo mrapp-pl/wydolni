@@ -4,7 +4,7 @@ import { intervalSetKm, lapTimeSeconds } from "@wydolni/core/calculators";
 import { round1 } from "@wydolni/core/round";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
@@ -76,17 +76,13 @@ const TOOLS = [
 
 export default function IntervalsGuidePage() {
   const graph = [
-    {
-      "@type": "Article",
+    articleJsonLd({
       headline: tc("guides.intervals.title"),
       description: tc("guides.intervals.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
+      path: PATH,
       datePublished: PUBLISHED,
       dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },

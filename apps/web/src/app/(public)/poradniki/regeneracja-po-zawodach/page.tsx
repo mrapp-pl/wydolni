@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DISTANCE_KM } from "@wydolni/core/paces";
 import { recoveryAfterRace } from "@wydolni/core/generator";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
@@ -44,17 +44,13 @@ const ROWS = [
 
 export default function RecoveryGuidePage() {
   const graph = [
-    {
-      "@type": "Article",
+    articleJsonLd({
       headline: t("recovery.title"),
       description: t("recovery.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
+      path: PATH,
       datePublished: PUBLISHED,
       dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: t("recovery.home"), path: "/" },

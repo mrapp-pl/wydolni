@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { distanceForLaps, formatDecimal, formatDistance, trackLapsTable } from "@wydolni/core/calculators";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { ResultTable } from "@/components/calc/results";
@@ -65,17 +65,13 @@ export function lapRows(): string[][] {
 export default function TrackGuidePage() {
   const exampleKm = formatDistance(distanceForLaps(EXAMPLE_REPS, TRACK_LAP_M) ?? 0);
   const graph = [
-    {
-      "@type": "Article",
+    articleJsonLd({
       headline: tc("guides.track.title"),
       description: tc("guides.track.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
+      path: PATH,
       datePublished: PUBLISHED,
       dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },

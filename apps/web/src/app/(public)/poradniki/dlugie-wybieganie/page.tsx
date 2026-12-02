@@ -3,7 +3,7 @@ import Link from "next/link";
 import { formatDistance } from "@wydolni/core/calculators";
 import { longRunShare } from "@wydolni/core/long-run-share";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -69,17 +69,13 @@ const TOOLS = [
 export default function LongRunGuidePage() {
   const caption = tc("guides.longRun.tableCaption");
   const graph = [
-    {
-      "@type": "Article",
+    articleJsonLd({
       headline: tc("guides.longRun.title"),
       description: tc("guides.longRun.description"),
-      url: absoluteUrl(PATH),
-      inLanguage: "pl-PL",
-      isAccessibleForFree: true,
+      path: PATH,
       datePublished: PUBLISHED,
       dateModified: MODIFIED,
-      publisher: publisherJsonLd(),
-    },
+    }),
     faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: tc("guides.home"), path: "/" },

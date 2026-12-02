@@ -116,3 +116,35 @@ export function pageMetadata({ title, description, path, type = "website", image
     twitter: { card: "summary_large_image", title, description, ...(image ? { images: [image] } : {}) },
   };
 }
+
+export interface ArticleJsonLdInput {
+  headline: string;
+  description: string;
+  /** Page path starting with `/`; the absolute URL is derived from it. */
+  path: string;
+  /** Dates as `YYYY-MM-DD`. */
+  datePublished: string;
+  dateModified: string;
+}
+
+/**
+ * schema.org Article for a guide or plan page: absolute `url`/`mainEntityOfPage`, a preview `image`
+ * (Google asks for one for Article rich results), the site as `author` and `publisher`. No ratings.
+ */
+export function articleJsonLd({ headline, description, path, datePublished, dateModified }: ArticleJsonLdInput) {
+  const url = absoluteUrl(path);
+  return {
+    "@type": "Article",
+    headline,
+    description,
+    url,
+    mainEntityOfPage: url,
+    image: [absoluteUrl(OG_IMAGE.url)],
+    inLanguage: "pl-PL",
+    isAccessibleForFree: true,
+    datePublished,
+    dateModified,
+    author: { "@type": "Organization", "@id": publisherId(), name: t("app.name"), url: SITE_URL },
+    publisher: publisherJsonLd(),
+  };
+}
