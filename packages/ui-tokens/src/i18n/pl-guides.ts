@@ -1758,6 +1758,45 @@ export const plGuides = {
       a3: "Nie. Narzędzie do tempa na trasie czyta plik wyłącznie w Twojej przeglądarce i niczego nie wysyła.",
     },
   },
+  startWaves: {
+    name: "Fale startowe na biegu: jak działają i jak wybrać swoją",
+    title: "Fale startowe na biegu: jak wybrać swoją",
+    description:
+      "Czym jest fala startowa, jak organizatorzy przydzielają zawodników, jak wybrać swoją i co zrobić, gdy staniesz za daleko. Ogólny poradnik na dzień startu.",
+    lead: "W dużych biegach zawodnicy wychodzą na trasę grupami, żeby nie tłoczyć się na starcie. Poniżej ogólnie, jak to działa i jak wybrać swoją falę, bez odniesień do konkretnego organizatora.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan startowy. Zasady fal, stref i bramek ustala organizator każdego biegu: zawsze sprawdź jego regulamin i komunikaty. Wydolni nie jest związane z żadnym organizatorem.",
+    whatTitle: "Czym jest fala startowa",
+    whatBody:
+      "To grupa zawodników puszczana na trasę w tym samym momencie. Fale (albo strefy czy boksy) ustawia się jedna za drugą, a każda rusza z odstępem kilku minut. Dzięki temu szybsi biegacze nie muszą wyprzedzać tłumu, a wolniejsi nie są spychani na bok.",
+    assignTitle: "Jak organizator przydziela fale",
+    assignBody:
+      "Najczęściej według czasu, który deklarujesz przy zapisie, albo według oficjalnego wyniku z poprzedniego biegu. Część organizatorów losuje albo przydziela fale w kolejności zapisów. Informację o swojej fali dostajesz zwykle w komunikacie przed startem albo na numerze.",
+    chooseTitle: "Jak wybrać swoją falę",
+    chooseBody:
+      "Jeśli możesz wybierać, wpisz czas, który uznasz za realny w dniu startu, a nie życzeniowy. Orientacyjną liczbę policzysz z niedawnego wyniku na innym dystansie kalkulatorem prognozy. Zbyt szybka fala oznacza start wśród szybszych biegaczy, zbyt wolna — start dalej od linii; żadna z nich nie jest „lepsza” sama w sobie.",
+    lateTitle: "Gdy staniesz za daleko",
+    lateBody:
+      "W dużych biegach zdarza się mieć przed sobą wolniejszych zawodników. Czas liczony od przekroczenia maty pomiarowej (netto) pokazuje różnicę względem czasu od strzału (brutto); oficjalnym wynikiem bywa jedno albo drugie, zależnie od regulaminu. Zmiana fali na miejscu jest często niemożliwa, więc sprawdź zasady wcześniej.",
+    morningTitle: "Rano w dniu biegu",
+    morningBody:
+      "Dojdź do strefy startowej z zapasem czasu, bo wejście bywa zamykane przed startem fali. Sprawdź oznaczenie swojej strefy, zostaw torbę w depozycie na czas i ustaw się z tyłu własnej fali, jeśli nie jesteś pewien tempa. Daj innym miejsce i trzymaj się swojej strefy.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolPredict: "Kalkulator: prognoza wyniku",
+    toolNet: "Kalkulator: czas netto i brutto",
+    toolMorning: "Poranek startu: plan rano",
+    toolPack: "Poradnik: odbiór pakietu startowego",
+    toolWave: "Słownik: fala startowa",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy mogę zmienić falę startową?",
+      a1: "To zależy od organizatora. Część biegów pozwala poprosić o zmianę przed startem, inne nie. Sprawdź regulamin i komunikaty.",
+      q2: "Czy fala startowa wpływa na mój wynik?",
+      a2: "Liczy się to, czy oficjalny czas jest netto czy brutto; przy brutto późniejsza fala dodaje do wyniku czas dojścia do linii. Zasady podaje regulamin.",
+      q3: "Czy mogę wystartować z kimś z innej fali?",
+      a3: "Zwykle nie: wejście do strefy kontrolują bramki lub obsługa. Umówcie się na mecie albo biegnijcie w tej samej fali, jeśli organizator na to pozwala.",
+    },
+  },
   pairRun: {
     name: "Bieganie z kimś, kto ma inne tempo",
     title: "Bieganie razem mimo różnego tempa: 4 sposoby",
