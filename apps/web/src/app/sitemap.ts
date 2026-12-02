@@ -82,6 +82,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki/grupa-biegowa-dla-poczatkujacych", 0.7),
     page("/poradniki/jak-czytac-wyniki-zawodow", 0.7),
     page("/poradniki/odbior-pakietu-startowego", 0.7),
+    page("/poradniki/jak-zmierzyc-trase-biegowa", 0.7),
     page("/poradniki/jak-wybrac-buty-biegowe", 0.7),
     page("/poradniki/koszt-butow-na-kilometr", 0.7),
     page("/poradniki/jaki-dystans-na-pierwszy-start", 0.7),
