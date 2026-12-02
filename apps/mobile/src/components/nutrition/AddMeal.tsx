@@ -3,7 +3,8 @@
 
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { type AmountUnit, amountUnits, scaleFood } from "@wydolni/core/meals";
+import { warsawHour } from "@wydolni/core/activity-model";
+import { type AmountUnit, amountUnits, mealTypeForHour, scaleFood } from "@wydolni/core/meals";
 import { isBarcode, type OffFood } from "@wydolni/core/off";
 import { filterFoods, MEAL_TYPES, parseTemplateItems, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import { foodEntry, offToFoodInput } from "@wydolni/data/nutrition-day";
@@ -30,13 +31,9 @@ export interface AddMealData {
 
 const label = (f: { name: string; brand: string | null }) => (f.brand ? `${f.name} (${f.brand})` : f.name);
 
+/** Grupa posiłku wg pory dnia w Europe/Warsaw (do zmiany w formularzu). */
 function defaultMealType(): MealType {
-  const h = new Date().getHours();
-  if (h < 10) return "breakfast";
-  if (h < 12) return "second_breakfast";
-  if (h < 16) return "lunch";
-  if (h < 21) return "dinner";
-  return "snack";
+  return mealTypeForHour(warsawHour(new Date()) ?? 12);
 }
 
 /** Wiersz produktu: wybór całym wierszem + gwiazdka ulubionych. */

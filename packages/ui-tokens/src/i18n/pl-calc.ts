@@ -2474,6 +2474,10 @@ export const plCalc = {
     suggestTitle: "Brakuje jakiegoś pojęcia?",
     suggestLead: "Podpowiedz hasło, które warto dodać. Zgłoszenie jest publiczne na GitHubie — nie wpisuj danych osobowych ani zdrowotnych. Definicje są opisowe, nie są poradą medyczną.",
     suggestLink: "Zgłoś brakujące hasło",
+    filterLabel: "Szukaj hasła (także po angielsku: PB, bonk, taper…)",
+    alsoKnownAs: "Także:",
+    filterCount: { one: "{count} hasło", few: "{count} hasła", many: "{count} haseł", other: "{count} hasła" },
+    filterEmpty: "Nie ma takiego hasła. Zgłoś je poniżej, a dodamy.",
   },
   catalog: {
     title: "Katalog jednostek treningowych",

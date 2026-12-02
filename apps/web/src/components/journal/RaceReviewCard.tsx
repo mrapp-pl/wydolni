@@ -54,6 +54,7 @@ export function RaceReviewCard({ activityId, source, splits }: { activityId: str
       </ul>
       <ScrollRegion label={t("journal.raceReview.title")} className="-mx-4 px-4 sm:mx-0 sm:px-0">
         <table className="w-full font-numeric text-md">
+          <caption className="sr-only">{t("journal.raceReview.title")}</caption>
           <thead>
             <tr className="border-b border-line text-left text-sm text-muted">
               <th scope="col" className="py-2 font-medium">{t("journal.raceReview.colKm")}</th>

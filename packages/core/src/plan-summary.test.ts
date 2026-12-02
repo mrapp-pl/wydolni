@@ -49,4 +49,15 @@ describe("planSummaryText", () => {
     expect(text.endsWith("https://www.wydolni.pl/plan-na-cel")).toBe(true);
     expect(text).toContain("1234,5 km");
   });
+
+  it.each([
+    [1, "1 bieg,"],
+    [2, "2 biegi,"],
+    [5, "5 biegów,"],
+    [22, "22 biegi,"],
+  ])("uses the correct Polish form for %i runs", (runs, expected) => {
+    const text = planSummaryText({ runs, totalKm: 10, longestKm: 5, weekStreak: 1, plannedDone: 1, plannedTotal: 1 });
+    expect(text).toContain(expected);
+    expect(text.length).toBeLessThanOrEqual(160);
+  });
 });
