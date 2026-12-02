@@ -626,6 +626,45 @@ export const plGuides = {
       a3: "Prostą, własną skalą 1–5, zawsze taką samą. To subiektywna notatka dla Ciebie, a nie pomiar medyczny.",
     },
   },
+  runCommute: {
+    name: "Bieganie do pracy: jak to zaplanować",
+    title: "Bieganie do pracy: trasa, czas i bagaż",
+    description:
+      "Jak zaplanować bieganie do pracy: wybór trasy, bilans czasu, przebranie i bagaż oraz darmowy próbny dzień. Ogólny poradnik z przykładem liczonym kalkulatorem.",
+    lead: "Bieg do biura może zastąpić dojazd, ale wymaga logistyki: trasy, czasu i miejsca na rzeczy. Poniżej ogólny plan oraz przykład policzony kalkulatorem.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani plan treningowy. Liczby w przykładzie to prosta arytmetyka przy stałym tempie; prawdziwy czas zależy od trasy, ruchu i pogody. Sprawdź zasady ruchu na swojej trasie.",
+    routeTitle: "Wybór trasy",
+    routeBody:
+      "Najkrótsza trasa nie zawsze jest najlepsza: sprawdź chodniki, ścieżki i oświetlenie, zwłaszcza po zmroku. Przejdź ją raz pieszo albo przejedź, żeby poznać skrzyżowania i miejsca, gdzie trzeba będzie zwolnić. Zapisz dystans w jedną stronę, bo od niego zależy cały bilans czasu.",
+    timeTitle: "Bilans czasu",
+    timeBody:
+      "Czas biegu w jedną stronę to dystans razy tempo. Do niego doliczysz przebranie, prysznic lub odświeżenie i drogę z szatni do biurka, a potem porównasz sumę z dojazdem komunikacją lub samochodem. Własne liczby wpiszesz w kalkulatorze biegania do pracy.",
+    bagTitle: "Przebranie i bagaż",
+    bagBody:
+      "Ustal, czy ubrania zostawiasz w pracy, czy nosisz je w plecaku. Jeśli zostawiasz, przynieś zestaw w inny dzień, np. samochodem lub komunikacją. Lekki plecak z dopasowanymi paskami mniej obija się podczas biegu; ciężkie rzeczy zostaw w biurze. Sprawdź, czy firma ma szatnię i miejsce na mokre rzeczy.",
+    trialTitle: "Darmowy dzień próbny",
+    trialBody:
+      "Zanim zmienisz nawyk, spróbuj jednego dnia: biegnij w jedną stronę, a wracaj komunikacją. Zmierz czas od drzwi do drzwi i zanotuj, co zawiodło (bagaż, trasa, pora). Dopiero wtedy zdecyduj, ile dni w tygodniu ma to sens. Wszystko to nic nie kosztuje.",
+    exampleTitle: "Przykład z kalkulatora",
+    exampleBody:
+      "Przy {km} km w jedną stronę i tempie {pace} min/km droga trwa {oneWay}, czyli {daily} dziennie tam i z powrotem. Biegając {days} dni w tygodniu, daje to {weeklyKm} km tygodniowo i {yearlyKm} km w roku (46 tygodni). To prosta arytmetyka, nie zalecenie.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolCalc: "Kalkulator biegania do pracy",
+    toolDark: "Poradnik: bieganie po zmroku",
+    toolSteps: "Tabela: ile kroków na dystansie",
+    toolPace: "Kalkulator tempa, czasu i dystansu",
+    toolGlossary: "Słownik biegacza",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile czasu zajmuje bieg do pracy?",
+      a1: "Dystans w jedną stronę razy tempo, plus czas na przebranie. Dla 5 km w tempie 6:00 min/km to 30 minut biegu.",
+      q2: "Czy muszę biegać codziennie?",
+      a2: "Nie. Kalkulator pozwala wybrać liczbę dni w tygodniu, a próbny dzień pomoże ocenić, co jest wykonalne w Twojej sytuacji.",
+      q3: "Co zrobić z ubraniami?",
+      a3: "Zostaw zestaw w pracy albo noś w plecaku. Sprawdź, czy w firmie jest szatnia i miejsce na mokre rzeczy.",
+    },
+  },
   runningGroup: {
     name: "Grupa biegowa dla początkujących",
     title: "Grupa biegowa dla początkujących: jak dołączyć",
