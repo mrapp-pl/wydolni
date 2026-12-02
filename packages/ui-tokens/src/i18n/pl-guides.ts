@@ -618,6 +618,7 @@ export const plGuides = {
     toolOutfit: "Kalkulator: co założyć na bieg",
     toolHeat: "Tempo w upale",
     toolPaces: "Tempa treningowe",
+    toolDark: "Poradnik: bieganie po zmroku",
     toolGlossary: "Słownik biegacza",
     faqTitle: "Najczęstsze pytania",
     faq: {
@@ -627,6 +628,49 @@ export const plGuides = {
       a2: "Tak — przy każdym opadzie kalkulator dodaje lekką kurtkę przeciwdeszczową (przy ulewie: kurtkę przeciwdeszczową) i czapkę z daszkiem. Wybieraj cienką kurtkę z wentylacją. Mokra odzież szybciej wychładza.",
       q3: "Kiedy zakończyć bieg zimą?",
       a3: "Gdy marzniesz, drżysz albo nie czujesz palców. Zakończ trening i wejdź do ciepłego miejsca. Przy wątpliwościach co do zdrowia zapytaj lekarza.",
+    },
+  },
+  darkRun: {
+    name: "Bieganie po zmroku: widoczność, trasa i oświetlenie",
+    title: "Bieganie po zmroku: widoczność i bezpieczna trasa",
+    description:
+      "Jak biegać, gdy szybko robi się ciemno: odblaski, czołówka, wybór trasy, uprzedzenie bliskich i spokojniejsze tempo. Praktyczny poradnik bez reklam.",
+    lead: "Jesienią i zimą wielu biegaczy trenuje po pracy, już po zachodzie słońca. Poniżej praktyczne zasady: jak być widocznym, co ze światłem, jaką trasę wybrać i komu o niej powiedzieć.",
+    disclaimer:
+      "To informacja ogólna o bezpieczeństwie na treningu, nie porada medyczna ani prawna. Nie zastępuje przepisów ani zdrowego rozsądku. Przy wątpliwościach co do zdrowia skonsultuj się ze specjalistą.",
+    lightTitle: "Ile masz światła dziennego",
+    lightBody:
+      "W Warszawie {date} słońce zachodzi o {sunset}, a dzień trwa {length}. Godzinę zachodu dla swojego miasta i dnia sprawdzisz w kalkulatorze światła dziennego. Zmierzch cywilny trwa jeszcze krótko po zachodzie, ale kierowcy widzą Cię wtedy znacznie gorzej niż Ty ich.",
+    seenTitle: "Bądź widoczny",
+    seenBody:
+      "Najważniejsze są elementy odblaskowe i jasne lub fluorescencyjne ubranie. Odblaski na kostkach, nadgarstkach i plecach pokazują ruch człowieka i kierowca rozpoznaje go wcześniej niż nieruchomą plamkę. Dodaj światło migające z tyłu i stałe z przodu; czołówka oświetla też nawierzchnię.",
+    routeTitle: "Wybierz trasę",
+    routeBody:
+      "Po zmroku wybieraj trasy dobrze znane, oświetlone i bez ruchu samochodowego: ścieżki rowerowe, parki z latarniami, pętlę wokół osiedla. Unikaj odcinków bez chodnika i skrzyżowań ze słabą widocznością. Tam, gdzie nie ma chodnika, przepisy dla pieszych każą iść lewą stroną drogi, twarzą do nadjeżdżających pojazdów.",
+    paceTitle: "Zwolnij i skróć krok",
+    paceBody:
+      "W ciemności gorzej widać dziury, korzenie, kałuże i oblodzenie. Biegnij wolniej niż na dobrze widocznej trasie, patrz kilka metrów przed siebie i nie planuj życiówek na nieznanym terenie. Przy śliskiej nawierzchni krótszy krok daje większą stabilność.",
+    tellTitle: "Powiedz komuś, gdzie biegniesz",
+    tellBody:
+      "Przekaż bliskiej osobie trasę i przewidywaną godzinę powrotu, a telefon miej naładowany i przy sobie. Jeśli możesz, biegaj po zmroku w grupie: razem jesteście lepiej widoczni i łatwiej o pomoc.",
+    soundTitle: "Słuchawki i otoczenie",
+    soundBody:
+      "Muzyka w uszach zagłusza samochody i rowery. Po zmroku ustaw cichy dźwięk, używaj jednej słuchawki albo zrezygnuj z nich na ruchliwych odcinkach. Nie wyprzedzaj pieszych bez sygnału i trzymaj psy na krótkiej smyczy.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Czas zachodu liczy nasz moduł (algorytm NOAA, dokładność ok. ±2 minuty). Obowiązki pieszych na drodze wynikają z ustawy Prawo o ruchu drogowym; sprawdź jej aktualne brzmienie, bo przepisy się zmieniają. Reszta to praktyka opisywana w poradnikach biegowych, nie norma.",
+    toolsTitle: "Przydatne narzędzia",
+    toolDaylight: "Kalkulator: światło dzienne na bieg",
+    toolOutfit: "Poradnik: ubiór zimą i w deszczu",
+    toolPaces: "Tempa treningowe",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy po zmroku trzeba biegać w odblaskach?",
+      a1: "Przepisy wymagają elementów odblaskowych od pieszych poza obszarem zabudowanym po zmierzchu; w mieście to nie obowiązek, ale odblaski wyraźnie zwiększają widoczność. Sprawdź aktualny tekst ustawy Prawo o ruchu drogowym.",
+      q2: "Czy czołówka jest potrzebna, jeśli trasa jest oświetlona?",
+      a2: "Na dobrze oświetlonej ścieżce wystarczą odblaski i światło migające. Czołówka pomaga tam, gdzie latarnie są rzadko, bo pokazuje nawierzchnię; tylko nie świeć nią w oczy innym.",
+      q3: "O której kończy się dzień w Warszawie w grudniu?",
+      a3: "{date} słońce zachodzi w Warszawie o {sunset}, a dzień trwa {length}. Dokładne godziny dla swojego miasta policzy kalkulator światła dziennego.",
     },
   },
   dogRun: {

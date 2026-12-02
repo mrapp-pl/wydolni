@@ -78,6 +78,7 @@ const TOOLS = [
   ["/kalkulatory/co-zalozyc-na-bieg", "toolOutfit"],
   ["/kalkulatory/tempo-upal", "toolHeat"],
   ["/kalkulatory/tempa-treningowe", "toolPaces"],
+  ["/poradniki/bieganie-po-zmroku", "toolDark"],
   ["/slownik", "toolGlossary"],
 ] as const;
 
