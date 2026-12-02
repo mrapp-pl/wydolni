@@ -4,6 +4,8 @@
 import { addDays, isoWeekday } from "./calendar";
 import type { Level } from "./catalog";
 import { type GeneratedDay, type RaceKind, generateBlock } from "./generator";
+import { paceTableBySlug } from "./pace-table";
+import { RACE_TARGETS } from "./race-targets";
 
 export interface PlanPageSpec {
   /** fragment adresu: /plany/<slug> */
@@ -88,4 +90,25 @@ export function samplePlan(spec: PlanPageSpec): SamplePlan {
       long: d.long,
     })),
   };
+}
+
+/** Max /tempo goal links in the "See also" block of a plan page. */
+export const PLAN_SEE_ALSO_MAX_GOALS = 6;
+
+export interface PlanSeeAlso {
+  /** /tempo/<slug> goal pages for the plan's distance, fastest first, spread across the available range */
+  goalSlugs: string[];
+  /** /tabela-tempa/<slug> for the plan's distance, or null when there is no such page */
+  tableSlug: string | null;
+}
+
+/** Onward links for /plany/<slug>: up to 6 goal pages evenly spread over the goals of the same distance, and the pace table. */
+export function planSeeAlso(slug: string): PlanSeeAlso {
+  const spec = getPlanPage(slug);
+  if (!spec) return { goalSlugs: [], tableSlug: null };
+  const goals = RACE_TARGETS.filter((r) => r.distance === spec.kind).sort((a, b) => a.targetSeconds - b.targetSeconds);
+  const max = PLAN_SEE_ALSO_MAX_GOALS;
+  const picked =
+    goals.length <= max ? goals : Array.from({ length: max }, (_, i) => goals[Math.round((i * (goals.length - 1)) / (max - 1))] as (typeof goals)[number]);
+  return { goalSlugs: picked.map((g) => g.slug), tableSlug: paceTableBySlug(slug) ? slug : null };
 }

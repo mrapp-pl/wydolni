@@ -4,11 +4,12 @@ import { relatedForDistanceKm } from "@wydolni/core/related-content";
 import { RelatedContent } from "@/components/site/RelatedContent";
 import { notFound } from "next/navigation";
 import { formatDistance } from "@wydolni/core/calculators";
-import { paceTargetShareIntro } from "@wydolni/core/share-message";
+import { paceTargetShareIntro, rowLinkUrl, splitRowAnchorId, type SplitRowTable } from "@wydolni/core/share-message";
 import { RACE_TARGETS, raceTargetBySlug, raceTargetFaqValues, raceTargetPlan, type RaceTargetRow } from "@wydolni/core/race-targets";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
+import { CopyRowLinkButton } from "@/components/calc/CopyRowLinkButton";
 import { PaceShareButton } from "@/components/calc/PaceShareButton";
 import { RaceTargetPrintSheet } from "@/components/calc/RaceTargetPrintSheet";
 import { PrintButton } from "@/components/ui/PrintButton";
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: PageProps<"/tempo/[slug]">): 
   };
 }
 
-function SplitTable({ caption, rows }: { caption: string; rows: RaceTargetRow[] }) {
+function SplitTable({ caption, rows, table, pageUrl }: { caption: string; rows: RaceTargetRow[]; table: SplitRowTable; pageUrl: string }) {
   return (
     <ScrollRegion label={caption}>
       <table className="w-full text-md">
@@ -51,23 +52,38 @@ function SplitTable({ caption, rows }: { caption: string; rows: RaceTargetRow[] 
           <tr className="border-b border-line text-left text-sm text-muted">
             <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.targets.colKm")}</th>
             <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.targets.colElapsed")}</th>
-            <th scope="col" className="py-2 font-medium">{tc("calc.targets.colPace")}</th>
+            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.targets.colPace")}</th>
+            <th scope="col" className="py-2 font-medium print:hidden">
+              <span className="sr-only">{tc("calc.targets.colLink")}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.distanceKm} className="border-b border-line last:border-0">
+          {rows.map((r) => {
+            const anchor = splitRowAnchorId(table, r.distanceKm);
+            const rowName = r.isFinish
+              ? tc("calc.targets.finishLabel", { km: formatDistance(r.distanceKm, 2) })
+              : tc("calc.targets.kmLabel", { km: r.distanceKm });
+            return (
+            <tr key={r.distanceKm} id={anchor} className="scroll-mt-24 border-b border-line target:bg-lane last:border-0">
               <th scope="row" className="py-2 pr-3 text-left font-semibold text-ink">
-                {r.isFinish
-                  ? tc("calc.targets.finishLabel", { km: formatDistance(r.distanceKm, 2) })
-                  : tc("calc.targets.kmLabel", { km: r.distanceKm })}
+                {rowName}
               </th>
               <td className="py-2 pr-3 tabular-nums text-ink">{r.elapsed}</td>
-              <td className="py-2 tabular-nums text-ink">
+              <td className="py-2 pr-3 tabular-nums text-ink">
                 {r.pace} {tc("calc.targets.paceUnit")}
               </td>
+              <td className="py-1 print:hidden">
+                <CopyRowLinkButton
+                  url={rowLinkUrl(pageUrl, anchor)}
+                  label={tc("calc.targets.rowLinkLabel", { row: rowName })}
+                  copied={tc("calc.targets.rowLinkCopied")}
+                  failed={tc("calc.targets.rowLinkFailed")}
+                />
+              </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </ScrollRegion>
@@ -129,10 +145,10 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
         </p>
       </Card>
       <Card>
-        <SplitTable caption={tc("calc.targets.tableEven", { step: target.stepKm })} rows={plan.even} />
+        <SplitTable caption={tc("calc.targets.tableEven", { step: target.stepKm })} rows={plan.even} table="even" pageUrl={absoluteUrl(path)} />
       </Card>
       <Card>
-        <SplitTable caption={tc("calc.targets.tableNegative")} rows={plan.negative} />
+        <SplitTable caption={tc("calc.targets.tableNegative")} rows={plan.negative} table="negative" pageUrl={absoluteUrl(path)} />
       </Card>
       <PaceShareButton
         intro={paceTargetShareIntro(name, plan.averagePace)}

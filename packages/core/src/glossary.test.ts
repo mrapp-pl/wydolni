@@ -22,12 +22,16 @@ describe("glossary", () => {
   });
 
   it("ma hasła biegów górskich z linkiem do kalkulatora trail", () => {
-    const trail = ["D+ (przewyższenie)", "Km-effort", "Limit czasowy (cut-off)", "Prędkość pionowa (VAM)", "Ultramaraton"];
+    const trail = ["D+ (przewyższenie)", "Km-effort", "Limit czasowy (cut-off)", "Prędkość pionowa (VAM)"];
     for (const term of trail) {
       const entry = GLOSSARY.find((g) => g.term === term);
       expect(entry, term).toBeDefined();
       expect(entry!.href).toMatch(/^\/kalkulatory\/(km-effort-trail|predkosc-pionowa)$/);
     }
+  });
+
+  it("Ultramaraton links to the ultra pace tables", () => {
+    expect(GLOSSARY.find((g) => g.term === "Ultramaraton")?.href).toBe("/tabela-tempa/50-km");
   });
 
   it("ma hasła Naismitha i punktu odżywczego z linkiem do właściwego kalkulatora", () => {
@@ -188,5 +192,26 @@ describe("race-format and training-volume terms", () => {
       expect(glossaryBySlug(slug)).toBe(entry);
     }
   });
+
+  it("has cut-off time and even pace entries linking to existing tools", () => {
+    expect(GLOSSARY.find((g) => g.term === "Limit czasu na mecie")?.href).toBe("/kalkulatory/limit-czasowy");
+    expect(GLOSSARY.find((g) => g.term === "Równe tempo")?.aliases).toContain("even pace");
+  });
 });
 
+describe("heart-rate and interval terms", () => {
+  it("has heart-rate monitor, lactate threshold, heart-rate reserve, drift and rest interval, each with an alias and a slug", () => {
+    for (const [term, slug] of [
+      ["Pulsometr", "pulsometr"],
+      ["Próg mleczanowy", "prog-mleczanowy"],
+      ["Rezerwa tętna", "rezerwa-tetna"],
+      ["Dryf tętna", "dryf-tetna"],
+      ["Przerwa między powtórzeniami", "przerwa-miedzy-powtorzeniami"],
+    ] as const) {
+      const entry = GLOSSARY.find((g) => g.term === term);
+      expect(entry, term).toBeDefined();
+      expect(entry!.aliases?.length, term).toBeGreaterThan(0);
+      expect(glossaryBySlug(slug)).toBe(entry);
+    }
+  });
+});

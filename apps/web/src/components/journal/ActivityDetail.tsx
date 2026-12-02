@@ -17,6 +17,7 @@ import { RaceReviewCard } from "./RaceReviewCard";
 import { RpePicker } from "./RpePicker";
 import { RecordShareCard } from "./RecordShareCard";
 import { SmallWinCard } from "./SmallWinCard";
+import { BestEffortsCard } from "./BestEffortsCard";
 import { ActivityChart } from "./ActivityChart";
 import { CatalogUnitOptions, DangerButton, SelectField, ShoeSelect, TextAreaField } from "./controls";
 import {
@@ -272,6 +273,8 @@ export function ActivityDetail({ id }: { id: string }) {
           />
         </Section>
       ) : null}
+
+      <BestEffortsCard source={a.source} samples={samples} />
 
       {analysis && analysis.splits.length > 1 ? (
         <RaceReviewCard activityId={a.id} source={a.source} splits={analysis.splits} />

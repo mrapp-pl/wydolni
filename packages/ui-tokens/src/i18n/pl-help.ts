@@ -36,6 +36,19 @@ export const plHelp = {
       link: "Zobacz otwarte pomysły",
     },
   },
+  pr: {
+    title: "Chcesz sam poprawić? Wystarczy mały pull request",
+    lead: "Większość treści to zwykłe dane w repozytorium, więc drobną zmianę możesz zaproponować sam. Instrukcja (po angielsku) opisuje, który plik edytować i który test sprawdzi zmianę. Potrzebne jest darmowe konto GitHub.",
+    rows: {
+      glossary: { title: "Hasło słownika", text: "Dodaj lub popraw definicję własnymi słowami, bez porad zdrowotnych." },
+      race: { title: "Start w katalogu", text: "Jeden plik z danymi zawodów i adresem strony organizatora." },
+      tempo: { title: "Cel na stronie /tempo", text: "Nowy czas docelowy na dystansie, z krótkim opisem po polsku." },
+      paceTable: { title: "Dystans w tabeli tempa", text: "Dodaj dystans, którego brakuje w tabeli, razem z opisem." },
+      guide: { title: "Poradnik", text: "Skopiuj najbliższy poradnik i dopisz własny temat z testem." },
+    },
+    guideLink: "Instrukcja: jak dodać treść przez pull request",
+    fileLink: "Plik do edycji",
+  },
   newTab: "(otwiera się w nowej karcie, na GitHubie)",
   badgeLink: "Masz własną stronę? Dodaj odznakę „Wydolni”",
   privacy:
