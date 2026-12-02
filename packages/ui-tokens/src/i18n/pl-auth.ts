@@ -17,6 +17,7 @@ export const plAuth = {
     email: "E-mail",
     password: "Hasło",
     passwordReveal: "Pokaż hasło",
+    passwordConceal: "Ukryj hasło",
     passwordShow: "Pokaż",
     passwordHide: "Ukryj",
     passwordHint: "Co najmniej 8 znaków, w tym litera i cyfra.",

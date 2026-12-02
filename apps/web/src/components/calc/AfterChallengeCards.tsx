@@ -13,7 +13,7 @@ export function AfterChallengeCards({ options }: { options: readonly AfterChalle
           <li key={o.id} className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4">
             <h3 className="text-md font-semibold text-ink">{o.title}</h3>
             <p className="text-sm text-muted">{o.text}</p>
-            <Link href={o.href} className="mt-auto text-md font-medium underline">{t("calc.couchChallenge.afterOpen")}<span className="sr-only">: {o.title}</span></Link>
+            <Link href={o.href} className="mt-auto inline-flex min-h-11 items-center text-md font-medium underline">{t("calc.couchChallenge.afterOpen")}<span className="sr-only">: {o.title}</span></Link>
           </li>
         ))}
       </ul>

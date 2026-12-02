@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { distanceForLaps, formatDecimal, formatDistance, lapsForDistance, TRACK_RANGE, trackLapsTable } from "@wydolni/core/calculators";
-import { TRACK_SPLIT_DISTANCES_M, trackSplitsTable } from "@wydolni/core/pace-table";
+import { TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable } from "@wydolni/core/pace-table";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, numberValue, Segmented } from "./fields";
@@ -103,7 +103,7 @@ export function TrackLapsCalc() {
             caption={t("calc.calculators.trackLaps.splitsCaption")}
             columns={[
               { label: t("calc.calculators.trackLaps.colPace") },
-              ...TRACK_SPLIT_DISTANCES_M.map((m) => ({ label: `${m} m`, numeric: true })),
+              ...TRACK_PACE_TABLE_DISTANCES_M.map((m) => ({ label: `${m} m`, numeric: true })),
             ]}
             rows={trackSplitsTable().map((r) => [formatPace(r.paceSecPerKm), ...r.splitSeconds.map((s) => formatDuration(s))])}
           />
