@@ -14,7 +14,7 @@ import { RACE_SUGGEST_URL } from "@/lib/feedback-links";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
 import { formatDayLong } from "@/lib/format-day";
 import { FreeNote } from "@/components/site/FreeNote";
-import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
+import { CARD_LINK, CARD_LINKED, INLINE_LINK } from "@/components/ui/card-link";
 
 const PATH = "/starty";
 const TITLE = t("starty.title");
@@ -87,7 +87,7 @@ export default async function RacesCatalogPage() {
                   {isStaleRace(r, today) ? <> · {t("starty.stale")}</> : null}
                 </p>
                 <p className="mt-2 text-sm">
-                  <ExternalLink href={r.sourceUrl} className="relative z-10 inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11">
+                  <ExternalLink href={r.sourceUrl} className={`relative z-10 ${INLINE_LINK}`}>
                     {t("starty.source")}
                   </ExternalLink>
                 </p>
