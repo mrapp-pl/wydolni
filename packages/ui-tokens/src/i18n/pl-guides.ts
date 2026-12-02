@@ -1150,6 +1150,8 @@ export const plGuides = {
       a2: "Zwykle w spokojnym tempie. Kalkulator temp treningowych podaje przedział tempa łatwego z Twojego wyniku; to informacja, nie zalecenie.",
       q3: "Czy to wymaga konta?",
       a3: "Nie. Kalkulatory liczą na Twoim urządzeniu i niczego nie zapisują.",
+    },
+  },
   declaredTime: {
     name: "Jaki czas zadeklarować przy zapisie na bieg",
     title: "Jaki czas zadeklarować przy zapisie na bieg",
