@@ -354,6 +354,42 @@ export const plGuides = {
       a3: "Wiele osób zauważa po kilku tygodniach, że ten sam odcinek jest łatwiejszy. Efekty bywają różne, więc nie porównuj się z innymi.",
     },
   },
+  noBib: {
+    name: "Nie dostałem numeru startowego",
+    title: "Nie dostałem numeru startowego: co zrobić dalej",
+    description:
+      "Wyprzedany bieg i brak numeru startowego? Sprawdź oficjalną listę rezerwową i przepisanie pakietu, bezpłatne biegi w okolicy oraz plan na nowy termin.",
+    lead: "Zapisy na popularne biegi bywają zamknięte po kilku godzinach. Brak numeru nie przekreśla przygotowań: poniżej kilka konkretnych kroków, od oficjalnych opcji organizatora po plan na własny termin.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Zasady zapisów, list rezerwowych i przepisywania pakietów ustala każdy organizator: sprawdź regulamin na jego stronie. Wydolni nie jest związane z żadnym organizatorem biegów.",
+    officialTitle: "1. Sprawdź oficjalne opcje organizatora",
+    officialBody:
+      "Wejdź na stronę biegu i poszukaj regulaminu oraz informacji o liście rezerwowej, o przepisaniu pakietu na inną osobę i o terminach dodatkowych pul miejsc. Zasady są różne w różnych biegach, a część organizatorów w ogóle ich nie przewiduje. Korzystaj tylko z kanałów wskazanych przez organizatora i nie przekazuj nikomu danych logowania do swojego konta zapisów.",
+    freeTitle: "2. Znajdź bezpłatny bieg w okolicy",
+    freeBody:
+      "Cotygodniowe, bezpłatne biegi na 5 km i lokalne biegi społeczności to dobry sposób, żeby sprawdzić formę w warunkach zbliżonych do startu. Aktualne terminy zawodów znajdziesz w zestawieniu startów, a poradnik o pierwszym parkrun podpowie, jak zacząć.",
+    ownTitle: "3. Pobiegnij swój własny dystans",
+    ownBody:
+      "Wybierz dzień, trasę i dystans, a potem potraktuj ten bieg jak start: ten sam plan tempa, ta sama rozgrzewka. Zaproś znajomych albo kolegów z klubu. Wynik z takiego biegu jest tak samo dobrym punktem odniesienia dla własnych postępów, choć oczywiście nie jest oficjalnym wynikiem zawodów.",
+    planTitle: "4. Ułóż plan pod nowy termin",
+    planBody:
+      "Wpisz nowy termin i cel w darmowym kreatorze planu, a dostaniesz kalendarz treningów do pobrania, bez zakładania konta. Jeśli dalej chcesz pobiec oficjalny start, ustaw przypomnienie o terminie otwarcia zapisów na przyszły rok i przygotuj dane do rejestracji z wyprzedzeniem.",
+    toolsTitle: "Przydatne strony",
+    toolStarty: "Zestawienie startów",
+    toolPlan: "Plan na Twój cel (bez konta, do kalendarza)",
+    toolParkrun: "Poradnik: pierwszy parkrun",
+    toolGlossary: "Słownik biegacza",
+    toolPrediction: "Kalkulator: przewidywany czas na zawodach",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy mogę biec na cudzym numerze startowym?",
+      a1: "Nie, jeśli regulamin biegu tego nie dopuszcza. Numer jest przypisany do osoby, a start na cudzym numerze bywa zabroniony i grozi dyskwalifikacją. Zapytaj organizatora o oficjalne przepisanie pakietu.",
+      q2: "Czy warto zapisać się na listę rezerwową?",
+      a2: "Jeśli organizator ją prowadzi, to najczęściej nic nie kosztuje poza chwilą na formularz. Nie licz jednak na miejsce: zasady przyznawania ustala organizator.",
+      q3: "Czy wynik z własnego biegu można porównać z zawodami?",
+      a3: "Do własnych porównań tak, o ile trasa i warunki są zbliżone. To nie jest oficjalny wynik zawodów i nie zastępuje pomiaru czasu.",
+    },
+  },
   treadmill: {
     name: "Bieganie na bieżni",
     title: "Bieganie na bieżni: km/h na tempo i nachylenie 1%",
