@@ -74,7 +74,7 @@ Stuck? Open the pull request anyway as a draft and say where; a maintainer will 
 | `ux`, `accessibility`, `tests` | area: interface polish, barriers for people with disabilities, tests |
 
 ## Rules for changes
-- **One change = one small PR** (usually up to ~300 lines) that links an issue (“Closes #N”).
+- **One theme = one PR** (one or a few related changes, usually up to ~600 lines) that links the issues it closes (“Closes #N”).
 - Branch from the current `main`; commits follow Conventional Commits, in English. PR descriptions are in English.
 - Everything users of www.wydolni.pl see (UI strings, articles, SEO pages, emails, in-app legal pages) stays in Polish;
   code, identifiers, documentation and everything on GitHub are in English.
