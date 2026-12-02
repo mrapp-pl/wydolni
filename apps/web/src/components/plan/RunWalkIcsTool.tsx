@@ -11,15 +11,20 @@ import { downloadBlob } from "../../lib/download";
 import { runWalkIcsLabels } from "./run-walk-ics-labels";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
-const field = "min-h-11 rounded-md border border-line bg-surface px-3 text-md text-ink";
+const field = "min-h-11 rounded-md border border-line-strong bg-surface px-3 text-md text-ink";
 const STARTS: readonly [RunWalkStart, MessageKey][] = [
   ["zero", "plans.zero5k.ics.startZero"],
   ["break_long", "plans.zero5k.ics.startBreakLong"],
   ["break_short", "plans.zero5k.ics.startBreakShort"],
 ];
 
+/** "7 grudnia 2026" z daty RRRR-MM-DD (nazwy miesięcy ze słownika `plan.monthGenitive`). */
+export function longDate(date: string, t: ReturnType<typeof createScopedT>): string {
+  return `${Number(date.slice(8, 10))} ${t(`plan.monthGenitive.m${Number(date.slice(5, 7))}` as MessageKey)} ${date.slice(0, 4)}`;
+}
+
 /** „Dodaj plan do kalendarza”: dni + godzina → plik .ics z treningami marszobiegu. Tylko w przeglądarce, bez zapisu i konta. */
-/** `messages` = pickMessages(["plans.zero5k.ics"]) ze strony (serwer). */
+/** `messages` = pickMessages(["plans.zero5k.ics", "plan.monthGenitive"]) ze strony (serwer). */
 export function RunWalkIcsTool({ messages }: { messages: ScopedMessages }) {
   const t = createScopedT(messages);
   const [start, setStart] = useState<RunWalkStart>("zero");
@@ -47,7 +52,7 @@ export function RunWalkIcsTool({ messages }: { messages: ScopedMessages }) {
     if (!result.ok) return setError(t(result.issue === "time" ? "plans.zero5k.ics.badTime" : result.issue === "days" ? "plans.zero5k.ics.badDays" : "plans.zero5k.ics.failed"));
     setError(null);
     downloadBlob(new Blob([result.ics], { type: "text/calendar;charset=utf-8" }), t("plans.zero5k.ics.fileName"));
-    setDone(t("plans.zero5k.ics.done", { n: result.eventCount, start: result.start, end: result.end }));
+    setDone(t("plans.zero5k.ics.done", { n: result.eventCount, start: longDate(result.start, t), end: longDate(result.end, t) }));
   };
 
   return (
@@ -74,8 +79,10 @@ export function RunWalkIcsTool({ messages }: { messages: ScopedMessages }) {
         <input id="rw-ics-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={field} />
       </div>
       <div><Button type="submit">{t("plans.zero5k.ics.submit")}</Button></div>
-      <div role="status" aria-live="polite">
-        {error ? <p role="alert" className="text-md text-bad">{error}</p> : null}
+      <div role="alert">
+        {error ? <p className="text-md text-bad">{error}</p> : null}
+      </div>
+      <div role="status">
         {done ? <p className="text-md font-semibold text-ink">{done}</p> : null}
       </div>
     </form>

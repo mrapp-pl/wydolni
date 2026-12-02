@@ -48,7 +48,7 @@ export function CalcSearch({ items, basePath, labels }: { items: CalcSearchItem[
           onChange={(e) => setQuery(e.target.value)}
           placeholder={labels.placeholder}
           autoComplete="off"
-          className="min-h-11 w-full rounded-card border border-line bg-surface px-3 text-md text-ink placeholder:text-muted"
+          className="min-h-11 w-full rounded-card border border-line-strong bg-surface px-3 text-md text-ink placeholder:text-muted"
         />
       </div>
       <p role="status" aria-live="polite" className={searching ? "text-sm text-muted" : "sr-only"}>

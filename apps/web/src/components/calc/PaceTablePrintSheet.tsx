@@ -1,3 +1,4 @@
+import { formatDecimal } from "@wydolni/core/calculators";
 import type { PaceTableRow } from "@wydolni/core/pace-table";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 
@@ -23,7 +24,7 @@ export function PaceTablePrintSheet({ title, rows }: { title: string; rows: read
                 <tr key={r.paceSecPerKm}>
                   <td className="border border-black px-2 py-0.5 font-semibold tabular-nums">{r.pace}</td>
                   <td className="border border-black px-2 py-0.5 tabular-nums">{r.time}</td>
-                  <td className="border border-black px-2 py-0.5 tabular-nums">{r.speedKmh.toFixed(1).replace(".", ",")}</td>
+                  <td className="border border-black px-2 py-0.5 tabular-nums">{formatDecimal(r.speedKmh, 1)}</td>
                 </tr>
               ))}
             </tbody>

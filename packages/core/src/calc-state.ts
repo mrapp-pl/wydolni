@@ -23,7 +23,8 @@ export type CalcStateId =
   | "midRace"
   | "handicap"
   | "personalExponent"
-  | "spectator";
+  | "spectator"
+  | "resultCompare";
 
 type FieldSpec =
   | { kind: "oneOf"; values: readonly string[]; default: string }
@@ -87,6 +88,7 @@ export const CALC_STATE_SPECS: Record<CalcStateId, Record<string, FieldSpec>> = 
   handicap: { mode: oneOf(["start", "meeting"]), paceA: clock(), paceB: clock(), km: decimal() },
   personalExponent: { distanceA: distance("5k"), distanceACustom: decimal(), timeA: clock(), distanceB: distance("hm"), distanceBCustom: decimal(), timeB: clock() },
   spectator: { distance: distance("hm"), distanceCustom: decimal(), time: clock(), start: tod(), points: list() },
+  resultCompare: { distance: distance("10k"), distanceCustom: decimal(), timeA: clock(), timeB: clock() },
   gels: { distance: distance("hm"), distanceCustom: decimal(), time: clock(), perHour: decimal("60"), gelCarbs: decimal("22") },
 };
 

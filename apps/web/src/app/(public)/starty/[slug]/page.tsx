@@ -16,6 +16,7 @@ import { Card } from "@/components/ui/Card";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { raceCorrectionUrl } from "@/lib/feedback-links";
+import { INLINE_LINK } from "@/components/ui/card-link";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
 import { formatDayLong } from "@/lib/format-day";
 
@@ -104,12 +105,12 @@ export default async function RacePage({ params }: Props) {
         </p>
         <p className="mt-1 text-sm text-muted">{t("starty.detail.verify")}</p>
         <p className="mt-3 text-sm">
-          <ExternalLink href={race.sourceUrl} className="inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11">
+          <ExternalLink href={race.sourceUrl} className={INLINE_LINK}>
             {t("starty.source")}
           </ExternalLink>
         </p>
         <p className="mt-1 text-sm">
-          <ExternalLink href={raceCorrectionUrl(race, t("starty.detail.reportTitle", { name: "{name}" }))} className="inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11">
+          <ExternalLink href={raceCorrectionUrl(race, t("starty.detail.reportTitle", { name: "{name}" }))} className={INLINE_LINK}>
             {t("starty.detail.reportChange")}
           </ExternalLink>
         </p>
@@ -137,7 +138,7 @@ export default async function RacePage({ params }: Props) {
         </p>
       ) : null}
       <p className="text-sm">
-        <Link href="/starty" className="inline-flex min-h-10 items-center text-accent underline underline-offset-2 pointer-coarse:min-h-11">
+        <Link href="/starty" className={INLINE_LINK}>
           {t("starty.detail.back")}
         </Link>
       </p>

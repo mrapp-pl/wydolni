@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { RunWalkIcsTool } from "../plan/RunWalkIcsTool";
 import { WeeklySlotsTool } from "./WeeklySlotsTool";
 
-const messages = pickMessages(["plans.zero5k.ics"]);
+const messages = pickMessages(["plans.zero5k.ics", "plan.monthGenitive"]);
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -31,10 +31,12 @@ describe("błędy narzędzi kalendarza są ogłaszane jako alert (#1408)", () =>
       const host = document.createElement("div");
       document.body.append(host);
       await act(async () => createRoot(host).render(<Tool />));
-      expect(host.querySelector('[role="alert"]')).toBeNull();
+      expect(host.querySelector('[role="alert"]')?.textContent).toBe("");
       await uncheckAllAndSubmit(host);
-      const alert = host.querySelector('[role="alert"]');
-      expect(alert?.textContent?.length).toBeGreaterThan(0);
+      const alerts = host.querySelectorAll('[role="alert"]');
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]!.textContent!.length).toBeGreaterThan(0);
+      expect(alerts[0]!.closest('[role="status"], [aria-live]')).toBeNull();
     });
   }
 });

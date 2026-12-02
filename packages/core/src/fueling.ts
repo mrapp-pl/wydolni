@@ -79,6 +79,8 @@ export function carbsTarget(expectedS: number, options: FuelingOptions = FUELING
 
 /** Punkty odżywcze co `everyKm` (bez mety); krótsze biegi nie mają punktów. */
 export function defaultAidStations(distanceKm: number, everyKm: number = FUELING_DEFAULTS.aidEveryKm): number[] {
+  if (!Number.isFinite(distanceKm) || !Number.isFinite(everyKm) || everyKm <= 0) return [];
+  if (distanceKm / everyKm > 1000) return [];
   const out: number[] = [];
   for (let km = everyKm; km < distanceKm - 1; km += everyKm) out.push(km);
   return out;

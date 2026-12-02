@@ -18,6 +18,7 @@ import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
+import { useTransientState } from "@/components/ui/useTransientState";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { GroupAnnouncement } from "./GroupAnnouncement";
 import { CalcField, Segmented, SelectField, TimeField, numberValue } from "./fields";
@@ -42,7 +43,7 @@ export function GroupSessionTool() {
   const [rest, setRest] = useState(String(initial.workout.restS));
   const [rows, setRows] = useState<GroupRow[]>(() => initial.groups.map((g) => ({ kind: g.kind, time: formatDuration(g.timeSeconds) })));
   const [variant, setVariant] = useState<VolumeVariantId>(() => parseGroupVariant(params));
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useTransientState("");
 
   const repsN = intText(reps, 1, MAX_REPS);
   const distanceN = intText(distance, 50, 10_000);
@@ -83,7 +84,7 @@ export function GroupSessionTool() {
   const workoutText = `${chosen?.reps ?? repsN ?? "?"} × ${distanceN ?? "?"} m · ${t(`calc.zones.${zone}.name`)}`;
 
   return (
-    <div className="flex flex-col gap-6" onBlur={syncUrl}>
+    <div className="print-area flex flex-col gap-6" onBlur={syncUrl}>
       <div className="flex flex-col gap-4 print:hidden">
         <h2 className="text-lg font-semibold text-ink">{t("calc.groupSession.workout")}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -116,6 +117,7 @@ export function GroupSessionTool() {
             onChange={setRest}
             error={t("calc.groupSession.errors.rest")}
             valid={restN !== null}
+            inputMode="numeric"
           />
         </div>
 
@@ -226,7 +228,7 @@ export function GroupSessionTool() {
         <Button type="button" variant="secondary" onClick={share} disabled={!valid}>
           {t("calc.groupSession.share")}
         </Button>
-        {message ? <span role="status" className="text-sm text-muted">{message}</span> : null}
+        <span role="status" className="text-sm text-muted">{message}</span>
       </div>
     </div>
   );
