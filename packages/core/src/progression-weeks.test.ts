@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseWeeks, weekKm } from "./ProgressionCalc";
+import { parseProgressionWeeks as parseWeeks, progressionRange, progressionWeekKm as weekKm } from "./rules";
 
 describe("weekKm", () => {
   it("przyjmuje 0 i przecinek", () => {
@@ -27,5 +27,12 @@ describe("parseWeeks", () => {
   });
   it("zachowuje zera (przerwa)", () => {
     expect(parseWeeks(["20", "0", "0", "0"])).toEqual([20, 0, 0, 0]);
+  });
+});
+
+describe("weeks 30, 32, 35, 38 (used by web and mobile)", () => {
+  it("suggest an easier week after three increases in a row", () => {
+    const r = progressionRange(parseWeeks(["30", "32", "35", "38"])!)!;
+    expect(r.maxKm).toBeLessThan(38);
   });
 });

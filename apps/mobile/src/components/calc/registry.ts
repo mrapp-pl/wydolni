@@ -19,6 +19,7 @@ export const MOBILE_CALCULATORS: readonly { id: MobileCalcId; group: MobileCalcG
   { id: "treadmillSpeed", group: "training" },
   { id: "course", group: "training" },
   { id: "timeConvert", group: "training" },
+  { id: "progression", group: "training" },
   { id: "carbo", group: "nutrition" },
   { id: "gels", group: "nutrition" },
   { id: "runWalkPace", group: "training" },
