@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { t } from "@wydolni/ui-tokens/i18n";
 import EmbedPacePage from "./page";
 
+const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) } as PageProps<"/embed/kalkulator-tempa">;
+
 /** The footer link of the embeddable pace calculator. */
-const link = renderToStaticMarkup(<EmbedPacePage />).match(/<a [^>]*target="_blank"[^>]*>.*?<\/a>/)?.[0] ?? "";
+const link = renderToStaticMarkup(<EmbedPacePage {...props} />).match(/<a [^>]*target="_blank"[^>]*>.*?<\/a>/)?.[0] ?? "";
 
 describe("embed pace calculator footer link", () => {
   it("is present", () => {
