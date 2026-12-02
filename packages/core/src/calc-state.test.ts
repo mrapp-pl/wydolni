@@ -155,3 +155,13 @@ describe("personalExponent state (#1425)", () => {
     expect(state.distanceB).toBe("hm");
   });
 });
+
+describe("raceWeek state", () => {
+  it("keeps only a valid ISO date", async () => {
+    const { decodeCalcState, encodeCalcState } = await import("./calc-state");
+    expect(encodeCalcState("raceWeek", { date: "2027-04-18" })).toBe("date=2027-04-18");
+    expect(encodeCalcState("raceWeek", { date: "2027-02-30" })).toBe("");
+    expect(decodeCalcState("raceWeek", "date=2027-04-18")).toEqual({ state: { date: "2027-04-18" }, accepted: 1 });
+    expect(decodeCalcState("raceWeek", "date=18.04.2027").accepted).toBe(0);
+  });
+});
