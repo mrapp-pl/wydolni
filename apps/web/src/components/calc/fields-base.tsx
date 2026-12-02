@@ -7,7 +7,7 @@ import { Field } from "@/components/ui/Field";
 // Pola kalkulatorów bez tekstów ze słownika — import stąd nie ciągnie `pl` do paczki (#1347). fields.tsx je re-eksportuje.
 
 /** Jedna klasa dla ręcznych pól kalkulatorów: 44 px wysokości (cel dotyku) i token `rounded-control`. */
-export const fieldClass = "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-md text-ink";
+export { fieldClass } from "./field-class";
 
 export type Option<T extends string> = { value: T; label: string };
 

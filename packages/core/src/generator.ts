@@ -5,6 +5,7 @@
 // Daty "YYYY-MM-DD" (calendar.ts). Tempa nie są tu zapisywane — liczy je profil (unitPaces).
 
 import { addDays, daysBetween, isoWeekday, nextMonday, startOfWeek } from "./calendar";
+import { raceWeekMonday } from "./plan-start";
 import { type Level, type Phase, getUnit, isRotatedUnit } from "./catalog";
 import { type PaceZone, zonePace } from "./paces";
 import {
@@ -455,7 +456,7 @@ export function generateBlock(input: BlockInput): GeneratedBlock {
   const start = nextMonday(input.today);
   // Start w poniedziałek albo wtorek: tydzień startu to tydzień PRZED nim, przedłużony do dnia startu —
   // inaczej taper i rozruch wypadałyby po starcie, a dzień przed startem byłby długim wybieganiem.
-  const raceMonday = isoWeekday(race.date) <= 2 ? addDays(startOfWeek(race.date), -7) : startOfWeek(race.date);
+  const raceMonday = raceWeekMonday(race.date);
   const weekCount = raceMonday < start ? 0 : Math.floor(daysBetween(start, raceMonday) / 7) + 1;
   const phases = blockPhases(weekCount, kind);
   const base = Math.max(MIN_BASE_KM, input.baseWeeklyKm);
