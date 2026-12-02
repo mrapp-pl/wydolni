@@ -14,7 +14,12 @@ export const plPlansIcs = {
     badDays: "Wybierz trzy dni, między którymi jest co najmniej jeden dzień przerwy (także niedziela i poniedziałek).",
     badTime: "Wpisz godzinę w formacie GG:MM, np. 18:00.",
     failed: "Nie udało się przygotować pliku. Sprawdź dni i godzinę.",
-    done: "Gotowe: {n} treningów, od {start} do {end}. Zaimportuj plik w kalendarzu (Google, Apple, Outlook).",
+    done: {
+      one: "Gotowe: {count} trening, od {start} do {end}. Zaimportuj plik w kalendarzu (Google, Apple, Outlook).",
+      few: "Gotowe: {count} treningi, od {start} do {end}. Zaimportuj plik w kalendarzu (Google, Apple, Outlook).",
+      many: "Gotowe: {count} treningów, od {start} do {end}. Zaimportuj plik w kalendarzu (Google, Apple, Outlook).",
+      other: "Gotowe: {count} treningu, od {start} do {end}. Zaimportuj plik w kalendarzu (Google, Apple, Outlook).",
+    },
     fileName: "wydolni-plan-marszobiegu.ics",
     calendarName: "Plan marszobiegu — Wydolni",
     eventSummary: "Marszobieg — tydzień {week} z {weeks}",

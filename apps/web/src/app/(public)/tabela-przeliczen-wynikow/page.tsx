@@ -60,7 +60,7 @@ export default function ConversionTablePage() {
   ];
 
   return (
-    <>
+    <div className="print-content flex flex-col gap-6">
       <PageHeader title={t("calc.conversion.name")} lead={t("calc.conversion.lead")} />
       <Card>
         <ResultTable
@@ -112,6 +112,6 @@ export default function ConversionTablePage() {
         ))}
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </>
+    </div>
   );
 }

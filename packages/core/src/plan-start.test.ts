@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
 import { generateBlock } from "./generator";
 import { PLAN_PAGES } from "./plan-page";
-import { planStartsForRace } from "./plan-start";
+import { planStartsForRace, raceWeekMonday } from "./plan-start";
 
 describe("planStartsForRace", () => {
   it("returns Mondays for every plan; the longest plan starts earliest", () => {
@@ -51,5 +51,36 @@ describe("planStartsForRace", () => {
     expect(planStartsForRace("2026-12-02", "2026-12-02", PLAN_PAGES)).toBeNull();
     expect(planStartsForRace("2027-02-30", "2026-12-02", PLAN_PAGES)).toBeNull();
     expect(planStartsForRace("", "2026-12-02", PLAN_PAGES)).toBeNull();
+  });
+});
+
+describe("raceWeekMonday", () => {
+  it("uses the previous week for a Monday or Tuesday race and the race's own week otherwise", () => {
+    const expected: Record<string, string> = {
+      "2027-04-12": "2027-04-05", // Monday
+      "2027-04-13": "2027-04-05", // Tuesday
+      "2027-04-14": "2027-04-12", // Wednesday
+      "2027-04-15": "2027-04-12", // Thursday
+      "2027-04-16": "2027-04-12", // Friday
+      "2027-04-17": "2027-04-12", // Saturday
+      "2027-04-18": "2027-04-12", // Sunday
+    };
+    for (const [race, monday] of Object.entries(expected)) expect(raceWeekMonday(race), race).toBe(monday);
+  });
+
+  it("crosses the year boundary", () => {
+    expect(raceWeekMonday("2027-01-01")).toBe("2026-12-28"); // Friday
+    expect(raceWeekMonday("2027-01-04")).toBe("2026-12-28"); // Monday
+    expect(raceWeekMonday("2027-01-05")).toBe("2026-12-28"); // Tuesday
+  });
+
+  it("is always a Monday within 13 days before the race date, never after it", () => {
+    let day = "2026-12-20";
+    for (let i = 0; i < 60; i++, day = addDays(day, 1)) {
+      const monday = raceWeekMonday(day);
+      expect(new Date(`${monday}T00:00:00Z`).getUTCDay(), day).toBe(1);
+      expect(monday <= day, day).toBe(true);
+      expect(addDays(monday, 13) >= day, day).toBe(true);
+    }
   });
 });
