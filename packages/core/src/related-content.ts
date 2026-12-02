@@ -84,6 +84,9 @@ const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "bieganie-w-upale": [term("tempo-rozmowne"), term("pace-tempo"), term("tempo-wyscigowe")],
   "jak-czytac-plan-treningowy": [term("rozbieganie"), term("tempo-progowe"), term("dlugie-wybieganie")],
   "nie-dostalem-numeru": [term("numer-startowy"), term("pakiet-startowy"), term("biuro-zawodow")],
+  "dlaczego-zegarek-pokazuje-wiecej-km": [term("tempo-srednie-i-chwilowe"), term("trasa-petlowa"), term("pace-tempo")],
+  "bieznia-lekkoatletyczna": [term("trasa-petlowa"), term("nawrot-zawracanie"), term("bieznia-lekkoatletyczna")],
+  "jaki-dystans-na-pierwszy-start": [term("strefa-startowa-boks"), term("fala-startowa"), term("bieg-z-przeszkodami-ocr")],
   "pierwszy-parkrun": [term("parkrun"), term("pb-rekord-zyciowy"), term("przebiezki")],
 };
 
