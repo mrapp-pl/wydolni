@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clipAtWord, pluralPl } from "./text";
+import { clipAtWord, nbspPl, pluralPl } from "./text";
 
 describe("clipAtWord", () => {
   it("leaves short text unchanged and collapses whitespace", () => {
@@ -39,5 +39,24 @@ describe("pluralPl", () => {
     expect(f(1.5)).toBe("biegów");
     expect(f(-1)).toBe("bieg");
     expect(f(-3)).toBe("biegi");
+  });
+});
+
+describe("nbspPl", () => {
+  it("binds one-letter words to the next word", () => {
+    expect(nbspPl("w tygodniu")).toBe("w\u00a0tygodniu");
+    expect(nbspPl("Bieg z psem i o świcie")).toBe("Bieg z\u00a0psem i\u00a0o\u00a0świcie");
+  });
+  it("binds numbers to units", () => {
+    expect(nbspPl("do 30 minut")).toBe("do 30\u00a0minut");
+    expect(nbspPl("co 30 min, 5 km, 12 km/h, 5:30 min/km, 80 %")).toBe(
+      "co 30\u00a0min, 5\u00a0km, 12\u00a0km/h, 5:30\u00a0min/km, 80\u00a0%",
+    );
+  });
+  it("leaves longer words, text without matches and non-units alone", () => {
+    expect(nbspPl("wolny bieg")).toBe("wolny bieg");
+    expect(nbspPl("5 kilometrów i 3 metry")).toBe("5\u00a0kilometrów i\u00a03\u00a0metry");
+    expect(nbspPl("")).toBe("");
+    expect(nbspPl("3 kilka razy, 2 mile")).toBe("3 kilka razy, 2 mile");
   });
 });

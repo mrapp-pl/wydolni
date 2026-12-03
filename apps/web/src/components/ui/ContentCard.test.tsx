@@ -12,8 +12,13 @@ describe("ContentCard", () => {
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(html).toContain('href="/poradniki/x"');
     expect(html).toContain("after:inset-0");
-    expect(html).toContain("Krótko o starcie");
+    expect(html).toContain("Krótko o\u00a0starcie");
     expect(html).toContain("5 min");
+  });
+
+  it("keeps one-letter words and number–unit pairs together in the description", () => {
+    const html = renderToStaticMarkup(<ContentCard href="/a" title="A" description="Plan w tygodniu do 30 minut" />);
+    expect(html).toContain("Plan w\u00a0tygodniu do 30\u00a0minut");
   });
 
   it("thumb variant falls back to the title's initial and hides it from assistive tech", () => {
