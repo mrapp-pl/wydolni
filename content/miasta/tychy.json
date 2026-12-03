@@ -1,0 +1,27 @@
+{
+  "slug": "tychy",
+  "name": "Tychy",
+  "locative": "Tychach",
+  "intro": "Tychy mają głównie płaskie tereny, więc to dobre miasto na tempowe wybiegania i próby życiówek. Najpopularniejszym miejscem jest jezioro Paprocany z utwardzoną ścieżką dookoła; urozmaicenie dają parki i pobliskie lasy.",
+  "places": [
+    {
+      "name": "Jezioro Paprocańskie",
+      "note": "Ścieżka wokół jeziora tworzy pętlę kilkunastu kilometrów, w większości płaską — wygodne miejsce na długie wybieganie."
+    },
+    {
+      "name": "Park Jaworek",
+      "note": "Miejski park z alejkami, dobry na krótkie pętle i rozbieganie."
+    },
+    {
+      "name": "Lasy w okolicy jeziora",
+      "note": "Leśne ścieżki obok Paprocan, miękkie podłoże na spokojniejsze biegi."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Tychy — oficjalny serwis miasta",
+      "url": "https://www.tychy.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

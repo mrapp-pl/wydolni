@@ -1,0 +1,27 @@
+{
+  "slug": "sosnowiec",
+  "name": "Sosnowiec",
+  "locative": "Sosnowcu",
+  "intro": "W Sosnowcu biegasz głównie po parkach i terenach wokół stawów. Część tras ma lekkie podbiegi, więc to dobre miejsce na zróżnicowany trening w mieście aglomeracji górnośląskiej.",
+  "places": [
+    {
+      "name": "Park Sieleckiego",
+      "note": "Duży park z alejkami, nadaje się na pętle i spokojne wybiegania."
+    },
+    {
+      "name": "Park Środula",
+      "note": "Zielony teren na wzgórzu z nachyleniami, przydatny do krótkich podbiegów."
+    },
+    {
+      "name": "Stawiki",
+      "note": "Tereny rekreacyjne przy wodzie z miękkimi ścieżkami na regeneracyjne biegi."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Sosnowiec — oficjalny serwis miasta",
+      "url": "https://www.sosnowiec.pl/"
+    }
+  ],
+  "verifiedAt": null
+}
