@@ -16,15 +16,16 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, C
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
 
-// Zamknięta lista adresów (generateStaticParams), wszystkie w całości prerenderowane — parametry czytamy
+// Zamknięta lista adresów, przy budowie tylko wybrane (lib/prerender.ts), reszta przy pierwszym wejściu → ISR. Parametry czytamy
 // od razu, bez <Suspense>. `ensureStatic = "navigation"`: nieznany adres nie dostaje od razu powłoki strony
 // (Partial Prefetching), tylko czeka na pełny render, więc notFound() trafia przed strumieniem → HTTP 404 z `noindex`.
 export const instant = false;
 export const ensureStatic = "navigation";
 
 export function generateStaticParams() {
-  return CATALOG.map((unit) => ({ kod: unit.code.toLowerCase() }));
+  return prerenderSubset(CATALOG.map((unit) => unit.code.toLowerCase()), PRERENDERED.katalog).map((kod) => ({ kod }));
 }
 
 const unitFrom = (kod: string) => getUnit(kod.toUpperCase());

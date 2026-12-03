@@ -2,8 +2,11 @@
 // Użycie po buildzie: `node scripts/seo-check.mjs`. Dla każdej wyrenderowanej strony (.next/server/app/**/*.html):
 // tytuł, opis ≤ 160 znaków, adres kanoniczny z https://www.wydolni.pl, poprawny JSON-LD, sitemap kompletny
 // (każda strona bez noindex jest w sitemap, każdy wpis sitemap ma stronę), obrazy z width/height i loading=lazy.
+// Trasy z ON_DEMAND_ROUTES prerenderują przy budowie tylko podzbiór (apps/web/src/lib/prerender.ts): ich pozostałe
+// adresy z sitemap renderujemy przez `next start` i sprawdzamy tak samo — adres, którego strona nie zna, daje 404 = błąd.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,7 +20,18 @@ export const KNOWN_LONG_DESCRIPTIONS = new Set([
 /** Strony publiczne bez danych strukturalnych (listy/hub) — nowe strony treści muszą je mieć. */
 export const NO_JSONLD_OK = new Set(["/blog"]);
 
-const decode = (s) => s.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+/** Trasy, których część adresów renderuje się dopiero przy pierwszym wejściu (generateStaticParams z prerenderSubset). */
+export const ON_DEMAND_ROUTES = ["/tempo/[slug]", "/tabela-tempa/[dystans]", "/slownik/[slug]", "/katalog/[kod]", "/kalkulatory/[slug]"];
+const onDemandPatterns = ON_DEMAND_ROUTES.map((r) => new RegExp(`^${r.replace(/\[[^\]/]+\]/g, "[^/]+")}$`));
+export const isOnDemandRoute = (route) => onDemandPatterns.some((p) => p.test(route));
+
+/** Wpisy sitemap bez strony w buildzie, które sprawdzamy renderem na żądanie (pozostałe zgłasza checkSitemap). */
+export function onDemandCandidates(sitemapRoutes, builtRoutes) {
+  const built = new Set(builtRoutes);
+  return sitemapRoutes.filter((r) => !built.has(r) && isOnDemandRoute(r));
+}
+
+const decode =(s) => s.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 // /w/* to podglądy udostępnionych wyników: metadane i noindex powstają dopiero z parametrów zapytania (poza indeksem z założenia).
 const isPrivateRoute = (route) => /^\/(app|admin|api|w|_global-error|_not-found)(\/|$)/.test(route) || route.includes("[");
 
@@ -80,26 +94,42 @@ export function checkPublicImages(files) {
 const walk = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 
-/** Sitemap z buildu; gdy jest dynamiczny (brak pliku .body), uruchamia `next start` i pobiera /sitemap.xml. */
-export async function readSitemapXml(web, root) {
-  const body = path.join(root, "sitemap.xml.body");
-  if (fs.existsSync(body)) return fs.readFileSync(body, "utf8");
+/** Uruchamia `next start` na czas `fn(baseUrl)`; serwer jest gotowy, gdy odpowiada /sitemap.xml. */
+export async function withNextStart(web, fn) {
   const port = 3199;
-  const server = spawn("pnpm", ["exec", "next", "start", "-p", String(port), "-H", "127.0.0.1"], { cwd: web, stdio: "ignore" });
+  const base = `http://127.0.0.1:${port}`;
+  // Bin Next.js uruchamiany wprost przez node (bez pnpm/powłoki): działa też na Windows, a kill() zatrzymuje sam serwer.
+  const next = createRequire(path.join(web, "package.json")).resolve("next/dist/bin/next");
+  const server = spawn(process.execPath, [next, "start", "-p", String(port), "-H", "127.0.0.1"], { cwd: web, stdio: "ignore" });
   try {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; ; i++) {
       try {
-        const res = await fetch(`http://127.0.0.1:${port}/sitemap.xml`);
-        if (res.ok) return await res.text();
+        if ((await fetch(`${base}/sitemap.xml`)).ok) break;
       } catch {
         /* serwer jeszcze startuje */
       }
+      if (i >= 60) throw new Error("Nie udało się pobrać /sitemap.xml z next start.");
       await new Promise((r) => setTimeout(r, 1000));
     }
-    throw new Error("Nie udało się pobrać /sitemap.xml z next start.");
+    return await fn(base);
   } finally {
     server.kill();
   }
+}
+
+/** Pobiera adresy po kilka naraz (bez podążania za przekierowaniem); wynik: [adres, status HTTP, HTML]. */
+export async function fetchRoutes(base, routes, concurrency = 8) {
+  const out = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < routes.length) {
+      const route = routes[next++];
+      const res = await fetch(base + route, { redirect: "manual" });
+      out.push([route, res.status, await res.text()]);
+    }
+  };
+  await Promise.all(Array.from({ length: concurrency }, worker));
+  return out;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -110,6 +140,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   const problems = [];
+  const built = [];
   const indexable = [];
   let count = 0;
   for (const file of walk(root).filter((f) => f.endsWith(".html"))) {
@@ -117,19 +148,31 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (route === "/index") route = "/";
     if (isPrivateRoute(route) || route === "/offline") continue;
     count++;
+    built.push(route);
     const r = analyzePage(route, fs.readFileSync(file, "utf8"));
     problems.push(...r.problems);
     if (!r.noindex) indexable.push(route);
   }
-  const xml = await readSitemapXml(web, root);
-  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  for (const l of locs) if (!l.startsWith(SITE)) problems.push(`sitemap: ${l} nie jest pod ${SITE}`);
-  const sitemapRoutes = locs.map((l) => l.slice(SITE.length) || "/");
+  let onDemand = 0;
+  const sitemapRoutes = await withNextStart(web, async (base) => {
+    const xml = await (await fetch(`${base}/sitemap.xml`)).text();
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    for (const l of locs) if (!l.startsWith(SITE)) problems.push(`sitemap: ${l} nie jest pod ${SITE}`);
+    const routes = locs.map((l) => l.slice(SITE.length) || "/");
+    for (const [route, status, html] of await fetchRoutes(base, onDemandCandidates(routes, built))) {
+      onDemand++;
+      if (status !== 200) continue; // brak w `indexable` → checkSitemap zgłosi wpis bez strony
+      const r = analyzePage(route, html);
+      problems.push(...r.problems);
+      if (!r.noindex) indexable.push(route);
+    }
+    return routes;
+  });
   problems.push(...checkSitemap(sitemapRoutes, indexable));
   const pub = path.join(web, "public");
   problems.push(...checkPublicImages(walk(pub).map((f) => ({ name: path.relative(web, f), bytes: fs.statSync(f).size }))));
   if (count < 50 || sitemapRoutes.length < 50) problems.push(`Za mało stron (${count}) lub wpisów sitemap (${sitemapRoutes.length}) — zmienił się układ buildu?`);
-  console.log(`SEO: sprawdzono ${count} stron, ${sitemapRoutes.length} wpisów sitemap.`);
+  console.log(`SEO: sprawdzono ${count} stron z builda i ${onDemand} renderowanych na żądanie, ${sitemapRoutes.length} wpisów sitemap.`);
   if (problems.length > 0) {
     console.error(problems.join("\n"));
     process.exit(1);
