@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { t10kFromResult, zonePace } from "@wydolni/core/paces";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
@@ -7,12 +6,8 @@ import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/jak-wolno-biegac";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -69,19 +64,21 @@ export default function EasyPaceGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.easyPace.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.easyPace.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.easyPace.name")} lead={tc("guides.easyPace.lead")} />
-      <RelatedContent refs={relatedForGuide("jak-wolno-biegac")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.easyPace.disclaimer")}</GuideNote>
+      <ArticleLayout
+        related={relatedForGuide("jak-wolno-biegac")}
+        title={tc("guides.easyPace.name")}
+        path={PATH}
+        lead={tc("guides.easyPace.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.easyPace.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.easyPace.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.easyPace.faqTitle"), items: FAQ }}
+      >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
           <h2 className="text-lg font-semibold text-ink">{tc(`guides.easyPace.${s}Title` as ContentKey)}</h2>
@@ -94,27 +91,7 @@ export default function EasyPaceGuidePage() {
           {tc("guides.easyPace.exampleBody", { time: formatDuration(EXAMPLE.timeSeconds), fast: formatPace(easy.fast), slow: formatPace(easy.slow) })}
         </p>
       </Card>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.easyPace.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.easyPace.${key}` as ContentKey)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.easyPace.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
