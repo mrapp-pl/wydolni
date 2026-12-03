@@ -1,0 +1,107 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { isCurrentPath } from "@wydolni/core";
+import { Icon, type IconName } from "@/components/ui/Icon";
+
+export type BottomNavItem = { href: string; label: string; icon: IconName };
+export type SheetItem = { href: string; label: string; secondary?: boolean };
+
+const TAB = "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[0.8125rem]";
+
+/**
+ * Dolny pasek strony publicznej na telefonie (ux-kierunek §6): cztery huby + „Więcej”.
+ * „Więcej” to <details> (działa bez JS); key={pathname} zamyka arkusz po przejściu na inną stronę.
+ * Teksty z serwera (SiteHeader/layout), żeby pasek nie ciągnął słownika do przeglądarki.
+ */
+export function BottomNav({
+  label,
+  moreLabel,
+  tabs,
+  sheet,
+}: {
+  label: string;
+  moreLabel: string;
+  tabs: BottomNavItem[];
+  sheet: SheetItem[];
+}) {
+  const pathname = usePathname();
+  const ref = useRef<HTMLDetailsElement>(null);
+  const current = (href: string) => pathname !== null && isCurrentPath(pathname, href);
+  const moreActive = sheet.some((item) => current(item.href));
+
+  // Escape zamyka arkusz i oddaje fokus przyciskowi; kliknięcie poza nim też go zamyka.
+  useEffect(() => {
+    const close = (returnFocus: boolean) => {
+      const el = ref.current;
+      if (!el?.open) return;
+      el.open = false;
+      if (returnFocus) el.querySelector("summary")?.focus();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close(true);
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (ref.current && event.target instanceof Node && !ref.current.contains(event.target)) close(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, []);
+
+  return (
+    <nav
+      aria-label={label}
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] wide:hidden print:hidden"
+    >
+      <ul className="grid grid-cols-5">
+        {tabs.map((item) => {
+          const active = current(item.href);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`${TAB} ${active ? "font-semibold text-accent" : "font-medium text-muted"}`}
+              >
+                <Icon name={item.icon} size={22} />
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+        <li>
+          <details ref={ref} key={pathname}>
+            <summary
+              className={`${TAB} cursor-pointer list-none [&::-webkit-details-marker]:hidden ${moreActive ? "font-semibold text-accent" : "font-medium text-muted"}`}
+            >
+              <Icon name="more" size={22} />
+              {moreLabel}
+            </summary>
+            <ul className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 max-h-[calc(100dvh-8rem)] overflow-y-auto border-t border-line bg-surface px-4 pb-2">
+              {sheet.map((item) => {
+                const active = current(item.href);
+                return (
+                  <li key={item.href} className="border-t border-line first:border-t-0">
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex min-h-12 items-center text-md ${active ? "font-semibold text-accent" : item.secondary ? "text-muted" : "font-medium text-ink"}`}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        </li>
+      </ul>
+    </nav>
+  );
+}
