@@ -7,6 +7,7 @@ import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Icon } from "@/components/ui/Icon";
 import { CalcSearch } from "./CalcSearch";
+import { CALC_CATEGORY } from "./categories";
 import { CALCULATORS, calcPath, type CalcEntry } from "./registry";
 
 /**
@@ -92,7 +93,7 @@ export function QuickStartCards() {
 }
 
 /** Lista kalkulatorów w grupach z wyszukiwarką (strona publiczna): pełna lista jest w HTML także bez JS. */
-export function CalcIndex({ basePath, beforeList, collapsible }: { basePath: string; beforeList?: ReactNode; collapsible?: boolean }) {
+export function CalcIndex({ basePath, beforeList, collapsible, byCategory }: { basePath: string; beforeList?: ReactNode; collapsible?: boolean; byCategory?: boolean }) {
   return (
     <CalcSearch
       basePath={basePath}
@@ -101,7 +102,7 @@ export function CalcIndex({ basePath, beforeList, collapsible }: { basePath: str
       items={CALCULATORS.map((c) => ({
         id: c.id,
         slug: c.slug,
-        group: c.group,
+        group: byCategory ? CALC_CATEGORY[c.id] : c.group,
         name: t(`calc.calculators.${c.id}.name`),
         description: t(`calc.calculators.${c.id}.description`),
       }))}
@@ -113,7 +114,18 @@ export function CalcIndex({ basePath, beforeList, collapsible }: { basePath: str
         reportTitle: t("calc.index.searchReportTitle"),
         reportProblem: t("calc.index.searchReportProblem"),
         count: t("calc.index.searchCount"),
-        groups: { training: t("calc.index.groupTraining"), nutrition: t("calc.index.groupNutrition") },
+        groups: byCategory
+          ? {
+              paceTimes: t("calc.index.categoryPaceTimes"),
+              goals: t("calc.index.categoryGoals"),
+              adjustments: t("calc.index.categoryAdjustments"),
+              raceDay: t("calc.index.categoryRaceDay"),
+              training: t("calc.index.categoryTraining"),
+              conditions: t("calc.index.categoryConditions"),
+              gear: t("calc.index.categoryGear"),
+              converters: t("calc.index.categoryConverters"),
+            }
+          : { training: t("calc.index.groupTraining"), nutrition: t("calc.index.groupNutrition") },
       }}
     />
   );
