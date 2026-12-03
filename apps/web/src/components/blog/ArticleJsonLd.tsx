@@ -1,7 +1,7 @@
 import type { PostFrontmatter } from "@wydolni/agents/content";
 import { safeJsonLd } from "@wydolni/core";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { breadcrumbJsonLd, OG_IMAGE } from "@/components/calc/seo";
+import { breadcrumbJsonLd, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
 
 /** JSON-LD Article — bez ocen, recenzji i ofert (oceny bez prawdziwych opinii = ryzyko). */
 export function articleJsonLdGraph({ frontmatter, url, siteUrl }: { frontmatter: PostFrontmatter; url: string; siteUrl: string }) {
@@ -18,7 +18,7 @@ export function articleJsonLdGraph({ frontmatter, url, siteUrl }: { frontmatter:
     isAccessibleForFree: true,
     author: { "@type": "Organization", name: frontmatter.author },
     ...(frontmatter.reviewed_by ? { editor: { "@type": "Person", name: frontmatter.reviewed_by } } : {}),
-    publisher: { "@type": "Organization", name: t("app.name"), url: siteUrl },
+    publisher: publisherJsonLd(),
     citation: frontmatter.sources.map((s) => ({ "@type": "CreativeWork", name: s.name, url: s.url })),
   };
   return {
