@@ -4,6 +4,7 @@ import { Alert, View } from "react-native";
 import { DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
 import { canExportGpx } from "@wydolni/core/activity-gpx-export";
 import { getUnit } from "@wydolni/core/catalog";
+import { attempt as tryAsync } from "@wydolni/data/attempt";
 import { loadActivityDetail, type ActivityDetailData } from "@wydolni/data/activities";
 import { borderWidth, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -100,6 +101,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   const [unit, setUnit] = useState("");
   const [unitError, setUnitError] = useState<string | undefined>();
   const [saved, setSaved] = useState<string | null>(null);
+  const [shoeError, setShoeError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [gpxMessage, setGpxMessage] = useState<string | null>(null);
   const { shoes } = useJournalShoes(repo);
 
@@ -170,8 +173,15 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   }
 
   async function saveShoe(shoeId: string | null) {
-    const updated = await repo.update(a!.id, { shoe_id: shoeId });
-    setData((d) => (d ? { ...d, activity: updated } : d));
+    const result = await tryAsync(() => repo.update(a!.id, { shoe_id: shoeId }));
+    if (!result.ok) {
+      // The stored activity is unchanged, so the picker (bound to it) keeps showing the stored pair.
+      setSaved(null);
+      setShoeError(t("journal.shoe.saveError"));
+      return;
+    }
+    setShoeError(null);
+    setData((d) => (d ? { ...d, activity: result.value } : d));
     setSaved(t("journal.shoe.saved"));
   }
 
@@ -190,7 +200,11 @@ export function ActivityDetailScreen({ id }: { id: string }) {
         text: t("journal.detail.deleteYes"),
         style: "destructive",
         onPress: () => {
-          void repo.remove(a!.id).then(() => router.back());
+          setDeleteError(null);
+          void tryAsync(() => repo.remove(a!.id)).then((result) => {
+            if (result.ok) router.back();
+            else setDeleteError(t("journal.detail.deleteError"));
+          });
         },
       },
     ]);
@@ -297,6 +311,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           ) : null}
         </View>
         {shoes ? <ShoePicker shoes={shoes} value={a.shoe_id} onChange={(id) => void saveShoe(id)} /> : null}
+        {shoeError ? <ErrorText variant="caption">{shoeError}</ErrorText> : null}
         {a.notes ? <AppText tone="muted">{a.notes}</AppText> : null}
         {a.source !== "strava" && canExportGpx(samples) ? (
           <View style={{ gap: space.xs }}>
@@ -312,6 +327,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
         </AppText>
       ) : null}
 
+      {deleteError ? <ErrorText variant="body">{deleteError}</ErrorText> : null}
       <Button label={t("journal.detail.delete")} variant="danger" onPress={confirmDelete} />
     </Screen>
   );

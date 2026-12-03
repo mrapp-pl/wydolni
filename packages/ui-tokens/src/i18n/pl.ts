@@ -310,6 +310,7 @@ export const pl = {
     required: "wymagane",
     loading: plShell.loading,
     loadError: "Nie udało się wczytać danych.",
+    openLinkError: "Nie udało się otworzyć linku. Spróbuj ponownie.",
     placeholderClock: "9:00",
     placeholderClockPadded: "09:00",
     placeholderTime5k: "25:00",
