@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { trackTimeLabel, trackTimeSlug, trackTimeTable, trackTimeTsv, type TrackTimePageDistanceM } from "@wydolni/core/track-splits";
+import { trackLapsLabel, trackTimeLabel, trackTimeSlug, trackTimeTable, trackTimeTsv, type TrackTimePageDistanceM } from "@wydolni/core/track-splits";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
@@ -16,7 +16,7 @@ const key = (field: string) => `calc.paceTable.trackTime.${field}` as ContentKey
 
 /** Texts of a single-distance track page; every number comes from core. */
 function params(distanceM: number) {
-  return { m: distanceM, example: trackTimeLabel(300, distanceM), factor: String(distanceM / 1000).replace(".", ",") };
+  return { m: distanceM, example: trackTimeLabel(300, distanceM), factor: String(distanceM / 1000).replace(".", ","), laps: trackLapsLabel(distanceM) };
 }
 
 export function trackTimeMetadata(distanceM: TrackTimePageDistanceM): Metadata {
@@ -32,14 +32,14 @@ export function trackTimeMetadata(distanceM: TrackTimePageDistanceM): Metadata {
   };
 }
 
-/** Tabela tempo → czas na jednym odcinku bieżni (200, 800, 1000 albo 1600 m). */
+/** Tabela tempo → czas na jednym odcinku bieżni (200–5000 m). */
 export function TrackTimePage({ distanceM }: { distanceM: TrackTimePageDistanceM }) {
   const p = params(distanceM);
   const path = `/tabela-tempa/${trackTimeSlug(distanceM)}`;
   const title = tc(key("title"), p);
   const caption = tc(key("caption"), p);
   const rows = trackTimeTable(distanceM);
-  const faq = [1, 2, 3].map((n) => ({ q: tc(key(`faq${n}q`), p), a: tc(key(`faq${n}a`), p) }));
+  const faq = [1, 2, 3, 4].map((n) => ({ q: tc(key(`faq${n}q`), p), a: tc(key(`faq${n}a`), p) }));
   const links = [
     { href: calcPath("trackSplits"), label: tc("calc.paceTable.repTable.linkTrackSplits") },
     { href: calcPath("trackLaps"), label: tc("calc.paceTable.repTable.linkTrackLaps") },

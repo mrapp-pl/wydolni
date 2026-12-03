@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { CITY_PAGES, getCityPage } from "@wydolni/core/city-pages";
+import { getCityPage, readCityPages } from "@/lib/city-catalog-files";
 import { cityOgLines } from "@/components/calc/og-text";
 import { colors } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -11,7 +11,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export function generateStaticParams() {
-  return CITY_PAGES.map((c) => ({ miasto: c.slug }));
+  return readCityPages().map((c) => ({ miasto: c.slug }));
 }
 
 export default async function CityOpengraphImage({ params }: { params: Promise<{ miasto: string }> }) {

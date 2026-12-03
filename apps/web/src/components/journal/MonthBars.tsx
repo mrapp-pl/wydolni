@@ -13,6 +13,8 @@ type MonthBarsProps = {
   legend?: string;
   /** podpis zwijanego „Pokaż liczby”; gdy podany, tabela z km jest widoczna po rozwinięciu (dotyk), inaczej tylko dla czytnika */
   numbersLabel?: string;
+  /** dostępna nazwa pierwszej kolumny tabeli (miesiąc) */
+  monthColumnLabel?: string;
 };
 
 /**
@@ -20,7 +22,7 @@ type MonthBarsProps = {
  * pełne dane niesie tabela dla czytników; atrybut title nie działa z klawiatury ani dotykiem, więc nie jest jedynym nośnikiem liczb.
  * Najlepszy miesiąc ma podpis z liczbą km; kreska pokazuje ten sam miesiąc rok wcześniej.
  */
-export function MonthBars({ monthlyKm, max, monthName, monthShort, previousMonthlyKm = null, previousLabel = "", legend, numbersLabel }: MonthBarsProps) {
+export function MonthBars({ monthlyKm, max, monthName, monthShort, previousMonthlyKm = null, previousLabel = "", legend, numbersLabel, monthColumnLabel = "" }: MonthBarsProps) {
   const scale = Math.max(max, ...(previousMonthlyKm ?? []), 1);
   const best = monthlyKm.reduce((b, km, i) => (km > monthlyKm[b]! ? i : b), 0);
   const pct = (km: number) => `${(Math.max(0, km) / scale) * 100}%`;
@@ -29,7 +31,7 @@ export function MonthBars({ monthlyKm, max, monthName, monthShort, previousMonth
           {previousMonthlyKm ? (
             <thead>
               <tr>
-                <th scope="col" />
+                <th scope="col"><span className="sr-only">{monthColumnLabel}</span></th>
                 <th scope="col">km</th>
                 <th scope="col">{previousLabel}</th>
               </tr>

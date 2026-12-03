@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { formatDuration, formatPace, paceFrom } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/pierwszy-parkrun";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -25,13 +25,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.parkrun.title"),
     description: tc("guides.parkrun.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -75,13 +73,13 @@ export default function FirstParkrunGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("pierwszy-parkrun")}
         title={tc("guides.parkrun.name")}
         path={PATH}
         lead={tc("guides.parkrun.lead")}
         modified={MODIFIED}
         disclaimer={tc("guides.parkrun.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.parkrun.${key}` as ContentKey) }))}
-        related={relatedForGuide("pierwszy-parkrun")}
         faq={{ title: tc("guides.parkrun.faqTitle"), items: FAQ }}
       >
       {SECTIONS.map((s) => (

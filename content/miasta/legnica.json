@@ -1,0 +1,31 @@
+{
+  "slug": "legnica",
+  "name": "Legnica",
+  "locative": "Legnicy",
+  "intro": "Legnica jest płaska, więc to dobre miasto do nauki równego tempa. Najwięcej zieleni jest w parku w centrum, a dalsze wybiegania warto planować nad jeziorem i w lasku na skraju miasta.",
+  "places": [
+    {
+      "name": "Park Miejski",
+      "note": "Duży park w centrum z alejkami na rozbieganie i krótkie pętle."
+    },
+    {
+      "name": "Jezioro Kunickie",
+      "note": "Okolice jeziora na spokojne wybieganie nad wodą."
+    },
+    {
+      "name": "Lasek Złotoryjski",
+      "note": "Zalesiony teren na skraju miasta, wygodny na bieganie poza ulicami."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Legnica — oficjalny serwis miasta",
+      "url": "https://www.legnica.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

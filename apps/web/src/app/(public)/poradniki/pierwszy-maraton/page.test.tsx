@@ -16,7 +16,6 @@ describe("/poradniki/pierwszy-maraton", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/pierwszy-maraton$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has at least 600 words, one h1 and no placeholders", () => {

@@ -68,6 +68,14 @@ describe("ImportCard announcements", () => {
     expect(alerts[0]!.closest("[aria-live]")).toBeNull();
   });
 
+  it("returns focus to the trigger button once the import has finished", async () => {
+    const host = await mount();
+    const trigger = host.querySelector("button") as HTMLButtonElement;
+    await pickFile(host, new File(["not an activity"], "broken.gpx"));
+    expect(trigger.disabled).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("never nests an alert inside a polite region, and the polite region collapses when empty", async () => {
     const host = await mount();
     expect(host.querySelector("[role=alert] [aria-live], [aria-live] [role=alert]")).toBeNull();

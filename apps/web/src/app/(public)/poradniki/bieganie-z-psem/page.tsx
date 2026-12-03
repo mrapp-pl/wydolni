@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -24,13 +24,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.dogRun.title"),
     description: tc("guides.dogRun.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -73,13 +71,13 @@ export default function DogRunGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("bieganie-z-psem")}
         title={tc("guides.dogRun.name")}
         path={PATH}
         lead={tc("guides.dogRun.lead")}
         modified={MODIFIED}
         disclaimer={tc("guides.dogRun.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.dogRun.${key}` as ContentKey) }))}
-        related={relatedForGuide("bieganie-z-psem")}
         faq={{ title: tc("guides.dogRun.faqTitle"), items: FAQ }}
       >
       <Section name="gear" />

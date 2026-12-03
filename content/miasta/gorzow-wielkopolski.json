@@ -1,0 +1,31 @@
+{
+  "slug": "gorzow-wielkopolski",
+  "name": "Gorzów Wielkopolski",
+  "locative": "Gorzowie Wielkopolskim",
+  "intro": "Gorzów Wielkopolski leży nad Wartą, więc najprostszy plan na początek to bieg wzdłuż rzeki, a do tego parkowe alejki w mieście. Teren jest w większości łatwy, dobry dla osób zaczynających regularne bieganie.",
+  "places": [
+    {
+      "name": "Bulwar nad Wartą",
+      "note": "Spacerowo-biegowy odcinek wzdłuż rzeki — płaska, łatwa do wydłużania i skracania trasa."
+    },
+    {
+      "name": "Park Słowackiego",
+      "note": "Miejski park z alejkami — dobry na krótkie, spokojne pętle."
+    },
+    {
+      "name": "Park Wiosny Ludów",
+      "note": "Zieleń w mieście, przydatna jako dodatek do trasy wzdłuż rzeki."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Gorzów Wielkopolski — oficjalny serwis miasta",
+      "url": "https://www.gorzow.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

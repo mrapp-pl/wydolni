@@ -3,11 +3,11 @@ import { watchDistanceTable, watchOvershootPct, watchPace, WATCH_TABLE_OVERSHOOT
 import { formatDecimal } from "@wydolni/core/calculators";
 import { formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -31,13 +31,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.watchDistance.title"),
     description: tc("guides.watchDistance.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -84,13 +82,13 @@ export default function WatchDistanceGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("dlaczego-zegarek-pokazuje-wiecej-km")}
         title={tc("guides.watchDistance.name")}
         path={PATH}
         lead={tc("guides.watchDistance.lead")}
         modified={MODIFIED}
         disclaimer={tc("guides.watchDistance.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.watchDistance.${key}` as ContentKey) }))}
-        related={relatedForGuide("dlaczego-zegarek-pokazuje-wiecej-km")}
         faq={{ title: tc("guides.watchDistance.faqTitle"), items: FAQ }}
       >
       <Section name="why" />

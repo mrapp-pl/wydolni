@@ -4,10 +4,10 @@ import { raceTimeFromPace } from "@wydolni/core/calculators";
 import { PLAN_PAGES } from "@wydolni/core/plan-page";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -38,13 +38,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.firstRaceDistance.title"),
     description: tc("guides.firstRaceDistance.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -98,13 +96,13 @@ export default function FirstRaceDistanceGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("jaki-dystans-na-pierwszy-start")}
         title={tc("guides.firstRaceDistance.name")}
         path={PATH}
         lead={tc("guides.firstRaceDistance.lead")}
         modified={MODIFIED}
         disclaimer={tc("guides.firstRaceDistance.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.firstRaceDistance.${key}` as ContentKey) }))}
-        related={relatedForGuide("jaki-dystans-na-pierwszy-start")}
         faq={{ title: tc("guides.firstRaceDistance.faqTitle"), items: FAQ }}
       >
       <section className="flex flex-col gap-2">

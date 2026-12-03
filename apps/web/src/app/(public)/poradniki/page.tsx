@@ -25,6 +25,8 @@ import { metadata as m16 } from "./grupa-biegowa-dla-poczatkujacych/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
 import { metadata as mRain } from "./bieganie-w-deszczu/page";
 import { metadata as mWarm } from "./rozgrzewka-przed-biegiem/page";
+import { metadata as mClub } from "./jak-wybrac-klub-biegowy/page";
+import { metadata as mEtiquette } from "./etykieta-biegacza/page";
 import { metadata as mChk } from "./co-zabrac-na-zawody-biegowe/page";
 import { metadata as mMeasure } from "./jak-zmierzyc-trase-biegowa/page";
 import { metadata as m21 } from "./odbior-pakietu-startowego/page";
@@ -43,6 +45,7 @@ import { metadata as m20 } from "./jak-czytac-tempo/page";
 import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacers } from "./zajac-na-zawodach/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
+import { metadata as mPaceBand } from "./jak-czytac-opaske-tempa/page";
 import { metadata as mHeat } from "./bieganie-w-upale/page";
 import { metadata as mRelay } from "./sztafeta-jak-zorganizowac/page";
 import { metadata as mFirstMarathon } from "./pierwszy-maraton/page";
@@ -86,6 +89,7 @@ export const GUIDES = [
   { slug: "jak-czytac-tempo", title: text(m20.title), description: text(m20.description) },
   { slug: "dziennik-biegowy", title: text(mLog.title), description: text(mLog.description) },
   { slug: "jak-rozlozyc-tempo-na-dystansie", title: text(mPacing.title), description: text(mPacing.description) },
+  { slug: "jak-czytac-opaske-tempa", title: text(mPaceBand.title), description: text(mPaceBand.description) },
   { slug: "bieganie-w-upale", title: text(mHeat.title), description: text(mHeat.description) },
   { slug: "pierwszy-maraton", title: text(mFirstMarathon.title), description: text(mFirstMarathon.description) },
   { slug: "dojazd-i-nocleg-przed-startem", title: text(mTravel.title), description: text(mTravel.description) },
@@ -96,6 +100,8 @@ export const GUIDES = [
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
   { slug: "bieganie-w-deszczu", title: text(mRain.title), description: text(mRain.description) },
   { slug: "rozgrzewka-przed-biegiem", title: text(mWarm.title), description: text(mWarm.description) },
+  { slug: "jak-wybrac-klub-biegowy", title: text(mClub.title), description: text(mClub.description) },
+  { slug: "etykieta-biegacza", title: text(mEtiquette.title), description: text(mEtiquette.description) },
   { slug: "co-zabrac-na-zawody-biegowe", title: text(mChk.title), description: text(mChk.description) },
   { slug: "jak-zmierzyc-trase-biegowa", title: text(mMeasure.title), description: text(mMeasure.description) },
   { slug: "bieganie-do-pracy-poradnik", title: text(mCommute.title), description: text(mCommute.description) },

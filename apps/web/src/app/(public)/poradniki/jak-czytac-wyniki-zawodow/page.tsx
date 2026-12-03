@@ -3,12 +3,12 @@ import { netGunTime } from "@wydolni/core/calculators";
 import { splitBalance } from "@wydolni/core/split-balance";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/jak-czytac-wyniki-zawodow";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -27,13 +27,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.raceResults.title"),
     description: tc("guides.raceResults.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -93,13 +91,13 @@ export default function RaceResultsGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("jak-czytac-wyniki-zawodow")}
         title={tc("guides.raceResults.name")}
         path={PATH}
         lead={tc("guides.raceResults.lead")}
         modified={MODIFIED}
         disclaimer={tc("guides.raceResults.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.raceResults.${key}` as ContentKey) }))}
-        related={relatedForGuide("jak-czytac-wyniki-zawodow")}
         faq={{ title: tc("guides.raceResults.faqTitle"), items: FAQ }}
       >
       {SECTIONS.map((s) => (

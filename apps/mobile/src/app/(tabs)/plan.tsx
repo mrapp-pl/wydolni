@@ -13,6 +13,7 @@ import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
 import { Notice, Row, Segmented, Stat } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -132,7 +133,7 @@ function Generator({ athlete, races, today, onSaved }: { athlete: Athlete; races
 export default function PlanScreen() {
   const { c } = useAppTheme();
   const [anchor, setAnchor] = useState<string | null>(null);
-  const { data, today, reload } = useLocalData(async (day) => {
+  const { data, today, failed, reload } = useLocalData(async (day) => {
     const dates = weekDates(anchor ?? day);
     const [athlete, races, days, executed] = await Promise.all([
       loadAthlete(day),
@@ -145,7 +146,7 @@ export default function PlanScreen() {
   if (!data || !today) {
     return (
       <Screen>
-        <LoadingState />
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
       </Screen>
     );
   }

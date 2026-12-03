@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/dojazd-i-nocleg-przed-startem";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -23,13 +23,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.travelBeforeRace.title"),
     description: tc("guides.travelBeforeRace.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -63,13 +61,13 @@ export default function TravelGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("dojazd-i-nocleg-przed-startem")}
         title={tc("guides.travelBeforeRace.name")}
         path={PATH}
         lead={tc("guides.travelBeforeRace.lead")}
         modified={MODIFIED}
         disclaimer={tc("guides.travelBeforeRace.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.travelBeforeRace.${key}` as ContentKey) }))}
-        related={relatedForGuide("dojazd-i-nocleg-przed-startem")}
         faq={{ title: tc("guides.travelBeforeRace.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">

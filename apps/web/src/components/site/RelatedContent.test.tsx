@@ -51,4 +51,23 @@ describe("RelatedContent", () => {
       expect(readFileSync(join(dir, slug, "page.tsx"), "utf8"), slug).toContain(`relatedForGuide("${slug}")`);
     }
   });
+  it("every guide page has a non-empty 'See also' block without self-links", () => {
+    const dir = join(__dirname, "../../app/(public)/poradniki");
+    const slugs = readdirSync(dir).filter((d) => existsSync(join(dir, d, "page.tsx")));
+    for (const slug of slugs) {
+      const refs = relatedForGuide(slug);
+      expect(refs.length, slug).toBeGreaterThan(0);
+      expect(refs.some((r) => r.kind === "guide" && r.slug === slug), `${slug} links to itself`).toBe(false);
+      expect(readFileSync(join(dir, slug, "page.tsx"), "utf8"), slug).toContain(`relatedForGuide("${slug}")`);
+    }
+  });
+
+  it("previously weakly linked guides get at least 2 inbound links from other guides", () => {
+    const dir = join(__dirname, "../../app/(public)/poradniki");
+    const slugs = readdirSync(dir).filter((d) => existsSync(join(dir, d, "page.tsx")));
+    for (const target of ["bieg-noworoczny", "bieganie-z-kims-o-innym-tempie", "ile-razy-w-tygodniu-biegac", "jaki-zegarek-do-biegania", "profil-wysokosciowy-trasy"]) {
+      const inbound = slugs.filter((s) => s !== target && relatedForGuide(s).some((r) => r.kind === "guide" && r.slug === target));
+      expect(inbound.length, target).toBeGreaterThanOrEqual(2);
+    }
+  });
 });

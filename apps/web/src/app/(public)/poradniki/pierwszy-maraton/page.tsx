@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/pierwszy-maraton";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -24,13 +24,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.firstMarathon.title"),
     description: tc("guides.firstMarathon.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -45,6 +43,7 @@ const TOOLS = [
   ["/poradniki/tapering-przed-maratonem", "toolTaperGuide"],
   ["/poradniki/ile-tygodni-przygotowan", "toolWeeks"],
   ["/poradniki/jak-rozlozyc-tempo-na-dystansie", "toolPacing"],
+  ["/poradniki/jak-czytac-opaske-tempa", "toolBand"],
   [calcPath("marathon"), "toolPredict"],
   ["/narzedzia/poranek-startu", "toolMorning"],
   ["/narzedzia/torba-startowa", "toolBag"],
@@ -68,13 +67,13 @@ export default function FirstMarathonGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("pierwszy-maraton")}
         title={tc("guides.firstMarathon.name")}
         path={PATH}
         lead={tc("guides.firstMarathon.lead")}
         modified={MODIFIED}
         disclaimer={tc("guides.firstMarathon.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.firstMarathon.${key}` as ContentKey) }))}
-        related={relatedForGuide("pierwszy-maraton")}
         faq={{ title: tc("guides.firstMarathon.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { CATALOG, UNIT_CATEGORIES, type UnitCategory } from "@wydolni/core/catalog";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/jak-czytac-plan-treningowy";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -26,13 +26,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.readPlan.title"),
     description: tc("guides.readPlan.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -80,13 +78,13 @@ export default function ReadPlanGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("jak-czytac-plan-treningowy")}
         title={tc("guides.readPlan.name")}
         path={PATH}
         lead={tc("guides.readPlan.lead")}
         modified={MODIFIED}
         disclaimer={tc("guides.readPlan.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.readPlan.${key}` as ContentKey) }))}
-        related={relatedForGuide("jak-czytac-plan-treningowy")}
         faq={{ title: tc("guides.readPlan.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">

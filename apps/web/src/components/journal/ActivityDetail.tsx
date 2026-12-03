@@ -13,6 +13,9 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { downloadBlob, safeFileName } from "@/lib/download";
+import { createProfileRepo } from "@wydolni/data/profile";
+import { getStore } from "@/lib/data";
+import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { RaceReviewCard } from "./RaceReviewCard";
 import { RpePicker } from "./RpePicker";
 import { RecordShareCard } from "./RecordShareCard";
@@ -114,6 +117,7 @@ export function ActivityDetail({ id }: { id: string }) {
   const del = useSave();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { shoes } = useJournalShoes(repo);
+  const profileRepo = useMemo(() => createProfileRepo(getStore()), []);
 
   useEffect(() => {
     let alive = true;
@@ -236,6 +240,7 @@ export function ActivityDetail({ id }: { id: string }) {
 
       <SmallWinCard repo={repo} activityId={a.id} />
       <RecordShareCard repo={repo} activityId={a.id} />
+      <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} profile={profileRepo} />
 
       <Section title={t("journal.detail.summary")}>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">

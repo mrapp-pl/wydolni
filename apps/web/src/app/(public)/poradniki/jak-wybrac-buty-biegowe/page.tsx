@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
@@ -23,13 +23,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.shoes.title"),
     description: tc("guides.shoes.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -64,13 +62,13 @@ export default function ShoesGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("jak-wybrac-buty-biegowe")}
         title={tc("guides.shoes.name")}
         path={PATH}
         lead={tc("guides.shoes.lead")}
         modified={MODIFIED}
         disclaimer={tc("guides.shoes.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.shoes.${key}` as ContentKey) }))}
-        related={relatedForGuide("jak-wybrac-buty-biegowe")}
         faq={{ title: tc("guides.shoes.faqTitle"), items: FAQ }}
       >
       {SECTIONS.map((s) => (

@@ -3,7 +3,8 @@ import { intervalSetKm, lapTimeSeconds } from "@wydolni/core/calculators";
 import { round1 } from "@wydolni/core/round";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
@@ -26,9 +27,8 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
-  twitter: { card: "summary_large_image", title: tc("guides.intervals.title"), description: tc("guides.intervals.description"), images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: tc("guides.intervals.title"), description: tc("guides.intervals.description") },
 };
 
 /** Cztery przykładowe zestawy: powtórzenia × odcinek (m) i klucz tekstów. */
@@ -86,6 +86,7 @@ export default function IntervalsGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("interwaly-biegowe")}
         title={tc("guides.intervals.name")}
         path={PATH}
         lead={tc("guides.intervals.lead")}

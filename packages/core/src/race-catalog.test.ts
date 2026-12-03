@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { todayLocal } from "./calendar";
-import { daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, isStaleRace, staleUpcomingRaceIds, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
+import { daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, raceSeasonRaces, raceSeasonWindow, RACE_SEASONS, isStaleRace, staleUpcomingRaceIds, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
 
 const valid = {
   id: "polmaraton-przyklad-2027",
@@ -31,6 +31,27 @@ describe("parseCatalogRace", () => {
     for (const bad of [{ date: "2027-04-18" }, { date: "2026-13-01" }, { date: "2026-12-01", time: "25:00" }, "jutro", []]) {
       expect(parseCatalogRace({ ...valid, registrationOpens: bad }).ok).toBe(false);
     }
+  });
+
+  it("pola trasy: opcjonalne i sprawdzane", () => {
+    const plain = parseCatalogRace(valid);
+    expect(plain.ok && "timeLimitMinutes" in plain.race).toBe(false);
+    const ok = parseCatalogRace({ ...valid, timeLimitMinutes: 180, surface: "trail", profile: "hilly", courseNote: "  Dwie pętle po lesie.  " });
+    expect(ok.ok && ok.race).toMatchObject({ timeLimitMinutes: 180, surface: "trail", profile: "hilly", courseNote: "Dwie pętle po lesie." });
+    const bad: Record<string, unknown>[] = [
+      { timeLimitMinutes: 0 },
+      { timeLimitMinutes: 90.5 },
+      { timeLimitMinutes: "180" },
+      { surface: "sand" },
+      { profile: "steep" },
+      { courseNote: "" },
+      { courseNote: "x".repeat(281) },
+      { courseNote: "Więcej na https://przyklad.example/trasa" },
+      { courseNote: "Zobacz www.trasa.pl" },
+      { courseNote: "Pytania: jan@przyklad.pl" },
+      { courseNote: "Dzwoń 600 700 800" },
+    ];
+    for (const extra of bad) expect(parseCatalogRace({ ...valid, ...extra }).ok, JSON.stringify(extra)).toBe(false);
   });
 
   it.each([
@@ -167,10 +188,17 @@ describe("raceById / isRaceIndexable / raceEventJsonLd", () => {
     expect(isRaceIndexable(fresh, "2027-04-19")).toBe(false); // po starcie
   });
   it("buduje Event z samych faktów katalogu", () => {
-    const ld = raceEventJsonLd(race, "https://www.wydolni.pl/starty/polmaraton-przyklad-2027");
-    expect(ld).toMatchObject({ "@type": "Event", name: race.name, startDate: "2027-04-18", sameAs: race.sourceUrl });
+    const ld = raceEventJsonLd(race, "https://www.wydolni.pl/starty/polmaraton-przyklad-2027", "2027-02-01");
+    if (!ld) throw new Error("expected JSON-LD");
+    expect(ld).toMatchObject({ "@type": "SportsEvent", name: race.name, startDate: "2027-04-18", sameAs: race.sourceUrl });
     expect(JSON.stringify(ld)).not.toMatch(/offers|aggregateRating/);
     expect(String(ld.description)).toContain("półmaraton, 10 km");
+  });
+  it("pomija start po terminie i dane starsze niż 90 dni", () => {
+    const url = "https://www.wydolni.pl/starty/polmaraton-przyklad-2027";
+    expect(raceEventJsonLd({ ...race, checkedAt: "2027-04-10" }, url, "2027-04-19")).toBeNull();
+    expect(raceEventJsonLd({ ...race, checkedAt: "2027-01-01" }, url, "2027-04-18")).toBeNull();
+    expect(raceEventJsonLd({ ...race, checkedAt: "2027-04-10" }, url, "2027-04-18")).not.toBeNull();
   });
 });
 
@@ -242,5 +270,32 @@ describe("groupRacesByMonth", () => {
   it("the same month in different years stays separate", () => {
     const groups = groupRacesByMonth([race("a", "2026-12-31"), race("b", "2027-12-01")]);
     expect(groups.map((g) => g.month)).toEqual(["2026-12", "2027-12"]);
+  });
+});
+
+describe("raceSeasonWindow / raceSeasonRaces", () => {
+  const mk = (id: string, date: string, checkedAt = "2027-04-01"): CatalogRace => ({ ...(valid as unknown as CatalogRace), id, date, checkedAt });
+
+  it("window stays in the current year until its last day, then rolls over", () => {
+    expect(raceSeasonWindow("majowka", "2027-03-01")).toEqual({ from: "2027-05-01", to: "2027-05-03", year: 2027 });
+    expect(raceSeasonWindow("majowka", "2027-05-03")).toEqual({ from: "2027-05-01", to: "2027-05-03", year: 2027 });
+    expect(raceSeasonWindow("majowka", "2027-05-04")).toEqual({ from: "2028-05-01", to: "2028-05-03", year: 2028 });
+    expect(raceSeasonWindow("11-listopada", "2027-11-11").year).toBe(2027);
+    expect(raceSeasonWindow("11-listopada", "2027-11-12").year).toBe(2028);
+  });
+
+  it("filters by the window (inclusive) and drops stale data", () => {
+    const races = [mk("a", "2027-05-01"), mk("b", "2027-05-03"), mk("out", "2027-05-04"), mk("old", "2027-05-02", "2026-12-01")];
+    const r = raceSeasonRaces(races, "majowka", "2027-04-10");
+    expect(r.year).toBe(2027);
+    expect(r.races.map((x) => x.id)).toEqual(["a", "b"]);
+  });
+
+  it("every season has a valid MM-DD window with from <= to", () => {
+    for (const s of RACE_SEASONS) {
+      expect(s.from).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+      expect(s.to).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+      expect(s.from <= s.to).toBe(true);
+    }
   });
 });

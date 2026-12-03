@@ -1,0 +1,27 @@
+{
+  "slug": "kalisz",
+  "name": "Kalisz",
+  "locative": "Kaliszu",
+  "intro": "Kalisz leży nad Prosną, a miejsca do biegania łączą parki i ścieżki wzdłuż rzeki. Większość tras w centrum jest dość płaska, a lasy na obrzeżach dają miękkie podłoże na dłuższe wybiegania.",
+  "places": [
+    {
+      "name": "Park Miejski",
+      "note": "Jeden z najstarszych parków miejskich, z dobrze utrzymanymi alejkami — dobry na pętle dla początkujących."
+    },
+    {
+      "name": "Ścieżka wzdłuż Prosny",
+      "note": "Trasa nad rzeką, którą można wydłużać w zależności od planu treningu."
+    },
+    {
+      "name": "Las Winiarski",
+      "note": "Leśny teren na obrzeżach miasta, na spokojne biegi poza utwardzoną nawierzchnią."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Kalisz — oficjalny serwis miasta",
+      "url": "https://www.kalisz.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

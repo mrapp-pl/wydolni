@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { GLOSSARY, glossarySlug } from "@wydolni/core/glossary";
+import { GLOSSARY, GLOSSARY_RELATED, glossaryRelated, glossarySlug } from "@wydolni/core/glossary";
 import sitemap from "@/app/sitemap";
 import IndexPage from "../page";
 import Page, { generateMetadata, generateStaticParams } from "./page";
@@ -51,5 +51,22 @@ describe("/slownik/[slug]", () => {
       expect(urls, path).toContain(path);
       expect(index, path).toContain(`href="${path}"`);
     }
+  });
+
+  it("every 'read more' link points to a page that exists (is in the sitemap) and is rendered on the term page", async () => {
+    const urls = new Set(sitemap().map((e) => new URL(e.url).pathname));
+    for (const term of Object.keys(GLOSSARY_RELATED)) {
+      const entry = GLOSSARY.find((g) => g.term === term)!;
+      const html = await render(glossarySlug(term));
+      expect(html, term).toContain("Gdzie przeczytać więcej");
+      for (const r of glossaryRelated(entry)) {
+        expect(urls.has(r.href), `${term} -> ${r.href}`).toBe(true);
+        expect(html, r.href).toContain(`href="${r.href}"`);
+      }
+    }
+  });
+
+  it("a term without related links has no 'read more' block", async () => {
+    expect(await render(glossarySlug("Mila"))).not.toContain("Gdzie przeczytać więcej");
   });
 });

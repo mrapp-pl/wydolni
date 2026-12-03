@@ -15,7 +15,6 @@ describe("/poradniki/pierwszy-start-na-5-km", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/pierwszy-start-na-5-km$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("ma jeden h1 i pięć wierszy checklisty", () => {

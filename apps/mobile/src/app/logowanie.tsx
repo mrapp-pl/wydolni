@@ -100,7 +100,7 @@ export default function LoginScreen() {
             label={t("auth.fields.password")}
             value={password}
             onChangeText={setPassword}
-            secureTextEntry
+            reveal
             autoComplete="current-password"
             textContentType="password"
           />

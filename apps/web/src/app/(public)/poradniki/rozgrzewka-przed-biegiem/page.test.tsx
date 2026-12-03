@@ -16,7 +16,6 @@ describe("/poradniki/rozgrzewka-przed-biegiem", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/rozgrzewka-przed-biegiem$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1, five sections and no unfilled placeholders", () => {
