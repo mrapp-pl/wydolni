@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { cuesAfter } from "@wydolni/core/cue-schedule";
 import {
   INTERVAL_TEMPLATES,
   intervalTemplateById,
@@ -15,7 +16,8 @@ import {
 import { formatDuration } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
-import { beep, ensureAudio } from "@/lib/beep";
+import { ensureAudio } from "@/lib/beep";
+import { scheduleBeeps } from "@/lib/schedule-beeps";
 import { useWakeLock } from "@/lib/wake-lock";
 import { SelectField } from "./fields";
 
@@ -58,6 +60,16 @@ export function IntervalTimer() {
     return () => window.clearInterval(id);
   }, [running, timeline.totalS]);
 
+  // Sygnały dźwiękowe układamy z góry na zegarze Web Audio (nie dławi go ukryta karta ani zablokowany telefon).
+  useEffect(() => {
+    if (!running || !sound) return;
+    const now = base.current + (Date.now() - startedAt.current) / 1000;
+    return scheduleBeeps(ctxRef.current, cuesAfter(timeline, now), (c) => ({
+      freq: c.phase ? FREQ[c.phase] : 660,
+      ms: c.done ? 600 : 250,
+    }));
+  }, [running, sound, timeline]);
+
   useEffect(() => {
     if (!running && !pos.done) {
       lastKey.current = key;
@@ -66,13 +78,12 @@ export function IntervalTimer() {
     if (lastKey.current === key) return;
     lastKey.current = key;
     setAnnounce(pos.done ? t("calc.intervalTimer.done") : t(`calc.intervalTimer.announce.${pos.phase as IntervalPhase}`));
-    if (sound) beep(ctxRef.current, pos.phase ? FREQ[pos.phase] : 660, pos.done ? 600 : 250);
     try {
       navigator.vibrate?.(pos.done ? [200, 100, 200, 100, 200] : 200);
     } catch {
       /* brak wibracji */
     }
-  }, [key, running, pos.done, pos.phase, sound]);
+  }, [key, running, pos.done, pos.phase]);
 
   const start = () => {
     if (elapsed >= timeline.totalS) {

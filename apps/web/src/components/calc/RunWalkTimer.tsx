@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { cuesAfter } from "@wydolni/core/cue-schedule";
 import { RUN_WALK_STAGES, runWalkTimeline, segmentAt, stageFromParam, type RunWalkPhase } from "@wydolni/core/run-walk";
 import { formatDuration } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
-import { beep, ensureAudio } from "@/lib/beep";
+import { ensureAudio } from "@/lib/beep";
+import { scheduleBeeps } from "@/lib/schedule-beeps";
 import { useWakeLock } from "@/lib/wake-lock";
 import { SelectField } from "./fields";
 
@@ -41,6 +43,17 @@ export function RunWalkTimer() {
     return () => window.clearInterval(id);
   }, [running, timeline.totalS]);
 
+  // Sygnały dźwiękowe układamy z góry na zegarze Web Audio (nie dławi go ukryta karta ani zablokowany telefon).
+  // Pauza, reset, zmiana etapu lub wyłączenie dźwięku kasują to, co jeszcze nie zabrzmiało.
+  useEffect(() => {
+    if (!running || !sound) return;
+    const now = base.current + (Date.now() - startedAt.current) / 1000;
+    return scheduleBeeps(ctxRef.current, cuesAfter(timeline, now), (c) => ({
+      freq: c.phase === "run" ? 880 : 440,
+      ms: c.done ? 600 : 250,
+    }));
+  }, [running, sound, timeline]);
+
   // Zmiana fazy: komunikat dla czytnika ekranu, dźwięk, wibracja. Tylko podczas biegu stopera.
   useEffect(() => {
     if (!running && !pos.done) {
@@ -50,13 +63,12 @@ export function RunWalkTimer() {
     if (lastPhaseKey.current === phaseKey) return;
     lastPhaseKey.current = phaseKey;
     setAnnounce(pos.done ? t("calc.runWalkTimer.done") : t(`calc.runWalkTimer.announce.${pos.phase as RunWalkPhase}`));
-    if (sound) beep(ctxRef.current, pos.phase === "run" ? 880 : 440, pos.done ? 600 : 250);
     try {
       navigator.vibrate?.(pos.done ? [200, 100, 200, 100, 200] : 200);
     } catch {
       /* brak wibracji */
     }
-  }, [phaseKey, running, pos.done, pos.phase, sound]);
+  }, [phaseKey, running, pos.done, pos.phase]);
 
   const start = () => {
     if (elapsed >= timeline.totalS) {
