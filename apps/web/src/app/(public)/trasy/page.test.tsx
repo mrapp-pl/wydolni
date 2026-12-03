@@ -16,6 +16,13 @@ describe("/trasy empty state", () => {
     expect(html).toContain(t("trasy.empty"));
   });
 
+  it("shows a breadcrumb trail and useful next steps while empty", () => {
+    expect(html).toContain(`aria-label="${t("trasy.crumbsLabel")}"`);
+    for (const href of ["/poradniki/jak-zmierzyc-trase-biegowa", "/poradniki/profil-wysokosciowy-trasy", "/kalkulatory/korekta-trasy"]) {
+      expect(html).toContain(`href="${href}"`);
+    }
+  });
+
   it("stays noindex while the catalogue is empty", () => {
     expect(generateMetadata().robots).toEqual({ index: false, follow: true });
   });
