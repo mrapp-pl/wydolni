@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/components/calc/seo";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ArticleJsonLd } from "@/components/blog/ArticleJsonLd";
 import { PostView } from "@/components/blog/PostView";
-import { Icon } from "@/components/ui/Icon";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { getPublishedPost, getPublishedPosts, siteUrl } from "@/lib/blog";
 
 /** Gdy nie ma jeszcze wpisów: Cache Components wymaga ≥ 1 parametru, więc prerenderujemy jeden adres-zaślepkę (404). */
@@ -38,9 +37,18 @@ async function Post({ params }: Pick<PageProps<"/blog/[slug]">, "params">) {
   const { slug } = await params;
   const post = getPublishedPost(slug);
   if (!post) notFound();
-  const url = `${siteUrl()}/blog/${slug}`;
+  const path = `/blog/${slug}`;
+  const url = `${siteUrl()}${path}`;
   return (
     <>
+      <Breadcrumbs
+        label={t("calc.common.crumbsLabel")}
+        crumbs={[
+          { name: t("calc.common.home"), path: "/" },
+          { name: t("site.sections.blog.title"), path: "/blog" },
+          { name: post.frontmatter.title, path },
+        ]}
+      />
       <ArticleJsonLd frontmatter={post.frontmatter} url={url} siteUrl={siteUrl()} />
       <PostView post={post} />
     </>
@@ -52,10 +60,6 @@ async function Post({ params }: Pick<PageProps<"/blog/[slug]">, "params">) {
 export default function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
   return (
     <>
-      <Link href="/blog" className="inline-flex min-h-10 pointer-coarse:min-h-11 items-center gap-2 self-start text-sm font-medium text-muted hover:text-ink">
-        <Icon name="arrowLeft" size={18} />
-        {t("blog.post.back")}
-      </Link>
       <Suspense fallback={null}>
         <Post params={params} />
       </Suspense>

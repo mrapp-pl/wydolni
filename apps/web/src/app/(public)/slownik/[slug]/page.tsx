@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { GLOSSARY, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossarySlug } from "@wydolni/core/glossary";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -38,6 +39,11 @@ export default async function GlossaryTermPage({ params }: PageProps<"/slownik/[
   if (!entry) notFound();
   const path = pathOf(slug);
   const { prev, next } = glossaryNeighbours(entry);
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("calc.glossary.name"), path: "/slownik" },
+    { name: entry.term, path },
+  ];
   const graph = [
     {
       "@type": "DefinedTerm",
@@ -47,15 +53,12 @@ export default async function GlossaryTermPage({ params }: PageProps<"/slownik/[
       inLanguage: "pl-PL",
       inDefinedTermSet: absoluteUrl("/slownik"),
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("calc.glossary.name"), path: "/slownik" },
-      { name: entry.term, path },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
       <PageHeader title={entry.term} lead={t("calc.glossary.termLead")} />
       <FreeNote />
       <Card>

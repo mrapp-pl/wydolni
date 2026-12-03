@@ -211,6 +211,7 @@ export const plCalc = {
     pacePlan: "Tempo pod cel: od 5 km po maraton",
   },
   common: {
+    crumbsLabel: "Okruszki",
     nextPlan: "Plan treningowy pod ten cel",
     nextPlanLead: "Darmowy plan do kalendarza, bez konta.",
     column: "Kolumna",
