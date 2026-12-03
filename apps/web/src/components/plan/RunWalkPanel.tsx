@@ -149,7 +149,7 @@ export function RunWalkPanel({ today, onSaved }: { today: string; onSaved: (star
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
-            className="min-h-11 rounded-md border border-line bg-surface px-3 text-md text-ink"
+            className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0"
           />
         </div>
         <Button variant="secondary" onClick={downloadIcs}>

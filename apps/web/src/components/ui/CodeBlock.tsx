@@ -10,7 +10,7 @@ export function CodeBlock({ label, className, children }: { label: string; class
       role="region"
       tabIndex={0}
       aria-label={label}
-      className={["overflow-x-auto rounded-md p-3 text-sm text-ink", className].filter(Boolean).join(" ")}
+      className={["overflow-x-auto rounded-control p-3 text-sm text-ink", className].filter(Boolean).join(" ")}
     >
       <code>{children}</code>
     </pre>

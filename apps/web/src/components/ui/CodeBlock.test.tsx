@@ -15,7 +15,7 @@ describe("CodeBlock", () => {
   });
 
   it("adds the caller's classes", () => {
-    expect(renderToStaticMarkup(<CodeBlock label="x" className="border">y</CodeBlock>)).toContain("overflow-x-auto rounded-md p-3 text-sm text-ink border");
+    expect(renderToStaticMarkup(<CodeBlock label="x" className="border">y</CodeBlock>)).toContain("overflow-x-auto rounded-control p-3 text-sm text-ink border");
   });
 });
 
