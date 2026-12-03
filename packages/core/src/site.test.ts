@@ -40,7 +40,7 @@ describe("calcMethodUrl", () => {
     expect(calcMethodUrl("strefy-tetna")).toBe("https://www.wydolni.pl/kalkulatory/strefy-tetna");
     expect(calcMethodUrl("strefy-tetna", "https://preview.example//")).toBe("https://preview.example/kalkulatory/strefy-tetna");
   });
-  it("has a slug for each of the fifteen mobile calculators", () => {
-    expect(Object.keys(MOBILE_CALC_SLUGS)).toHaveLength(15);
+  it("has a slug for each of the seventeen mobile calculators", () => {
+    expect(Object.keys(MOBILE_CALC_SLUGS)).toHaveLength(17);
   });
 });
