@@ -114,7 +114,7 @@ export default async function UnitPage({ params }: PageProps<"/katalog/[kod]">) 
             { label: t("calc.catalog.phases"), value: unit.phases.map((p) => `${p} (${t(`calc.catalog.phaseNames.${p}`)})`).join(", ") },
             { label: t("calc.catalog.levels"), value: unit.levels.join(", ") },
           ].map((row) => (
-            <div key={row.label} className="flex min-w-0 flex-col gap-0.5 py-2">
+            <div key={row.label} className="flex min-w-0 flex-col gap-1 py-2">
               <dt className="text-sm text-muted">{row.label}</dt>
               <dd className="text-md font-medium text-ink [overflow-wrap:anywhere]">{row.value}</dd>
             </div>

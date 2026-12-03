@@ -1,0 +1,21 @@
+/**
+ * Shared layout rules (UX direction §4). One place for the page rhythm so pages stop inventing their own.
+ *
+ *   PAGE_STACK   – vertical rhythm between blocks on a page: 24 px (`gap-6`), also header → first block.
+ *   LIST_STACK   – between items of a list or grid: 12 px (`gap-3`).
+ *   CARD_PAD     – inside a card: 16 px, 20 px from `sm`.
+ *   H1 / H2 / LEAD – type roles: H1 = xl 24 bold, H2 = lg 18 semibold, lead = md 15 muted (never larger).
+ *
+ * Allowed gap steps follow the spacing scale 4/8/12/16/24/32/48 → `gap-1,2,3,4,6,8,12`.
+ * `layout.test.ts` fails when a page template uses a step outside that scale.
+ */
+export const PAGE_STACK = "flex flex-col gap-6";
+export const LIST_STACK = "flex flex-col gap-3";
+export const CARD_PAD = "p-4 sm:p-5";
+
+export const H1_CLASS = "text-xl font-bold text-ink [overflow-wrap:anywhere]";
+export const H2_CLASS = "text-lg font-semibold text-ink";
+export const LEAD_CLASS = "max-w-prose text-md text-muted";
+
+/** Gap utilities (px = 4 × step) that page templates may use. */
+export const ALLOWED_GAP_STEPS = ["1", "2", "3", "4", "6", "8", "12"] as const;
