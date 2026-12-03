@@ -23,6 +23,7 @@ import { dayLabel } from "@/components/plan/format";
 import { Badge, Notice, Row, Stat } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -71,7 +72,7 @@ function dayItemText(item: RaceDayItem): string {
 
 /** „Mój start” na telefonie: te same liczby co web (core `raceStrategy`), w formie listy. */
 export function RaceHubScreen({ id }: { id: string }) {
-  const { data, today, reload } = useLocalData((d) => load(id, d), id);
+  const { data, today, failed, reload } = useLocalData((d) => load(id, d), id);
   const [time, setTime] = useState<string | null>(null);
   const [carbs, setCarbs] = useState<string | null>(null);
   const [coffee, setCoffee] = useState<string | null>(null);
@@ -82,7 +83,7 @@ export function RaceHubScreen({ id }: { id: string }) {
   if (!data || !today) {
     return (
       <Screen>
-        <LoadingState />
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
       </Screen>
     );
   }
