@@ -165,3 +165,5 @@ Decisions added in this pass:
 6. Footer on phone: v2 reaches ~42 % of the old height (305 px, accordion groups collapsed on the server); accepted, the last ~16 px are #569.
 7. **A group has at most ~12 entries.** Longer groups are split by task or keep the first 8 with a nested "Pokaż wszystkie (N)" disclosure (all links stay in the DOM).
 8. **The QA helper never lives in `scripts/`** (gated path): `apps/web/e2e/`, output git-ignored, checklist in `docs/design/ux-qa-checklist.md`.
+9. **Home page height criterion relaxed.** The ≤ 1.6k px phone target of #538 is dropped: with five hub cards the home cannot meet it without removing "Start here". New criterion: on phone, home is **no taller than today (~2.2k px) once #562 has merged**. To get there the hub cards use the compact `row` variant (icon + title + one line) below `sm`, and the full card from `sm` up.
+10. **Next-step blocks on tools are cards with a chip strip** (#585 is the reference): one bordered card, links as wrapping 44 px chips, hidden in print. Do not restyle it again per tool; the neighbouring-tools strip (`CalcTabs`) stays a separate element above it.
