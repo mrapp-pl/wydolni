@@ -132,10 +132,16 @@ export function IntervalTimer() {
       </p>
       <div className="flex flex-col items-center gap-1 rounded-lg border border-line py-6 text-center">
         <p className="text-lg font-semibold text-ink">{label}</p>
-        <p className="font-numeric text-6xl font-bold text-ink">{pos.done ? "0:00" : formatDuration(remaining)}</p>
+        <p role="timer" aria-live="off" className="font-numeric text-6xl font-bold text-ink">{pos.done ? "0:00" : formatDuration(remaining)}</p>
         <p className="text-md text-muted">{repText || " "}</p>
         <p className="text-sm text-muted">{nextText || " "}</p>
-        <progress className="mt-2 h-2 w-3/4" max={1} value={pos.totalProgress} aria-label={t("calc.intervalTimer.progress")} />
+        <progress
+          className="mt-2 h-2 w-3/4"
+          max={1}
+          value={pos.totalProgress}
+          aria-label={t("calc.intervalTimer.progress")}
+          aria-valuetext={[repText, pos.done ? "" : t("calc.intervalTimer.remainingText", { time: formatDuration(remaining) })].filter(Boolean).join(", ")}
+        />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {running ? (
