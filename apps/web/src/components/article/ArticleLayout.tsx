@@ -66,7 +66,7 @@ export function ArticleLayout({ title, path, lead, modified, disclaimer, childre
         </section>
         <FreeNote />
         {disclaimer ? <GuideNote>{disclaimer}</GuideNote> : null}
-        <OutlineDisclosure />
+        <OutlineDisclosure label={t("site.article.outline")} />
         <div id="article-body" className={PAGE_STACK}>
           {children}
         </div>
@@ -119,7 +119,7 @@ export function ArticleLayout({ title, path, lead, modified, disclaimer, childre
         ) : null}
       </div>
       <aside className="hidden wide:block">
-        <OutlineAside />
+        <OutlineAside label={t("site.article.outline")} />
       </aside>
     </div>
   );

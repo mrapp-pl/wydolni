@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { t } from "@wydolni/ui-tokens/i18n";
 import { Disclosure } from "@/components/ui/Disclosure";
 
 type Item = { id: string; label: string };
@@ -51,12 +50,12 @@ function List({ items }: { items: Item[] }) {
 }
 
 /** Phone: collapsed disclosure inside the reading column (hidden from `wide`). */
-export function OutlineDisclosure() {
+export function OutlineDisclosure({ label }: { label: string }) {
   const items = useOutline();
   if (items.length === 0) return null;
   return (
     <div className="wide:hidden">
-      <Disclosure summary={t("site.article.outline")}>
+      <Disclosure summary={label}>
         <List items={items} />
       </Disclosure>
     </div>
@@ -64,12 +63,12 @@ export function OutlineDisclosure() {
 }
 
 /** From `wide`: sticky aside next to the text (hidden on phone). */
-export function OutlineAside() {
+export function OutlineAside({ label }: { label: string }) {
   const items = useOutline();
   if (items.length === 0) return null;
   return (
-    <nav aria-label={t("site.article.outline")} className="sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col gap-2 overflow-y-auto">
-      <p className="text-sm font-semibold text-muted">{t("site.article.outline")}</p>
+    <nav aria-label={label} className="sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col gap-2 overflow-y-auto">
+      <p className="text-sm font-semibold text-muted">{label}</p>
       <List items={items} />
     </nav>
   );
