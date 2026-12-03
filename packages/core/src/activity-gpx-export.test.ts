@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityToGpx, canExportGpx } from "./activity-gpx-export";
+import { activityToGpx, canExportGpx, gpxFileName } from "./activity-gpx-export";
 import { parseGpx } from "./activity-gpx";
 import { syntheticSamples } from "./activity-fixtures";
 
@@ -34,5 +34,18 @@ describe("activityToGpx", () => {
     expect(() => activityToGpx({ title: null, sport: "run", startedAt: "nie-data", samples })).toThrow(RangeError);
     expect(canExportGpx(null)).toBe(false);
     expect(canExportGpx(samples)).toBe(true);
+  });
+});
+
+describe("gpxFileName", () => {
+  it("usuwa polskie znaki i znaki specjalne", () => {
+    expect(gpxFileName("2026-11-02", "Bieg po Łodzi / żółć!")).toBe("2026-11-02-bieg-po-lodzi-zolc.gpx");
+  });
+  it("pusty lub pominięty tytuł daje nazwę zastępczą", () => {
+    expect(gpxFileName("2026-11-02", null)).toBe("2026-11-02-trening.gpx");
+    expect(gpxFileName("2026-11-02", "???")).toBe("2026-11-02-trening.gpx");
+  });
+  it("obcina długi tytuł bez końcowego myślnika", () => {
+    expect(gpxFileName("2026-11-02", `${"a".repeat(39)} bbbb`)).toBe(`2026-11-02-${"a".repeat(39)}.gpx`);
   });
 });

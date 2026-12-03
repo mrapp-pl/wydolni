@@ -62,3 +62,18 @@ ${points}
 </gpx>
 `;
 }
+
+/** Nazwa pliku GPX: `RRRR-MM-DD-tytul.gpx`, bez polskich znaków i znaków specjalnych (max 40 znaków tytułu). */
+export function gpxFileName(localDate: string, title: string | null | undefined, fallback = "trening"): string {
+  const slug = (title ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ł/g, "l")
+    .replace(/Ł/g, "L")
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/, "")
+    .toLowerCase();
+  return `${localDate}-${slug || fallback}.gpx`;
+}
