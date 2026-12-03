@@ -219,10 +219,10 @@ function RaceItem({
           {plan.hrLimit ? <AppText>{t("races.pacing.hr", { km: plan.hrLimit.untilKm, bpm: plan.hrLimit.bpm })}</AppText> : null}
           {plan.rows.map((r) => (
             <Row key={r.marker} wrap={false}>
-              <AppText variant="number" style={{ width: 48 }}>
+              <AppText variant="number" style={{ minWidth: 48 }}>
                 {formatKm(r.marker)}
               </AppText>
-              <AppText variant="number" style={{ width: 64 }}>
+              <AppText variant="number" style={{ minWidth: 64 }}>
                 {formatPace(r.paceSecPerKm)}
               </AppText>
               <AppText variant="number">{formatDuration(r.cumulativeS)}</AppText>
