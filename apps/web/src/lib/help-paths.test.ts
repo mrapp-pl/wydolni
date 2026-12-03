@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CALC_SUGGEST_URL, RACE_SUGGEST_URL } from "./feedback-links";
-import { HELP_PATHS } from "./help-paths";
+import { CITY_RECIPE_URL, HELP_PATHS, newCityFileUrl } from "./help-paths";
 
 const dir = resolve(__dirname, "../../../../.github/ISSUE_TEMPLATE");
 
@@ -48,5 +48,14 @@ describe("HELP_PATHS", () => {
       const q = new URL(p.href).searchParams.get("q");
       if (q) for (const m of q.matchAll(/label:([\w-]+)/g)) expect(known.has(m[1]!)).toBe(true);
     }
+  });
+});
+
+describe("city wishlist links", () => {
+  it("builds a GitHub new-file URL in this repository, with only a filename parameter", () => {
+    const url = new URL(newCityFileUrl("bielsko-biala"));
+    expect(url.origin + url.pathname).toBe("https://github.com/mrapp-pl/wydolni/new/main/content/miasta");
+    expect([...url.searchParams.entries()]).toEqual([["filename", "bielsko-biala.json"]]);
+    expect(CITY_RECIPE_URL.startsWith("https://github.com/mrapp-pl/wydolni/")).toBe(true);
   });
 });
