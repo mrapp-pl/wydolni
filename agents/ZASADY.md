@@ -184,6 +184,15 @@ precedence over numbers like "at least 3 PRs" in routine prompts**:
   the oldest green ones first.
 - Draft PRs (work left for the next run) count towards the limit.
 
+## UI/UX team PRs (owner's decision, 3.12.2026)
+
+The UI/UX team (routines "UX Lead", "UX Information architecture", "UX Content pages", …) works on branches named
+`claude/*` and labels every PR `ux`. **A PR labelled `ux` from a same-repo branch by a member of `mrapp-pl` is a team PR,
+not the owner's interactive session** — Quality reviews and merges it like any other team PR (green `verify`, no
+always-high-risk paths, Lead UX direction check in the comments). Merge `ux` PRs in the order the UX Lead gives in the
+PR comments; when a later PR conflicts after an earlier merge, ask its author role on board #9 to rebase. New team
+branches should use `agent/ux-<topic>`.
+
 ## Language: English on GitHub (the owner's decision, 30.11.2026)
 
 The repository is being prepared for a possible public release, so **everything written on GitHub is in English from now on**:
