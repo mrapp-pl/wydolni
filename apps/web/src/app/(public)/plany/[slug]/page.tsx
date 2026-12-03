@@ -11,6 +11,7 @@ import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { ButtonLink } from "@/components/ui/Button";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -61,6 +62,11 @@ export default async function PlanPage({ params }: Props) {
       : []),
   ];
 
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("plany.crumb"), path: "/plany" },
+    { name: t(key(slug, "breadcrumb")), path: pathOf(slug) },
+  ];
   const graph = [
     {
       "@type": "WebPage",
@@ -76,15 +82,12 @@ export default async function PlanPage({ params }: Props) {
       "@type": "FAQPage",
       mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("plany.crumb"), path: "/plany" },
-      { name: t(key(slug, "breadcrumb")), path: pathOf(slug) },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <div className="print-content flex flex-col gap-6">
+      <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
       <PageHeader title={t(key(slug, "h1"))} lead={t(key(slug, "lead"))} />
       <FreeNote />
 
