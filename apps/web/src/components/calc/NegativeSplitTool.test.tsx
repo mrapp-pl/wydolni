@@ -22,3 +22,13 @@ describe("negative split: stała podpowiedź formatu (#592)", () => {
     expect(html).toMatch(/aria-describedby="[^"]+"/);
   });
 });
+
+describe("negative split: wydruk opaski (#687)", () => {
+  it("ma blok .pace-band z tytułem tylko do druku, stopką i przyciskiem Drukuj, a pola chowa w druku", () => {
+    const html = renderToStaticMarkup(<NegativeSplitTool />);
+    expect(html).toContain("pace-band");
+    expect(html).toContain("Opaska tempa: 10 km, 50:00");
+    expect(html).toContain("Drukuj opaskę");
+    expect(html).toContain("print:hidden");
+  });
+});

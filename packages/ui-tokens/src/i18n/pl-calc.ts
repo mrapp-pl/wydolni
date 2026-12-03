@@ -594,6 +594,8 @@ export const plCalc = {
     goalHint: "Np. 50:00 albo 1:45:00.",
     goalPlaceholder: "g:mm:ss",
     goalError: "Wpisz czas, np. 50:00 albo 1:45:00.",
+    print: "Drukuj opaskę",
+    printTitle: "Opaska tempa",
     percent: "Różnica temp między połowami",
     even: "Równe tempo",
     negative: "{percent}% szybciej po półmetku",
