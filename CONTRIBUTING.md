@@ -57,6 +57,8 @@ Applies to every Polish text users see (guides, glossary, city pages, goal pages
 - **Sources:** link only to the official page of the organizer, city, institution or paper; no personal data.
 
 ## Your first contribution (30 minutes)
+Spotted a typo on the live site? Guides, the glossary, plans, city pages and race pages have an “Edytuj na GitHubie”
+link in the footer that opens the file holding the page text (the map is `apps/web/src/lib/content-source.ts`).
 A first pull request does not need to touch the app logic. Fork the repository, create a branch, make one of these
 changes, run `pnpm test` and open a PR that says “Closes #N” (or describe the change if there is no issue yet).
 Texts users see are in Polish; do not add personal data or copied third-party text.

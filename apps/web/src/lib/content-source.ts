@@ -11,6 +11,13 @@ const GUIDE_SOURCE_OVERRIDES: Readonly<Record<string, string>> = {
 
 const GUIDES_SOURCE = "packages/ui-tokens/src/i18n/pl-guides.ts";
 const GLOSSARY_SOURCE = "packages/core/src/glossary.ts";
+const STATIC_PLANS_SOURCE = "packages/ui-tokens/src/i18n/pl-plans.ts";
+const GENERATED_PLANS_SOURCE = "packages/ui-tokens/src/i18n/pl-plany.ts";
+/** Plan pages with their own texts in `pl-plans.ts`; every other /plany/<slug> is generated from `pl-plany.ts`. */
+const STATIC_PLAN_SLUGS: ReadonlySet<string> = new Set(["od-zera-do-5-km", "marszobieg-z-wozkiem", "powrot-po-przerwie"]);
+
+/** /starty/<segment> routes that are not a race file. */
+const RESERVED_RACE_SEGMENTS: ReadonlySet<string> = new Set(["kalendarz", "noworoczne"]);
 
 /** Repo-relative file with the text of a page, or null when the page has no single source file (yet). */
 export function contentSourcePath(pathname: string): string | null {
@@ -19,6 +26,13 @@ export function contentSourcePath(pathname: string): string | null {
   const guide = /^\/poradniki\/([a-z0-9-]+)$/.exec(path);
   if (guide) return GUIDE_SOURCE_OVERRIDES[guide[1]!] ?? GUIDES_SOURCE;
   if (path === "/poradniki") return GUIDES_SOURCE;
+  const plan = /^\/plany\/([a-z0-9-]+)$/.exec(path);
+  if (plan) return STATIC_PLAN_SLUGS.has(plan[1]!) ? STATIC_PLANS_SOURCE : GENERATED_PLANS_SOURCE;
+  // One file per city / race: the file name is the page slug (content/miasta/<slug>.json, content/starty/<id>.json).
+  const city = /^\/bieganie\/([a-z0-9-]+)$/.exec(path);
+  if (city) return `content/miasta/${city[1]}.json`;
+  const race = /^\/starty\/([a-z0-9-]+)$/.exec(path);
+  if (race && !RESERVED_RACE_SEGMENTS.has(race[1]!)) return `content/starty/${race[1]}.json`;
   return null;
 }
 
