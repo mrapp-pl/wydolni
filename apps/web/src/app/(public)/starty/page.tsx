@@ -16,6 +16,9 @@ import { readRaceCatalog } from "@/lib/race-catalog-files";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { formatDayLong, formatMonthYear } from "@/lib/format-day";
+import { MyRaces } from "@/components/race/MyRaces";
+import { RaceStarButton } from "@/components/race/RaceStarButton";
+import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED, INLINE_LINK } from "@/components/ui/card-link";
 
@@ -104,6 +107,13 @@ export default async function RacesCatalogPage() {
               </details>
             ) : null}
           </div>
+          <MyRaces
+            races={races}
+            today={today}
+            dates={Object.fromEntries(races.map((r) => [r.id, formatDayLong(r.date)]))}
+            baseUrl={absoluteUrl("")}
+            messages={pickMessages(["starty.shortlist"])}
+          />
           <div className="flex max-w-prose flex-col gap-6 print:hidden">
             {months.map((g) => (
               <section key={g.month} aria-labelledby={`m-${g.month}`} className="flex flex-col gap-3">
@@ -134,6 +144,7 @@ export default async function RacesCatalogPage() {
                             {t("starty.source")}
                           </ExternalLink>
                         </p>
+                        <RaceStarButton id={r.id} name={r.name} messages={pickMessages(["starty.shortlist"])} className="relative z-10" />
                       </Card>
                     </li>
                   ))}
