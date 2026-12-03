@@ -21,6 +21,7 @@ import { efficiencyFactor } from "@wydolni/core/efficiency-factor";
 import { paceFade } from "@wydolni/core/pace-fade";
 import { stopsPace } from "@wydolni/core/stops-pace";
 import { runWalkPace } from "@wydolni/core/run-walk-pace";
+import { swimToKmPace } from "@wydolni/core/multisport-pace";
 import { windPaceAdjust } from "@wydolni/core/wind-pace";
 import { stepsToKm } from "@wydolni/core/steps-distance";
 import { runCommute } from "@wydolni/core/run-commute";
@@ -197,6 +198,8 @@ export function calcExample(id: CalcId): string {
       const s = stopsPace({ distanceKm: 10, goalSeconds: 3000, stops: 4, stopSeconds: 15 })!;
       return tc("calc.calculators.stopsPace.example", { pace: formatPace(s.movingPaceSPerKm) });
     }
+    case "multisport":
+      return tc("calc.calculators.multisport.example", { pace: formatPace(swimToKmPace(120)!) });
     case "runWalkPace": {
       const r = runWalkPace({ runPaceSPerKm: 360, walkPaceSPerKm: 720, runS: 60, walkS: 60 })!;
       return tc("calc.calculators.runWalkPace.example", { pace: formatPace(r.averagePaceSPerKm) });
