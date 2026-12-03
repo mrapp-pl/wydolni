@@ -96,7 +96,7 @@ export default function RegisterScreen() {
               onChangeText={setPassword}
               hint={t("auth.fields.passwordHint")}
               error={errors.password ? t("auth.register.errors.password") : undefined}
-              secureTextEntry
+              reveal
               autoComplete="new-password"
               textContentType="newPassword"
             />
