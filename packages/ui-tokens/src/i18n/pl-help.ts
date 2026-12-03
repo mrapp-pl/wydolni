@@ -49,6 +49,12 @@ export const plHelp = {
     guideLink: "Instrukcja: jak dodać treść przez pull request",
     fileLink: "Plik do edycji",
   },
+  missing: {
+    title: "Czego jeszcze brakuje",
+    lead: "Tych miast nie ma jeszcze w serwisie. Wybierz jedno i dodaj plik z własnym opisem — nie trzeba programować, wystarczy konto GitHub.",
+    item: "Dodaj stronę: {name}",
+    recipe: "Instrukcja: jak napisać stronę miasta",
+  },
   newTab: "(otwiera się w nowej karcie, na GitHubie)",
   badgeLink: "Masz własną stronę? Dodaj odznakę „Wydolni”",
   privacy:
