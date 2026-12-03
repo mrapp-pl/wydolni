@@ -1,0 +1,31 @@
+{
+  "slug": "wloclawek",
+  "name": "Włocławek",
+  "locative": "Włocławku",
+  "intro": "Włocławek leży nad Wisłą, a jej brzegi są naturalną osią dla biegaczy. Wzdłuż rzeki można biegać płasko i prosto, a na obrzeżach miasta czekają kompleksy leśne.",
+  "places": [
+    {
+      "name": "Bulwary nad Wisłą",
+      "note": "Promenada wzdłuż rzeki — płaska i prosta, dobra na równe tempo i spacer po biegu."
+    },
+    {
+      "name": "Park Kopernika",
+      "note": "Zielony teren w mieście, wygodny na rozbieganie i krótkie pętle."
+    },
+    {
+      "name": "Lasy Włocławskie",
+      "note": "Leśne ścieżki na obrzeżach — miękka nawierzchnia dla tych, którzy wolą odpocząć od asfaltu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Włocławek — oficjalny serwis miasta",
+      "url": "https://www.wloclawek.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

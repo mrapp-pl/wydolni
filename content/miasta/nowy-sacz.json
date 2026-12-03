@@ -1,0 +1,31 @@
+{
+  "slug": "nowy-sacz",
+  "name": "Nowy Sącz",
+  "locative": "Nowym Sączu",
+  "intro": "Nowy Sącz leży w kotlinie u zbiegu Dunajca i Kamienicy, a wokół są wzgórza Beskidu Sądeckiego. Można tu połączyć płaskie bieganie przy rzece z pagórkowatymi trasami na obrzeżach.",
+  "places": [
+    {
+      "name": "Bulwary nad Dunajcem",
+      "note": "Płaska ścieżka wzdłuż rzeki — wygodna na równe tempo i spokojne wybiegania."
+    },
+    {
+      "name": "Park Strzelecki",
+      "note": "Zielony park w centrum miasta, dobry na rozbieganie i krótkie pętle."
+    },
+    {
+      "name": "Planty",
+      "note": "Miejskie aleje spacerowo-biegowe; płaskie i blisko zabudowy, dobre na krótki trening."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Nowy Sącz — oficjalny serwis miasta",
+      "url": "https://www.nowysacz.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

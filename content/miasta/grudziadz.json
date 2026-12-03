@@ -1,0 +1,31 @@
+{
+  "slug": "grudziadz",
+  "name": "Grudziądz",
+  "locative": "Grudziądzu",
+  "intro": "Grudziądz leży nad Wisłą, a obok miasta są lasy i jeziora. Biegacze znajdą tu płaskie trasy przy rzece i miękkie ścieżki w lesie.",
+  "places": [
+    {
+      "name": "Bulwar nad Wisłą",
+      "note": "Promenada wzdłuż rzeki — płasko i prosto, dobra na równe tempo."
+    },
+    {
+      "name": "Jezioro Rudnickie Wielkie",
+      "note": "Zbiornik na obrzeżach miasta z leśnym otoczeniem — dobre na spokojniejsze bieganie."
+    },
+    {
+      "name": "Lasy Rudnickie",
+      "note": "Leśne ścieżki z miękką nawierzchnią, wygodne na dłuższe wybiegania."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Grudziądz — oficjalny serwis miasta",
+      "url": "https://www.grudziadz.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

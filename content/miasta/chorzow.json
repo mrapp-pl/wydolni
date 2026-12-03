@@ -1,0 +1,31 @@
+{
+  "slug": "chorzow",
+  "name": "Chorzów",
+  "locative": "Chorzowie",
+  "intro": "Chorzów to jedno z najbardziej zielonych miast aglomeracji górnośląskiej dzięki dużemu parkowi w jego granicach. Biegacze mają tu rozległe aleje na długie wybiegania i mniejsze parki na krótkie pętle.",
+  "places": [
+    {
+      "name": "Park Śląski",
+      "note": "Wojewódzki Park Kultury i Wypoczynku z rozległą siecią alei — miejsce na długie, spokojne wybiegania."
+    },
+    {
+      "name": "Park Hutniczy",
+      "note": "Miejski park na krótkie pętle i rozbieganie blisko zabudowy."
+    },
+    {
+      "name": "Okolice Stadionu Śląskiego",
+      "note": "Szerokie, utwardzone alejki w sąsiedztwie stadionu, wygodne na równe tempo."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Chorzów — oficjalny serwis miasta",
+      "url": "https://www.chorzow.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}
