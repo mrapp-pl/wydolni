@@ -36,9 +36,10 @@ const FAQ: FaqItem[] = ([1, 2, 3] as const).map((n) => ({
   a: tc(`guides.first10k.faq.a${n}`),
 }));
 
+/** First entry = the single "next step" card of ArticleLayout (chosen by hand); the rest sit under "Więcej". */
 const TOOLS = [
-  ["/kalkulatory/tempo-na-10-km", "toolPace"],
   ["/plany/10-km", "toolPlan"],
+  ["/kalkulatory/tempo-na-10-km", "toolPace"],
   ["/tabela-tempa/10-km", "toolTable"],
   ["/poradniki/pierwszy-start-na-5-km", "toolFirst5k"],
   ["/slownik", "toolGlossary"],

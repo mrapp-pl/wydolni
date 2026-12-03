@@ -33,10 +33,11 @@ const FAQ: FaqItem[] = ([1, 2, 3] as const).map((n) => ({
 
 const ROWS = ["d7", "d4", "d2", "d1", "d0"] as const;
 
+/** First entry = the single "next step" card of ArticleLayout (chosen by hand); the rest sit under "Więcej". */
 const TOOLS = [
+  ["/plany/od-zera-do-5-km", "toolPlan"],
   ["/narzedzia/karta-startu", "toolCard"],
   ["/narzedzia/torba-startowa", "toolBag"],
-  ["/plany/od-zera-do-5-km", "toolPlan"],
   ["/kalkulatory/tempo-czas-dystans", "toolPace"],
   ["/kalkulatory/prognoza-wyniku", "toolPredict"],
   ["/poradniki/jaki-dystans-na-pierwszy-start", "toolWhichDistance"],

@@ -72,14 +72,15 @@ const FAQ: FaqItem[] = ([1, 2, 3] as const).map((n) => ({
   a: tc(`guides.firstHalf.faq.a${n}`),
 }));
 
+/** First entry = the single "next step" card of ArticleLayout (chosen by hand); the rest sit under "Więcej". */
 const TOOLS = [
+  ["/plan-na-cel", "toolGoalPlan"],
   ["/kalkulatory/prognoza-wyniku", "toolPredict"],
   ["/kalkulatory/czas-polmaratonu-z-tempa", "toolHalfPace"],
   ["/narzedzia/tabliczka-tempa", "toolBand"],
   ["/narzedzia/negative-split", "toolSplit"],
   ["/narzedzia/karta-startu", "toolCard"],
   ["/narzedzia/torba-startowa", "toolBag"],
-  ["/plan-na-cel", "toolGoalPlan"],
   ["/poradniki/jaki-dystans-na-pierwszy-start", "toolWhichDistance"],
 ] as const;
 
