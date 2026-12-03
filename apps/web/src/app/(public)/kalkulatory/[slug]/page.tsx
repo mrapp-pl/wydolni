@@ -16,15 +16,16 @@ import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { calcReportUrl } from "@/lib/feedback-links";
+import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
 
-// Zamknięta lista adresów (generateStaticParams), wszystkie w całości prerenderowane — parametry czytamy
+// Zamknięta lista adresów, przy budowie tylko wybrane (lib/prerender.ts), reszta przy pierwszym wejściu → ISR. Parametry czytamy
 // od razu, bez <Suspense>. `ensureStatic = "navigation"`: nieznany adres nie dostaje od razu powłoki strony
 // (Partial Prefetching), tylko czeka na pełny render, więc notFound() trafia przed strumieniem → HTTP 404 z `noindex`.
 export const instant = false;
 export const ensureStatic = "navigation";
 
 export function generateStaticParams() {
-  return CALCULATORS.map((c) => ({ slug: c.slug }));
+  return prerenderSubset(CALCULATORS.map((c) => c.slug), PRERENDERED.kalkulatory).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/kalkulatory/[slug]">): Promise<Metadata> {

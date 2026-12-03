@@ -7,13 +7,15 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/compo
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
+import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
 
-// Zamknięta lista adresów, w całości prerenderowana: nieznany adres → HTTP 404 z `noindex`.
+// Zamknięta lista adresów: nieznany adres → HTTP 404 z `noindex`.
+// Przy budowie tylko wybrane adresy (lib/prerender.ts); pozostałe renderują się przy pierwszym wejściu i trafiają do pamięci ISR.
 export const instant = false;
 export const ensureStatic = "navigation";
 
 export function generateStaticParams() {
-  return GLOSSARY.map((g) => ({ slug: glossarySlug(g.term) }));
+  return prerenderSubset(GLOSSARY.map((g) => glossarySlug(g.term)), PRERENDERED.slownik).map((slug) => ({ slug }));
 }
 
 const pathOf = (slug: string) => `/slownik/${slug}`;

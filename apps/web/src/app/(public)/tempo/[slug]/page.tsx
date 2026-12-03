@@ -18,13 +18,15 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MOD
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
+import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
 
-// Zamknięta lista adresów, w całości prerenderowana (jak /kalkulatory/[slug]): nieznany adres → HTTP 404 z `noindex`.
+// Zamknięta lista adresów (jak /kalkulatory/[slug]): nieznany adres → HTTP 404 z `noindex`.
+// Przy budowie tylko wybrane adresy (lib/prerender.ts); pozostałe renderują się przy pierwszym wejściu i trafiają do pamięci ISR.
 export const instant = false;
 export const ensureStatic = "navigation";
 
 export function generateStaticParams() {
-  return RACE_TARGETS.map((r) => ({ slug: r.slug }));
+  return prerenderSubset(RACE_TARGETS.map((r) => r.slug), PRERENDERED.tempo).map((slug) => ({ slug }));
 }
 
 const key = (slug: string, field: string) => `calc.targets.items.${slug}.${field}` as ContentKey;

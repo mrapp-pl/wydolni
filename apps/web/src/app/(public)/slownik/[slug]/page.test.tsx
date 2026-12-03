@@ -9,10 +9,12 @@ const render = async (slug: string) => renderToStaticMarkup(await Page({ params:
 const SUFFIX = " · Wydolni";
 
 describe("/slownik/[slug]", () => {
-  it("prerenders exactly one page per term, with unique slugs", () => {
+  it("terms have unique slugs; the build prerenders a subset of them (the rest render on first visit)", () => {
+    const all = GLOSSARY.map((g) => glossarySlug(g.term));
+    expect(new Set(all).size).toBe(GLOSSARY.length);
     const params = generateStaticParams();
-    expect(params).toHaveLength(GLOSSARY.length);
-    expect(new Set(params.map((p) => p.slug)).size).toBe(GLOSSARY.length);
+    expect(params.length).toBeGreaterThan(0);
+    expect(params.every((p) => all.includes(p.slug))).toBe(true);
   });
 
   it("every term has a title that fits with the site suffix, a 50-160 char description and a self canonical", async () => {

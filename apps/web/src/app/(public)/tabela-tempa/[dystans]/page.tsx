@@ -18,13 +18,15 @@ import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
 
-// Zamknięta lista adresów, w całości prerenderowana: nieznany adres → HTTP 404 z `noindex`.
+// Zamknięta lista adresów: nieznany adres → HTTP 404 z `noindex`.
+// Przy budowie tylko wybrane adresy (lib/prerender.ts); pozostałe renderują się przy pierwszym wejściu i trafiają do pamięci ISR.
 export const instant = false;
 export const ensureStatic = "navigation";
 
 export function generateStaticParams() {
-  return PACE_TABLE_DISTANCES.map((d) => ({ dystans: d.slug }));
+  return prerenderSubset(PACE_TABLE_DISTANCES.map((d) => d.slug), PRERENDERED.tabelaTempa).map((dystans) => ({ dystans }));
 }
 
 const key = (slug: string, field: string) => `calc.paceTable.items.${slug}.${field}` as ContentKey;

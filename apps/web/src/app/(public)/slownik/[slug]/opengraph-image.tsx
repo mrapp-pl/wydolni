@@ -1,18 +1,15 @@
 import { ImageResponse } from "next/og";
-import { GLOSSARY, glossaryBySlug, glossarySlug } from "@wydolni/core/glossary";
+import { glossaryBySlug } from "@wydolni/core/glossary";
 import { glossaryOgLines } from "@/components/calc/og-text";
 import { colors } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 
 // Link preview for a glossary term: the term and the first sentence of its definition. No personal or health data.
 // Text is ASCII-only because the built-in next/og font lacks Polish glyphs.
+// Rendered on first request, not at build (no generateStaticParams): keeps the deployment small; the CDN caches it for a day.
 export const alt = t("og.alt");
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-
-export function generateStaticParams() {
-  return GLOSSARY.map((g) => ({ slug: glossarySlug(g.term) }));
-}
 
 export default async function GlossaryOpengraphImage({ params }: { params: Promise<{ slug: string }> }) {
   const entry = glossaryBySlug((await params).slug);
@@ -27,6 +24,6 @@ export default async function GlossaryOpengraphImage({ params }: { params: Promi
         <div style={{ fontSize: 36, marginTop: 48, color: c.muted }}>wydolni.pl</div>
       </div>
     ),
-    size,
+    { ...size, headers: { "cache-control": "public, max-age=86400, s-maxage=86400" } },
   );
 }
