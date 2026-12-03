@@ -30,6 +30,7 @@ export default function Page() {
   const links = [
     { href: calcPath("speed"), label: k("linkSpeed") },
     { href: calcPath("stepsDistance"), label: k("linkStepsCalc") },
+    { href: "/narzedzia/marszobieg", label: k("linkRunWalk") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
   const graph = [
