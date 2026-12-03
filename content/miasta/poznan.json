@@ -1,0 +1,35 @@
+{
+  "slug": "poznan",
+  "name": "Poznań",
+  "locative": "Poznaniu",
+  "intro": "Poznań ma jedną z najpopularniejszych pętli biegowych w Polsce wokół jeziora oraz kilka zielonych terenów blisko centrum — to dobre miejsce na pierwszy dłuższy bieg.",
+  "places": [
+    {
+      "name": "Jezioro Maltańskie",
+      "note": "Płaska pętla wokół jeziora o stałej długości — wygodna do mierzenia postępów."
+    },
+    {
+      "name": "Cytadela",
+      "note": "Duży park z licznymi ścieżkami, dobry na bieg po miękkim podłożu."
+    },
+    {
+      "name": "Jezioro Rusałka",
+      "note": "Spokojniejsza okolica nad wodą, pasuje na spokojne wybieganie."
+    },
+    {
+      "name": "Szlak nad Wartą",
+      "note": "Ścieżki wzdłuż rzeki, łatwe do wydłużania i skracania."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Poznań — oficjalny serwis miasta",
+      "url": "https://www.poznan.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

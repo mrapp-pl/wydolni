@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GLOSSARY, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossarySlug } from "@wydolni/core/glossary";
+import { GLOSSARY, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossaryRelated, glossarySlug } from "@wydolni/core/glossary";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -44,6 +44,7 @@ export default async function GlossaryTermPage({ params }: PageProps<"/slownik/[
     { name: t("calc.glossary.name"), path: "/slownik" },
     { name: entry.term, path },
   ];
+  const related = glossaryRelated(entry);
   const graph = [
     {
       "@type": "DefinedTerm",
@@ -67,6 +68,18 @@ export default async function GlossaryTermPage({ params }: PageProps<"/slownik/[
           {t("calc.glossary.open")} {entry.linkLabel}
         </Link>
       </Card>
+      {related.length > 0 ? (
+        <section aria-labelledby="gloss-read-more" className="flex flex-col">
+          <h2 id="gloss-read-more" className="text-md font-semibold text-ink">{t("calc.glossary.readMore")}</h2>
+          <ul className="flex flex-col">
+            {related.map((r) => (
+              <li key={r.href}>
+                <Link href={r.href} className={linkClass}>{r.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <nav aria-label={t("calc.glossary.seeAlso")} className="flex flex-wrap gap-x-6 gap-y-1">
         {prev ? (
           <Link href={pathOf(glossarySlug(prev.term))} className={linkClass} rel="prev">

@@ -3,10 +3,12 @@ import Link from "next/link";
 import { formatDistance } from "@wydolni/core/calculators";
 import { longRunShare } from "@wydolni/core/long-run-share";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -43,13 +45,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.longRun.title"),
     description: tc("guides.longRun.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -86,6 +86,7 @@ export default function LongRunGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.longRun.name")} lead={tc("guides.longRun.lead")} />
+      <RelatedContent refs={relatedForGuide("dlugie-wybieganie")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.longRun.disclaimer")}</GuideNote>

@@ -16,7 +16,6 @@ describe("/poradniki/jak-czytac-plan-treningowy", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/jak-czytac-plan-treningowy$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("shows one row per plan group with an example and zones from core, and has at least 600 words", () => {

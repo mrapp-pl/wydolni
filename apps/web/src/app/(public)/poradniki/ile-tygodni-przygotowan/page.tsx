@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PLAN_PAGES, PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { PlanStartLoader } from "@/components/calc/PlanStartLoader";
@@ -34,13 +34,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.planWeeks.title"),
     description: tc("guides.planWeeks.description"),
-    images: [OG_IMAGE],
   },
 };
 

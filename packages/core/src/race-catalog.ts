@@ -231,10 +231,14 @@ export function isRaceIndexable(race: CatalogRace, today: string): boolean {
   return race.date >= today && !isStaleRace(race, today);
 }
 
-/** Dane strukturalne schema.org/Event: tylko publiczne fakty z katalogu (bez cen, ocen i danych kontaktowych). */
-export function raceEventJsonLd(race: CatalogRace, pageUrl: string): Record<string, unknown> {
+/**
+ * Dane strukturalne schema.org/SportsEvent: tylko publiczne fakty z katalogu (bez cen, ocen i danych kontaktowych).
+ * Zwraca `null` dla startu, który już się odbył, albo danych starszych niż 90 dni (jak `isRaceIndexable`).
+ */
+export function raceEventJsonLd(race: CatalogRace, pageUrl: string, today: string): Record<string, unknown> | null {
+  if (!isRaceIndexable(race, today)) return null;
   return {
-    "@type": "Event",
+    "@type": "SportsEvent",
     name: race.name,
     startDate: race.date,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",

@@ -1,3 +1,4 @@
+import { lapsForDistance } from "./calculators";
 import { formatDuration, formatPace } from "./time";
 
 // Czasy odcinków na bieżni: ile sekund ma trwać 200, 400, 600, 800, 1000, 1200 i 1600 m w danym tempie.
@@ -53,10 +54,10 @@ export function repTimeTsv(headers: readonly string[]): string {
   return [headers, ...repTimeTable().map((r) => [r.pace, ...r.times])].map((r) => r.join("\t")).join("\n");
 }
 
-// --- Single-distance track pages (/tabela-tempa/czasy-na-<m>-m for 200, 800, 1000, 1600 m) ---
+// --- Single-distance track pages (/tabela-tempa/czasy-na-<m>-m for 200, 800, 1000, 1500, 1600, 3000, 5000 m) ---
 
 /** Distances that get their own page besides the 400 m multi-column table (REP_TIME_TABLE_SLUG). */
-export const TRACK_TIME_PAGE_DISTANCES_M = [200, 800, 1000, 1600] as const;
+export const TRACK_TIME_PAGE_DISTANCES_M = [200, 800, 1000, 1500, 1600, 3000, 5000] as const;
 export type TrackTimePageDistanceM = (typeof TRACK_TIME_PAGE_DISTANCES_M)[number];
 
 export const trackTimeSlug = (distanceM: number): string => `czasy-na-${distanceM}-m`;
@@ -87,4 +88,14 @@ export function trackTimeTable(distanceM: number, paces?: readonly number[]): Tr
 /** Tab-separated copy of a single-distance table (header + rows), `\n` line ends, no trailing newline. */
 export function trackTimeTsv(distanceM: number, headers: readonly [string, string]): string {
   return [headers, ...trackTimeTable(distanceM).map((r) => [r.pace, r.time])].map((r) => r.join("\t")).join("\n");
+}
+
+/** Length of a standard outdoor athletics track lap, metres. */
+export const STANDARD_LAP_M = 400;
+
+/** Laps of a 400 m track in `distanceM` as Polish decimal text ("3,75", "12,5", "4"); never more than two decimals. */
+export function trackLapsLabel(distanceM: number, lapM: number = STANDARD_LAP_M): string {
+  const laps = lapsForDistance(distanceM / 1000, lapM);
+  if (laps === null) return "–";
+  return String(Math.round(laps * 100) / 100).replace(".", ",");
 }

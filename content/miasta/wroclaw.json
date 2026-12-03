@@ -1,0 +1,35 @@
+{
+  "slug": "wroclaw",
+  "name": "Wrocław",
+  "locative": "Wrocławiu",
+  "intro": "Wrocław to miasto nad Odrą z wieloma parkami i wyspami połączonymi mostami — łatwo ułożyć pętlę o dowolnej długości bez przecinania ruchliwych ulic.",
+  "places": [
+    {
+      "name": "Bulwary nad Odrą",
+      "note": "Płaskie nabrzeża, na których łatwo ułożyć trasę w obie strony."
+    },
+    {
+      "name": "Park Szczytnicki",
+      "note": "Duży park z alejkami w cieniu, miękka nawierzchnia na dłuższe wybiegania."
+    },
+    {
+      "name": "Park Południowy",
+      "note": "Rozległy teren zieleni z pętlami, dobry na trening w spokojnym tempie."
+    },
+    {
+      "name": "Wyspy Odry",
+      "note": "Trasy między mostami — pomysł na urozmaicony bieg po zieleni w centrum."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wrocław — oficjalny serwis miasta",
+      "url": "https://www.wroclaw.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

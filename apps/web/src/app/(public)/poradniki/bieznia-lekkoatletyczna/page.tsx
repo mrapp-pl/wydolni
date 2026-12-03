@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { distanceForLaps, formatDecimal, formatDistance, trackLapsTable } from "@wydolni/core/calculators";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { ResultTable } from "@/components/calc/results";
@@ -34,13 +34,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.track.title"),
     description: tc("guides.track.description"),
-    images: [OG_IMAGE],
   },
 };
 

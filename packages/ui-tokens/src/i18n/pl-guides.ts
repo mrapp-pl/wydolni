@@ -605,7 +605,7 @@ export const plGuides = {
     evening: {
       i1: "Numer startowy, agrafki lub pas na numer oraz chip, jeśli wydawany osobno",
       i2: "Dokument ze zdjęciem i potwierdzenie zapisu, jeśli organizator o nie prosi",
-      i3: "Strój startowy i buty, w których już biegałeś; nic nowego w dniu zawodów",
+      i3: "Strój startowy i buty wypróbowane wcześniej; nic nowego w dniu zawodów",
       i4: "Zegarek lub telefon naładowane, a trasa i plan tempa zapisane",
       i5: "Prognoza pogody i dojazd: godzina wyjazdu z zapasem na parking",
     },
@@ -815,7 +815,7 @@ export const plGuides = {
       "Gdzie i o której jest zbiórka, jakie tempo i dystans czekają na pierwszym spotkaniu, czy trzeba zapisać się wcześniej i co zabrać. Dobrze też wiedzieć, jak grupa komunikuje odwołane zajęcia, na przykład przy złej pogodzie.",
     bringTitle: "Co zabrać",
     bringBody:
-      "Wygodne buty, ubiór dopasowany do pogody, woda i coś odblaskowego po zmroku. Nie wprowadzaj nowości, których nie sprawdziłeś(-aś) wcześniej, i nie bój się powiedzieć prowadzącemu, że jesteś nowa lub nowy.",
+      "Wygodne buty, ubiór dopasowany do pogody, woda i coś odblaskowego po zmroku. Nie wprowadzaj nowości, których wcześniej nie wypróbowano, i nie bój się powiedzieć prowadzącemu, że jesteś nowa lub nowy.",
     ownTitle: "Własna, mała grupa",
     ownBody:
       "Jeśli w okolicy nic nie pasuje, zbierz kilka osób: ustal stałe miejsce i godzinę, spokojne tempo i zasadę, że nikt nie zostaje z tyłu. Do planowania wspólnego treningu i podziału na tempa możesz użyć narzędzi poniżej; strona dla klubów zbiera materiały do druku.",
@@ -835,6 +835,52 @@ export const plGuides = {
       a2: "Często tak, ale to zależy od organizatora. Napisz lub zadzwoń przed pierwszym spotkaniem i zapytaj o zasady.",
       q3: "Co jeśli grupa mi nie odpowiada?",
       a3: "Spróbuj innej. Style prowadzenia, tempo i atmosfera bywają bardzo różne, więc warto sprawdzić kilka miejsc, zanim się zdecydujesz.",
+    },
+  },
+  runningEtiquette: {
+    name: "Etykieta biegacza na ścieżkach, w parkach i na zawodach",
+    title: "Etykieta biegacza: ścieżki, parki i zawody",
+    description:
+      "Praktyczna lista zasad dla biegaczy: wymijanie, bieganie w grupie, psy, rowerzyści, słuchawki, strony ścieżki oraz zachowanie na trasie zawodów i parkrunie.",
+    lead: "Dobre zwyczaje na wspólnych ścieżkach to kilka prostych nawyków. Poniżej krótka lista do przejrzenia przed wyjściem; nie jest to zbiór przepisów, tylko praktyczne zasady, które ułatwiają życie wszystkim.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani prawna. Na miejscu obowiązują przepisy i regulaminy danego terenu oraz polecenia organizatorów i służb; zasady mogą się różnić w zależności od miejsca.",
+    sideTitle: "Strona ścieżki i wymijanie",
+    sideBody:
+      "Trzymaj się jednej strony ścieżki i zostaw drugą wolną dla osób z naprzeciwka. Przed wyprzedzaniem zasygnalizuj się głosem („z lewej”) i zostaw zapas miejsca. Zwolnij na zakrętach i wąskich odcinkach, gdzie nie widać, kto nadchodzi.",
+    groupTitle: "Bieganie w grupie",
+    groupBody:
+      "Nie zajmuj całej szerokości ścieżki: w grupie biegnijcie jeden za drugim lub po dwie osoby, gdy jest miejsce. Gdy ktoś nadchodzi z naprzeciwka, zróbcie przejście. Zatrzymując się, zejdź na bok, a nie na środek ścieżki.",
+    dogTitle: "Psy",
+    dogBody:
+      "Pies na krótkiej smyczy, po tej samej stronie co ty, a nie rozciągnięty w poprzek ścieżki. Mijając innych, skróć smycz. Jeśli to ty mijasz osobę z psem, zwolnij i daj znać, że nadbiegasz; nie każdy pies lubi być wyprzedzany.",
+    bikeTitle: "Rowerzyści, hulajnogi i piesi",
+    bikeBody:
+      "Na ścieżkach wspólnych ustępuj tym, którzy są wolniejsi lub mniej widoczni, i pamiętaj o dzieciach oraz osobach starszych. Nie wskakuj nagle na ścieżkę rowerową ani nie przekraczaj jej bez rozejrzenia się.",
+    headphonesTitle: "Słuchawki i bezpieczeństwo",
+    headphonesBody:
+      "Jeśli biegasz ze słuchawkami, ustaw cichą głośność albo użyj trybu, który przepuszcza dźwięki z otoczenia, albo zdejmij jedną słuchawkę na ruchliwych odcinkach. Po zmroku załóż coś odblaskowego lub lampkę.",
+    raceTitle: "Na zawodach i w parkrunie",
+    raceBody:
+      "Ustaw się w strefie startowej odpowiedniej do swojego tempa, a nie z przodu „na wszelki wypadek”. Na trasie nie zatrzymuj się nagle na środku, podziękuj wolontariuszom i zabieraj swoje śmieci. Po mecie przejdź dalej, żeby zrobić miejsce kolejnym osobom.",
+    cleanTitle: "Natura i porządek",
+    cleanBody:
+      "Nie śmieć, nie skracaj ścieżek przez zieleń i zostaw teren tak, jak go zastałeś(-aś). Zabieraj opakowania po żelach i innych przekąskach ze sobą do najbliższego kosza.",
+    toolsTitle: "Powiązane strony",
+    toolPaceGroups: "Narzędzie: grupy tempa",
+    toolClubGuide: "Poradnik: jak wybrać klub lub grupę biegową",
+    toolDog: "Poradnik: bieganie z psem",
+    toolDark: "Poradnik: bieganie po zmroku",
+    toolParkrun: "Poradnik: pierwszy parkrun",
+    toolWaves: "Poradnik: fale startowe na biegu",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Po której stronie ścieżki biegać?",
+      a1: "Na ścieżkach wspólnych zwykle trzyma się jednej strony i zostawia drugą wolną dla osób z naprzeciwka. Na drogach publicznych obowiązują przepisy ruchu drogowego i oznakowanie na miejscu.",
+      q2: "Czy trzeba zawołać, wyprzedzając kogoś?",
+      a2: "To dobry zwyczaj. Krótkie „z lewej” lub „przepraszam” wystarcza, żeby ktoś się nie wystraszył, a ty miałeś(-aś) pewność, że zostanie miejsce.",
+      q3: "Czy można biegać ze słuchawkami?",
+      a3: "Tak, ale warto słyszeć otoczenie. Cicha głośność lub tryb przepuszczający dźwięki z zewnątrz pomagają usłyszeć rowerzystów i sygnały.",
     },
   },
   raceResults: {
@@ -1487,6 +1533,7 @@ export const plGuides = {
     tool10: "10 km w 50 minut: tempo i przebiegówka",
     toolHalf: "Półmaraton w 1:45: tempo i przebiegówka",
     toolGlossary: "Słownik: negative split",
+    toolBand: "Poradnik: jak czytać opaskę tempa",
     faqTitle: "Najczęstsze pytania",
     faq: {
       q1: "Co to jest negative split?",
@@ -1495,6 +1542,51 @@ export const plGuides = {
       a2: "Kalkulator tego nie rozstrzyga: pokazuje liczby dla każdego wariantu. Wybór zależy od trasy, doświadczenia i samopoczucia; w razie wątpliwości zapytaj trenera.",
       q3: "Jak policzyć czas na półmetku?",
       a3: "Przy równym tempie to połowa czasu docelowego. Przy innym wariancie użyj kalkulatora pierwszej i drugiej połowy albo tabeli w tym poradniku.",
+    },
+  },
+  paceBandGuide: {
+    name: "Jak czytać opaskę tempa na maraton i półmaraton",
+    title: "Opaska tempa: jak ją czytać na maratonie",
+    description:
+      "Czym jest opaska tempa, co oznaczają trzy wiersze tabliczki i jak sprawdzać czasy w tłumie. Przykłady dla półmaratonu w 1:45:00 i maratonu w 4:00:00.",
+    lead: "Opaska tempa to lista czasów, które chcesz mieć na zegarku na kolejnych kilometrach. Poniżej wyjaśniamy, co oznaczają jej kolumny, i pokazujemy przykłady policzone kodem.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan startowy. Tabele to czysta arytmetyka dla założonego celu, a nie ocena, jak szybko powinieneś biec. Przy wątpliwościach co do zdrowia skonsultuj się z lekarzem lub trenerem.",
+    whatTitle: "Co to jest opaska tempa",
+    whatBody:
+      "To tabela międzyczasów: przy każdym punkcie (zwykle co 5 km, na półmetku i na mecie) widzisz czas, który wynika z Twojego celu. Możesz ją wydrukować na pasku, przykleić do ręki albo wpisać w zegarek. Dzięki niej na trasie porównujesz zegarek z planem, zamiast liczyć w głowie.",
+    columnsTitle: "Trzy kolumny tabliczki",
+    columnsBody:
+      "Tabliczka Wydolni pokazuje trzy warianty tego samego celu. „Cel” to równe tempo od startu do mety. „Ostrożnie” to całe tempo wolniejsze o {cautious}%. „Gorszy dzień” to tempo celu do {badKm} km (na krótszych dystansach do 60% trasy), a potem wolniejsze o {bad}%. To opisy scenariuszy, a nie przewidywanie, który się wydarzy.",
+    examplesTitle: "Przykłady: półmaraton i maraton",
+    tableCaption: "{distance}: czasy na trasie w trzech wariantach",
+    distanceHalf: "Półmaraton, cel {time}",
+    distanceMarathon: "Maraton, cel {time}",
+    tableNote: "Wartości policzył kod Wydolni tą samą funkcją co narzędzie „Tabliczka tempa”; czasy zaokrąglamy do pełnej sekundy.",
+    evenTitle: "Równe tempo i negative split na opasce",
+    evenBody:
+      "Opaska w wariancie „Cel” zakłada równe tempo. Jeśli planujesz szybszą drugą połowę (negative split), sprawdź przykłady w poradniku o rozkładzie tempa i narzędzie negative split: pokażą czasy połowy i mety przy takim rozkładzie. Na samej opasce różnicę zobaczysz po półmetku, bo czasy zaczynają odbiegać od równych.",
+    crowdTitle: "Jak korzystać z opaski w tłumie",
+    crowd: {
+      c1: "Na początku trasy w gęstym tłumie tempo często wynika z ruchu wokół, a nie z celu. Opaska pozwala spokojnie sprawdzić czas na pierwszym punkcie zamiast porównywać każdy kilometr.",
+      c2: "Zegarek GPS potrafi pokazać kilometr w innym miejscu niż tablica na trasie. Dlatego porównuj czas z tabelą przy oznaczeniach organizatora i pamiętaj o różnicach opisanych w poradniku o zegarku.",
+      c3: "Punkt kontrolny to informacja, nie wyrok: kilka sekund różnicy na 5 km to normalna rozbieżność. Jeśli różnica rośnie, możesz skorzystać z wariantu „Ostrożnie” albo „Gorszy dzień” jako odniesienia.",
+    },
+    toolsTitle: "Narzędzia i powiązane poradniki",
+    toolBand: "Narzędzie: tabliczka tempa (do druku)",
+    toolNegative: "Narzędzie: negative split",
+    toolPacing: "Poradnik: jak rozłożyć tempo na dystansie",
+    toolPacers: "Poradnik: zając na zawodach",
+    toolWatch: "Poradnik: dlaczego zegarek pokazuje więcej km",
+    toolGlossary: "Słownik: opaska tempa",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Co to jest opaska tempa?",
+      a1: "Tabela międzyczasów dla wybranego celu: czas na kolejnych kilometrach, na półmetku i na mecie, do wydrukowania lub wpisania w zegarek.",
+      q2: "Czym różni się opaska od wskazania tempa na zegarku?",
+      a2: "Zegarek pokazuje tempo bieżące albo średnie, a opaska pokazuje czas, jaki ma być na zegarku przy danym punkcie. Przy zmiennym tempie na trasie porównanie z opaską bywa czytelniejsze.",
+      q3: "Czy muszę biec równo według opaski?",
+      a3: "Nie. Opaska to plan odniesienia, a nie wymóg. Pogoda, trasa i samopoczucie zmieniają tempo, więc traktuj tabelę jako punkt porównania. W razie wątpliwości zapytaj trenera.",
     },
   },
   heatRunning: {
@@ -1564,7 +1656,7 @@ export const plGuides = {
       "Długość przygotowań zależy od aktualnej objętości biegania i doświadczenia. Plany na maraton w Wydolni mają zwykle kilkanaście tygodni, a ich objętość i liczba dni biegowych wynikają z danych, które podajesz w kreatorze planu. Jeśli nie wiesz, od kiedy zacząć, wpisz datę startu w narzędziu planu na cel; kod policzy, ile tygodni zostało i czy plan się zmieści.",
     s3Title: "Długie wybiegania: logistyka",
     s3Body:
-      "Długie wybiegania trwają dłużej niż większość innych treningów, więc warto zaplanować trasę (pętle blisko domu, miejsce z wodą), porę dnia i ubiór. Dobrym momentem na sprawdzenie sprzętu, butów i wybranego sposobu odżywiania na trasie jest właśnie długi bieg; w dniu startu nie warto zmieniać niczego, czego nie sprawdziłeś wcześniej. To praktyczna uwaga organizacyjna, a nie indywidualna porada dietetyczna.",
+      "Długie wybiegania trwają dłużej niż większość innych treningów, więc warto zaplanować trasę (pętle blisko domu, miejsce z wodą), porę dnia i ubiór. Dobrym momentem na sprawdzenie sprzętu, butów i wybranego sposobu odżywiania na trasie jest właśnie długi bieg; w dniu startu nie warto zmieniać niczego, czego wcześniej nie wypróbowano. To praktyczna uwaga organizacyjna, a nie indywidualna porada dietetyczna.",
     s4Title: "Tempo na starcie",
     s4Body:
       "Tempo docelowe maratonu to czas celu podzielony przez 42,195 km. Kalkulatory Wydolni liczą je z czasu celu, a prognozę z wyniku na krótszym dystansie wzorem Riegela; oba to szacunki, a nie obietnice. W poradniku o rozkładzie tempa znajdziesz porównanie równego tempa z negative splitem, a na stronach tempa pod cel gotowe przebiegówki dla popularnych czasów, np. 3:30, 3:45 czy 4:00.",
@@ -1583,6 +1675,7 @@ export const plGuides = {
     toolTaperGuide: "Poradnik: tapering przed maratonem",
     toolWeeks: "Poradnik: ile tygodni przygotowań",
     toolPacing: "Poradnik: jak rozłożyć tempo na dystansie",
+    toolBand: "Poradnik: jak czytać opaskę tempa",
     toolPredict: "Kalkulator: prognoza maratonu",
     toolMorning: "Planer poranka startu",
     toolBag: "Torba startowa",
@@ -1853,7 +1946,7 @@ export const plGuides = {
     title: "Dlaczego zegarek pokazuje więcej km niż trasa?",
     description:
       "Zegarek GPS po maratonie pokazał 42,6 km? To normalne: trasę mierzy się po najkrótszej linii. Wyjaśniamy dlaczego i liczymy, jakie tempo ustawić na zegarku.",
-    lead: "Po starcie zegarek często pokazuje kilkaset metrów więcej niż oficjalny dystans. Zwykle to nie błąd trasy ani zegarka, tylko różnica między drogą, którą faktycznie przebiegłeś, a najkrótszą linią, po której mierzy się trasę.",
+    lead: "Po starcie zegarek często pokazuje kilkaset metrów więcej niż oficjalny dystans. Zwykle to nie błąd trasy ani zegarka, tylko różnica między drogą faktycznie przebytą, a najkrótszą linią, po której mierzy się trasę.",
     disclaimer:
       "To informacja ogólna i orientacyjne obliczenia, nie pomiar ani porada treningowa. Nadwyżka zależy od trasy, zabudowy i zegarka, więc podane liczby to przykłady, nie normy.",
     whyTitle: "Skąd różnica",
@@ -1920,7 +2013,7 @@ export const plGuides = {
     },
     bagTitle: "Co zabrać",
     bagBody:
-      "Numer startowy i agrafki lub pas, ubiór dopasowany do prognozy, czapkę i rękawiczki, suche ubranie na po biegu, buty, w których już biegałeś, odblask na ciemne popołudnia i telefon. Pełną listę znajdziesz w torbie startowej.",
+      "Numer startowy i agrafki lub pas, ubiór dopasowany do prognozy, czapkę i rękawiczki, suche ubranie na po biegu, buty sprawdzone wcześniej na treningach, odblask na ciemne popołudnia i telefon. Pełną listę znajdziesz w torbie startowej.",
     paceTitle: "Tempo i ubiór na pierwszy start",
     paceBody:
       "Zacznij spokojnie, w tempie z treningów — pierwsze minuty na zimnie zwykle wydają się łatwiejsze, niż są. Na starcie ubierz się tak, jakby było o 10 °C cieplej niż wskazuje termometr, bo po rozgrzaniu zrobi się cieplej. Marsz na dowolnym odcinku jest normalny i nikt na biegach masowych tego nie ocenia.",
@@ -2204,6 +2297,7 @@ export const plGuides = {
     toolHalf: "Tabela tempa na półmaraton",
     toolMarathon: "Tabela tempa na maraton",
     toolSplits: "Jak rozłożyć tempo na dystansie",
+    toolBand: "Jak czytać opaskę tempa",
     toolGlossary: "Słownik: pacemaker",
     faqTitle: "Najczęstsze pytania",
     faq: {

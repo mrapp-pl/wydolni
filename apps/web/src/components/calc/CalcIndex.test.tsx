@@ -2,8 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
-import { CITY_PAGES } from "@wydolni/core/city-pages";
+import { readCityPages } from "@/lib/city-catalog-files";
 import { CalcIndex, CityPagesLinks, PaceTablesLinks, QUICK_START, QuickStartCards, RelatedPages, TempoTargetsLinks } from "./CalcIndex";
+import { CALC_CATEGORIES, CALC_CATEGORY } from "./categories";
 import { CALCULATORS } from "./registry";
 
 describe("linkowanie /tempo/*", () => {
@@ -29,7 +30,8 @@ describe("linkowanie /tempo/*", () => {
 describe("CityPagesLinks (#1176)", () => {
   it("linkuje każdą stronę miasta z /bieganie/<miasto>", () => {
     const html = renderToStaticMarkup(<CityPagesLinks />);
-    for (const c of CITY_PAGES) expect(html).toContain(`href="/bieganie/${c.slug}"`);
+    expect(readCityPages().length).toBeGreaterThanOrEqual(20);
+    for (const c of readCityPages()) expect(html).toContain(`href="/bieganie/${c.slug}"`);
   });
 });
 
@@ -63,6 +65,14 @@ describe("CalcIndex collapsible groups", () => {
     expect(html).toContain(`(${CALCULATORS.filter((c) => c.group === "training").length})`);
     expect(html.indexOf("QUICK-START-MARK")).toBeGreaterThan(html.indexOf('type="search"'));
     expect(html.indexOf("QUICK-START-MARK")).toBeLessThan(html.indexOf("<details"));
+  });
+
+  it("groups by task category: all links once, first category open, none empty", () => {
+    const html = renderToStaticMarkup(<CalcIndex basePath="/kalkulatory" collapsible byCategory />);
+    expect(html.match(/<details open/g)).toHaveLength(1);
+    for (const c of CALCULATORS) expect(html.split(`href="/kalkulatory/${c.slug}"`)).toHaveLength(2);
+    for (const cat of CALC_CATEGORIES) expect(CALCULATORS.some((c) => CALC_CATEGORY[c.id] === cat)).toBe(true);
+    expect(html).toContain("Przeliczniki");
   });
 
   it("keeps the plain, expanded list by default (panel)", () => {

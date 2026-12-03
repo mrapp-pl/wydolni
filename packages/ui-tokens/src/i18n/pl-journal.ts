@@ -9,6 +9,7 @@ export const plJournal = {
     label: "{from} – {to}",
     total: "{km} km · {time}",
     current: "Ten tydzień",
+    showEarlier: "Pokaż wcześniejsze tygodnie",
   },
   // Skróty do dat w liście (d0 = niedziela, m1 = styczeń; dopełniacz: „2 lis”).
   days: { d0: "nd", d1: "pon", d2: "wt", d3: "śr", d4: "czw", d5: "pt", d6: "sob" },
@@ -181,6 +182,7 @@ export const plJournal = {
     monthsPrevious: "Kreska na słupku — ten sam miesiąc rok wcześniej ({year})",
     monthsPreviousColumn: "{year}",
     monthsShowNumbers: "Pokaż liczby",
+    monthsMonthColumn: "Miesiąc",
     bests: {
       title: "Najlepsze odcinki roku",
       empty: "Brak biegu na 1 km, 5 km, 10 km, w półmaratonie ani maratonie z czasem w tym roku. Dodaj trening z dystansem i czasem, a pojawi się tu najlepszy wynik.",

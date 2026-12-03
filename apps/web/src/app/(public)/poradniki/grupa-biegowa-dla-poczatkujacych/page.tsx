@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -26,13 +28,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.runningGroup.title"),
     description: tc("guides.runningGroup.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -71,6 +71,7 @@ export default function RaceResultsGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.runningGroup.name")} lead={tc("guides.runningGroup.lead")} />
+      <RelatedContent refs={relatedForGuide("grupa-biegowa-dla-poczatkujacych")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.runningGroup.disclaimer")}</GuideNote>

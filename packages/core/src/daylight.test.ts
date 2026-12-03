@@ -106,3 +106,44 @@ describe("daylightSeries", () => {
     expect(daylightSeries("warszawa", "zła")).toEqual([]);
   });
 });
+
+import { DAYLIGHT_CITIES as CITIES_FOR_TABLE, DAYLIGHT_TABLE_YEAR, daylightMonthRows as monthRows, warsawOffsetMinutes as offsetFor } from "./daylight";
+
+describe("daylightMonthRows (#510)", () => {
+  it("daje 12 wierszy, 15. dnia każdego miesiąca, dla każdego miasta", () => {
+    for (const c of CITIES_FOR_TABLE) {
+      const rows = monthRows(c.id);
+      expect(rows, c.id).toHaveLength(12);
+      expect(rows.map((r) => r.date.slice(5))).toEqual(["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"].map((m) => `${m}-15`));
+    }
+  });
+  it("czerwiec ma najdłuższy, a grudzień najkrótszy dzień", () => {
+    const rows = monthRows("warszawa");
+    const lengths = rows.map((r) => r.dayLengthMin);
+    expect(Math.max(...lengths)).toBe(rows[5]!.dayLengthMin);
+    expect(Math.min(...lengths)).toBe(rows[11]!.dayLengthMin);
+    expect(rows[11]!.dayLengthMin).toBeGreaterThan(7 * 60 + 20);
+    expect(rows[11]!.dayLengthMin).toBeLessThan(7 * 60 + 50);
+  });
+  it("zmiana czasu: marzec zimowy (+60), kwiecień i październik letni (+120), listopad zimowy", () => {
+    const rows = monthRows("krakow");
+    expect(offsetFor(rows[2]!.date)).toBe(60);
+    expect(offsetFor(rows[3]!.date)).toBe(120);
+    expect(offsetFor(rows[9]!.date)).toBe(120);
+    expect(offsetFor(rows[10]!.date)).toBe(60);
+    // zachód 15 listopada (CET) jest wcześniejszy niż 15 października (CEST) o więcej niż sama zmiana czasu
+    expect(rows[10]!.sunset).toBeLessThan(rows[9]!.sunset - 60);
+  });
+  it("wschód w Białymstoku jest wcześniej niż w Zielonej Górze: na wschodzie kraju słońce wschodzi wcześniej", () => {
+    const west = monthRows("zielona-gora")[5]!;
+    const east = monthRows("bialystok")[5]!;
+    expect(east.sunrise).toBeLessThan(west.sunrise);
+  });
+  it("nieznane miasto lub rok spoza zakresu → pusta lista", () => {
+    expect(monthRows("nigdzie")).toEqual([]);
+    expect(monthRows("warszawa", 1800)).toEqual([]);
+    expect(monthRows("warszawa", 2026.5)).toEqual([]);
+    expect(monthRows("warszawa", Number.NaN)).toEqual([]);
+    expect(DAYLIGHT_TABLE_YEAR).toBe(2027);
+  });
+});

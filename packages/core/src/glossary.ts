@@ -13,6 +13,8 @@ export type GlossaryTerm = {
 
 export const GLOSSARY: readonly GlossaryTerm[] = [
   { term: "Atest trasy", aliases: ["certified course", "atestowana trasa", "pomiar trasy"], definition: "Oficjalny pomiar długości trasy biegu, wykonany przez uprawnionego mierniczego; atest potwierdza, że dystans jest zgodny z deklarowanym. Daje podstawę do porównywania wyników z różnych imprez, o ile regulamin podaje, że trasa jest atestowana.", href: "/poradniki/jak-zmierzyc-trase-biegowa", linkLabel: "Poradnik: jak zmierzyć trasę" },
+  { term: "Backyard ultra", aliases: ["backyard", "last one standing", "ostatni na trasie"], definition: "Format ultra na krótkiej pętli, którą co godzinę startuje się od nowa; zwykle ma ok. 6,7 km, czyli 100 mil w 24 okrążeniach. Zawodnik, który nie zdąży na pętlę albo odpuści, odpada, a wygrywa ostatni, który ją ukończył. Zasady i długość pętli podaje regulamin.", href: "/kalkulatory/okrazenia-biezni", linkLabel: "Okrążenia bieżni" },
+  { term: "Bieg charytatywny", aliases: ["charity run", "bieg dla fundacji"], definition: "Bieg, w którym opłata startowa lub zebrane datki trafiają na wskazany cel, np. pomoc dla fundacji. Zasady zapisów i przekazania środków podaje regulamin imprezy; sam dystans bywa dowolny, więc czas liczy się tak samo jak w innych biegach.", href: "/starty", linkLabel: "Katalog startów" },
   { term: "Bieg ciągły", aliases: ["continuous run"], definition: "Bieg bez przerw na marsz, w stałym, rozmownym tempie. Podstawa większości planów treningowych.", href: "/kalkulatory/tempo-czas-dystans", linkLabel: "Kalkulator tempa" },
   { term: "Bieg górski", aliases: ["mountain run", "mountain running"], definition: "Bieg po górskich szlakach z dużym przewyższeniem; o czasie decydują podbiegi i zbiegi, nie tylko dystans. Do porównań służy km-effort, czyli dystans powiększony o przewyższenie.", href: "/kalkulatory/km-effort-trail", linkLabel: "Km-effort" },
   { term: "Bieg na orientację", aliases: ["orienteering", "bno"], definition: "Bieg, w którym uczestnik z mapą (a czasem kompasem) samodzielnie wybiera drogę między punktami kontrolnymi. Wynik zależy nie tylko od szybkości, ale też od wyboru trasy, więc tempo na kilometr jest mało porównywalne z biegiem ulicznym.", href: "/narzedzia/tempo-na-trasie", linkLabel: "Tempo na trasie" },
@@ -27,6 +29,7 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
   { term: "Bieżnia lekkoatletyczna", definition: "Standardowa bieżnia stadionowa ma 400 m w pierwszym torze, więc 1000 m to 2,5 okrążenia, a 5 km to 12,5 okrążenia.", href: "/kalkulatory/okrazenia-biezni", linkLabel: "Okrążenia bieżni" },
   { term: "Bieżnia mechaniczna (nachylenie 1%)", definition: "Bieżnia nie ma oporu powietrza, dlatego często przytacza się regułę ustawienia nachylenia 1%, by wysiłek był zbliżony do biegu po płaskim na dworze. To przybliżenie, nie dokładna reguła.", href: "/kalkulatory/nachylenie-biezni", linkLabel: "Nachylenie bieżni" },
   { term: "Biuro zawodów", definition: "Miejsce przy zawodach, w którym zawodnik odbiera numer startowy i pakiet startowy, zwykle w dniu startu lub dzień wcześniej. Godziny otwarcia podaje regulamin imprezy.", href: "/starty", linkLabel: "Katalog startów" },
+  { term: "Chronometraż", aliases: ["pomiar czasu", "timing"], definition: "Ogólna nazwa pomiaru czasu zawodników na starcie, na punktach pośrednich i na mecie. Może być elektroniczny (chip i maty) albo ręczny; od sposobu pomiaru zależy, czy w wynikach jest czas netto i międzyczasy.", href: "/poradniki/jak-czytac-wyniki-zawodow", linkLabel: "Poradnik: jak czytać wyniki zawodów" },
   { term: "Cooper (test)", definition: "Test polegający na przebiegnięciu jak największego dystansu w 12 minut; z wyniku szacuje się orientacyjnie VO2max.", href: "/kalkulatory/vo2max-cooper", linkLabel: "Kalkulator testu Coopera" },
   { term: "Czas netto i brutto", aliases: ["net time", "gun time", "chip time"], definition: "Czas brutto liczy się od sygnału startu, a netto od przekroczenia linii startu przez zawodnika; różnicę widać zwłaszcza w dużych biegach.", href: "/kalkulatory/czas-netto-brutto", linkLabel: "Czas netto a brutto" },
   { term: "Ćwiczenia techniki biegu", aliases: ["running drills", "abc biegacza", "skipy"], definition: "Krótkie, wykonywane w miejscu lub na dystansie kilkudziesięciu metrów ćwiczenia, takie jak skip A, skip C czy rozbieganie z wysokim kolanem; trenerzy używają ich, by zwrócić uwagę na pracę stóp, kolan i rąk. Opis ma charakter informacyjny, nie zastępuje wskazówek trenera.", href: "/kalkulatory/kadencja-dlugosc-kroku", linkLabel: "Kadencja i długość kroku" },
@@ -51,9 +54,10 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
   { term: "Km-effort", definition: "Zwyczajowa miara trudności trasy górskiej: dystans w km plus przewyższenie w górę podzielone przez 100. Trasa 50 km z 2500 m D+ to 75 km-effort; to szacunek, nie prognoza czasu.", href: "/kalkulatory/km-effort-trail", linkLabel: "Km-effort" },
   { term: "Limit czasowy (cut-off)", definition: "Najpóźniejszy czas dotarcia na punkt kontrolny lub metę w biegu górskim, ustalany w regulaminie. Wymagane tempo można policzyć z dystansu i D+ do punktu.", href: "/kalkulatory/km-effort-trail", linkLabel: "Km-effort" },
   { term: "Limit czasu na mecie", aliases: ["cut-off time", "time limit"], definition: "Najpóźniejszy czas, w którym trzeba przekroczyć metę, żeby wynik został zaliczony; podaje go regulamin biegu. Dzieląc dystans przez limit, dostajesz najwolniejsze średnie tempo, które jeszcze się mieści.", href: "/kalkulatory/limit-czasowy", linkLabel: "Limit czasowy" },
-  { term: "Ładowanie węglowodanów", aliases: ["carbo loading", "carboloading"], definition: "Zwiększone spożycie węglowodanów w dniach przed długim startem, by uzupełnić zapasy glikogenu.", href: "/kalkulatory/carbo-loading", linkLabel: "Kalkulator carbo-loadingu" },
+  { term: "Ładowanie węglowodanów", aliases: ["carbo loading", "carboloading"], definition: "Zwiększone spożycie węglowodanów w dniach przed długim startem, by uzupełnić zapasy glikogenu.", href: "/kalkulatory/carbo-loading", linkLabel: "Kalkulator ładowania węglowodanów" },
   { term: "Maraton", aliases: ["marathon"], definition: "Bieg na dystansie 42,195 km. Czas końcowy z równego tempa można policzyć mnożąc tempo na kilometr przez ten dystans.", href: "/kalkulatory/czas-maratonu-z-tempa", linkLabel: "Czas maratonu z tempa" },
   { term: "Marszobieg", definition: "Naprzemienne odcinki biegu i marszu o ustalonej długości; popularny sposób na początek biegania.", href: "/narzedzia/marszobieg", linkLabel: "Planer marszobiegu" },
+  { term: "Medal finishera", aliases: ["finisher medal", "medal na mecie", "medal ukończenia"], definition: "Pamiątkowy medal wręczany zawodnikom, którzy ukończą bieg, zwykle tuż za metą. Nie zależy od miejsca, tylko od przekroczenia mety w limicie czasu, a w niektórych biegach jest dodatkiem do pakietu startowego. Informację o medalu podaje regulamin imprezy.", href: "/katalog", linkLabel: "Katalog biegów" },
   { term: "Mezocykl", aliases: ["mesocycle", "blok treningowy"], definition: "Etap planu treningowego trwający zwykle od kilku tygodni do kilku miesięcy, z jednym głównym celem, np. budowaniem objętości. Składa się z kilku mikrocykli; podział zależy od planu, a nie jest sztywną regułą.", href: "/kalkulatory/progresja-tygodnia", linkLabel: "Progresja tygodnia" },
   { term: "Międzyczas (split)", definition: "Czas zmierzony w wybranym punkcie trasy albo dla jednego odcinka, np. co 5 km. Porównanie międzyczasów pokazuje, czy tempo było równe.", href: "/kalkulatory/srednie-tempo-z-odcinkow", linkLabel: "Średnie tempo z odcinków" },
   { term: "Mikrocykl", aliases: ["microcycle"], definition: "Najkrótszy powtarzalny fragment planu treningowego, najczęściej jeden tydzień z ułożonymi dniami biegowymi i wolnymi. Kilka mikrocykli tworzy mezocykl.", href: "/kalkulatory/progresja-tygodnia", linkLabel: "Progresja tygodnia" },
@@ -73,6 +77,7 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
   { term: "Piramida i drabinka (odcinki)", aliases: ["pyramid", "ladder"], definition: "Układy odcinków o rosnącej, a potem malejącej (piramida) albo tylko rosnącej (drabinka) długości, np. 200-400-600-400-200 m, z przerwami między powtórzeniami.", href: "/kalkulatory/drabinka-odcinkow", linkLabel: "Drabinka odcinków" },
   { term: "Podbiegi (powtórzenia)", aliases: ["hill repeats", "hills"], definition: "Trening polegający na wielokrotnym wbieganiu na to samo wzniesienie, z truchtem lub marszem w dół. Tempo liczy się wysiłkiem, nie zegarkiem.", href: "/kalkulatory/tempo-na-podbiegach", linkLabel: "Tempo na podbiegach" },
   { term: "Pomiar czasu chipem", definition: "Elektroniczny pomiar czasu, w którym chip przy numerze lub bucie rejestruje przekroczenie mat na starcie, trasie i mecie. Dzięki niemu znany jest czas netto zawodnika, a nie tylko czas brutto.", href: "/kalkulatory/czas-netto-brutto", linkLabel: "Czas netto a brutto" },
+  { term: "Pomiar GPS", aliases: ["gps", "dystans z zegarka"], definition: "Wyznaczanie dystansu i tempa z sygnału satelitarnego w zegarku lub telefonie. Pomiar jest przybliżony: zakręty, wysokie budynki i drzewa powodują odchylenia, dlatego zegarek często pokazuje nieco więcej niż oficjalny dystans trasy.", href: "/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", linkLabel: "Dlaczego zegarek pokazuje więcej km" },
   { term: "Półmaraton", aliases: ["half marathon", "hm"], definition: "Bieg na dystansie 21,0975 km, czyli połowie maratonu. Czas z równego tempa to tempo na kilometr razy ten dystans.", href: "/kalkulatory/czas-polmaratonu-z-tempa", linkLabel: "Czas półmaratonu z tempa" },
   { term: "Prędkość pionowa (VAM)", definition: "Liczba metrów przewyższenia pokonywanych w górę w ciągu godziny, np. 600 m/h. Służy do porównywania własnych podbiegów; nie uwzględnia nachylenia ani zmęczenia.", href: "/kalkulatory/predkosc-pionowa", linkLabel: "Prędkość pionowa" },
   { term: "Prędkość (km/h)", definition: "Dystans przebyty w ciągu godziny. Przelicza się ją na tempo: 10 km/h to 6:00 min/km (60 ÷ prędkość = minuty na kilometr). Prędkość w m/s zamienisz na km/h, mnożąc ją przez 3,6.", href: "/kalkulatory/min-km-na-km-h", linkLabel: "Min/km na km/h" },
@@ -91,8 +96,11 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
   { term: "RPE", definition: "Skala odczuwanego wysiłku, zwykle od 1 do 10, oceniana subiektywnie.", href: "/kalkulatory/strefy-tetna", linkLabel: "Strefy tętna" },
   { term: "Schłodzenie", aliases: ["cool-down", "cooldown"], definition: "Spokojny trucht lub marsz po zakończeniu głównej części treningu albo zawodów, pozwalający stopniowo zwolnić.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
   { term: "Split (podział dystansu)", definition: "Plan, jak podzielić dystans na odcinki i jakie tempo trzymać na każdym; może być równy albo z szybszą drugą połową.", href: "/narzedzia/czasy-odcinkow", linkLabel: "Czasy odcinków" },
+  { term: "Start handicapowy", aliases: ["handicap", "start z wyrównaniem"], definition: "Sposób startu, w którym wolniejsi zawodnicy wyruszają wcześniej, a szybsi później, o różnicę wynikającą z deklarowanego tempa. Przy dobrze dobranych przesunięciach wszyscy powinni dotrzeć na metę mniej więcej w tym samym czasie.", href: "/narzedzia/trening-grupowy", linkLabel: "Trening grupowy" },
+  { term: "Strefa mety", aliases: ["finish zone", "finish area", "meta biegu"], definition: "Wydzielony teren za linią mety: miejsce na odbiór medalu, napojów i posiłku, a często też depozytu i stref spotkań z bliskimi. Układ strefy i godzinę zamknięcia podaje organizator, więc warto go sprawdzić przed startem.", href: "/narzedzia/karta-startu", linkLabel: "Karta startu" },
   { term: "Strefa startowa (boks)", aliases: ["corral", "start corral", "boks startowy"], definition: "Wydzielona część strefy startu, do której zawodnik wchodzi według deklarowanego czasu lub numeru startowego; w dużych biegach każda strefa startuje osobno. Zasady przydziału i godzinę zamknięcia stref podaje regulamin imprezy.", href: "/narzedzia/grupy-tempa", linkLabel: "Grupy tempa" },
   { term: "Strefa tempa", definition: "Zakres temp przypisany do rodzaju treningu, np. spokojne bieganie, tempo progowe albo interwały. Strefy tempa wylicza się z wyniku na zawodach lub z indeksu formy.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "Strefa zmian", aliases: ["relay exchange zone", "zmiana sztafety"], definition: "Wyznaczony odcinek trasy sztafety, w którym jeden zawodnik przekazuje pałeczkę lub chip następnemu. Zmiana poza strefą zwykle powoduje dyskwalifikację, dlatego jej granice podaje regulamin.", href: "/narzedzia/sztafeta", linkLabel: "Planer sztafety" },
   { term: "Strefy tętna", aliases: ["hr zones", "heart rate zones"], definition: "Zakresy tętna odpowiadające różnemu natężeniu wysiłku, zwykle pięć; liczone z HRmax lub rezerwy tętna.", href: "/kalkulatory/strefy-tetna", linkLabel: "Strefy tętna" },
   { term: "Sub-4 (cel poniżej czasu)", aliases: ["sub4"], definition: "Potoczny zapis celu „zejścia poniżej” okrągłego czasu: sub-4 w maratonie to wynik poniżej 4:00:00, sub-2 w półmaratonie — poniżej 2:00:00. Wymagane tempo to czas celu podzielony przez dystans.", href: "/tempo", linkLabel: "Tabele tempa pod cel" },
   { term: "Sztafeta", aliases: ["relay"], definition: "Bieg drużynowy, w którym zawodnicy pokonują kolejne zmiany i przekazują sobie pałeczkę lub chip. Czas drużyny to suma czasów wszystkich zmian wraz z przekazaniami.", href: "/narzedzia/sztafeta", linkLabel: "Planer sztafety" },
@@ -187,4 +195,47 @@ export function findTerms(terms: readonly GlossaryTerm[], query: string): Glossa
     else if (names.some((n) => n.includes(q))) matches.push({ term, rank: 1, index });
   });
   return matches.sort((a, b) => a.rank - b.rank || a.index - b.index).map((m) => m.term);
+}
+
+/** Where to read more: hand-picked guides and tools per term (key = `term`). Every path must be a real route (checked in the web tests). */
+export type GlossaryRelated = { href: string; label: string };
+export const GLOSSARY_RELATED: Readonly<Record<string, readonly GlossaryRelated[]>> = {
+  "Atest trasy": [{ href: "/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", label: "Poradnik: dlaczego zegarek pokazuje więcej kilometrów" }],
+  "Bieg górski": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }, { href: "/poradniki/bieganie-pod-gore", label: "Poradnik: bieganie pod górę" }],
+  "Bieg tempowy": [{ href: "/poradniki/jak-czytac-tempo", label: "Poradnik: jak czytać tempo" }],
+  "Bieżnia lekkoatletyczna": [{ href: "/poradniki/bieznia-lekkoatletyczna", label: "Poradnik: bieżnia lekkoatletyczna" }],
+  "Bieżnia mechaniczna (nachylenie 1%)": [{ href: "/poradniki/bieganie-na-bieznii", label: "Poradnik: bieganie na bieżni" }],
+  "Czas netto i brutto": [{ href: "/poradniki/jak-czytac-wyniki-zawodow", label: "Poradnik: jak czytać wyniki zawodów" }],
+  "Długie wybieganie": [{ href: "/poradniki/dlugie-wybieganie", label: "Poradnik: długie wybieganie" }],
+  "Fala startowa": [{ href: "/poradniki/fale-startowe-na-biegu", label: "Poradnik: fale startowe na biegu" }],
+  "Interwały": [{ href: "/poradniki/interwaly-biegowe", label: "Poradnik: interwały biegowe" }],
+  "Kategoria wiekowa": [{ href: "/poradniki/kategorie-wiekowe-w-biegach", label: "Poradnik: kategorie wiekowe w biegach" }],
+  "Maraton": [{ href: "/poradniki/pierwszy-maraton", label: "Poradnik: pierwszy maraton" }],
+  "Marszobieg": [{ href: "/poradniki/jak-zaczac-biegac", label: "Poradnik: jak zacząć biegać" }],
+  "Negative split": [{ href: "/narzedzia/negative-split", label: "Narzędzie: negative split" }, { href: "/poradniki/jak-rozlozyc-tempo-na-dystansie", label: "Poradnik: jak rozłożyć tempo na dystansie" }],
+  "Numer startowy": [{ href: "/poradniki/nie-dostalem-numeru", label: "Poradnik: nie dostałem numeru startowego" }],
+  "Opaska tempa": [{ href: "/poradniki/jak-czytac-opaske-tempa", label: "Poradnik: jak czytać opaskę tempa" }],
+  "Pacemaker": [{ href: "/poradniki/zajac-na-zawodach", label: "Poradnik: zając na zawodach" }],
+  "Pacer": [{ href: "/poradniki/zajac-na-zawodach", label: "Poradnik: zając na zawodach" }],
+  "Pakiet startowy": [{ href: "/poradniki/odbior-pakietu-startowego", label: "Poradnik: odbiór pakietu startowego" }],
+  "Parkrun": [{ href: "/poradniki/pierwszy-parkrun", label: "Poradnik: pierwszy parkrun" }],
+  "Półmaraton": [{ href: "/poradniki/pierwszy-polmaraton", label: "Poradnik: pierwszy półmaraton" }],
+  "Prognoza wyniku (Riegel)": [{ href: "/poradniki/wzor-riegela", label: "Poradnik: wzór Riegela" }],
+  "Rozgrzewka": [{ href: "/poradniki/rozgrzewka-przed-biegiem", label: "Poradnik: rozgrzewka przed biegiem" }],
+  "Schłodzenie": [{ href: "/poradniki/regeneracja-po-zawodach", label: "Poradnik: regeneracja po zawodach" }],
+  "Sztafeta": [{ href: "/poradniki/sztafeta-jak-zorganizowac", label: "Poradnik: jak zorganizować sztafetę" }],
+  "Taper": [{ href: "/poradniki/tapering-przed-maratonem", label: "Poradnik: tapering przed maratonem" }],
+  "Tempo docelowe (goal pace)": [{ href: "/poradniki/jaki-czas-zadeklarowac-na-starcie", label: "Poradnik: jaki czas zadeklarować na starcie" }],
+  "Tempo średnie i chwilowe": [{ href: "/poradniki/jak-czytac-tempo", label: "Poradnik: jak czytać tempo" }],
+  "Trail": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }],
+  "Trasa pętlowa": [{ href: "/poradniki/jak-zmierzyc-trase-biegowa", label: "Poradnik: jak zmierzyć trasę biegową" }],
+  "Ultramaraton": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }],
+  "Zbieg": [{ href: "/poradniki/bieganie-pod-gore", label: "Poradnik: bieganie pod górę" }],
+  "Biuro zawodów": [{ href: "/poradniki/odbior-pakietu-startowego", label: "Poradnik: odbiór pakietu startowego" }],
+  "Depozyt (przechowalnia)": [{ href: "/poradniki/co-zabrac-na-zawody-biegowe", label: "Poradnik: co zabrać na zawody biegowe" }],
+  "Rekord trasy": [{ href: "/poradniki/jak-czytac-wyniki-zawodow", label: "Poradnik: jak czytać wyniki zawodów" }],
+};
+
+export function glossaryRelated(entry: GlossaryTerm): readonly GlossaryRelated[] {
+  return GLOSSARY_RELATED[entry.term] ?? [];
 }

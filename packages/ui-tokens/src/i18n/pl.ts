@@ -42,8 +42,8 @@ export const pl = {
     offlineText: "Tej strony nie ma jeszcze w pamięci telefonu. Otwórz ją raz z internetem, a potem zadziała także bez niego.",
     offlineBack: "Wróć do pulpitu",
     offlineHintsTitle: "Co zwykle działa bez internetu",
-    offlineHintsLead: "Strony, które już otwierałeś na tym telefonie, wracają z pamięci. Dane zapisane w aplikacji są na urządzeniu.",
-    offlineHints: { calculators: "Kalkulatory", journal: "Dziennik treningów", plan: "Plan" },
+    offlineHintsLead: "Strony, które już się na tym telefonie otwierały, wracają z pamięci. Dane zapisane w aplikacji są na urządzeniu.",
+    offlineHints: { calculators: "Kalkulatory", journal: "Aktywności", plan: "Plan" },
     install: {
       title: "Zainstaluj aplikację",
       text: "Wydolni na ekranie głównym otwiera się jak zwykła aplikacja i działa szybciej.",
@@ -93,7 +93,7 @@ export const pl = {
     groupCoach: "Trener",
     desc: {
       plan: "Plan treningowy pod Twój start",
-      journal: "Dziennik treningów i import z pliku",
+      journal: "Aktywności i import z pliku",
       races: "Zapisane starty i odliczanie",
       shoes: "Przebiegi butów i kiedy je wymienić",
       nutrition: "Dziennik posiłków i bilans kalorii",
@@ -142,7 +142,7 @@ export const pl = {
     returning: {
       title: "Witaj z powrotem",
       plan: "Wróć do planu",
-      journal: "Wróć do dziennika",
+      journal: "Wróć do aktywności",
     },
     start: {
       title: "Zacznij tutaj",

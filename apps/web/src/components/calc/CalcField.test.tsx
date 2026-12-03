@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { CalcField } from "./fields";
+import { CalcField, CalcLayout } from "./fields";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -43,5 +43,28 @@ describe("CalcField — błąd dla czytnika ekranu", () => {
       host.querySelector("input")?.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     });
     expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("alert jest powiązany z polem przez aria-describedby", () => {
+    const host = mount("1:4", false);
+    const input = host.querySelector("input") as HTMLInputElement;
+    act(() => {
+      input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    });
+    const alert = host.querySelector('[role="alert"]') as HTMLElement;
+    expect(alert.id).not.toBe("");
+    expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(alert.id);
+  });
+});
+
+describe("CalcLayout — wynik dla czytnika ekranu", () => {
+  it("region wyniku jest aria-live=polite, a pola nie", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => root?.render(<CalcLayout inputs={<input aria-label="pole" />} result={<p>Wynik</p>} />));
+    const live = host.querySelector("[aria-live=polite]") as HTMLElement;
+    expect(live.textContent).toBe("Wynik");
+    expect(live.querySelector("input")).toBeNull();
   });
 });

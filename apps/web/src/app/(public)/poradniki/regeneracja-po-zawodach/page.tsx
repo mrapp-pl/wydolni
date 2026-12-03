@@ -3,10 +3,12 @@ import Link from "next/link";
 import { DISTANCE_KM } from "@wydolni/core/paces";
 import { recoveryAfterRace } from "@wydolni/core/generator";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -30,7 +32,6 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
 };
 
@@ -61,6 +62,7 @@ export default function RecoveryGuidePage() {
   return (
     <>
       <PageHeader title={t("recovery.name")} lead={t("recovery.lead")} />
+      <RelatedContent refs={relatedForGuide("regeneracja-po-zawodach")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{t("recovery.disclaimer")}</GuideNote>

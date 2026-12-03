@@ -16,7 +16,6 @@ describe("/poradniki/jaki-czas-zadeklarowac-na-starcie", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/jaki-czas-zadeklarowac-na-starcie$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("shows two tables computed by core: result predictions and net time for a half marathon", () => {

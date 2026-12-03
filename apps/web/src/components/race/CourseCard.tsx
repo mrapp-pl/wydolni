@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { decodeUtf8 } from "@wydolni/core/activity-import";
 import { ActivityParseError } from "@wydolni/core/activity-model";
 import { courseProfile, parseCourseGpx, type CourseProfile } from "@wydolni/core/course";
@@ -42,13 +42,23 @@ export function CourseCard({
   onChanged: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [dragging, setDragging] = useState(false);
 
+  // Wyłączony na czas czytania przycisk gubi fokus; po zakończeniu wracamy na niego (klawiatura, czytnik ekranu).
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy) trigger.current?.focus();
+    wasBusy.current = busy;
+  }, [busy]);
+
   async function load(file: File) {
     setError(null);
+    setLoaded(false);
     if (file.size > MAX_COURSE_MB * 1024 * 1024) {
       setError(t("races.course.error.TOO_BIG"));
       return;
@@ -67,6 +77,7 @@ export function CourseCard({
         elevationGainM: raw.gainM,
         elevationLossM: raw.lossM,
       });
+      setLoaded(true);
       onChanged();
     } catch (e) {
       const code = e instanceof ActivityParseError ? e.code : "other";
@@ -135,7 +146,7 @@ export function CourseCard({
             if (file) void load(file);
           }}
         />
-        <Button variant="secondary" onClick={() => input.current?.click()} disabled={busy}>
+        <Button ref={trigger} variant="secondary" onClick={() => input.current?.click()} disabled={busy}>
           {busy ? t("races.course.parsing") : course ? t("races.course.replace") : t("races.course.upload")}
         </Button>
         <span className="text-sm text-muted">{t("races.course.drop")}</span>
@@ -153,10 +164,16 @@ export function CourseCard({
           </>
         ) : null}
       </div>
+      {/* Wynik wczytania: błąd jako alert, sukces jako status (region stale w DOM, żeby zmiana została ogłoszona). */}
+      <p role="status" className="sr-only">
+        {loaded ? t("races.course.loaded") : ""}
+      </p>
       {error ? (
-        <Notice tone="warn">
-          <p>{error}</p>
-        </Notice>
+        <div role="alert">
+          <Notice tone="warn" announce={false}>
+            <p>{error}</p>
+          </Notice>
+        </div>
       ) : null}
     </Card>
   );

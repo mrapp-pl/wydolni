@@ -1,0 +1,31 @@
+{
+  "slug": "tarnow",
+  "name": "Tarnów",
+  "locative": "Tarnowie",
+  "intro": "Tarnów to miasto o zróżnicowanym ukształtowaniu, z parkami w centrum i wzgórzami na obrzeżach. Można tu łatwo połączyć płaskie rozbieganie w parku z krótszymi podbiegami na wzniesieniach.",
+  "places": [
+    {
+      "name": "Park Strzelecki",
+      "note": "Zielony teren przy centrum — spokojne alejki na rozbieganie i krótkie pętle."
+    },
+    {
+      "name": "Park Sanguszków",
+      "note": "Park w pobliżu zabytkowego centrum, wygodny na krótkie, miękkie wybiegania."
+    },
+    {
+      "name": "Góra św. Marcina",
+      "note": "Wzniesienie nad miastem — miejsce na podbiegi i bieg z widokiem."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Tarnów — oficjalny serwis miasta",
+      "url": "https://www.tarnow.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ageBandRange, TYPICAL_AGE_BANDS } from "@wydolni/core/age-categories";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { calcPath } from "@/components/calc/registry";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -29,13 +31,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.ageCategories.title"),
     description: tc("guides.ageCategories.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -70,6 +70,7 @@ export default function AgeCategoriesGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.ageCategories.name")} lead={tc("guides.ageCategories.lead")} />
+      <RelatedContent refs={relatedForGuide("kategorie-wiekowe-w-biegach")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.ageCategories.disclaimer")}</GuideNote>

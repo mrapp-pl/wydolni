@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OUTFIT_DRESS_OFFSET_C, outfitFor } from "@wydolni/core/outfit";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -28,13 +30,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.winterOutfit.title"),
     description: tc("guides.winterOutfit.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -114,6 +114,7 @@ export default function WinterOutfitGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.winterOutfit.name")} lead={tc("guides.winterOutfit.lead")} />
+      <RelatedContent refs={relatedForGuide("ubior-na-bieganie-zima")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.winterOutfit.disclaimer")}</GuideNote>

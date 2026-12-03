@@ -16,7 +16,6 @@ describe("/poradniki/fale-startowe-na-biegu", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/fale-startowe-na-biegu$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1, five sections and no unfilled placeholders", () => {

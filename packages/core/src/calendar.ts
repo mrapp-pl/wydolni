@@ -28,6 +28,11 @@ function fromUtc(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/** Czy od zapamiętanego dnia minęła północ (dla aplikacji wznawianej po nocy). Brak zapamiętanego dnia = nie. */
+export function dayChanged(storedDay: string | null, currentDay: string = todayLocal()): boolean {
+  return storedDay !== null && storedDay !== currentDay;
+}
+
 /** Dzisiejsza data w strefie aplikacji (domyślnie Europe/Warsaw). */
 export function todayLocal(now: Date = new Date(), timeZone: string = APP_TIME_ZONE): string {
   if (Number.isNaN(now.getTime())) throw new Error("Niepoprawna data bieżąca");

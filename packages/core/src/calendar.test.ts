@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  dayChanged,
   addMonths,
   daysBetween,
   isIsoDate,
@@ -59,5 +60,11 @@ describe("calendar", () => {
     expect(isIsoDate("2026-02-29")).toBe(false);
     expect(isIsoDate("2028-02-29")).toBe(true);
     expect(isIsoDate("2026-1-1")).toBe(false);
+  });
+
+  it("dayChanged: zmiana dnia po wznowieniu, brak zmiany tego samego dnia i przed pierwszym wczytaniem", () => {
+    expect(dayChanged("2026-12-02", "2026-12-03")).toBe(true);
+    expect(dayChanged("2026-12-03", "2026-12-03")).toBe(false);
+    expect(dayChanged(null, "2026-12-03")).toBe(false);
   });
 });

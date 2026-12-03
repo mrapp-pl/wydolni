@@ -4,7 +4,7 @@ import { DISTANCE_KM } from "@wydolni/core/paces";
 import { SPLIT_STRATEGY_PERCENT, splitStrategyTable, type SplitStrategyId } from "@wydolni/core/split-strategy";
 import { formatDuration } from "@wydolni/core/time";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -39,13 +39,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.pacingSplits.title"),
     description: tc("guides.pacingSplits.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -57,6 +55,7 @@ const FAQ: FaqItem[] = ([1, 2, 3] as const).map((n) => ({
 const TOOLS = [
   [calcPath("splitBalance"), "toolSplit"],
   ["/narzedzia/negative-split", "toolNegative"],
+  ["/poradniki/jak-czytac-opaske-tempa", "toolBand"],
   ["/tempo/10-km-50-min", "tool10"],
   ["/tempo/polmaraton-1-45", "toolHalf"],
   ["/slownik/negative-split", "toolGlossary"],

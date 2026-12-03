@@ -59,7 +59,7 @@ export default function CalculatorsPage() {
           { href: "/poradniki/jak-zaczac-biegac", label: t("site.january.guide") },
         ]}
       />
-      <CalcIndex basePath="/kalkulatory" beforeList={<QuickStartCards />} collapsible />
+      <CalcIndex basePath="/kalkulatory" beforeList={<QuickStartCards />} collapsible byCategory />
       <Disclosure summary={t("calc.index.tablesGroupTitle")}>
         <p className="mb-4 text-sm text-muted">{t("calc.index.tablesGroupLead")}</p>
         <div className="flex flex-col gap-6">

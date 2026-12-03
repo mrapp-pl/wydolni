@@ -256,8 +256,8 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
           ))}
           {phases.length === 1 && phases[0] === "R" ? <span className="text-sm text-muted">{t("plan.week.recovery")}</span> : null}
         </div>
-        {/* Pięć liczb w jednym wierszu także na telefonie (mniejszym pismem), żeby siatka dni była wyżej. */}
-        <dl className="grid grid-cols-5 gap-x-2">
+        {/* Pięć liczb w jednym wierszu od 400 px; na węższym ekranie trzy kolumny, żeby żadna wartość nie była ucięta. */}
+        <dl className="grid grid-cols-3 gap-x-2 gap-y-2 min-[400px]:grid-cols-5">
           {[
             [t("plan.week.plannedKm"), numbers.plannedKm === 0 && plannedS > 0 ? t("plan.week.minutes", { min: totalMinutes(plannedS) }) : `${formatKm(numbers.plannedKm)} km`],
             [t("plan.week.doneKm"), `${formatKm(numbers.doneKm)} km`],
@@ -266,8 +266,8 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
             [t("plan.week.long"), numbers.longKm > 0 ? `${formatKm(numbers.longKm)} km` : "—"],
           ].map(([label, value]) => (
             <div key={label} className="flex min-w-0 flex-col">
-              <dt className="truncate text-xs font-medium text-muted">{label}</dt>
-              <dd className="truncate text-md font-semibold text-ink sm:text-xl">{value}</dd>
+              <dt className="text-xs font-medium text-muted">{label}</dt>
+              <dd className="text-md font-semibold text-ink sm:text-xl">{value}</dd>
             </div>
           ))}
         </dl>
