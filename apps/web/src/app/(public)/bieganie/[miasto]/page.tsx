@@ -84,6 +84,13 @@ export default async function CityPage({ params }: Props) {
           {city.places.map((p) => (
             <li key={p.name} className="max-w-prose text-md text-ink">
               <strong>{p.name}.</strong> {p.note}
+              {p.features && (
+                <ul aria-label={t("bieganie.featuresLabel")} className="mt-1 flex flex-wrap gap-2">
+                  {p.features.map((f) => (
+                    <li key={f} className="rounded-full border border-line px-2 py-0.5 text-sm text-muted">{t(`bieganie.feature.${f}`)}</li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>

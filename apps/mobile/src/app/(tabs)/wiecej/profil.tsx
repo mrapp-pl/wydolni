@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Switch, View } from "react-native";
+import { View } from "react-native";
 import { athleteZones, isAllowedBirthYear, isAllowedHeightCm, zoneSourceOf, type AthleteInput } from "@wydolni/core/athlete";
 import type { Level } from "@wydolni/core/catalog";
 import { PACE_ZONES, type T10kSource } from "@wydolni/core/paces";
@@ -11,6 +11,7 @@ import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, parseIntOrNull, parseTime } from "@/components/plan/format";
 import { Badge, Row, Segmented } from "@/components/plan/ui";
+import { AppSwitch } from "@/components/ui/AppSwitch";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
@@ -19,12 +20,10 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
-import { useAppTheme } from "@/theme";
 
 type Kind = "10k" | "5k" | "hm" | "test30";
 
 function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today: string; onSaved: () => void }) {
-  const { c } = useAppTheme();
   const [year, setYear] = useState(profile?.birth_year ? String(profile.birth_year) : "");
   const [height, setHeight] = useState(profile?.height_cm ? String(profile.height_cm) : "");
   const [confirmed, setConfirmed] = useState(Boolean(profile?.age_confirmed_at));
@@ -64,10 +63,9 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
         error={(submitted || height.trim().length >= 3) && !heightOk ? t("plan.profile.heightError") : undefined}
       />
       <Row wrap={false}>
-        <Switch
+        <AppSwitch
           value={confirmed}
           onValueChange={setConfirmed}
-          trackColor={{ true: c.accent, false: c.line }}
           accessibilityLabel={t("plan.profile.ageConfirm")}
         />
         <AppText style={{ flexShrink: 1 }}>{t("plan.profile.ageConfirm")}</AppText>

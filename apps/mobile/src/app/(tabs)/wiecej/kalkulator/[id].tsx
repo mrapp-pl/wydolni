@@ -1,8 +1,8 @@
 import type { ComponentType } from "react";
-import { Linking } from "react-native";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { calcMethodUrl, MOBILE_CALC_SLUGS } from "@wydolni/core/site";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { openExternal } from "@/lib/openExternal";
 import { AltitudePaceCalc } from "@/components/calc/AltitudePaceCalc";
 import { CarboCalc } from "@/components/calc/CarboCalc";
 import { CourseCalc } from "@/components/calc/CourseCalc";
@@ -57,7 +57,7 @@ export default function CalculatorScreen() {
     <Screen keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: t(`calc.calculators.${id}.name`) }} />
       <Calc />
-      <TextLink label={t("calc.common.method")} onPress={() => void Linking.openURL(calcMethodUrl(MOBILE_CALC_SLUGS[id], SITE_URL))} />
+      <TextLink label={t("calc.common.method")} onPress={() => void openExternal(calcMethodUrl(MOBILE_CALC_SLUGS[id], SITE_URL))} />
       <AppText variant="caption" tone="muted">
         {t("calc.common.privacy")} {t("calc.common.disclaimer")}
       </AppText>

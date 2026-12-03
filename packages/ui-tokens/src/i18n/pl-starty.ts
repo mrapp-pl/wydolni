@@ -23,10 +23,8 @@ export const plStarty = {
   addAccount: "Zgłoszenie wymaga darmowego konta GitHub i jest publiczne.",
   addHint: "Brakuje startu? Zgłoś go — podaj nazwę, miasto, datę i link do strony organizatora. Nie przepisujemy danych z cudzych kalendarzy.",
   shortlist: {
-    add: "Zapisz w moich startach",
-    remove: "Usuń z moich startów",
-    addFor: "Zapisz w moich startach: {name}",
-    removeFor: "Usuń z moich startów: {name}",
+    toggle: "Moje starty",
+    toggleFor: "Moje starty: {name}",
     full: "Lista jest pełna — usuń któryś start, żeby dodać nowy.",
     title: "Moje starty",
     hint: "Lista zapisana tylko na tym urządzeniu — nic nie wysyłamy i nie wymaga konta. Wyczyszczenie danych przeglądarki ją usuwa.",
@@ -75,6 +73,8 @@ export const plStarty = {
     shareCopied: "Skopiowano link — wklej go w wiadomość.",
     shareFailed: "Nie udało się skopiować. Zaznacz adres strony i skopiuj go ręcznie.",
     bagLink: "Co spakować na ten start: torba startowa",
+    similarTitle: "Podobne starty",
+    similarItem: "{name} — {city}, {date}",
   },
   newYear: {
     name: "Biegi noworoczne {year}",
@@ -86,6 +86,24 @@ export const plStarty = {
     resolution: "Postanowienie biegowe na nowy rok",
     breadcrumb: "Biegi noworoczne",
     footnote: "Pokazujemy tylko starty, których dane sprawdzono nie dawniej niż 90 dni temu. Datę zawsze potwierdź u organizatora.",
+  },
+  season: {
+    majowka: {
+      name: "Biegi na majówkę {year}",
+      title: "Biegi na majówkę {year} — starty 1–3 maja",
+      lead: "Starty biegowe z katalogu, które odbywają się między 1 a 3 maja {year}. Każdy ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
+      empty: "Nie mamy jeszcze w katalogu żadnego startu na 1–3 maja {year} ze świeżo sprawdzoną datą. Znasz taki bieg? Zgłoś go.",
+      breadcrumb: "Biegi na majówkę",
+      other: "Biegi 10–11 listopada",
+    },
+    "11-listopada": {
+      name: "Biegi niepodległościowe {year}",
+      title: "Biegi niepodległościowe {year} — starty 10–11 listopada",
+      lead: "Starty biegowe z katalogu, które odbywają się 10 lub 11 listopada {year}. Każdy ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
+      empty: "Nie mamy jeszcze w katalogu żadnego startu na 10–11 listopada {year} ze świeżo sprawdzoną datą. Znasz taki bieg? Zgłoś go.",
+      breadcrumb: "Biegi 11 listopada",
+      other: "Biegi na majówkę",
+    },
   },
   footerLink: "Starty biegowe",
 } as const;

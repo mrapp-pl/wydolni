@@ -36,6 +36,7 @@ export const plJournal = {
     retired: "{name} (wycofane)",
     hint: "Podpowiadamy parę ostatnio używaną przy tym typie treningu. Przebieg liczy się w module Buty.",
     saved: "Zapisano buty.",
+    saveError: "Nie udało się zapisać butów. Spróbuj ponownie.",
     importLabel: "Buty: {title}",
   },
   import: {
@@ -309,6 +310,10 @@ export const plJournal = {
     notes: "Notatka",
     notesSave: "Zapisz notatkę",
     exportGpx: "Pobierz GPX",
+    exportGpxShare: "Zapisz lub udostępnij GPX",
+    exportGpxShareTitle: "Trasa treningu (GPX)",
+    exportGpxError: "Nie udało się przygotować pliku GPX. Spróbuj ponownie.",
+    exportGpxUnavailable: "Na tym urządzeniu nie można udostępnić pliku.",
     delete: "Usuń trening",
     deleteConfirm: "Usunąć ten trening na stałe? Tego nie da się cofnąć.",
     deleteYes: "Tak, usuń",

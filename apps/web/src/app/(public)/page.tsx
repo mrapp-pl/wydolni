@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: { absolute: t("site.meta.title") },
 };
 
-// WebSite bez SearchAction — wyszukiwarki w serwisie nie mamy.
+// WebSite bez SearchAction — /szukaj jest noindex, więc nie deklarujemy wyszukiwarki.
 const graph = [
   {
     "@type": "WebSite",

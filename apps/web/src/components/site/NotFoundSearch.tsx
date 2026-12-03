@@ -18,6 +18,7 @@ export function NotFoundSearch() {
           id={inputId}
           name="q"
           type="search"
+          enterKeyHint="search"
           maxLength={100}
           autoComplete="off"
           className="min-h-11 w-full rounded-card border border-line-strong bg-surface px-3 text-md text-ink"

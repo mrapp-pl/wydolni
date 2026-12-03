@@ -6,7 +6,8 @@
   "places": [
     {
       "name": "Plaża i ścieżka w Brzeźnie",
-      "note": "Płaski, prosty odcinek wzdłuż morza — wygodny na stałe tempo, ale wystawiony na wiatr."
+      "note": "Płaski, prosty odcinek wzdłuż morza — wygodny na stałe tempo, ale wystawiony na wiatr.",
+      "features": ["flat"]
     },
     {
       "name": "Park Reagana",
@@ -14,7 +15,8 @@
     },
     {
       "name": "Trójmiejski Park Krajobrazowy",
-      "note": "Leśne ścieżki ze wzniesieniami — miejsce na podbiegi i bieg po miękkim podłożu."
+      "note": "Leśne ścieżki ze wzniesieniami — miejsce na podbiegi i bieg po miękkim podłożu.",
+      "features": ["unpaved"]
     }
   ],
   "sources": [

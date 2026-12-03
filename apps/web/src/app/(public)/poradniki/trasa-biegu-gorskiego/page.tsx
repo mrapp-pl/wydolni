@@ -116,6 +116,7 @@ export default function TrailRouteGuidePage() {
               ["/kalkulatory/tempo-na-podbiegach", "toolSlope"],
               ["/kalkulatory/korekta-trasy", "toolCourse"],
               ["/poradniki/bieganie-pod-gore", "toolHillGuide"],
+              ["/poradniki/gdzie-biegac-nawierzchnie", "toolSurfaces"],
             ] as const
           ).map(([href, key]) => (
             <li key={href}>

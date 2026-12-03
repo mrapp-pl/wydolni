@@ -1,0 +1,31 @@
+{
+  "slug": "slupsk",
+  "name": "Słupsk",
+  "locative": "Słupsku",
+  "intro": "Słupsk leży nad Słupią, więc część tras prowadzi brzegiem rzeki i przez zieleń blisko centrum. Nad wodą bywa wietrznie, a po deszczu śliskie mostki i ścieżki.",
+  "places": [
+    {
+      "name": "Park im. Józefa Trendla",
+      "note": "Miejski park z alejkami dobrymi na krótkie biegi i dojściem komunikacją miejską."
+    },
+    {
+      "name": "Lasek Północny",
+      "note": "Leśne ścieżki na wybieganie dalej od ruchu, dostępne z osiedli na północy."
+    },
+    {
+      "name": "Brzegi Słupi",
+      "note": "Spokojne ścieżki wzdłuż rzeki na łagodne, płaskie bieganie."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Słupsk — oficjalny serwis miasta",
+      "url": "https://www.slupsk.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

@@ -5,6 +5,8 @@ import { formatDistance, negativeSplits, paceBand, raceDistanceKm, type RaceDist
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, Segmented, SelectField, clockValue } from "./fields";
+import { PrintFooter } from "@/components/site/PrintFooter";
+import { Button } from "@/components/ui/Button";
 import { ResultEmpty, ResultNote, ResultTable } from "./results";
 
 const DISTANCES = ["5k", "10k", "hm", "marathon"] as const;
@@ -42,7 +44,7 @@ export function NegativeSplitTool() {
           })}
         </p>
       )}
-      <div className="grid max-w-xl gap-3 sm:grid-cols-2">
+      <div className="grid max-w-xl gap-3 sm:grid-cols-2 print:hidden">
         <SelectField
           label={t("calc.negativeSplit.distance")}
           value={distance}
@@ -59,14 +61,19 @@ export function NegativeSplitTool() {
           valid={goalSeconds !== null}
         />
       </div>
-      <Segmented
-        label={t("calc.negativeSplit.percent")}
-        value={percent}
-        onChange={setPercent}
-        options={PERCENTS.map((p) => ({ value: p, label: p === "0" ? t("calc.negativeSplit.even") : t("calc.negativeSplit.negative", { percent: p }) }))}
-      />
+      <div className="print:hidden">
+        <Segmented
+          label={t("calc.negativeSplit.percent")}
+          value={percent}
+          onChange={setPercent}
+          options={PERCENTS.map((p) => ({ value: p, label: p === "0" ? t("calc.negativeSplit.even") : t("calc.negativeSplit.negative", { percent: p }) }))}
+        />
+      </div>
       {rows.length > 0 && firstPace !== null && secondPace !== null ? (
-        <div className="flex max-w-md flex-col gap-3">
+        <div className="pace-band flex max-w-md flex-col gap-3">
+          <p className="hidden text-lg font-bold print:block">
+            {t("calc.negativeSplit.printTitle")}: {t(`calc.distances.${distance}`)}, {formatDuration(goalSeconds ?? 0)}
+          </p>
           <ResultNote>
             {t("calc.negativeSplit.summary", {
               first: formatPace(firstPace),
@@ -83,6 +90,12 @@ export function NegativeSplitTool() {
             ]}
             rows={rows.map((r) => [`${formatDistance(r.distanceKm, 2)} ${t("calc.common.km")}`, formatDuration(r.elapsedSeconds), formatPace(r.paceSecPerKm)])}
           />
+          <PrintFooter path="/narzedzia/negative-split" />
+          <div className="print:hidden">
+            <Button type="button" onClick={() => window.print()}>
+              {t("calc.negativeSplit.print")}
+            </Button>
+          </div>
         </div>
       ) : (
         <ResultEmpty text={t("calc.negativeSplit.empty")} />

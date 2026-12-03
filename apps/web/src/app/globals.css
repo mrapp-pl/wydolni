@@ -228,3 +228,19 @@ input,
     display: block;
   }
 }
+
+/* Windows High Contrast: stany wyboru i znaczniki wykresów rysowane tylko tłem znikają,
+   więc dostają obrys w kolorach systemowych (bez nowych tokenów). */
+@media (forced-colors: active) {
+  [aria-checked="true"],
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-current]:not([aria-current="false"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .bg-move,
+  .bg-lane {
+    border: 1px solid CanvasText;
+  }
+}

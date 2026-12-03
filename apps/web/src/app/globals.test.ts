@@ -90,4 +90,13 @@ describe("globals.css — dostępność", () => {
     walk(root);
     expect(offenders).toEqual([]);
   });
+
+  it("ma blok forced-colors: zaznaczone opcje i znaczniki wykresów widoczne w trybie wysokiego kontrastu", () => {
+    const block = css.slice(css.indexOf("@media (forced-colors: active)"));
+    expect(block).toContain('[aria-checked="true"]');
+    expect(block).toContain('[aria-pressed="true"]');
+    expect(block).toContain("[aria-current]");
+    expect(block).toContain("outline: 2px solid Highlight");
+    expect(block).toContain("border: 1px solid CanvasText");
+  });
 });

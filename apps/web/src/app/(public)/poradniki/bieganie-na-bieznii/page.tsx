@@ -49,6 +49,7 @@ const TOOLS = [
   ["/kalkulatory/min-km-na-km-h", "toolSpeed"],
   ["/kalkulatory/tempo-na-podbiegach", "toolSlope"],
   ["/plany/od-zera-do-5-km", "toolPlan"],
+  ["/poradniki/gdzie-biegac-nawierzchnie", "toolSurfaces"],
   ["/slownik", "toolGlossary"],
 ] as const;
 

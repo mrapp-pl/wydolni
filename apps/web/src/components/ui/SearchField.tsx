@@ -50,10 +50,11 @@ export function SearchField({
       <input
         id={inputId}
         type="search"
+        enterKeyHint="search"
         value={query}
         onChange={(e) => apply(e.target.value)}
         autoComplete="off"
-        className="min-h-11 rounded-control border border-line bg-surface px-3 text-md text-ink"
+        className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0"
       />
       <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted">
         {count === null ? "" : count === 0 ? emptyText : countTemplate.replace("{count}", String(count))}

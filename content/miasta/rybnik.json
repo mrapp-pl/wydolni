@@ -1,0 +1,31 @@
+{
+  "slug": "rybnik",
+  "name": "Rybnik",
+  "locative": "Rybniku",
+  "intro": "Rybnik ma największą atrakcję dla biegaczy nad wodą: ścieżki wokół zalewu dają długie, widokowe pętle. Zimą i po deszczu nawierzchnia przy brzegu bywa śliska, więc dobierz buty.",
+  "places": [
+    {
+      "name": "Zalew Rybnicki",
+      "note": "Ścieżki przy zbiorniku i zapora z widokiem — wygodne na dłuższe, spokojne pętle."
+    },
+    {
+      "name": "Zalew Pniowiec",
+      "note": "Zatoka głównego zbiornika z krótką pętlą o niewielkich przewyższeniach, dobrą na start."
+    },
+    {
+      "name": "Park nad Nacyną i Błonia",
+      "note": "Zielone tereny w mieście na krótkie rozbieganie i ćwiczenia po biegu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Rybnik — oficjalny serwis miasta",
+      "url": "https://www.rybnik.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

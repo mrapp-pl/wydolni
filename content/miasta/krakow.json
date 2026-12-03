@@ -6,7 +6,8 @@
   "places": [
     {
       "name": "Błonia",
-      "note": "Otwarta łąka z pętlą wokół — płaska trasa o znanym dystansie, dobra na test tempa."
+      "note": "Otwarta łąka z pętlą wokół — płaska trasa o znanym dystansie, dobra na test tempa.",
+      "features": ["flat"]
     },
     {
       "name": "Bulwary Wiślane",
@@ -18,7 +19,8 @@
     },
     {
       "name": "Las Wolski",
-      "note": "Wzniesienia i ścieżki leśne, dobre na naukę podbiegów i bieg terenowy."
+      "note": "Wzniesienia i ścieżki leśne, dobre na naukę podbiegów i bieg terenowy.",
+      "features": ["unpaved"]
     }
   ],
   "sources": [
