@@ -23,4 +23,11 @@ describe("RunWalkTimer", () => {
     query = "e=77";
     expect(renderToStaticMarkup(<RunWalkTimer />)).toMatch(/<option[^>]*value="1"[^>]*selected|selected[^>]*value="1"/);
   });
+
+  it("odliczanie to role=timer (bez ogłoszeń co sekundę), a postęp ma aria-valuetext z czasem", () => {
+    query = "";
+    const html = renderToStaticMarkup(<RunWalkTimer />);
+    expect(html).toMatch(/<p[^>]*role="timer"[^>]*aria-live="off"[^>]*>5:00<\/p>/);
+    expect(html).toContain('aria-valuetext="do końca etapu 5:00"');
+  });
 });
