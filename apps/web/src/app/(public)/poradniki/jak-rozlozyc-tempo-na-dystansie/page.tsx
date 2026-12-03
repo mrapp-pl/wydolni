@@ -3,7 +3,6 @@ import { DISTANCE_KM } from "@wydolni/core/paces";
 import { SPLIT_STRATEGY_PERCENT, splitStrategyTable, type SplitStrategyId } from "@wydolni/core/split-strategy";
 import { formatDuration } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
@@ -78,7 +77,6 @@ export default function PacingSplitsGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("jak-rozlozyc-tempo-na-dystansie")}
         title={tc("guides.pacingSplits.name")}
         path={PATH}
         lead={tc("guides.pacingSplits.lead")}

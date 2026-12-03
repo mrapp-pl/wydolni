@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
@@ -71,7 +70,6 @@ export default function DogRunGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("bieganie-z-psem")}
         title={tc("guides.dogRun.name")}
         path={PATH}
         lead={tc("guides.dogRun.lead")}

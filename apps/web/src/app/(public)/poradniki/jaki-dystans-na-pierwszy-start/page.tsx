@@ -4,7 +4,6 @@ import { raceTimeFromPace } from "@wydolni/core/calculators";
 import { PLAN_PAGES } from "@wydolni/core/plan-page";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
@@ -96,7 +95,6 @@ export default function FirstRaceDistanceGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("jaki-dystans-na-pierwszy-start")}
         title={tc("guides.firstRaceDistance.name")}
         path={PATH}
         lead={tc("guides.firstRaceDistance.lead")}

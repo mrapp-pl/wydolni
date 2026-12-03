@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
@@ -62,7 +61,6 @@ export default function ShoesGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("jak-wybrac-buty-biegowe")}
         title={tc("guides.shoes.name")}
         path={PATH}
         lead={tc("guides.shoes.lead")}

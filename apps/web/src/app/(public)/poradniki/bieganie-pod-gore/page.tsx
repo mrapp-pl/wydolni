@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { slopePaceTable } from "@wydolni/core/treadmill";
 import { formatPace } from "@wydolni/core/time";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
@@ -81,7 +80,6 @@ export default function HillRunGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("bieganie-pod-gore")}
         title={tc("guides.hillRun.name")}
         path={PATH}
         lead={tc("guides.hillRun.lead")}

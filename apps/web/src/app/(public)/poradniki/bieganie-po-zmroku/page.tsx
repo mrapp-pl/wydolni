@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { daylightForDay, formatClockMinutes, formatDayLength } from "@wydolni/core/daylight";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
@@ -80,7 +79,6 @@ export default function DarkRunGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("bieganie-po-zmroku")}
         title={tc("guides.darkRun.name")}
         path={PATH}
         lead={tc("guides.darkRun.lead")}

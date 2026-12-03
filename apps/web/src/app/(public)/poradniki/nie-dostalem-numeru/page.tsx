@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
@@ -62,7 +61,6 @@ export default function RaceResultsGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("nie-dostalem-numeru")}
         title={tc("guides.noBib.name")}
         path={PATH}
         lead={tc("guides.noBib.lead")}
