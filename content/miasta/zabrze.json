@@ -1,0 +1,31 @@
+{
+  "slug": "zabrze",
+  "name": "Zabrze",
+  "locative": "Zabrzu",
+  "intro": "W Zabrzu bieganie łatwo połączyć z parkami i stawem w mieście, a po dłuższą trasę można wyjechać do okolicznych lasów. Przed wyjściem w las sprawdź stan ścieżek, bo część bywa grząska.",
+  "places": [
+    {
+      "name": "Park Powstańców Śląskich",
+      "note": "Park ze stawem i bocznymi alejkami, dobry na pętle o różnej długości."
+    },
+    {
+      "name": "Park im. Witolda Pileckiego",
+      "note": "Miejski park na krótkie, spokojne bieganie blisko osiedli."
+    },
+    {
+      "name": "Las w Maciejowie",
+      "note": "Leśne ścieżki na wolniejsze wybieganie — nawierzchnia bywa nierówna."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Zabrze — oficjalny serwis miasta",
+      "url": "https://www.zabrze.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}
