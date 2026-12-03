@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { nbspPl } from "@wydolni/core/text";
 import { Card } from "./Card";
 import { CARD_LINK, CARD_LINKED } from "./card-link";
-import { RouteLine } from "./RouteLine";
 
 /**
  * Featured tool: icon, name, one-line benefit and an example result as a big number. The example MUST come from
- * `@wydolni/core` (never typed by hand). The whole card is one link.
+ * `@wydolni/core` (never typed by hand). A value always has a unit (ux-kierunek §13 decision 14) and the card carries
+ * no `RouteLine` (decision 13: one per hub header, not per card). The whole card is one link.
  */
 export function ToolCard({
   href,
@@ -17,16 +17,14 @@ export function ToolCard({
   exampleValue,
   exampleUnit,
   icon,
-  seed = 0,
 }: {
   href: string;
   title: string;
   benefit: string;
   exampleLabel: string;
   exampleValue: string;
-  exampleUnit?: string;
+  exampleUnit: string;
   icon?: ReactNode;
-  seed?: number;
 }) {
   return (
     <Card as="div" className={`${CARD_LINKED} flex flex-col gap-3`}>
@@ -45,12 +43,11 @@ export function ToolCard({
           <p className="text-sm text-muted">{nbspPl(benefit)}</p>
         </div>
       </div>
-      <RouteLine seed={seed} />
       <p className="flex flex-col gap-0.5">
         <span className="text-xs text-muted">{exampleLabel}</span>
         <span className="flex flex-wrap items-baseline gap-x-1.5 text-ink">
           <span className="text-[32px] leading-none font-bold tabular-nums">{exampleValue}</span>
-          {exampleUnit ? <span className="text-sm font-medium text-muted">{exampleUnit}</span> : null}
+          <span className="text-sm font-medium text-muted">{exampleUnit}</span>
         </span>
       </p>
     </Card>
