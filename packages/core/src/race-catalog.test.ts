@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { todayLocal } from "./calendar";
-import { daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, raceSeasonRaces, raceSeasonWindow, RACE_SEASONS, isStaleRace, staleUpcomingRaceIds, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
+import { similarRaces, SIMILAR_RACES_MAX, daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, raceSeasonRaces, raceSeasonWindow, RACE_SEASONS, isStaleRace, staleUpcomingRaceIds, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
 
 const valid = {
   id: "polmaraton-przyklad-2027",
@@ -297,5 +297,29 @@ describe("raceSeasonWindow / raceSeasonRaces", () => {
       expect(s.to).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
       expect(s.from <= s.to).toBe(true);
     }
+  });
+});
+
+describe("similarRaces", () => {
+  const today = "2027-01-10";
+  const base = race({ id: "a", city: "Gdynia", date: "2027-04-18", distancesKm: [21.0975, 10], checkedAt: "2027-01-01" });
+  const mk = (id: string, over: Partial<CatalogRace> = {}) => race({ id, city: "Inne", date: "2027-05-01", distancesKm: [5], checkedAt: "2027-01-01", ...over });
+
+  it("ranks same city first, then more shared distances, then the closer date, and never returns the race itself", () => {
+    const all = [base, mk("far-half", { distancesKm: [21.0975], date: "2027-09-01" }), mk("near-half", { distancesKm: [21.0975], date: "2027-04-25" }), mk("both", { distancesKm: [10, 21.0975] }), mk("same-city", { city: "Gdynia" })];
+    expect(similarRaces(base, all, today, 10).map((r) => r.id)).toEqual(["same-city", "both", "near-half", "far-half"]);
+  });
+
+  it("skips unrelated, past and stale races and respects the limit", () => {
+    const all = [base, mk("unrelated"), mk("past", { city: "Gdynia", date: "2026-12-01" }), mk("stale", { city: "Gdynia", checkedAt: "2026-01-01" }), ...[1, 2, 3, 4].map((n) => mk(`c${n}`, { city: "Gdynia" }))];
+    const ids = similarRaces(base, all, today).map((r) => r.id);
+    expect(ids).toEqual(["c1", "c2", "c3"]);
+    expect(ids).toHaveLength(SIMILAR_RACES_MAX);
+    expect(similarRaces(base, all, today, 0)).toEqual([]);
+  });
+
+  it("is stable regardless of input order", () => {
+    const all = [mk("x", { city: "Gdynia" }), mk("y", { city: "Gdynia" }), mk("z", { city: "Gdynia" })];
+    expect(similarRaces(base, [...all].reverse(), today).map((r) => r.id)).toEqual(["x", "y", "z"]);
   });
 });

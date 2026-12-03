@@ -3,7 +3,7 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { goalPlanHref } from "@wydolni/core/goal-prefill";
-import { daysUntilRace, isRaceIndexable, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd } from "@wydolni/core/race-catalog";
+import { daysUntilRace, isRaceIndexable, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd, similarRaces } from "@wydolni/core/race-catalog";
 import { formatDurationWords } from "@wydolni/core/time";
 import { startBagHref } from "@wydolni/core/start-card-url";
 import { localDay } from "@wydolni/core/local-day";
@@ -42,7 +42,9 @@ async function loadRace(slug: string) {
   "use cache";
   cacheLife("hours");
   const today = localDay();
-  return { today, race: raceById(readRaceCatalog(), slug) };
+  const all = readRaceCatalog();
+  const race = raceById(all, slug);
+  return { today, race, similar: race ? similarRaces(race, all, today) : [] };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -66,7 +68,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function RacePage({ params }: Props) {
   const { slug } = await params;
-  const { today, race } = await loadRace(slug);
+  const { today, race, similar } = await loadRace(slug);
   if (!race) notFound();
   const eventLd = raceEventJsonLd(race, absoluteUrl(pathOf(race.id)), today);
   const graph = [
@@ -175,6 +177,22 @@ export default async function RacePage({ params }: Props) {
             {t("starty.detail.bagLink")}
           </Link>
         </p>
+      ) : null}
+      {similar.length > 0 ? (
+        <section aria-labelledby="similar-races" className="space-y-2">
+          <h2 id="similar-races" className="text-lg font-semibold">
+            {t("starty.detail.similarTitle")}
+          </h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {similar.map((r) => (
+              <li key={r.id}>
+                <Link href={pathOf(r.id)} className={INLINE_LINK}>
+                  {t("starty.detail.similarItem", { name: r.name, city: r.city, date: formatDayLong(r.date) })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       <p className="text-sm">
         <Link href="/starty" className={INLINE_LINK}>
