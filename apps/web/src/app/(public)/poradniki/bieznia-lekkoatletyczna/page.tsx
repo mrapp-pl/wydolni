@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { distanceForLaps, formatDecimal, formatDistance, trackLapsTable } from "@wydolni/core/calculators";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
@@ -8,11 +7,7 @@ import { calcPath } from "@/components/calc/registry";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/bieznia-lekkoatletyczna";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -73,19 +68,21 @@ export default function TrackGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.track.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.track.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.track.name")} lead={tc("guides.track.lead")} />
-      <RelatedContent refs={relatedForGuide("bieznia-lekkoatletyczna")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.track.disclaimer")}</GuideNote>
+            <ArticleLayout
+        title={tc("guides.track.name")}
+        path={PATH}
+        lead={tc("guides.track.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.track.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.track.${key}` as ContentKey) }))}
+        related={relatedForGuide("bieznia-lekkoatletyczna")}
+        faq={{ title: tc("guides.track.faqTitle"), items: FAQ }}
+      >
       <section className="flex max-w-prose flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.track.lapsTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.track.lapsBody")}</p>
@@ -106,27 +103,7 @@ export default function TrackGuidePage() {
         <h2 className="text-lg font-semibold text-ink">{tc("guides.track.sessionTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.track.sessionBody", { laps: EXAMPLE_REPS, km: exampleKm })}</p>
       </section>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.track.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.track.${key}` as ContentKey)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.track.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

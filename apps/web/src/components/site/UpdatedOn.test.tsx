@@ -16,7 +16,8 @@ describe("UpdatedOn", () => {
     let checked = 0;
     for (const slug of readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory())) {
       const src = readFileSync(join(root, slug.name, "page.tsx"), "utf8");
-      expect(src, slug.name).toContain("<UpdatedOn date={MODIFIED} />");
+      // ArticleLayout renders <UpdatedOn date={modified} /> itself.
+      expect(src, slug.name).toMatch(/<UpdatedOn date=\{MODIFIED\} \/>|<ArticleLayout[\s\S]*?modified=\{MODIFIED\}/);
       expect(src, slug.name).toMatch(/dateModified:\s*MODIFIED/);
       checked++;
     }

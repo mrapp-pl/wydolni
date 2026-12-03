@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/bieganie-z-psem";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -72,47 +67,28 @@ export default function DogRunGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.hub.name"), path: "/poradniki" },
-      { name: tc("guides.dogRun.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.dogRun.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.dogRun.name")} lead={tc("guides.dogRun.lead")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.dogRun.disclaimer")}</GuideNote>
+            <ArticleLayout
+        title={tc("guides.dogRun.name")}
+        path={PATH}
+        lead={tc("guides.dogRun.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.dogRun.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.dogRun.${key}` as ContentKey) }))}
+        related={relatedForGuide("bieganie-z-psem")}
+        faq={{ title: tc("guides.dogRun.faqTitle"), items: FAQ }}
+      >
       <Section name="gear" />
       <Section name="start" />
       <Section name="surface" />
       <Section name="etiquette" />
       <Section name="race" />
       <Section name="sources" />
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.dogRun.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.dogRun.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <RelatedContent refs={relatedForGuide("bieganie-z-psem")} />
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.dogRun.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

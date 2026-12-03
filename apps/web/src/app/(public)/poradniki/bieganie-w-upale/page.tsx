@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { heatPaceAdjust } from "@wydolni/core/heat-pace";
@@ -8,12 +7,8 @@ import { formatPace } from "@wydolni/core/time";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/bieganie-w-upale";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -84,19 +79,21 @@ export default function HeatRunningGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.heatRunning.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.heatRunning.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.heatRunning.name")} lead={tc("guides.heatRunning.lead")} />
-      <RelatedContent refs={relatedForGuide("bieganie-w-upale")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.heatRunning.disclaimer")}</GuideNote>
+            <ArticleLayout
+        title={tc("guides.heatRunning.name")}
+        path={PATH}
+        lead={tc("guides.heatRunning.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.heatRunning.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.heatRunning.${key}` as ContentKey) }))}
+        related={relatedForGuide("bieganie-w-upale")}
+        faq={{ title: tc("guides.heatRunning.faqTitle"), items: FAQ }}
+      >
       <section className="flex max-w-prose flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.heatRunning.whatTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.heatRunning.whatBody")}</p>
@@ -146,27 +143,7 @@ export default function HeatRunningGuidePage() {
           ))}
         </ul>
       </section>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.heatRunning.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.heatRunning.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.heatRunning.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

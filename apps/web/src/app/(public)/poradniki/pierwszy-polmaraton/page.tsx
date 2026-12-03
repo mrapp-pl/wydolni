@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { evenSplits, paceBand, predictionTable } from "@wydolni/core/calculators";
 import { DISTANCE_KM } from "@wydolni/core/paces";
 import { round1 } from "@wydolni/core/round";
 import { formatDuration, formatPace } from "@wydolni/core/time";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
 
 const PATH = "/poradniki/pierwszy-polmaraton";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -102,19 +97,21 @@ export default function FirstHalfGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.firstHalf.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.firstHalf.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.firstHalf.name")} lead={tc("guides.firstHalf.lead")} />
-      <RelatedContent refs={relatedForGuide("pierwszy-polmaraton")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.firstHalf.disclaimer")}</GuideNote>
+            <ArticleLayout
+        title={tc("guides.firstHalf.name")}
+        path={PATH}
+        lead={tc("guides.firstHalf.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.firstHalf.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.firstHalf.${key}` as ContentKey) }))}
+        related={relatedForGuide("pierwszy-polmaraton")}
+        faq={{ title: tc("guides.firstHalf.faqTitle"), items: FAQ }}
+      >
       <section className="flex max-w-prose flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.firstHalf.goalTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.firstHalf.goalBody")}</p>
@@ -172,27 +169,7 @@ export default function FirstHalfGuidePage() {
         <h2 className="text-lg font-semibold text-ink">{tc("guides.firstHalf.sourcesTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.firstHalf.sourcesBody")}</p>
       </section>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstHalf.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.firstHalf.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstHalf.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

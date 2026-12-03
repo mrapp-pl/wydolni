@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ageBandRange, TYPICAL_AGE_BANDS } from "@wydolni/core/age-categories";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { calcPath } from "@/components/calc/registry";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/kategorie-wiekowe-w-biegach";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -61,18 +57,20 @@ export default function AgeCategoriesGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.ageCategories.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.ageCategories.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.ageCategories.name")} lead={tc("guides.ageCategories.lead")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.ageCategories.disclaimer")}</GuideNote>
+            <ArticleLayout
+        title={tc("guides.ageCategories.name")}
+        path={PATH}
+        lead={tc("guides.ageCategories.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.ageCategories.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.ageCategories.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.ageCategories.faqTitle"), items: FAQ }}
+      >
       <section className="flex max-w-prose flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.ageCategories.whatTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.ageCategories.whatBody")}</p>
@@ -110,27 +108,7 @@ export default function AgeCategoriesGuidePage() {
           ))}
         </ul>
       </section>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.ageCategories.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.ageCategories.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.ageCategories.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
