@@ -16,7 +16,6 @@ describe("/poradniki/kategorie-wiekowe-w-biegach", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/kategorie-wiekowe-w-biegach$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("shows the band table computed by core", () => {

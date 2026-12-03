@@ -11,8 +11,8 @@ import { FixTextLink } from "./FixTextLink";
  */
 export function ContentFixLink({ label, reportLabel, newTab, editLabel }: { label: string; reportLabel: string; newTab: string; editLabel?: string }) {
   const pathname = usePathname() ?? "/";
+  const editUrl = editLabel ? editOnGithubUrl(pathname) : null;
   if (isContentPath(pathname)) {
-    const editUrl = editLabel ? editOnGithubUrl(pathname) : null;
     return (
       <div className="flex flex-wrap items-center gap-x-4 print:hidden">
         <FixTextLink path={pathname} title={pathname} label={label} newTab={newTab} className="print:hidden" />
@@ -26,14 +26,22 @@ export function ContentFixLink({ label, reportLabel, newTab, editLabel }: { labe
     );
   }
   return (
-    <a
-      href={pageReportUrl(pathname, pathname)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink print:hidden"
-    >
-      {reportLabel}
-      <span className="sr-only"> {newTab}</span>
-    </a>
+    <div className="flex flex-wrap items-center gap-x-4 print:hidden">
+      <a
+        href={pageReportUrl(pathname, pathname)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink print:hidden"
+      >
+        {reportLabel}
+        <span className="sr-only"> {newTab}</span>
+      </a>
+      {editUrl ? (
+        <a href={editUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink print:hidden">
+          {editLabel}
+          <span className="sr-only"> {newTab}</span>
+        </a>
+      ) : null}
+    </div>
   );
 }

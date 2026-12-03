@@ -1,0 +1,31 @@
+{
+  "slug": "gdansk",
+  "name": "Gdańsk",
+  "locative": "Gdańsku",
+  "intro": "Gdańsk łączy płaskie trasy nad morzem i Motławą z leśnymi wzgórzami na zachodzie miasta. Nad wodą wiatr potrafi zmienić tempo bardziej niż nachylenie, więc zaplanuj trasę w obie strony z uwzględnieniem jego kierunku.",
+  "places": [
+    {
+      "name": "Plaża i ścieżka w Brzeźnie",
+      "note": "Płaski, prosty odcinek wzdłuż morza — wygodny na stałe tempo, ale wystawiony na wiatr."
+    },
+    {
+      "name": "Park Reagana",
+      "note": "Zielony teren blisko plaży z alejkami na krótkie pętle i rozbieganie."
+    },
+    {
+      "name": "Trójmiejski Park Krajobrazowy",
+      "note": "Leśne ścieżki ze wzniesieniami — miejsce na podbiegi i bieg po miękkim podłożu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Gdańsk — oficjalny serwis miasta",
+      "url": "https://www.gdansk.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

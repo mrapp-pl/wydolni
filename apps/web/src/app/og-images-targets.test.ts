@@ -26,3 +26,20 @@ describe("per-page Open Graph images", () => {
     expect(src).not.toContain("OG_IMAGE");
   });
 });
+
+describe("per-guide Open Graph images", () => {
+  const dir = resolve(app, "poradniki");
+  const guides = readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name);
+
+  it("covers every guide folder", () => {
+    expect(guides.length).toBeGreaterThanOrEqual(50);
+  });
+
+  it.each(guides)("%s has an opengraph-image from its own title and does not override it with the generic image", (guide) => {
+    expect(readdirSync(resolve(dir, guide))).toContain("opengraph-image.tsx");
+    expect(readFileSync(resolve(dir, guide, "opengraph-image.tsx"), "utf8")).toContain("guideOgImage(String(metadata.title))");
+    expect(readFileSync(resolve(dir, guide, "page.tsx"), "utf8")).not.toContain("OG_IMAGE");
+  });
+});

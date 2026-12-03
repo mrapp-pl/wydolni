@@ -93,7 +93,7 @@ export function CatalogList() {
                 borderTopColor: c.line,
               })}
             >
-              <AppText variant="number" style={{ width: 40, fontSize: 20, lineHeight: 26 }}>
+              <AppText variant="number" style={{ minWidth: 40, fontSize: 20, lineHeight: 26 }}>
                 {unit.code}
               </AppText>
               <View style={{ flex: 1, gap: 2 }}>

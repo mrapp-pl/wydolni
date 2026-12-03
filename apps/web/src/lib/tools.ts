@@ -1,29 +1,42 @@
 // Narzędzia /narzedzia/* — jedno źródło dla linków z huba /kalkulatory (każde narzędzie ma link przychodzący).
 // Nowe narzędzie dopisz tutaj; test pilnuje, że żaden katalog z app/(public)/narzedzia nie wypadnie.
 
+export type ToolMoment = "before" | "during" | "after" | "group";
+
 export interface ToolLink {
   slug: string;
+  /** kiedy narzędzie się przydaje — grupowanie na /narzedzia */
+  moment: ToolMoment;
   /** klucz tłumaczenia tytułu i leadu (calc.<key>.title / .lead) */
-  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare" | "metronome" | "raceMorning" | "raceWeek" | "spectator";
+  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare" | "metronome" | "raceMorning" | "raceWeek" | "spectator" | "daylightTable" | "backyard";
 }
 
 export const TOOLS: readonly ToolLink[] = [
-  { slug: "tabliczka-tempa", key: "paceBand" },
-  { slug: "czasy-odcinkow", key: "intervalTimes" },
-  { slug: "marszobieg", key: "runWalkDay" },
-  { slug: "stoper-interwalow", key: "intervalTimer" },
-  { slug: "metronom-biegowy", key: "metronome" },
-  { slug: "trening-grupowy", key: "groupSession" },
-  { slug: "konspekt-zajec", key: "outline" },
-  { slug: "grupy-tempa", key: "paceGroups" },
-  { slug: "negative-split", key: "negativeSplit" },
-  { slug: "kibic-na-trasie", key: "spectator" },
-  { slug: "porownanie-wynikow", key: "resultCompare" },
-  { slug: "sztafeta", key: "relay" },
-  { slug: "tempo-na-trasie", key: "routePacing" },
-  { slug: "karta-startu", key: "startCard" },
-  { slug: "poranek-startu", key: "raceMorning" },
-  { slug: "tydzien-startu", key: "raceWeek" },
-  { slug: "torba-startowa", key: "startBag" },
-  { slug: "kalendarz-biegowy", key: "yearCalendar" },
+  { slug: "tabliczka-tempa", moment: "before", key: "paceBand" },
+  { slug: "czasy-odcinkow", moment: "during", key: "intervalTimes" },
+  { slug: "marszobieg", moment: "during", key: "runWalkDay" },
+  { slug: "stoper-interwalow", moment: "during", key: "intervalTimer" },
+  { slug: "metronom-biegowy", moment: "during", key: "metronome" },
+  { slug: "trening-grupowy", moment: "group", key: "groupSession" },
+  { slug: "konspekt-zajec", moment: "group", key: "outline" },
+  { slug: "grupy-tempa", moment: "group", key: "paceGroups" },
+  { slug: "negative-split", moment: "before", key: "negativeSplit" },
+  { slug: "kibic-na-trasie", moment: "group", key: "spectator" },
+  { slug: "porownanie-wynikow", moment: "after", key: "resultCompare" },
+  { slug: "sztafeta", moment: "group", key: "relay" },
+  { slug: "tempo-na-trasie", moment: "before", key: "routePacing" },
+  { slug: "karta-startu", moment: "before", key: "startCard" },
+  { slug: "poranek-startu", moment: "before", key: "raceMorning" },
+  { slug: "tydzien-startu", moment: "before", key: "raceWeek" },
+  { slug: "torba-startowa", moment: "before", key: "startBag" },
+  { slug: "kalendarz-biegowy", moment: "before", key: "yearCalendar" },
+  { slug: "swiatlo-dnia", moment: "before", key: "daylightTable" },
+  { slug: "bieg-co-godzine", moment: "before", key: "backyard" },
 ];
+
+/** Kolejność grup na /narzedzia (klucz tłumaczenia: calc.index.toolsGroup.<moment>). */
+export const TOOL_MOMENTS: readonly ToolMoment[] = ["before", "during", "after", "group"];
+
+export function toolsByMoment(): { moment: ToolMoment; tools: ToolLink[] }[] {
+  return TOOL_MOMENTS.map((moment) => ({ moment, tools: TOOLS.filter((tool) => tool.moment === moment) }));
+}

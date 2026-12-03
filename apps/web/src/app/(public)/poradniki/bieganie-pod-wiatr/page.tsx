@@ -4,7 +4,7 @@ import { windPaceTable, WIND_TABLE_PACES_S } from "@wydolni/core/wind-pace";
 import { formatPace } from "@wydolni/core/time";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -32,13 +32,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.windRun.title"),
     description: tc("guides.windRun.description"),
-    images: [OG_IMAGE],
   },
 };
 

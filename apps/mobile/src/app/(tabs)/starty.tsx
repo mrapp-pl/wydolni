@@ -14,6 +14,7 @@ import { dayLabel, parseTime } from "@/components/plan/format";
 import { Badge, Notice, Row, Segmented } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -218,10 +219,10 @@ function RaceItem({
           {plan.hrLimit ? <AppText>{t("races.pacing.hr", { km: plan.hrLimit.untilKm, bpm: plan.hrLimit.bpm })}</AppText> : null}
           {plan.rows.map((r) => (
             <Row key={r.marker} wrap={false}>
-              <AppText variant="number" style={{ width: 48 }}>
+              <AppText variant="number" style={{ minWidth: 48 }}>
                 {formatKm(r.marker)}
               </AppText>
-              <AppText variant="number" style={{ width: 64 }}>
+              <AppText variant="number" style={{ minWidth: 64 }}>
                 {formatPace(r.paceSecPerKm)}
               </AppText>
               <AppText variant="number">{formatDuration(r.cumulativeS)}</AppText>
@@ -246,12 +247,12 @@ function RaceItem({
 }
 
 export default function RacesScreen() {
-  const { data, today, reload } = useLocalData(load);
+  const { data, today, failed, reload } = useLocalData(load);
   const [adding, setAdding] = useState(false);
   if (!data || !today) {
     return (
       <Screen>
-        <LoadingState />
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
       </Screen>
     );
   }

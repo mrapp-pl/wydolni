@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { athleteZones, type AthleteZones } from "@wydolni/core/athlete";
-import { todayLocal } from "@wydolni/core/calendar";
+import { dayChanged, todayLocal } from "@wydolni/core/calendar";
 import type { Level } from "@wydolni/core/catalog";
 import { calibratePredictions } from "@wydolni/core/predict";
 import { racePredictionFor } from "@wydolni/core/race-hub";
@@ -17,14 +18,19 @@ export const repos = {
   profile: createProfileRepo(store),
 };
 
-/** Dane ekranu z AsyncStorage; przeładowanie przy każdym wejściu na zakładkę i po `reload()`. */
+/**
+ * Dane ekranu z AsyncStorage; przeładowanie przy każdym wejściu na zakładkę, po `reload()`
+ * i po powrocie aplikacji na pierwszy plan, gdy zmienił się dzień. Błąd wczytania daje `failed` (zamiast wiecznego ładowania).
+ */
 export function useLocalData<T>(load: (today: string) => Promise<T>, key = "") {
   const loadRef = useRef(load);
   useEffect(() => {
     loadRef.current = load;
   });
   const [state, setState] = useState<{ data: T; today: string } | null>(null);
+  const [failed, setFailed] = useState(false);
   const [tick, setTick] = useState(0);
+  const todayRef = useRef<string | null>(null);
   // Zmiana klucza (np. tydzień) albo reload() tworzy nowy efekt fokusu, więc dane wczytują się od nowa.
   const token = `${key}:${tick}`;
   const loadedToken = useRef("");
@@ -35,17 +41,31 @@ export function useLocalData<T>(load: (today: string) => Promise<T>, key = "") {
       const today = todayLocal();
       loadRef.current(today).then(
         (data) => {
-          if (alive) setState({ data, today });
+          if (!alive) return;
+          todayRef.current = today;
+          setFailed(false);
+          setState({ data, today });
         },
-        () => undefined,
+        () => {
+          if (alive) setFailed(true);
+        },
       );
       return () => {
         alive = false;
       };
     }, [token]),
   );
-  const reload = useCallback(() => setTick((n) => n + 1), []);
-  return { data: state?.data ?? null, today: state?.today ?? null, reload };
+  const reload = useCallback(() => {
+    setFailed(false);
+    setTick((n) => n + 1);
+  }, []);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (status) => {
+      if (status === "active" && dayChanged(todayRef.current)) setTick((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, []);
+  return { data: state?.data ?? null, today: state?.today ?? null, failed, reload };
 }
 
 export interface Athlete {

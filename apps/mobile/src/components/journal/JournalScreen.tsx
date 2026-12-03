@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { groupByWeek, weekStartOf } from "@wydolni/core/activity-model";
+import { groupByWeek, sliceWeeks, weekStartOf } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
@@ -21,6 +21,8 @@ import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } f
 import { pickAndImport, type ImportResult } from "./importFile";
 import { ManualForm } from "./ManualForm";
 import { useActivities } from "./useJournal";
+
+const WEEKS_PER_PAGE = 8;
 
 function ActivityItem({ a, onPress }: { a: ActivityRow; onPress: () => void }) {
   const { c } = useAppTheme();
@@ -100,7 +102,8 @@ export function JournalScreen() {
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<ImportResult[]>([]);
   const storageNote = useStorageNote();
-  const weeks = rows ? groupByWeek(rows) : [];
+  const [visibleWeeks, setVisibleWeeks] = useState(WEEKS_PER_PAGE);
+  const { shown: weeks, hasMore } = sliceWeeks(rows ? groupByWeek(rows) : [], visibleWeeks);
   const thisWeek = rows ? weekStartOf(todayLocal()) : null;
   const open = (id: string) => router.push({ pathname: "/dziennik/[id]", params: { id } });
 
@@ -156,7 +159,8 @@ export function JournalScreen() {
           <EmptyState icon="journal" text={t("journal.empty")} />
         </Card>
       ) : (
-        weeks.map((week) => (
+        <>
+        {weeks.map((week) => (
           <Card key={week.weekStart} style={{ gap: 0 }}>
             <View
               style={{
@@ -184,7 +188,15 @@ export function JournalScreen() {
               </View>
             ))}
           </Card>
-        ))
+        ))}
+        {hasMore ? (
+          <Button
+            label={t("journal.week.showEarlier")}
+            variant="secondary"
+            onPress={() => setVisibleWeeks((n) => n + WEEKS_PER_PAGE)}
+          />
+        ) : null}
+        </>
       )}
     </Screen>
   );

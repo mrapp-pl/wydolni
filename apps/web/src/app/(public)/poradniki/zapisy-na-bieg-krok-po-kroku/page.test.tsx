@@ -16,7 +16,6 @@ describe("/poradniki/zapisy-na-bieg-krok-po-kroku", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/zapisy-na-bieg-krok-po-kroku$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1, five sections and no unfilled placeholders", () => {

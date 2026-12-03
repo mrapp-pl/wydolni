@@ -62,7 +62,7 @@ export function formatDistance(value: number, digits = 2): string {
 
 /** „8:30” / „08:30” / „8.30” → sekundy od północy (0–86399); poza 0:00–23:59 lub niepoprawne → null. */
 export function parseTimeOfDay(input: string): number | null {
-  const m = /^(\d{1,2})[:.](\d{2})$/.exec(input.trim());
+  const m = /^(\d{1,2})[:.,](\d{2})$/.exec(input.trim());
   if (!m) return null;
   const h = Number(m[1]);
   const min = Number(m[2]);
@@ -128,6 +128,16 @@ export function parsePacePhone(text: string, unit: DistanceUnit): number | null 
 export function parseNumberInRange(text: string, min = 0, max = Number.POSITIVE_INFINITY): number | null {
   const n = parseDecimal(text);
   return n !== null && n > min && n <= max ? n : null;
+}
+
+/** Liczba z pola tekstowego w zakresie domkniętym [min, max] (także ujemna: „−5” i „-5”); null poza zakresem. */
+export function parseDecimalInRange(text: string, min: number, max: number): number | null {
+  const trimmed = text.trim().replace("\u2212", "-");
+  const negative = trimmed.startsWith("-");
+  const n = parseDecimal(negative ? trimmed.slice(1) : trimmed);
+  if (n === null) return null;
+  const value = negative ? -n : n;
+  return value >= min && value <= max ? value : null;
 }
 
 /** Prędkość km/h z tempa s/km. */

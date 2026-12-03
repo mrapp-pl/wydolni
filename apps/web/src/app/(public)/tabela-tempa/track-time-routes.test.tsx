@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { TRACK_TIME_PAGE_DISTANCES_M, trackTimeSlug } from "@wydolni/core/track-splits";
+import { TRACK_TIME_PAGE_DISTANCES_M, trackLapsLabel, trackTimeSlug } from "@wydolni/core/track-splits";
 import sitemap from "@/app/sitemap";
 import { TrackTimePage, trackTimeMetadata } from "@/components/calc/TrackTimePage";
 import Hub from "./page";
@@ -25,8 +25,15 @@ describe("single-distance track pages", () => {
     expect(html).not.toMatch(/\d:60/);
   });
 
+  it.each([[1500, "3,75"], [3000, "7,5"], [5000, "12,5"]] as const)("%i m: lap count comes from core and shows in the FAQ", (m, laps) => {
+    expect(trackLapsLabel(m)).toBe(laps);
+    expect(renderToStaticMarkup(<TrackTimePage distanceM={m} />)).toContain(`wynosi ${laps}`);
+  });
+
   it("has no route folder for distances outside the closed list", () => {
     const folders = readdirSync(__dirname).filter((d) => /^czasy-na-\d+-m$/.test(d)).sort();
-    expect(folders).toEqual(["czasy-na-1000-m", "czasy-na-1600-m", "czasy-na-200-m", "czasy-na-400-m", "czasy-na-800-m"]);
+    expect(folders).toEqual([
+      "czasy-na-1000-m", "czasy-na-1500-m", "czasy-na-1600-m", "czasy-na-200-m", "czasy-na-3000-m", "czasy-na-400-m", "czasy-na-5000-m", "czasy-na-800-m",
+    ]);
   });
 });

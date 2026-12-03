@@ -16,7 +16,6 @@ describe("/poradniki/jak-rozlozyc-tempo-na-dystansie", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/jak-rozlozyc-tempo-na-dystansie$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("shows tables computed by core for 10 km in 50:00 and a half marathon in 1:45:00", () => {

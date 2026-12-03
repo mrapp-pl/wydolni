@@ -16,7 +16,6 @@ describe("/poradniki/ile-razy-w-tygodniu-biegac", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/ile-razy-w-tygodniu-biegac$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("shows a table computed by core: 20 km a week at 6:00/km split into 2-5 runs", () => {

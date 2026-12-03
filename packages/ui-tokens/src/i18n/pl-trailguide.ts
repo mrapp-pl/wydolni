@@ -46,6 +46,7 @@ export const plTrailGuide = {
   toolSlope: "Kalkulator: tempo na podbiegach i zbiegach",
   toolCourse: "Kalkulator: korekta trasy",
   toolHillGuide: "Poradnik: bieganie pod górę",
+  toolSurfaces: "Poradnik: gdzie biegać (nawierzchnie)",
   faqTitle: "Pytania i odpowiedzi",
   faq: {
     q1: "Czy D+ to różnica wysokości między startem a metą?",

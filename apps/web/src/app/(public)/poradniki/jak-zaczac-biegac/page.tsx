@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -27,13 +29,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.startRunning.title"),
     description: tc("guides.startRunning.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -49,6 +49,7 @@ const TOOLS = [
   ["/postanowienie", "toolResolution"],
   ["/kalkulatory/wyzwanie-miesieczne", "toolMonth"],
   ["/narzedzia/marszobieg", "toolRunWalk"],
+  ["/poradniki/jak-wolno-biegac", "toolEasyPace"],
   ["/plany", "toolPlans"],
   ["/poradniki/pierwszy-start-na-5-km", "toolFirst5k"],
   ["/poradniki/bieganie-z-psem", "toolDog"],
@@ -86,6 +87,7 @@ export default function StartRunningGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.startRunning.name")} lead={tc("guides.startRunning.lead")} />
+      <RelatedContent refs={relatedForGuide("jak-zaczac-biegac")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.startRunning.disclaimer")}</GuideNote>

@@ -59,6 +59,7 @@ export function CalcSearch({
         <input
           id={inputId}
           type="search"
+          enterKeyHint="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={labels.placeholder}

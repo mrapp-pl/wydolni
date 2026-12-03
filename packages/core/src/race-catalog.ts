@@ -21,7 +21,23 @@ export type CatalogRace = {
   checkedAt: string;
   /** Otwarcie zapisów potwierdzone u organizatora (opcjonalne): dzień `YYYY-MM-DD` i godzina `HH:MM` (Europe/Warsaw). */
   registrationOpens?: { date: string; time?: string };
+  /** Limit czasu na trasie w minutach (opcjonalny, wg organizatora). */
+  timeLimitMinutes?: number;
+  /** Nawierzchnia trasy (opcjonalna). */
+  surface?: RaceSurface;
+  /** Profil trasy (opcjonalny). */
+  profile?: RaceProfile;
+  /** Krótka uwaga o trasie (opcjonalna, bez adresów i danych kontaktowych). */
+  courseNote?: string;
 };
+
+export const RACE_SURFACES = ["road", "trail", "mixed"] as const;
+export const RACE_PROFILES = ["flat", "rolling", "hilly"] as const;
+export type RaceSurface = (typeof RACE_SURFACES)[number];
+export type RaceProfile = (typeof RACE_PROFILES)[number];
+const MAX_NOTE = 280;
+const MAX_TIME_LIMIT_MIN = 60 * 48;
+const URL_LIKE = /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:pl|com|eu|org|net)\b/i;
 
 export type RaceParseResult = { ok: true; race: CatalogRace } | { ok: false; errors: string[] };
 
@@ -101,8 +117,46 @@ export function parseCatalogRace(input: unknown): RaceParseResult {
       registrationOpens = typeof rTime === "string" ? { date: rDate, time: rTime.trim() } : { date: rDate };
     }
   }
+  let timeLimitMinutes: number | undefined;
+  if (raw.timeLimitMinutes !== undefined) {
+    const v = raw.timeLimitMinutes;
+    if (typeof v !== "number" || !Number.isInteger(v) || v <= 0 || v > MAX_TIME_LIMIT_MIN) {
+      errors.push(`timeLimitMinutes: liczba całkowita minut z zakresu 1–${MAX_TIME_LIMIT_MIN}`);
+    } else {
+      timeLimitMinutes = v;
+    }
+  }
+  let surface: RaceSurface | undefined;
+  if (raw.surface !== undefined) {
+    if (typeof raw.surface === "string" && (RACE_SURFACES as readonly string[]).includes(raw.surface)) surface = raw.surface as RaceSurface;
+    else errors.push(`surface: jedna z wartości ${RACE_SURFACES.join(", ")}`);
+  }
+  let profile: RaceProfile | undefined;
+  if (raw.profile !== undefined) {
+    if (typeof raw.profile === "string" && (RACE_PROFILES as readonly string[]).includes(raw.profile)) profile = raw.profile as RaceProfile;
+    else errors.push(`profile: jedna z wartości ${RACE_PROFILES.join(", ")}`);
+  }
+  let courseNote: string | undefined;
+  if (raw.courseNote !== undefined) {
+    const v = typeof raw.courseNote === "string" ? raw.courseNote.trim() : "";
+    if (!v) errors.push("courseNote: niepusty tekst albo pomiń pole");
+    else if (v.length > MAX_NOTE) errors.push(`courseNote: za długie (max ${MAX_NOTE} znaków)`);
+    else if (URL_LIKE.test(v)) errors.push("courseNote: bez adresów internetowych");
+    else if (EMAIL.test(v) || PHONE.test(v)) errors.push("courseNote: bez danych kontaktowych (e-mail, telefon)");
+    else courseNote = v;
+  }
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, race: { id, name, city, date, distancesKm, sourceUrl, checkedAt, ...(registrationOpens ? { registrationOpens } : {}) } };
+  return {
+    ok: true,
+    race: {
+      id, name, city, date, distancesKm, sourceUrl, checkedAt,
+      ...(registrationOpens ? { registrationOpens } : {}),
+      ...(timeLimitMinutes !== undefined ? { timeLimitMinutes } : {}),
+      ...(surface ? { surface } : {}),
+      ...(profile ? { profile } : {}),
+      ...(courseNote ? { courseNote } : {}),
+    },
+  };
 }
 
 /** Błędy całego katalogu: każdy wpis osobno + duplikaty id. `files` = pary (nazwa pliku, zawartość). */
@@ -125,6 +179,25 @@ export function validateRaceCatalog(files: readonly { file: string; data: unknow
 /** Przyszłe i dzisiejsze starty, od najbliższego (przy tej samej dacie wg nazwy). `today` = `YYYY-MM-DD` liczone lokalnie. */
 export function upcomingRaces(races: readonly CatalogRace[], today: string): CatalogRace[] {
   return races.filter((r) => r.date >= today).sort((a, b) => (a.date === b.date ? a.name.localeCompare(b.name, "pl") : a.date < b.date ? -1 : 1));
+}
+
+/** Max "similar races" links on a race page. */
+export const SIMILAR_RACES_MAX = 3;
+
+/**
+ * Upcoming indexable races most like `race`, for a "See also" block: same city first, then shared distances
+ * (more shared first), then the closer date. Ties break by date, then id, so the order is stable. `race` itself,
+ * past and stale races are never returned; races sharing neither city nor a distance are not "similar".
+ */
+export function similarRaces(race: CatalogRace, all: readonly CatalogRace[], today: string, limit = SIMILAR_RACES_MAX): CatalogRace[] {
+  const gap = (r: CatalogRace) => Math.abs(dayNumber(r.date) - dayNumber(race.date));
+  return all
+    .filter((r) => r.id !== race.id && isRaceIndexable(r, today))
+    .map((r) => ({ r, sameCity: r.city === race.city, shared: r.distancesKm.filter((d) => race.distancesKm.includes(d)).length }))
+    .filter((x) => x.sameCity || x.shared > 0)
+    .sort((a, b) => Number(b.sameCity) - Number(a.sameCity) || b.shared - a.shared || gap(a.r) - gap(b.r) || a.r.date.localeCompare(b.r.date) || a.r.id.localeCompare(b.r.id))
+    .slice(0, Math.max(0, limit))
+    .map((x) => x.r);
 }
 
 /** Starty jednego miesiąca kalendarzowego: `month` = `YYYY-MM`. */
@@ -177,10 +250,14 @@ export function isRaceIndexable(race: CatalogRace, today: string): boolean {
   return race.date >= today && !isStaleRace(race, today);
 }
 
-/** Dane strukturalne schema.org/Event: tylko publiczne fakty z katalogu (bez cen, ocen i danych kontaktowych). */
-export function raceEventJsonLd(race: CatalogRace, pageUrl: string): Record<string, unknown> {
+/**
+ * Dane strukturalne schema.org/SportsEvent: tylko publiczne fakty z katalogu (bez cen, ocen i danych kontaktowych).
+ * Zwraca `null` dla startu, który już się odbył, albo danych starszych niż 90 dni (jak `isRaceIndexable`).
+ */
+export function raceEventJsonLd(race: CatalogRace, pageUrl: string, today: string): Record<string, unknown> | null {
+  if (!isRaceIndexable(race, today)) return null;
   return {
-    "@type": "Event",
+    "@type": "SportsEvent",
     name: race.name,
     startDate: race.date,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -214,5 +291,31 @@ export function newYearWindow(today: string): { from: string; to: string; year: 
 /** Noworoczne starty z katalogu: tylko z datą sprawdzoną nie dawniej niż 90 dni temu (potwierdzoną u organizatora). */
 export function newYearRaces(races: readonly CatalogRace[], today: string): { year: number; races: CatalogRace[] } {
   const { from, to, year } = newYearWindow(today);
+  return { year, races: racesBetween(races, from, to).filter((r) => !isStaleRace(r, today)) };
+}
+
+/** Seasonal race lists (peak-demand dates). One entry per season; `from`/`to` are `MM-DD`, inclusive. */
+export const RACE_SEASONS = [
+  { id: "majowka", from: "05-01", to: "05-03" },
+  { id: "11-listopada", from: "11-10", to: "11-11" },
+] as const;
+
+export type RaceSeasonId = (typeof RACE_SEASONS)[number]["id"];
+
+/**
+ * Date window of a season: the current year until the last day of the window (inclusive), then the next year.
+ * `today` = `YYYY-MM-DD` computed locally.
+ */
+export function raceSeasonWindow(id: RaceSeasonId, today: string): { from: string; to: string; year: number } {
+  const season = RACE_SEASONS.find((s) => s.id === id);
+  if (!season) throw new Error(`Unknown race season: ${id}`);
+  const year = Number(today.slice(0, 4));
+  const y = today <= `${year}-${season.to}` ? year : year + 1;
+  return { from: `${y}-${season.from}`, to: `${y}-${season.to}`, year: y };
+}
+
+/** Races of a season: only those whose date was checked at the organizer no more than 90 days ago. */
+export function raceSeasonRaces(races: readonly CatalogRace[], id: RaceSeasonId, today: string): { year: number; races: CatalogRace[] } {
+  const { from, to, year } = raceSeasonWindow(id, today);
   return { year, races: racesBetween(races, from, to).filter((r) => !isStaleRace(r, today)) };
 }

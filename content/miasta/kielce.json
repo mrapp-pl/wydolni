@@ -1,0 +1,31 @@
+{
+  "slug": "kielce",
+  "name": "Kielce",
+  "locative": "Kielcach",
+  "intro": "Kielce otaczają wzgórza Gór Świętokrzyskich, więc trasy w mieście często mają wyraźne podbiegi i zbiegi. Jeśli przygotowujesz się do biegu płaskiego, zaplanuj jedną pętlę na terenie parkowym, a podbiegi traktuj jako osobny trening.",
+  "places": [
+    {
+      "name": "Kadzielnia",
+      "note": "Teren dawnego kamieniołomu z parkiem i ścieżkami o zmiennym nachyleniu, dobry na podbiegi."
+    },
+    {
+      "name": "Park Miejski",
+      "note": "Zielony teren w centrum z alejkami, odpowiedni na spokojne wybiegania i krótkie pętle."
+    },
+    {
+      "name": "Telegraf",
+      "note": "Wzgórze nad miastem z leśnymi ścieżkami — miejsce na bieg terenowy z przewyższeniem."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Kielce — oficjalny portal miasta",
+      "url": "https://www.kielce.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

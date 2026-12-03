@@ -2,7 +2,9 @@ import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert, View } from "react-native";
 import { DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
+import { canExportGpx } from "@wydolni/core/activity-gpx-export";
 import { getUnit } from "@wydolni/core/catalog";
+import { attempt as tryAsync } from "@wydolni/data/attempt";
 import { loadActivityDetail, type ActivityDetailData } from "@wydolni/data/activities";
 import { borderWidth, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -16,6 +18,7 @@ import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
+import { shareActivityGpx } from "./exportGpx";
 import { ShoePicker } from "./ShoePicker";
 import { useActivitiesRepo, useJournalShoes } from "./useJournal";
 
@@ -98,6 +101,9 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   const [unit, setUnit] = useState("");
   const [unitError, setUnitError] = useState<string | undefined>();
   const [saved, setSaved] = useState<string | null>(null);
+  const [shoeError, setShoeError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [gpxMessage, setGpxMessage] = useState<string | null>(null);
   const { shoes } = useJournalShoes(repo);
 
   useEffect(() => {
@@ -167,9 +173,24 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   }
 
   async function saveShoe(shoeId: string | null) {
-    const updated = await repo.update(a!.id, { shoe_id: shoeId });
-    setData((d) => (d ? { ...d, activity: updated } : d));
+    const result = await tryAsync(() => repo.update(a!.id, { shoe_id: shoeId }));
+    if (!result.ok) {
+      // The stored activity is unchanged, so the picker (bound to it) keeps showing the stored pair.
+      setSaved(null);
+      setShoeError(t("journal.shoe.saveError"));
+      return;
+    }
+    setShoeError(null);
+    setData((d) => (d ? { ...d, activity: result.value } : d));
     setSaved(t("journal.shoe.saved"));
+  }
+
+  async function exportGpx() {
+    if (!a || !samples) return;
+    setGpxMessage(null);
+    const result = await shareActivityGpx({ title: a.title, sport: a.sport, startedAt: a.started_at, samples }, a.local_date);
+    if (result.kind === "error") setGpxMessage(t("journal.detail.exportGpxError"));
+    else if (result.kind === "unavailable") setGpxMessage(t("journal.detail.exportGpxUnavailable"));
   }
 
   function confirmDelete() {
@@ -179,7 +200,11 @@ export function ActivityDetailScreen({ id }: { id: string }) {
         text: t("journal.detail.deleteYes"),
         style: "destructive",
         onPress: () => {
-          void repo.remove(a!.id).then(() => router.back());
+          setDeleteError(null);
+          void tryAsync(() => repo.remove(a!.id)).then((result) => {
+            if (result.ok) router.back();
+            else setDeleteError(t("journal.detail.deleteError"));
+          });
         },
       },
     ]);
@@ -286,7 +311,14 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           ) : null}
         </View>
         {shoes ? <ShoePicker shoes={shoes} value={a.shoe_id} onChange={(id) => void saveShoe(id)} /> : null}
+        {shoeError ? <ErrorText variant="caption">{shoeError}</ErrorText> : null}
         {a.notes ? <AppText tone="muted">{a.notes}</AppText> : null}
+        {a.source !== "strava" && canExportGpx(samples) ? (
+          <View style={{ gap: space.xs }}>
+            <Button label={t("journal.detail.exportGpxShare")} variant="secondary" onPress={() => void exportGpx()} />
+            {gpxMessage ? <ErrorText variant="caption">{gpxMessage}</ErrorText> : null}
+          </View>
+        ) : null}
       </Card>
 
       {data.stream?.privacy_zone_pending ? (
@@ -295,6 +327,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
         </AppText>
       ) : null}
 
+      {deleteError ? <ErrorText variant="body">{deleteError}</ErrorText> : null}
       <Button label={t("journal.detail.delete")} variant="danger" onPress={confirmDelete} />
     </Screen>
   );

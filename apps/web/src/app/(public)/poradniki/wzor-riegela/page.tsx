@@ -3,10 +3,12 @@ import Link from "next/link";
 import { riegel } from "@wydolni/core/predict";
 import { formatDuration } from "@wydolni/core/time";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -29,9 +31,8 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
-  twitter: { card: "summary_large_image", title: tc("guides.riegel.title"), description: tc("guides.riegel.description"), images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: tc("guides.riegel.title"), description: tc("guides.riegel.description") },
 };
 
 const HALF_KM = 21.0975;
@@ -97,6 +98,7 @@ export default function RiegelGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.riegel.name")} lead={tc("guides.riegel.lead")} />
+      <RelatedContent refs={relatedForGuide("wzor-riegela")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.riegel.disclaimer")}</GuideNote>

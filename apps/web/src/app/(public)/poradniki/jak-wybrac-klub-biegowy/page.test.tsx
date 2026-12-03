@@ -16,7 +16,6 @@ describe("/poradniki/jak-wybrac-klub-biegowy", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/jak-wybrac-klub-biegowy$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1, seven sections and no unfilled placeholders", () => {

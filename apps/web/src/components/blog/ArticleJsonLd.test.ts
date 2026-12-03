@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PostFrontmatter } from "@wydolni/agents/content";
+import { publisherJsonLd } from "@/components/calc/seo";
 import { articleJsonLdGraph } from "./ArticleJsonLd";
 
 const fm = {
@@ -31,6 +32,18 @@ describe("articleJsonLdGraph", () => {
     expect(bc.itemListElement.map((i) => i.position)).toEqual([1, 2, 3]);
     expect(bc.itemListElement[1]?.item).toMatch(/\/blog$/);
     expect(bc.itemListElement[2]?.item).toMatch(/\/blog\/jak-zaczac$/);
+  });
+
+  it("wydawca to wspólna encja Organization (ten sam @id i logo co na reszcie serwisu)", () => {
+    const article = data["@graph"][0] as { publisher: { "@id": string; logo: string } };
+    expect(article.publisher).toEqual(publisherJsonLd());
+    expect(article.publisher["@id"]).toMatch(/#organization$/);
+    expect(article.publisher.logo).toMatch(/^https:\/\//);
+  });
+
+  it("nie dodaje ocen ani ofert", () => {
+    const json = JSON.stringify(data);
+    expect(json).not.toMatch(/aggregateRating|"offers"|"review"/);
   });
 
   it("jest serializowalny do JSON", () => {

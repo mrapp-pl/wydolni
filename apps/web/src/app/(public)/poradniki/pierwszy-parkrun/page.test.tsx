@@ -15,7 +15,6 @@ describe("/poradniki/pierwszy-parkrun", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/pierwszy-parkrun$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("ma jeden h1, cztery sekcje i tabelę czasów liczoną z core", () => {

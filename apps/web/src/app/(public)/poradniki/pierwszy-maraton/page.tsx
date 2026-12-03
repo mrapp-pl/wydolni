@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -29,13 +29,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.firstMarathon.title"),
     description: tc("guides.firstMarathon.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -50,6 +48,7 @@ const TOOLS = [
   ["/poradniki/tapering-przed-maratonem", "toolTaperGuide"],
   ["/poradniki/ile-tygodni-przygotowan", "toolWeeks"],
   ["/poradniki/jak-rozlozyc-tempo-na-dystansie", "toolPacing"],
+  ["/poradniki/jak-czytac-opaske-tempa", "toolBand"],
   [calcPath("marathon"), "toolPredict"],
   ["/narzedzia/poranek-startu", "toolMorning"],
   ["/narzedzia/torba-startowa", "toolBag"],

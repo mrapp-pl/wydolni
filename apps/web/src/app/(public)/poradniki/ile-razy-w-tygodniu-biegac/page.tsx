@@ -4,10 +4,12 @@ import { formatDistance } from "@wydolni/core/calculators";
 import { weeklyVolume } from "@wydolni/core/weekly-volume";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -42,13 +44,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.runsPerWeek.title"),
     description: tc("guides.runsPerWeek.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -79,6 +79,7 @@ export default function RunsPerWeekGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.runsPerWeek.name")} lead={tc("guides.runsPerWeek.lead")} />
+      <RelatedContent refs={relatedForGuide("ile-razy-w-tygodniu-biegac")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.runsPerWeek.disclaimer")}</GuideNote>

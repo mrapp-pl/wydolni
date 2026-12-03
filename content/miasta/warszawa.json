@@ -1,0 +1,35 @@
+{
+  "slug": "warszawa",
+  "name": "Warszawa",
+  "locative": "Warszawie",
+  "intro": "Warszawa daje biegaczowi i płaski asfalt nad rzeką, i leśne ścieżki na skraju miasta. Poniżej miejsca, od których zwykle zaczyna się planowanie tras — zawsze sprawdź aktualny stan nawierzchni i ewentualne zamknięcia.",
+  "places": [
+    {
+      "name": "Bulwary wiślane",
+      "note": "Długi, płaski odcinek wzdłuż rzeki — wygodny na spokojne wybiegania i trening tempa."
+    },
+    {
+      "name": "Pola Mokotowskie",
+      "note": "Duży park w centrum z pętlami o różnej długości, dobry na interwały i trening w grupie."
+    },
+    {
+      "name": "Park Skaryszewski",
+      "note": "Miękka nawierzchnia i alejki wśród drzew, łagodna dla stawów na dłuższych biegach."
+    },
+    {
+      "name": "Las Kabacki",
+      "note": "Leśne ścieżki na południu miasta — urozmaicenie dla tych, którzy mają dość asfaltu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Warszawa — oficjalny serwis miasta",
+      "url": "https://um.warszawa.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

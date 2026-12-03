@@ -1,0 +1,31 @@
+{
+  "slug": "zielona-gora",
+  "name": "Zielona Góra",
+  "locative": "Zielonej Górze",
+  "intro": "Zielona Góra to miasto winnic i zieleni, gdzie spokojne bieganie po parkach łatwo połączyć z krótszymi podbiegami na wzgórzach. Do planowania pierwszych tras wystarczy kilka parkowych pętli blisko centrum; sprawdź aktualny stan nawierzchni.",
+  "places": [
+    {
+      "name": "Park Winny",
+      "note": "Teren zieleni na wzgórzach blisko centrum — krótkie podbiegi do wplecenia w spokojne wybieganie."
+    },
+    {
+      "name": "Park Tysiąclecia",
+      "note": "Park z alejkami w centrum miasta, wygodny na krótkie pętle i rozbieganie."
+    },
+    {
+      "name": "Zalew Ochla",
+      "note": "Okolica zbiornika, pasuje na spokojny bieg w mniej miejskim otoczeniu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Zielona Góra — oficjalny serwis miasta",
+      "url": "https://www.zielona-gora.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

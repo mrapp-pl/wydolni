@@ -1,0 +1,31 @@
+{
+  "slug": "opole",
+  "name": "Opole",
+  "locative": "Opolu",
+  "intro": "Opole to niewielkie, płaskie miasto nad Odrą, w którym łatwo ułożyć trasę z dala od ruchliwych ulic. Wiele ścieżek biegnie przy wodzie, więc po deszczu i w okresie roztopów sprawdź, czy nawierzchnia nie jest podmokła.",
+  "places": [
+    {
+      "name": "Wyspa Bolko",
+      "note": "Teren zieleni na wyspie w centrum miasta, z alejkami nadającymi się na krótkie pętle i bieg w grupie."
+    },
+    {
+      "name": "Bulwary nad Odrą",
+      "note": "Płaskie nabrzeża, na których łatwo ułożyć trasę w obie strony o dowolnej długości."
+    },
+    {
+      "name": "Młynówka",
+      "note": "Kanał z ścieżkami wzdłuż wody — spokojne miejsce na rozbieganie z dala od jezdni."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Opole — oficjalny serwis miasta",
+      "url": "https://www.opole.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

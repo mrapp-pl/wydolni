@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareGlossaryTerms, findTerms, GLOSSARY, GLOSSARY_META_MAX, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossarySlug } from "./glossary";
+import { compareGlossaryTerms, findTerms, GLOSSARY, GLOSSARY_META_MAX, GLOSSARY_RELATED, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossaryRelated, glossarySlug } from "./glossary";
 
 describe("glossary", () => {
   it("ma co najmniej 20 haseł", () => {
@@ -50,6 +50,13 @@ describe("glossary", () => {
   it("ma hasła pod frazy: GAP, ściana maratońska, time trial, sub-4, strefa tempa", () => {
     const terms = GLOSSARY.map((g) => g.term);
     for (const t of ["GAP (tempo skorygowane o nachylenie)", "Ściana maratońska", "Time trial (próba czasowa)", "Sub-4 (cel poniżej czasu)", "Strefa tempa", "Tempo docelowe (goal pace)"]) {
+      expect(terms, t).toContain(t);
+    }
+  });
+
+  it("has relay, GPS, handicap, charity and timing entries", () => {
+    const terms = GLOSSARY.map((g) => g.term);
+    for (const t of ["Strefa zmian", "Pomiar GPS", "Start handicapowy", "Bieg charytatywny", "Chronometraż"]) {
       expect(terms, t).toContain(t);
     }
   });
@@ -108,6 +115,18 @@ describe("glossary", () => {
 });
 
 const term = (g: { term: string }, want: Record<string, string>) => g.term in want;
+
+describe("gear and race-day entries (#715)", () => {
+  it("has the eight new terms with existing-page targets and no medical wording", () => {
+    const terms = ["Amortyzacja buta", "Buty z płytą węglową", "Kolce lekkoatletyczne", "Opłata startowa", "Pas biegowy", "Przebieg buta", "Wolontariusz na zawodach", "Zegarek biegowy"];
+    for (const t of terms) {
+      const g = GLOSSARY.find((x) => x.term === t);
+      expect(g, t).toBeDefined();
+      expect(g!.aliases?.length, t).toBeGreaterThan(0);
+      expect(g!.definition, t).not.toMatch(/kontuzj|leczen|lek[ai]\b|pronacj|dieta|suplement|choro|ból/i);
+    }
+  });
+});
 
 describe("glossary term pages", () => {
   it("every slug resolves back to its term and unknown slugs do not", () => {
@@ -212,6 +231,41 @@ describe("heart-rate and interval terms", () => {
       expect(entry, term).toBeDefined();
       expect(entry!.aliases?.length, term).toBeGreaterThan(0);
       expect(glossaryBySlug(slug)).toBe(entry);
+    }
+  });
+});
+
+describe("glossary related links", () => {
+  it("keys are real terms, at least 30 terms have 1-3 internal links, no duplicates and none repeats the main link", () => {
+    const terms = new Map(GLOSSARY.map((g) => [g.term, g]));
+    const keys = Object.keys(GLOSSARY_RELATED);
+    expect(keys.length).toBeGreaterThanOrEqual(30);
+    for (const key of keys) {
+      const entry = terms.get(key);
+      expect(entry, key).toBeDefined();
+      const rel = glossaryRelated(entry!);
+      expect(rel.length, key).toBeGreaterThanOrEqual(1);
+      expect(rel.length, key).toBeLessThanOrEqual(3);
+      expect(new Set(rel.map((r) => r.href)).size, key).toBe(rel.length);
+      for (const r of rel) {
+        expect(r.href.startsWith("/"), r.href).toBe(true);
+        expect(r.label, r.href).not.toBe("");
+        expect(r.href, key).not.toBe(entry!.href);
+      }
+    }
+  });
+
+  it("returns an empty list for a term without related links", () => {
+    expect(glossaryRelated({ term: "x", definition: "", href: "/", linkLabel: "" })).toEqual([]);
+  });
+
+  it("has backyard ultra, finisher medal and finish zone, each with an alias, a slug and no health wording", () => {
+    for (const term of ["Backyard ultra", "Medal finishera", "Strefa mety"]) {
+      const g = GLOSSARY.find((x) => x.term === term);
+      expect(g, term).toBeDefined();
+      expect(g?.aliases?.length, term).toBeGreaterThan(0);
+      expect(glossarySlug(term), term).toMatch(/^[a-z0-9-]+$/);
+      expect(g?.definition, term).not.toMatch(/zdrow|kontuz|leki|dieta|lekarz/i);
     }
   });
 });

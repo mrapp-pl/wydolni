@@ -6,7 +6,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { PaceTablesLinks } from "@/components/calc/CalcIndex";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
-import { Card } from "@/components/ui/Card";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -71,8 +71,8 @@ export default function TempoHubPage() {
   return (
     <>
       <PageHeader title={title} lead={tc("calc.tempoHub.lead")} />
-      {sections.map(({ def, name, rows }) => (
-        <Card key={def.key}>
+      {sections.map(({ def, name, rows }, index) => (
+        <Disclosure key={def.key} summary={name} defaultOpen={index === 0}>
           <ScrollRegion label={name}>
             <table className="w-full text-md">
               <caption className="pb-2 text-left text-sm font-semibold text-ink">{name}</caption>
@@ -104,7 +104,7 @@ export default function TempoHubPage() {
               </tbody>
             </table>
           </ScrollRegion>
-        </Card>
+        </Disclosure>
       ))}
       <p className="max-w-prose text-xs text-muted">{tc("calc.tempoHub.disclaimer")}</p>
       <section className="flex flex-col gap-2">

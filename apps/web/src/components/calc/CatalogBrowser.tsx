@@ -6,7 +6,7 @@ import { ALL_PHASES, LEVELS, unitsFor, type Level, type Phase, type UnitCategory
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { Segmented, SelectField } from "./fields";
+import { Segmented } from "./fields";
 import { CATEGORY_ORDER, unitPath } from "./catalog";
 
 type All = "all";
@@ -34,8 +34,8 @@ export function CatalogBrowser() {
           onChange={setCategory}
           options={[{ value: "all" as const, label: all }, ...CATEGORY_ORDER.map((c) => ({ value: c, label: `${c} · ${t(`calc.catalog.categoryNames.${c}`)}` }))]}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
+        <div className="flex flex-col gap-4">
+          <Segmented
             label={t("calc.catalog.phase")}
             value={phase}
             onChange={setPhase}

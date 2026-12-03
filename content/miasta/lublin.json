@@ -1,0 +1,31 @@
+{
+  "slug": "lublin",
+  "name": "Lublin",
+  "locative": "Lublinie",
+  "intro": "Lublin leży na wzgórzach, więc trasy w mieście często mają podbiegi, a doliny rzeczne dają płaskie odcinki na spokojniejszy bieg. Dobrze wybrać jedną płaską pętlę do treningu tempa, a podbiegi traktować jako osobny trening.",
+  "places": [
+    {
+      "name": "Ogród Saski",
+      "note": "Park w centrum z alejkami, wygodny na rozgrzewkę i krótkie pętle."
+    },
+    {
+      "name": "Dolina Bystrzycy",
+      "note": "Tereny wzdłuż rzeki Bystrzycy — ścieżki na dłuższe, spokojne wybiegania."
+    },
+    {
+      "name": "Zalew Zemborzycki",
+      "note": "Okolica zbiornika na skraju miasta, otwarta przestrzeń na bieg w stałym tempie."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Lublin — oficjalny serwis miasta",
+      "url": "https://lublin.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

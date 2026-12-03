@@ -1,0 +1,27 @@
+{
+  "slug": "koszalin",
+  "name": "Koszalin",
+  "locative": "Koszalinie",
+  "intro": "Koszalin oferuje zarówno płaskie parkowe alejki, jak i wzniesienie z leśnymi ścieżkami. Blisko leży też jezioro Jamno, więc łatwo zaplanować dłuższy bieg poza centrum.",
+  "places": [
+    {
+      "name": "Park Książąt Pomorskich",
+      "note": "Park w mieście z alejkami na spokojne pętle i rozbieganie."
+    },
+    {
+      "name": "Góra Chełmska",
+      "note": "Wzniesienie z leśnymi ścieżkami, dobre na podbiegi i bieg terenowy."
+    },
+    {
+      "name": "Jezioro Jamno",
+      "note": "Okolice jeziora nadają się na dłuższy bieg po w większości płaskim terenie."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Koszalin — oficjalny serwis miasta",
+      "url": "https://www.koszalin.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

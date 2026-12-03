@@ -120,7 +120,7 @@ export function appReportUrl(path: string): string {
 }
 
 /** Sekcje ze stronami treści, na których pokazujemy „Popraw ten tekst” (#989). */
-export const CONTENT_SECTIONS = ["/poradniki", "/plany", "/slownik", "/blog", "/starty", "/katalog"] as const;
+export const CONTENT_SECTIONS = ["/poradniki", "/plany", "/slownik", "/blog", "/starty", "/katalog", "/bieganie"] as const;
 
 /** Czy ścieżka to strona treści (sekcja lub jej podstrona) — nie narzędzie, formularz ani strona prawna. */
 export function isContentPath(path: string): boolean {
