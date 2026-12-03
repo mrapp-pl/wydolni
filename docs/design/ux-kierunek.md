@@ -151,9 +151,10 @@ Order and dependencies live in the issues; S issues go first, A/C/T build on the
 
 ## 11. Status and decisions (updated 2026-12-03)
 
-**Landed:** stage 1 foundations (#532–#534, #558: layout helpers, `ContentCard`, `CardGrid`, `CategoryChips`, `Disclosure`, `Breadcrumbs`, `SearchField`, gap-scale guard test).
-**In review:** main menu + footer v2 (#562), `/poradniki` groups (#551), `/slownik` A–Z + `/plany` + empty hubs (#555), `ArticleLayout` on 47 guides (#565), `/kalkulatory` disclosures (#567), `/tempo` disclosures (#568).
-**Still open in the queue:** bottom navigation on phone (#536), home restructure (#538), `/poradniki` search and start-here (#539), `ToolLayout` (#546), QA matrix (#547), panel alignment (#548).
+**Landed:** stage 1 foundations (#532–#534, #558: layout helpers, `ContentCard`, `CardGrid`, `CategoryChips`, `Disclosure`, `Breadcrumbs`, `SearchField`, gap-scale guard test); `/kalkulatory` and `/tempo` disclosures (#567, #568); `/narzedzia` grouped by moment (#574).
+**In review (green, waiting for merge):** main menu + footer v2 (#562, merge first: it unblocks #536/#538), `ArticleLayout` on 47 guides (#565), `/poradniki` groups (#551), `/slownik` A–Z + `/plany` + empty hubs (#555), breadcrumbs on detail pages (#575, needs a CI re-run). **In review, CI pending:** `/kalkulatory` task categories (#578, split the 26-entry group first).
+**Still open in the queue:** bottom navigation on phone (#536), home restructure (#538), `/poradniki` search and start-here (#539), `ToolLayout` (#546), QA matrix (#547), panel alignment (#548), footer last 16 px (#569), curated next step (#570).
+Suggested merge order: #562 → #565 → #555 → #551 → #575 → #578.
 
 Decisions added in this pass:
 1. **No PNGs in the repository.** Screenshots are binaries in a public repo's history for good. PRs carry measurements (page height at 390 px, link counts) and a ticked checklist; the visual QA lane (#547) produces the light/dark/390 px matrix outside the repo.
@@ -161,4 +162,6 @@ Decisions added in this pass:
 3. **No disclosure state that changes after hydration.** Render the intended default state on the server (CSS for breakpoints) to avoid layout shift; the footer groups are the reference case.
 4. **One UX PR per page at a time.** Stacked branches that repeat another PR's files are rebased on `main` after the first merges. Every UX PR carries the `ux` label.
 5. **"Next step" is curated.** The first link of an old flat list is only a default; the top guides get an explicit choice (issue in the Content lane).
-6. Footer on phone target stays ≤ 40 % of the old height; v2 reaches ~58 %, the rest is a follow-up (feedback block under the accordion).
+6. Footer on phone: v2 reaches ~42 % of the old height (305 px, accordion groups collapsed on the server); accepted, the last ~16 px are #569.
+7. **A group has at most ~12 entries.** Longer groups are split by task or keep the first 8 with a nested "Pokaż wszystkie (N)" disclosure (all links stay in the DOM).
+8. **The QA helper never lives in `scripts/`** (gated path): `apps/web/e2e/`, output git-ignored, checklist in `docs/design/ux-qa-checklist.md`.
