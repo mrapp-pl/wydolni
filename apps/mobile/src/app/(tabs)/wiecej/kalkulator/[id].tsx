@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { useEffect, type ComponentType } from "react";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { calcMethodUrl, MOBILE_CALC_SLUGS } from "@wydolni/core/site";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -13,6 +13,7 @@ import { HrZonesCalc } from "@/components/calc/HrZonesCalc";
 import { PaceCalc } from "@/components/calc/PaceCalc";
 import { PbGapCalc } from "@/components/calc/PbGapCalc";
 import { PredictCalc } from "@/components/calc/PredictCalc";
+import { recordRecent } from "@/components/calc/recent";
 import { isMobileCalcId, type MobileCalcId } from "@/components/calc/registry";
 import { RunWalkPaceCalc } from "@/components/calc/RunWalkPaceCalc";
 import { ShoeCostCalc } from "@/components/calc/ShoeCostCalc";
@@ -51,6 +52,9 @@ const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
 /** Jeden kalkulator; tytuł ustawiamy tu, żeby nie zmieniać wspólnego układu „Więcej”. */
 export default function CalculatorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  useEffect(() => {
+    if (isMobileCalcId(id)) void recordRecent(id);
+  }, [id]);
   if (!isMobileCalcId(id)) return <Redirect href="/wiecej/kalkulatory" />;
   const Calc = CALC_COMPONENTS[id];
   return (

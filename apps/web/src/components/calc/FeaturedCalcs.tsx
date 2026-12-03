@@ -1,8 +1,4 @@
-import { carbsTarget } from "@wydolni/core/fueling";
-import { kmEffort, raceDistanceKm, solvePaceTimeDistance } from "@wydolni/core/calculators";
-import { predictRace } from "@wydolni/core/predict";
-import { t10kFromResult, trainingPaces } from "@wydolni/core/paces";
-import { formatDuration, formatPace } from "@wydolni/core/time";
+import { calcExample } from "@wydolni/core/calc-examples";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -10,45 +6,12 @@ import { ToolCard } from "@/components/ui/ToolCard";
 import { FEATURED } from "./goals";
 import { calcById, type CalcId } from "./registry";
 
-/** Example inputs; every shown number is computed by `@wydolni/core`. */
-const EXAMPLE_10K_S = 50 * 60;
-
-/** Example result for a featured tool (value only; null = tool has no example, card is skipped). */
-export function featuredExample(id: CalcId): string | null {
-  switch (id) {
-    case "pace": {
-      const r = solvePaceTimeDistance({ solveFor: "pace", distanceKm: 10, timeSeconds: EXAMPLE_10K_S });
-      return r ? formatPace(r.paceSecPerKm) : null;
-    }
-    case "predict": {
-      const p = predictRace(EXAMPLE_10K_S, 10, raceDistanceKm("hm"));
-      return p ? formatDuration((p.range.fast + p.range.slow) / 2) : null;
-    }
-    case "trainingPaces": {
-      const t10k = t10kFromResult({ kind: "10k", timeSeconds: EXAMPLE_10K_S });
-      if (t10k === null) return null;
-      const e = trainingPaces(t10k).E;
-      return `${formatPace(e.fast)}–${formatPace(e.slow)}`;
-    }
-    case "kmEffort": {
-      const k = kmEffort(30, 1200);
-      return k ? String(Math.round(k.effortKm)) : null;
-    }
-    case "gels": {
-      const c = carbsTarget(3.5 * 3600);
-      return c.range ? `${c.range.min}–${c.range.max}` : null;
-    }
-    default:
-      return null;
-  }
-}
-
 const ICON: Partial<Record<CalcId, IconName>> = { pace: "clock", predict: "trends", trainingPaces: "run", kmEffort: "goals", gels: "nutrition" };
 
 /** 4–6 featured tools as rich cards (benefit + computed example). `basePath` = /kalkulatory or /app/kalkulatory. */
 export function FeaturedCalcs({ basePath }: { basePath: string }) {
   const items = FEATURED.flatMap((id, i) => {
-    const value = featuredExample(id);
+    const value = calcExample(id);
     return value === null ? [] : [{ id, value, i }];
   });
   return (

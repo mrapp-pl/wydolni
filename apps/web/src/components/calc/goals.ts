@@ -1,6 +1,7 @@
 // Runner goals for the calculators hub (web, panel). Display only: no change to URLs or maths.
 // Built on the task categories in categories.ts, with explicit overrides for trail and nutrition/gear tools.
 import type { GoalTone } from "@/components/ui/GoalTile";
+import { FEATURED_EXAMPLE_IDS, type FeaturedExampleId } from "@wydolni/core/calc-examples";
 import { CALC_CATEGORY, type CalcCategory } from "./categories";
 import { CALCULATORS, type CalcId } from "./registry";
 
@@ -34,7 +35,7 @@ export function calcsForGoal(goal: CalcGoal): CalcId[] {
 }
 
 /** The featured tools (cards with a computed example). Order = order on the hub. */
-export const FEATURED: readonly CalcId[] = ["pace", "predict", "trainingPaces", "kmEffort", "gels"];
+export const FEATURED: readonly (CalcId & FeaturedExampleId)[] = FEATURED_EXAMPLE_IDS;
 
 /** Max entries shown in a goal before the nested "show all" disclosure. All stay in the DOM. */
 export const GOAL_PREVIEW = 8;
