@@ -29,6 +29,7 @@ export default function NewPasswordScreen() {
   const client = supabase;
 
   async function submit() {
+    if (busy || account.status !== "signedIn") return;
     if (passwordProblem(password)) {
       setError(t("auth.register.errors.password"));
       return;
@@ -69,6 +70,8 @@ export default function NewPasswordScreen() {
           reveal
           autoComplete="new-password"
           textContentType="newPassword"
+          returnKeyType="go"
+          onSubmitEditing={() => void submit()}
         />
         <FormMessage message={message} />
         <Button label={t("auth.newPassword.submit")} onPress={submit} disabled={busy || account.status !== "signedIn"} />

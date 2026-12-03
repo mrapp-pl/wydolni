@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentRef, type Ref } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { borderWidth, fontSize, layout, nativeFontFamily, radius, space } from "@wydolni/ui-tokens";
@@ -15,10 +15,12 @@ type FieldProps = TextInputProps & {
   reveal?: boolean;
   /** Dopisek do etykiety i nazwy dostępnej: „(wymagane)” albo „(opcjonalnie)”. */
   marker?: "required" | "optional";
+  /** Ref do TextInput — pozwala przenieść fokus do następnego pola (returnKeyType "next"). */
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
 };
 
 /** Pole tekstowe z etykietą nad polem, podpowiedzią i błędem. */
-export function Field({ label, hint, error, numeric, reveal, marker, style, onFocus, onBlur, ...props }: FieldProps) {
+export function Field({ label, hint, error, numeric, reveal, marker, inputRef, style, onFocus, onBlur, ...props }: FieldProps) {
   const { c } = useAppTheme();
   const [focused, setFocused] = useState(false);
   const [shown, setShown] = useState(false);
@@ -29,6 +31,7 @@ export function Field({ label, hint, error, numeric, reveal, marker, style, onFo
       <AppText variant="caption">{markedLabel}</AppText>
       <View>
         <TextInput
+          ref={inputRef}
           accessibilityLabel={error ? `${markedLabel}, ${error}` : markedLabel}
           accessibilityHint={error ? undefined : hint}
           placeholderTextColor={c.muted}

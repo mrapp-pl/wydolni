@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { TextInput } from "react-native";
+import type { ComponentRef } from "react";
 import { router } from "expo-router";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
@@ -22,13 +24,14 @@ export default function LoginScreen() {
   const [emailError, setEmailError] = useState<string | undefined>();
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     if (account.status === "signedIn") router.replace("/");
   }, [account.status]);
 
   async function submit() {
-    if (!supabase) return;
+    if (!supabase || busy) return;
     if (!isEmail(email)) {
       setEmailError(t("auth.register.errors.email"));
       return;
@@ -94,6 +97,9 @@ export default function LoginScreen() {
           autoCapitalize="none"
           autoComplete="email"
           textContentType="emailAddress"
+          returnKeyType={magic ? "go" : "next"}
+          submitBehavior={magic ? "blurAndSubmit" : "submit"}
+          onSubmitEditing={magic ? () => void submit() : () => passwordRef.current?.focus()}
         />
         {!magic ? (
           <Field
@@ -103,6 +109,9 @@ export default function LoginScreen() {
             reveal
             autoComplete="current-password"
             textContentType="password"
+            inputRef={passwordRef}
+            returnKeyType="go"
+            onSubmitEditing={() => void submit()}
           />
         ) : null}
         <FormMessage message={message} />
