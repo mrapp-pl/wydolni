@@ -1,0 +1,31 @@
+{
+  "slug": "szczecin",
+  "name": "Szczecin",
+  "locative": "Szczecinie",
+  "intro": "Szczecin ma duże tereny zielone wokół centrum i ścieżki nad Odrą, a nawierzchnia w parkach jest często miękka. To dobre miasto na pierwsze regularne bieganie, choć nad wodą bywa wietrznie.",
+  "places": [
+    {
+      "name": "Jasne Błonia",
+      "note": "Duży, otwarty park z alejkami — dobry na bieg po miękkim podłożu i krótkie interwały."
+    },
+    {
+      "name": "Wały Chrobrego i bulwar nad Odrą",
+      "note": "Płaski deptak nad rzeką, łatwy do wydłużania w obie strony."
+    },
+    {
+      "name": "Puszcza Bukowa",
+      "note": "Rozległy las na skraju miasta ze ścieżkami o zmiennym nachyleniu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Szczecin — oficjalny serwis miasta",
+      "url": "https://www.szczecin.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "rzeszow",
+  "name": "Rzeszów",
+  "locative": "Rzeszowie",
+  "intro": "Rzeszów leży nad Wisłokiem, więc obok miejskich ulic są bulwary i ścieżki rzeczne, które pozwalają ułożyć trasę z dala od jezdni. Teren jest łagodnie pofałdowany, a w dolinie rzeki płaski.",
+  "places": [
+    {
+      "name": "Bulwary nad Wisłokiem",
+      "note": "Płaskie ścieżki wzdłuż rzeki — wygodne na wybieganie w obie strony."
+    },
+    {
+      "name": "Zalew Rzeszowski",
+      "note": "Okolica zbiornika, otwarta przestrzeń na bieg w stałym tempie."
+    },
+    {
+      "name": "Lasek Pobitno",
+      "note": "Zalesiony teren na skraju miasta ze ścieżkami — zmiana od asfaltu i miejsce na bieg po miękkim podłożu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Rzeszów — oficjalny serwis miasta",
+      "url": "https://www.erzeszow.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

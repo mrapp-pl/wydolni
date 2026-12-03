@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { CITY_PAGES } from "@wydolni/core/city-pages";
+import { readCityPages } from "@/lib/city-catalog-files";
 import { GLOSSARY } from "@wydolni/core/glossary";
 import { PLAN_PAGES, PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
 import { raceDistanceLabel } from "@wydolni/core/race-catalog";
@@ -39,7 +39,7 @@ describe("og-text", () => {
     expect(cityOgLines("Łódź", 5).sub).toMatch(/^5 miejsc /);
     expect(cityOgLines("Łódź", 12).sub).toMatch(/^12 miejsc /);
     expect(cityOgLines("Łódź", 22).sub).toMatch(/^22 miejsca /);
-    for (const city of CITY_PAGES) {
+    for (const city of readCityPages()) {
       const { headline, sub } = cityOgLines(city.name, city.places.length);
       expect(headline.length, city.slug).toBeGreaterThan(0);
       expect(`${headline}${sub}`).toMatch(/^[\x20-\x7e]+$/);

@@ -1,0 +1,31 @@
+{
+  "slug": "torun",
+  "name": "Toruń",
+  "locative": "Toruniu",
+  "intro": "Toruń jest zwarty: z Rynku Staromiejskiego szybko dojdziesz nad Wisłę albo w las. Dla początkujących to miasto bez dużych przewyższeń, z dobrymi trasami nad rzeką.",
+  "places": [
+    {
+      "name": "Bulwar Filadelfijski",
+      "note": "Płaski deptak nad Wisłą z widokiem na Stare Miasto — bieg po równym, spokojny."
+    },
+    {
+      "name": "Błonia Nadwiślańskie",
+      "note": "Otwarte tereny nad rzeką, łatwe do ułożenia pętli o dowolnej długości."
+    },
+    {
+      "name": "Las Barbarka",
+      "note": "Leśne ścieżki na skraju miasta — dobra zmiana po bieganiu po asfalcie."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Toruń — oficjalny serwis miasta",
+      "url": "https://www.torun.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

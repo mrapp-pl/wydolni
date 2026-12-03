@@ -1,0 +1,31 @@
+{
+  "slug": "bialystok",
+  "name": "Białystok",
+  "locative": "Białymstoku",
+  "intro": "Białystok jest miastem w większości płaskim, z dużymi parkami blisko centrum, więc to wygodna baza dla początkujących. Zimą sprawdź stan ścieżek, bo parkowe alejki mogą być oblodzone.",
+  "places": [
+    {
+      "name": "Planty",
+      "note": "Zielony pas w centrum z alejkami na krótkie, spokojne bieganie."
+    },
+    {
+      "name": "Park Branickich",
+      "note": "Zabytkowy park z alejkami, dobry na rozbieganie i krótkie pętle."
+    },
+    {
+      "name": "Las Zwierzyniecki",
+      "note": "Kompleks leśny na skraju miasta ze ścieżkami na dłuższe wybiegania."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Białystok — oficjalny serwis miasta",
+      "url": "https://www.bialystok.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

@@ -21,7 +21,23 @@ export type CatalogRace = {
   checkedAt: string;
   /** Otwarcie zapisów potwierdzone u organizatora (opcjonalne): dzień `YYYY-MM-DD` i godzina `HH:MM` (Europe/Warsaw). */
   registrationOpens?: { date: string; time?: string };
+  /** Limit czasu na trasie w minutach (opcjonalny, wg organizatora). */
+  timeLimitMinutes?: number;
+  /** Nawierzchnia trasy (opcjonalna). */
+  surface?: RaceSurface;
+  /** Profil trasy (opcjonalny). */
+  profile?: RaceProfile;
+  /** Krótka uwaga o trasie (opcjonalna, bez adresów i danych kontaktowych). */
+  courseNote?: string;
 };
+
+export const RACE_SURFACES = ["road", "trail", "mixed"] as const;
+export const RACE_PROFILES = ["flat", "rolling", "hilly"] as const;
+export type RaceSurface = (typeof RACE_SURFACES)[number];
+export type RaceProfile = (typeof RACE_PROFILES)[number];
+const MAX_NOTE = 280;
+const MAX_TIME_LIMIT_MIN = 60 * 48;
+const URL_LIKE = /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:pl|com|eu|org|net)\b/i;
 
 export type RaceParseResult = { ok: true; race: CatalogRace } | { ok: false; errors: string[] };
 
@@ -101,8 +117,46 @@ export function parseCatalogRace(input: unknown): RaceParseResult {
       registrationOpens = typeof rTime === "string" ? { date: rDate, time: rTime.trim() } : { date: rDate };
     }
   }
+  let timeLimitMinutes: number | undefined;
+  if (raw.timeLimitMinutes !== undefined) {
+    const v = raw.timeLimitMinutes;
+    if (typeof v !== "number" || !Number.isInteger(v) || v <= 0 || v > MAX_TIME_LIMIT_MIN) {
+      errors.push(`timeLimitMinutes: liczba całkowita minut z zakresu 1–${MAX_TIME_LIMIT_MIN}`);
+    } else {
+      timeLimitMinutes = v;
+    }
+  }
+  let surface: RaceSurface | undefined;
+  if (raw.surface !== undefined) {
+    if (typeof raw.surface === "string" && (RACE_SURFACES as readonly string[]).includes(raw.surface)) surface = raw.surface as RaceSurface;
+    else errors.push(`surface: jedna z wartości ${RACE_SURFACES.join(", ")}`);
+  }
+  let profile: RaceProfile | undefined;
+  if (raw.profile !== undefined) {
+    if (typeof raw.profile === "string" && (RACE_PROFILES as readonly string[]).includes(raw.profile)) profile = raw.profile as RaceProfile;
+    else errors.push(`profile: jedna z wartości ${RACE_PROFILES.join(", ")}`);
+  }
+  let courseNote: string | undefined;
+  if (raw.courseNote !== undefined) {
+    const v = typeof raw.courseNote === "string" ? raw.courseNote.trim() : "";
+    if (!v) errors.push("courseNote: niepusty tekst albo pomiń pole");
+    else if (v.length > MAX_NOTE) errors.push(`courseNote: za długie (max ${MAX_NOTE} znaków)`);
+    else if (URL_LIKE.test(v)) errors.push("courseNote: bez adresów internetowych");
+    else if (EMAIL.test(v) || PHONE.test(v)) errors.push("courseNote: bez danych kontaktowych (e-mail, telefon)");
+    else courseNote = v;
+  }
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, race: { id, name, city, date, distancesKm, sourceUrl, checkedAt, ...(registrationOpens ? { registrationOpens } : {}) } };
+  return {
+    ok: true,
+    race: {
+      id, name, city, date, distancesKm, sourceUrl, checkedAt,
+      ...(registrationOpens ? { registrationOpens } : {}),
+      ...(timeLimitMinutes !== undefined ? { timeLimitMinutes } : {}),
+      ...(surface ? { surface } : {}),
+      ...(profile ? { profile } : {}),
+      ...(courseNote ? { courseNote } : {}),
+    },
+  };
 }
 
 /** Błędy całego katalogu: każdy wpis osobno + duplikaty id. `files` = pary (nazwa pliku, zawartość). */

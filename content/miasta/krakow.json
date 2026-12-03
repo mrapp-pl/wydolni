@@ -1,0 +1,35 @@
+{
+  "slug": "krakow",
+  "name": "Kraków",
+  "locative": "Krakowie",
+  "intro": "Kraków ma kilka dobrych, płaskich pętli blisko centrum i pagórkowate lasy na zachodzie dla tych, którzy chcą potrenować podbiegi. Latem wybieraj wczesny ranek, zimą pamiętaj o oblodzonych bulwarach.",
+  "places": [
+    {
+      "name": "Błonia",
+      "note": "Otwarta łąka z pętlą wokół — płaska trasa o znanym dystansie, dobra na test tempa."
+    },
+    {
+      "name": "Bulwary Wiślane",
+      "note": "Szeroka ścieżka wzdłuż rzeki, łatwa do wydłużania w obie strony."
+    },
+    {
+      "name": "Planty",
+      "note": "Pętla wokół Starego Miasta — spokojny bieg przez zieleń, najlepiej poza godzinami szczytu."
+    },
+    {
+      "name": "Las Wolski",
+      "note": "Wzniesienia i ścieżki leśne, dobre na naukę podbiegów i bieg terenowy."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Kraków — oficjalny serwis miasta",
+      "url": "https://www.krakow.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

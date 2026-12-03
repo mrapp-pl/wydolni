@@ -22,6 +22,13 @@ describe("/narzedzia", () => {
     }
   });
 
+  it("groups tools by moment under h2 headings", () => {
+    for (const key of ["Before", "During", "After", "Group"]) {
+      expect(html).toContain(t(`calc.index.toolsGroup${key}` as never));
+    }
+    expect(html.match(/<h2/g)).toHaveLength(4);
+  });
+
   it("has one h1, an ItemList and breadcrumbs", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain("ItemList");

@@ -1,0 +1,31 @@
+{
+  "slug": "czestochowa",
+  "name": "Częstochowa",
+  "locative": "Częstochowie",
+  "intro": "Częstochowa ma w centrum szeroką aleję i kilka parków, które pozwalają ułożyć krótsze i dłuższe pętle bez dojazdu poza miasto. W dni pielgrzymek centrum bywa zatłoczone, dlatego na bieg wybierz godziny poza szczytem.",
+  "places": [
+    {
+      "name": "Aleja Najświętszej Maryi Panny",
+      "note": "Główna aleja miasta — szeroki, prosty odcinek na krótkie odcinki w tempie; uważaj na pieszych."
+    },
+    {
+      "name": "Park Lisiniec",
+      "note": "Duży park z alejkami, dobry na dłuższe, spokojne bieganie."
+    },
+    {
+      "name": "Park Staszica",
+      "note": "Park blisko centrum — wygodne miejsce na rozgrzewkę i krótkie pętle."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Częstochowa — oficjalny serwis miasta",
+      "url": "https://www.czestochowa.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

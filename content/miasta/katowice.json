@@ -1,0 +1,31 @@
+{
+  "slug": "katowice",
+  "name": "Katowice",
+  "locative": "Katowicach",
+  "intro": "Katowice mają dużo zieleni blisko centrum i rozległe lasy na południu miasta. Teren bywa pofałdowany, więc przy planowaniu tempa licz się z wolniejszymi odcinkami na podbiegach.",
+  "places": [
+    {
+      "name": "Dolina Trzech Stawów",
+      "note": "Park z alejkami i stawami, dobry na krótkie pętle i spokojne bieganie."
+    },
+    {
+      "name": "Park Kościuszki",
+      "note": "Duży park leśny z licznymi ścieżkami o zróżnicowanej nawierzchni."
+    },
+    {
+      "name": "Park Śląski w Chorzowie",
+      "note": "Rozległy teren zieleni w sąsiedztwie miasta, z alejkami nadającymi się na dłuższy bieg."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Katowice — oficjalny serwis miasta",
+      "url": "https://www.katowice.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

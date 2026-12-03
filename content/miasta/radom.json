@@ -1,0 +1,31 @@
+{
+  "slug": "radom",
+  "name": "Radom",
+  "locative": "Radomiu",
+  "intro": "Radom to miasto na równinie, więc trasy są w większości płaskie, a do biegu nadają się zarówno parki, jak i okolice zalewu. To dobry wybór na wybieganie i trening tempa dla początkujących; przed wyjściem sprawdź stan nawierzchni.",
+  "places": [
+    {
+      "name": "Zalew na Borkach",
+      "note": "Okolica zbiornika — spokojne, otwarte miejsce na wybieganie."
+    },
+    {
+      "name": "Park Kościuszki",
+      "note": "Miejski park z alejkami, wygodny na krótkie pętle i rozbieganie."
+    },
+    {
+      "name": "Lasek Ludwików",
+      "note": "Teren zielony w mieście, przydatny jako przerwa od asfaltu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Radom — oficjalny serwis miasta",
+      "url": "https://www.radom.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "bydgoszcz",
+  "name": "Bydgoszcz",
+  "locative": "Bydgoszczy",
+  "intro": "Bydgoszcz leży nad Brdą i ma kilka dużych terenów zieleni, więc łatwo ułożyć trasę poza ruchliwymi ulicami. Teren jest w większości płaski, co sprzyja treningowi tempa.",
+  "places": [
+    {
+      "name": "Bulwary nad Brdą",
+      "note": "Płaski deptak wzdłuż rzeki — bieg po równym, spokojne tempo."
+    },
+    {
+      "name": "Myślęcinek",
+      "note": "Duży park leśny na skraju miasta z wieloma ścieżkami o różnej nawierzchni."
+    },
+    {
+      "name": "Wyspa Młyńska",
+      "note": "Zielony teren w centrum, odpowiedni na krótkie pętle i rozbieganie."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Bydgoszcz — oficjalny serwis miasta",
+      "url": "https://www.bydgoszcz.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

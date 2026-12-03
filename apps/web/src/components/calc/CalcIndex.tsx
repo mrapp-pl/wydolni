@@ -1,6 +1,7 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
-import { CITY_PAGES } from "@wydolni/core/city-pages";
+import { readCityPages } from "@/lib/city-catalog-files";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -91,10 +92,12 @@ export function QuickStartCards() {
 }
 
 /** Lista kalkulatorów w grupach z wyszukiwarką (strona publiczna): pełna lista jest w HTML także bez JS. */
-export function CalcIndex({ basePath }: { basePath: string }) {
+export function CalcIndex({ basePath, beforeList, collapsible }: { basePath: string; beforeList?: ReactNode; collapsible?: boolean }) {
   return (
     <CalcSearch
       basePath={basePath}
+      beforeList={beforeList}
+      collapsible={collapsible}
       items={CALCULATORS.map((c) => ({
         id: c.id,
         slug: c.slug,
@@ -177,7 +180,7 @@ export function CityPagesLinks() {
       </h2>
       <p className="text-sm text-muted">{t("calc.index.citiesLead")}</p>
       <ul className="flex flex-wrap gap-2">
-        {CITY_PAGES.map((c) => (
+        {readCityPages().map((c) => (
           <li key={c.slug}>
             <Link href={`/bieganie/${c.slug}`} className={pill}>
               {c.name}

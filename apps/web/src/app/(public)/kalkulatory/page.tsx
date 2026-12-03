@@ -7,6 +7,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/component
 import { TOOLS } from "@/lib/tools";
 import { JanuaryBlock } from "@/components/calc/JanuaryBlock";
 import { CalcSuggestLink } from "@/components/site/CalcSuggestLink";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
@@ -58,12 +59,14 @@ export default function CalculatorsPage() {
           { href: "/poradniki/jak-zaczac-biegac", label: t("site.january.guide") },
         ]}
       />
-      <QuickStartCards />
-      <CalcIndex basePath="/kalkulatory" />
-      <TempoTargetsLinks />
-      <PaceTablesLinks />
-      <CityPagesLinks />
-      <ul className="flex flex-col gap-1">
+      <CalcIndex basePath="/kalkulatory" beforeList={<QuickStartCards />} collapsible />
+      <Disclosure summary={t("calc.index.tablesGroupTitle")}>
+        <p className="mb-4 text-sm text-muted">{t("calc.index.tablesGroupLead")}</p>
+        <div className="flex flex-col gap-6">
+          <TempoTargetsLinks />
+          <PaceTablesLinks />
+          <CityPagesLinks />
+          <ul className="flex flex-col gap-1">
         {[
           { href: "/kalkulatory/trail", title: t("calc.trailHub.name"), lead: t("calc.trailHub.lead") },
           { href: "/kalkulatory/wyzwanie-4-tygodnie", title: t("calc.couchChallenge.title"), lead: t("calc.couchChallenge.lead") },
@@ -77,7 +80,9 @@ export default function CalculatorsPage() {
             : {item.lead}
           </li>
         ))}
-      </ul>
+          </ul>
+        </div>
+      </Disclosure>
       <CalcSuggestLink />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>

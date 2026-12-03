@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { goalPlanHref } from "@wydolni/core/goal-prefill";
 import { daysUntilRace, isRaceIndexable, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd } from "@wydolni/core/race-catalog";
+import { formatDurationWords } from "@wydolni/core/time";
 import { startBagHref } from "@wydolni/core/start-card-url";
 import { localDay } from "@wydolni/core/local-day";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -77,6 +78,7 @@ export default async function RacePage({ params }: Props) {
 
   const daysLeft = daysUntilRace(race, today);
   const countdown = daysLeft > 0 ? tp("starty.detail.countdown", daysLeft) : daysLeft === 0 ? t("starty.detail.countdownToday") : t("starty.detail.countdownPast");
+  const hasCourse = race.timeLimitMinutes !== undefined || !!race.surface || !!race.profile || !!race.courseNote;
   const planHref = goalPlanHref(race.date, race.distancesKm);
   const bagHref = startBagHref(race.distancesKm);
   return (
@@ -100,6 +102,39 @@ export default async function RacePage({ params }: Props) {
             <dd className="font-semibold">{race.distancesKm.map(raceDistanceLabel).join(", ")}</dd>
           </div>
         </dl>
+        {hasCourse ? (
+          <div className="mt-4">
+            <h2 className="text-md font-semibold text-ink">{t("starty.detail.course.title")}</h2>
+            <dl className="mt-2 flex flex-col gap-2 text-md text-ink">
+              {race.timeLimitMinutes !== undefined ? (
+                <div>
+                  <dt className="text-sm text-muted">{t("starty.detail.course.timeLimit")}</dt>
+                  <dd className="font-semibold">{t("starty.detail.course.timeLimitValue", { time: formatDurationWords(race.timeLimitMinutes * 60) })}</dd>
+                </div>
+              ) : null}
+              {race.surface ? (
+                <div>
+                  <dt className="text-sm text-muted">{t("starty.detail.course.surface")}</dt>
+                  <dd className="font-semibold">{t(`starty.detail.course.surfaces.${race.surface}`)}</dd>
+                </div>
+              ) : null}
+              {race.profile ? (
+                <div>
+                  <dt className="text-sm text-muted">{t("starty.detail.course.profile")}</dt>
+                  <dd className="font-semibold">{t(`starty.detail.course.profiles.${race.profile}`)}</dd>
+                </div>
+              ) : null}
+            </dl>
+            {race.courseNote ? <p className="mt-2 text-sm text-muted [overflow-wrap:anywhere]">{race.courseNote}</p> : null}
+            {race.timeLimitMinutes !== undefined ? (
+              <p className="mt-2 text-sm">
+                <Link href="/kalkulatory/limit-czasowy" className={INLINE_LINK}>
+                  {t("starty.detail.course.cutoffLink")}
+                </Link>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <p className="mt-4 text-sm text-muted">
           {t("starty.checked", { date: formatDayLong(race.checkedAt) })}
           {isStaleRace(race, today) ? <> · {t("starty.stale")}</> : null}
