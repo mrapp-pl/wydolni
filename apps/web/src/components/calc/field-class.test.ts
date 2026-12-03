@@ -19,3 +19,15 @@ describe("fieldClass", () => {
     }
   });
 });
+
+// `rounded-md` does not exist in our theme (radii are token-only), and inputs use the stronger border (WCAG 1.4.11).
+describe("hand-rolled inputs", () => {
+  it("use token radii and the strong border", () => {
+    const root = join(__dirname, "..");
+    for (const f of ["ui/SearchField.tsx", "ui/CodeBlock.tsx", "plan/RunWalkPanel.tsx", "plan/RunWalkIcsTool.tsx", "race/RaceStarButton.tsx"]) {
+      const src = readFileSync(join(root, f), "utf8");
+      expect(src, f).not.toContain("rounded-md");
+      expect(src, f).not.toMatch(/border border-line bg-surface/);
+    }
+  });
+});

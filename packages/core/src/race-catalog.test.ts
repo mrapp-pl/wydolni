@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { todayLocal } from "./calendar";
-import { daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, isStaleRace, staleUpcomingRaceIds, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
+import { daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, raceSeasonRaces, raceSeasonWindow, RACE_SEASONS, isStaleRace, staleUpcomingRaceIds, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
 
 const valid = {
   id: "polmaraton-przyklad-2027",
@@ -270,5 +270,32 @@ describe("groupRacesByMonth", () => {
   it("the same month in different years stays separate", () => {
     const groups = groupRacesByMonth([race("a", "2026-12-31"), race("b", "2027-12-01")]);
     expect(groups.map((g) => g.month)).toEqual(["2026-12", "2027-12"]);
+  });
+});
+
+describe("raceSeasonWindow / raceSeasonRaces", () => {
+  const mk = (id: string, date: string, checkedAt = "2027-04-01"): CatalogRace => ({ ...(valid as unknown as CatalogRace), id, date, checkedAt });
+
+  it("window stays in the current year until its last day, then rolls over", () => {
+    expect(raceSeasonWindow("majowka", "2027-03-01")).toEqual({ from: "2027-05-01", to: "2027-05-03", year: 2027 });
+    expect(raceSeasonWindow("majowka", "2027-05-03")).toEqual({ from: "2027-05-01", to: "2027-05-03", year: 2027 });
+    expect(raceSeasonWindow("majowka", "2027-05-04")).toEqual({ from: "2028-05-01", to: "2028-05-03", year: 2028 });
+    expect(raceSeasonWindow("11-listopada", "2027-11-11").year).toBe(2027);
+    expect(raceSeasonWindow("11-listopada", "2027-11-12").year).toBe(2028);
+  });
+
+  it("filters by the window (inclusive) and drops stale data", () => {
+    const races = [mk("a", "2027-05-01"), mk("b", "2027-05-03"), mk("out", "2027-05-04"), mk("old", "2027-05-02", "2026-12-01")];
+    const r = raceSeasonRaces(races, "majowka", "2027-04-10");
+    expect(r.year).toBe(2027);
+    expect(r.races.map((x) => x.id)).toEqual(["a", "b"]);
+  });
+
+  it("every season has a valid MM-DD window with from <= to", () => {
+    for (const s of RACE_SEASONS) {
+      expect(s.from).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+      expect(s.to).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+      expect(s.from <= s.to).toBe(true);
+    }
   });
 });

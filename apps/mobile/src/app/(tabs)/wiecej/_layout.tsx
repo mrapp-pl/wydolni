@@ -16,6 +16,7 @@ export default function MoreLayout() {
       <Stack.Screen name="buty" options={{ title: t("nav.shoes") }} />
       <Stack.Screen name="kalkulatory" options={{ title: t("nav.calculators") }} />
       <Stack.Screen name="katalog" options={{ title: t("nav.catalog") }} />
+      <Stack.Screen name="slownik" options={{ title: t("calc.glossary.name") }} />
       <Stack.Screen name="profil" options={{ title: t("nav.profile") }} />
       <Stack.Screen name="ustawienia" options={{ title: t("nav.settings") }} />
       <Stack.Screen name="dokumenty" options={{ title: t("legal.screen.title") }} />
