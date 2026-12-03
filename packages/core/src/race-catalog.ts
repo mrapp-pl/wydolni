@@ -274,3 +274,29 @@ export function newYearRaces(races: readonly CatalogRace[], today: string): { ye
   const { from, to, year } = newYearWindow(today);
   return { year, races: racesBetween(races, from, to).filter((r) => !isStaleRace(r, today)) };
 }
+
+/** Seasonal race lists (peak-demand dates). One entry per season; `from`/`to` are `MM-DD`, inclusive. */
+export const RACE_SEASONS = [
+  { id: "majowka", from: "05-01", to: "05-03" },
+  { id: "11-listopada", from: "11-10", to: "11-11" },
+] as const;
+
+export type RaceSeasonId = (typeof RACE_SEASONS)[number]["id"];
+
+/**
+ * Date window of a season: the current year until the last day of the window (inclusive), then the next year.
+ * `today` = `YYYY-MM-DD` computed locally.
+ */
+export function raceSeasonWindow(id: RaceSeasonId, today: string): { from: string; to: string; year: number } {
+  const season = RACE_SEASONS.find((s) => s.id === id);
+  if (!season) throw new Error(`Unknown race season: ${id}`);
+  const year = Number(today.slice(0, 4));
+  const y = today <= `${year}-${season.to}` ? year : year + 1;
+  return { from: `${y}-${season.from}`, to: `${y}-${season.to}`, year: y };
+}
+
+/** Races of a season: only those whose date was checked at the organizer no more than 90 days ago. */
+export function raceSeasonRaces(races: readonly CatalogRace[], id: RaceSeasonId, today: string): { year: number; races: CatalogRace[] } {
+  const { from, to, year } = raceSeasonWindow(id, today);
+  return { year, races: racesBetween(races, from, to).filter((r) => !isStaleRace(r, today)) };
+}
