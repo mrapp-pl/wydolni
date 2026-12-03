@@ -5,6 +5,7 @@ import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
+import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
@@ -85,9 +86,11 @@ export default function SurfacesGuidePage() {
           <p className="text-md text-ink">{tc(`guides.surfaces.${s}Body` as ContentKey)}</p>
         </section>
       ))}
-      <Card className="overflow-x-auto">
+      <Card>
         <h2 className="text-lg font-semibold text-ink">{tc("guides.surfaces.tableTitle")}</h2>
-        <table className="mt-2 w-full min-w-[32rem] text-left text-md text-ink">
+        <ScrollRegion label={tc("guides.surfaces.tableTitle")} className="mt-2">
+        <table className="w-full min-w-[32rem] text-left text-md text-ink">
+          <caption className="sr-only">{tc("guides.surfaces.tableTitle")}</caption>
           <thead>
             <tr>
               {(["colSurface", "colPace", "colPlanning"] as const).map((c) => (
@@ -105,6 +108,7 @@ export default function SurfacesGuidePage() {
             ))}
           </tbody>
         </table>
+        </ScrollRegion>
       </Card>
       <Card>
         <h2 className="text-lg font-semibold text-ink">{tc("guides.surfaces.toolsTitle")}</h2>
