@@ -1,0 +1,31 @@
+{
+  "slug": "gliwice",
+  "name": "Gliwice",
+  "locative": "Gliwicach",
+  "intro": "Gliwice to miasto o płaskim, przemysłowym charakterze z dużą ilością zieleni na obrzeżach. Wzdłuż wody i w lasach można ułożyć zarówno szybkie, równe wybiegania, jak i spokojniejsze biegi po miękkiej nawierzchni.",
+  "places": [
+    {
+      "name": "Kanał Gliwicki",
+      "note": "Szlak wzdłuż wody — płaski i prosty, dobrze nadaje się na równe tempo i dłuższe wybiegania."
+    },
+    {
+      "name": "Park Chopina",
+      "note": "Zielony teren w pobliżu centrum, wygodny na rozbieganie i krótkie pętle."
+    },
+    {
+      "name": "Lasy Łabędzkie",
+      "note": "Kompleks leśny na północy miasta z miękkimi ścieżkami — dla tych, którzy wolą odpocząć od asfaltu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Gliwice — oficjalny serwis miasta",
+      "url": "https://www.gliwice.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}
