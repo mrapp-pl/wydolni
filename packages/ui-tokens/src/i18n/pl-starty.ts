@@ -87,5 +87,23 @@ export const plStarty = {
     breadcrumb: "Biegi noworoczne",
     footnote: "Pokazujemy tylko starty, których dane sprawdzono nie dawniej niż 90 dni temu. Datę zawsze potwierdź u organizatora.",
   },
+  season: {
+    majowka: {
+      name: "Biegi na majówkę {year}",
+      title: "Biegi na majówkę {year} — starty 1–3 maja",
+      lead: "Starty biegowe z katalogu, które odbywają się między 1 a 3 maja {year}. Każdy ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
+      empty: "Nie mamy jeszcze w katalogu żadnego startu na 1–3 maja {year} ze świeżo sprawdzoną datą. Znasz taki bieg? Zgłoś go.",
+      breadcrumb: "Biegi na majówkę",
+      other: "Biegi 10–11 listopada",
+    },
+    "11-listopada": {
+      name: "Biegi niepodległościowe {year}",
+      title: "Biegi niepodległościowe {year} — starty 10–11 listopada",
+      lead: "Starty biegowe z katalogu, które odbywają się 10 lub 11 listopada {year}. Każdy ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
+      empty: "Nie mamy jeszcze w katalogu żadnego startu na 10–11 listopada {year} ze świeżo sprawdzoną datą. Znasz taki bieg? Zgłoś go.",
+      breadcrumb: "Biegi 11 listopada",
+      other: "Biegi na majówkę",
+    },
+  },
   footerLink: "Starty biegowe",
 } as const;

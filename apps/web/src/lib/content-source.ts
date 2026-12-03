@@ -21,7 +21,7 @@ const GENERATED_PLANS_SOURCE = "packages/ui-tokens/src/i18n/pl-plany.ts";
 const STATIC_PLAN_SLUGS: ReadonlySet<string> = new Set(["od-zera-do-5-km", "marszobieg-z-wozkiem", "powrot-po-przerwie"]);
 
 /** /starty/<segment> routes that are not a race file. */
-const RESERVED_RACE_SEGMENTS: ReadonlySet<string> = new Set(["kalendarz", "noworoczne"]);
+const RESERVED_RACE_SEGMENTS: ReadonlySet<string> = new Set(["kalendarz", "noworoczne", "majowka", "11-listopada"]);
 
 /** Repo-relative file with the text of a page, or null when the page has no single source file (yet). */
 export function contentSourcePath(pathname: string): string | null {

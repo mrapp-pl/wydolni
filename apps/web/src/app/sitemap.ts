@@ -15,7 +15,7 @@ import { CALCULATORS } from "@/components/calc/registry";
 import { absoluteUrl } from "@/components/calc/seo";
 import { getPublishedPosts } from "@/lib/blog";
 import { GUIDE_MODIFIED } from "@/lib/guide-dates";
-import { isRaceIndexable, newYearRaces } from "@wydolni/core/race-catalog";
+import { isRaceIndexable, newYearRaces, RACE_SEASONS, raceSeasonRaces } from "@wydolni/core/race-catalog";
 import { upcomingRaces } from "@wydolni/core/race-catalog";
 import { localDay } from "@wydolni/core/local-day";
 import { readRouteCatalog } from "@/lib/route-catalog-files";
@@ -103,6 +103,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(upcomingRaces(readRaceCatalog(), today).length > 0 ? [page("/starty", 0.6, null)] : []),
     // Hub „Biegi noworoczne” — jak /starty: tylko gdy ma co pokazać (inaczej noindex).
     ...(newYearRaces(readRaceCatalog(), today).races.length > 0 ? [page("/starty/noworoczne", 0.5, null)] : []),
+    // Sezonowe listy startów (majówka, 11 listopada) — jak /starty/noworoczne: tylko gdy mają co pokazać.
+    ...RACE_SEASONS.filter((season) => raceSeasonRaces(readRaceCatalog(), season.id, today).races.length > 0).map((season) => page(`/starty/${season.id}`, 0.5, null)),
     // Strona startu — tylko przyszłe starty ze świeżymi danymi (isRaceIndexable); reszta ma noindex.
     ...indexableRaces.map((r) => page(`/starty/${r.id}`, 0.5, null)),
     // Pusty katalog tras ma noindex — do mapy strony trafia dopiero z pierwszą trasą.
