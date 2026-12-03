@@ -73,6 +73,13 @@ export default function ClubsPage() {
         </Link>
       </p>
       <p className="max-w-prose text-md text-ink">
+        <Link href="/dla-klubow/zestaw" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+          {t("clubs.kit.name")}
+        </Link>
+        {" — "}
+        {t("clubs.kit.lead")}
+      </p>
+      <p className="max-w-prose text-md text-ink">
         <Link href="/dla-klubow/plakat" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
           {t("clubs.poster.link")}
         </Link>

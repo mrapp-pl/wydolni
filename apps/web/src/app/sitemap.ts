@@ -93,6 +93,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/pomoz", 0.5),
     page("/dla-klubow", 0.6),
     page("/dla-klubow/plakat", 0.4),
+    page("/dla-klubow/zestaw", 0.5),
     page("/odznaka", 0.4),
     page("/zmiany", 0.5, changelogUpdatedAt(CHANGELOG)),
     // Pusty katalog startów ma noindex — do mapy strony trafia dopiero z pierwszym startem.
