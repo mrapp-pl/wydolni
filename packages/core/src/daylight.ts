@@ -164,3 +164,17 @@ export function daylightSeries(cityId: string, from: string, count = 9, stepDays
   }
   return rows;
 }
+
+/** Rok odniesienia dla statycznej tabeli „światło w ciągu roku” (zmiana czasu wg reguły UE; wschody różnią się między latami o ≤ 1 min). */
+export const DAYLIGHT_TABLE_YEAR = 2027;
+
+/** Dwanaście wierszy (15. dzień każdego miesiąca) dla miasta i roku — statyczna tabela bez „dziś”. Pusta lista dla nieznanego miasta lub roku spoza 1901–2099. */
+export function daylightMonthRows(cityId: string, year: number = DAYLIGHT_TABLE_YEAR): DaylightDay[] {
+  if (!daylightCityById(cityId) || !Number.isInteger(year) || year < 1901 || year > 2099) return [];
+  const rows: DaylightDay[] = [];
+  for (let month = 1; month <= 12; month++) {
+    const row = daylightForDay(cityId, `${year}-${String(month).padStart(2, "0")}-15`);
+    if (row) rows.push(row);
+  }
+  return rows;
+}
