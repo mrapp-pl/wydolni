@@ -53,3 +53,12 @@ export function dayDotMonth(localDate: string): string {
   const p = dateParts(localDate);
   return p ? `${p.day}.${String(p.month).padStart(2, "0")}` : localDate;
 }
+
+/**
+ * Liczba całkowita z pola formularza (tętno, RPE): tylko 1–3 cyfry po przycięciu spacji.
+ * "1e2", "0x50", "8,5", "-5" → null (a nie po cichu 100, 80, …). Pusty tekst obsługuje wołający.
+ */
+export function parseWholeNumber(input: string): number | null {
+  const s = input.trim();
+  return /^\d{1,3}$/.test(s) ? Number(s) : null;
+}

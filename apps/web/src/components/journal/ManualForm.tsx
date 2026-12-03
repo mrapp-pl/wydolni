@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { parseDecimal, parseManualDuration } from "@wydolni/core/activity-format";
+import { parseDecimal, parseManualDuration, parseWholeNumber } from "@wydolni/core/activity-format";
 import { todayLocal } from "@wydolni/core/calendar";
 import { warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
@@ -74,10 +74,10 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
       next.duration = t(parsed.error === "tooLong" ? "journal.manual.errors.durationMax" : "journal.manual.errors.duration");
     }
     if (!values.distance.trim() && !values.duration.trim()) next.distance = t("journal.manual.errors.required");
-    const hr = values.hr.trim() ? Number(values.hr) : null;
-    if (hr !== null && (!Number.isInteger(hr) || hr < 30 || hr > 230)) next.hr = t("journal.manual.errors.hr");
-    const rpe = values.rpe.trim() ? Number(values.rpe) : null;
-    if (rpe !== null && (!Number.isInteger(rpe) || rpe < 1 || rpe > 10)) next.rpe = t("journal.manual.errors.rpe");
+    const hr = values.hr.trim() ? parseWholeNumber(values.hr) : undefined;
+    if (hr !== undefined && (hr === null || hr < 30 || hr > 230)) next.hr = t("journal.manual.errors.hr");
+    const rpe = values.rpe.trim() ? parseWholeNumber(values.rpe) : undefined;
+    if (rpe !== undefined && (rpe === null || rpe < 1 || rpe > 10)) next.rpe = t("journal.manual.errors.rpe");
     setErrors(next);
     // Błąd w polu ukrytym pod „Więcej szczegółów” — rozwiń, żeby było go widać.
     if (next.hr || next.rpe) setShowMore(true);
@@ -97,8 +97,8 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
         title: values.title.trim() || null,
         distance_m: km === null ? null : Math.round(km * 10_000) / 10,
         duration_s: seconds === null ? null : Math.round(seconds),
-        avg_hr: hr,
-        rpe,
+        avg_hr: hr ?? null,
+        rpe: rpe ?? null,
         notes: values.notes.trim() || null,
         catalog_unit_code: values.unit || null,
         shoe_id: shoeId,
