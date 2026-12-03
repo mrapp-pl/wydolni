@@ -50,6 +50,7 @@ export function SearchField({
       <input
         id={inputId}
         type="search"
+        enterKeyHint="search"
         value={query}
         onChange={(e) => apply(e.target.value)}
         autoComplete="off"

@@ -46,6 +46,7 @@ export function SiteSearch({ entries, labels }: { entries: readonly SearchEntry[
         <input
           id={inputId}
           type="search"
+          enterKeyHint="search"
           value={query}
           maxLength={100}
           onChange={(e) => setQuery(e.target.value)}

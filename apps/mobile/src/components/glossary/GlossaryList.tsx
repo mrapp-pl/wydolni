@@ -18,7 +18,7 @@ export function GlossaryList() {
 
   return (
     <Screen>
-      <Field label={t("calc.glossary.filterLabel")} value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" />
+      <Field label={t("calc.glossary.filterLabel")} value={query} onChangeText={setQuery} returnKeyType="search" autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" />
       <AppText tone="muted" accessibilityLiveRegion="polite">
         {tp("calc.glossary.filterCount", terms.length)}
       </AppText>
