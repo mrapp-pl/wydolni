@@ -57,6 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       checked: formatDayLong(race.checkedAt),
     }),
     path: pathOf(race.id),
+    image: null, // from this segment's opengraph-image.tsx
   });
   return isRaceIndexable(race, today) ? meta : { ...meta, robots: { index: false, follow: true } };
 }
