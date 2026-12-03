@@ -125,6 +125,7 @@ export const plNutrition = {
     pickFood: "Wybierz: {name}",
     favorite: "Dodaj do ulubionych: {name}",
     unfavorite: "Usuń z ulubionych: {name}",
+    favoriteToggle: "Ulubione: {name}",
     amount: "Ilość",
     unit: "Jednostka",
     units: {

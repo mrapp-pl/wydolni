@@ -67,7 +67,7 @@ function FoodList({ foods, favorites, onPick, onToggle }: { foods: Food[]; favor
               type="button"
               onClick={() => onToggle(f)}
               aria-pressed={fav}
-              aria-label={fav ? t("nutrition.add.unfavorite", { name: f.name }) : t("nutrition.add.favorite", { name: f.name })}
+              aria-label={t("nutrition.add.favoriteToggle", { name: f.name })}
               className={["inline-flex min-h-10 pointer-coarse:min-h-11 min-w-11 items-center justify-center rounded-control hover:bg-lane", fav ? "text-ink" : "text-muted"].join(" ")}
             >
               <StarIcon filled={fav} />

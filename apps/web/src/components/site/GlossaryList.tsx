@@ -41,6 +41,7 @@ export function GlossaryList({ terms, labels }: { terms: readonly GlossaryTerm[]
         <input
           id={inputId}
           type="search"
+          enterKeyHint="search"
           value={query}
           maxLength={60}
           onChange={(e) => setQuery(e.target.value)}

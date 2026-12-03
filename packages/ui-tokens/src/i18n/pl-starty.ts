@@ -23,10 +23,8 @@ export const plStarty = {
   addAccount: "Zgłoszenie wymaga darmowego konta GitHub i jest publiczne.",
   addHint: "Brakuje startu? Zgłoś go — podaj nazwę, miasto, datę i link do strony organizatora. Nie przepisujemy danych z cudzych kalendarzy.",
   shortlist: {
-    add: "Zapisz w moich startach",
-    remove: "Usuń z moich startów",
-    addFor: "Zapisz w moich startach: {name}",
-    removeFor: "Usuń z moich startów: {name}",
+    toggle: "Moje starty",
+    toggleFor: "Moje starty: {name}",
     full: "Lista jest pełna — usuń któryś start, żeby dodać nowy.",
     title: "Moje starty",
     hint: "Lista zapisana tylko na tym urządzeniu — nic nie wysyłamy i nie wymaga konta. Wyczyszczenie danych przeglądarki ją usuwa.",
