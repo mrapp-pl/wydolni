@@ -51,6 +51,7 @@ import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacers } from "./zajac-na-zawodach/page";
 import { metadata as mTimeTrial } from "./proba-czasowa-5-km/page";
 import { metadata as mEasyPace } from "./jak-wolno-biegac/page";
+import { metadata as mTempoRun } from "./bieg-tempowy-co-to-jest/page";
 import { metadata as mSurfaces } from "./gdzie-biegac-nawierzchnie/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
 import { metadata as mPaceBand } from "./jak-czytac-opaske-tempa/page";
@@ -105,6 +106,7 @@ export const GUIDES = [
   { slug: "zajac-na-zawodach", title: text(mPacers.title), description: text(mPacers.description) },
   { slug: "proba-czasowa-5-km", title: text(mTimeTrial.title), description: text(mTimeTrial.description) },
   { slug: "jak-wolno-biegac", title: text(mEasyPace.title), description: text(mEasyPace.description) },
+  { slug: "bieg-tempowy-co-to-jest", title: text(mTempoRun.title), description: text(mTempoRun.description) },
   { slug: "gdzie-biegac-nawierzchnie", title: text(mSurfaces.title), description: text(mSurfaces.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "sztafeta-jak-zorganizowac", title: text(mRelay.title), description: text(mRelay.description) },

@@ -25,7 +25,7 @@ export function relatedForDistanceKm(distanceKm: number): readonly RelatedRef[] 
 
 const PACE: readonly RelatedRef[] = [guide("jak-czytac-tempo"), term("pace-tempo")];
 const RIEGEL: readonly RelatedRef[] = [guide("wzor-riegela"), guide("pierwszy-polmaraton"), term("prognoza-wyniku-riegel")];
-const TRAINING: readonly RelatedRef[] = [guide("interwaly-biegowe"), term("bieg-tempowy"), term("dlugie-wybieganie")];
+const TRAINING: readonly RelatedRef[] = [guide("interwaly-biegowe"), guide("bieg-tempowy-co-to-jest"), term("dlugie-wybieganie")];
 const HILLS: readonly RelatedRef[] = [guide("bieganie-pod-gore"), term("nachylenie"), term("zbieg")];
 const TRAIL: readonly RelatedRef[] = [guide("trasa-biegu-gorskiego"), term("km-effort"), term("d-przewyzszenie")];
 
@@ -52,6 +52,7 @@ const BY_CALCULATOR: Readonly<Record<string, readonly RelatedRef[]>> = {
   progression: TRAINING,
   weeklyVolume: TRAINING,
   intensitySplit: TRAINING,
+  tempoSession: [guide("bieg-tempowy-co-to-jest"), guide("interwaly-biegowe"), term("bieg-tempowy")],
   intervalSession: [guide("interwaly-biegowe"), term("interwaly")],
   cooper: [guide("proba-czasowa-5-km"), term("cooper-test"), term("time-trial-proba-czasowa")],
   fitnessIndex: [guide("proba-czasowa-5-km"), term("time-trial-proba-czasowa")],
@@ -78,6 +79,7 @@ const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "zapisy-na-bieg-krok-po-kroku": [term("numer-startowy"), term("pakiet-startowy"), term("kategoria-wiekowa")],
   "fale-startowe-na-biegu": [term("fala-startowa"), term("czas-netto-i-brutto"), term("numer-startowy")],
   "proba-czasowa-5-km": [guide("rozgrzewka-przed-biegiem"), guide("wzor-riegela"), term("time-trial-proba-czasowa")],
+  "bieg-tempowy-co-to-jest": [guide("jak-wolno-biegac"), guide("interwaly-biegowe"), term("bieg-tempowy")],
   "jak-wolno-biegac": [guide("jak-zaczac-biegac"), guide("jak-czytac-plan-treningowy"), term("tempo-rozmowne")],
   "gdzie-biegac-nawierzchnie": [guide("bieganie-na-bieznii"), guide("bieznia-lekkoatletyczna"), guide("trasa-biegu-gorskiego")],
   "zajac-na-zawodach": [term("pacemaker"), term("negative-split"), term("tempo-docelowe-goal-pace")],

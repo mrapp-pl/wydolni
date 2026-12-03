@@ -2372,6 +2372,46 @@ export const plGuides = {
       a3: "Jedna próba to jeden dzień: wpływają na nią pogoda, sen i trasa. Porównuj wyniki z podobnych warunków i patrz na trend z kilku prób.",
     },
   },
+  tempoRun: {
+    name: "Bieg tempowy: co to jest i jak go zaplanować",
+    title: "Bieg tempowy: co to jest i jak go biegać",
+    description:
+      "Czym jest bieg tempowy: ciągły odcinek w tempie progowym, odczucie „komfortowo trudno”, przykładowa sesja z rozgrzewką i przykład z kalkulatora tempa.",
+    lead: "Bieg tempowy to jeden ciągły, równy odcinek w tempie progowym. Poniżej, co oznacza ten termin, jak powinien się czuć taki bieg i jak wygląda przykładowa sesja.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Tempo jest orientacyjne i nie zastępuje trenera. Jeśli bieganie wiąże się z dolegliwościami albo masz wątpliwości co do intensywności, skonsultuj się z lekarzem.",
+    whatTitle: "Co to jest bieg tempowy",
+    whatBody:
+      "To ciągły odcinek biegu, zwykle od kilkunastu do kilkudziesięciu minut, w tempie progowym: szybszym niż rozbieganie, ale wolniejszym niż interwały. W odróżnieniu od interwałów nie ma w nim przerw na trucht. Przed odcinkiem główną częścią jest rozgrzewka, po nim schłodzenie.",
+    feelTitle: "Jak ma się czuć",
+    feelBody:
+      "Potocznie opisuje się to jako „komfortowo trudno”: oddech jest wyraźnie szybszy, możesz powiedzieć kilka słów, ale nie prowadzisz rozmowy. Odczucie ważniejsze jest od liczby z zegarka: w upale, pod wiatr i na podbiegach to samo tempo kosztuje więcej, więc dostosuj je do warunków.",
+    sessionTitle: "Przykładowa sesja",
+    sessionBody:
+      "Typowy układ to 10–15 minut spokojnego rozbiegania, odcinek tempowy (np. 20 minut), a potem kilka minut truchtu. Dokładny rozkład tempa i czasu dla Twoich liczb policzysz w rozpisce biegu tempowego, a długość odcinka dobiera plan lub trener.",
+    whoTitle: "Dla kogo i jak często",
+    whoBody:
+      "Bieg tempowy pojawia się w planach na 10 km, półmaraton i maraton, zwykle raz w tygodniu lub rzadziej i obok spokojnych biegów. Początkujący zaczynają zwykle od spokojnego biegania i marszobiegu; szybszy akcent dochodzi, gdy regularne bieganie jest już wygodne. Plan z tego typu treningami sprawdzisz w poradniku o czytaniu planu.",
+    exampleTitle: "Przykład z kalkulatora",
+    exampleBody:
+      "Dla wyniku 10 km w czasie {time} kalkulator tempa treningowego podaje tempo progowe w przedziale od {fast} do {slow} min/km. To szacunek ze współczynników, a nie zalecenie dla konkretnej osoby: ważniejsze jest odczucie i warunki.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolSession: "Rozpiska biegu tempowego",
+    toolPaces: "Tempa treningowe z wyniku",
+    toolSplit: "Udział spokojnych i szybkich biegów w tygodniu",
+    toolIntervals: "Poradnik: interwały biegowe",
+    toolEasy: "Poradnik: jak wolno biegać",
+    toolGlossary: "Słownik: bieg tempowy",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czym bieg tempowy różni się od interwałów?",
+      a1: "Bieg tempowy to jeden ciągły odcinek w równym tempie, a interwały to krótsze, szybsze powtórzenia z przerwami na trucht lub marsz.",
+      q2: "Ile minut powinien trwać?",
+      a2: "To zależy od planu i doświadczenia; w planach spotyka się odcinki od kilkunastu do kilkudziesięciu minut. Przy pierwszych próbach zacznij od krótkiego odcinka.",
+      q3: "Co jeśli nie mogę utrzymać tempa z kalkulatora?",
+      a3: "Przedział jest orientacyjny. Zwolnij i trzymaj się odczucia „komfortowo trudno”; dzień, pogoda i zmęczenie zmieniają wynik.",
+    },
+  },
   easyPace: {
     name: "Jak wolno biegać: tempo rozmowne i spokojne biegi",
     title: "Jak wolno biegać: tempo rozmowne i spokojne biegi",

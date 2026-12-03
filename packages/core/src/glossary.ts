@@ -210,7 +210,7 @@ export type GlossaryRelated = { href: string; label: string };
 export const GLOSSARY_RELATED: Readonly<Record<string, readonly GlossaryRelated[]>> = {
   "Atest trasy": [{ href: "/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", label: "Poradnik: dlaczego zegarek pokazuje więcej kilometrów" }],
   "Bieg górski": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }, { href: "/poradniki/bieganie-pod-gore", label: "Poradnik: bieganie pod górę" }],
-  "Bieg tempowy": [{ href: "/poradniki/jak-czytac-tempo", label: "Poradnik: jak czytać tempo" }],
+  "Bieg tempowy": [{ href: "/poradniki/bieg-tempowy-co-to-jest", label: "Poradnik: bieg tempowy — co to jest" }, { href: "/poradniki/jak-czytac-tempo", label: "Poradnik: jak czytać tempo" }],
   "Bieżnia lekkoatletyczna": [{ href: "/poradniki/bieznia-lekkoatletyczna", label: "Poradnik: bieżnia lekkoatletyczna" }],
   "Bieżnia mechaniczna (nachylenie 1%)": [{ href: "/poradniki/bieganie-na-bieznii", label: "Poradnik: bieganie na bieżni" }],
   "Czas netto i brutto": [{ href: "/poradniki/jak-czytac-wyniki-zawodow", label: "Poradnik: jak czytać wyniki zawodów" }],
