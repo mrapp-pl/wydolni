@@ -605,7 +605,7 @@ export const plGuides = {
     evening: {
       i1: "Numer startowy, agrafki lub pas na numer oraz chip, jeśli wydawany osobno",
       i2: "Dokument ze zdjęciem i potwierdzenie zapisu, jeśli organizator o nie prosi",
-      i3: "Strój startowy i buty, w których już biegałeś; nic nowego w dniu zawodów",
+      i3: "Strój startowy i buty wypróbowane wcześniej; nic nowego w dniu zawodów",
       i4: "Zegarek lub telefon naładowane, a trasa i plan tempa zapisane",
       i5: "Prognoza pogody i dojazd: godzina wyjazdu z zapasem na parking",
     },
@@ -815,7 +815,7 @@ export const plGuides = {
       "Gdzie i o której jest zbiórka, jakie tempo i dystans czekają na pierwszym spotkaniu, czy trzeba zapisać się wcześniej i co zabrać. Dobrze też wiedzieć, jak grupa komunikuje odwołane zajęcia, na przykład przy złej pogodzie.",
     bringTitle: "Co zabrać",
     bringBody:
-      "Wygodne buty, ubiór dopasowany do pogody, woda i coś odblaskowego po zmroku. Nie wprowadzaj nowości, których nie sprawdziłeś(-aś) wcześniej, i nie bój się powiedzieć prowadzącemu, że jesteś nowa lub nowy.",
+      "Wygodne buty, ubiór dopasowany do pogody, woda i coś odblaskowego po zmroku. Nie wprowadzaj nowości, których wcześniej nie wypróbowano, i nie bój się powiedzieć prowadzącemu, że jesteś nowa lub nowy.",
     ownTitle: "Własna, mała grupa",
     ownBody:
       "Jeśli w okolicy nic nie pasuje, zbierz kilka osób: ustal stałe miejsce i godzinę, spokojne tempo i zasadę, że nikt nie zostaje z tyłu. Do planowania wspólnego treningu i podziału na tempa możesz użyć narzędzi poniżej; strona dla klubów zbiera materiały do druku.",
@@ -1610,7 +1610,7 @@ export const plGuides = {
       "Długość przygotowań zależy od aktualnej objętości biegania i doświadczenia. Plany na maraton w Wydolni mają zwykle kilkanaście tygodni, a ich objętość i liczba dni biegowych wynikają z danych, które podajesz w kreatorze planu. Jeśli nie wiesz, od kiedy zacząć, wpisz datę startu w narzędziu planu na cel; kod policzy, ile tygodni zostało i czy plan się zmieści.",
     s3Title: "Długie wybiegania: logistyka",
     s3Body:
-      "Długie wybiegania trwają dłużej niż większość innych treningów, więc warto zaplanować trasę (pętle blisko domu, miejsce z wodą), porę dnia i ubiór. Dobrym momentem na sprawdzenie sprzętu, butów i wybranego sposobu odżywiania na trasie jest właśnie długi bieg; w dniu startu nie warto zmieniać niczego, czego nie sprawdziłeś wcześniej. To praktyczna uwaga organizacyjna, a nie indywidualna porada dietetyczna.",
+      "Długie wybiegania trwają dłużej niż większość innych treningów, więc warto zaplanować trasę (pętle blisko domu, miejsce z wodą), porę dnia i ubiór. Dobrym momentem na sprawdzenie sprzętu, butów i wybranego sposobu odżywiania na trasie jest właśnie długi bieg; w dniu startu nie warto zmieniać niczego, czego wcześniej nie wypróbowano. To praktyczna uwaga organizacyjna, a nie indywidualna porada dietetyczna.",
     s4Title: "Tempo na starcie",
     s4Body:
       "Tempo docelowe maratonu to czas celu podzielony przez 42,195 km. Kalkulatory Wydolni liczą je z czasu celu, a prognozę z wyniku na krótszym dystansie wzorem Riegela; oba to szacunki, a nie obietnice. W poradniku o rozkładzie tempa znajdziesz porównanie równego tempa z negative splitem, a na stronach tempa pod cel gotowe przebiegówki dla popularnych czasów, np. 3:30, 3:45 czy 4:00.",
@@ -1900,7 +1900,7 @@ export const plGuides = {
     title: "Dlaczego zegarek pokazuje więcej km niż trasa?",
     description:
       "Zegarek GPS po maratonie pokazał 42,6 km? To normalne: trasę mierzy się po najkrótszej linii. Wyjaśniamy dlaczego i liczymy, jakie tempo ustawić na zegarku.",
-    lead: "Po starcie zegarek często pokazuje kilkaset metrów więcej niż oficjalny dystans. Zwykle to nie błąd trasy ani zegarka, tylko różnica między drogą, którą faktycznie przebiegłeś, a najkrótszą linią, po której mierzy się trasę.",
+    lead: "Po starcie zegarek często pokazuje kilkaset metrów więcej niż oficjalny dystans. Zwykle to nie błąd trasy ani zegarka, tylko różnica między drogą faktycznie przebytą, a najkrótszą linią, po której mierzy się trasę.",
     disclaimer:
       "To informacja ogólna i orientacyjne obliczenia, nie pomiar ani porada treningowa. Nadwyżka zależy od trasy, zabudowy i zegarka, więc podane liczby to przykłady, nie normy.",
     whyTitle: "Skąd różnica",
@@ -1967,7 +1967,7 @@ export const plGuides = {
     },
     bagTitle: "Co zabrać",
     bagBody:
-      "Numer startowy i agrafki lub pas, ubiór dopasowany do prognozy, czapkę i rękawiczki, suche ubranie na po biegu, buty, w których już biegałeś, odblask na ciemne popołudnia i telefon. Pełną listę znajdziesz w torbie startowej.",
+      "Numer startowy i agrafki lub pas, ubiór dopasowany do prognozy, czapkę i rękawiczki, suche ubranie na po biegu, buty sprawdzone wcześniej na treningach, odblask na ciemne popołudnia i telefon. Pełną listę znajdziesz w torbie startowej.",
     paceTitle: "Tempo i ubiór na pierwszy start",
     paceBody:
       "Zacznij spokojnie, w tempie z treningów — pierwsze minuty na zimnie zwykle wydają się łatwiejsze, niż są. Na starcie ubierz się tak, jakby było o 10 °C cieplej niż wskazuje termometr, bo po rozgrzaniu zrobi się cieplej. Marsz na dowolnym odcinku jest normalny i nikt na biegach masowych tego nie ocenia.",

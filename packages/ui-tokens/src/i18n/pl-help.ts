@@ -7,7 +7,7 @@ export const plHelp = {
   paths: {
     bug: {
       title: "Zgłoś błąd",
-      text: "Coś nie działa albo wynik kalkulatora wygląda źle? Opisz, co kliknąłeś i czego się spodziewałeś.",
+      text: "Coś nie działa albo wynik kalkulatora wygląda źle? Opisz, co zostało kliknięte i czego się spodziewano.",
       link: "Zgłoś błąd",
     },
     text: {
