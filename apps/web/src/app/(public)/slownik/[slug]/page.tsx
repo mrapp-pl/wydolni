@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/slownik/[slug]">)
     title: t("calc.glossary.termTitle", { term: entry.term }),
     description: glossaryMetaDescription(entry),
     path: pathOf(slug),
+    image: null, // from this segment's opengraph-image.tsx
   });
 }
 

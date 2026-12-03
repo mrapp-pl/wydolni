@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CITY_PAGES } from "@wydolni/core/city-pages";
-import { asciiFold, calcOgLines, cityOgLines, truncateWords } from "./og-text";
+import { GLOSSARY } from "@wydolni/core/glossary";
+import { PLAN_PAGES, PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
+import { raceDistanceLabel } from "@wydolni/core/race-catalog";
+import { readRaceCatalog } from "@/lib/race-catalog-files";
+import type { MessageKey } from "@wydolni/ui-tokens/i18n";
+import { asciiFold, calcOgLines, cityOgLines, glossaryOgLines, planOgLines, raceOgLines, stripMarkup, truncateWords } from "./og-text";
 import { CALCULATORS } from "./registry";
 
 describe("og-text", () => {
@@ -38,6 +43,48 @@ describe("og-text", () => {
       const { headline, sub } = cityOgLines(city.name, city.places.length);
       expect(headline.length, city.slug).toBeGreaterThan(0);
       expect(`${headline}${sub}`).toMatch(/^[\x20-\x7e]+$/);
+    }
+  });
+  it("plan lines: Polish plural of 'week', ASCII-only for every published plan", () => {
+    expect(planOgLines("Plan", "5 km", 1).sub).toBe("5 km - 1 tydzien");
+    expect(planOgLines("Plan", "5 km", 3).sub).toBe("5 km - 3 tygodnie");
+    expect(planOgLines("Plan", "5 km", 12).sub).toBe("5 km - 12 tygodni");
+    for (const spec of PLAN_PAGES.filter((p) => PUBLISHED_PLAN_SLUGS.includes(p.slug))) {
+      const { headline, sub } = planOgLines(t(`plany.${spec.slug}.h1` as MessageKey), t(`plany.${spec.slug}.distanceName` as MessageKey), spec.weeks);
+      expect(headline.length, spec.slug).toBeGreaterThan(0);
+      expect(sub).toContain(String(spec.weeks));
+      expect(`${headline}${sub}`).toMatch(/^[\x20-\x7e]+$/);
+    }
+  });
+
+  it("strips simple markup and keeps only the first sentence of a definition", () => {
+    expect(stripMarkup("To jest **tempo** i [link](https://x.pl) <b>tak</b>.")).toBe("To jest tempo i link tak.");
+    expect(glossaryOgLines("Tempo", "Pierwsze zdanie. Drugie zdanie.").sub).toBe("Pierwsze zdanie.");
+  });
+
+  it("glossary lines: non-empty, ASCII-only, length-capped for every term", () => {
+    for (const g of GLOSSARY) {
+      const { headline, sub } = glossaryOgLines(g.term, g.definition);
+      expect(headline.length, g.term).toBeGreaterThan(0);
+      expect(sub.length, g.term).toBeGreaterThan(0);
+      expect(headline.length).toBeLessThanOrEqual(28);
+      expect(sub.length).toBeLessThanOrEqual(110);
+      expect(`${headline}${sub}`, g.term).toMatch(/^[\x20-\x7e]+$/);
+    }
+  });
+
+  it("race lines: name, city, digits-only date and distances; ASCII-only for every catalogue entry", () => {
+    expect(raceOgLines("Półmaraton Łódź", "Łódź", "2027-04-18", ["półmaraton", "10 km"])).toEqual({
+      headline: "Polmaraton Lodz",
+      sub: "Lodz - 18.04.2027 - polmaraton, 10 km",
+    });
+    expect(raceOgLines("Bieg", "Gdańsk", "bad", ["5 km"]).sub).toBe("Gdansk - 5 km");
+    for (const r of readRaceCatalog()) {
+      const { headline, sub } = raceOgLines(r.name, r.city, r.date, r.distancesKm.map(raceDistanceLabel));
+      expect(headline.length, r.id).toBeGreaterThan(0);
+      expect(headline.length).toBeLessThanOrEqual(40);
+      expect(sub.length).toBeLessThanOrEqual(90);
+      expect(`${headline}${sub}`, r.id).toMatch(/^[\x20-\x7e]+$/);
     }
   });
 });

@@ -39,3 +39,42 @@ export function cityOgLines(name: string, placeCount: number): CalcOgLines {
   const noun = n === 1 ? "miejsce" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "miejsca" : "miejsc";
   return { headline: truncateWords(asciiFold(name), 24), sub: `${n} ${noun} do biegania - trasy, parki, parkrun` };
 }
+
+/** Polish plural of "tydzień": 1 tydzień, 2-4 tygodnie, 5+ tygodni. */
+function weeksNoun(n: number): string {
+  return n === 1 ? "tydzien" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "tygodnie" : "tygodni";
+}
+
+/** Headline (plan name) and a line with the goal distance and the plan length; ASCII-only. */
+export function planOgLines(name: string, distanceName: string, weeks: number): CalcOgLines {
+  return { headline: truncateWords(asciiFold(name), 30), sub: `${truncateWords(asciiFold(distanceName), 24)} - ${weeks} ${weeksNoun(weeks)}` };
+}
+
+/** Removes simple markup (links, emphasis, code, tags) so a definition can be drawn as plain text. */
+export function stripMarkup(text: string): string {
+  return text
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]*>/g, "")
+    .replace(/[*_`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Headline (term) and the first sentence of its definition without markup; ASCII-only, length-capped. */
+export function glossaryOgLines(term: string, definition: string): CalcOgLines {
+  const plain = stripMarkup(definition);
+  const firstSentence = plain.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? plain;
+  return { headline: truncateWords(asciiFold(term), 28), sub: truncateWords(asciiFold(firstSentence), 110) };
+}
+
+/** `YYYY-MM-DD` → "D.MM.YYYY" (plain digits, no time zones). Empty for a malformed day. */
+function dayDigits(day: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  return m ? `${Number(m[3])}.${m[2]}.${m[1]}` : "";
+}
+
+/** Headline (race name) and "city - date - distances"; ASCII-only. Distance labels come from the caller (core helper). */
+export function raceOgLines(name: string, city: string, day: string, distanceLabels: readonly string[]): CalcOgLines {
+  const parts = [asciiFold(city), dayDigits(day), asciiFold(distanceLabels.join(", "))].filter((p) => p.length > 0);
+  return { headline: truncateWords(asciiFold(name), 40), sub: truncateWords(parts.join(" - "), 90) };
+}
