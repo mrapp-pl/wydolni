@@ -67,13 +67,14 @@ export default async function RacePage({ params }: Props) {
   const { slug } = await params;
   const { today, race } = await loadRace(slug);
   if (!race) notFound();
+  const eventLd = raceEventJsonLd(race, absoluteUrl(pathOf(race.id)), today);
   const graph = [
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("starty.name"), path: "/starty" },
       { name: race.name, path: pathOf(race.id) },
     ]),
-    raceEventJsonLd(race, absoluteUrl(pathOf(race.id))),
+    ...(eventLd ? [eventLd] : []),
   ];
 
   const daysLeft = daysUntilRace(race, today);
