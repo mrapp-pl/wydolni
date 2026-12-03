@@ -188,3 +188,46 @@ export function findTerms(terms: readonly GlossaryTerm[], query: string): Glossa
   });
   return matches.sort((a, b) => a.rank - b.rank || a.index - b.index).map((m) => m.term);
 }
+
+/** Where to read more: hand-picked guides and tools per term (key = `term`). Every path must be a real route (checked in the web tests). */
+export type GlossaryRelated = { href: string; label: string };
+export const GLOSSARY_RELATED: Readonly<Record<string, readonly GlossaryRelated[]>> = {
+  "Atest trasy": [{ href: "/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", label: "Poradnik: dlaczego zegarek pokazuje więcej kilometrów" }],
+  "Bieg górski": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }, { href: "/poradniki/bieganie-pod-gore", label: "Poradnik: bieganie pod górę" }],
+  "Bieg tempowy": [{ href: "/poradniki/jak-czytac-tempo", label: "Poradnik: jak czytać tempo" }],
+  "Bieżnia lekkoatletyczna": [{ href: "/poradniki/bieznia-lekkoatletyczna", label: "Poradnik: bieżnia lekkoatletyczna" }],
+  "Bieżnia mechaniczna (nachylenie 1%)": [{ href: "/poradniki/bieganie-na-bieznii", label: "Poradnik: bieganie na bieżni" }],
+  "Czas netto i brutto": [{ href: "/poradniki/jak-czytac-wyniki-zawodow", label: "Poradnik: jak czytać wyniki zawodów" }],
+  "Długie wybieganie": [{ href: "/poradniki/dlugie-wybieganie", label: "Poradnik: długie wybieganie" }],
+  "Fala startowa": [{ href: "/poradniki/fale-startowe-na-biegu", label: "Poradnik: fale startowe na biegu" }],
+  "Interwały": [{ href: "/poradniki/interwaly-biegowe", label: "Poradnik: interwały biegowe" }],
+  "Kategoria wiekowa": [{ href: "/poradniki/kategorie-wiekowe-w-biegach", label: "Poradnik: kategorie wiekowe w biegach" }],
+  "Maraton": [{ href: "/poradniki/pierwszy-maraton", label: "Poradnik: pierwszy maraton" }],
+  "Marszobieg": [{ href: "/poradniki/jak-zaczac-biegac", label: "Poradnik: jak zacząć biegać" }],
+  "Negative split": [{ href: "/narzedzia/negative-split", label: "Narzędzie: negative split" }, { href: "/poradniki/jak-rozlozyc-tempo-na-dystansie", label: "Poradnik: jak rozłożyć tempo na dystansie" }],
+  "Numer startowy": [{ href: "/poradniki/nie-dostalem-numeru", label: "Poradnik: nie dostałem numeru startowego" }],
+  "Opaska tempa": [{ href: "/poradniki/jak-czytac-opaske-tempa", label: "Poradnik: jak czytać opaskę tempa" }],
+  "Pacemaker": [{ href: "/poradniki/zajac-na-zawodach", label: "Poradnik: zając na zawodach" }],
+  "Pacer": [{ href: "/poradniki/zajac-na-zawodach", label: "Poradnik: zając na zawodach" }],
+  "Pakiet startowy": [{ href: "/poradniki/odbior-pakietu-startowego", label: "Poradnik: odbiór pakietu startowego" }],
+  "Parkrun": [{ href: "/poradniki/pierwszy-parkrun", label: "Poradnik: pierwszy parkrun" }],
+  "Półmaraton": [{ href: "/poradniki/pierwszy-polmaraton", label: "Poradnik: pierwszy półmaraton" }],
+  "Prognoza wyniku (Riegel)": [{ href: "/poradniki/wzor-riegela", label: "Poradnik: wzór Riegela" }],
+  "Rozgrzewka": [{ href: "/poradniki/rozgrzewka-przed-biegiem", label: "Poradnik: rozgrzewka przed biegiem" }],
+  "Schłodzenie": [{ href: "/poradniki/regeneracja-po-zawodach", label: "Poradnik: regeneracja po zawodach" }],
+  "Sztafeta": [{ href: "/poradniki/sztafeta-jak-zorganizowac", label: "Poradnik: jak zorganizować sztafetę" }],
+  "Taper": [{ href: "/poradniki/tapering-przed-maratonem", label: "Poradnik: tapering przed maratonem" }],
+  "Tempo docelowe (goal pace)": [{ href: "/poradniki/jaki-czas-zadeklarowac-na-starcie", label: "Poradnik: jaki czas zadeklarować na starcie" }],
+  "Tempo średnie i chwilowe": [{ href: "/poradniki/jak-czytac-tempo", label: "Poradnik: jak czytać tempo" }],
+  "Trail": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }],
+  "Trasa pętlowa": [{ href: "/poradniki/jak-zmierzyc-trase-biegowa", label: "Poradnik: jak zmierzyć trasę biegową" }],
+  "Ultramaraton": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }],
+  "Zbieg": [{ href: "/poradniki/bieganie-pod-gore", label: "Poradnik: bieganie pod górę" }],
+  "Biuro zawodów": [{ href: "/poradniki/odbior-pakietu-startowego", label: "Poradnik: odbiór pakietu startowego" }],
+  "Depozyt (przechowalnia)": [{ href: "/poradniki/co-zabrac-na-zawody-biegowe", label: "Poradnik: co zabrać na zawody biegowe" }],
+  "Rekord trasy": [{ href: "/poradniki/jak-czytac-wyniki-zawodow", label: "Poradnik: jak czytać wyniki zawodów" }],
+};
+
+export function glossaryRelated(entry: GlossaryTerm): readonly GlossaryRelated[] {
+  return GLOSSARY_RELATED[entry.term] ?? [];
+}
