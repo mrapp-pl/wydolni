@@ -16,6 +16,16 @@ export function calcFaq(id: CalcId): FaqItem[] {
   }));
 }
 
+export type ToolFaqId = "paceBand" | "runWalk" | "metronome" | "intervalTimer" | "intervalTimes";
+
+/** FAQ pod narzędziami (/narzedzia/<slug>): teksty w pl-calc-content.ts pod `calc.toolFaq.<id>`. */
+export function toolFaq(id: ToolFaqId): FaqItem[] {
+  return ([1, 2, 3] as const).map((n) => ({
+    q: tc(`calc.toolFaq.${id}.q${n}`),
+    a: tc(`calc.toolFaq.${id}.a${n}`),
+  }));
+}
+
 export function faqJsonLd(items: FaqItem[]) {
   return {
     "@type": "FAQPage",

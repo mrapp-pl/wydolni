@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { IntervalTimesFallback } from "@/components/calc/ToolFallbacks";
 import { IntervalTimesTool } from "@/components/calc/IntervalTimesTool";
+import { toolFaq, faqJsonLd } from "@/components/calc/faq";
+import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -24,8 +26,10 @@ export function generateMetadata(): Metadata {
 }
 
 export default function IntervalTimesPage() {
+  const faq = toolFaq("intervalTimes");
   const graph = [
     webApplicationJsonLd({ name: t("calc.intervalTimes.title"), description: t("calc.intervalTimes.description"), path: PATH }),
+    faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
@@ -47,6 +51,7 @@ export default function IntervalTimesPage() {
           <Link href="/narzedzia/stoper-interwalow" className="inline-flex min-h-10 items-center underline pointer-coarse:min-h-11">{t("calc.intervalTimer.timerLink")}</Link>
         </p>
       </section>
+      <ToolFaq items={faq} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

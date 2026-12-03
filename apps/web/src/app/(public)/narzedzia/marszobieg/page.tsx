@@ -5,6 +5,8 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { RunWalkDayTool } from "@/components/calc/RunWalkDayTool";
 import { RunWalkDayFallback } from "@/components/calc/ToolFallbacks";
 import { RunWalkTimer } from "@/components/calc/RunWalkTimer";
+import { toolFaq, faqJsonLd } from "@/components/calc/faq";
+import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { TOOL_SPACE, ToolSpace } from "@/components/calc/ToolSpace";
 import { Card } from "@/components/ui/Card";
@@ -26,8 +28,10 @@ export function generateMetadata(): Metadata {
 }
 
 export default function RunWalkDayPage() {
+  const faq = toolFaq("runWalk");
   const graph = [
     webApplicationJsonLd({ name: t("calc.runWalkDay.title"), description: t("calc.runWalkDay.description"), path: PATH }),
+    faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
@@ -60,6 +64,7 @@ export default function RunWalkDayPage() {
       <Link href="/plany/marszobieg-z-wozkiem" className="inline-flex min-h-11 items-center font-semibold text-accent underline print:hidden">
         {t("calc.runWalkDay.strollerLink")}
       </Link>
+      <ToolFaq items={faq} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

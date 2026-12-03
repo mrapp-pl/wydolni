@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PaceBandFallback } from "@/components/calc/ToolFallbacks";
 import { PaceBandTool } from "@/components/calc/PaceBandTool";
+import { toolFaq, faqJsonLd } from "@/components/calc/faq";
+import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -23,8 +25,10 @@ export function generateMetadata(): Metadata {
 }
 
 export default function PaceBandPage() {
+  const faq = toolFaq("paceBand");
   const graph = [
     webApplicationJsonLd({ name: t("calc.paceBand.title"), description: t("calc.paceBand.description"), path: PATH }),
+    faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
@@ -43,6 +47,7 @@ export default function PaceBandPage() {
         <h2 className="text-lg font-semibold text-ink">{t("calc.paceBand.seoHeading")}</h2>
         <p className="text-md text-ink">{t("calc.paceBand.seoText")}</p>
       </section>
+      <ToolFaq items={faq} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

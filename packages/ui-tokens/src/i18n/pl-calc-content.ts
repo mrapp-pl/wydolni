@@ -565,6 +565,49 @@ export const plCalcContent = {
         "Nie podajemy, w ile tygodni cel jest realny — to zależy od stażu, objętości i zdrowia. Im dłużej trenujesz, tym trudniej o każdą sekundę.",
     },
   },
+  // FAQ pod narzędziami (/narzedzia/<slug>): widoczne na stronie i w JSON-LD (FAQPage). Informacyjnie, bez porad medycznych.
+  toolFaq: {
+    paceBand: {
+      q1: "Do czego służy tabliczka tempa?",
+      a1: "Pokazuje międzyczasy na trasie dla wybranego dystansu i czasu docelowego w trzech scenariuszach: plan, ostrożnie i zły dzień. Możesz ją wydrukować na kartce A4.",
+      q2: "Czy tabliczka uwzględnia nierówne tempo?",
+      a2: "Trzy scenariusze pokazują, jak zmieniają się międzyczasy, gdy dzień jest łatwiejszy albo trudniejszy. Jeśli chcesz zaplanować wolniejszy początek, sprawdź narzędzie do negatywnego splitu.",
+      q3: "Czy moje dane są gdzieś zapisywane?",
+      a3: "Nie. Narzędzie liczy w Twojej przeglądarce i niczego nie wysyła na serwer.",
+    },
+    runWalk: {
+      q1: "Co to jest marszobieg?",
+      a1: "To bieg przeplatany marszem w stałych odcinkach, na przykład minuta biegu i minuta marszu. Jest powszechnym sposobem na początek biegania i na długie dystanse.",
+      q2: "Jak dobrać proporcje biegu i marszu?",
+      a2: "Narzędzie policzy czasy odcinków dla wybranego dystansu i tempa. Proporcje zależą od planu albo trenera; to orientacyjny przykład, nie indywidualne zalecenie.",
+      q3: "Czy mogę użyć timera podczas treningu?",
+      a3: "Tak. Timer odlicza odcinki biegu i marszu na ekranie i sygnalizuje zmianę dźwiękiem. Jeśli ekran się wygasza, sprawdź ustawienia telefonu i przeglądarki.",
+    },
+    metronome: {
+      q1: "Czym jest metronom biegowy?",
+      a1: "To rytmiczny sygnał o ustawionej liczbie kroków na minutę. Pomaga utrzymać stałą kadencję, jeśli wolisz biegać z dźwiękiem.",
+      q2: "Jaką kadencję ustawić?",
+      a2: "Nie ma jednej właściwej wartości: zależy od tempa, wzrostu i długości kroku. Kalkulator kadencji pokaże, ile kroków na minutę odpowiada Twojemu tempu.",
+      q3: "Czy metronom działa bez internetu?",
+      a3: "Po załadowaniu strony dźwięk jest generowany w przeglądarce, więc nie wymaga transferu danych. Nic nie jest wysyłane ani zapisywane.",
+    },
+    intervalTimer: {
+      q1: "Do czego służy stoper interwałów?",
+      a1: "Odlicza kolejne odcinki szybkie i przerwy w ustawionej liczbie powtórzeń i sygnalizuje zmianę dźwiękiem, żeby nie patrzeć w zegarek.",
+      q2: "Jak ustawić interwały?",
+      a2: "Wpisz czas odcinka, czas przerwy i liczbę powtórzeń. Sam plan treningu, czyli długość odcinków i tempo, wynika z planu albo od trenera.",
+      q3: "Czy stoper zapisuje moje treningi?",
+      a3: "Nie. Działa lokalnie w przeglądarce i niczego nie wysyła.",
+    },
+    intervalTimes: {
+      q1: "Co liczy to narzędzie?",
+      a1: "Przelicza tempo na kilometr na czasy odcinków od 100 m do dłuższych, na przykład 200 m, 400 m czy 1000 m, żeby wiedzieć, ile ma trwać każde powtórzenie. Tabelę możesz wydrukować.",
+      q2: "Skąd wziąć tempo odcinków?",
+      a2: "Możesz je wziąć z planu albo policzyć kalkulatorem temp treningowych z ostatniego wyniku. Tempo jest orientacyjne i nie zastępuje trenera.",
+      q3: "Czy narzędzie zapisuje moje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu, bez konta, i niczego nie wysyłamy.",
+    },
+  },
   faq: {
     tenPace: {
       q1: "Jaki czas na 10 km daje dane tempo?",

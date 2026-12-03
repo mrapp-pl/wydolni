@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Metronome } from "@/components/calc/Metronome";
 import { MetronomeFallback } from "@/components/calc/ToolFallbacks";
+import { toolFaq, faqJsonLd } from "@/components/calc/faq";
+import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -24,8 +26,10 @@ export function generateMetadata(): Metadata {
 }
 
 export default function MetronomePage() {
+  const faq = toolFaq("metronome");
   const graph = [
     webApplicationJsonLd({ name: t("calc.metronome.title"), description: t("calc.metronome.description"), path: PATH }),
+    faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
@@ -50,6 +54,7 @@ export default function MetronomePage() {
           <Link href="/slownik" className="inline-flex min-h-10 items-center underline pointer-coarse:min-h-11">{t("calc.metronome.glossaryLink")}</Link>
         </p>
       </section>
+      <ToolFaq items={faq} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
