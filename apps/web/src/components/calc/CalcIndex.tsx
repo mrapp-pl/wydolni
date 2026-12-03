@@ -117,6 +117,8 @@ export function CalcIndex({ basePath, beforeList, collapsible, byCategory }: { b
         groups: byCategory
           ? {
               paceTimes: t("calc.index.categoryPaceTimes"),
+              goals: t("calc.index.categoryGoals"),
+              adjustments: t("calc.index.categoryAdjustments"),
               raceDay: t("calc.index.categoryRaceDay"),
               training: t("calc.index.categoryTraining"),
               conditions: t("calc.index.categoryConditions"),

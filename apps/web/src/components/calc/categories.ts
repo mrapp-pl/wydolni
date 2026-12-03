@@ -2,15 +2,15 @@
 // Record<CalcId, …> makes the compiler reject a calculator without a category.
 import type { CalcId } from "./registry";
 
-export const CALC_CATEGORIES = ["paceTimes", "raceDay", "training", "conditions", "gear", "converters"] as const;
+export const CALC_CATEGORIES = ["paceTimes", "goals", "adjustments", "raceDay", "training", "conditions", "gear", "converters"] as const;
 export type CalcCategory = (typeof CALC_CATEGORIES)[number];
 
 export const CALC_CATEGORY: Record<CalcId, CalcCategory> = {
-  pace: "paceTimes", predict: "paceTimes", marathon: "paceTimes", marathonPace: "paceTimes", halfPace: "paceTimes",
-  tenPace: "paceTimes", fivePace: "paceTimes", fiveTarget: "paceTimes", tenTarget: "paceTimes", marathonTarget: "paceTimes",
-  halfTarget: "paceTimes", fifteenPace: "paceTimes", twentyPace: "paceTimes", thirtyPace: "paceTimes", shortPace: "paceTimes",
-  percentPace: "paceTimes", pbGap: "paceTimes", paceGain: "paceTimes", personalExponent: "paceTimes", criticalSpeed: "paceTimes",
-  netTime: "paceTimes", watchPace: "paceTimes", stopsPace: "paceTimes", runWalkPace: "paceTimes", handicap: "paceTimes", segments: "paceTimes",
+  pace: "paceTimes", predict: "goals", marathon: "paceTimes", marathonPace: "paceTimes", halfPace: "paceTimes",
+  tenPace: "paceTimes", fivePace: "paceTimes", fiveTarget: "goals", tenTarget: "goals", marathonTarget: "goals",
+  halfTarget: "goals", fifteenPace: "paceTimes", twentyPace: "paceTimes", thirtyPace: "paceTimes", shortPace: "paceTimes",
+  percentPace: "paceTimes", pbGap: "goals", paceGain: "goals", personalExponent: "goals", criticalSpeed: "goals",
+  netTime: "adjustments", watchPace: "adjustments", stopsPace: "adjustments", runWalkPace: "adjustments", handicap: "adjustments", segments: "adjustments",
   midRace: "raceDay", splitBalance: "raceDay", paceFade: "raceDay", kmSplits: "raceDay", taper: "raceDay", carbo: "raceDay",
   gels: "raceDay", aidSplits: "raceDay", cutoff: "raceDay", kmEffort: "raceDay", naismith: "raceDay",
   trainingPaces: "training", fitnessIndex: "training", hrZones: "training", cooper: "training", runKcal: "training",
