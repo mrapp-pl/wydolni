@@ -3,7 +3,6 @@ import { netGunTime } from "@wydolni/core/calculators";
 import { splitBalance } from "@wydolni/core/split-balance";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
@@ -92,7 +91,6 @@ export default function RaceResultsGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("jak-czytac-wyniki-zawodow")}
         title={tc("guides.raceResults.name")}
         path={PATH}
         lead={tc("guides.raceResults.lead")}

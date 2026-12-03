@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
@@ -65,7 +64,6 @@ export default function First10kGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("pierwsze-10-km")}
         title={tc("guides.first10k.name")}
         path={PATH}
         lead={tc("guides.first10k.lead")}

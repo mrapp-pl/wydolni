@@ -4,7 +4,6 @@ import { DISTANCE_KM } from "@wydolni/core/paces";
 import { round1 } from "@wydolni/core/round";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
@@ -103,7 +102,6 @@ export default function FirstHalfGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("pierwszy-polmaraton")}
         title={tc("guides.firstHalf.name")}
         path={PATH}
         lead={tc("guides.firstHalf.lead")}

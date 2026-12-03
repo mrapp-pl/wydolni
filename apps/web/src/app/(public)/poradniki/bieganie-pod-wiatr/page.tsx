@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { windPaceTable, WIND_TABLE_PACES_S } from "@wydolni/core/wind-pace";
 import { formatPace } from "@wydolni/core/time";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
@@ -77,7 +76,6 @@ export default function WindRunGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("bieganie-pod-wiatr")}
         title={tc("guides.windRun.name")}
         path={PATH}
         lead={tc("guides.windRun.lead")}

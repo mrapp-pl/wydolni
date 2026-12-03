@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
@@ -62,7 +61,6 @@ export default function TravelGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("dojazd-i-nocleg-przed-startem")}
         title={tc("guides.travelBeforeRace.name")}
         path={PATH}
         lead={tc("guides.travelBeforeRace.lead")}

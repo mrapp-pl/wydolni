@@ -3,7 +3,6 @@ import { watchDistanceTable, watchOvershootPct, watchPace, WATCH_TABLE_OVERSHOOT
 import { formatDecimal } from "@wydolni/core/calculators";
 import { formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
@@ -83,7 +82,6 @@ export default function WatchDistanceGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("dlaczego-zegarek-pokazuje-wiecej-km")}
         title={tc("guides.watchDistance.name")}
         path={PATH}
         lead={tc("guides.watchDistance.lead")}

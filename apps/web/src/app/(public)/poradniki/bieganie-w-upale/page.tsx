@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { heatPaceAdjust } from "@wydolni/core/heat-pace";
@@ -84,7 +83,6 @@ export default function HeatRunningGuidePage() {
   return (
     <>
             <ArticleLayout
-        related={relatedForGuide("bieganie-w-upale")}
         title={tc("guides.heatRunning.name")}
         path={PATH}
         lead={tc("guides.heatRunning.lead")}
