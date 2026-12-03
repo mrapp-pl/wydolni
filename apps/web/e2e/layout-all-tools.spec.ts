@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // status 200, jeden widoczny h1, brak poziomego przewijania na 320 i 1280 px oraz w trybie ciemnym.
 // Bez sieci, kont i sekretów.
 // Znane błędy układu: ścieżka → szerokość, przy której pomijamy sprawdzenie przewijania. Usuń wpis po naprawie.
-const KNOWN_OVERFLOW: Record<string, number> = { "/narzedzia/tempo-na-trasie": 320 }; // #1026
+const KNOWN_OVERFLOW: Record<string, number> = {};
 const THEMES = ["light", "dark"] as const;
 const WIDTHS = [320, 1280];
 
