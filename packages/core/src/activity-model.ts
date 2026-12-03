@@ -468,6 +468,12 @@ export function groupByWeek<T extends { local_date: string; started_at: string; 
     .map((w) => ({ ...w, items: w.items.sort(byStartDesc) }));
 }
 
+/** Pierwsze `visible` tygodni (od najnowszego) i informacja, czy są starsze — do przycisku „Pokaż wcześniejsze”. */
+export function sliceWeeks<T>(weeks: readonly T[], visible: number): { shown: T[]; hasMore: boolean } {
+  const n = Math.max(0, Math.floor(visible));
+  return { shown: weeks.slice(0, n), hasMore: weeks.length > n };
+}
+
 /**
  * Czas z GPX/TCX → ms UTC. Według specyfikacji czas bez strefy to UTC (Date.parse czytałby go
  * w strefie urządzenia); normalizuje też spację zamiast "T" i przesunięcie "+0200" / "+02" bez dwukropka
