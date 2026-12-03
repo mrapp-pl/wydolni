@@ -64,6 +64,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/narzedzia/torba-startowa", 0.7),
     page("/narzedzia/kalendarz-biegowy", 0.7),
     page("/narzedzia/swiatlo-dnia", 0.8),
+    page("/narzedzia/bieg-co-godzine", 0.8),
     page("/plany/od-zera-do-5-km", 0.8),
     page("/plany/powrot-po-przerwie", 0.8),
     page("/plany/marszobieg-z-wozkiem", 0.8),
