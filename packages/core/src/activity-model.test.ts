@@ -10,6 +10,7 @@ import {
   prepareImport,
   prepareSamples,
   routeEndpoints,
+  sliceWeeks,
   summarizeActivity,
   warsawDateTimeToIso,
   warsawLocalDate,
@@ -145,6 +146,24 @@ describe("groupByWeek", () => {
       ["2026-10-26", "2026-11-01", 15_000, 2],
     ]);
     expect(weeks[0]!.items.map((i) => i.local_date)).toEqual(["2026-11-03", "2026-11-02"]);
+  });
+});
+
+describe("sliceWeeks", () => {
+  const weeks = Array.from({ length: 30 }, (_, i) => i);
+  it("pokazuje po 8 tygodni i kończy, gdy nic nie zostało", () => {
+    let visible = 8;
+    expect(sliceWeeks(weeks, visible)).toEqual({ shown: weeks.slice(0, 8), hasMore: true });
+    visible += 8;
+    visible += 8;
+    expect(sliceWeeks(weeks, visible).shown).toHaveLength(24);
+    visible += 8;
+    expect(sliceWeeks(weeks, visible)).toEqual({ shown: weeks, hasMore: false });
+  });
+  it("krótka lista bez przycisku, zła liczba bez błędu", () => {
+    expect(sliceWeeks([1, 2], 8)).toEqual({ shown: [1, 2], hasMore: false });
+    expect(sliceWeeks([1, 2], -3)).toEqual({ shown: [], hasMore: true });
+    expect(sliceWeeks([], 8)).toEqual({ shown: [], hasMore: false });
   });
 });
 
