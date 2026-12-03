@@ -23,6 +23,22 @@ export interface GlossaryListLabels {
 const pluralRules = new Intl.PluralRules("pl");
 const countText = (forms: PluralForms, n: number) => forms[pluralRules.select(n) as keyof PluralForms].replace("{count}", String(n));
 
+const collator = new Intl.Collator("pl");
+const letterId = (letter: string) => `litera-${letter === "0–9" ? "cyfry" : letter.toLowerCase()}`;
+
+/** Groups terms by first letter (Polish collation; digits and symbols go to "0–9"), keeping the order inside a group. */
+export function groupByLetter(terms: readonly GlossaryTerm[]): { letter: string; items: GlossaryTerm[] }[] {
+  const map = new Map<string, GlossaryTerm[]>();
+  for (const g of terms) {
+    const first = g.term.trim().charAt(0).toLocaleUpperCase("pl");
+    const letter = /\p{L}/u.test(first) ? first : "0–9";
+    map.set(letter, [...(map.get(letter) ?? []), g]);
+  }
+  return [...map.entries()]
+    .sort(([a], [b]) => (a === "0–9" ? -1 : b === "0–9" ? 1 : collator.compare(a, b)))
+    .map(([letter, items]) => ({ letter, items: items.sort((x, y) => collator.compare(x.term, y.term)) }));
+}
+
 /**
  * Glossary with a filter box. Without JavaScript (and for crawlers) the full list is in the HTML;
  * with it, typing narrows the list by name or alias (diacritics and case ignored) and the count is announced.
@@ -31,6 +47,7 @@ export function GlossaryList({ terms, labels }: { terms: readonly GlossaryTerm[]
   const [query, setQuery] = useState("");
   const inputId = useId();
   const shown = useMemo(() => findTerms(terms, query), [terms, query]);
+  const groups = useMemo(() => groupByLetter(shown), [shown]);
   const filtering = query.trim() !== "";
   return (
     <>
@@ -54,40 +71,51 @@ export function GlossaryList({ terms, labels }: { terms: readonly GlossaryTerm[]
       </div>
       {shown.length > 0 ? (
         <>
-          <nav aria-label={labels.jump}>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1">
-              {shown.map((g) => (
-                <li key={g.term}>
-                  <a href={`#${glossarySlug(g.term)}`} className="inline-flex min-h-11 items-center text-md text-accent underline">
-                    {g.term}
+          <nav aria-label={labels.jump} className="print:hidden">
+            <ul className="flex flex-wrap gap-1">
+              {groups.map((grp) => (
+                <li key={grp.letter}>
+                  <a
+                    href={`#${letterId(grp.letter)}`}
+                    aria-label={`${grp.letter} (${grp.items.length})`}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line px-2 text-md font-semibold text-accent hover:border-accent"
+                  >
+                    {grp.letter}
                   </a>
                 </li>
               ))}
             </ul>
           </nav>
-          <dl className="flex max-w-prose flex-col gap-3">
-            {shown.map((g) => (
-              <Card as="div" key={g.term}>
-                <dt id={glossarySlug(g.term)} className="scroll-mt-20 text-lg font-semibold text-ink">
-                  <Link href={`/slownik/${glossarySlug(g.term)}`} className="inline-flex min-h-11 items-center text-ink underline decoration-line underline-offset-4 hover:text-accent">
-                    {g.term}
-                    <span className="sr-only"> — {labels.openTerm}</span>
-                  </Link>
-                </dt>
-                <dd className="mt-1 text-md text-ink">
-                  {g.aliases && g.aliases.length > 0 ? (
-                    <p className="text-sm text-muted">
-                      {labels.alsoKnownAs} {g.aliases.join(", ")}
-                    </p>
-                  ) : null}
-                  <p>{g.definition}</p>
-                  <Link href={g.href} className="mt-1 inline-flex min-h-11 items-center font-semibold text-accent underline">
-                    {labels.open} {g.linkLabel}
-                  </Link>
-                </dd>
-              </Card>
-            ))}
-          </dl>
+          {groups.map((grp) => (
+            <section key={grp.letter} aria-labelledby={letterId(grp.letter)} className="flex max-w-prose flex-col gap-3">
+              <h2 id={letterId(grp.letter)} className="scroll-mt-20 border-b border-line pb-1 text-lg font-semibold text-ink">
+                {grp.letter}
+              </h2>
+              <dl className="flex flex-col gap-3">
+                {grp.items.map((g) => (
+                  <Card as="div" key={g.term}>
+                    <dt id={glossarySlug(g.term)} className="scroll-mt-20 text-lg font-semibold text-ink">
+                      <Link href={`/slownik/${glossarySlug(g.term)}`} className="inline-flex min-h-11 items-center text-ink underline decoration-line underline-offset-4 hover:text-accent">
+                        {g.term}
+                        <span className="sr-only"> — {labels.openTerm}</span>
+                      </Link>
+                    </dt>
+                    <dd className="mt-1 text-md text-ink">
+                      {g.aliases && g.aliases.length > 0 ? (
+                        <p className="text-sm text-muted">
+                          {labels.alsoKnownAs} {g.aliases.join(", ")}
+                        </p>
+                      ) : null}
+                      <p>{g.definition}</p>
+                      <Link href={g.href} className="mt-1 inline-flex min-h-11 items-center font-semibold text-accent underline">
+                        {labels.open} {g.linkLabel}
+                      </Link>
+                    </dd>
+                  </Card>
+                ))}
+              </dl>
+            </section>
+          ))}
         </>
       ) : null}
     </>
