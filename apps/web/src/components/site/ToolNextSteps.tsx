@@ -20,14 +20,14 @@ export function ToolNextSteps({
   const steps = nextStepsFor(usePathname());
   if (!steps) return null;
   return (
-    <nav aria-labelledby="tool-next-heading" className="flex max-w-prose flex-col gap-1 print:hidden">
+    <nav aria-labelledby="tool-next-heading" className="flex max-w-prose flex-col gap-2 rounded-card border border-line bg-surface p-4 print:hidden">
       <h2 id="tool-next-heading" className="text-lg font-semibold text-ink">
         {title}
       </h2>
-      <ul className="flex flex-col">
+      <ul className="flex flex-wrap gap-2">
         {steps.map(({ id, href }) => (
           <li key={id}>
-            <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+            <Link href={href} className="inline-flex min-h-11 items-center rounded-control border border-line px-4 font-semibold text-accent hover:border-accent">
               {labels[id]}
             </Link>
           </li>
