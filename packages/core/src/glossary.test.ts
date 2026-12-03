@@ -54,6 +54,13 @@ describe("glossary", () => {
     }
   });
 
+  it("has relay, GPS, handicap, charity and timing entries", () => {
+    const terms = GLOSSARY.map((g) => g.term);
+    for (const t of ["Strefa zmian", "Pomiar GPS", "Start handicapowy", "Bieg charytatywny", "Chronometraż"]) {
+      expect(terms, t).toContain(t);
+    }
+  });
+
   it("has race-vocabulary entries: start pack, start wave, race office, chip timing, strides, conversational pace", () => {
     const terms = GLOSSARY.map((g) => g.term);
     for (const t of ["Pakiet startowy", "Fala startowa", "Biuro zawodów", "Pomiar czasu chipem", "Przebieżki", "Tempo rozmowne"]) {
