@@ -377,8 +377,8 @@ describe("pace pages", () => {
   const at = (pace: number) => pacePageData(pace)!;
   const time = (pace: number, key: string) => at(pace).times.find((x) => x.key === key)!.time;
 
-  it("has 19 unique slugs that round-trip", () => {
-    expect(PACE_PAGES).toHaveLength(19);
+  it("has 29 unique slugs that round-trip", () => {
+    expect(PACE_PAGES).toHaveLength(29);
     expect(new Set(PACE_PAGES.map(pacePageSlug)).size).toBe(PACE_PAGES.length);
     expect([...PACE_PAGES]).toEqual([...PACE_PAGES].sort((a, b) => a - b));
     for (const p of PACE_PAGES) expect(pacePageBySlug(pacePageSlug(p))).toBe(p);
@@ -412,7 +412,7 @@ describe("pace pages", () => {
 
 describe("adjacentPacePages", () => {
   it("links to the neighbouring paces and has no neighbour past the ends", () => {
-    expect(adjacentPacePages(285)).toEqual({ prev: 270, next: 300 });
+    expect(adjacentPacePages(285)).toEqual({ prev: 270, next: 290 });
     expect(adjacentPacePages(PACE_PAGES[0]!).prev).toBeNull();
     expect(adjacentPacePages(PACE_PAGES[PACE_PAGES.length - 1]!).next).toBeNull();
     expect(adjacentPacePages(123)).toEqual({ prev: null, next: null });
