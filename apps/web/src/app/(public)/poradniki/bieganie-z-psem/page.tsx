@@ -4,6 +4,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/bieganie-z-psem";
@@ -70,6 +71,7 @@ export default function DogRunGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("bieganie-z-psem")}
         title={tc("guides.dogRun.name")}
         path={PATH}
         lead={tc("guides.dogRun.lead")}

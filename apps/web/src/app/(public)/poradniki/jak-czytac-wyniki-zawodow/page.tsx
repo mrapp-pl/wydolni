@@ -7,6 +7,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/jak-czytac-wyniki-zawodow";
@@ -90,6 +91,7 @@ export default function RaceResultsGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("jak-czytac-wyniki-zawodow")}
         title={tc("guides.raceResults.name")}
         path={PATH}
         lead={tc("guides.raceResults.lead")}

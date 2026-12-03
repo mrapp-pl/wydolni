@@ -3,6 +3,7 @@ import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/nie-dostalem-numeru";
@@ -61,6 +62,7 @@ export default function RaceResultsGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("nie-dostalem-numeru")}
         title={tc("guides.noBib.name")}
         path={PATH}
         lead={tc("guides.noBib.lead")}

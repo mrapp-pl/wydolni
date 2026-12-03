@@ -4,6 +4,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/pierwszy-maraton";
@@ -66,6 +67,7 @@ export default function FirstMarathonGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("pierwszy-maraton")}
         title={tc("guides.firstMarathon.name")}
         path={PATH}
         lead={tc("guides.firstMarathon.lead")}

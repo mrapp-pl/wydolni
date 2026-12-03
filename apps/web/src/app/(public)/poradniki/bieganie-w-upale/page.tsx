@@ -7,6 +7,7 @@ import { formatPace } from "@wydolni/core/time";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/bieganie-w-upale";
@@ -82,6 +83,7 @@ export default function HeatRunningGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("bieganie-w-upale")}
         title={tc("guides.heatRunning.name")}
         path={PATH}
         lead={tc("guides.heatRunning.lead")}

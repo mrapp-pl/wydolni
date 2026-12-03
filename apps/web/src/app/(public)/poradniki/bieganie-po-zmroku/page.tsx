@@ -5,6 +5,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/bieganie-po-zmroku";
@@ -79,6 +80,7 @@ export default function DarkRunGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("bieganie-po-zmroku")}
         title={tc("guides.darkRun.name")}
         path={PATH}
         lead={tc("guides.darkRun.lead")}

@@ -7,6 +7,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { PlanStartLoader } from "@/components/calc/PlanStartLoader";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -78,6 +79,7 @@ export default function PlanWeeksGuidePage() {
   return (
     <div className="print-content flex flex-col gap-6">
             <ArticleLayout
+        related={relatedForGuide("ile-tygodni-przygotowan")}
         title={tc("guides.planWeeks.name")}
         path={PATH}
         lead={tc("guides.planWeeks.lead")}

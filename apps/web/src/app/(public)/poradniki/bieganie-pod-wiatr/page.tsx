@@ -6,6 +6,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -75,6 +76,7 @@ export default function WindRunGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("bieganie-pod-wiatr")}
         title={tc("guides.windRun.name")}
         path={PATH}
         lead={tc("guides.windRun.lead")}

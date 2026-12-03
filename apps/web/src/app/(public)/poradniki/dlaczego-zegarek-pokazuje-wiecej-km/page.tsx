@@ -7,6 +7,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -81,6 +82,7 @@ export default function WatchDistanceGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("dlaczego-zegarek-pokazuje-wiecej-km")}
         title={tc("guides.watchDistance.name")}
         path={PATH}
         lead={tc("guides.watchDistance.lead")}

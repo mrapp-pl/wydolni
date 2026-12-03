@@ -7,6 +7,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -77,6 +78,7 @@ export default function PacingSplitsGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("jak-rozlozyc-tempo-na-dystansie")}
         title={tc("guides.pacingSplits.name")}
         path={PATH}
         lead={tc("guides.pacingSplits.lead")}

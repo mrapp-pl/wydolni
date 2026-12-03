@@ -4,6 +4,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/pierwszy-start-na-5-km";
@@ -59,6 +60,7 @@ export default function FirstRace5kGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("pierwszy-start-na-5-km")}
         title={tc("guides.firstRace5k.name")}
         path={PATH}
         lead={tc("guides.firstRace5k.lead")}

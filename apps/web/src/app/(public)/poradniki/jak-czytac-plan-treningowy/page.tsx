@@ -5,6 +5,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -78,6 +79,7 @@ export default function ReadPlanGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("jak-czytac-plan-treningowy")}
         title={tc("guides.readPlan.name")}
         path={PATH}
         lead={tc("guides.readPlan.lead")}

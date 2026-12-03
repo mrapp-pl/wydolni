@@ -4,6 +4,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/pierwsze-10-km";
@@ -64,6 +65,7 @@ export default function First10kGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("pierwsze-10-km")}
         title={tc("guides.first10k.name")}
         path={PATH}
         lead={tc("guides.first10k.lead")}

@@ -8,6 +8,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/pierwszy-polmaraton";
@@ -102,6 +103,7 @@ export default function FirstHalfGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("pierwszy-polmaraton")}
         title={tc("guides.firstHalf.name")}
         path={PATH}
         lead={tc("guides.firstHalf.lead")}
