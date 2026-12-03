@@ -29,6 +29,7 @@ import { dayMonth, parseDecimal } from "@/components/plan/format";
 import { Row, Stat } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Card } from "@/components/ui/Card";
@@ -397,13 +398,13 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
  * o zdrowiu — bez zgody `health_data` karta wagi pokazuje bramkę, a z celów prostych zostaje km/tydz.
  */
 export default function GoalsScreen() {
-  const { data, today, reload } = useLocalData(loadGoals);
+  const { data, today, failed, reload } = useLocalData(loadGoals);
   const { states } = useConsents();
   const { c } = useAppTheme();
   if (!data || !today || !states) {
     return (
       <Screen>
-        <LoadingState />
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
       </Screen>
     );
   }

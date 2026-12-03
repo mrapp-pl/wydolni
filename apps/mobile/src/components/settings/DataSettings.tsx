@@ -7,6 +7,7 @@ import { useLocalData } from "@/components/plan/data";
 import { Row } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAccount } from "@/lib/account";
@@ -19,7 +20,7 @@ type Message = { tone: "ok" | "bad"; text: string } | null;
 
 /** „Twoje dane” w trybie lokalnym: podsumowanie, eksport (udostępnienie pliku) i usunięcie z potwierdzeniem. */
 export function DataSettings() {
-  const { data: counts, reload } = useLocalData(() => countAllData(store));
+  const { data: counts, failed, reload } = useLocalData(() => countAllData(store));
   // Sekcja zawsze dotyczy danych w telefonie (account.ts); po zalogowaniu to tylko resztki bez konta.
   const signedIn = useAccount().status === "signedIn";
   const [message, setMessage] = useState<Message>(null);
@@ -71,7 +72,7 @@ export function DataSettings() {
 
       <AppText variant="label">{t("settings.data.summary")}</AppText>
       {!counts ? (
-        <LoadingState />
+        failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />
       ) : modules.length === 0 ? (
         <AppText tone="muted">{t("settings.data.summaryEmpty")}</AppText>
       ) : (

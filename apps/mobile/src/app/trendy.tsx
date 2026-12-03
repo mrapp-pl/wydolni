@@ -14,6 +14,7 @@ import { Chips, fmt } from "@/components/nutrition/parts";
 import { useLocalData } from "@/components/plan/data";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
@@ -69,13 +70,13 @@ export default function TrendsRoute() {
 
 /** Trendy (uproszczone): średnie tygodni każdego wskaźnika i zależności z danych. Kcal tylko ze zgodą żywieniową. */
 function TrendsScreen() {
-  const { data, today } = useLocalData(load);
+  const { data, today, failed, reload } = useLocalData(load);
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
   if (!data || !today || !states) {
     return (
       <Screen>
-        <LoadingState />
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
       </Screen>
     );
   }
