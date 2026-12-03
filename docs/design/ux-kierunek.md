@@ -167,3 +167,24 @@ Decisions added in this pass:
 8. **The QA helper never lives in `scripts/`** (gated path): `apps/web/e2e/`, output git-ignored, checklist in `docs/design/ux-qa-checklist.md`.
 9. **Home page height criterion relaxed.** The ≤ 1.6k px phone target of #538 is dropped: with five hub cards the home cannot meet it without removing "Start here". New criterion: on phone, home is **no taller than today (~2.2k px) once #562 has merged**. To get there the hub cards use the compact `row` variant (icon + title + one line) below `sm`, and the full card from `sm` up.
 10. **Next-step blocks on tools are cards with a chip strip** (#585 is the reference): one bordered card, links as wrapping 44 px chips, hidden in print. Do not restyle it again per tool; the neighbouring-tools strip (`CalcTabs`) stays a separate element above it.
+
+## 12. Concept round (owner feedback of 2026-12-03, issue #776) — supersedes §5.1 for hubs where they differ
+
+Owner feedback: the UI looks generic; the calculators screen (panel pill strip, ~80 identical pills) is the symptom. Priority over other UX work: concepts first, then code. Three self-contained prototypes (HTML + our own SVG, token colours unchanged, light/dark via `prefers-color-scheme`, tool-first at 390 px) live in `docs/design/concepts/` — open them in a browser; each shows the calculators hub and the "Tempo, czas, dystans" screen:
+
+| | Idea | Strength | Weakness |
+|---|---|---|---|
+| **A — Kokpit startu** (`a-kokpit-startu.html`) | Goal-first: five goal tiles (area-coloured icon, count), four featured cards with an **example result as a big number**, "recently used" row, everything else in goal disclosures with counts. Result-first tool screen with "next step" card. | Fits the cockpit rule "number before description"; scannable; matches the owner's brief 1:1. | Cards can become a template again if the big number is not real. |
+| **B — Tor** (`b-tor.html`) | Five "lanes" (numbered track lanes) as one ruled list, route-profile line as footer; tool result shown as per-km split bars. | Very recognisable running motif, calm, few elements. | Lanes hide tool names (more taps); split bars suit only some tools. |
+| **C — Magazyn** (`c-magazyn.html`) | **Try it in the headline**: "Biegnę [10] km w [50:00] — to 5:00 /km, a na maratonie 3:50", then a big numbered typographic index; tool screen as a sentence instead of a form. | Most original; value before navigation; editorial. | The hero calculator needs one real shared core call; index alone is text-heavy on desktop. |
+
+**Decision: A as the structure, C's "sentence" hero as the home/hub opener, B's route-profile line as the recognisable motif** (one SVG component, used as a thin divider under results, hub headers and the article "in short" box; never decoration-only on every card).
+
+Rules that follow (binding for `ux` PRs):
+1. **Calculators hub (web `/kalkulatory`, panel `/app/kalkulatory`, mobile `wiecej/kalkulatory`)** = search → five goal tiles (Przed startem, Trening, Tempo i czas, Teren, Odżywianie i sprzęt) → 4–6 featured cards with a *computed* example result (via `@wydolni/core`, never hand-typed) → recently used / favourites (local only) → all tools grouped by goal in disclosures with counts. A strip of more than ~8 equal pills is forbidden; the panel pill strip (`CalcTabs`) becomes a "back to goal" breadcrumb plus 3 neighbouring tools.
+2. **Big number first** on every tool: the result is the largest element (40–72 px, `tabular-nums`, weight 700), unit in `muted`, context line under it. Inputs follow; methodology under disclosures.
+3. **Motif:** one `RouteLine` SVG component (elevation profile, tokens only, `aria-hidden`), plus the "pace rhythm" bars for featured cards. No stock photos, no external art.
+4. **Whitespace:** blocks 24 px, hero 32–48 px above the fold on phone; at most one primary button per screen.
+5. **Review bar:** a UX PR that only rearranges existing components without a new hierarchy (big number, goal grouping, motif) is rejected. PR bodies carry a "why this is better" note and a measurements table (page height at 390 px, number of links/pills above the fold) — screenshots stay out of the repo (decision 1); the QA lane produces the matrix.
+
+Rollout of the concept (new issues, in this order): (1) `RouteLine` + `ResultHero` + `GoalTile` + featured `ToolCard` in the design system, (2) calculators hub on web and in the panel, (3) mobile calculators screen, (4) home hero with the sentence calculator, (5) `ResultHero` on the 10 most-used tools, (6) QA matrix includes the calculators hub (web, panel, mobile).
