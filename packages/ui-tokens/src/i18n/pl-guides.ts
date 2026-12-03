@@ -1078,6 +1078,7 @@ export const plGuides = {
       c5: "Zapisuję datę zakupu, żeby liczyć przebieg.",
     },
     toolsTitle: "Przydatne strony",
+    toolShoeCost: "Kalkulator: koszt kilometra w butach",
     toolOutfit: "Co założyć na bieg",
     toolCostGuide: "Poradnik: ile kosztuje kilometr w butach",
     toolFirst5k: "Poradnik: pierwszy start na 5 km",

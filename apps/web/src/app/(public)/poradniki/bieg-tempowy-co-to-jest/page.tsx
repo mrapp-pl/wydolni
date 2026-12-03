@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { t10kFromResult, zonePace } from "@wydolni/core/paces";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
@@ -7,12 +6,8 @@ import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/bieg-tempowy-co-to-jest";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -69,19 +64,21 @@ export default function TempoRunGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.tempoRun.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.tempoRun.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.tempoRun.name")} lead={tc("guides.tempoRun.lead")} />
-      <RelatedContent refs={relatedForGuide("bieg-tempowy-co-to-jest")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.tempoRun.disclaimer")}</GuideNote>
+      <ArticleLayout
+        related={relatedForGuide("bieg-tempowy-co-to-jest")}
+        title={tc("guides.tempoRun.name")}
+        path={PATH}
+        lead={tc("guides.tempoRun.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.tempoRun.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.tempoRun.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.tempoRun.faqTitle"), items: FAQ }}
+      >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
           <h2 className="text-lg font-semibold text-ink">{tc(`guides.tempoRun.${s}Title` as ContentKey)}</h2>
@@ -94,27 +91,7 @@ export default function TempoRunGuidePage() {
           {tc("guides.tempoRun.exampleBody", { time: formatDuration(EXAMPLE.timeSeconds), fast: formatPace(tempo.fast), slow: formatPace(tempo.slow) })}
         </p>
       </Card>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.tempoRun.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.tempoRun.${key}` as ContentKey)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.tempoRun.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

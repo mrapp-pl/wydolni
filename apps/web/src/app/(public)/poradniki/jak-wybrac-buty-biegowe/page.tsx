@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
@@ -37,6 +38,7 @@ const FAQ: FaqItem[] = ([1, 2, 3] as const).map((n) => ({
 }));
 
 const TOOLS = [
+  [calcPath("shoeCost"), "toolShoeCost"],
   ["/kalkulatory/co-zalozyc-na-bieg", "toolOutfit"],
   ["/poradniki/koszt-butow-na-kilometr", "toolCostGuide"],
   ["/poradniki/pierwszy-start-na-5-km", "toolFirst5k"],

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { riegel } from "@wydolni/core/predict";
 import { formatDuration, formatPace, paceFrom } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
@@ -7,12 +6,8 @@ import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/proba-czasowa-5-km";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -68,19 +63,21 @@ export default function TimeTrialGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.timeTrial.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.timeTrial.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.timeTrial.name")} lead={tc("guides.timeTrial.lead")} />
-      <RelatedContent refs={relatedForGuide("proba-czasowa-5-km")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.timeTrial.disclaimer")}</GuideNote>
+      <ArticleLayout
+        related={relatedForGuide("proba-czasowa-5-km")}
+        title={tc("guides.timeTrial.name")}
+        path={PATH}
+        lead={tc("guides.timeTrial.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.timeTrial.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.timeTrial.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.timeTrial.faqTitle"), items: FAQ }}
+      >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
           <h2 className="text-lg font-semibold text-ink">{tc(`guides.timeTrial.${s}Title` as ContentKey)}</h2>
@@ -97,27 +94,7 @@ export default function TimeTrialGuidePage() {
           })}
         </p>
       </Card>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.timeTrial.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.timeTrial.${key}` as ContentKey)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.timeTrial.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
