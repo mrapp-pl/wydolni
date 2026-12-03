@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 
 /**
  * Kolumna stopki: na szerokim ekranie zawsze otwarta (nagłówek jak zwykły tytuł), na telefonie zwijana.
- * Bez JS wszystko jest otwarte (zwykłe linki), więc nic nie znika z HTML-a.
+ * Domyślnie zwinięta (bez przeskoku układu na telefonie); na szerokim ekranie otwiera ją efekt — stopka jest
+ * na końcu strony, więc ewentualny wzrost nie przesuwa widocznej treści. Linki zawsze są w HTML-u (`<details>`).
  */
 export function FooterGroup({ title, children }: { title: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
@@ -22,7 +23,7 @@ export function FooterGroup({ title, children }: { title: string; children: Reac
   }, []);
 
   return (
-    <details ref={ref} open className="group border-t border-line wide:border-t-0">
+    <details ref={ref} className="group border-t border-line wide:border-t-0">
       <summary
         className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-semibold text-ink wide:pointer-events-none wide:cursor-default [&::-webkit-details-marker]:hidden"
         onClick={(event) => {
