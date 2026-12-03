@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from "react";
-import { Switch } from "react-native";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Notice, Row } from "@/components/plan/ui";
+import { AppSwitch } from "@/components/ui/AppSwitch";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
@@ -9,7 +9,6 @@ import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { openLegalDocument } from "@/lib/legal";
-import { useAppTheme } from "@/theme";
 import { consentText, useConsents } from "./useConsents";
 
 export type GatedPurpose = "health_data" | "nutrition_data";
@@ -35,7 +34,6 @@ export function ConsentGate({
   fallback?: ReactNode;
   children: ReactNode;
 }) {
-  const { c } = useAppTheme();
   const { states, onAccount, grant } = useConsents();
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,13 +80,12 @@ export function ConsentGate({
           {t(`legal.consents.${purpose}.covers`)} {t(onAccount ? "legal.gate.account" : "legal.gate.local")}
         </AppText>
         <Row wrap={false}>
-          <Switch
+          <AppSwitch
             value={checked}
             onValueChange={(value) => {
               setChecked(value);
               setError(null);
             }}
-            trackColor={{ true: c.accent, false: c.line }}
             accessibilityLabel={consentText(purpose)}
           />
           <AppText style={{ flexShrink: 1 }}>{consentText(purpose)}</AppText>
