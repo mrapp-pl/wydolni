@@ -1,59 +1,73 @@
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { FeedbackLinks } from "./FeedbackLinks";
+import { FooterGroup } from "./FooterGroup";
 import { legalNav } from "@/lib/legal-links";
-import { footerMoreNav, siteNav } from "@/lib/navigation";
+import { footerAboutNav, footerMoreNav, siteNav } from "@/lib/navigation";
 
-const EXTRA_LINK = "inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink";
+const linkClass = "inline-flex min-h-11 wide:min-h-8 wide:pointer-coarse:min-h-11 items-center text-sm text-muted hover:text-ink hover:underline";
 
+/** Stopka v2 (ux-kierunek §6): trzy kolumny (na telefonie zwijane), jeden styl linków, jedna linia o zgłoszeniach. */
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line">
-      <div className="mx-auto flex max-w-content flex-col gap-4 px-4 py-8 sm:px-6">
-        <nav aria-label={t("nav.footerMenu")}>
-          <ul className="flex flex-wrap gap-x-6 gap-y-0">
-            {[...siteNav, ...footerMoreNav].map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink">
-                  {t(item.label)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav aria-label={t("legal.page.nav")}>
-          <ul className="flex flex-wrap gap-x-6 gap-y-0">
-            {legalNav.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">
-                  {t(item.label)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <ul className="flex flex-wrap gap-x-6 gap-y-0">
-          <li>
-            <Link href="/zmiany" className={EXTRA_LINK}>{t("changes.footerLink")}</Link>
-          </li>
-          <li>
-            <Link href="/pomoz" className={EXTRA_LINK}>{t("help.footerLink")}</Link>
-          </li>
-          <li>
-            <Link href="/dla-klubow" className={EXTRA_LINK}>{t("clubs.name")}</Link>
-          </li>
-          <li>
-            <a href="/blog/rss.xml" className={EXTRA_LINK}>{t("blog.list.rss")}</a>
-          </li>
-          <li>
-            <Link href="/roadmapa" className={EXTRA_LINK}>{t("roadmap.footerLink")}</Link>
-          </li>
-        </ul>
-        <FeedbackLinks />
-        <p className="max-w-prose text-sm text-muted">{t("site.footer.note")}</p>
-        <p className="text-sm text-muted">
-          {t("site.footer.copyright")} · {t("site.footer.owner")}
-        </p>
+      <div className="mx-auto flex max-w-content flex-col gap-6 px-4 py-4 sm:px-6 wide:py-8">
+        <div className="grid gap-0 wide:grid-cols-[2fr_1fr_1fr] wide:gap-8">
+          <FooterGroup title={t("nav.footerDiscover")}>
+            <nav aria-label={t("nav.footerMenu")}>
+              <ul className="grid grid-cols-2 gap-x-4">
+                {[...siteNav, ...footerMoreNav].map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} className={linkClass}>
+                      {t(item.label)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </FooterGroup>
+          <FooterGroup title={t("nav.footerAbout")}>
+            <ul className="grid grid-cols-2 gap-x-4 wide:grid-cols-1">
+              {footerAboutNav.map((item) => (
+                <li key={item.href}>
+                  {item.plain ? (
+                    <a href={item.href} className={linkClass}>
+                      {t(item.label)}
+                    </a>
+                  ) : (
+                    <Link href={item.href} className={linkClass}>
+                      {t(item.label)}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </FooterGroup>
+          <FooterGroup title={t("nav.footerLegal")}>
+            <nav aria-label={t("legal.page.nav")}>
+              <ul className="grid grid-cols-2 gap-x-4 wide:grid-cols-1">
+                {legalNav.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} className={linkClass}>
+                      {t(item.label)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </FooterGroup>
+          <div className="wide:col-span-3">
+            <FooterGroup title={t("site.feedback.title")}>
+              <FeedbackLinks hideTitle />
+            </FooterGroup>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2">
+          <p className="max-w-prose text-sm text-muted">{t("site.footer.note")}</p>
+          <p className="text-sm text-muted">
+            {t("site.footer.copyright")} · {t("site.footer.owner")}
+          </p>
+        </div>
       </div>
     </footer>
   );

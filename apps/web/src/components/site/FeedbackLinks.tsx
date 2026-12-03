@@ -1,10 +1,10 @@
 import { t } from "@wydolni/ui-tokens/i18n";
 import { feedbackLinks } from "@/lib/feedback-links";
 
-export function FeedbackLinks({ className = "" }: { className?: string }) {
+export function FeedbackLinks({ className = "", hideTitle = false }: { className?: string; hideTitle?: boolean }) {
   return (
     <nav aria-label={t("site.feedback.title")} className={className}>
-      <p className="text-sm font-medium text-ink">{t("site.feedback.title")}</p>
+      {hideTitle ? null : <p className="text-sm font-medium text-ink">{t("site.feedback.title")}</p>}
       <ul className="flex flex-wrap gap-x-6 gap-y-0">
         {feedbackLinks.map((link) => (
           <li key={link.template}>
