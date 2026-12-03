@@ -19,6 +19,13 @@ describe("linkowanie /tempo/*", () => {
     for (const h of ["/tempo", "/narzedzia/tabliczka-tempa", "/katalog", "/blog", "/plan-na-cel", "/narzedzia/marszobieg"]) expect(html).toContain(`href="${h}"`);
   });
 
+  it("powiązane strony: 4 linki od razu, reszta w jednym rozwinięciu z grupami", () => {
+    const html = renderToStaticMarkup(<RelatedPages />);
+    const [visible] = html.split("<details");
+    expect((visible.match(/<a /g) ?? []).length).toBe(4);
+    expect(html.match(/<details/g)?.length).toBe(1);
+  });
+
   it("sekcja „Tabele tempa” linkuje do każdej strony tabel opisowym tekstem", () => {
     const html = renderToStaticMarkup(<PaceTablesLinks />);
     expect(PACE_TABLE_DISTANCES.length).toBeGreaterThanOrEqual(15);

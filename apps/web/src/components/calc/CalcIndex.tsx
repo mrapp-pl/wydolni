@@ -5,6 +5,7 @@ import { readCityPages } from "@/lib/city-catalog-files";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { Icon } from "@/components/ui/Icon";
 import { CalcSearch } from "./CalcSearch";
 import { CALC_CATEGORY } from "./categories";
@@ -225,31 +226,53 @@ export function PaceTablesLinks() {
   );
 }
 
-/** „Powiązane strony” pod kalkulatorem: hub tempa, tabliczka, katalog jednostek, blog. */
+/**
+ * „Powiązane strony” pod kalkulatorem: 4 najbliższe linki od razu, reszta pogrupowana według typu pod rozwinięciem
+ * (wszystkie linki zostają w HTML). Zamiast ściany ~12 jednakowych pigułek.
+ */
 export function RelatedPages({ extra = [] }: { extra?: readonly { href: string; label: string }[] }) {
-  const links = [
+  type Link_ = { href: string; label: string };
+  const featured: Link_[] = [
     ...extra,
     { href: "/tempo", label: t("calc.index.moreTargets") },
-    { href: "/postanowienie", label: t("calc.index.moreResolution") },
-    { href: "/poradniki/jak-zaczac-biegac", label: t("calc.index.moreStartGuide") },
     { href: "/plan-na-cel", label: t("calc.index.morePlanGoal") },
-    { href: "/narzedzia/marszobieg", label: t("calc.index.moreRunWalk") },
-    { href: "/plany/5-km", label: t("calc.index.morePlan5k") },
-    { href: "/plany/10-km", label: t("calc.index.morePlan10k") },
-    { href: "/plany/polmaraton", label: t("calc.index.morePlanHm") },
-    { href: "/plany/maraton", label: t("calc.index.morePlanMarathon") },
+    { href: "/poradniki/jak-zaczac-biegac", label: t("calc.index.moreStartGuide") },
     { href: "/narzedzia/tabliczka-tempa", label: t("calc.index.morePaceTable") },
-    { href: "/katalog", label: t("calc.index.moreUnits") },
-    { href: "/slownik", label: t("calc.index.moreGlossary") },
-    { href: "/blog", label: t("calc.index.moreBlog") },
-  ];
+  ].slice(0, 4);
+  const shown = new Set(featured.map((l) => l.href));
+  const groups: { key: string; label: string; links: Link_[] }[] = [
+    {
+      key: "plans",
+      label: t("calc.index.groupPlans"),
+      links: [
+        { href: "/plany/5-km", label: t("calc.index.morePlan5k") },
+        { href: "/plany/10-km", label: t("calc.index.morePlan10k") },
+        { href: "/plany/polmaraton", label: t("calc.index.morePlanHm") },
+        { href: "/plany/maraton", label: t("calc.index.morePlanMarathon") },
+        { href: "/postanowienie", label: t("calc.index.moreResolution") },
+      ],
+    },
+    { key: "tools", label: t("calc.index.groupTools"), links: [{ href: "/narzedzia/marszobieg", label: t("calc.index.moreRunWalk") }] },
+    {
+      key: "reference",
+      label: t("calc.index.groupReference"),
+      links: [
+        { href: "/katalog", label: t("calc.index.moreUnits") },
+        { href: "/slownik", label: t("calc.index.moreGlossary") },
+        { href: "/blog", label: t("calc.index.moreBlog") },
+      ],
+    },
+  ]
+    .map((g) => ({ ...g, links: g.links.filter((l) => !shown.has(l.href)) }))
+    .filter((g) => g.links.length > 0);
+  const hidden = groups.reduce((n, g) => n + g.links.length, 0);
   return (
     <section aria-labelledby="related-pages" className="flex flex-col gap-3">
       <h2 id="related-pages" className="text-md font-semibold text-ink">
         {t("calc.index.moreTitle")}
       </h2>
       <ul className="flex flex-wrap gap-2">
-        {links.map((l) => (
+        {featured.map((l) => (
           <li key={l.href}>
             <Link href={l.href} className={pill}>
               {l.label}
@@ -257,6 +280,26 @@ export function RelatedPages({ extra = [] }: { extra?: readonly { href: string; 
           </li>
         ))}
       </ul>
+      {hidden > 0 ? (
+        <Disclosure summary={t("calc.index.moreShowAll").replace("{n}", String(hidden))}>
+          <div className="flex flex-col gap-4">
+            {groups.map((g) => (
+              <div key={g.key} className="flex flex-col gap-2">
+                <p className="text-sm font-semibold text-muted">{g.label}</p>
+                <ul className="flex flex-wrap gap-2">
+                  {g.links.map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className={pill}>
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Disclosure>
+      ) : null}
     </section>
   );
 }
