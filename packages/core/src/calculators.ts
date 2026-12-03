@@ -62,7 +62,7 @@ export function formatDistance(value: number, digits = 2): string {
 
 /** „8:30” / „08:30” / „8.30” → sekundy od północy (0–86399); poza 0:00–23:59 lub niepoprawne → null. */
 export function parseTimeOfDay(input: string): number | null {
-  const m = /^(\d{1,2})[:.](\d{2})$/.exec(input.trim());
+  const m = /^(\d{1,2})[:.,](\d{2})$/.exec(input.trim());
   if (!m) return null;
   const h = Number(m[1]);
   const min = Number(m[2]);

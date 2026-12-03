@@ -532,6 +532,10 @@ describe("parseTimeOfDay / clockAfter", () => {
   it("parsuje godziny, odrzuca śmieci", () => {
     expect(parseTimeOfDay("9:00")).toBe(32400);
     expect(parseTimeOfDay("08.30")).toBe(30600);
+    expect(parseTimeOfDay("8,30")).toBe(30600);
+    expect(parseTimeOfDay("8:30")).toBe(30600);
+    expect(parseTimeOfDay("24,00")).toBeNull();
+    expect(parseTimeOfDay("8,3")).toBeNull();
     expect(parseTimeOfDay("24:00")).toBeNull();
     expect(parseTimeOfDay("9:60")).toBeNull();
     expect(parseTimeOfDay("abc")).toBeNull();
