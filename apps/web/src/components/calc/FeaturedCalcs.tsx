@@ -10,9 +10,9 @@ const ICON: Partial<Record<CalcId, IconName>> = { pace: "clock", predict: "trend
 
 /** 4–6 featured tools as rich cards (benefit + computed example). `basePath` = /kalkulatory or /app/kalkulatory. */
 export function FeaturedCalcs({ basePath }: { basePath: string }) {
-  const items = FEATURED.flatMap((id, i) => {
+  const items = FEATURED.flatMap((id) => {
     const value = calcExample(id);
-    return value === null ? [] : [{ id, value, i }];
+    return value === null ? [] : [{ id, value }];
   });
   return (
     <section aria-labelledby="calc-featured" className="flex flex-col gap-3" data-search-hide>
@@ -20,7 +20,7 @@ export function FeaturedCalcs({ basePath }: { basePath: string }) {
         {t("calc.hub.featuredTitle")}
       </h2>
       <CardGrid>
-        {items.map(({ id, value, i }) => {
+        {items.map(({ id, value }) => {
           const copy = (k: "benefit" | "example" | "unit") => t(`calc.hub.featured.${id as "pace"}.${k}`);
           return (
             <CardGridItem key={id}>
@@ -30,9 +30,8 @@ export function FeaturedCalcs({ basePath }: { basePath: string }) {
                 benefit={copy("benefit")}
                 exampleLabel={`${t("calc.hub.exampleLabel")}: ${copy("example")}`}
                 exampleValue={value}
-                exampleUnit={copy("unit") || undefined}
+                exampleUnit={copy("unit")}
                 icon={<Icon name={ICON[id] ?? "calculators"} size={20} />}
-                seed={i}
               />
             </CardGridItem>
           );

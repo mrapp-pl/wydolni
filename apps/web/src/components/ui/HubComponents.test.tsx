@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { GoalTile } from "./GoalTile";
@@ -42,5 +43,18 @@ describe("ToolCard", () => {
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(html).toContain("5:00");
     expect(html).toContain("Policz");
+    expect(html).toContain("/km");
+  });
+
+  it("carries no RouteLine (one per hub header, not per card)", () => {
+    const html = renderToStaticMarkup(<ToolCard href="/kalkulatory/x" title="Tempo" benefit="b" exampleLabel="Przykład" exampleValue="5:00" exampleUnit="/km" />);
+    expect(html).not.toContain("<svg");
+    expect(readFileSync(new URL("./ToolCard.tsx", import.meta.url), "utf8")).not.toMatch(/import .*RouteLine/);
+  });
+
+  it("requires a unit for every example value (compile-time guard)", () => {
+    // @ts-expect-error exampleUnit is required: a bare number is rejected
+    const bare = <ToolCard href="/x" title="T" benefit="b" exampleLabel="l" exampleValue="5" />;
+    expect(bare).toBeTruthy();
   });
 });
