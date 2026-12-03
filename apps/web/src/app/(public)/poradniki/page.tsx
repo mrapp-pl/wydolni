@@ -5,10 +5,12 @@ import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { CalcSuggestLink } from "@/components/site/CalcSuggestLink";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
-import { CategoryChips } from "@/components/ui/CategoryChips";
 import { ContentCard } from "@/components/ui/ContentCard";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { GoalTile, type GoalTone } from "@/components/ui/GoalTile";
 import { HubHeader } from "@/components/ui/HubHeader";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { OpenOnHash } from "@/components/ui/OpenOnHash";
 import { H2_CLASS, PAGE_STACK } from "@/components/ui/layout";
 import { SearchField } from "@/components/ui/SearchField";
 import { metadata as m11 } from "./bieg-noworoczny/page";
@@ -62,7 +64,10 @@ import { metadata as mTravel } from "./dojazd-i-nocleg-przed-startem/page";
 import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
 import { metadata as mCommute } from "./bieganie-do-pracy-poradnik/page";
 import { FreeNote } from "@/components/site/FreeNote";
-import { groupGuides, GROUP_VISIBLE, START_HERE_SLUGS } from "./groups";
+import { groupGuides, GROUP_VISIBLE, START_HERE_SLUGS, type GuideGroupId } from "./groups";
+
+const GROUP_ICON: Record<GuideGroupId, IconName> = { start: "run", race: "races", training: "trends", gear: "shoes", conditions: "flame", routes: "goals", other: "blog" };
+const GROUP_TONE: Record<GuideGroupId, GoalTone> = { start: "accent", race: "move", training: "body", gear: "food", conditions: "rest", routes: "move", other: "accent" };
 
 const PATH = "/poradniki";
 const TITLE = tc("guides.hub.title");
@@ -166,6 +171,7 @@ export default function GuidesHubPage() {
   ];
   const bySlug = new Map(GUIDES.map((g) => [g.slug, g]));
   const startHere = START_HERE_SLUGS.map((slug) => bySlug.get(slug)).filter((g) => g !== undefined);
+  const groupLabelOf = new Map(groups.flatMap((group) => group.items.map((g) => [g.slug, tc(group.labelKey)] as const)));
   const card = (g: (typeof GUIDES)[number]) => (
     <CardGridItem key={g.slug} searchText={`${g.title} ${g.description}`}>
       <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={g.description} />
@@ -186,6 +192,7 @@ export default function GuidesHubPage() {
         }
       />
       <FreeNote />
+      <OpenOnHash />
       <section data-search-hide aria-labelledby="guides-start-here" className="flex flex-col gap-3">
         <h2 id="guides-start-here" className={H2_CLASS}>
           {tc("guides.hub.startHere")}
@@ -193,35 +200,60 @@ export default function GuidesHubPage() {
         <CardGrid>
           {startHere.map((g) => (
             <CardGridItem key={g.slug}>
-              <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={g.description} />
+              <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={g.description} meta={groupLabelOf.get(g.slug)} />
             </CardGridItem>
           ))}
         </CardGrid>
       </section>
-      <div data-search-hide>
-        <CategoryChips
-          label={tc("guides.hub.jump")}
-          chips={groups.map((group) => ({ id: group.id, label: tc(group.labelKey), count: group.items.length }))}
-        />
-      </div>
-      <div id="guides-list" className={PAGE_STACK}>
-        {groups.map((group) => {
-          const shown = group.items.slice(0, GROUP_VISIBLE);
-          const rest = group.items.slice(GROUP_VISIBLE);
-          return (
-            <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="flex scroll-mt-4 flex-col gap-3">
-              <h2 id={`guides-${group.id}`} className={H2_CLASS}>
-                {tc(group.labelKey)}
-              </h2>
-              <CardGrid>{shown.map(card)}</CardGrid>
-              {rest.length > 0 ? (
-                <Disclosure summary={tc("guides.hub.showRest").replace("{count}", String(rest.length))}>
-                  <CardGrid>{rest.map(card)}</CardGrid>
+      <section data-search-hide aria-labelledby="guides-topics" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="guides-topics" className={H2_CLASS}>
+            {tc("guides.hub.topicsTitle")}
+          </h2>
+          <p className="text-md text-muted">{tc("guides.hub.topicsLead")}</p>
+        </div>
+        <CardGrid aria-label={tc("guides.hub.topicsNav")}>
+          {groups.map((group) => (
+            <CardGridItem key={group.id}>
+              <GoalTile
+                href={`#${group.id}`}
+                name={tc(group.labelKey)}
+                hint={tc(`guides.hub.groupHints.${group.id}`)}
+                count={tc("guides.hub.guidesCount").replace("{n}", String(group.items.length))}
+                icon={<Icon name={GROUP_ICON[group.id]} size={22} />}
+                tone={GROUP_TONE[group.id]}
+              />
+            </CardGridItem>
+          ))}
+        </CardGrid>
+      </section>
+      <div id="guides-list" className="flex flex-col gap-3">
+        <h2 data-search-hide className={H2_CLASS}>
+          {tc("guides.hub.allTitle")}
+        </h2>
+        <div className="flex flex-col gap-3">
+          {groups.map((group) => {
+            const shown = group.items.slice(0, GROUP_VISIBLE);
+            const rest = group.items.slice(GROUP_VISIBLE);
+            return (
+              <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="flex scroll-mt-4 flex-col gap-2">
+                <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
+                  {tc(group.labelKey)}
+                </h3>
+                <Disclosure summary={tc("guides.hub.showGroup").replace("{count}", String(group.items.length))}>
+                  <div className="flex flex-col gap-3">
+                    <CardGrid>{shown.map(card)}</CardGrid>
+                    {rest.length > 0 ? (
+                      <Disclosure summary={tc("guides.hub.showRest").replace("{count}", String(rest.length))}>
+                        <CardGrid>{rest.map(card)}</CardGrid>
+                      </Disclosure>
+                    ) : null}
+                  </div>
                 </Disclosure>
-              ) : null}
-            </section>
-          );
-        })}
+              </section>
+            );
+          })}
+        </div>
       </div>
       <p className="max-w-prose text-sm text-muted">
         {tc("guides.hub.more")}{" "}
