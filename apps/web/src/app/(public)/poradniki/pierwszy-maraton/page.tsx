@@ -50,6 +50,7 @@ const TOOLS = [
   ["/poradniki/tapering-przed-maratonem", "toolTaperGuide"],
   ["/poradniki/ile-tygodni-przygotowan", "toolWeeks"],
   ["/poradniki/jak-rozlozyc-tempo-na-dystansie", "toolPacing"],
+  ["/poradniki/jak-czytac-opaske-tempa", "toolBand"],
   [calcPath("marathon"), "toolPredict"],
   ["/narzedzia/poranek-startu", "toolMorning"],
   ["/narzedzia/torba-startowa", "toolBag"],

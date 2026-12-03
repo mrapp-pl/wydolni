@@ -44,6 +44,7 @@ import { metadata as m20 } from "./jak-czytac-tempo/page";
 import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacers } from "./zajac-na-zawodach/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
+import { metadata as mPaceBand } from "./jak-czytac-opaske-tempa/page";
 import { metadata as mHeat } from "./bieganie-w-upale/page";
 import { metadata as mRelay } from "./sztafeta-jak-zorganizowac/page";
 import { metadata as mFirstMarathon } from "./pierwszy-maraton/page";
@@ -87,6 +88,7 @@ export const GUIDES = [
   { slug: "jak-czytac-tempo", title: text(m20.title), description: text(m20.description) },
   { slug: "dziennik-biegowy", title: text(mLog.title), description: text(mLog.description) },
   { slug: "jak-rozlozyc-tempo-na-dystansie", title: text(mPacing.title), description: text(mPacing.description) },
+  { slug: "jak-czytac-opaske-tempa", title: text(mPaceBand.title), description: text(mPaceBand.description) },
   { slug: "bieganie-w-upale", title: text(mHeat.title), description: text(mHeat.description) },
   { slug: "pierwszy-maraton", title: text(mFirstMarathon.title), description: text(mFirstMarathon.description) },
   { slug: "dojazd-i-nocleg-przed-startem", title: text(mTravel.title), description: text(mTravel.description) },
