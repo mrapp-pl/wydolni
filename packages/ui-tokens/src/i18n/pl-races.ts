@@ -198,6 +198,7 @@ export const plRaces = {
     removeConfirm: "Usunąć profil trasy z tego startu?",
     drop: "albo upuść plik tutaj",
     parsing: "Czytam trasę…",
+    loaded: "Trasa wczytana: profil wysokości jest widoczny powyżej.",
     error: {
       EMPTY: "Plik nie ma punktów trasy.",
       NOT_GPX: "To nie jest plik GPX.",
