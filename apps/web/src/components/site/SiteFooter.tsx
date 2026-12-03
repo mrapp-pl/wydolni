@@ -11,7 +11,7 @@ const linkClass = "inline-flex min-h-11 wide:min-h-8 wide:pointer-coarse:min-h-1
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line">
-      <div className="mx-auto flex max-w-content flex-col gap-6 px-4 py-4 sm:px-6 wide:py-8">
+      <div className="mx-auto flex max-w-content flex-col gap-2 px-4 pb-4 pt-2 sm:px-6 wide:gap-6 wide:py-8">
         <div className="grid gap-0 wide:grid-cols-[2fr_1fr_1fr] wide:gap-8">
           <FooterGroup title={t("nav.footerDiscover")}>
             <nav aria-label={t("nav.footerMenu")}>
@@ -62,7 +62,7 @@ export function SiteFooter() {
             </FooterGroup>
           </div>
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1 wide:gap-2">
           <p className="max-w-prose text-sm text-muted">{t("site.footer.note")}</p>
           <p className="text-sm text-muted">
             {t("site.footer.copyright")} · {t("site.footer.owner")}

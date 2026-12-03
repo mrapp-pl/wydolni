@@ -3,8 +3,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { ButtonLink } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import { Icon } from "@/components/ui/Icon";
-import { footerMoreNav, siteNav } from "@/lib/navigation";
-import { MobileMenu } from "./MobileMenu";
+import { siteNav } from "@/lib/navigation";
 import { NavLink } from "./NavLink";
 
 export function SiteHeader() {
@@ -51,16 +50,6 @@ export function SiteHeader() {
         >
           <Icon name="search" />
         </Link>
-        <MobileMenu
-          label={t("nav.mainMenu")}
-          moreLabel={t("nav.moreOnSite")}
-          items={[
-            ...siteNav.map((item) => ({ href: item.href, label: t(item.label) })),
-            ...footerMoreNav.map((item) => ({ href: item.href, label: t(item.label), secondary: true })),
-            { href: "/app", label: t("nav.openApp") },
-            { href: "/logowanie", label: t("auth.login.submit") },
-          ]}
-        />
       </div>
     </header>
   );

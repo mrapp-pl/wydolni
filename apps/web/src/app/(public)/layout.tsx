@@ -1,5 +1,6 @@
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ContentFixLink } from "@/components/site/ContentFixLink";
+import { SiteBottomNav } from "@/components/site/SiteBottomNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SkipLink } from "@/components/site/SkipLink";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -13,7 +14,11 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
         {children}
         <ContentFixLink label={t("site.feedback.fixText")} reportLabel={t("site.feedback.reportPage")} newTab={t("site.feedback.newTab")} editLabel={t("site.feedback.editOnGithub")} />
       </main>
-      <SiteFooter />
+      {/* Na telefonie dolny pasek jest przyklejony, więc stopka dostaje dolny odstęp (pasek 56 px + safe-area). */}
+      <div className="pb-[calc(3.5rem+env(safe-area-inset-bottom))] wide:pb-0 print:pb-0">
+        <SiteFooter />
+      </div>
+      <SiteBottomNav />
     </>
   );
 }
