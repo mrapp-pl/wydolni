@@ -53,6 +53,7 @@ export const GUIDE_LABELS: Readonly<Record<string, () => string>> = {
   "dojazd-i-nocleg-przed-startem": g("travelBeforeRace"),
   "dziennik-biegowy": g("runningLog"),
   "fale-startowe-na-biegu": g("startWaves"),
+  "jak-oddychac-podczas-biegania": g("breathing"),
   "ile-tygodni-przygotowan": g("planWeeks"),
   "jak-czytac-opaske-tempa": g("paceBandGuide"),
   "jak-zmierzyc-trase-biegowa": g("measureRoute"),

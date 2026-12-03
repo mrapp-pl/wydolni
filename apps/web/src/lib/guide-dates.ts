@@ -22,6 +22,7 @@ export const GUIDE_MODIFIED: Readonly<Record<string, string>> = {
   "ile-razy-w-tygodniu-biegac": "2026-12-02",
   "ile-tygodni-przygotowan": "2026-12-02",
   "interwaly-biegowe": "2026-11-30",
+  "jak-oddychac-podczas-biegania": "2026-12-03",
   "jak-czytac-opaske-tempa": "2026-12-03",
   "jak-czytac-plan-treningowy": "2026-12-02",
   "jak-czytac-tempo": "2026-12-02",
