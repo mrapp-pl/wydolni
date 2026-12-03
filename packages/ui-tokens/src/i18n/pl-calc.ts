@@ -2812,6 +2812,8 @@ export const plCalc = {
     filterEmpty: "Nie ma takiego hasła. Zgłoś je poniżej, a dodamy.",
   },
   catalog: {
+    crumbsLabel: "Ścieżka",
+    crumbParent: "Kalkulatory",
     title: "Katalog jednostek treningowych",
     metaTitle: "Katalog treningów biegowych: próg, interwały",
     description: "Biblioteka jednostek: easy, próg, VO₂max, tempo specyficzne, odcinki, podbiegi. Każda z celem, fazą i poziomem; tempa policzysz z własnego wyniku.",
