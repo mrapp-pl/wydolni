@@ -71,6 +71,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/poradniki", 0.8),
     ...Object.entries(GUIDE_MODIFIED).map(([slug, modified]) => page(`/poradniki/${slug}`, 0.7, modified)),
     ...PUBLISHED_PLAN_SLUGS.map((slug) => page(`/plany/${slug}`, 0.8)),
+    ...(readCityPages().length > 0 ? [page("/bieganie", 0.7)] : []),
     ...readCityPages().map((c) => page(`/bieganie/${c.slug}`, 0.6, c.verifiedAt)),
     page("/plan-na-cel", 0.8),
     page("/tempo", 0.8),
