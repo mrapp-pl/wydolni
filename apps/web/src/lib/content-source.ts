@@ -1,3 +1,6 @@
+import { RACE_TARGETS } from "@wydolni/core/race-targets";
+import { PACE_TABLE_DISTANCES } from "@wydolni/core/pace-table";
+
 // Where the text of a public content page lives in the repository, so a visitor can open "Edit on GitHub" in two clicks.
 // Only sections whose source is a single known file are mapped; the test checks every mapped path exists.
 
@@ -10,6 +13,7 @@ const GUIDE_SOURCE_OVERRIDES: Readonly<Record<string, string>> = {
 };
 
 const GUIDES_SOURCE = "packages/ui-tokens/src/i18n/pl-guides.ts";
+const CALC_CONTENT_SOURCE = "packages/ui-tokens/src/i18n/pl-calc-content.ts";
 const GLOSSARY_SOURCE = "packages/core/src/glossary.ts";
 const STATIC_PLANS_SOURCE = "packages/ui-tokens/src/i18n/pl-plans.ts";
 const GENERATED_PLANS_SOURCE = "packages/ui-tokens/src/i18n/pl-plany.ts";
@@ -33,6 +37,11 @@ export function contentSourcePath(pathname: string): string | null {
   if (city) return `content/miasta/${city[1]}.json`;
   const race = /^\/starty\/([a-z0-9-]+)$/.exec(path);
   if (race && !RESERVED_RACE_SEGMENTS.has(race[1]!)) return `content/starty/${race[1]}.json`;
+  // Goal pages and pace tables keep their Polish texts in pl-calc-content.ts; other /tempo and /tabela-tempa routes are not mapped.
+  const goal = /^\/tempo\/([a-z0-9-]+)$/.exec(path);
+  if (goal && RACE_TARGETS.some((r) => r.slug === goal[1])) return CALC_CONTENT_SOURCE;
+  const table = /^\/tabela-tempa\/([a-z0-9-]+)$/.exec(path);
+  if (table && PACE_TABLE_DISTANCES.some((d) => d.slug === table[1])) return CALC_CONTENT_SOURCE;
   return null;
 }
 

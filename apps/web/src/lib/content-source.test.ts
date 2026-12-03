@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { PACE_TABLE_DISTANCES } from "@wydolni/core/pace-table";
+import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
 import { contentSourcePath, editOnGithubUrl } from "./content-source";
 
@@ -49,6 +51,18 @@ describe("contentSourcePath", () => {
     const cities = readdirSync(join(repoRoot, "content/miasta")).filter((n) => n.endsWith(".json")).map((n) => n.replace(/\.json$/, ""));
     expect(cities.length).toBeGreaterThanOrEqual(20);
     for (const slug of cities) expect(existsSync(join(repoRoot, contentSourcePath(`/bieganie/${slug}`)!)), slug).toBe(true);
+  });
+
+  it("maps every goal page and pace table to the calculator texts file, and leaves other routes unmapped", () => {
+    expect(RACE_TARGETS.length).toBeGreaterThan(10);
+    for (const t of RACE_TARGETS) {
+      const file = contentSourcePath(`/tempo/${t.slug}`);
+      expect(file, t.slug).toBe("packages/ui-tokens/src/i18n/pl-calc-content.ts");
+      expect(existsSync(join(repoRoot, file!))).toBe(true);
+    }
+    for (const d of PACE_TABLE_DISTANCES) expect(contentSourcePath(`/tabela-tempa/${d.slug}`), d.slug).toBe("packages/ui-tokens/src/i18n/pl-calc-content.ts");
+    for (const p of ["/tempo", "/tempo/nie-ma-takiego", "/tabela-tempa", "/tabela-tempa/ile-krokow", "/tempo/a/b"]) expect(contentSourcePath(p), p).toBeNull();
+    expect(editOnGithubUrl("/tempo/maraton-4-15")).toContain("/edit/main/packages/ui-tokens/src/i18n/pl-calc-content.ts");
   });
 
   it("builds a GitHub edit URL only for the team repository", () => {
