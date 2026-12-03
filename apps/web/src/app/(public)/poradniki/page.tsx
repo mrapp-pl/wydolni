@@ -4,8 +4,13 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { CalcSuggestLink } from "@/components/site/CalcSuggestLink";
-import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
+import { CategoryChips } from "@/components/ui/CategoryChips";
+import { ContentCard } from "@/components/ui/ContentCard";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { HubHeader } from "@/components/ui/HubHeader";
+import { H2_CLASS, PAGE_STACK } from "@/components/ui/layout";
+import { SearchField } from "@/components/ui/SearchField";
 import { metadata as m11 } from "./bieg-noworoczny/page";
 import { metadata as m0 } from "./interwaly-biegowe/page";
 import { metadata as m1 } from "./jak-wybrac-buty-biegowe/page";
@@ -56,7 +61,7 @@ import { metadata as mTravel } from "./dojazd-i-nocleg-przed-startem/page";
 import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
 import { metadata as mCommute } from "./bieganie-do-pracy-poradnik/page";
 import { FreeNote } from "@/components/site/FreeNote";
-import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
+import { groupGuides, GROUP_VISIBLE, START_HERE_SLUGS } from "./groups";
 
 const PATH = "/poradniki";
 const TITLE = tc("guides.hub.title");
@@ -133,6 +138,7 @@ export const GUIDES = [
 ] as const;
 
 export default function GuidesHubPage() {
+  const groups = groupGuides(GUIDES);
   const graph = [
     {
       "@type": "CollectionPage",
@@ -155,24 +161,65 @@ export default function GuidesHubPage() {
       { name: tc("guides.hub.name"), path: PATH },
     ]),
   ];
+  const bySlug = new Map(GUIDES.map((g) => [g.slug, g]));
+  const startHere = START_HERE_SLUGS.map((slug) => bySlug.get(slug)).filter((g) => g !== undefined);
+  const card = (g: (typeof GUIDES)[number]) => (
+    <CardGridItem key={g.slug} searchText={`${g.title} ${g.description}`}>
+      <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={g.description} />
+    </CardGridItem>
+  );
   return (
     <>
-      <PageHeader title={tc("guides.hub.name")} lead={tc("guides.hub.lead")} />
+      <HubHeader
+        title={tc("guides.hub.name")}
+        lead={tc("guides.hub.lead")}
+        search={
+          <SearchField
+            label={tc("guides.hub.searchLabel")}
+            containerId="guides-list"
+            countTemplate={tc("guides.hub.searchCount")}
+            emptyText={tc("guides.hub.searchEmpty")}
+          />
+        }
+      />
       <FreeNote />
-      <ul className="flex max-w-prose flex-col gap-3">
-        {GUIDES.map((g) => (
-          <li key={g.slug}>
-            <Card as="div" className={CARD_LINKED}>
-              <h2 className="text-lg font-semibold text-ink">
-                <Link href={`${PATH}/${g.slug}`} className={CARD_LINK}>
-                  {g.title}
-                </Link>
+      <section data-search-hide aria-labelledby="guides-start-here" className="flex flex-col gap-3">
+        <h2 id="guides-start-here" className={H2_CLASS}>
+          {tc("guides.hub.startHere")}
+        </h2>
+        <CardGrid>
+          {startHere.map((g) => (
+            <CardGridItem key={g.slug}>
+              <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={g.description} />
+            </CardGridItem>
+          ))}
+        </CardGrid>
+      </section>
+      <div data-search-hide>
+        <CategoryChips
+          label={tc("guides.hub.jump")}
+          chips={groups.map((group) => ({ id: group.id, label: tc(group.labelKey), count: group.items.length }))}
+        />
+      </div>
+      <div id="guides-list" className={PAGE_STACK}>
+        {groups.map((group) => {
+          const shown = group.items.slice(0, GROUP_VISIBLE);
+          const rest = group.items.slice(GROUP_VISIBLE);
+          return (
+            <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="flex scroll-mt-4 flex-col gap-3">
+              <h2 id={`guides-${group.id}`} className={H2_CLASS}>
+                {tc(group.labelKey)}
               </h2>
-              <p className="mt-1 text-md text-ink">{g.description}</p>
-            </Card>
-          </li>
-        ))}
-      </ul>
+              <CardGrid>{shown.map(card)}</CardGrid>
+              {rest.length > 0 ? (
+                <Disclosure summary={tc("guides.hub.showRest").replace("{count}", String(rest.length))}>
+                  <CardGrid>{rest.map(card)}</CardGrid>
+                </Disclosure>
+              ) : null}
+            </section>
+          );
+        })}
+      </div>
       <p className="max-w-prose text-sm text-muted">
         {tc("guides.hub.more")}{" "}
         <Link href="/plany" className="text-accent underline underline-offset-2">

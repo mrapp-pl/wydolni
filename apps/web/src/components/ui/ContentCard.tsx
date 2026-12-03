@@ -56,7 +56,7 @@ export function ContentCard({ href, title, description, meta, variant = "icon", 
             {title}
           </Link>
         </h3>
-        {description && !compact ? <p className="text-sm text-muted">{description}</p> : null}
+        {description && !compact ? <p className="line-clamp-2 text-sm text-muted">{description}</p> : null}
         {meta ? <p className="text-xs text-muted">{meta}</p> : null}
       </div>
     </Card>

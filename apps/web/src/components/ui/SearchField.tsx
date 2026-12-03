@@ -6,7 +6,9 @@ import { useId, useState, useSyncExternalStore } from "react";
 /**
  * In-page filter. Progressive enhancement: the server renders nothing (the full list stays visible); after hydration
  * the field appears and hides non-matching items inside `#containerId`. Items opt in with `data-search-text`
- * (the text to match). `countTemplate` contains `{count}` and is announced politely after each change.
+ * (the text to match). Optional hooks for grouped lists: `data-search-section` hides a whole section (heading included)
+ * while none of its items match, `data-search-hide` hides decorative blocks (e.g. a "start here" row) during a search, and
+ * a match inside a collapsed `<details>` opens it. `countTemplate` contains `{count}` and is announced politely after each change.
  */
 export function SearchField({
   label,
@@ -37,7 +39,15 @@ export function SearchField({
       const match = filterBySearch([{ name: el.dataset.searchText ?? "", description: "" }], value).length > 0;
       el.hidden = !match;
       if (match) visible += 1;
+      if (match && value.trim() !== "") {
+        for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
+      }
     }
+    const searching = value.trim() !== "";
+    for (const section of container.querySelectorAll<HTMLElement>("[data-search-section]")) {
+      section.hidden = searching && section.querySelector("[data-search-text]:not([hidden])") === null;
+    }
+    for (const el of document.querySelectorAll<HTMLElement>("[data-search-hide]")) el.hidden = searching;
     setCount(value.trim() === "" ? null : visible);
   };
 
