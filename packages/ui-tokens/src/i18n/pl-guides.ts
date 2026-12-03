@@ -1487,6 +1487,7 @@ export const plGuides = {
     tool10: "10 km w 50 minut: tempo i przebiegówka",
     toolHalf: "Półmaraton w 1:45: tempo i przebiegówka",
     toolGlossary: "Słownik: negative split",
+    toolBand: "Poradnik: jak czytać opaskę tempa",
     faqTitle: "Najczęstsze pytania",
     faq: {
       q1: "Co to jest negative split?",
@@ -1495,6 +1496,51 @@ export const plGuides = {
       a2: "Kalkulator tego nie rozstrzyga: pokazuje liczby dla każdego wariantu. Wybór zależy od trasy, doświadczenia i samopoczucia; w razie wątpliwości zapytaj trenera.",
       q3: "Jak policzyć czas na półmetku?",
       a3: "Przy równym tempie to połowa czasu docelowego. Przy innym wariancie użyj kalkulatora pierwszej i drugiej połowy albo tabeli w tym poradniku.",
+    },
+  },
+  paceBandGuide: {
+    name: "Jak czytać opaskę tempa na maraton i półmaraton",
+    title: "Opaska tempa: jak ją czytać na maratonie",
+    description:
+      "Czym jest opaska tempa, co oznaczają trzy wiersze tabliczki i jak sprawdzać czasy w tłumie. Przykłady dla półmaratonu w 1:45:00 i maratonu w 4:00:00.",
+    lead: "Opaska tempa to lista czasów, które chcesz mieć na zegarku na kolejnych kilometrach. Poniżej wyjaśniamy, co oznaczają jej kolumny, i pokazujemy przykłady policzone kodem.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan startowy. Tabele to czysta arytmetyka dla założonego celu, a nie ocena, jak szybko powinieneś biec. Przy wątpliwościach co do zdrowia skonsultuj się z lekarzem lub trenerem.",
+    whatTitle: "Co to jest opaska tempa",
+    whatBody:
+      "To tabela międzyczasów: przy każdym punkcie (zwykle co 5 km, na półmetku i na mecie) widzisz czas, który wynika z Twojego celu. Możesz ją wydrukować na pasku, przykleić do ręki albo wpisać w zegarek. Dzięki niej na trasie porównujesz zegarek z planem, zamiast liczyć w głowie.",
+    columnsTitle: "Trzy kolumny tabliczki",
+    columnsBody:
+      "Tabliczka Wydolni pokazuje trzy warianty tego samego celu. „Cel” to równe tempo od startu do mety. „Ostrożnie” to całe tempo wolniejsze o {cautious}%. „Gorszy dzień” to tempo celu do {badKm} km (na krótszych dystansach do 60% trasy), a potem wolniejsze o {bad}%. To opisy scenariuszy, a nie przewidywanie, który się wydarzy.",
+    examplesTitle: "Przykłady: półmaraton i maraton",
+    tableCaption: "{distance}: czasy na trasie w trzech wariantach",
+    distanceHalf: "Półmaraton, cel {time}",
+    distanceMarathon: "Maraton, cel {time}",
+    tableNote: "Wartości policzył kod Wydolni tą samą funkcją co narzędzie „Tabliczka tempa”; czasy zaokrąglamy do pełnej sekundy.",
+    evenTitle: "Równe tempo i negative split na opasce",
+    evenBody:
+      "Opaska w wariancie „Cel” zakłada równe tempo. Jeśli planujesz szybszą drugą połowę (negative split), sprawdź przykłady w poradniku o rozkładzie tempa i narzędzie negative split: pokażą czasy połowy i mety przy takim rozkładzie. Na samej opasce różnicę zobaczysz po półmetku, bo czasy zaczynają odbiegać od równych.",
+    crowdTitle: "Jak korzystać z opaski w tłumie",
+    crowd: {
+      c1: "Na początku trasy w gęstym tłumie tempo często wynika z ruchu wokół, a nie z celu. Opaska pozwala spokojnie sprawdzić czas na pierwszym punkcie zamiast porównywać każdy kilometr.",
+      c2: "Zegarek GPS potrafi pokazać kilometr w innym miejscu niż tablica na trasie. Dlatego porównuj czas z tabelą przy oznaczeniach organizatora i pamiętaj o różnicach opisanych w poradniku o zegarku.",
+      c3: "Punkt kontrolny to informacja, nie wyrok: kilka sekund różnicy na 5 km to normalna rozbieżność. Jeśli różnica rośnie, możesz skorzystać z wariantu „Ostrożnie” albo „Gorszy dzień” jako odniesienia.",
+    },
+    toolsTitle: "Narzędzia i powiązane poradniki",
+    toolBand: "Narzędzie: tabliczka tempa (do druku)",
+    toolNegative: "Narzędzie: negative split",
+    toolPacing: "Poradnik: jak rozłożyć tempo na dystansie",
+    toolPacers: "Poradnik: zając na zawodach",
+    toolWatch: "Poradnik: dlaczego zegarek pokazuje więcej km",
+    toolGlossary: "Słownik: opaska tempa",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Co to jest opaska tempa?",
+      a1: "Tabela międzyczasów dla wybranego celu: czas na kolejnych kilometrach, na półmetku i na mecie, do wydrukowania lub wpisania w zegarek.",
+      q2: "Czym różni się opaska od wskazania tempa na zegarku?",
+      a2: "Zegarek pokazuje tempo bieżące albo średnie, a opaska pokazuje czas, jaki ma być na zegarku przy danym punkcie. Przy zmiennym tempie na trasie porównanie z opaską bywa czytelniejsze.",
+      q3: "Czy muszę biec równo według opaski?",
+      a3: "Nie. Opaska to plan odniesienia, a nie wymóg. Pogoda, trasa i samopoczucie zmieniają tempo, więc traktuj tabelę jako punkt porównania. W razie wątpliwości zapytaj trenera.",
     },
   },
   heatRunning: {
@@ -1583,6 +1629,7 @@ export const plGuides = {
     toolTaperGuide: "Poradnik: tapering przed maratonem",
     toolWeeks: "Poradnik: ile tygodni przygotowań",
     toolPacing: "Poradnik: jak rozłożyć tempo na dystansie",
+    toolBand: "Poradnik: jak czytać opaskę tempa",
     toolPredict: "Kalkulator: prognoza maratonu",
     toolMorning: "Planer poranka startu",
     toolBag: "Torba startowa",
@@ -2204,6 +2251,7 @@ export const plGuides = {
     toolHalf: "Tabela tempa na półmaraton",
     toolMarathon: "Tabela tempa na maraton",
     toolSplits: "Jak rozłożyć tempo na dystansie",
+    toolBand: "Jak czytać opaskę tempa",
     toolGlossary: "Słownik: pacemaker",
     faqTitle: "Najczęstsze pytania",
     faq: {

@@ -57,6 +57,7 @@ const FAQ: FaqItem[] = ([1, 2, 3] as const).map((n) => ({
 const TOOLS = [
   [calcPath("splitBalance"), "toolSplit"],
   ["/narzedzia/negative-split", "toolNegative"],
+  ["/poradniki/jak-czytac-opaske-tempa", "toolBand"],
   ["/tempo/10-km-50-min", "tool10"],
   ["/tempo/polmaraton-1-45", "toolHalf"],
   ["/slownik/negative-split", "toolGlossary"],

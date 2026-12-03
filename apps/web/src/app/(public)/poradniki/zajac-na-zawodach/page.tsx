@@ -50,6 +50,7 @@ const TOOLS: readonly (readonly [string, string])[] = [
   ["/tabela-tempa/polmaraton", "toolHalf"],
   ["/tabela-tempa/maraton", "toolMarathon"],
   ["/poradniki/jak-rozlozyc-tempo-na-dystansie", "toolSplits"],
+  ["/poradniki/jak-czytac-opaske-tempa", "toolBand"],
   ["/slownik/pacemaker", "toolGlossary"],
 ];
 
