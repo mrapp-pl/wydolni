@@ -1,0 +1,76 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+
+// Zestaw zrzutów kluczowych ekranów (jasny, ciemny, telefon 390 px) dla zespołu UX i przeglądu PR-ów.
+// Opt-in, żeby nie wydłużać CI:  VISUAL_SET=1 pnpm --filter @wydolni/web e2e screenshot-set
+// Zrzuty trafiają do apps/web/test-results/visual-set/<ekran>--<wariant>.png (katalog ignorowany przez git);
+// do PR-a dołącza się je ręcznie (przed/po). Przy okazji test sprawdza poziome przewijanie (320 i 390 px).
+// Bez nowych zależności: tylko @playwright/test.
+const SCREENS: { id: string; path: string; menu?: boolean }[] = [
+  { id: "home", path: "/" },
+  { id: "menu-mobile", path: "/", menu: true },
+  { id: "hub-poradniki", path: "/poradniki" },
+  { id: "hub-kalkulatory", path: "/kalkulatory" },
+  { id: "hub-narzedzia", path: "/narzedzia" },
+  { id: "hub-plany", path: "/plany" },
+  { id: "hub-starty", path: "/starty" },
+  { id: "hub-slownik", path: "/slownik" },
+  { id: "app-kalkulatory", path: "/app/kalkulatory" },
+  { id: "guide-sample", path: "/poradniki/jak-zaczac-biegac" },
+  { id: "calculator-sample", path: "/kalkulatory/tempo-czas-dystans" },
+];
+const VARIANTS = [
+  { id: "light", scheme: "light" as const, width: 1280, height: 800 },
+  { id: "dark", scheme: "dark" as const, width: 1280, height: 800 },
+  { id: "390", scheme: "light" as const, width: 390, height: 844 },
+  { id: "390-dark", scheme: "dark" as const, width: 390, height: 844 },
+];
+const OUT = join(process.cwd(), "test-results", "visual-set");
+
+test.skip(!process.env.VISUAL_SET, "zestaw zrzutów jest opt-in (VISUAL_SET=1)");
+test.describe.configure({ mode: "parallel" });
+
+for (const v of VARIANTS) {
+  test(`zrzuty: ${v.id}`, async ({ browser }) => {
+    test.setTimeout(170_000);
+    mkdirSync(OUT, { recursive: true });
+    const ctx = await browser.newContext({ colorScheme: v.scheme, viewport: { width: v.width, height: v.height }, baseURL: "http://127.0.0.1:3100" });
+    const page = await ctx.newPage();
+    const problems: string[] = [];
+    for (const s of SCREENS) {
+      if (s.menu && v.width > 600) continue; // menu mobilne tylko na telefonie
+      const res = await page.goto(s.path, { waitUntil: "load" });
+      if (res?.status() !== 200) {
+        problems.push(`${s.path}: status ${res?.status()}`);
+        continue;
+      }
+      await page.waitForTimeout(300);
+      if (s.menu) await page.locator("nav[aria-label*='Menu']").last().scrollIntoViewIfNeeded();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (overflow > 1) problems.push(`${s.path} @${v.width}: poziome przewijanie +${overflow}px`);
+      await page.screenshot({ path: join(OUT, `${s.id}--${v.id}.png`), fullPage: !s.menu });
+      if (s.id === "home") {
+        // stopka osobno (dół strony)
+        await page.locator("footer").last().scrollIntoViewIfNeeded();
+        await page.locator("footer").last().screenshot({ path: join(OUT, `footer--${v.id}.png`) });
+      }
+    }
+    await ctx.close();
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+}
+
+test("układ 320 px: brak poziomego przewijania na ekranach zestawu", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 700 }, baseURL: "http://127.0.0.1:3100" });
+  const page = await ctx.newPage();
+  const problems: string[] = [];
+  for (const s of SCREENS) {
+    await page.goto(s.path, { waitUntil: "load" });
+    await page.waitForTimeout(200);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (overflow > 1) problems.push(`${s.path} @320: +${overflow}px`);
+  }
+  await ctx.close();
+  expect(problems, problems.join("\n")).toEqual([]);
+});
