@@ -58,7 +58,7 @@ describe("CalcIndex collapsible groups", () => {
   it("renders groups as disclosures with counts, keeps every calculator link and puts beforeList first", () => {
     const html = renderToStaticMarkup(<CalcIndex basePath="/kalkulatory" collapsible beforeList={<p>QUICK-START-MARK</p>} />);
     expect(html).toContain("<details");
-    expect(html).not.toContain("<details open");
+    expect(html.match(/<details open/g)).toHaveLength(1);
     for (const c of CALCULATORS) expect(html).toContain(`href="/kalkulatory/${c.slug}"`);
     expect(html).toContain(`(${CALCULATORS.filter((c) => c.group === "training").length})`);
     expect(html.indexOf("QUICK-START-MARK")).toBeGreaterThan(html.indexOf('type="search"'));
