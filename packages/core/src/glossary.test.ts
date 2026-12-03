@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareGlossaryTerms, findTerms, GLOSSARY, GLOSSARY_META_MAX, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossarySlug } from "./glossary";
+import { compareGlossaryTerms, findTerms, GLOSSARY, GLOSSARY_META_MAX, GLOSSARY_RELATED, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, glossaryRelated, glossarySlug } from "./glossary";
 
 describe("glossary", () => {
   it("ma co najmniej 20 haseł", () => {
@@ -213,5 +213,30 @@ describe("heart-rate and interval terms", () => {
       expect(entry!.aliases?.length, term).toBeGreaterThan(0);
       expect(glossaryBySlug(slug)).toBe(entry);
     }
+  });
+});
+
+describe("glossary related links", () => {
+  it("keys are real terms, at least 30 terms have 1-3 internal links, no duplicates and none repeats the main link", () => {
+    const terms = new Map(GLOSSARY.map((g) => [g.term, g]));
+    const keys = Object.keys(GLOSSARY_RELATED);
+    expect(keys.length).toBeGreaterThanOrEqual(30);
+    for (const key of keys) {
+      const entry = terms.get(key);
+      expect(entry, key).toBeDefined();
+      const rel = glossaryRelated(entry!);
+      expect(rel.length, key).toBeGreaterThanOrEqual(1);
+      expect(rel.length, key).toBeLessThanOrEqual(3);
+      expect(new Set(rel.map((r) => r.href)).size, key).toBe(rel.length);
+      for (const r of rel) {
+        expect(r.href.startsWith("/"), r.href).toBe(true);
+        expect(r.label, r.href).not.toBe("");
+        expect(r.href, key).not.toBe(entry!.href);
+      }
+    }
+  });
+
+  it("returns an empty list for a term without related links", () => {
+    expect(glossaryRelated({ term: "x", definition: "", href: "/", linkLabel: "" })).toEqual([]);
   });
 });

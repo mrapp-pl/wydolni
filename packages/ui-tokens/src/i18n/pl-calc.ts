@@ -2763,6 +2763,7 @@ export const plCalc = {
     suggestLead: "Podpowiedz hasło, które warto dodać. Zgłoszenie jest publiczne na GitHubie — nie wpisuj danych osobowych ani zdrowotnych. Definicje są opisowe, nie są poradą medyczną.",
     suggestLink: "Zgłoś brakujące hasło",
     termTitle: "{term}: co to jest?",
+    readMore: "Gdzie przeczytać więcej",
     termLead: "Krótkie, opisowe wyjaśnienie pojęcia ze słownika biegacza.",
     allTerms: "Cały słownik biegacza",
     seeAlso: "Zobacz też",
