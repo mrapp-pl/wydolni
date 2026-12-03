@@ -311,6 +311,7 @@ export const plGuides = {
     },
   },
   startRunning: {
+    toolBreathing: "Poradnik: jak oddychać podczas biegania",
     name: "Jak zacząć biegać od zera",
     title: "Zacznij biegać od stycznia: plan od zera",
     description:
@@ -2413,7 +2414,48 @@ export const plGuides = {
       a3: "Przedział jest orientacyjny. Zwolnij i trzymaj się odczucia „komfortowo trudno”; dzień, pogoda i zmęczenie zmieniają wynik.",
     },
   },
+  breathing: {
+    name: "Jak oddychać podczas biegania: rytm i test rozmowy",
+    title: "Jak oddychać podczas biegania: rytm i test rozmowy",
+    description:
+      "Jak oddychać podczas biegania: test rozmowy jako prosta miara tempa, rytm oddechu względem kroków, nos czy usta i kiedy po prostu zwolnić. Ogólny poradnik.",
+    lead: "Brak tchu na biegu najczęściej znaczy, że tempo jest za szybkie na dany dzień. Poniżej proste, ogólne wskazówki: jak sprawdzić tempo rozmową i jak nadać oddechowi rytm.",
+    disclaimer:
+      "To informacja ogólna dla zdrowych dorosłych, nie porada medyczna. Jeśli oddychanie podczas wysiłku budzi Twój niepokój, porozmawiaj z lekarzem; poradnik tego nie ocenia.",
+    talkTitle: "Test rozmowy: najprostsza miara tempa",
+    talkBody:
+      "Jeśli w trakcie spokojnego biegu możesz powiedzieć pełne zdanie bez łapania powietrza, tempo jest zwykle odpowiednie dla biegu spokojnego. Gdy dajesz radę wypowiedzieć tylko pojedyncze słowa, jest szybciej, niż potrzeba na taki dzień. To przybliżone odczucie, nie dokładny pomiar.",
+    slowTitle: "Gdy brakuje tchu: zwolnij albo przejdź do marszu",
+    slowBody:
+      "Najprostsza reakcja to krótszy krok i wolniejsze tempo, a w razie potrzeby kilka chwil marszu. Marszobieg jest zwykłym sposobem treningu, a nie porażką; zob. kalkulator marszobiegu. Na spokojnych biegach tempo ma być komfortowe, dopiero potem je podnosisz.",
+    rhythmTitle: "Rytm oddechu względem kroków",
+    rhythmBody:
+      "Część biegaczy dopasowuje oddech do kroków, np. wdech na trzy kroki i wydech na trzy kroki (3:3) w tempie spokojnym, a przy szybszym biegu 2:2. To tylko jeden ze sposobów; jeśli takie liczenie rozprasza, odpuść i oddychaj naturalnie. Zadbaj raczej o równy, niezbyt płytki oddech.",
+    mouthTitle: "Nos czy usta",
+    mouthBody:
+      "Nie ma jednej właściwej odpowiedzi. Przy spokojnym tempie wielu biegaczy oddycha nosem i ustami jednocześnie, a przy szybszym wysiłku głównie ustami, bo tak wpada więcej powietrza. Wybierz sposób, w którym czujesz się swobodnie.",
+    progressTitle: "Z czasem jest łatwiej",
+    progressBody:
+      "Regularne, spokojne bieganie zwykle sprawia, że ten sam wysiłek odczuwasz jako lżejszy. Nie porównuj się z innymi i nie goń tempa z zegarka: spokojne dni mają być spokojne, a tempa treningowe policzysz kalkulatorem na podstawie wyniku z zawodów.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolPaces: "Kalkulator: tempa treningowe",
+    toolEasy: "Poradnik: jak wolno biegać",
+    toolRunWalk: "Kalkulator: marszobieg",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolTempo: "Poradnik: bieg tempowy",
+    toolTalk: "Słownik: tempo rozmowne",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy oddychać nosem czy ustami podczas biegu?",
+      a1: "Nie ma jednej zasady. Wiele osób przy spokojnym tempie używa obu naraz, a przy szybszym głównie ust; wybierz to, co jest dla Ciebie wygodne.",
+      q2: "Czy muszę liczyć kroki przy oddychaniu?",
+      a2: "Nie. Rytm 3:3 lub 2:2 to tylko pomoc dla tych, którym ułatwia skupienie; oddychanie naturalnie jest w pełni w porządku.",
+      q3: "Co zrobić, gdy brakuje mi tchu na biegu?",
+      a3: "Zwolnij albo przejdź do marszu i wróć do biegu, gdy oddech się uspokoi. Jeśli trudności z oddychaniem Cię niepokoją, skonsultuj się z lekarzem.",
+    },
+  },
   easyPace: {
+    toolBreathing: "Poradnik: jak oddychać podczas biegania",
     name: "Jak wolno biegać: tempo rozmowne i spokojne biegi",
     title: "Jak wolno biegać: tempo rozmowne i spokojne biegi",
     description:

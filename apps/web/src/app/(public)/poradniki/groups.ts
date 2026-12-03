@@ -52,6 +52,7 @@ const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
     "ile-tygodni-przygotowan",
     "interwaly-biegowe",
     "bieg-tempowy-co-to-jest",
+    "jak-oddychac-podczas-biegania",
     "dlugie-wybieganie",
     "jak-rozlozyc-tempo-na-dystansie",
     "tapering-przed-maratonem",

@@ -49,6 +49,7 @@ const TOOLS: readonly (readonly [string, string])[] = [
   ["/narzedzia/marszobieg", "toolRunWalk"],
   [calcPath("intensitySplit"), "toolSplit"],
   ["/poradniki/jak-zaczac-biegac", "toolStart"],
+  ["/poradniki/jak-oddychac-podczas-biegania", "toolBreathing"],
   ["/poradniki/jak-czytac-plan-treningowy", "toolPlan"],
   ["/slownik/tempo-rozmowne", "toolGlossary"],
 ];
