@@ -23,6 +23,10 @@ describe("globals.css — dostępność", () => {
     expect(css).toMatch(/@layer base\s*\{\s*input\[type="checkbox"\],\s*input\[type="radio"\]\s*\{\s*accent-color:\s*var\(--accent\);/);
   });
 
+  it("nagłówki mają text-wrap: balance, akapity i listy pretty — w warstwie base", () => {
+    expect(css).toMatch(/@layer base\s*\{\s*h1,\s*h2,\s*h3\s*\{\s*text-wrap:\s*balance;\s*\}\s*p,\s*li,\s*figcaption\s*\{\s*text-wrap:\s*pretty;/);
+  });
+
   it("zachowuje widoczny fokus klawiatury", () => {
     expect(css).toContain(":focus-visible");
   });

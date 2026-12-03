@@ -101,6 +101,25 @@
   }
 }
 
+/*
+ * Łamanie wierszy: nagłówki wyrównują długość wierszy (bez wiszącego słowa), akapity unikają
+ * samotnego ostatniego słowa. Tylko CSS — przeglądarki bez obsługi ignorują regułę. Warstwa base,
+ * więc klasy narzędziowe nadal wygrywają.
+ */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  figcaption {
+    text-wrap: pretty;
+  }
+}
+
 /* Pola wyboru w kolorze akcentu (jasny i ciemny motyw); w warstwie base, więc klasy narzędziowe nadal wygrywają. */
 @layer base {
   input[type="checkbox"],
