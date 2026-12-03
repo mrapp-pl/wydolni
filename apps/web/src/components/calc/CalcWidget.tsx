@@ -49,6 +49,7 @@ const TempoSessionCalc = dynamic(() => import("./TempoSessionCalc").then((m) => 
 const HillRepeatsCalc = dynamic(() => import("./HillRepeatsCalc").then((m) => m.HillRepeatsCalc));
 const LadderSessionCalc = dynamic(() => import("./LadderSessionCalc").then((m) => m.LadderSessionCalc));
 const StopsPaceCalc = dynamic(() => import("./StopsPaceCalc").then((m) => m.StopsPaceCalc));
+const MultisportCalc = dynamic(() => import("./MultisportCalc").then((m) => m.MultisportCalc));
 const RunWalkPaceCalc = dynamic(() => import("./RunWalkPaceCalc").then((m) => m.RunWalkPaceCalc));
 const WatchPaceCalc = dynamic(() => import("./WatchPaceCalc").then((m) => m.WatchPaceCalc));
 const StepsDistanceCalc = dynamic(() => import("./StepsDistanceCalc").then((m) => m.StepsDistanceCalc));
@@ -172,6 +173,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <HandicapCalc />;
     case "stopsPace":
       return <StopsPaceCalc />;
+    case "multisport":
+      return <MultisportCalc />;
     case "runWalkPace":
       return <RunWalkPaceCalc />;
     case "watchPace":

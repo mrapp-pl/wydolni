@@ -326,6 +326,13 @@ export const plCalcContent = {
       caveats:
         "To rachunek przy stałym tempie w ruchu: nie uwzględnia rozpędzania po postoju ani zmęczenia. Wpisujesz tylko dystans, czasy i liczbę postojów, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
     },
+    multisport: {
+      example: "Tempo 2:00 na 100 m w basenie to 3 km/h, czyli odpowiednik {pace} na kilometr.",
+      method:
+        "Pływanie: tempo na 100 m w sekundach ÷ 100 × 1000 daje sekundy na kilometr, a prędkość w km/h to 360 ÷ sekundy na 100 m. Rower: tempo na kilometr to 3600 ÷ km/h. Czas etapu to dystans × tempo (albo dystans ÷ prędkość), zaokrąglony do pełnej sekundy; suma to suma etapów, bez zmian (T1, T2).",
+      caveats:
+        "To przeliczenie jednostek, nie porównanie wysiłku: sekunda na kilometr w wodzie, na rowerze i w biegu nie oznacza tego samego obciążenia. Czasy zakładają stałe tempo, bez wiatru, prądu, zmian i drafting. Dystanse są orientacyjne i różnią się między zawodami. Wpisujesz tylko tempa, bez danych osobowych. To nie jest porada treningowa ani zdrowotna.",
+    },
     runWalkPace: {
       example: "Minuta biegu w tempie 6:00/km i minuta marszu w tempie 12:00/km to średnio ok. {pace}/km.",
       method:
@@ -814,6 +821,14 @@ export const plCalcContent = {
       a1: "Tyle sekund, ile trwa: 15 s postoju na 10 km to 1,5 s na kilometr do odrobienia. Kalkulator podsumowuje wszystkie postoje naraz.",
       q2: "Czy lepiej nie zatrzymywać się wcale?",
       a2: "Na krótkich dystansach zwykle tak. Na długich picie i jedzenie często wygrywa z kilkoma sekundami, więc wpisz realną liczbę postojów i zobacz, jakie tempo to oznacza.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    multisport: {
+      q1: "Jak przeliczyć tempo na 100 m na km/h?",
+      a1: "Podziel 360 przez sekundy na 100 m. Przykład: 2:00 to 120 s, więc 360 ÷ 120 = 3 km/h. Kalkulator robi to dla Ciebie.",
+      q2: "Czy czasy etapów obejmują strefy zmian?",
+      a2: "Nie. To czysty czas pływania, jazdy i biegu przy stałym tempie. Strefy zmian (T1 i T2) dolicz osobno.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
