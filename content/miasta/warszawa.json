@@ -6,7 +6,8 @@
   "places": [
     {
       "name": "Bulwary wiślane",
-      "note": "Długi, płaski odcinek wzdłuż rzeki — wygodny na spokojne wybiegania i trening tempa."
+      "note": "Długi, płaski odcinek wzdłuż rzeki — wygodny na spokojne wybiegania i trening tempa.",
+      "features": ["flat"]
     },
     {
       "name": "Pola Mokotowskie",
@@ -18,7 +19,8 @@
     },
     {
       "name": "Las Kabacki",
-      "note": "Leśne ścieżki na południu miasta — urozmaicenie dla tych, którzy mają dość asfaltu."
+      "note": "Leśne ścieżki na południu miasta — urozmaicenie dla tych, którzy mają dość asfaltu.",
+      "features": ["unpaved"]
     }
   ],
   "sources": [

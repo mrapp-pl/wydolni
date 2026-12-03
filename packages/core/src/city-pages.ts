@@ -4,10 +4,16 @@
 
 import { isIsoDate } from "./calendar";
 
+/** Zamknięta lista cech miejsca (#719) — tylko fakty, bez ocen. */
+export const CITY_PLACE_FEATURES = ["lit", "flat", "traffic-free", "stroller", "dog-friendly", "unpaved"] as const;
+export type CityPlaceFeature = (typeof CITY_PLACE_FEATURES)[number];
+
 export interface CityPlace {
   name: string;
   /** jedno zdanie własnymi słowami: czym to miejsce jest dla biegacza */
   note: string;
+  /** opcjonalne cechy z zamkniętej listy `CITY_PLACE_FEATURES` (bez duplikatów) */
+  features?: readonly CityPlaceFeature[];
 }
 
 export interface CitySource {
@@ -88,8 +94,18 @@ export function parseCityPage(input: unknown): CityParseResult {
   } else {
     input.places.forEach((p, i) => {
       if (!isObject(p)) return void errors.push(`places[${i}]: musi być obiektem`);
-      unknownKeys(p, ["name", "note"], `places[${i}]`, errors);
-      places.push({ name: plain(p.name, `places[${i}].name`, MAX_NAME, errors), note: plain(p.note, `places[${i}].note`, MAX_NOTE, errors) });
+      unknownKeys(p, ["name", "note", "features"], `places[${i}]`, errors);
+      const place: CityPlace = { name: plain(p.name, `places[${i}].name`, MAX_NAME, errors), note: plain(p.note, `places[${i}].note`, MAX_NOTE, errors) };
+      if (p.features !== undefined) {
+        const f = p.features;
+        const valid = (x: unknown): x is CityPlaceFeature => typeof x === "string" && (CITY_PLACE_FEATURES as readonly string[]).includes(x);
+        if (!Array.isArray(f) || f.length === 0 || !f.every(valid) || new Set(f).size !== f.length) {
+          errors.push(`places[${i}].features: niepusta lista bez powtórzeń z: ${CITY_PLACE_FEATURES.join(", ")}`);
+        } else {
+          place.features = f;
+        }
+      }
+      places.push(place);
     });
   }
 

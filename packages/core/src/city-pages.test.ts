@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { daylightCityById } from "./daylight";
-import { cityVerificationNote, findCityPage, parseCityPage, type CityPage } from "./city-pages";
+import { CITY_PLACE_FEATURES, cityVerificationNote, findCityPage, parseCityPage, type CityPage } from "./city-pages";
 
 const dir = join(__dirname, "../../../content/miasta");
 const files = readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
@@ -85,5 +85,29 @@ describe("parseCityPage", () => {
   });
   it("odrzuca nie-obiekty bez wyjątku", () => {
     for (const v of [null, undefined, 1, "x", []]) expect(parseCityPage(v).ok).toBe(false);
+  });
+});
+
+describe("places[].features (#719)", () => {
+  const withFeatures = (features: unknown) => parseCityPage({ ...valid, places: [{ ...valid.places[0], features }, ...valid.places.slice(1)] });
+
+  it("plik bez pola features nadal przechodzi, a poprawne cechy są zachowane", () => {
+    expect(parseCityPage(valid).ok).toBe(true);
+    const r = withFeatures(["lit", "flat"]);
+    expect(r.ok && r.city.places[0]?.features).toEqual(["lit", "flat"]);
+  });
+
+  it("nieznana cecha, duplikat, pusta lista i zły typ to błąd z polem", () => {
+    for (const bad of [["rating-5"], ["lit", "lit"], [], "lit", [1]]) {
+      const r = withFeatures(bad);
+      expect(r.ok).toBe(false);
+      expect(!r.ok && r.errors.join()).toContain("places[0].features");
+    }
+  });
+
+  it("wszystkie wartości z listy są akceptowane, a pliki w content/miasta używają tylko jej", () => {
+    expect(withFeatures([...CITY_PLACE_FEATURES]).ok).toBe(true);
+    const tagged = cities.flatMap((c) => c.places).filter((p) => p.features);
+    expect(tagged.length).toBeGreaterThanOrEqual(5);
   });
 });
