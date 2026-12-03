@@ -34,8 +34,9 @@ const TARGETS: [string, number][] = [
   ["/plan-na-cel", 2],
 ];
 
+// /starty jest poza sitemap, dopóki katalog nie ma przyszłych startów (sitemap.ts) — stopka i menu linkują go zawsze.
 // Dokumenty prawne są poza sitemap do wersji finalnej (patrz sitemap-routes.test.ts).
-const SKIP = /^\/(app|_next|zmiany|blog\/rss\.xml|pomoz|zastrzezenia|prywatnosc|regulamin|zasady-spolecznosci)(\/|$)/;
+const SKIP = /^\/(app|starty|_next|zmiany|blog\/rss\.xml|pomoz|zastrzezenia|prywatnosc|regulamin|zasady-spolecznosci)(\/|$)/;
 
 describe("linkowanie wewnętrzne", () => {
   it.each(TARGETS)("%s ma co najmniej %i link(i) przychodzące", (target, min) => {

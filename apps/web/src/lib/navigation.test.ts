@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { UserType } from "@wydolni/data/profile";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
-import { footerMoreNav, isActive, moreGroups, moreTab, navDescription, panelNav, showsBackToMore, siteNav } from "./navigation";
+import { footerAboutNav, footerMoreNav, isActive, moreGroups, moreTab, navDescription, panelNav, showsBackToMore, siteNav } from "./navigation";
 
 const types: UserType[] = ["runner", "lifestyle", "both"];
 
@@ -22,7 +22,7 @@ describe("panelNav", () => {
   it("stopka linkuje strony, które inaczej byłyby sierotami (#1176)", () => {
     const hrefs = footerMoreNav.map((i) => i.href);
     expect(hrefs).toContain("/postanowienie");
-    expect(hrefs).toContain("/odznaka");
+    expect(footerAboutNav.map((i) => i.href)).toContain("/odznaka");
   });
 
   it("lifestyle nie pokazuje planu, startów ani butów", () => {
@@ -75,7 +75,7 @@ describe("isActive", () => {
 
 describe("stałe menu", () => {
   it("menu publiczne i „Więcej” mają adresy", () => {
-    expect(siteNav.map((i) => i.href)).toEqual(["/kalkulatory", "/tempo", "/plany", "/katalog", "/blog"]);
+    expect(siteNav.map((i) => i.href)).toEqual(["/poradniki", "/kalkulatory", "/plany", "/narzedzia", "/starty"]);
     expect(moreTab.href).toBe("/app/wiecej");
   });
 });
@@ -100,6 +100,18 @@ describe("moreGroups", () => {
         expect(t(key as MessageKey).length).toBeGreaterThan(5);
       }
     }
+  });
+});
+
+describe("public menu (ux-kierunek §6)", () => {
+  it("has at most 6 items and every page that left the top level is still linked from the footer", () => {
+    expect(siteNav.length).toBeLessThanOrEqual(6);
+    const footer = footerMoreNav.map((i) => i.href);
+    for (const href of ["/tempo", "/katalog", "/blog", "/slownik"]) expect(footer).toContain(href);
+  });
+  it("footer 'About' column keeps the changelog, roadmap, clubs, badge, RSS and help links", () => {
+    expect(footerAboutNav.map((i) => i.href)).toEqual(["/zmiany", "/roadmapa", "/dla-klubow", "/odznaka", "/blog/rss.xml", "/pomoz"]);
+    for (const item of footerAboutNav) expect(t(item.label).length).toBeGreaterThan(2);
   });
 });
 
