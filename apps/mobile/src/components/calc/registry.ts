@@ -32,3 +32,32 @@ export const MOBILE_CALCULATORS: readonly { id: MobileCalcId; group: MobileCalcG
 
 export const isMobileCalcId = (value: unknown): value is MobileCalcId =>
   typeof value === "string" && MOBILE_CALCULATORS.some((calc) => calc.id === value);
+
+/** Goals of the calculators screen (same names as on the web hub: `calc.hub.goals.<goal>`). */
+export const MOBILE_CALC_GOALS = ["before", "training", "paceTime", "trail", "fuelGear"] as const;
+export type MobileCalcGoal = (typeof MOBILE_CALC_GOALS)[number];
+
+/** Goal per calculator; the Record makes the compiler reject a calculator without one. */
+export const MOBILE_CALC_GOAL: Record<MobileCalcId, MobileCalcGoal> = {
+  pace: "paceTime",
+  predict: "before",
+  trainingPaces: "training",
+  hrZones: "training",
+  pbGap: "before",
+  speed: "paceTime",
+  treadmillSpeed: "paceTime",
+  course: "trail",
+  timeConvert: "paceTime",
+  progression: "training",
+  carbo: "fuelGear",
+  gels: "fuelGear",
+  runWalkPace: "paceTime",
+  shoeCost: "fuelGear",
+  cutoff: "trail",
+  heat: "training",
+  altitudePace: "trail",
+  wind: "training",
+};
+
+/** Featured tools with a computed example (`calcExample` in core); all of them exist in the app. */
+export const MOBILE_FEATURED = ["pace", "predict", "trainingPaces", "gels"] as const satisfies readonly MobileCalcId[];

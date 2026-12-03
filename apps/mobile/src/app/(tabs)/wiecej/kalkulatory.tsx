@@ -1,10 +1,19 @@
-import { useState } from "react";
-import { Link } from "expo-router";
-import { Pressable, View } from "react-native";
+import { useCallback, useState } from "react";
+import { Link, useFocusEffect } from "expo-router";
+import { Pressable, ScrollView, View } from "react-native";
+import { calcExample } from "@wydolni/core/calc-examples";
 import { filterBySearch } from "@wydolni/core/list-filter";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { MOBILE_CALCULATORS, type MobileCalcGroup } from "@/components/calc/registry";
+import { readRecent } from "@/components/calc/recent";
+import {
+  MOBILE_CALCULATORS,
+  MOBILE_CALC_GOAL,
+  MOBILE_CALC_GOALS,
+  MOBILE_FEATURED,
+  type MobileCalcGoal,
+  type MobileCalcId,
+} from "@/components/calc/registry";
 import { AppText } from "@/components/ui/AppText";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
@@ -12,15 +21,20 @@ import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
-const GROUPS: { group: MobileCalcGroup; title: string }[] = [
-  { group: "training", title: t("calc.index.groupTraining") },
-  { group: "nutrition", title: t("calc.index.groupNutrition") },
-];
+const open = (id: MobileCalcId) => ({ pathname: "/wiecej/kalkulator/[id]" as const, params: { id } });
 
-/** Lista kalkulatorów w dwóch grupach; każdy otwiera się jako osobny ekran (wiecej/kalkulator/[id]). */
+/** Kalkulatory: wyszukiwarka, ostatnio używane, cztery polecane z przykładowym wynikiem, reszta według celu (zwinięta). */
 export default function CalculatorsScreen() {
   const { c } = useAppTheme();
   const [query, setQuery] = useState("");
+  const [recent, setRecent] = useState<MobileCalcId[]>([]);
+  const [expanded, setExpanded] = useState<MobileCalcGoal | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      void readRecent().then(setRecent);
+    }, []),
+  );
+  const searching = query.trim() !== "";
   const visible = filterBySearch(
     MOBILE_CALCULATORS.map((calc) => ({
       ...calc,
@@ -29,9 +43,39 @@ export default function CalculatorsScreen() {
     })),
     query,
   );
+  const rowStyle = (pressed: boolean, first: boolean) => ({
+    minHeight: layout.touch + space.xl,
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    backgroundColor: pressed ? c.zebra : "transparent",
+    borderTopWidth: first ? 0 : borderWidth.hairline,
+    borderTopColor: c.line,
+  });
+  const panel = {
+    backgroundColor: c.surface,
+    borderColor: c.line,
+    borderWidth: borderWidth.hairline,
+    borderRadius: radius.card,
+    overflow: "hidden" as const,
+  };
+  const toolRow = (id: MobileCalcId, index: number) => (
+    <Link key={id} href={open(id)} asChild>
+      <Pressable accessibilityRole="link" style={({ pressed }) => rowStyle(pressed, index === 0)}>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <AppText variant="label">{t(`calc.calculators.${id}.name`)}</AppText>
+          <AppText variant="caption" tone="muted" numberOfLines={2}>
+            {t(`calc.calculators.${id}.description`)}
+          </AppText>
+        </View>
+        <Icon name="chevronRight" size={18} color={c.muted} />
+      </Pressable>
+    </Link>
+  );
   return (
     <Screen keyboardShouldPersistTaps="handled">
-      <AppText tone="muted">{t("calc.index.panelLead")}</AppText>
       <Field
         label={t("calc.index.searchLabel")}
         placeholder={t("calc.index.searchPlaceholder")}
@@ -41,50 +85,99 @@ export default function CalculatorsScreen() {
         returnKeyType="search"
         clearButtonMode="while-editing"
       />
-      {visible.length === 0 ? <EmptyState icon="calculators" text={t("calc.index.searchEmpty")} /> : null}
-      {GROUPS.filter(({ group }) => visible.some((calc) => calc.group === group)).map(({ group, title }) => (
-        <View key={group} style={{ gap: space.sm }}>
-          <AppText variant="label" accessibilityRole="header">
-            {title}
-          </AppText>
-          <View
-            style={{
-              backgroundColor: c.surface,
-              borderColor: c.line,
-              borderWidth: borderWidth.hairline,
-              borderRadius: radius.card,
-              overflow: "hidden",
-            }}
-          >
-            {visible.filter((calc) => calc.group === group).map(({ id }, index) => (
-              <Link key={id} href={{ pathname: "/wiecej/kalkulator/[id]", params: { id } }} asChild>
-                <Pressable
-                  accessibilityRole="link"
-                  style={({ pressed }) => ({
-                    minHeight: layout.touch + space.xl,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: space.md,
-                    paddingHorizontal: space.lg,
-                    paddingVertical: space.md,
-                    backgroundColor: pressed ? c.zebra : "transparent",
-                    borderTopWidth: index === 0 ? 0 : borderWidth.hairline,
-                    borderTopColor: c.line,
-                  })}
-                >
-                  <View style={{ flex: 1, gap: space.xs }}>
-                    <AppText variant="label">{t(`calc.calculators.${id}.name`)}</AppText>
-                    <AppText variant="caption" tone="muted" numberOfLines={2}>
-                      {t(`calc.calculators.${id}.description`)}
-                    </AppText>
-                  </View>
-                  <Icon name="chevronRight" size={18} color={c.muted} />
-                </Pressable>
-              </Link>
-            ))}
+      {searching ? (
+        visible.length === 0 ? (
+          <EmptyState icon="calculators" text={t("calc.index.searchEmpty")} />
+        ) : (
+          <View style={panel}>
+            {visible.map(({ id }, index) => toolRow(id, index))}
           </View>
-        </View>
-      ))}
+        )
+      ) : (
+        <>
+          {recent.length > 0 ? (
+            <View style={{ gap: space.sm }}>
+              <AppText variant="label" tone="muted" accessibilityRole="header">
+                {t("calc.hub.recentTitle")}
+              </AppText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} keyboardShouldPersistTaps="handled">
+                {recent.map((id) => (
+                  <Link key={id} href={open(id)} asChild>
+                    <Pressable
+                      accessibilityRole="link"
+                      style={{ minHeight: layout.touch, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: borderWidth.hairline, borderColor: c.line, backgroundColor: c.surface }}
+                    >
+                      <AppText variant="caption">{t(`calc.calculators.${id}.name`)}</AppText>
+                    </Pressable>
+                  </Link>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+          <View style={{ gap: space.sm }}>
+            <AppText variant="title" accessibilityRole="header">
+              {t("calc.hub.featuredTitle")}
+            </AppText>
+            {MOBILE_FEATURED.map((id) => {
+              const value = calcExample(id);
+              if (value === null) return null;
+              const copy = (k: "benefit" | "example" | "unit") => t(`calc.hub.featured.${id}.${k}`);
+              return (
+                <Link key={id} href={open(id)} asChild>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel={`${t(`calc.calculators.${id}.name`)}. ${copy("example")}: ${value} ${copy("unit")}`}
+                    style={({ pressed }) => ({ ...panel, padding: space.lg, gap: space.sm, backgroundColor: pressed ? c.zebra : c.surface })}
+                  >
+                    <AppText variant="label">{t(`calc.calculators.${id}.name`)}</AppText>
+                    <AppText variant="caption" tone="muted">
+                      {copy("benefit")}
+                    </AppText>
+                    <AppText variant="caption" tone="muted">
+                      {`${t("calc.hub.exampleLabel")}: ${copy("example")}`}
+                    </AppText>
+                    <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.xs }}>
+                      <AppText variant="numberLarge">{value}</AppText>
+                      <AppText variant="caption" tone="muted">
+                        {copy("unit")}
+                      </AppText>
+                    </View>
+                  </Pressable>
+                </Link>
+              );
+            })}
+          </View>
+          <View style={{ gap: space.sm }}>
+            <AppText variant="title" accessibilityRole="header">
+              {t("calc.hub.allTitle")}
+            </AppText>
+            {MOBILE_CALC_GOALS.map((goal) => {
+              const ids = MOBILE_CALCULATORS.filter((calc) => MOBILE_CALC_GOAL[calc.id] === goal).map((calc) => calc.id);
+              if (ids.length === 0) return null;
+              const isOpen = expanded === goal;
+              return (
+                <View key={goal} style={panel}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: isOpen }}
+                    onPress={() => setExpanded(isOpen ? null : goal)}
+                    style={({ pressed }) => rowStyle(pressed, true)}
+                  >
+                    <View style={{ flex: 1, gap: space.xs }}>
+                      <AppText variant="label">{t(`calc.hub.goals.${goal}.name`)}</AppText>
+                      <AppText variant="caption" tone="muted">
+                        {`${t(`calc.hub.goals.${goal}.hint`)} · ${t("calc.hub.countLabel").replace("{n}", String(ids.length))}`}
+                      </AppText>
+                    </View>
+                    <Icon name="chevronRight" size={18} color={c.muted} />
+                  </Pressable>
+                  {isOpen ? ids.map((id, index) => toolRow(id, index + 1)) : null}
+                </View>
+              );
+            })}
+          </View>
+        </>
+      )}
     </Screen>
   );
 }

@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcArticle, CalcMethodLead } from "@/components/calc/CalcArticle";
-import { CalcTabs, RelatedCalcs, RelatedPages } from "@/components/calc/CalcIndex";
+import { RelatedCalcs, RelatedPages } from "@/components/calc/CalcIndex";
+import { AllCalcsDisclosure, CalcBackToGoal } from "@/components/calc/CalcBack";
+import { RecordRecent } from "@/components/calc/RecentCalcs";
 import { CalcWidget } from "@/components/calc/CalcWidget";
 import { calcFaq, faqJsonLd } from "@/components/calc/faq";
 import { CALCULATORS, calcBySlug } from "@/components/calc/registry";
@@ -61,7 +63,8 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
     <>
       <PageHeader title={title} />
       <FreeNote />
-      <CalcTabs basePath="/kalkulatory" current={entry.id} />
+      <RecordRecent id={entry.id} known={CALCULATORS.map((c) => c.id)} />
+      <CalcBackToGoal basePath="/kalkulatory" id={entry.id} />
       <Card>
         <CalcWidget id={entry.id} />
       </Card>
@@ -89,6 +92,7 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
       </section>
       {entry.id === "gels" ? <GelsAnswer /> : null}
       <RelatedCalcs basePath="/kalkulatory" entry={entry} />
+      <AllCalcsDisclosure basePath="/kalkulatory" />
       <RelatedPages extra={entry.id === "predict" || entry.id === "marathon" ? [{ href: "/poradniki/wzor-riegela", label: t("calc.index.moreRiegel") }] : []} />
       <RelatedContent refs={relatedForCalculator(entry.id)} exclude={entry.id === "predict" || entry.id === "marathon" ? ["/poradniki/wzor-riegela"] : []} />
       <p>

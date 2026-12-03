@@ -1,0 +1,46 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { GoalTile } from "./GoalTile";
+import { ResultHero } from "./ResultHero";
+import { RouteLine, routeLinePath } from "./RouteLine";
+import { ToolCard } from "./ToolCard";
+
+describe("RouteLine", () => {
+  it("is decorative and deterministic", () => {
+    const html = renderToStaticMarkup(<RouteLine seed={1} />);
+    expect(html).toContain('aria-hidden="true"');
+    expect(routeLinePath(1)).toBe(routeLinePath(1));
+    expect(routeLinePath(0)).not.toBe(routeLinePath(1));
+    expect(routeLinePath(3)).toBe(routeLinePath(0));
+  });
+});
+
+describe("ResultHero", () => {
+  it("shows the big number, muted unit and context; live variant is a polite status", () => {
+    const html = renderToStaticMarkup(<ResultHero value="5:00" unit="/km" context="10 km w 50:00" live />);
+    expect(html).toContain("5:00");
+    expect(html).toContain("tabular-nums");
+    expect(html).toContain("text-muted");
+    expect(html).toContain('aria-live="polite"');
+    expect(renderToStaticMarkup(<ResultHero value="1" />)).not.toContain("aria-live");
+  });
+});
+
+describe("GoalTile", () => {
+  it("is one link covering the tile, with the count", () => {
+    const html = renderToStaticMarkup(<GoalTile href="#goal-before" name="Przed startem" hint="Prognoza" count="12 kalkulatorów" icon={<i />} tone="move" />);
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toContain('href="#goal-before"');
+    expect(html).toContain("12 kalkulatorów");
+    expect(html).toContain("after:absolute");
+  });
+});
+
+describe("ToolCard", () => {
+  it("shows benefit and the example result as a big number, in a single link", () => {
+    const html = renderToStaticMarkup(<ToolCard href="/kalkulatory/x" title="Tempo" benefit="Policz trzecią wartość." exampleLabel="Przykład" exampleValue="5:00" exampleUnit="/km" />);
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toContain("5:00");
+    expect(html).toContain("Policz");
+  });
+});
