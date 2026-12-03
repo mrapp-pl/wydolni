@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { Icon } from "@/components/ui/Icon";
 import { ideaUrlForPhrase } from "@/lib/feedback-links";
 import { filterBySearch } from "./filter";
@@ -29,7 +30,21 @@ export interface CalcSearchLabels {
  * Lista kalkulatorów z wyszukiwarką. Bez JS (i w HTML dla robotów) renderuje pełną listę w grupach;
  * z JS filtruje po nazwie i opisie, a liczbę wyników ogłasza przez aria-live.
  */
-export function CalcSearch({ items, basePath, labels }: { items: CalcSearchItem[]; basePath: string; labels: CalcSearchLabels }) {
+export function CalcSearch({
+  items,
+  basePath,
+  labels,
+  beforeList,
+  collapsible = false,
+}: {
+  items: CalcSearchItem[];
+  basePath: string;
+  labels: CalcSearchLabels;
+  /** Shown between the search field and the list while not searching (e.g. "start from a goal" cards). */
+  beforeList?: ReactNode;
+  /** Groups become disclosures (collapsed until the user searches); all links stay in the HTML. */
+  collapsible?: boolean;
+}) {
   const [query, setQuery] = useState("");
   const inputId = useId();
   const shown = filterBySearch(items, query);
@@ -54,6 +69,7 @@ export function CalcSearch({ items, basePath, labels }: { items: CalcSearchItem[
       <p role="status" aria-live="polite" className={searching ? "text-sm text-muted" : "sr-only"}>
         {searching ? labels.count.replace("{n}", String(shown.length)) : ""}
       </p>
+      {searching ? null : beforeList}
       {shown.length === 0 ? (
         <p className="text-md text-ink">
           {labels.empty}{" "}
@@ -67,8 +83,7 @@ export function CalcSearch({ items, basePath, labels }: { items: CalcSearchItem[
             const inGroup = shown.filter((i) => i.group === group);
             if (inGroup.length === 0) return null;
             return (
-              <section key={group} className="flex flex-col gap-3">
-                <h2 className="text-md font-semibold text-ink">{labels.groups[group]}</h2>
+              <GroupBlock key={group} title={labels.groups[group] ?? group} count={inGroup.length} collapsible={collapsible} open={searching}>
                 <ul className="grid gap-3 sm:grid-cols-2 wide:grid-cols-3">
                   {inGroup.map((entry) => (
                     <li key={entry.id}>
@@ -82,11 +97,37 @@ export function CalcSearch({ items, basePath, labels }: { items: CalcSearchItem[
                     </li>
                   ))}
                 </ul>
-              </section>
+              </GroupBlock>
             );
           })}
         </div>
       )}
     </div>
+  );
+}
+
+function GroupBlock({ title, count, collapsible, open, children }: { title: string; count: number; collapsible: boolean; open: boolean; children: ReactNode }) {
+  if (!collapsible) {
+    return (
+      <section className="flex flex-col gap-3">
+        <h2 className="text-md font-semibold text-ink">{title}</h2>
+        {children}
+      </section>
+    );
+  }
+  return (
+    <section>
+      <Disclosure
+        key={open ? "open" : "closed"}
+        defaultOpen={open}
+        summary={
+          <h2 className="inline text-md font-semibold text-ink">
+            {title} <span className="font-normal text-muted">({count})</span>
+          </h2>
+        }
+      >
+        {children}
+      </Disclosure>
+    </section>
   );
 }
