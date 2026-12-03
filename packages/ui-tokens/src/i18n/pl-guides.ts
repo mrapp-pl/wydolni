@@ -837,6 +837,52 @@ export const plGuides = {
       a3: "Spróbuj innej. Style prowadzenia, tempo i atmosfera bywają bardzo różne, więc warto sprawdzić kilka miejsc, zanim się zdecydujesz.",
     },
   },
+  runningEtiquette: {
+    name: "Etykieta biegacza na ścieżkach, w parkach i na zawodach",
+    title: "Etykieta biegacza: ścieżki, parki i zawody",
+    description:
+      "Praktyczna lista zasad dla biegaczy: wymijanie, bieganie w grupie, psy, rowerzyści, słuchawki, strony ścieżki oraz zachowanie na trasie zawodów i parkrunie.",
+    lead: "Dobre zwyczaje na wspólnych ścieżkach to kilka prostych nawyków. Poniżej krótka lista do przejrzenia przed wyjściem; nie jest to zbiór przepisów, tylko praktyczne zasady, które ułatwiają życie wszystkim.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani prawna. Na miejscu obowiązują przepisy i regulaminy danego terenu oraz polecenia organizatorów i służb; zasady mogą się różnić w zależności od miejsca.",
+    sideTitle: "Strona ścieżki i wymijanie",
+    sideBody:
+      "Trzymaj się jednej strony ścieżki i zostaw drugą wolną dla osób z naprzeciwka. Przed wyprzedzaniem zasygnalizuj się głosem („z lewej”) i zostaw zapas miejsca. Zwolnij na zakrętach i wąskich odcinkach, gdzie nie widać, kto nadchodzi.",
+    groupTitle: "Bieganie w grupie",
+    groupBody:
+      "Nie zajmuj całej szerokości ścieżki: w grupie biegnijcie jeden za drugim lub po dwie osoby, gdy jest miejsce. Gdy ktoś nadchodzi z naprzeciwka, zróbcie przejście. Zatrzymując się, zejdź na bok, a nie na środek ścieżki.",
+    dogTitle: "Psy",
+    dogBody:
+      "Pies na krótkiej smyczy, po tej samej stronie co ty, a nie rozciągnięty w poprzek ścieżki. Mijając innych, skróć smycz. Jeśli to ty mijasz osobę z psem, zwolnij i daj znać, że nadbiegasz; nie każdy pies lubi być wyprzedzany.",
+    bikeTitle: "Rowerzyści, hulajnogi i piesi",
+    bikeBody:
+      "Na ścieżkach wspólnych ustępuj tym, którzy są wolniejsi lub mniej widoczni, i pamiętaj o dzieciach oraz osobach starszych. Nie wskakuj nagle na ścieżkę rowerową ani nie przekraczaj jej bez rozejrzenia się.",
+    headphonesTitle: "Słuchawki i bezpieczeństwo",
+    headphonesBody:
+      "Jeśli biegasz ze słuchawkami, ustaw cichą głośność albo użyj trybu, który przepuszcza dźwięki z otoczenia, albo zdejmij jedną słuchawkę na ruchliwych odcinkach. Po zmroku załóż coś odblaskowego lub lampkę.",
+    raceTitle: "Na zawodach i w parkrunie",
+    raceBody:
+      "Ustaw się w strefie startowej odpowiedniej do swojego tempa, a nie z przodu „na wszelki wypadek”. Na trasie nie zatrzymuj się nagle na środku, podziękuj wolontariuszom i zabieraj swoje śmieci. Po mecie przejdź dalej, żeby zrobić miejsce kolejnym osobom.",
+    cleanTitle: "Natura i porządek",
+    cleanBody:
+      "Nie śmieć, nie skracaj ścieżek przez zieleń i zostaw teren tak, jak go zastałeś(-aś). Zabieraj opakowania po żelach i innych przekąskach ze sobą do najbliższego kosza.",
+    toolsTitle: "Powiązane strony",
+    toolPaceGroups: "Narzędzie: grupy tempa",
+    toolClubGuide: "Poradnik: jak wybrać klub lub grupę biegową",
+    toolDog: "Poradnik: bieganie z psem",
+    toolDark: "Poradnik: bieganie po zmroku",
+    toolParkrun: "Poradnik: pierwszy parkrun",
+    toolWaves: "Poradnik: fale startowe na biegu",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Po której stronie ścieżki biegać?",
+      a1: "Na ścieżkach wspólnych zwykle trzyma się jednej strony i zostawia drugą wolną dla osób z naprzeciwka. Na drogach publicznych obowiązują przepisy ruchu drogowego i oznakowanie na miejscu.",
+      q2: "Czy trzeba zawołać, wyprzedzając kogoś?",
+      a2: "To dobry zwyczaj. Krótkie „z lewej” lub „przepraszam” wystarcza, żeby ktoś się nie wystraszył, a ty miałeś(-aś) pewność, że zostanie miejsce.",
+      q3: "Czy można biegać ze słuchawkami?",
+      a3: "Tak, ale warto słyszeć otoczenie. Cicha głośność lub tryb przepuszczający dźwięki z zewnątrz pomagają usłyszeć rowerzystów i sygnały.",
+    },
+  },
   raceResults: {
     name: "Jak czytać wyniki zawodów",
     title: "Jak czytać wyniki zawodów: czas netto i brutto",
