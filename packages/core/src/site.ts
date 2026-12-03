@@ -41,6 +41,7 @@ export const MOBILE_CALC_SLUGS = {
   treadmillSpeed: "min-km-na-km-h",
   heat: "tempo-upal",
   altitudePace: "tempo-na-wysokosci",
+  wind: "tempo-na-wietrze",
 } as const;
 
 /** Pełny adres strony „Jak to liczymy” kalkulatora (bez parametrów). */

@@ -21,6 +21,7 @@ import { ProgressionCalc } from "@/components/calc/ProgressionCalc";
 import { TimeConvertCalc } from "@/components/calc/TimeConvertCalc";
 import { TreadmillSpeedCalc } from "@/components/calc/TreadmillSpeedCalc";
 import { TrainingPacesCalc } from "@/components/calc/TrainingPacesCalc";
+import { WindPaceCalc } from "@/components/calc/WindPaceCalc";
 import { AppText } from "@/components/ui/AppText";
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
@@ -44,6 +45,7 @@ const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
   cutoff: CutoffCalc,
   heat: HeatPaceCalc,
   altitudePace: AltitudePaceCalc,
+  wind: WindPaceCalc,
 };
 
 /** Jeden kalkulator; tytuł ustawiamy tu, żeby nie zmieniać wspólnego układu „Więcej”. */
