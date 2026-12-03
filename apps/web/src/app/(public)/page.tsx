@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t } from "@wydolni/ui-tokens/i18n";
 import { ButtonLink } from "@/components/ui/Button";
 import { absoluteUrl, jsonLdHtml, pageMetadata, publisherJsonLd } from "@/components/calc/seo";
 import { HOME_START_LINKS } from "@/lib/home-start";
+import { HOME_HUBS, HOME_PICKS } from "@/lib/home-hubs";
+import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
+import { ContentCard } from "@/components/ui/ContentCard";
 import { Icon } from "@/components/ui/Icon";
 import { InstallCard } from "@/components/pwa/InstallCard";
 import { installTexts } from "@/components/pwa/install-texts";
@@ -27,18 +30,12 @@ const graph = [
   },
 ];
 
-const sections: { href: string; title: MessageKey; lead: MessageKey }[] = [
-  { href: "/kalkulatory", title: "site.sections.calculators.title", lead: "site.sections.calculators.lead" },
-  { href: "/katalog", title: "site.sections.catalog.title", lead: "site.sections.catalog.lead" },
-  { href: "/blog", title: "site.sections.blog.title", lead: "site.sections.blog.lead" },
-];
-
 export default function Home() {
   return (
     <>
       <section className="flex flex-col gap-4 py-4 sm:py-8">
         <h1 className="max-w-prose text-xl font-bold text-ink sm:text-xxl">{t("site.hero.title")}</h1>
-        <p className="max-w-prose text-lg text-muted">{t("site.hero.lead")}</p>
+        <p className="max-w-prose text-md text-muted">{t("site.hero.lead")}</p>
         <div className="flex flex-wrap gap-3 pt-2">
           <ButtonLink href="/kalkulatory">{t("site.hero.primary")}</ButtonLink>
           <ButtonLink href="/app" variant="secondary">
@@ -50,8 +47,6 @@ export default function Home() {
       <ResolutionBanner text={t("site.resolution.text")} cta={t("site.resolution.cta")} />
 
       <ReturningCard title={t("site.returning.title")} plan={t("site.returning.plan")} journal={t("site.returning.journal")} />
-
-      <InstallCard nudge texts={installTexts()} />
 
       <section aria-labelledby="start-here" className="flex flex-col gap-3 pb-8">
         <h2 id="start-here" className="text-lg font-semibold text-ink">
@@ -73,22 +68,33 @@ export default function Home() {
         </ul>
       </section>
 
-      <ul className="grid gap-4 md:grid-cols-3">
-        {sections.map((section) => (
-          <li key={section.href}>
-            <Link
-              href={section.href}
-              className="group flex h-full flex-col gap-2 rounded-card border border-line bg-surface p-4 hover:border-muted sm:p-5"
-            >
-              <h2 className="flex items-center gap-1 text-lg font-semibold text-ink">
-                {t(section.title)}
-                <Icon name="chevronRight" size={18} className="text-muted transition-transform group-hover:translate-x-0.5" />
-              </h2>
-              <p className="text-md text-muted">{t(section.lead)}</p>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <section aria-labelledby="hubs" className="flex flex-col gap-3 pb-8">
+        <h2 id="hubs" className="text-lg font-semibold text-ink">
+          {t("site.hubs.title")}
+        </h2>
+        <CardGrid>
+          {HOME_HUBS.map((hub) => (
+            <CardGridItem key={hub.href}>
+              <ContentCard href={hub.href} title={t(hub.title)} description={t(hub.lead)} icon={<Icon name={hub.icon} size={20} />} />
+            </CardGridItem>
+          ))}
+        </CardGrid>
+      </section>
+
+      <section aria-labelledby="today-pick" className="flex flex-col gap-3 pb-8">
+        <h2 id="today-pick" className="text-lg font-semibold text-ink">
+          {t("site.pick.title")}
+        </h2>
+        <CardGrid>
+          {HOME_PICKS.map((pick) => (
+            <CardGridItem key={pick.href}>
+              <ContentCard variant="thumb" href={pick.href} title={t(pick.title)} description={t(pick.lead)} meta={t(pick.meta)} />
+            </CardGridItem>
+          ))}
+        </CardGrid>
+      </section>
+
+      <InstallCard nudge texts={installTexts()} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
