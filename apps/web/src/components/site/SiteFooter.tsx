@@ -4,6 +4,8 @@ import { FeedbackLinks } from "./FeedbackLinks";
 import { legalNav } from "@/lib/legal-links";
 import { footerMoreNav, siteNav } from "@/lib/navigation";
 
+const EXTRA_LINK = "inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink";
+
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line">
@@ -30,26 +32,24 @@ export function SiteFooter() {
             ))}
           </ul>
         </nav>
-        <p>
-          <Link href="/zmiany" className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink">
-            {t("changes.footerLink")}
-          </Link>
-          <Link href="/pomoz" className="ml-6 inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink">
-            {t("help.footerLink")}
-          </Link>
-          <Link href="/dla-klubow" className="ml-6 inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink">
-            {t("clubs.name")}
-          </Link>
-          <a href="/blog/rss.xml" className="ml-6 inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink">
-            {t("blog.list.rss")}
-          </a>
-        </p>
+        <ul className="flex flex-wrap gap-x-6 gap-y-0">
+          <li>
+            <Link href="/zmiany" className={EXTRA_LINK}>{t("changes.footerLink")}</Link>
+          </li>
+          <li>
+            <Link href="/pomoz" className={EXTRA_LINK}>{t("help.footerLink")}</Link>
+          </li>
+          <li>
+            <Link href="/dla-klubow" className={EXTRA_LINK}>{t("clubs.name")}</Link>
+          </li>
+          <li>
+            <a href="/blog/rss.xml" className={EXTRA_LINK}>{t("blog.list.rss")}</a>
+          </li>
+          <li>
+            <Link href="/roadmapa" className={EXTRA_LINK}>{t("roadmap.footerLink")}</Link>
+          </li>
+        </ul>
         <FeedbackLinks />
-        <p>
-          <Link href="/roadmapa" className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink">
-            {t("roadmap.footerLink")}
-          </Link>
-        </p>
         <p className="max-w-prose text-sm text-muted">{t("site.footer.note")}</p>
         <p className="text-sm text-muted">
           {t("site.footer.copyright")} · {t("site.footer.owner")}

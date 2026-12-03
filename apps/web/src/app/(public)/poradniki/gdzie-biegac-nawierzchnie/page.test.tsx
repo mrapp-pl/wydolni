@@ -24,6 +24,10 @@ describe("/poradniki/gdzie-biegac-nawierzchnie", () => {
     expect(text).not.toMatch(/\{\w+\}|NaN|undefined/);
   });
 
+  it("puts the table in a focusable, named scroll region", () => {
+    expect(html).toMatch(/<div role="region" tabindex="0" aria-label="[^"]+" class="overflow-x-auto[^"]*"><table/);
+  });
+
   it("is logistics only: disclaimer, no nutrition/health advice, no prices", () => {
     expect(text).toContain("nie porada medyczna");
     expect(text).not.toMatch(/leczy|zapobiega|diagnoz|suplement|kalori|odchudz|żel|nawodni|\d+\s?zł/i);
