@@ -21,7 +21,7 @@ export function RaceStarButton({ id, name, messages, className = "" }: { id: str
         disabled={blocked}
         onClick={() => toggle(id)}
         aria-label={saved ? t("starty.shortlist.removeFor", { name }) : t("starty.shortlist.addFor", { name })}
-        className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-md text-sm font-semibold text-accent underline underline-offset-2 disabled:opacity-60"
+        className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-control text-sm font-semibold text-accent underline underline-offset-2 disabled:opacity-60"
       >
         <span aria-hidden="true">{saved ? "★" : "☆"}</span>
         {saved ? t("starty.shortlist.remove") : t("starty.shortlist.add")}
