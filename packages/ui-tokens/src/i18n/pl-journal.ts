@@ -181,6 +181,7 @@ export const plJournal = {
     monthsPrevious: "Kreska na słupku — ten sam miesiąc rok wcześniej ({year})",
     monthsPreviousColumn: "{year}",
     monthsShowNumbers: "Pokaż liczby",
+    monthsMonthColumn: "Miesiąc",
     bests: {
       title: "Najlepsze odcinki roku",
       empty: "Brak biegu na 1 km, 5 km, 10 km, w półmaratonie ani maratonie z czasem w tym roku. Dodaj trening z dystansem i czasem, a pojawi się tu najlepszy wynik.",
