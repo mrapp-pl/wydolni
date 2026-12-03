@@ -5,7 +5,7 @@ import { DISTANCE_KM } from "@wydolni/core/paces";
 import { round1 } from "@wydolni/core/round";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
@@ -33,9 +33,8 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
-  twitter: { card: "summary_large_image", title: tc("guides.firstHalf.title"), description: tc("guides.firstHalf.description"), images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: tc("guides.firstHalf.title"), description: tc("guides.firstHalf.description") },
 };
 
 /** Wyniki na 10 km (s) w tabeli celu: 45:00 … 65:00 co 5 minut. */

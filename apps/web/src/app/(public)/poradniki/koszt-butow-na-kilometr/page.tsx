@@ -3,7 +3,7 @@ import Link from "next/link";
 import { formatDecimal } from "@wydolni/core/calculators";
 import { shoeCostTable, SHOE_COST_TABLE_LIFETIMES_KM } from "@wydolni/core/shoe-cost";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -32,13 +32,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.shoeCostGuide.title"),
     description: tc("guides.shoeCostGuide.description"),
-    images: [OG_IMAGE],
   },
 };
 

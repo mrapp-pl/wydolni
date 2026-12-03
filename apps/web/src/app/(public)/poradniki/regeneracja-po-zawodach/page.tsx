@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DISTANCE_KM } from "@wydolni/core/paces";
 import { recoveryAfterRace } from "@wydolni/core/generator";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
@@ -32,7 +32,6 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
 };
 
