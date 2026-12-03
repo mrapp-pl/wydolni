@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REP_TIME_DISTANCES_M, REP_TIME_PACE_RANGE_SEC, repTimeTable, repTimeTsv, trackSplits, TRACK_TIME_PAGE_DISTANCES_M, trackTimeDistanceFromSlug, trackTimeLabel, trackTimeSlug, trackTimeTable, trackTimeTsv } from "./track-splits";
+import { REP_TIME_DISTANCES_M, REP_TIME_PACE_RANGE_SEC, repTimeTable, repTimeTsv, trackLapsLabel, trackSplits, TRACK_TIME_PAGE_DISTANCES_M, trackTimeDistanceFromSlug, trackTimeLabel, trackTimeSlug, trackTimeTable, trackTimeTsv } from "./track-splits";
 
 describe("trackSplits", () => {
   it("scales pace to each track distance", () => {
@@ -55,9 +55,22 @@ describe("repTimeTable", () => {
   });
 });
 
+describe("trackLapsLabel", () => {
+  it("counts laps of a 400 m track as Polish decimals without trailing zeros", () => {
+    expect(trackLapsLabel(1500)).toBe("3,75");
+    expect(trackLapsLabel(3000)).toBe("7,5");
+    expect(trackLapsLabel(1600)).toBe("4");
+    expect(trackLapsLabel(1000, 200)).toBe("5");
+    expect(trackLapsLabel(0)).toBe("–");
+  });
+});
+
 describe("single-distance track pages", () => {
   it("has a closed slug list; unknown slugs are rejected", () => {
-    expect(TRACK_TIME_PAGE_DISTANCES_M.map(trackTimeSlug)).toEqual(["czasy-na-200-m", "czasy-na-800-m", "czasy-na-1000-m", "czasy-na-1600-m"]);
+    expect(TRACK_TIME_PAGE_DISTANCES_M.map(trackTimeSlug)).toEqual([
+      "czasy-na-200-m", "czasy-na-800-m", "czasy-na-1000-m", "czasy-na-1500-m", "czasy-na-1600-m", "czasy-na-3000-m", "czasy-na-5000-m",
+    ]);
+    expect(trackTimeDistanceFromSlug("czasy-na-5000-m")).toBe(5000);
     expect(trackTimeDistanceFromSlug("czasy-na-1600-m")).toBe(1600);
     expect(trackTimeDistanceFromSlug("czasy-na-400-m")).toBeUndefined();
     expect(trackTimeDistanceFromSlug("czasy-na-300-m")).toBeUndefined();
