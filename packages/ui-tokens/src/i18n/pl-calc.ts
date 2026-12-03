@@ -15,6 +15,8 @@ export const plCalc = {
     quickPredict: "Mam wynik na 5 km — co mogę przebiec na 10 km i w półmaratonie?",
     groupTraining: "Tempo i trening",
     groupNutrition: "Żywienie na start",
+    tablesGroupTitle: "Tabele i gotowe strony",
+    tablesGroupLead: "Tempo pod cel, tabele tempa, strony miast i narzędzia biegowe.",
     tabsLabel: "Wybierz kalkulator",
     searchLabel: "Szukaj kalkulatora",
     searchPlaceholder: "np. maraton, żele, tętno",

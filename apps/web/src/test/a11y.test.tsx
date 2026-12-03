@@ -5,8 +5,10 @@ import { RpePicker } from "@/components/journal/RpePicker";
 import { NotFoundContent } from "@/components/site/NotFoundContent";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { CategoryChips } from "@/components/ui/CategoryChips";
 import { ContentCard } from "@/components/ui/ContentCard";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { ErrorSummary } from "@/components/ui/FormErrors";
@@ -29,6 +31,13 @@ const CASES: [string, ReactElement][] = [
           <ContentCard href="/poradniki/x" title="Jak zacząć" description="Krótko" meta="5 min" variant="thumb" />
         </CardGridItem>
       </CardGrid>
+    </div>,
+  ],
+  [
+    "Breadcrumbs i Disclosure",
+    <div key="bd">
+      <Breadcrumbs label="Okruszki" crumbs={[{ name: "Wydolni", path: "/" }, { name: "Poradniki", path: "/poradniki" }, { name: "Start", path: "/poradniki/start" }]} />
+      <Disclosure summary="Jak liczymy">Metodyka</Disclosure>
     </div>,
   ],
   ["EmptyState", <EmptyState key="em" icon="journal" text="Tu pojawią się Twoje treningi." />],

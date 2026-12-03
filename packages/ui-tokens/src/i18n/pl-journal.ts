@@ -218,6 +218,16 @@ export const plJournal = {
     imageFooter: "Wydolni — darmowo na zawsze",
     distance: { "1k": "1 km", "5k": "5 km", "10k": "10 km", hm: "Półmaraton", marathon: "Maraton" },
   },
+  fitness: {
+    title: "Twoja forma mogła się zmienić",
+    fasterLead: "Ten trening wygląda na lepszy niż Twoje obecne tempa. Chcesz je zaktualizować?",
+    slowerLead: "Ten trening wygląda wolniej niż Twoje obecne tempa. Chcesz je zaktualizować?",
+    note: "Nic nie zmieni się bez Twojej zgody. Zapisujemy nową wersję stref od dziś; poprzednia zostaje w historii.",
+    accept: "Zaktualizuj moje tempa",
+    dismiss: "Nie teraz",
+    saved: "Zapisano. Nowe tempa obowiązują od dziś.",
+    saveNote: "Z aktywności z {date}",
+  },
   efforts: {
     title: "Najlepsze odcinki w tym treningu",
     note: "Najszybsze okna w jednym biegu: 5 km, 10 km oraz 20 i 30 minut.",

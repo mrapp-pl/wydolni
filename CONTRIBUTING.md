@@ -40,9 +40,21 @@ are in Polish; do not add personal data, contact details or copied third-party t
 | City page | `packages/core/src/city-pages.ts` (own text, official sources only) | `packages/core/src/city-pages.test.ts` | a new `CityPage` with places and https sources |
 | Race in the catalog | one `content/starty/<id>.json` file, see [`content/starty/README.md`](content/starty/README.md) | `packages/core/src/race-catalog.test.ts` | `sourceUrl` is the organizer's own page, `checkedAt` is the day you compared the data; data older than 90 days fails `race-catalog.test.ts` for upcoming races, so refresh it or remove the file |
 | Guide | a folder under `apps/web/src/app/(public)/poradniki/`, Polish texts in `packages/ui-tokens/src/i18n/pl-guides.ts`, plus the guides index and `apps/web/src/app/sitemap.ts` | the guide's own `page.test.tsx` and `poradniki/page.test.tsx` (index lists every folder) | copy the closest existing guide and its test |
+| Running route | `content/trasy/` — **not open for contributions yet**, see [`content/trasy/README.md`](content/trasy/README.md) | — | wait for the announcement; do not open route PRs yet |
 
 New pages must also appear in the sitemap; the sitemap tests tell you when one is missing. Not sure where something
 belongs? Open an issue with the `idea` template and describe the page you have in mind.
+
+### Writing content
+Applies to every Polish text users see (guides, glossary, city pages, goal pages):
+- **Tone:** calm, friendly, plain Polish; address the reader as "ty". No hype, no guilt, no comparing people to each other.
+- **Descriptive, not prescriptive:** say what a pace, zone or table means, not what a given person must do. No medical,
+  dietary or injury advice, no promises of results. Where health is touched, add a short disclaimer and a source.
+- **Own words:** never paste text from other sites, books or race pages; facts only, rewritten, with the source named.
+- **Numbers come from `@wydolni/core`:** compute paces, times, zones and calories with the existing helpers (and write
+  tests); never calculate by hand or let a text invent a figure.
+- **Format:** decimal comma (`5,5 km`), units with a space, pace as `m:ss /km`, times through the core helpers (never "4:60").
+- **Sources:** link only to the official page of the organizer, city, institution or paper; no personal data.
 
 ## Your first contribution (30 minutes)
 A first pull request does not need to touch the app logic. Fork the repository, create a branch, make one of these

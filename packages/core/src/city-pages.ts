@@ -214,6 +214,118 @@ export const CITY_PAGES: readonly CityPage[] = [
     sources: [{ label: "Radom — oficjalny serwis miasta", url: "https://www.radom.pl/" }, PARKRUN],
     verifiedAt: null,
   },
+  {
+    slug: "gdansk",
+    name: "Gdańsk",
+    locative: "Gdańsku",
+    intro:
+      "Gdańsk łączy płaskie trasy nad morzem i Motławą z leśnymi wzgórzami na zachodzie miasta. Nad wodą wiatr potrafi zmienić tempo bardziej niż nachylenie, więc zaplanuj trasę w obie strony z uwzględnieniem jego kierunku.",
+    places: [
+      { name: "Plaża i ścieżka w Brzeźnie", note: "Płaski, prosty odcinek wzdłuż morza — wygodny na stałe tempo, ale wystawiony na wiatr." },
+      { name: "Park Reagana", note: "Zielony teren blisko plaży z alejkami na krótkie pętle i rozbieganie." },
+      { name: "Trójmiejski Park Krajobrazowy", note: "Leśne ścieżki ze wzniesieniami — miejsce na podbiegi i bieg po miękkim podłożu." },
+    ],
+    sources: [{ label: "Gdańsk — oficjalny serwis miasta", url: "https://www.gdansk.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "lodz",
+    name: "Łódź",
+    locative: "Łodzi",
+    intro:
+      "Łódź to miasto dużych parków i w większości płaskiego terenu, więc dobrze nadaje się na pierwsze dłuższe biegi i trening tempa. Jeśli bierzesz udział w biegach ulicznych, rozgrzewkę zaplanuj w parku, a nie na ruchliwej jezdni.",
+    places: [
+      { name: "Park Poniatowskiego", note: "Rozległy park z alejkami o różnej długości, dobry na wybieganie i bieg w grupie." },
+      { name: "Park Źródliska", note: "Zielony teren w pobliżu centrum, wygodny na krótkie pętle." },
+      { name: "Las Łagiewnicki", note: "Duży kompleks leśny na północy miasta — miękka nawierzchnia na dłuższe wybiegania." },
+    ],
+    sources: [{ label: "Łódź — oficjalny serwis miasta", url: "https://uml.lodz.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "katowice",
+    name: "Katowice",
+    locative: "Katowicach",
+    intro:
+      "Katowice mają dużo zieleni blisko centrum i rozległe lasy na południu miasta. Teren bywa pofałdowany, więc przy planowaniu tempa licz się z wolniejszymi odcinkami na podbiegach.",
+    places: [
+      { name: "Dolina Trzech Stawów", note: "Park z alejkami i stawami, dobry na krótkie pętle i spokojne bieganie." },
+      { name: "Park Kościuszki", note: "Duży park leśny z licznymi ścieżkami o zróżnicowanej nawierzchni." },
+      { name: "Park Śląski w Chorzowie", note: "Rozległy teren zieleni w sąsiedztwie miasta, z alejkami nadającymi się na dłuższy bieg." },
+    ],
+    sources: [{ label: "Katowice — oficjalny serwis miasta", url: "https://www.katowice.eu/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "lublin",
+    name: "Lublin",
+    locative: "Lublinie",
+    intro:
+      "Lublin leży na wzgórzach, więc trasy w mieście często mają podbiegi, a doliny rzeczne dają płaskie odcinki na spokojniejszy bieg. Dobrze wybrać jedną płaską pętlę do treningu tempa, a podbiegi traktować jako osobny trening.",
+    places: [
+      { name: "Ogród Saski", note: "Park w centrum z alejkami, wygodny na rozgrzewkę i krótkie pętle." },
+      { name: "Dolina Bystrzycy", note: "Tereny wzdłuż rzeki Bystrzycy — ścieżki na dłuższe, spokojne wybiegania." },
+      { name: "Zalew Zemborzycki", note: "Okolica zbiornika na skraju miasta, otwarta przestrzeń na bieg w stałym tempie." },
+    ],
+    sources: [{ label: "Lublin — oficjalny serwis miasta", url: "https://lublin.eu/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "szczecin",
+    name: "Szczecin",
+    locative: "Szczecinie",
+    intro:
+      "Szczecin ma duże tereny zielone wokół centrum i ścieżki nad Odrą, a nawierzchnia w parkach jest często miękka. To dobre miasto na pierwsze regularne bieganie, choć nad wodą bywa wietrznie.",
+    places: [
+      { name: "Jasne Błonia", note: "Duży, otwarty park z alejkami — dobry na bieg po miękkim podłożu i krótkie interwały." },
+      { name: "Wały Chrobrego i bulwar nad Odrą", note: "Płaski deptak nad rzeką, łatwy do wydłużania w obie strony." },
+      { name: "Puszcza Bukowa", note: "Rozległy las na skraju miasta ze ścieżkami o zmiennym nachyleniu." },
+    ],
+    sources: [{ label: "Szczecin — oficjalny serwis miasta", url: "https://www.szczecin.eu/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "bydgoszcz",
+    name: "Bydgoszcz",
+    locative: "Bydgoszczy",
+    intro:
+      "Bydgoszcz leży nad Brdą i ma kilka dużych terenów zieleni, więc łatwo ułożyć trasę poza ruchliwymi ulicami. Teren jest w większości płaski, co sprzyja treningowi tempa.",
+    places: [
+      { name: "Bulwary nad Brdą", note: "Płaski deptak wzdłuż rzeki — bieg po równym, spokojne tempo." },
+      { name: "Myślęcinek", note: "Duży park leśny na skraju miasta z wieloma ścieżkami o różnej nawierzchni." },
+      { name: "Wyspa Młyńska", note: "Zielony teren w centrum, odpowiedni na krótkie pętle i rozbieganie." },
+    ],
+    sources: [{ label: "Bydgoszcz — oficjalny serwis miasta", url: "https://www.bydgoszcz.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "bialystok",
+    name: "Białystok",
+    locative: "Białymstoku",
+    intro:
+      "Białystok jest miastem w większości płaskim, z dużymi parkami blisko centrum, więc to wygodna baza dla początkujących. Zimą sprawdź stan ścieżek, bo parkowe alejki mogą być oblodzone.",
+    places: [
+      { name: "Planty", note: "Zielony pas w centrum z alejkami na krótkie, spokojne bieganie." },
+      { name: "Park Branickich", note: "Zabytkowy park z alejkami, dobry na rozbieganie i krótkie pętle." },
+      { name: "Las Zwierzyniecki", note: "Kompleks leśny na skraju miasta ze ścieżkami na dłuższe wybiegania." },
+    ],
+    sources: [{ label: "Białystok — oficjalny serwis miasta", url: "https://www.bialystok.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
+  {
+    slug: "rzeszow",
+    name: "Rzeszów",
+    locative: "Rzeszowie",
+    intro:
+      "Rzeszów leży nad Wisłokiem, więc obok miejskich ulic są bulwary i ścieżki rzeczne, które pozwalają ułożyć trasę z dala od jezdni. Teren jest łagodnie pofałdowany, a w dolinie rzeki płaski.",
+    places: [
+      { name: "Bulwary nad Wisłokiem", note: "Płaskie ścieżki wzdłuż rzeki — wygodne na wybieganie w obie strony." },
+      { name: "Zalew Rzeszowski", note: "Okolica zbiornika, otwarta przestrzeń na bieg w stałym tempie." },
+      { name: "Lasek Pobitno", note: "Zalesiony teren na skraju miasta ze ścieżkami — zmiana od asfaltu i miejsce na bieg po miękkim podłożu." },
+    ],
+    sources: [{ label: "Rzeszów — oficjalny serwis miasta", url: "https://www.erzeszow.pl/" }, PARKRUN],
+    verifiedAt: null,
+  },
 ];
 
 export const getCityPage = (slug: string): CityPage | undefined => CITY_PAGES.find((c) => c.slug === slug);

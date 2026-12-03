@@ -790,6 +790,53 @@ export const plGuides = {
       a3: "Zwolnij albo przejdź do marszu i powiedz o tym prowadzącemu. Dobra grupa dopasuje tempo albo wskaże wolniejszą grupę.",
     },
   },
+  clubChoice: {
+    name: "Jak wybrać klub lub grupę biegową",
+    title: "Jak wybrać klub lub grupę biegową: na co patrzeć",
+    description:
+      "Na co patrzeć, wybierając klub lub grupę biegową: tempo, zajęcia dla początkujących, miejsce, koszt, pytania przed pierwszym treningiem i własna grupa.",
+    lead: "Dobra grupa to taka, na którą naprawdę chce się przychodzić. Poniżej lista rzeczy, które warto sprawdzić przed dołączeniem, pytania na pierwszy kontakt i kilka słów o zakładaniu własnej, małej grupy.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Wydolni nie poleca ani nie ocenia konkretnych klubów i organizatorów; warunki członkostwa i zasady treningów podaje każdy z nich.",
+    paceTitle: "Tempo i podział na grupy",
+    paceBody:
+      "Sprawdź, czy grupa biega w kilku tempach i czy jest miejsce dla osób wolniejszych. Wspólny bieg w tempie rozmownym, czyli takim, w którym da się swobodnie mówić, jest dobrym punktem wyjścia dla większości początkujących.",
+    beginnersTitle: "Zajęcia dla początkujących",
+    beginnersBody:
+      "Część klubów prowadzi osobne spotkania dla osób, które dopiero zaczynają, z marszobiegiem i krótszymi dystansami. Zapytaj, czy można przyjść na próbny trening bez zobowiązań i kto prowadzi zajęcia.",
+    placeTitle: "Miejsce, dzień i godzina",
+    placeBody:
+      "Najlepsza grupa to ta, do której dojedziesz bez stresu i o stałej porze, którą da się wpisać w tydzień. Zerknij, czy trasa jest oświetlona, gdy robi się ciemno, i czy jest szatnia lub miejsce na rzeczy.",
+    costTitle: "Koszt i formalności",
+    costBody:
+      "Część spotkań jest bezpłatna, część wymaga składki, członkostwa albo zapisu. Zapytaj z góry, za co się płaci, czy jest okres próbny i czy można zrezygnować w dowolnym momencie.",
+    askTitle: "O co zapytać przed pierwszym treningiem",
+    askBody:
+      "Gdzie i o której jest zbiórka, jakie tempo i dystans czekają na pierwszym spotkaniu, czy trzeba zapisać się wcześniej i co zabrać. Dobrze też wiedzieć, jak grupa komunikuje odwołane zajęcia, na przykład przy złej pogodzie.",
+    bringTitle: "Co zabrać",
+    bringBody:
+      "Wygodne buty, ubiór dopasowany do pogody, woda i coś odblaskowego po zmroku. Nie wprowadzaj nowości, których nie sprawdziłeś(-aś) wcześniej, i nie bój się powiedzieć prowadzącemu, że jesteś nowa lub nowy.",
+    ownTitle: "Własna, mała grupa",
+    ownBody:
+      "Jeśli w okolicy nic nie pasuje, zbierz kilka osób: ustal stałe miejsce i godzinę, spokojne tempo i zasadę, że nikt nie zostaje z tyłu. Do planowania wspólnego treningu i podziału na tempa możesz użyć narzędzi poniżej; strona dla klubów zbiera materiały do druku.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolGroupSession: "Narzędzie: trening grupowy",
+    toolPaceGroups: "Narzędzie: grupy tempa",
+    toolClubs: "Dla klubów i grup biegowych",
+    toolBeginners: "Poradnik: grupa biegowa dla początkujących",
+    toolPaces: "Tempa treningowe: spokojne bieganie",
+    toolPaceTerm: "Słownik: tempo rozmowne",
+    toolParkrunTerm: "Słownik: parkrun",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy klub biegowy jest tylko dla szybkich?",
+      a1: "Nie. Wiele klubów i grup przyjmuje osoby w różnym tempie, a część prowadzi osobne spotkania dla początkujących. Zapytaj o tempo na pierwszym treningu.",
+      q2: "Czy mogę przyjść na próbny trening?",
+      a2: "Często tak, ale to zależy od organizatora. Napisz lub zadzwoń przed pierwszym spotkaniem i zapytaj o zasady.",
+      q3: "Co jeśli grupa mi nie odpowiada?",
+      a3: "Spróbuj innej. Style prowadzenia, tempo i atmosfera bywają bardzo różne, więc warto sprawdzić kilka miejsc, zanim się zdecydujesz.",
+    },
+  },
   raceResults: {
     name: "Jak czytać wyniki zawodów",
     title: "Jak czytać wyniki zawodów: czas netto i brutto",

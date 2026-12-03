@@ -27,6 +27,7 @@ export const GUIDE_MODIFIED: Readonly<Record<string, string>> = {
   "jak-czytac-wyniki-zawodow": "2026-12-02",
   "jak-rozlozyc-tempo-na-dystansie": "2026-12-02",
   "jak-wybrac-buty-biegowe": "2026-12-02",
+  "jak-wybrac-klub-biegowy": "2026-12-03",
   "jak-zaczac-biegac": "2026-11-30",
   "jak-zmierzyc-trase-biegowa": "2026-12-02",
   "jaki-czas-zadeklarowac-na-starcie": "2026-12-02",
