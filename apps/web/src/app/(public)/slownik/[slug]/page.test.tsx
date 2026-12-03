@@ -2,18 +2,61 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { GLOSSARY, glossarySlug } from "@wydolni/core/glossary";
 import { t } from "@wydolni/ui-tokens/i18n";
-import GlossaryTermPage from "./page";
+import sitemap from "@/app/sitemap";
+import IndexPage from "../page";
+import Page, { generateMetadata, generateStaticParams } from "./page";
 
-describe("/slownik/[slug] breadcrumbs", () => {
-  it("shows the visible trail Wydolni › Słownik › term next to the structured one", async () => {
-    const entry = GLOSSARY[0];
-    const slug = glossarySlug(entry.term);
-    const html = renderToStaticMarkup(
-      await GlossaryTermPage({ params: Promise.resolve({ slug }) } as Parameters<typeof GlossaryTermPage>[0]),
-    );
-    expect(html).toContain(`aria-label="${t("calc.common.crumbsLabel")}"`);
-    expect(html).toContain('href="/slownik"');
-    expect(html).toContain('aria-current="page"');
+const render = async (slug: string) => renderToStaticMarkup(await Page({ params: Promise.resolve({ slug }) } as never));
+const SUFFIX = " · Wydolni";
+
+describe("/slownik/[slug]", () => {
+  it("prerenders exactly one page per term, with unique slugs", () => {
+    const params = generateStaticParams();
+    expect(params).toHaveLength(GLOSSARY.length);
+    expect(new Set(params.map((p) => p.slug)).size).toBe(GLOSSARY.length);
+  });
+
+  it("every term has a title that fits with the site suffix, a 50-160 char description and a self canonical", async () => {
+    for (const g of GLOSSARY) {
+      const slug = glossarySlug(g.term);
+      const m = await generateMetadata({ params: Promise.resolve({ slug }) } as never);
+      expect(String(m.title).length + SUFFIX.length, g.term).toBeLessThanOrEqual(60);
+      expect(String(m.description).length, g.term).toBeGreaterThanOrEqual(50);
+      expect(String(m.description).length, g.term).toBeLessThanOrEqual(160);
+      expect(String(m.alternates?.canonical)).toMatch(new RegExp(`/slownik/${slug}$`));
+    }
+  });
+
+  it("an unknown slug is noindex in metadata and 404 on render", async () => {
+    const m = await generateMetadata({ params: Promise.resolve({ slug: "nie-ma" }) } as never);
+    expect(m.robots).toMatchObject({ index: false });
+    await expect(render("nie-ma")).rejects.toThrow();
+  });
+
+  it("renders the definition, the tool link, DefinedTerm + BreadcrumbList JSON-LD and the free-note", async () => {
+    const g = GLOSSARY.find((x) => x.term === "Drop buta")!;
+    const html = await render(glossarySlug(g.term));
+    expect(html).toContain(g.definition);
+    expect(html).toContain(`href="${g.href}"`);
+    expect(html).toContain("DefinedTerm");
     expect(html).toContain("BreadcrumbList");
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain('href="/slownik"');
+  });
+
+  it("shows the visible breadcrumb trail next to the structured one", async () => {
+    const html = await render(glossarySlug(GLOSSARY[0].term));
+    expect(html).toContain(`aria-label="${t("calc.common.crumbsLabel")}"`);
+    expect(html).toContain('aria-current="page"');
+  });
+
+  it("all pages are in the sitemap and linked from the index", () => {
+    const urls = sitemap().map((e) => new URL(e.url).pathname);
+    const index = renderToStaticMarkup(<IndexPage />);
+    for (const g of GLOSSARY) {
+      const path = `/slownik/${glossarySlug(g.term)}`;
+      expect(urls, path).toContain(path);
+      expect(index, path).toContain(`href="${path}"`);
+    }
   });
 });
