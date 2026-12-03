@@ -227,6 +227,8 @@ export const GLOSSARY_RELATED: Readonly<Record<string, readonly GlossaryRelated[
   "Taper": [{ href: "/poradniki/tapering-przed-maratonem", label: "Poradnik: tapering przed maratonem" }],
   "Tempo docelowe (goal pace)": [{ href: "/poradniki/jaki-czas-zadeklarowac-na-starcie", label: "Poradnik: jaki czas zadeklarować na starcie" }],
   "Tempo średnie i chwilowe": [{ href: "/poradniki/jak-czytac-tempo", label: "Poradnik: jak czytać tempo" }],
+  "Time trial (próba czasowa)": [{ href: "/poradniki/proba-czasowa-5-km", label: "Poradnik: próba czasowa na 5 km" }],
+  "Tempo rozmowne": [{ href: "/poradniki/jak-wolno-biegac", label: "Poradnik: jak wolno biegać" }],
   "Trail": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }],
   "Trasa pętlowa": [{ href: "/poradniki/jak-zmierzyc-trase-biegowa", label: "Poradnik: jak zmierzyć trasę biegową" }],
   "Ultramaraton": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }],

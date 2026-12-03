@@ -346,6 +346,7 @@ export const plGuides = {
     toolFirst5k: "Poradnik: pierwszy start na 5 km",
     toolDog: "Poradnik: bieganie z psem",
     toolWind: "Poradnik: bieganie pod wiatr",
+    toolEasyPace: "Poradnik: jak wolno biegać",
     toolGlossary: "Słownik biegacza",
     faqTitle: "Najczęstsze pytania",
     faq: {
@@ -419,6 +420,7 @@ export const plGuides = {
     toolSpeed: "Kalkulator: min/km na km/h",
     toolSlope: "Kalkulator: tempo na podbiegach",
     toolPlan: "Plan od zera do 5 km",
+    toolSurfaces: "Poradnik: gdzie biegać (nawierzchnie)",
     toolGlossary: "Słownik biegacza",
     faqTitle: "Najczęstsze pytania",
     faq: {
@@ -464,6 +466,8 @@ export const plGuides = {
     toolSplits: "Kalkulator: czasy odcinków na bieżni",
     toolInterval: "Kalkulator: sesja interwałowa",
     toolTimer: "Stoper interwałów",
+    toolSurfaces: "Poradnik: gdzie biegać (nawierzchnie)",
+    toolTimeTrial: "Poradnik: próba czasowa na 5 km",
     toolGlossary: "Słownik biegacza",
     faqTitle: "Najczęstsze pytania",
     faq: {
@@ -1790,6 +1794,7 @@ export const plGuides = {
     toolIntervals: "Poradnik: interwały biegowe",
     toolWeeks: "Poradnik: ile tygodni przygotowań",
     toolSegments: "Narzędzie: czasy odcinków",
+    toolEasyPace: "Poradnik: jak wolno biegać",
     toolGlossary: "Słownik: rozbieganie",
     toolThreshold: "Słownik: tempo progowe",
     toolLong: "Słownik: długie wybieganie",
@@ -2307,6 +2312,140 @@ export const plGuides = {
       a2: "To zależy od biegu. Informacja jest w regulaminie lub w opisie grup tempa; w razie wątpliwości zapytaj organizatora.",
       q3: "Czy mogę biec przed zającem albo za nim?",
       a3: "Tak, zasady nie wymagają trzymania się go. Niektórzy biegną tuż za nim, inni wybierają własne tempo; ważne, żeby nie utrudniać innym biegu.",
+    },
+  },
+  timeTrial: {
+    name: "Próba czasowa na 5 km: jak ją przebiec",
+    title: "Próba czasowa na 5 km: jak ją przebiec",
+    description:
+      "Jak przebiec uczciwą próbę czasową na 5 km: płaska trasa, rozgrzewka, równe tempo i co zrobić z wynikiem w kalkulatorach. Ogólny poradnik z przykładem.",
+    lead: "Próba czasowa na 5 km daje wiarygodny wynik do kalkulatorów prognozy, tempa treningowego i indeksu formy. Poniżej, jak zorganizować ją tak, by wynik dało się porównać z kolejnym.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani plan treningowy. Nie rób próby, gdy źle się czujesz; w razie wątpliwości co do zdrowia zapytaj lekarza. Liczby w przykładzie to arytmetyka, a nie obietnica wyniku.",
+    whyTitle: "Po co próba czasowa",
+    whyBody:
+      "Kalkulatory są tak dokładne, jak liczba, którą do nich wpiszesz. Świeży wynik z równego, samodzielnego biegu jest lepszym punktem wyjścia niż wspomnienie sprzed roku albo bieg z tłumem na pierwszym kilometrze. Dlatego próba powinna być powtarzalna: ten sam dystans, podobne warunki, ten sam sposób liczenia czasu.",
+    routeTitle: "Trasa i warunki",
+    routeBody:
+      "Wybierz płaską, znaną trasę bez świateł i tłumu: odcinek pętli, bieżnię lekkoatletyczną albo parkrunową trasę. Dystans sprawdź w zegarku i na mapie, bo kilkadziesiąt metrów zmienia wynik. Przy kolejnej próbie wracaj w to samo miejsce o podobnej porze i w podobnej pogodzie.",
+    warmupTitle: "Rozgrzewka przed startem",
+    warmupBody:
+      "Standardowa rozgrzewka to kilkanaście minut spokojnego biegu, kilka krótkich przebieżek i chwila na przygotowanie zegarka. Szczegółowo opisuje ją poradnik o rozgrzewce przed biegiem. Zacznij próbę, gdy jesteś rozgrzany, ale nie zmęczony.",
+    pacingTitle: "Równe tempo",
+    pacingBody:
+      "Najczęstszy błąd to zbyt szybki pierwszy kilometr. Zacznij tempem, które wydaje się lekko zachowawcze, trzymaj je przez środek dystansu i dopiero na ostatnim kilometrze przyspiesz tyle, ile zostało. Równy bieg daje wynik, który naprawdę możesz powtórzyć na zawodach.",
+    resultTitle: "Co zrobić z wynikiem",
+    resultBody:
+      "Zapisz czas, dystans, datę i warunki (pogoda, nawierzchnia). Wpisz wynik do kalkulatora indeksu formy albo prognozy, a z niego przejdź do tempa treningowego. Powtórz próbę po kilku tygodniach treningu w tych samych warunkach, żeby porównanie miało sens.",
+    exampleTitle: "Przykład",
+    exampleBody:
+      "Próba na 5 km w czasie {time} to tempo {pace} min/km. Z wzoru Riegela ten sam wysiłek przeliczony na 10 km daje orientacyjnie {tenK}. To szacunek: na prawdziwym dystansie 10 km wynik zależy od przygotowania, trasy i pogody.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolIndex: "Kalkulator indeksu formy",
+    toolCooper: "Kalkulator testu Coopera",
+    toolPredict: "Prognoza wyniku na innych dystansach",
+    toolPaces: "Tempa treningowe z wyniku",
+    toolGlossary: "Słownik: time trial (próba czasowa)",
+    toolFirst5k: "Poradnik: pierwszy start na 5 km",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Jak często powtarzać próbę czasową?",
+      a1: "Zwykle co kilka tygodni treningu, w podobnych warunkach. Częstsze próby utrudniają odpoczynek, a rzadsze zostawiają kalkulatory ze starym wynikiem.",
+      q2: "Czy może być zamiast niej bieg na zawodach?",
+      a2: "Tak, jeśli tempo było równe, trasa płaska, a dystans zmierzony. W tłumie i na pagórkach wynik jest mniej porównywalny.",
+      q3: "Co jeśli wynik jest gorszy niż poprzednio?",
+      a3: "Jedna próba to jeden dzień: wpływają na nią pogoda, sen i trasa. Porównuj wyniki z podobnych warunków i patrz na trend z kilku prób.",
+    },
+  },
+  easyPace: {
+    name: "Jak wolno biegać: tempo rozmowne i spokojne biegi",
+    title: "Jak wolno biegać: tempo rozmowne i spokojne biegi",
+    description:
+      "Jak wolno biegać na spokojnych treningach: test rozmowy, bieg według odczucia, udział spokojnych biegów w tygodniu i marszobieg. Przykład z kalkulatora tempa.",
+    lead: "Wielu początkujących biega spokojne treningi zbyt szybko. Poniżej, jak rozpoznać tempo rozmowne, jak je ocenić bez liczb i jak przeliczyć je na min/km.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani indywidualny plan treningowy. Przedział tempa jest orientacyjny i nie zastępuje trenera. Jeśli bieganie wiąże się z dolegliwościami, skonsultuj się z lekarzem.",
+    talkTitle: "Test rozmowy",
+    talkBody:
+      "Spokojny bieg to taki, w którym możesz mówić pełnymi zdaniami bez łapania oddechu. Jeśli przechodzisz na pojedyncze słowa, tempo jest za szybkie na rozbieganie. To przybliżone kryterium odczucia, a nie wartość, którą da się odczytać z zegarka.",
+    effortTitle: "Odczucie zamiast liczb",
+    effortBody:
+      "Tempo spokojnego biegu zmienia się z dnia na dzień: zależy od snu, pogody, trasy i zmęczenia. Dlatego traktuj min/km jako orientację, a odczucie jako główną wskazówkę. Na podjeździe czy w upale wolniejszy bieg to normalne zachowanie, a nie słabszy trening.",
+    shareTitle: "Ile biegów ma być spokojnych",
+    shareBody:
+      "W typowych planach większość tygodniowego biegania stanowią spokojne biegi, a szybsze akcenty to mniejsza część. Dokładny podział zależy od planu i celu; kalkulator udziału intensywności pokazuje go na przykładzie Twojego tygodnia. Sprawdź też poradnik o czytaniu planu treningowego.",
+    runwalkTitle: "Marszobieg to też wybór",
+    runwalkBody:
+      "Przerwy na marsz nie są porażką. Marszobieg pozwala wydłużyć czas ruchu przy spokojnym wysiłku i jest zwykłym sposobem na początek biegania. Proporcje biegu i marszu policzysz w narzędziu marszobiegu.",
+    exampleTitle: "Przykład z kalkulatora",
+    exampleBody:
+      "Dla wyniku 5 km w czasie {time} kalkulator tempa treningowego podaje spokojny bieg w przedziale od {fast} do {slow} min/km. To szacunek ze współczynników, a nie zalecenie dla konkretnej osoby: ważniejszy jest test rozmowy.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolPaces: "Tempa treningowe z wyniku",
+    toolRunWalk: "Narzędzie marszobiegu",
+    toolSplit: "Udział spokojnych i szybkich biegów w tygodniu",
+    toolStart: "Poradnik: jak zacząć biegać",
+    toolPlan: "Poradnik: jak czytać plan treningowy",
+    toolGlossary: "Słownik: tempo rozmowne",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy bieg może być zbyt wolny?",
+      a1: "Spokojny bieg ma być spokojny: jeśli tempo jest wolniejsze niż szybki marsz, możesz przejść na marszobieg. Nie ma jednej minimalnej wartości.",
+      q2: "Czy mogę biegać wolniej niż wskazuje kalkulator?",
+      a2: "Tak. Przedział z kalkulatora jest orientacyjny, a odczucie i warunki mają pierwszeństwo przed liczbą.",
+      q3: "Dlaczego spokojne tempo bywa różne w różne dni?",
+      a3: "Zmieniają je pogoda, trasa, sen i zmęczenie. Jedno tempo na wszystkie dni to uproszczenie planu, nie reguła.",
+    },
+  },
+  surfaces: {
+    name: "Gdzie biegać: asfalt, szlak, bieżnia i bieżnia mechaniczna",
+    title: "Gdzie biegać: asfalt, szlak, bieżnia",
+    description:
+      "Porównanie nawierzchni z punktu widzenia tempa i planowania: asfalt, szlak, bieżnia lekkoatletyczna i bieżnia mechaniczna. Tabela, narzędzia i strony tras.",
+    lead: "Wybór nawierzchni zmienia tempo, sposób mierzenia dystansu i logistykę treningu. Poniżej porównanie z perspektywy planowania, bez ocen zdrowotnych.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani plan treningowy. Porównanie dotyczy tempa i organizacji, a nie wpływu na zdrowie. Sprawdź zasady ruchu i dostępu na wybranej trasie.",
+    asphaltTitle: "Asfalt i chodniki",
+    asphaltBody:
+      "Najłatwiej dostępna nawierzchnia, zwykle z stałym tempem i prostym pomiarem w zegarku. Trzeba uważać na przejścia, ruch i światła, które przerywają bieg i zaburzają tempo średnie.",
+    trailTitle: "Szlak i teren",
+    trailBody:
+      "Tempo na szlaku jest wolniejsze i mniej równe niż na płaskiej drodze, bo zmieniają je podbiegi, korzenie i błoto. Planuj według wysiłku lub czasu, a nie tempa z asfaltu. Więcej o trasach górskich w osobnym poradniku.",
+    trackTitle: "Bieżnia lekkoatletyczna",
+    trackBody:
+      "Dokładny, powtarzalny dystans (jedno okrążenie to 400 m na pierwszym torze) i brak ruchu ulicznego. Dobrze nadaje się do prób czasowych i interwałów; zakręty i monotonia to cena tej dokładności.",
+    treadmillTitle: "Bieżnia mechaniczna",
+    treadmillBody:
+      "Tempo ustawiasz sam, więc łatwo je utrzymać, a pogoda nie ma znaczenia. Odczucie bywa inne niż na zewnątrz, dlatego zobacz poradnik o bieganiu na bieżni i kalkulator bieżni.",
+    chooseTitle: "Jak wybrać",
+    chooseBody:
+      "Dobierz nawierzchnię do celu: próbę czasową i interwały najlepiej na płaskim, zmierzonym odcinku, długie spokojne biegi tam, gdzie lubisz biegać, a trening pod trail na zbliżonym terenie. Miejsca do biegania znajdziesz na stronach miast, a dystans trasy sprawdzisz według poradnika o mierzeniu trasy.",
+    tableTitle: "Porównanie nawierzchni",
+    colSurface: "Nawierzchnia",
+    colPace: "Tempo i pomiar",
+    colPlanning: "Planowanie",
+    row: {
+      asphalt: { name: "Asfalt", pace: "Stałe, pomiar w zegarku", planning: "Ruch i światła przerywają bieg" },
+      trail: { name: "Szlak", pace: "Wolniejsze i zmienne", planning: "Planuj według wysiłku lub czasu" },
+      track: { name: "Bieżnia lekkoatletyczna", pace: "Dokładny dystans, 400 m okrążenie", planning: "Dobra na próby i interwały" },
+      treadmill: { name: "Bieżnia mechaniczna", pace: "Tempo ustawiane ręcznie", planning: "Niezależna od pogody" },
+    },
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolTreadmill: "Kalkulator bieżni mechanicznej",
+    toolTrack: "Kalkulator okrążeń na bieżni",
+    toolTreadmillGuide: "Poradnik: bieganie na bieżni",
+    toolTrackGuide: "Poradnik: bieżnia lekkoatletyczna",
+    toolTrailGuide: "Poradnik: trasa biegu górskiego",
+    toolMeasure: "Poradnik: jak zmierzyć trasę biegową",
+    toolCities: "Bieganie w polskich miastach",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy tempo na bieżni mechanicznej jest takie samo jak na zewnątrz?",
+      a1: "Nie zawsze: odczucie bywa inne, a bez wiatru i terenu wysiłek jest inny. Dlatego traktuj tempo z bieżni jako orientację, a nie ścisłe odpowiedniki.",
+      q2: "Jak policzyć okrążenia na bieżni lekkoatletycznej?",
+      a2: "Jedno okrążenie pierwszego toru ma 400 m, więc 5 km to 12,5 okrążenia. Dokładniej policzy to kalkulator okrążeń.",
+      q3: "Którą nawierzchnię wybrać na próbę czasową?",
+      a3: "Najlepiej płaską, zmierzoną i powtarzalną: bieżnię lekkoatletyczną lub prosty odcinek bez przerw, w podobnych warunkach przy każdej próbie.",
     },
   },
 } as const;
