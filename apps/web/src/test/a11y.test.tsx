@@ -4,6 +4,9 @@ import { ResultHero, ResultList, ResultTable } from "@/components/calc/results";
 import { RpePicker } from "@/components/journal/RpePicker";
 import { NotFoundContent } from "@/components/site/NotFoundContent";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
+import { CategoryChips } from "@/components/ui/CategoryChips";
+import { ContentCard } from "@/components/ui/ContentCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { ErrorSummary } from "@/components/ui/FormErrors";
@@ -17,6 +20,17 @@ const CASES: [string, ReactElement][] = [
   ["ErrorSummary", <ErrorSummary key="es" count={2} />],
   ["Button i ButtonLink", <div key="b"><Button>Policz</Button><ButtonLink href="/">Wróć</ButtonLink></div>],
   ["PageHeader", <PageHeader key="ph" title="Kalkulator tempa" lead="Policz tempo z czasu i dystansu." />],
+  [
+    "ContentCard w CardGrid + CategoryChips",
+    <div key="cc">
+      <CategoryChips label="Kategorie" chips={[{ id: "start", label: "Start", count: 1 }]} />
+      <CardGrid aria-label="Poradniki">
+        <CardGridItem>
+          <ContentCard href="/poradniki/x" title="Jak zacząć" description="Krótko" meta="5 min" variant="thumb" />
+        </CardGridItem>
+      </CardGrid>
+    </div>,
+  ],
   ["EmptyState", <EmptyState key="em" icon="journal" text="Tu pojawią się Twoje treningi." />],
   ["ResultHero i ResultList", <div key="rh"><ResultHero label="Tempo" value="5:00" unit="min/km" /><ResultList items={[{ label: "10 km", value: "50:00" }]} /></div>],
   [
