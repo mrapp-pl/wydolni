@@ -11,6 +11,7 @@ import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { RaceIcsButton } from "@/components/race/RaceIcsButton";
+import { RaceStarButton } from "@/components/race/RaceStarButton";
 import { RaceShareButton } from "@/components/race/RaceShareButton";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -154,6 +155,7 @@ export default async function RacePage({ params }: Props) {
       </Card>
       <div className="flex max-w-prose flex-col gap-3 sm:flex-row sm:items-start">
         {planHref ? <ButtonLink href={planHref}>{t("starty.detail.makePlan")}</ButtonLink> : null}
+        <RaceStarButton id={race.id} name={race.name} messages={pickMessages(["starty.shortlist"])} />
         <RaceIcsButton race={race} messages={pickMessages(["starty.detail"])} />
         <RaceShareButton
           url={absoluteUrl(pathOf(race.id))}

@@ -1,0 +1,32 @@
+"use client";
+
+import { SHORTLIST_MAX } from "@wydolni/core/race-shortlist";
+import { createScopedT, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
+import { useMyRaces } from "@/lib/race-shortlist-store";
+
+/**
+ * „Zapisz w moich startach” (#598): przełącznik na karcie startu i na stronie startu. Zapis tylko w tej przeglądarce.
+ * `messages` = pickMessages(["starty.shortlist"]).
+ */
+export function RaceStarButton({ id, name, messages, className = "" }: { id: string; name: string; messages: ScopedMessages; className?: string }) {
+  const t = createScopedT(messages);
+  const { ids, toggle } = useMyRaces();
+  const saved = ids.includes(id);
+  const blocked = !saved && ids.length >= SHORTLIST_MAX;
+  return (
+    <span className={`inline-flex flex-col items-start ${className}`}>
+      <button
+        type="button"
+        aria-pressed={saved}
+        disabled={blocked}
+        onClick={() => toggle(id)}
+        aria-label={saved ? t("starty.shortlist.removeFor", { name }) : t("starty.shortlist.addFor", { name })}
+        className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-md text-sm font-semibold text-accent underline underline-offset-2 disabled:opacity-60"
+      >
+        <span aria-hidden="true">{saved ? "★" : "☆"}</span>
+        {saved ? t("starty.shortlist.remove") : t("starty.shortlist.add")}
+      </button>
+      {blocked ? <span className="text-sm text-muted">{t("starty.shortlist.full")}</span> : null}
+    </span>
+  );
+}
