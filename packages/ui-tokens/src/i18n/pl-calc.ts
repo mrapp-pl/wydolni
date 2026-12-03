@@ -297,6 +297,41 @@ export const plCalc = {
       pace: "Wpisz tempo jako m:ss, np. 4:30 lub 4.30.",
     },
   },
+  // Statyczna tabela światła w ciągu roku dla 16 miast (/narzedzia/swiatlo-dnia).
+  daylightTable: {
+    title: "Wschód i zachód słońca dla biegaczy",
+    description:
+      "Wschód, zachód słońca i koniec zmierzchu w 16 polskich miastach, w każdym miesiącu roku. Zaplanuj bieg przy świetle, bez lokalizacji i konta.",
+    lead: "Tabele dla 16 miast: kiedy robi się jasno, a kiedy zapada zmierzch. Na dowolny dzień policzysz to w kalkulatorze światła dziennego.",
+    jump: "Przejdź do miasta",
+    citySection: "Światło w ciągu roku: {city}",
+    tableCaption: "{city} — 15. dzień każdego miesiąca ({year}), czas lokalny",
+    colMonth: "Miesiąc",
+    colSunrise: "Wschód",
+    colSunset: "Zachód",
+    colDusk: "Koniec zmierzchu",
+    colLength: "Długość dnia",
+    months: {
+      m1: "styczeń",
+      m2: "luty",
+      m3: "marzec",
+      m4: "kwiecień",
+      m5: "maj",
+      m6: "czerwiec",
+      m7: "lipiec",
+      m8: "sierpień",
+      m9: "wrzesień",
+      m10: "październik",
+      m11: "listopad",
+      m12: "grudzień",
+    },
+    calcCta: "Policz na wybrany dzień w kalkulatorze światła dziennego",
+    guideCta: "Poradnik: bieganie po zmroku",
+    note: "Czasy liczymy na Twoim urządzeniu algorytmem astronomicznym (dokładność ok. ±2 min), w czasie lokalnym Europe/Warsaw. Wschód i zachód dotyczą górnej krawędzi tarczy Słońca; zmierzch cywilny kończy się, gdy Słońce jest 6° pod horyzontem. Przed biegiem po zmroku zadbaj o widoczność (odblaski, latarka czołowa).",
+    seoHeading: "Skąd te godziny?",
+    seoText:
+      "Dla każdego miasta liczymy wschód i zachód słońca oraz koniec zmierzchu cywilnego na podstawie jego współrzędnych. Tabele pokazują 15. dzień miesiąca w roku {year}, więc w ciągu miesiąca godziny przesuwają się nawet o godzinę. Zmiana czasu z zimowego na letni (ostatnia niedziela marca) i odwrotnie (ostatnia niedziela października) jest uwzględniona.",
+  },
   // Strona „Tabliczka tempa” (/narzedzia/tabliczka-tempa): trzy scenariusze startu do wydruku.
   paceBand: {
     title: "Tabliczka tempa do wydruku",
