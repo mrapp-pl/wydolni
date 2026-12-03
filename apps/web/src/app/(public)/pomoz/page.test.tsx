@@ -49,8 +49,9 @@ describe("/pomoz — „Wdrożone z waszych pomysłów”", () => {
 
   it("lists 6 paths plus the pull-request card (5 rows and the guide), each opening in a new tab with the sr-only text, including calculator and race", () => {
     const html = renderToStaticMarkup(<Page />);
-    expect(html.match(/target="_blank"/g)).toHaveLength(12);
-    expect(html.match(/otwiera się w nowej karcie/g)).toHaveLength(12);
+    // 12 help/PR links + up to 10 missing-city links + the city recipe link
+    expect(html.match(/target="_blank"/g)).toHaveLength(23);
+    expect(html.match(/otwiera się w nowej karcie/g)).toHaveLength(23);
     expect(html).toContain(`href="${CALC_SUGGEST_URL}"`);
     expect(html).toContain(`href="${RACE_SUGGEST_URL}"`);
   });
@@ -63,5 +64,15 @@ describe("/pomoz — „Wdrożone z waszych pomysłów”", () => {
     expect(PR_PATHS).toHaveLength(5);
     for (const url of [...PR_PATHS.map((p) => p.href), CONTRIBUTING_PR_URL]) expect(url.startsWith("https://github.com/mrapp-pl/wydolni/")).toBe(true);
     expect(html).not.toMatch(/\{\w+\}|undefined/);
+  });
+});
+
+describe("/pomoz — city wishlist", () => {
+  it("shows at most 10 missing cities, each linking to a new-file page in this repository, plus the recipe", () => {
+    const html = renderToStaticMarkup(<Page />);
+    const links = html.match(/href="https:\/\/github\.com\/mrapp-pl\/wydolni\/new\/main\/content\/miasta\?filename=[a-z0-9-]+\.json"/g) ?? [];
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.length).toBeLessThanOrEqual(10);
+    expect(html).toContain("content/miasta/README.md");
   });
 });
