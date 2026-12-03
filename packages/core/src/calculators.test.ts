@@ -3,6 +3,7 @@ import {
   normalizeClock,
   parseClockPhone,
   parseNumberInRange,
+  parseDecimalInRange,
   parsePacePhone,
   CONVERSION_TABLE_HM_SECONDS,
   kmhPaceTable,
@@ -1019,6 +1020,18 @@ describe("phone input helpers", () => {
     expect(parseNumberInRange("10,1", 0, 10)).toBeNull();
     expect(parseNumberInRange("", 0, 10)).toBeNull();
     expect(parseNumberInRange("abc")).toBeNull();
+  });
+  it("parseDecimalInRange: both ends inclusive, comma and minus sign accepted", () => {
+    expect(parseDecimalInRange("5", 5, 35)).toBe(5);
+    expect(parseDecimalInRange("35", 5, 35)).toBe(35);
+    expect(parseDecimalInRange("27,5", 5, 35)).toBe(27.5);
+    expect(parseDecimalInRange("4,9", 5, 35)).toBeNull();
+    expect(parseDecimalInRange("35,1", 5, 35)).toBeNull();
+    expect(parseDecimalInRange("0", 0, 4500)).toBe(0);
+    expect(parseDecimalInRange("-5", -10, 10)).toBe(-5);
+    expect(parseDecimalInRange("\u22125", -10, 10)).toBe(-5);
+    expect(parseDecimalInRange("", 0, 10)).toBeNull();
+    expect(parseDecimalInRange("abc", 0, 10)).toBeNull();
   });
 });
 

@@ -25,6 +25,8 @@ export const MOBILE_CALCULATORS: readonly { id: MobileCalcId; group: MobileCalcG
   { id: "runWalkPace", group: "training" },
   { id: "shoeCost", group: "training" },
   { id: "cutoff", group: "training" },
+  { id: "heat", group: "training" },
+  { id: "altitudePace", group: "training" },
 ];
 
 export const isMobileCalcId = (value: unknown): value is MobileCalcId =>

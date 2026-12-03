@@ -130,6 +130,16 @@ export function parseNumberInRange(text: string, min = 0, max = Number.POSITIVE_
   return n !== null && n > min && n <= max ? n : null;
 }
 
+/** Liczba z pola tekstowego w zakresie domkniętym [min, max] (także ujemna: „−5” i „-5”); null poza zakresem. */
+export function parseDecimalInRange(text: string, min: number, max: number): number | null {
+  const trimmed = text.trim().replace("\u2212", "-");
+  const negative = trimmed.startsWith("-");
+  const n = parseDecimal(negative ? trimmed.slice(1) : trimmed);
+  if (n === null) return null;
+  const value = negative ? -n : n;
+  return value >= min && value <= max ? value : null;
+}
+
 /** Prędkość km/h z tempa s/km. */
 export function speedKmh(secondsPerKm: number): number | null {
   return secondsPerKm > 0 && Number.isFinite(secondsPerKm) ? 3600 / secondsPerKm : null;
