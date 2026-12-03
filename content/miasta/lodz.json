@@ -1,0 +1,31 @@
+{
+  "slug": "lodz",
+  "name": "Łódź",
+  "locative": "Łodzi",
+  "intro": "Łódź to miasto dużych parków i w większości płaskiego terenu, więc dobrze nadaje się na pierwsze dłuższe biegi i trening tempa. Jeśli bierzesz udział w biegach ulicznych, rozgrzewkę zaplanuj w parku, a nie na ruchliwej jezdni.",
+  "places": [
+    {
+      "name": "Park Poniatowskiego",
+      "note": "Rozległy park z alejkami o różnej długości, dobry na wybieganie i bieg w grupie."
+    },
+    {
+      "name": "Park Źródliska",
+      "note": "Zielony teren w pobliżu centrum, wygodny na krótkie pętle."
+    },
+    {
+      "name": "Las Łagiewnicki",
+      "note": "Duży kompleks leśny na północy miasta — miękka nawierzchnia na dłuższe wybiegania."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Łódź — oficjalny serwis miasta",
+      "url": "https://uml.lodz.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

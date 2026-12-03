@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CITY_PAGES, cityVerificationNote, getCityPage } from "@wydolni/core/city-pages";
+import { cityVerificationNote } from "@wydolni/core/city-pages";
+import { getCityPage, readCityPages } from "@/lib/city-catalog-files";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
@@ -15,7 +16,7 @@ export const instant = false;
 export const ensureStatic = "navigation";
 
 export function generateStaticParams() {
-  return CITY_PAGES.map((c) => ({ miasto: c.slug }));
+  return readCityPages().map((c) => ({ miasto: c.slug }));
 }
 
 const pathOf = (slug: string) => `/bieganie/${slug}`;
@@ -113,7 +114,7 @@ export default async function CityPage({ params }: Props) {
       <Card className="flex flex-col gap-2">
         <h2 className="text-md font-semibold text-ink">{t("bieganie.otherHeading")}</h2>
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {CITY_PAGES.filter((c) => c.slug !== city.slug).map((c) => (
+          {readCityPages().filter((c) => c.slug !== city.slug).map((c) => (
             <li key={c.slug}>
               <Link href={pathOf(c.slug)} className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">{c.name}</Link>
             </li>

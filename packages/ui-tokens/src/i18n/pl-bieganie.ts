@@ -1,4 +1,4 @@
-// Teksty stron „bieganie w mieście” (pilot #181). Treść miejsc i miast: packages/core/src/city-pages.ts.
+// Teksty stron „bieganie w mieście” (pilot #181). Treść miejsc i miast: content/miasta/<slug>.json.
 export const plBieganie = {
   crumb: "Bieganie w mieście",
   title: "Bieganie w {locative}: gdzie biegać i jak zacząć",

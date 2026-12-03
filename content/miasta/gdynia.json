@@ -1,0 +1,31 @@
+{
+  "slug": "gdynia",
+  "name": "Gdynia",
+  "locative": "Gdyni",
+  "intro": "Gdynia leży między morzem a wzgórzami Trójmiejskiego Parku Krajobrazowego, więc obok płaskiego bulwaru są też leśne podbiegi. Nad morzem wiatr potrafi zmienić tempo bardziej niż nachylenie, więc zaplanuj trasę w obie strony z uwzględnieniem kierunku wiatru.",
+  "places": [
+    {
+      "name": "Bulwar Nadmorski",
+      "note": "Płaski deptak wzdłuż wody w centrum — wygodny na spokojne wybiegania i krótkie odcinki w stałym tempie."
+    },
+    {
+      "name": "Kępa Redłowska",
+      "note": "Zalesiony teren przy klifie na południu miasta, z wzniesieniami dla tych, którzy chcą poćwiczyć podbiegi."
+    },
+    {
+      "name": "Trójmiejski Park Krajobrazowy",
+      "note": "Leśne ścieżki nad miastem — urozmaicenie dla biegaczy, którzy wolą nawierzchnię miękką od asfaltu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Gdynia — oficjalny serwis miasta",
+      "url": "https://www.gdynia.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}
