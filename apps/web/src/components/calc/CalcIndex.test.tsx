@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { CITY_PAGES } from "@wydolni/core/city-pages";
-import { CityPagesLinks, PaceTablesLinks, QUICK_START, QuickStartCards, RelatedPages, TempoTargetsLinks } from "./CalcIndex";
+import { CalcIndex, CityPagesLinks, PaceTablesLinks, QUICK_START, QuickStartCards, RelatedPages, TempoTargetsLinks } from "./CalcIndex";
 import { CALCULATORS } from "./registry";
 
 describe("linkowanie /tempo/*", () => {
@@ -51,5 +51,21 @@ describe("QuickStartCards (#34)", () => {
     expect(html).toContain("<h2");
     for (const q of QUICK_START) expect(html).toContain(`href="${q.href}"`);
     expect(html).not.toMatch(/<h1/);
+  });
+});
+
+describe("CalcIndex collapsible groups", () => {
+  it("renders groups as disclosures with counts, keeps every calculator link and puts beforeList first", () => {
+    const html = renderToStaticMarkup(<CalcIndex basePath="/kalkulatory" collapsible beforeList={<p>QUICK-START-MARK</p>} />);
+    expect(html).toContain("<details");
+    expect(html.match(/<details open/g)).toHaveLength(1);
+    for (const c of CALCULATORS) expect(html).toContain(`href="/kalkulatory/${c.slug}"`);
+    expect(html).toContain(`(${CALCULATORS.filter((c) => c.group === "training").length})`);
+    expect(html.indexOf("QUICK-START-MARK")).toBeGreaterThan(html.indexOf('type="search"'));
+    expect(html.indexOf("QUICK-START-MARK")).toBeLessThan(html.indexOf("<details"));
+  });
+
+  it("keeps the plain, expanded list by default (panel)", () => {
+    expect(renderToStaticMarkup(<CalcIndex basePath="/app/kalkulatory" />)).not.toContain("<details");
   });
 });
