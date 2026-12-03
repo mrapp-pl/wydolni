@@ -40,12 +40,13 @@ const FAQ: FaqItem[] = ([1, 2, 3] as const).map((n) => ({
   a: tc(`guides.startRunning.faq.a${n}`),
 }));
 
+/** First entry = the single "next step" card of ArticleLayout (chosen by hand); the rest sit under "Więcej". */
 const TOOLS = [
+  ["/plany", "toolPlans"],
   ["/kalkulatory/wyzwanie-4-tygodnie", "toolChallenge"],
   ["/postanowienie", "toolResolution"],
   ["/kalkulatory/wyzwanie-miesieczne", "toolMonth"],
   ["/narzedzia/marszobieg", "toolRunWalk"],
-  ["/plany", "toolPlans"],
   ["/poradniki/pierwszy-start-na-5-km", "toolFirst5k"],
   ["/poradniki/bieganie-z-psem", "toolDog"],
   ["/poradniki/bieganie-pod-wiatr", "toolWind"],
