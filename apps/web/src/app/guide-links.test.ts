@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { relatedForGuide } from "@wydolni/core/related-content";
+import { guideInboundCount, relatedForGuide } from "@wydolni/core/related-content";
 
 // Internal linking guard for guides: every guide links at least one calculator, table or tool,
 // and guides with a "See also" mapping actually render the block.
@@ -34,5 +34,10 @@ describe("guides: internal links", () => {
       expect(n, slug).toBeGreaterThanOrEqual(2);
       expect(n, slug).toBeLessThanOrEqual(3);
     }
+  });
+
+  it("every guide has at least 3 inbound links: the hub plus two or more 'See also' mappings", () => {
+    const weak = guides.filter((g) => guideInboundCount(g.slug) < 2).map((g) => `${g.slug}: ${guideInboundCount(g.slug)}`);
+    expect(weak).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RELATED_MAX, allRelatedRefs, relatedForCalculator, relatedForDistanceKm } from "./related-content";
+import { RELATED_MAX, allRelatedRefs, guideInboundCount, relatedForCalculator, relatedForDistanceKm } from "./related-content";
 
 describe("related content mapping", () => {
   it("buckets distances: 5 km, 10 km, half marathon and longer runs, marathon", () => {
@@ -25,5 +25,12 @@ describe("related content mapping", () => {
 
   it("collects every reference", () => {
     expect(allRelatedRefs().length).toBeGreaterThan(20);
+  });
+});
+
+describe("guideInboundCount", () => {
+  it("counts mapping references to a guide and is zero for unknown slugs", () => {
+    expect(guideInboundCount("jak-czytac-tempo")).toBeGreaterThanOrEqual(10);
+    expect(guideInboundCount("no-such-guide")).toBe(0);
   });
 });
