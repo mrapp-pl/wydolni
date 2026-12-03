@@ -52,18 +52,23 @@ describe("/poradniki", () => {
     expect(html.indexOf('id="guides-start"')).toBeLessThan(html.indexOf('id="guides-race"'));
   });
 
-  it("ma rząd „Zacznij tutaj” z 4 kartami i przyciski działów z licznikami", () => {
+  it("ma rząd „Zacznij tutaj” z 4 kartami i kafelki tematów z licznikami", () => {
     expect(html).toContain('id="guides-start-here"');
     for (const slug of START_HERE_SLUGS) expect(GUIDES.map((g) => g.slug)).toContain(slug);
-    const chip = html.slice(html.indexOf('href="#race"'), html.indexOf('href="#training"'));
-    expect(chip.replace(/<[^>]+>|<!-- -->/g, "")).toMatch(/\(\d+\)/);
+    const tile = html.slice(html.indexOf('href="#race"'), html.indexOf('href="#training"'));
+    expect(tile.replace(/<[^>]+>|<!-- -->/g, "")).toMatch(/Poradników: \d+/);
   });
 
-  it("chowa w rozwijanym bloku tylko nadmiarowe poradniki działu, nadal w HTML", () => {
-    const race = groupGuides(GUIDES).find((g) => g.id === "race");
+  it("zwija każdy dział i nadmiarowe poradniki działu, nadal w HTML", () => {
+    const groups = groupGuides(GUIDES);
+    const race = groups.find((g) => g.id === "race");
     expect(race?.items.length).toBeGreaterThan(GROUP_VISIBLE);
-    expect(html).toContain("<details");
-    const rest = race?.items.slice(GROUP_VISIBLE) ?? [];
-    for (const g of rest) expect(html.indexOf(`href="/poradniki/${g.slug}"`)).toBeGreaterThan(html.indexOf("<details"));
+    expect(html.match(/<details/g)?.length).toBeGreaterThanOrEqual(groups.length + 1);
+    expect(html).not.toMatch(/<details[^>]*open/);
+    const listStart = html.indexOf('id="guides-list"');
+    for (const g of groups.flatMap((x) => x.items)) {
+      const at = html.indexOf(`href="/poradniki/${g.slug}"`, listStart);
+      expect(at).toBeGreaterThan(html.indexOf("<details", listStart));
+    }
   });
 });
