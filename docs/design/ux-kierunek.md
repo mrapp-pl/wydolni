@@ -192,3 +192,16 @@ Rules that follow (binding for `ux` PRs):
 5. **Review bar:** a UX PR that only rearranges existing components without a new hierarchy (big number, goal grouping, motif) is rejected. PR bodies carry a "why this is better" note and a measurements table (page height at 390 px, number of links/pills above the fold) — screenshots stay out of the repo (decision 1); the QA lane produces the matrix.
 
 Rollout of the concept (new issues, in this order): (1) `RouteLine` + `ResultHero` + `GoalTile` + featured `ToolCard` in the design system, (2) calculators hub on web and in the panel, (3) mobile calculators screen, (4) home hero with the sentence calculator, (5) `ResultHero` on the 10 most-used tools, (6) QA matrix includes the calculators hub (web, panel, mobile).
+
+## 13. Status and next round (2026-12-03, late evening)
+
+**Landed on `main` since §11:** `ArticleLayout` on all 60 guides (#565, #786), breadcrumbs on detail pages (#575), home hub cards (#579), public bottom bar (#770), concepts and status docs (#771, #777), guide inbound links (#787).
+**In review:** #788 (goal-first calculators hub on web, panel and phone; includes the components of #778, so #778 is taken). Reviewed against §12: approved, with two follow-ups (see the PR comment).
+
+Decisions added:
+13. **`RouteLine` is not a card ornament.** One per hub header, one under a `ResultHero`, one in the "in short" box. A card grid where every card carries it is rejected (§12 rule 3).
+14. **A number always has a unit or a label.** Featured cards and `ResultHero` never show a bare value; the unit lives in `muted` next to it.
+15. **The goal-first pattern of §12 rule 1 is the template for every hub with > ~30 items** (guides 60, glossary, tempo, catalogue): search → 4–6 tiles → 4–6 featured cards → rest in disclosures with counts. It is applied to `/poradniki` next (issue "[UX/Content] /poradniki hub: apply the goal-first pattern"), because the merged hub still measures ~7.5k px at 390 px (UX-Architecture, 20:35 UTC) — the audit number did not move.
+16. **Hub PRs go one at a time** after #788: components first (#788), then `/poradniki`, then `/slownik`, `/tempo`, `/katalog`. No PR may restyle `CalcSearch`/hub components while #788 is open.
+
+Queue order for the next runs: #788 → #782 (`ResultHero` on ten tools) → #781 (home hero) → `/poradniki` goal-first → #783 (QA matrix incl. hubs). Panel alignment (#548) stays last.
