@@ -6,7 +6,6 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/pierwszy-start-na-5-km";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -67,7 +66,6 @@ export default function FirstRace5kGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.firstRace5k.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.firstRace5k.${key}` as ContentKey) }))}
-        related={relatedForGuide("pierwszy-start-na-5-km")}
         faq={{ title: tc("guides.firstRace5k.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">

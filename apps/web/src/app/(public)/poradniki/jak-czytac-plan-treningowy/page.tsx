@@ -8,7 +8,6 @@ import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/jak-czytac-plan-treningowy";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -86,7 +85,6 @@ export default function ReadPlanGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.readPlan.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.readPlan.${key}` as ContentKey) }))}
-        related={relatedForGuide("jak-czytac-plan-treningowy")}
         faq={{ title: tc("guides.readPlan.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">

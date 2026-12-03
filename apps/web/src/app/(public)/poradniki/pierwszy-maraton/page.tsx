@@ -6,7 +6,6 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/pierwszy-maraton";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -75,7 +74,6 @@ export default function FirstMarathonGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.firstMarathon.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.firstMarathon.${key}` as ContentKey) }))}
-        related={relatedForGuide("pierwszy-maraton")}
         faq={{ title: tc("guides.firstMarathon.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { PLAN_PAGES, PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
@@ -87,7 +86,6 @@ export default function PlanWeeksGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.planWeeks.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.planWeeks.${key}` as ContentKey) }))}
-        related={relatedForGuide("ile-tygodni-przygotowan")}
         faq={{ title: tc("guides.planWeeks.faqTitle"), items: FAQ }}
       >
       <section className="flex flex-col gap-2">

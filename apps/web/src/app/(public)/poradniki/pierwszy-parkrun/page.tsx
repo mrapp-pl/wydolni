@@ -7,7 +7,6 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/pierwszy-parkrun";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -81,7 +80,6 @@ export default function FirstParkrunGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.parkrun.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.parkrun.${key}` as ContentKey) }))}
-        related={relatedForGuide("pierwszy-parkrun")}
         faq={{ title: tc("guides.parkrun.faqTitle"), items: FAQ }}
       >
       {SECTIONS.map((s) => (

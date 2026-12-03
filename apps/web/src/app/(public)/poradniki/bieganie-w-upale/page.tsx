@@ -9,7 +9,6 @@ import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/bieganie-w-upale";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -91,7 +90,6 @@ export default function HeatRunningGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.heatRunning.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.heatRunning.${key}` as ContentKey) }))}
-        related={relatedForGuide("bieganie-w-upale")}
         faq={{ title: tc("guides.heatRunning.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">

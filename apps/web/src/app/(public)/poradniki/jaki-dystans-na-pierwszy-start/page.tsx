@@ -8,7 +8,6 @@ import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
@@ -104,7 +103,6 @@ export default function FirstRaceDistanceGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.firstRaceDistance.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.firstRaceDistance.${key}` as ContentKey) }))}
-        related={relatedForGuide("jaki-dystans-na-pierwszy-start")}
         faq={{ title: tc("guides.firstRaceDistance.faqTitle"), items: FAQ }}
       >
       <section className="flex flex-col gap-2">

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
@@ -70,7 +69,6 @@ export default function ShoesGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.shoes.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.shoes.${key}` as ContentKey) }))}
-        related={relatedForGuide("jak-wybrac-buty-biegowe")}
         faq={{ title: tc("guides.shoes.faqTitle"), items: FAQ }}
       >
       {SECTIONS.map((s) => (

@@ -6,7 +6,6 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/pierwsze-10-km";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -72,7 +71,6 @@ export default function First10kGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.first10k.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.first10k.${key}` as ContentKey) }))}
-        related={relatedForGuide("pierwsze-10-km")}
         faq={{ title: tc("guides.first10k.faqTitle"), items: FAQ }}
       >
       {SECTIONS.map((s) => (

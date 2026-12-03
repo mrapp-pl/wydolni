@@ -9,7 +9,6 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/jak-czytac-wyniki-zawodow";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -99,7 +98,6 @@ export default function RaceResultsGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.raceResults.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.raceResults.${key}` as ContentKey) }))}
-        related={relatedForGuide("jak-czytac-wyniki-zawodow")}
         faq={{ title: tc("guides.raceResults.faqTitle"), items: FAQ }}
       >
       {SECTIONS.map((s) => (

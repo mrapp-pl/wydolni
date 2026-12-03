@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
@@ -79,7 +78,6 @@ export default function DogRunGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.dogRun.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.dogRun.${key}` as ContentKey) }))}
-        related={relatedForGuide("bieganie-z-psem")}
         faq={{ title: tc("guides.dogRun.faqTitle"), items: FAQ }}
       >
       <Section name="gear" />

@@ -3,7 +3,6 @@ import { slopePaceTable } from "@wydolni/core/treadmill";
 import { formatPace } from "@wydolni/core/time";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
@@ -89,7 +88,6 @@ export default function HillRunGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.hillRun.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.hillRun.${key}` as ContentKey) }))}
-        related={relatedForGuide("bieganie-pod-gore")}
         faq={{ title: tc("guides.hillRun.faqTitle"), items: FAQ }}
       >
       <Section name="why" />

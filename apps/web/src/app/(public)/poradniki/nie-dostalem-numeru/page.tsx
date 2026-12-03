@@ -5,7 +5,6 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/nie-dostalem-numeru";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -70,7 +69,6 @@ export default function RaceResultsGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.noBib.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.noBib.${key}` as ContentKey) }))}
-        related={relatedForGuide("nie-dostalem-numeru")}
         faq={{ title: tc("guides.noBib.faqTitle"), items: FAQ }}
       >
       {SECTIONS.map((s) => (

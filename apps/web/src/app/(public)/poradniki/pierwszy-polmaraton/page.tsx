@@ -10,7 +10,6 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
-import { relatedForGuide } from "@wydolni/core/related-content";
 
 const PATH = "/poradniki/pierwszy-polmaraton";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -110,7 +109,6 @@ export default function FirstHalfGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.firstHalf.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.firstHalf.${key}` as ContentKey) }))}
-        related={relatedForGuide("pierwszy-polmaraton")}
         faq={{ title: tc("guides.firstHalf.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">

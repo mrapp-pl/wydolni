@@ -3,7 +3,6 @@ import { windPaceTable, WIND_TABLE_PACES_S } from "@wydolni/core/wind-pace";
 import { formatPace } from "@wydolni/core/time";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
@@ -84,7 +83,6 @@ export default function WindRunGuidePage() {
         modified={MODIFIED}
         disclaimer={tc("guides.windRun.disclaimer")}
         links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.windRun.${key}` as ContentKey) }))}
-        related={relatedForGuide("bieganie-pod-wiatr")}
         faq={{ title: tc("guides.windRun.faqTitle"), items: FAQ }}
       >
       <Section name="why" />
