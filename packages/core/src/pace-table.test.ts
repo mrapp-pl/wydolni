@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatDuration } from "./time";
-import { nearestPaceIndex, walkingPaceTable, MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, ULTRA_SPLIT_PACES_SEC, ultraSplitRows, intervalTimes, paceTableBySlug, paceTableRows , tableToTsv, paceTableTsv, distanceInTimeTsv, milePaceTsv, PACE_PAGES, pacePageSlug, pacePageBySlug, pacePageData, raceTargetsNearPace } from "./pace-table";
+import { nearestPaceIndex, walkingPaceTable, MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, ULTRA_SPLIT_PACES_SEC, ultraSplitRows, intervalTimes, paceTableBySlug, paceTableRows , tableToTsv, paceTableTsv, distanceInTimeTsv, milePaceTsv, PACE_PAGES, pacePageSlug, pacePageBySlug, pacePageData, raceTargetsNearPace, adjacentPacePages } from "./pace-table";
 
 describe("pace table", () => {
   it("ma unikalne adresy i znajduje dystans po adresie", () => {
@@ -378,8 +378,9 @@ describe("pace pages", () => {
   const time = (pace: number, key: string) => at(pace).times.find((x) => x.key === key)!.time;
 
   it("has 10 unique slugs that round-trip", () => {
-    expect(PACE_PAGES).toHaveLength(10);
-    expect(new Set(PACE_PAGES.map(pacePageSlug)).size).toBe(10);
+    expect(PACE_PAGES).toHaveLength(16);
+    expect(new Set(PACE_PAGES.map(pacePageSlug)).size).toBe(16);
+    expect([...PACE_PAGES]).toEqual([...PACE_PAGES].sort((a, b) => a - b));
     for (const p of PACE_PAGES) expect(pacePageBySlug(pacePageSlug(p))).toBe(p);
     expect(pacePageSlug(330)).toBe("tempo-5-30");
     expect(pacePageSlug(240)).toBe("tempo-4-00");
@@ -406,5 +407,14 @@ describe("pace pages", () => {
     expect(slugs).toContain("10-km-50-min");
     expect(raceTargetsNearPace(300, 3, 2).length).toBeLessThanOrEqual(2);
     expect(raceTargetsNearPace(Number.NaN)).toEqual([]);
+  });
+});
+
+describe("adjacentPacePages", () => {
+  it("links to the neighbouring paces and has no neighbour past the ends", () => {
+    expect(adjacentPacePages(285)).toEqual({ prev: 270, next: 300 });
+    expect(adjacentPacePages(PACE_PAGES[0]!).prev).toBeNull();
+    expect(adjacentPacePages(PACE_PAGES[PACE_PAGES.length - 1]!).next).toBeNull();
+    expect(adjacentPacePages(123)).toEqual({ prev: null, next: null });
   });
 });

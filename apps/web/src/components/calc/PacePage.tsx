@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PACE_PAGES, pacePageData, pacePageSlug, raceTargetsNearPace, tableToTsv } from "@wydolni/core/pace-table";
+import { PACE_PAGES, adjacentPacePages, pacePageData, pacePageSlug, raceTargetsNearPace, tableToTsv } from "@wydolni/core/pace-table";
 import { formatDecimal } from "@wydolni/core/calculators";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
@@ -46,6 +46,7 @@ export function PacePage({ paceSecPerKm }: { paceSecPerKm: number }) {
   const title = k("title");
   const faq = [1, 2, 3].map((n) => ({ q: k(`faq${n}q`), a: k(`faq${n}a`) }));
   const goals = raceTargetsNearPace(paceSecPerKm);
+  const { prev, next } = adjacentPacePages(paceSecPerKm);
   const links = [
     { href: calcPath("pace"), label: tc("calc.paceTable.linkPace") },
     { href: calcPath("predict"), label: tc("calc.paceTable.linkPredict") },
@@ -141,6 +142,10 @@ export function PacePage({ paceSecPerKm }: { paceSecPerKm: number }) {
           ))}
         </ul>
       </section>
+      <nav aria-label={k("neighbourNav")} className="flex flex-wrap gap-2">
+        {prev !== null ? <Link href={pathOf(prev)} className={pill}>{tc("calc.paceTable.pacePage.prevPace", { pace: pacePageData(prev)?.pace ?? "" })}</Link> : null}
+        {next !== null ? <Link href={pathOf(next)} className={pill}>{tc("calc.paceTable.pacePage.nextPace", { pace: pacePageData(next)?.pace ?? "" })}</Link> : null}
+      </nav>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{k("otherPaces")}</h2>
         <ul className="flex flex-wrap gap-2">

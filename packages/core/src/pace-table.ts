@@ -286,7 +286,10 @@ export function milePaceTsv(headers: readonly [string, string, string, string]):
 
 // --- Pace pages (/tabela-tempa/tempo-<m>-<ss>): one pace -> speed and finish times ---------------------
 
-const PACE_PAGE_DEFS = [mmss(4), mmss(4, 30), mmss(5), mmss(5, 15), mmss(5, 30), mmss(5, 45), mmss(6), mmss(6, 30), mmss(6, 45), mmss(7)] as const;
+const PACE_PAGE_DEFS = [
+  mmss(4), mmss(4, 15), mmss(4, 30), mmss(4, 45), mmss(5), mmss(5, 10), mmss(5, 15), mmss(5, 30), mmss(5, 45),
+  mmss(6), mmss(6, 15), mmss(6, 30), mmss(6, 45), mmss(7), mmss(7, 30), mmss(8),
+] as const;
 
 /** Paces (s/km) that have their own page. */
 export const PACE_PAGES: readonly number[] = PACE_PAGE_DEFS;
@@ -294,6 +297,13 @@ export const PACE_PAGES: readonly number[] = PACE_PAGE_DEFS;
 /** `/tabela-tempa/tempo-5-30` for 330 s/km. */
 export const pacePageSlug = (paceSecPerKm: number): string =>
   `tempo-${Math.floor(paceSecPerKm / 60)}-${String(paceSecPerKm % 60).padStart(2, "0")}`;
+
+/** Previous (faster) and next (slower) pace page around a pace; `null` at the ends of the list. */
+export function adjacentPacePages(paceSecPerKm: number): { prev: number | null; next: number | null } {
+  const i = PACE_PAGES.indexOf(paceSecPerKm);
+  if (i < 0) return { prev: null, next: null };
+  return { prev: PACE_PAGES[i - 1] ?? null, next: PACE_PAGES[i + 1] ?? null };
+}
 
 /** Pace (s/km) for a page slug, or `undefined` if the slug has no page. */
 export const pacePageBySlug = (slug: string): number | undefined => PACE_PAGES.find((p) => pacePageSlug(p) === slug);
