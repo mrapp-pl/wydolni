@@ -1,0 +1,31 @@
+{
+  "slug": "plock",
+  "name": "Płock",
+  "locative": "Płocku",
+  "intro": "Płock leży nad Wisłą na wysokiej skarpie, więc obok płaskich odcinków przy rzece są tu też krótkie, strome podbiegi. Nad rzeką pamiętaj o wietrze, który potrafi znacząco zmienić odczuwalne tempo.",
+  "places": [
+    {
+      "name": "Bulwary nad Wisłą",
+      "note": "Szeroki deptak przy rzece — płaski, dobry na równe tempo i spokojne wybiegania."
+    },
+    {
+      "name": "Wzgórze Tumskie",
+      "note": "Historyczne wzgórze nad rzeką — widokowy odcinek z łagodnymi wzniesieniami."
+    },
+    {
+      "name": "Skarpa Wiślana",
+      "note": "Zbocze nad rzeką z krótkimi, stromymi podbiegami do powtórzeń."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Płock — oficjalny serwis miasta",
+      "url": "https://www.plock.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

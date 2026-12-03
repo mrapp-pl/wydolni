@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -24,13 +25,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.dogRun.title"),
     description: tc("guides.dogRun.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -73,6 +72,7 @@ export default function DogRunGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("bieganie-z-psem")}
         title={tc("guides.dogRun.name")}
         path={PATH}
         lead={tc("guides.dogRun.lead")}

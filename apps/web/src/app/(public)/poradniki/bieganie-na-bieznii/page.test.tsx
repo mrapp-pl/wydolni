@@ -16,7 +16,6 @@ describe("/poradniki/bieganie-na-bieznii", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/bieganie-na-bieznii$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1, two sections and a speed/pace table computed with core helpers", () => {

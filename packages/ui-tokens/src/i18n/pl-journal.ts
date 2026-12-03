@@ -9,6 +9,7 @@ export const plJournal = {
     label: "{from} – {to}",
     total: "{km} km · {time}",
     current: "Ten tydzień",
+    showEarlier: "Pokaż wcześniejsze tygodnie",
   },
   // Skróty do dat w liście (d0 = niedziela, m1 = styczeń; dopełniacz: „2 lis”).
   days: { d0: "nd", d1: "pon", d2: "wt", d3: "śr", d4: "czw", d5: "pt", d6: "sob" },
@@ -181,6 +182,7 @@ export const plJournal = {
     monthsPrevious: "Kreska na słupku — ten sam miesiąc rok wcześniej ({year})",
     monthsPreviousColumn: "{year}",
     monthsShowNumbers: "Pokaż liczby",
+    monthsMonthColumn: "Miesiąc",
     bests: {
       title: "Najlepsze odcinki roku",
       empty: "Brak biegu na 1 km, 5 km, 10 km, w półmaratonie ani maratonie z czasem w tym roku. Dodaj trening z dystansem i czasem, a pojawi się tu najlepszy wynik.",
@@ -217,6 +219,16 @@ export const plJournal = {
     imageTitle: "Mój rekord życiowy",
     imageFooter: "Wydolni — darmowo na zawsze",
     distance: { "1k": "1 km", "5k": "5 km", "10k": "10 km", hm: "Półmaraton", marathon: "Maraton" },
+  },
+  fitness: {
+    title: "Twoja forma mogła się zmienić",
+    fasterLead: "Ten trening wygląda na lepszy niż Twoje obecne tempa. Chcesz je zaktualizować?",
+    slowerLead: "Ten trening wygląda wolniej niż Twoje obecne tempa. Chcesz je zaktualizować?",
+    note: "Nic nie zmieni się bez Twojej zgody. Zapisujemy nową wersję stref od dziś; poprzednia zostaje w historii.",
+    accept: "Zaktualizuj moje tempa",
+    dismiss: "Nie teraz",
+    saved: "Zapisano. Nowe tempa obowiązują od dziś.",
+    saveNote: "Z aktywności z {date}",
   },
   efforts: {
     title: "Najlepsze odcinki w tym treningu",

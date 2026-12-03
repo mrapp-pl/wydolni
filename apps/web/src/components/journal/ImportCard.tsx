@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ActivityParseError, type ActivityParseErrorCode, type ParsedActivity } from "@wydolni/core/activity-model";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
 import { loadShoesForJournal, suggestShoeId, type Shoe } from "@wydolni/data/shoes";
@@ -59,11 +59,19 @@ async function importFile(repo: ActivitiesRepo, file: File, shoes: Shoe[] | null
 
 export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImported: () => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [results, setResults] = useState<Result[]>([]);
   const [shoes, setShoes] = useState<Shoe[] | null>(null);
+
+  // Wyłączony na czas importu przycisk gubi fokus; po zakończeniu wracamy na niego.
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy) trigger.current?.focus();
+    wasBusy.current = busy;
+  }, [busy]);
 
   async function handle(files: FileList | File[]) {
     const list = Array.from(files);
@@ -123,7 +131,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
           <Icon name="watch" size={18} className="shrink-0 text-muted" />
           {t("journal.import.drop")}
         </p>
-        <Button variant="secondary" size="sm" onClick={() => input.current?.click()} disabled={busy}>
+        <Button ref={trigger} variant="secondary" size="sm" onClick={() => input.current?.click()} disabled={busy}>
           {t("journal.import.choose")}
         </Button>
         <input

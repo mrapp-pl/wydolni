@@ -16,7 +16,6 @@ describe("/poradniki/jak-zmierzyc-trase-biegowa", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/jak-zmierzyc-trase-biegowa$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1, four sections and no unfilled placeholders", () => {

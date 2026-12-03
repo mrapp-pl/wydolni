@@ -129,6 +129,7 @@ export function YearScreen() {
               previousLabel={t("journal.year.monthsPreviousColumn", { year: year - 1 })}
               legend={t("journal.year.monthsPrevious", { year: year - 1 })}
               numbersLabel={t("journal.year.monthsShowNumbers")}
+              monthColumnLabel={t("journal.year.monthsMonthColumn")}
             />
           </Card>
 

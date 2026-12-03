@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { heatPaceAdjust } from "@wydolni/core/heat-pace";
 import { formatPace } from "@wydolni/core/time";
@@ -27,13 +28,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.heatRunning.title"),
     description: tc("guides.heatRunning.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -85,6 +84,7 @@ export default function HeatRunningGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("bieganie-w-upale")}
         title={tc("guides.heatRunning.name")}
         path={PATH}
         lead={tc("guides.heatRunning.lead")}

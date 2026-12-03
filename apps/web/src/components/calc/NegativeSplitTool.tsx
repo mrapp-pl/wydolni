@@ -53,7 +53,8 @@ export function NegativeSplitTool() {
           label={t("calc.negativeSplit.goal")}
           value={goal}
           onChange={setGoal}
-          placeholder={t("calc.negativeSplit.goalHint")}
+          hint={t("calc.negativeSplit.goalHint")}
+          placeholder={t("calc.negativeSplit.goalPlaceholder")}
           error={t("calc.negativeSplit.goalError")}
           valid={goalSeconds !== null}
         />

@@ -15,7 +15,6 @@ describe("/poradniki/pierwsze-10-km", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/pierwsze-10-km$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("ma jeden h1, pięć sekcji i tabelę ośmiu tygodni", () => {

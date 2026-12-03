@@ -16,7 +16,6 @@ describe("/poradniki/bieganie-z-kims-o-innym-tempie", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/bieganie-z-kims-o-innym-tempie$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1, four option sections and no unresolved placeholders", () => {

@@ -1,0 +1,31 @@
+{
+  "slug": "bielsko-biala",
+  "name": "Bielsko-Biała",
+  "locative": "Bielsku-Białej",
+  "intro": "Bielsko-Biała leży u stóp Beskidu Śląskiego, więc biegacz ma tu pod ręką zarówno miejskie parki, jak i podbiegi w górskim terenie. Warto zaplanować trasę tak, aby podbieg przypadł na początku, a zbieg na końcu biegu.",
+  "places": [
+    {
+      "name": "Park Słowackiego",
+      "note": "Miejski park w centrum — spokojne ścieżki na rozbieganie i krótkie pętle."
+    },
+    {
+      "name": "Cygański Las",
+      "note": "Leśny teren na skraju miasta, wygodny na biegi po miękkim podłożu i łagodniejsze podbiegi."
+    },
+    {
+      "name": "Szyndzielnia",
+      "note": "Szczyt w Beskidzie Śląskim nad miastem — cel na dłuższy bieg górski z wyraźnym przewyższeniem."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Bielsko-Biała — oficjalny serwis miasta",
+      "url": "https://www.bielsko-biala.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

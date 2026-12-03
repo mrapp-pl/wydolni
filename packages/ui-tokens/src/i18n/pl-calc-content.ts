@@ -3136,6 +3136,9 @@ export const plCalcContent = {
       faq3a: "Półmaraton to {thm}, a maraton {tmarathon} — przy stałym tempie na całej trasie.",
       otherPaces: "Inne tempa",
       linkPaceName: "Tempo {pace} min/km",
+      neighbourNav: "Sąsiednie tempa",
+      prevPace: "← Szybciej: {pace} min/km",
+      nextPace: "Wolniej: {pace} min/km →",
       linkGoalsTitle: "Cele z podobnym tempem",
     },
     // Strona „tempo marszu” (/tabela-tempa/tempo-marszu): min/km → km/h i czasy marszu.
@@ -3230,7 +3233,7 @@ export const plCalcContent = {
       linkTrackSplits: "Kalkulator czasów odcinków na bieżni",
       linkTrackLaps: "Okrążenia bieżni",
     },
-    // Strony pojedynczych odcinków bieżni (/tabela-tempa/czasy-na-<m>-m dla 200, 800, 1000 i 1600 m); {m} = dystans, {example} = czas w tempie 5:00.
+    // Strony pojedynczych odcinków bieżni (/tabela-tempa/czasy-na-<m>-m dla 200, 800, 1000, 1500, 1600, 3000 i 5000 m); {m} = dystans, {example} = czas w tempie 5:00, {laps} = okrążenia bieżni 400 m.
     trackTime: {
       title: "Czasy na {m} m w tempie: tabela",
       description: "Ile trwa {m} m w tempie 5:00 min/km? Tabela czasów na {m} m dla tempa od 3:00 do 7:30 min/km. Darmowa, bez konta.",
@@ -3247,6 +3250,8 @@ export const plCalcContent = {
       faq2a: "Pomnóż tempo na kilometr (w sekundach) przez {factor}. Tempo 5:00 to 300 s na km, czyli {example} na {m} m.",
       faq3q: "Co z tempem spoza tabeli?",
       faq3a: "Użyj kalkulatora czasów odcinków na bieżni albo kalkulatora tempa — policzą dowolne tempo co do sekundy.",
+      faq4q: "Ile okrążeń bieżni to {m} m?",
+      faq4a: "Na standardowej bieżni lekkoatletycznej (400 m) liczba okrążeń dla {m} m wynosi {laps}. Inne długości pętli policzysz w kalkulatorze okrążeń bieżni.",
     },
     // Strona „ile kroków” (/tabela-tempa/ile-krokow): liczba kroków na dystans przy danej długości kroku.
     stepsTable: {

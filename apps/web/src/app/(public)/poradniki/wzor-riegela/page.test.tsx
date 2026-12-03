@@ -18,7 +18,6 @@ describe("/poradniki/wzor-riegela", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/wzor-riegela$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("liczby w tabeli i w przykładzie pochodzą z riegel() z core", () => {

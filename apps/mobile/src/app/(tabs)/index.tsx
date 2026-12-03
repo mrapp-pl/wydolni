@@ -11,6 +11,7 @@ import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
 import { Badge, Row, Stat } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -29,11 +30,11 @@ async function load(today: string) {
 }
 
 export default function TodayScreen() {
-  const { data, today, reload } = useLocalData(load);
+  const { data, today, failed, reload } = useLocalData(load);
   if (!data || !today) {
     return (
       <Screen>
-        <LoadingState />
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
       </Screen>
     );
   }

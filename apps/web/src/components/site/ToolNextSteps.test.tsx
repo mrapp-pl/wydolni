@@ -23,6 +23,14 @@ describe("ToolNextSteps", () => {
     expect(html).toContain("Brakuje kalkulatora? Zaproponuj");
   });
 
+  it("is a card with links as a wrapping strip of 44 px targets", () => {
+    mockPath = "/narzedzia/sztafeta";
+    const html = render();
+    expect(html).toContain("rounded-card");
+    expect(html).toContain("flex-wrap");
+    expect(html.match(/min-h-11/g)!.length).toBeGreaterThanOrEqual(2);
+  });
+
   it("renders nothing on the /narzedzia index", () => {
     mockPath = "/narzedzia";
     expect(render()).toBe("");

@@ -1,0 +1,31 @@
+{
+  "slug": "elblag",
+  "name": "Elbląg",
+  "locative": "Elblągu",
+  "intro": "Elbląg ma sporo wody i zieleni w obrębie miasta, więc większość tras prowadzi wzdłuż rzeki lub przez park i las. Teren jest w większości płaski, co ułatwia trening w równym tempie.",
+  "places": [
+    {
+      "name": "Bulwar Zygmunta Augusta",
+      "note": "Deptak przy rzece Elbląg — płaski i wygodny na spokojne wybiegania."
+    },
+    {
+      "name": "Park Dolinka",
+      "note": "Duży park miejski z alejkami, dobry na rozbieganie i biegi po miękkiej nawierzchni."
+    },
+    {
+      "name": "Bażantarnia",
+      "note": "Teren leśny na skraju miasta — dla tych, którzy wolą cień i miękkie podłoże."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Elbląg — oficjalny serwis miasta",
+      "url": "https://www.elblag.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { CATALOG, UNIT_CATEGORIES, type UnitCategory } from "@wydolni/core/catalog";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
@@ -26,13 +27,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.readPlan.title"),
     description: tc("guides.readPlan.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -80,6 +79,7 @@ export default function ReadPlanGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("jak-czytac-plan-treningowy")}
         title={tc("guides.readPlan.name")}
         path={PATH}
         lead={tc("guides.readPlan.lead")}

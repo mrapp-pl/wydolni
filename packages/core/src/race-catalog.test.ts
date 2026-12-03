@@ -33,6 +33,27 @@ describe("parseCatalogRace", () => {
     }
   });
 
+  it("pola trasy: opcjonalne i sprawdzane", () => {
+    const plain = parseCatalogRace(valid);
+    expect(plain.ok && "timeLimitMinutes" in plain.race).toBe(false);
+    const ok = parseCatalogRace({ ...valid, timeLimitMinutes: 180, surface: "trail", profile: "hilly", courseNote: "  Dwie pętle po lesie.  " });
+    expect(ok.ok && ok.race).toMatchObject({ timeLimitMinutes: 180, surface: "trail", profile: "hilly", courseNote: "Dwie pętle po lesie." });
+    const bad: Record<string, unknown>[] = [
+      { timeLimitMinutes: 0 },
+      { timeLimitMinutes: 90.5 },
+      { timeLimitMinutes: "180" },
+      { surface: "sand" },
+      { profile: "steep" },
+      { courseNote: "" },
+      { courseNote: "x".repeat(281) },
+      { courseNote: "Więcej na https://przyklad.example/trasa" },
+      { courseNote: "Zobacz www.trasa.pl" },
+      { courseNote: "Pytania: jan@przyklad.pl" },
+      { courseNote: "Dzwoń 600 700 800" },
+    ];
+    for (const extra of bad) expect(parseCatalogRace({ ...valid, ...extra }).ok, JSON.stringify(extra)).toBe(false);
+  });
+
   it.each([
     [null, "obiektem"],
     [[], "obiektem"],
@@ -167,10 +188,17 @@ describe("raceById / isRaceIndexable / raceEventJsonLd", () => {
     expect(isRaceIndexable(fresh, "2027-04-19")).toBe(false); // po starcie
   });
   it("buduje Event z samych faktów katalogu", () => {
-    const ld = raceEventJsonLd(race, "https://www.wydolni.pl/starty/polmaraton-przyklad-2027");
-    expect(ld).toMatchObject({ "@type": "Event", name: race.name, startDate: "2027-04-18", sameAs: race.sourceUrl });
+    const ld = raceEventJsonLd(race, "https://www.wydolni.pl/starty/polmaraton-przyklad-2027", "2027-02-01");
+    if (!ld) throw new Error("expected JSON-LD");
+    expect(ld).toMatchObject({ "@type": "SportsEvent", name: race.name, startDate: "2027-04-18", sameAs: race.sourceUrl });
     expect(JSON.stringify(ld)).not.toMatch(/offers|aggregateRating/);
     expect(String(ld.description)).toContain("półmaraton, 10 km");
+  });
+  it("pomija start po terminie i dane starsze niż 90 dni", () => {
+    const url = "https://www.wydolni.pl/starty/polmaraton-przyklad-2027";
+    expect(raceEventJsonLd({ ...race, checkedAt: "2027-04-10" }, url, "2027-04-19")).toBeNull();
+    expect(raceEventJsonLd({ ...race, checkedAt: "2027-01-01" }, url, "2027-04-18")).toBeNull();
+    expect(raceEventJsonLd({ ...race, checkedAt: "2027-04-10" }, url, "2027-04-18")).not.toBeNull();
   });
 });
 

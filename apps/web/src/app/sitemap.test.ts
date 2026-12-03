@@ -29,3 +29,18 @@ describe("sitemap: lastmod of guides", () => {
     }
   });
 });
+
+describe("sitemap: lastmod of city pages", () => {
+  it("a city page has lastModified only when verifiedAt is set (no invented dates)", async () => {
+    const { readCityPages } = await import("@/lib/city-catalog-files");
+    const cities = readCityPages();
+    expect(cities.length).toBeGreaterThan(0);
+    const entries = sitemap();
+    for (const c of cities) {
+      const e = entries.find((x) => x.url.endsWith(`/bieganie/${c.slug}`));
+      expect(e, c.slug).toBeDefined();
+      if (c.verifiedAt) expect(e?.lastModified, c.slug).toBe(c.verifiedAt);
+      else expect(e?.lastModified, c.slug).toBeUndefined();
+    }
+  });
+});

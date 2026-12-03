@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
@@ -24,7 +25,6 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
 };
 
@@ -60,6 +60,7 @@ export default function FirstRace5kGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("pierwszy-start-na-5-km")}
         title={tc("guides.firstRace5k.name")}
         path={PATH}
         lead={tc("guides.firstRace5k.lead")}

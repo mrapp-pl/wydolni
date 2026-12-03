@@ -4,12 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { goalPlanHref } from "@wydolni/core/goal-prefill";
 import { daysUntilRace, isRaceIndexable, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd } from "@wydolni/core/race-catalog";
+import { formatDurationWords } from "@wydolni/core/time";
 import { startBagHref } from "@wydolni/core/start-card-url";
 import { localDay } from "@wydolni/core/local-day";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { RaceIcsButton } from "@/components/race/RaceIcsButton";
+import { RaceStarButton } from "@/components/race/RaceStarButton";
 import { RaceShareButton } from "@/components/race/RaceShareButton";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -57,6 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       checked: formatDayLong(race.checkedAt),
     }),
     path: pathOf(race.id),
+    image: null, // from this segment's opengraph-image.tsx
   });
   return isRaceIndexable(race, today) ? meta : { ...meta, robots: { index: false, follow: true } };
 }
@@ -65,17 +68,19 @@ export default async function RacePage({ params }: Props) {
   const { slug } = await params;
   const { today, race } = await loadRace(slug);
   if (!race) notFound();
+  const eventLd = raceEventJsonLd(race, absoluteUrl(pathOf(race.id)), today);
   const graph = [
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("starty.name"), path: "/starty" },
       { name: race.name, path: pathOf(race.id) },
     ]),
-    raceEventJsonLd(race, absoluteUrl(pathOf(race.id))),
+    ...(eventLd ? [eventLd] : []),
   ];
 
   const daysLeft = daysUntilRace(race, today);
   const countdown = daysLeft > 0 ? tp("starty.detail.countdown", daysLeft) : daysLeft === 0 ? t("starty.detail.countdownToday") : t("starty.detail.countdownPast");
+  const hasCourse = race.timeLimitMinutes !== undefined || !!race.surface || !!race.profile || !!race.courseNote;
   const planHref = goalPlanHref(race.date, race.distancesKm);
   const bagHref = startBagHref(race.distancesKm);
   return (
@@ -99,6 +104,39 @@ export default async function RacePage({ params }: Props) {
             <dd className="font-semibold">{race.distancesKm.map(raceDistanceLabel).join(", ")}</dd>
           </div>
         </dl>
+        {hasCourse ? (
+          <div className="mt-4">
+            <h2 className="text-md font-semibold text-ink">{t("starty.detail.course.title")}</h2>
+            <dl className="mt-2 flex flex-col gap-2 text-md text-ink">
+              {race.timeLimitMinutes !== undefined ? (
+                <div>
+                  <dt className="text-sm text-muted">{t("starty.detail.course.timeLimit")}</dt>
+                  <dd className="font-semibold">{t("starty.detail.course.timeLimitValue", { time: formatDurationWords(race.timeLimitMinutes * 60) })}</dd>
+                </div>
+              ) : null}
+              {race.surface ? (
+                <div>
+                  <dt className="text-sm text-muted">{t("starty.detail.course.surface")}</dt>
+                  <dd className="font-semibold">{t(`starty.detail.course.surfaces.${race.surface}`)}</dd>
+                </div>
+              ) : null}
+              {race.profile ? (
+                <div>
+                  <dt className="text-sm text-muted">{t("starty.detail.course.profile")}</dt>
+                  <dd className="font-semibold">{t(`starty.detail.course.profiles.${race.profile}`)}</dd>
+                </div>
+              ) : null}
+            </dl>
+            {race.courseNote ? <p className="mt-2 text-sm text-muted [overflow-wrap:anywhere]">{race.courseNote}</p> : null}
+            {race.timeLimitMinutes !== undefined ? (
+              <p className="mt-2 text-sm">
+                <Link href="/kalkulatory/limit-czasowy" className={INLINE_LINK}>
+                  {t("starty.detail.course.cutoffLink")}
+                </Link>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <p className="mt-4 text-sm text-muted">
           {t("starty.checked", { date: formatDayLong(race.checkedAt) })}
           {isStaleRace(race, today) ? <> · {t("starty.stale")}</> : null}
@@ -118,6 +156,7 @@ export default async function RacePage({ params }: Props) {
       </Card>
       <div className="flex max-w-prose flex-col gap-3 sm:flex-row sm:items-start">
         {planHref ? <ButtonLink href={planHref}>{t("starty.detail.makePlan")}</ButtonLink> : null}
+        <RaceStarButton id={race.id} name={race.name} messages={pickMessages(["starty.shortlist"])} />
         <RaceIcsButton race={race} messages={pickMessages(["starty.detail"])} />
         <RaceShareButton
           url={absoluteUrl(pathOf(race.id))}

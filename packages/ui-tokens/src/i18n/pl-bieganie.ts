@@ -1,4 +1,4 @@
-// Teksty stron „bieganie w mieście” (pilot #181). Treść miejsc i miast: packages/core/src/city-pages.ts.
+// Teksty stron „bieganie w mieście” (pilot #181). Treść miejsc i miast: content/miasta/<slug>.json.
 export const plBieganie = {
   crumb: "Bieganie w mieście",
   title: "Bieganie w {locative}: gdzie biegać i jak zacząć",
@@ -14,4 +14,11 @@ export const plBieganie = {
   toolGoal: "Plan na cel — ułóż przygotowanie do swojego startu",
   toolTempo: "Tabele tempa i czasów",
   otherHeading: "Inne miasta",
+  hubTitle: "Bieganie w mieście: gdzie biegać w polskich miastach",
+  hubDescription: "Lista miast z miejscami do biegania, linkami do oficjalnych źródeł oraz darmowymi kalkulatorami tempa i planami treningowymi.",
+  hubH1: "Bieganie w mieście",
+  hubLead: "Wybierz miasto, żeby zobaczyć miejsca do biegania opisane własnymi słowami i linki do oficjalnych źródeł. Brakuje Twojego miasta? Możesz dopisać je sam.",
+  hubCount: "Miasta w katalogu",
+  hubAdd: "Jak dopisać swoje miasto",
+  hubEmpty: "Katalog miast jest teraz pusty.",
 } as const;

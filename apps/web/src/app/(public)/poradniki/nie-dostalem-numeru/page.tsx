@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
-import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
@@ -23,13 +24,11 @@ export const metadata: Metadata = {
     type: "article",
     publishedTime: PUBLISHED,
     modifiedTime: MODIFIED,
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: tc("guides.noBib.title"),
     description: tc("guides.noBib.description"),
-    images: [OG_IMAGE],
   },
 };
 
@@ -64,6 +63,7 @@ export default function RaceResultsGuidePage() {
   return (
     <>
             <ArticleLayout
+        related={relatedForGuide("nie-dostalem-numeru")}
         title={tc("guides.noBib.name")}
         path={PATH}
         lead={tc("guides.noBib.lead")}

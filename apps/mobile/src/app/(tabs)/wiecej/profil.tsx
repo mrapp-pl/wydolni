@@ -13,6 +13,7 @@ import { dayMonth, parseDecimal, parseIntOrNull, parseTime } from "@/components/
 import { Badge, Row, Segmented } from "@/components/plan/ui";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -196,11 +197,11 @@ function Zones({ current, today, onSaved }: { current: ZonesRow | null; today: s
 }
 
 export default function ProfileScreen() {
-  const { data, today, reload } = useLocalData(async (day) => ({ ...(await loadAthlete(day)), history: await repos.profile.history() }));
+  const { data, today, failed, reload } = useLocalData(async (day) => ({ ...(await loadAthlete(day)), history: await repos.profile.history() }));
   if (!data || !today) {
     return (
       <Screen>
-        <LoadingState />
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
       </Screen>
     );
   }

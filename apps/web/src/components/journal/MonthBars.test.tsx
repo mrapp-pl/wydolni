@@ -36,6 +36,13 @@ describe("MonthBars", () => {
     expect(html).toContain("<th scope=\"col\">2025</th>");
     expect(html).toContain("<td>30 km</td>");
   });
+  it("pierwszy nagłówek kolumny ma dostępną nazwę", () => {
+    const html = renderToStaticMarkup(
+      <MonthBars monthlyKm={Array(12).fill(0)} max={1} monthName={() => "m"} monthShort={() => "m"} previousMonthlyKm={Array(12).fill(0)} previousLabel="2025" legend="x" monthColumnLabel="Month" />,
+    );
+    expect(html).not.toContain('<th scope="col"></th>');
+    expect(html).toContain('<th scope="col"><span class="sr-only">Month</span></th>');
+  });
   it("z numbersLabel tabela jest widoczna w <details>, a nie sr-only (dotyk)", () => {
     const html = renderToStaticMarkup(
       <MonthBars monthlyKm={[10, 0, 25.5, 0, 0, 0, 0, 0, 0, 0, 0, 40]} max={40} monthName={(m) => names[m] ?? ""} monthShort={(m) => (names[m] ?? "").slice(0, 3)} numbersLabel="Pokaż liczby" />,

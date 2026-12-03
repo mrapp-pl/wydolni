@@ -16,7 +16,6 @@ describe("/poradniki/nie-dostalem-numeru", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/nie-dostalem-numeru$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1 and four steps", () => {

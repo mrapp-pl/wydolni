@@ -29,7 +29,7 @@ Directory map: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 ## Contribute content by pull request
 Most of the public content is plain data, so a small PR is often enough. Each row names the file to edit and the test
 that validates it; run `pnpm test` before you push (a failing test message tells you what to fix). Texts users see
-are in Polish; do not add personal data, contact details or copied third-party text. Guide and glossary pages also show an
+are in Polish; do not add personal data, contact details or copied third-party text. Guide, glossary, goal-pace (`/tempo/<slug>`) and pace-table (`/tabela-tempa/<slug>`) pages also show an
 "Edytuj na GitHubie" link at the bottom that opens the source file in the GitHub editor (mapping: `apps/web/src/lib/content-source.ts`).
 
 | Content | Edit | Validated by | Example |
@@ -37,7 +37,7 @@ are in Polish; do not add personal data, contact details or copied third-party t
 | Glossary term | `packages/core/src/glossary.ts` (`GLOSSARY`, keep alphabetical order) | `packages/core/src/glossary.test.ts` | `{ term: "…", definition: "…", href: "/kalkulatory/…", linkLabel: "…" }` — own words, no health advice, link to an existing page |
 | `/tempo` goal page | `TARGET_DEFS` in `packages/core/src/race-targets.ts` and the Polish texts under `calc.targets.items.<slug>` in `packages/ui-tokens/src/i18n/pl-calc-content.ts` | `packages/core/src/race-targets.test.ts`, `apps/web/src/app/tempo-targets-content.test.ts` | `{ slug: "maraton-4-15", distance: "marathon", targetSeconds: hms(4, 15) }` plus title, description, name, lead and three FAQ pairs |
 | Pace table distance | `PACE_TABLE_DISTANCES` in `packages/core/src/pace-table.ts` and `calc.paceTable.items.<slug>` in `pl-calc-content.ts` | `packages/core/src/pace-table.test.ts`, `apps/web/src/app/(public)/tabela-tempa/page.test.tsx` | `{ slug: "13-km", distanceKm: 13, fromPaceSec: mmss(3, 45), toPaceSec: mmss(8) }` |
-| City page | `packages/core/src/city-pages.ts` (own text, official sources only) | `packages/core/src/city-pages.test.ts` | a new `CityPage` with places and https sources |
+| City page | one `content/miasta/<slug>.json` file, see [`content/miasta/README.md`](content/miasta/README.md) | `packages/core/src/city-pages.test.ts` | own text, 3–8 places, official https home pages as sources; unknown fields are rejected; the page, sitemap and `/kalkulatory` list pick it up without code changes |
 | Race in the catalog | one `content/starty/<id>.json` file, see [`content/starty/README.md`](content/starty/README.md) | `packages/core/src/race-catalog.test.ts` | `sourceUrl` is the organizer's own page, `checkedAt` is the day you compared the data; data older than 90 days fails `race-catalog.test.ts` for upcoming races, so refresh it or remove the file |
 | Guide | a folder under `apps/web/src/app/(public)/poradniki/`, Polish texts in `packages/ui-tokens/src/i18n/pl-guides.ts`, plus the guides index and `apps/web/src/app/sitemap.ts` | the guide's own `page.test.tsx` and `poradniki/page.test.tsx` (index lists every folder) | copy the closest existing guide and its test |
 | Running route | `content/trasy/` — **not open for contributions yet**, see [`content/trasy/README.md`](content/trasy/README.md) | — | wait for the announcement; do not open route PRs yet |
@@ -57,6 +57,8 @@ Applies to every Polish text users see (guides, glossary, city pages, goal pages
 - **Sources:** link only to the official page of the organizer, city, institution or paper; no personal data.
 
 ## Your first contribution (30 minutes)
+Spotted a typo on the live site? Guides, the glossary, plans, city pages, race pages, goal-pace pages and pace tables have an “Edytuj na GitHubie”
+link in the footer that opens the file holding the page text (the map is `apps/web/src/lib/content-source.ts`).
 A first pull request does not need to touch the app logic. Fork the repository, create a branch, make one of these
 changes, run `pnpm test` and open a PR that says “Closes #N” (or describe the change if there is no issue yet).
 Texts users see are in Polish; do not add personal data or copied third-party text.
