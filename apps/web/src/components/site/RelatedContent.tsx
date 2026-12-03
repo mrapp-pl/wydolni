@@ -14,6 +14,8 @@ export const GUIDE_LABELS: Readonly<Record<string, () => string>> = {
   "jak-rozlozyc-tempo-na-dystansie": g("pacingSplits"),
   "jak-wybrac-buty-biegowe": g("shoes"),
   "jak-wybrac-klub-biegowy": g("clubChoice"),
+  "etykieta-biegacza": g("runningEtiquette"),
+  "bieganie-z-psem": g("dogRun"),
   "jak-zaczac-biegac": g("startRunning"),
   "jaki-czas-zadeklarowac-na-starcie": g("declaredTime"),
   "pierwszy-maraton": g("firstMarathon"),

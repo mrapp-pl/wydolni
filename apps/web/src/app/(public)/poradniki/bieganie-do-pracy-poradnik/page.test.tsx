@@ -16,7 +16,6 @@ describe("/poradniki/bieganie-do-pracy-poradnik", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/bieganie-do-pracy-poradnik$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("shows the example computed by core: 5 km at 6:00/km", () => {

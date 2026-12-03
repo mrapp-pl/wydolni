@@ -26,6 +26,7 @@ import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
 import { metadata as mRain } from "./bieganie-w-deszczu/page";
 import { metadata as mWarm } from "./rozgrzewka-przed-biegiem/page";
 import { metadata as mClub } from "./jak-wybrac-klub-biegowy/page";
+import { metadata as mEtiquette } from "./etykieta-biegacza/page";
 import { metadata as mChk } from "./co-zabrac-na-zawody-biegowe/page";
 import { metadata as mMeasure } from "./jak-zmierzyc-trase-biegowa/page";
 import { metadata as m21 } from "./odbior-pakietu-startowego/page";
@@ -100,6 +101,7 @@ export const GUIDES = [
   { slug: "bieganie-w-deszczu", title: text(mRain.title), description: text(mRain.description) },
   { slug: "rozgrzewka-przed-biegiem", title: text(mWarm.title), description: text(mWarm.description) },
   { slug: "jak-wybrac-klub-biegowy", title: text(mClub.title), description: text(mClub.description) },
+  { slug: "etykieta-biegacza", title: text(mEtiquette.title), description: text(mEtiquette.description) },
   { slug: "co-zabrac-na-zawody-biegowe", title: text(mChk.title), description: text(mChk.description) },
   { slug: "jak-zmierzyc-trase-biegowa", title: text(mMeasure.title), description: text(mMeasure.description) },
   { slug: "bieganie-do-pracy-poradnik", title: text(mCommute.title), description: text(mCommute.description) },

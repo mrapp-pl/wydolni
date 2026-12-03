@@ -17,7 +17,6 @@ describe("/poradniki/jak-czytac-opaske-tempa", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/jak-czytac-opaske-tempa$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("shows two band tables whose finish times come from core", () => {

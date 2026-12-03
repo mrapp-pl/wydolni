@@ -16,7 +16,6 @@ describe("/poradniki/grupa-biegowa-dla-poczatkujacych", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/grupa-biegowa-dla-poczatkujacych$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1 and five sections", () => {

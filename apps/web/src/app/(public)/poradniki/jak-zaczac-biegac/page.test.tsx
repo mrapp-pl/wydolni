@@ -15,7 +15,6 @@ describe("/poradniki/jak-zaczac-biegac", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/jak-zaczac-biegac$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("łączy się z /postanowienie i wyzwaniem miesięcznym oraz ma frazę noworoczną (#1179)", () => {

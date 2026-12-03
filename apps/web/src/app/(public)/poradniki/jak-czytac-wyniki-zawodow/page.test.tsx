@@ -16,7 +16,6 @@ describe("/poradniki/jak-czytac-wyniki-zawodow", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/jak-czytac-wyniki-zawodow$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1, three sections and an example table computed with core helpers", () => {

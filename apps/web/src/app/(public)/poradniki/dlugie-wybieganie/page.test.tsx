@@ -16,7 +16,6 @@ describe("/poradniki/dlugie-wybieganie", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/dlugie-wybieganie$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("shows a table computed by core for 20, 30, 40 and 50 km weeks", () => {

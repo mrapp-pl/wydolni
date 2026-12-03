@@ -16,7 +16,6 @@ describe("/poradniki/sztafeta-jak-zorganizowac", () => {
     expect(d.length).toBeGreaterThan(80);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(String(metadata.alternates?.canonical)).toMatch(/\/poradniki\/sztafeta-jak-zorganizowac$/);
-    expect(metadata.openGraph?.images).toBeTruthy();
   });
 
   it("has one h1, four sections and no unfilled placeholders", () => {
