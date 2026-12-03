@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { OUTFIT_DRESS_OFFSET_C, outfitFor } from "@wydolni/core/outfit";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
-import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/ubior-na-bieganie-zima";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -105,19 +100,21 @@ export default function WinterOutfitGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.winterOutfit.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.winterOutfit.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.winterOutfit.name")} lead={tc("guides.winterOutfit.lead")} />
-      <RelatedContent refs={relatedForGuide("ubior-na-bieganie-zima")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.winterOutfit.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("ubior-na-bieganie-zima")}
+        title={tc("guides.winterOutfit.name")}
+        path={PATH}
+        lead={tc("guides.winterOutfit.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.winterOutfit.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.winterOutfit.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.winterOutfit.faqTitle"), items: FAQ }}
+      >
       <Section name="rule" params={{ offset: OUTFIT_DRESS_OFFSET_C }} />
       <Section
         name="wind"
@@ -142,27 +139,7 @@ export default function WinterOutfitGuidePage() {
       <Section name="rain" />
       <Section name="layers" />
       <Section name="sources" />
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.winterOutfit.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.winterOutfit.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.winterOutfit.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

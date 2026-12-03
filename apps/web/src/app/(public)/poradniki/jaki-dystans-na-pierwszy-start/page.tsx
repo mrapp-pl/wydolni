@@ -3,17 +3,13 @@ import Link from "next/link";
 import { raceTimeFromPace } from "@wydolni/core/calculators";
 import { PLAN_PAGES } from "@wydolni/core/plan-page";
 import { formatDuration, formatPace } from "@wydolni/core/time";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
 
 const PATH = "/poradniki/jaki-dystans-na-pierwszy-start";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -94,20 +90,21 @@ export default function FirstRaceDistanceGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.hub.name"), path: "/poradniki" },
-      { name: tc("guides.firstRaceDistance.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.firstRaceDistance.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.firstRaceDistance.name")} lead={tc("guides.firstRaceDistance.lead")} />
-      <RelatedContent refs={relatedForGuide("jaki-dystans-na-pierwszy-start")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.firstRaceDistance.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("jaki-dystans-na-pierwszy-start")}
+        title={tc("guides.firstRaceDistance.name")}
+        path={PATH}
+        lead={tc("guides.firstRaceDistance.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.firstRaceDistance.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.firstRaceDistance.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.firstRaceDistance.faqTitle"), items: FAQ }}
+      >
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.firstRaceDistance.tableTitle")}</h2>
         <Card>
@@ -146,27 +143,7 @@ export default function FirstRaceDistanceGuidePage() {
       <Section name="logistics" />
       <Section name="choose" />
       <Section name="sources" />
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstRaceDistance.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.firstRaceDistance.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstRaceDistance.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

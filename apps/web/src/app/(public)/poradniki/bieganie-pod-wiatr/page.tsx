@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { windPaceTable, WIND_TABLE_PACES_S } from "@wydolni/core/wind-pace";
 import { formatPace } from "@wydolni/core/time";
-import { relatedForGuide } from "@wydolni/core/related-content";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
 
 const PATH = "/poradniki/bieganie-pod-wiatr";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -75,19 +70,21 @@ export default function WindRunGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.hub.name"), path: "/poradniki" },
-      { name: tc("guides.windRun.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.windRun.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.windRun.name")} lead={tc("guides.windRun.lead")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.windRun.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("bieganie-pod-wiatr")}
+        title={tc("guides.windRun.name")}
+        path={PATH}
+        lead={tc("guides.windRun.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.windRun.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.windRun.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.windRun.faqTitle"), items: FAQ }}
+      >
       <Section name="why" />
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.windRun.tableTitle")}</h2>
@@ -123,28 +120,7 @@ export default function WindRunGuidePage() {
       <Section name="route" />
       <Section name="rain" />
       <Section name="sources" />
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.windRun.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.windRun.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <RelatedContent refs={relatedForGuide("bieganie-pod-wiatr")} />
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.windRun.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

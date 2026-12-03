@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { watchDistanceTable, watchOvershootPct, watchPace, WATCH_TABLE_OVERSHOOT_PCT } from "@wydolni/core/watch-pace";
 import { formatDecimal } from "@wydolni/core/calculators";
 import { formatPace } from "@wydolni/core/time";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
 
 const PATH = "/poradniki/dlaczego-zegarek-pokazuje-wiecej-km";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -81,20 +76,21 @@ export default function WatchDistanceGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.hub.name"), path: "/poradniki" },
-      { name: tc("guides.watchDistance.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.watchDistance.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.watchDistance.name")} lead={tc("guides.watchDistance.lead")} />
-      <RelatedContent refs={relatedForGuide("dlaczego-zegarek-pokazuje-wiecej-km")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.watchDistance.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("dlaczego-zegarek-pokazuje-wiecej-km")}
+        title={tc("guides.watchDistance.name")}
+        path={PATH}
+        lead={tc("guides.watchDistance.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.watchDistance.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.watchDistance.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.watchDistance.faqTitle"), items: FAQ }}
+      >
       <Section name="why" />
       <Section name="gps" />
       <section className="flex flex-col gap-2">
@@ -142,27 +138,7 @@ export default function WatchDistanceGuidePage() {
       ) : null}
       <Section name="use" />
       <Section name="sources" />
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.watchDistance.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.watchDistance.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.watchDistance.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

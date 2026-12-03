@@ -14,6 +14,7 @@ import { RaceIcsButton } from "@/components/race/RaceIcsButton";
 import { RaceStarButton } from "@/components/race/RaceStarButton";
 import { RaceShareButton } from "@/components/race/RaceShareButton";
 import { ButtonLink } from "@/components/ui/Button";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -70,13 +71,14 @@ export default async function RacePage({ params }: Props) {
   const { slug } = await params;
   const { today, race, similar } = await loadRace(slug);
   if (!race) notFound();
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("starty.name"), path: "/starty" },
+    { name: race.name, path: pathOf(race.id) },
+  ];
   const eventLd = raceEventJsonLd(race, absoluteUrl(pathOf(race.id)), today);
   const graph = [
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("starty.name"), path: "/starty" },
-      { name: race.name, path: pathOf(race.id) },
-    ]),
+    breadcrumbJsonLd(crumbs),
     ...(eventLd ? [eventLd] : []),
   ];
 
@@ -87,6 +89,7 @@ export default async function RacePage({ params }: Props) {
   const bagHref = startBagHref(race.distancesKm);
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
       <PageHeader title={race.name} lead={race.city} />
       <Card as="div" className="max-w-prose">
         <dl className="flex flex-col gap-3 text-md text-ink [overflow-wrap:anywhere]">

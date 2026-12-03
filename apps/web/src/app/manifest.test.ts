@@ -11,7 +11,7 @@ describe("manifest PWA", () => {
   });
 
   it("blokuje orientację na pionową (telefon w kieszeni/na ramieniu)", () => {
-    expect(m.orientation).toBe("portrait-primary");
+    expect(m.orientation).toBe("any");
   });
 
   it("skróty prowadzą do istniejących tras w zakresie aplikacji, bez duplikatów", () => {

@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
-import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/bieganie-z-kims-o-innym-tempie";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -70,46 +65,27 @@ export default function PairRunGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.hub.name"), path: "/poradniki" },
-      { name: tc("guides.pairRun.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.pairRun.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.pairRun.name")} lead={tc("guides.pairRun.lead")} />
-      <RelatedContent refs={relatedForGuide("bieganie-z-kims-o-innym-tempie")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.pairRun.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("bieganie-z-kims-o-innym-tempie")}
+        title={tc("guides.pairRun.name")}
+        path={PATH}
+        lead={tc("guides.pairRun.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.pairRun.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.pairRun.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.pairRun.faqTitle"), items: FAQ }}
+      >
       <Section name="why" />
       <Section name="pace" />
       <Section name="handicap" />
       <Section name="meet" />
       <Section name="warmup" />
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.pairRun.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.pairRun.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.pairRun.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

@@ -14,7 +14,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/app",
     scope: "/",
     display: "standalone",
-    orientation: "portrait-primary",
+    orientation: "any",
     background_color: colors.light.bg,
     theme_color: colors.light.bg,
     categories: ["sports", "health", "fitness"],

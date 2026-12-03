@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { formatDecimal } from "@wydolni/core/calculators";
 import { shoeCostTable, SHOE_COST_TABLE_LIFETIMES_KM } from "@wydolni/core/shoe-cost";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
-import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
 
 const PATH = "/poradniki/koszt-butow-na-kilometr";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -75,20 +70,21 @@ export default function ShoeCostGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.hub.name"), path: "/poradniki" },
-      { name: tc("guides.shoeCostGuide.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.shoeCostGuide.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.shoeCostGuide.name")} lead={tc("guides.shoeCostGuide.lead")} />
-      <RelatedContent refs={relatedForGuide("koszt-butow-na-kilometr")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.shoeCostGuide.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("koszt-butow-na-kilometr")}
+        title={tc("guides.shoeCostGuide.name")}
+        path={PATH}
+        lead={tc("guides.shoeCostGuide.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.shoeCostGuide.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.shoeCostGuide.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.shoeCostGuide.faqTitle"), items: FAQ }}
+      >
       <Section name="why" />
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.shoeCostGuide.tableTitle")}</h2>
@@ -124,27 +120,7 @@ export default function ShoeCostGuidePage() {
       <Section name="limits" />
       <Section name="track" />
       <Section name="sources" />
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.shoeCostGuide.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.shoeCostGuide.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.shoeCostGuide.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

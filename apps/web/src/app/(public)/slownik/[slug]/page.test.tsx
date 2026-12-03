@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { GLOSSARY, GLOSSARY_RELATED, glossaryRelated, glossarySlug } from "@wydolni/core/glossary";
+import { t } from "@wydolni/ui-tokens/i18n";
 import sitemap from "@/app/sitemap";
 import IndexPage from "../page";
 import Page, { generateMetadata, generateStaticParams } from "./page";
@@ -43,6 +44,12 @@ describe("/slownik/[slug]", () => {
     expect(html).toContain("BreadcrumbList");
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain('href="/slownik"');
+  });
+
+  it("shows the visible breadcrumb trail next to the structured one", async () => {
+    const html = await render(glossarySlug(GLOSSARY[0].term));
+    expect(html).toContain(`aria-label="${t("calc.common.crumbsLabel")}"`);
+    expect(html).toContain('aria-current="page"');
   });
 
   it("all pages are in the sitemap and linked from the index", () => {
