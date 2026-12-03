@@ -2,6 +2,33 @@
 // Kalkulatory publiczne (/kalkulatory), katalog jednostek (/katalog) i ich wersje w panelu i w aplikacji mobilnej.
 // Akapity w dłuższych tekstach rozdziela pusta linia ("\n\n"). Bez nazwy „VDOT” — mówimy „indeks formy”.
 export const plCalc = {
+  hub: {
+    goalsTitle: "Czego potrzebujesz?",
+    goalsLead: "Wybierz cel — pokażemy tylko kalkulatory, które do niego pasują.",
+    featuredTitle: "Najczęściej używane",
+    recentTitle: "Ostatnio używane",
+    allTitle: "Wszystkie kalkulatory według celu",
+    showAll: "Pokaż wszystkie ({n})",
+    countLabel: "{n} kalkulatorów",
+    exampleLabel: "Przykład",
+    backToGoal: "Kalkulatory: {goal}",
+    neighboursLabel: "Zobacz też",
+    goalNavLabel: "Cele",
+    goals: {
+      before: { name: "Przed startem", hint: "Prognoza, cel i dzień startu" },
+      training: { name: "Trening", hint: "Tempa, strefy i planowanie tygodnia" },
+      paceTime: { name: "Tempo i czas", hint: "Tempo, czas mety i przeliczniki" },
+      trail: { name: "Teren i trail", hint: "Podbiegi, limity czasu, km-effort" },
+      fuelGear: { name: "Odżywianie i sprzęt", hint: "Żele, kalorie, buty i koszty" },
+    },
+    featured: {
+      pace: { benefit: "Znasz dwie wartości — policz trzecią.", example: "10 km w 50:00", unit: "/km" },
+      predict: { benefit: "Z wyniku na jednym dystansie na inny.", example: "10 km w 50:00 → półmaraton", unit: "" },
+      trainingPaces: { benefit: "Tempa spokojnych biegów z Twojego wyniku.", example: "10 km w 50:00 → spokojny bieg", unit: "/km" },
+      kmEffort: { benefit: "Porównaj trasy o różnym profilu.", example: "30 km i 1200 m w górę", unit: "km-effort" },
+      gels: { benefit: "Ile węglowodanów na godzinę na trasie.", example: "start na ok. 3:30", unit: "g/h" },
+    },
+  },
   index: {
     title: "Kalkulatory biegowe",
     lead: "Tempo, prognoza wyniku, strefy tętna, tempa treningowe i żywienie na start.",

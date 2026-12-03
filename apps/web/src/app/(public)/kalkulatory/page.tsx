@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { CalcIndex, CityPagesLinks, PaceTablesLinks, QuickStartCards, TempoTargetsLinks } from "@/components/calc/CalcIndex";
+import { CityPagesLinks, PaceTablesLinks, QuickStartCards, TempoTargetsLinks } from "@/components/calc/CalcIndex";
+import { CalcHub } from "@/components/calc/CalcHub";
 import { CALCULATORS } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { TOOLS } from "@/lib/tools";
@@ -59,10 +60,11 @@ export default function CalculatorsPage() {
           { href: "/poradniki/jak-zaczac-biegac", label: t("site.january.guide") },
         ]}
       />
-      <CalcIndex basePath="/kalkulatory" beforeList={<QuickStartCards />} collapsible byCategory />
+      <CalcHub basePath="/kalkulatory" />
       <Disclosure summary={t("calc.index.tablesGroupTitle")}>
         <p className="mb-4 text-sm text-muted">{t("calc.index.tablesGroupLead")}</p>
         <div className="flex flex-col gap-6">
+          <QuickStartCards />
           <TempoTargetsLinks />
           <PaceTablesLinks />
           <CityPagesLinks />
