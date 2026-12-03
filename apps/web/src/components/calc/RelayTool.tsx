@@ -92,7 +92,8 @@ export function RelayTool() {
           label={t("calc.relay.startTime")}
           value={view.start}
           onChange={(start) => update({ ...view, start })}
-          placeholder={t("calc.relay.startHint")}
+          hint={t("calc.relay.startHint")}
+          placeholder={t("calc.relay.startPlaceholder")}
           error={t("calc.relay.startError")}
           valid={startOk}
         />
