@@ -1,9 +1,10 @@
 import { useRouter } from "expo-router";
-import { Alert, Linking, Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
 import { catalogCodeFromId, planDayHeadline, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
 import { layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { openExternal } from "@/lib/openExternal";
 import { unitHref } from "@/components/catalog/links";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -24,7 +25,7 @@ function openWatchExport() {
     WEB_URL
       ? [
           { text: t("races.form.cancel"), style: "cancel" },
-          { text: t("plan.workout.mobileOpen"), onPress: () => void Linking.openURL(`${WEB_URL}/app/plan`) },
+          { text: t("plan.workout.mobileOpen"), onPress: () => void openExternal(`${WEB_URL}/app/plan`) },
         ]
       : [{ text: "OK" }],
   );

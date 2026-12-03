@@ -3,10 +3,11 @@
 
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { useRef, useState } from "react";
-import { Linking, Modal, View } from "react-native";
+import { Modal, View } from "react-native";
 import { OFF, isBarcode, offProductPage, type OffFood } from "@wydolni/core/off";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { openExternal } from "@/lib/openExternal";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
@@ -26,11 +27,11 @@ type State =
 export function OffAttribution({ code }: { code?: string | null }) {
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-      <TextLink label={t("nutrition.off.attribution")} variant="caption" tone="muted" underline onPress={() => void Linking.openURL(code ? offProductPage(code) : OFF.base)} />
+      <TextLink label={t("nutrition.off.attribution")} variant="caption" tone="muted" underline onPress={() => void openExternal(code ? offProductPage(code) : OFF.base)} />
       <AppText variant="caption" tone="muted">
         ·
       </AppText>
-      <TextLink label={t("nutrition.off.license")} variant="caption" tone="muted" underline onPress={() => void Linking.openURL(OFF.licenseUrl)} />
+      <TextLink label={t("nutrition.off.license")} variant="caption" tone="muted" underline onPress={() => void openExternal(OFF.licenseUrl)} />
     </View>
   );
 }
