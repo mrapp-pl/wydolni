@@ -1,0 +1,42 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// Source guard for apps/mobile: radios expose `checked`, radiogroups have an accessible name,
+// and Field puts its error into the accessible name (hints can be disabled on iOS).
+const ROOT = join(__dirname, "../../../apps/mobile/src");
+
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return files(path);
+    return /\.tsx$/.test(name) ? [path] : [];
+  });
+}
+
+const sources = files(ROOT).map((path) => ({ path, text: readFileSync(path, "utf8") }));
+
+describe("mobile accessibility guards", () => {
+  it("every radio Pressable uses accessibilityState.checked", () => {
+    const bad = sources.flatMap(({ path, text }) =>
+      [...text.matchAll(/accessibilityRole="radio"[^>]*?accessibilityState=\{\{([^}]*)\}\}/gs)]
+        .filter((m) => !/\bchecked\b/.test(m[1] ?? ""))
+        .map(() => path),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it("every radiogroup has an accessibilityLabel", () => {
+    const bad = sources.flatMap(({ path, text }) =>
+      [...text.matchAll(/<View\b[^>]*accessibilityRole="radiogroup"[^>]*>/gs)]
+        .filter((m) => !/accessibilityLabel=/.test(m[0]))
+        .map(() => path),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it("Field includes the error in the accessible name", () => {
+    const field = readFileSync(join(ROOT, "components/ui/Field.tsx"), "utf8");
+    expect(field).toContain("accessibilityLabel={error ? `${label}, ${error}` : label}");
+  });
+});

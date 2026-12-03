@@ -26,8 +26,8 @@ export function Field({ label, hint, error, numeric, reveal, style, onFocus, onB
       <AppText variant="caption">{label}</AppText>
       <View>
         <TextInput
-          accessibilityLabel={label}
-          accessibilityHint={message}
+          accessibilityLabel={error ? `${label}, ${error}` : label}
+          accessibilityHint={error ? undefined : hint}
           placeholderTextColor={c.muted}
           onFocus={(event) => {
             setFocused(true);
