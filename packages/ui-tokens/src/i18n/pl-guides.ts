@@ -12,6 +12,11 @@ export const plGuides = {
     calculators: "kalkulatory",
     glossary: "słownik biegacza",
     jump: "Przejdź do działu",
+    startHere: "Zacznij tutaj",
+    searchLabel: "Szukaj poradnika",
+    searchCount: "Znaleziono poradników: {count}",
+    searchEmpty: "Brak poradników pasujących do wyszukiwania.",
+    showRest: "Pokaż pozostałe ({count})",
     groups: {
       start: "Zaczynam biegać",
       race: "Start w zawodach",

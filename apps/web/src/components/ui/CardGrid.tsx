@@ -9,6 +9,7 @@ export function CardGrid({ children, "aria-label": ariaLabel }: { children: Reac
   );
 }
 
-export function CardGridItem({ children }: { children: ReactNode }) {
-  return <li className="flex flex-col [&>*]:flex-1">{children}</li>;
+/** `searchText` opts the item into `SearchField` filtering (becomes `data-search-text`). */
+export function CardGridItem({ children, searchText }: { children: ReactNode; searchText?: string }) {
+  return <li data-search-text={searchText} className="flex flex-col [&>*]:flex-1">{children}</li>;
 }

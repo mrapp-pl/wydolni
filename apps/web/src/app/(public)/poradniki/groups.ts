@@ -62,6 +62,12 @@ const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
   routes: ["bieganie-na-bieznii", "bieznia-lekkoatletyczna", "jak-zmierzyc-trase-biegowa", "profil-wysokosciowy-trasy", "trasa-biegu-gorskiego"],
 };
 
+/** Poradniki w rzędzie „Zacznij tutaj” (ręcznie wybrane, najlepsze pierwsze kroki). */
+export const START_HERE_SLUGS = ["jak-zaczac-biegac", "jaki-dystans-na-pierwszy-start", "jak-wybrac-buty-biegowe", "jak-czytac-tempo"] as const;
+
+/** Ile poradników działu widać od razu; reszta jest w rozwijanym bloku (nadal w HTML). */
+export const GROUP_VISIBLE = 8;
+
 /** Dzieli poradniki na działy; w każdym zachowuje kolejność z ORDER, a nieprzypisane (nowe) dopisuje na końcu w „Pozostałe”. */
 export function groupGuides<T extends { slug: string }>(guides: readonly T[]): { id: GuideGroupId; labelKey: ContentKey; items: T[] }[] {
   const bySlug = new Map(guides.map((g) => [g.slug, g]));

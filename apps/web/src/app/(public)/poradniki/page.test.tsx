@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import Page, { GUIDES, metadata } from "./page";
-import { groupGuides } from "./groups";
+import { groupGuides, GROUP_VISIBLE, START_HERE_SLUGS } from "./groups";
 
 const html = renderToStaticMarkup(<Page />);
 
@@ -50,5 +50,20 @@ describe("/poradniki", () => {
   it("pokazuje spis działów i nagłówki działów w kolejności", () => {
     expect(html).toContain('href="#start"');
     expect(html.indexOf('id="guides-start"')).toBeLessThan(html.indexOf('id="guides-race"'));
+  });
+
+  it("ma rząd „Zacznij tutaj” z 4 kartami i przyciski działów z licznikami", () => {
+    expect(html).toContain('id="guides-start-here"');
+    for (const slug of START_HERE_SLUGS) expect(GUIDES.map((g) => g.slug)).toContain(slug);
+    const chip = html.slice(html.indexOf('href="#race"'), html.indexOf('href="#training"'));
+    expect(chip.replace(/<[^>]+>|<!-- -->/g, "")).toMatch(/\(\d+\)/);
+  });
+
+  it("chowa w rozwijanym bloku tylko nadmiarowe poradniki działu, nadal w HTML", () => {
+    const race = groupGuides(GUIDES).find((g) => g.id === "race");
+    expect(race?.items.length).toBeGreaterThan(GROUP_VISIBLE);
+    expect(html).toContain("<details");
+    const rest = race?.items.slice(GROUP_VISIBLE) ?? [];
+    for (const g of rest) expect(html.indexOf(`href="/poradniki/${g.slug}"`)).toBeGreaterThan(html.indexOf("<details"));
   });
 });
