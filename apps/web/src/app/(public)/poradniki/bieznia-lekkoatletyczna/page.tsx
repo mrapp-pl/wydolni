@@ -51,6 +51,8 @@ const TOOLS: readonly (readonly [string, string])[] = [
   [calcPath("trackLaps"), "toolLaps"],
   [calcPath("trackSplits"), "toolSplits"],
   [calcPath("intervalSession"), "toolInterval"],
+  ["/poradniki/gdzie-biegac-nawierzchnie", "toolSurfaces"],
+  ["/poradniki/proba-czasowa-5-km", "toolTimeTrial"],
   ["/narzedzia/stoper-interwalow", "toolTimer"],
   ["/slownik", "toolGlossary"],
 ];

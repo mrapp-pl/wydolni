@@ -44,6 +44,9 @@ import { metadata as mWatch } from "./dlaczego-zegarek-pokazuje-wiecej-km/page";
 import { metadata as m20 } from "./jak-czytac-tempo/page";
 import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacers } from "./zajac-na-zawodach/page";
+import { metadata as mTimeTrial } from "./proba-czasowa-5-km/page";
+import { metadata as mEasyPace } from "./jak-wolno-biegac/page";
+import { metadata as mSurfaces } from "./gdzie-biegac-nawierzchnie/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
 import { metadata as mPaceBand } from "./jak-czytac-opaske-tempa/page";
 import { metadata as mHeat } from "./bieganie-w-upale/page";
@@ -95,6 +98,9 @@ export const GUIDES = [
   { slug: "dojazd-i-nocleg-przed-startem", title: text(mTravel.title), description: text(mTravel.description) },
   { slug: "jak-czytac-plan-treningowy", title: text(mReadPlan.title), description: text(mReadPlan.description) },
   { slug: "zajac-na-zawodach", title: text(mPacers.title), description: text(mPacers.description) },
+  { slug: "proba-czasowa-5-km", title: text(mTimeTrial.title), description: text(mTimeTrial.description) },
+  { slug: "jak-wolno-biegac", title: text(mEasyPace.title), description: text(mEasyPace.description) },
+  { slug: "gdzie-biegac-nawierzchnie", title: text(mSurfaces.title), description: text(mSurfaces.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "sztafeta-jak-zorganizowac", title: text(mRelay.title), description: text(mRelay.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },

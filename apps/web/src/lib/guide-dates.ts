@@ -53,5 +53,8 @@ export const GUIDE_MODIFIED: Readonly<Record<string, string>> = {
   "ubior-na-bieganie-zima": "2026-11-30",
   "wzor-riegela": "2026-12-01",
   "zajac-na-zawodach": "2026-12-02",
+  "gdzie-biegac-nawierzchnie": "2026-12-03",
+  "jak-wolno-biegac": "2026-12-03",
+  "proba-czasowa-5-km": "2026-12-03",
   "zapisy-na-bieg-krok-po-kroku": "2026-12-02",
 };
