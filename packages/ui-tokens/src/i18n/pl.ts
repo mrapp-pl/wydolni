@@ -193,7 +193,7 @@ export const pl = {
     },
     search: {
       title: "Szukaj na Wydolni",
-      lead: "Kalkulatory, narzędzia, poradniki i hasła słownika — wpisz nazwę lub słowo.",
+      lead: "Kalkulatory, narzędzia, poradniki, plany, miasta i hasła słownika — wpisz nazwę lub słowo.",
       label: "Czego szukasz?",
       submit: "Szukaj",
       empty: "Nic nie znaleziono. Spróbuj krótszego słowa albo wejdź na listę kalkulatorów.",
@@ -203,6 +203,8 @@ export const pl = {
       kindTool: "Narzędzie",
       kindGuide: "Poradnik",
       kindTerm: "Słownik",
+      kindPlan: "Plan",
+      kindCity: "Miasto",
       notFoundLabel: "Poszukaj na stronie",
     },
     notFound: {

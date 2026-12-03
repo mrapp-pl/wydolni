@@ -1,5 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { glossarySlug } from "@wydolni/core/glossary";
 import { searchEntries } from "@wydolni/core/site-search";
 import { CALCULATORS } from "@/components/calc/registry";
 import { TOOLS } from "@/lib/tools";
@@ -25,6 +28,28 @@ describe("/szukaj", () => {
   it("finds the pace calculator regardless of diacritics", () => {
     expect(searchEntries(entries, "polmaraton").length).toBeGreaterThan(0);
     expect(searchEntries(entries, "metronom").some((e) => e.href === "/narzedzia/metronom-biegowy")).toBe(true);
+  });
+
+  it("links glossary terms to their own page and indexes plans and city pages", () => {
+    const terms = entries.filter((e) => e.kind === "term");
+    expect(terms.length).toBeGreaterThan(0);
+    for (const e of terms) expect(e.href).toBe(`/slownik/${glossarySlug(e.title)}`);
+    expect(entries.filter((e) => e.kind === "plan").map((e) => e.href)).toContain("/plany/10-km");
+    expect(entries.filter((e) => e.kind === "city").length).toBeGreaterThan(0);
+    expect(searchEntries(entries, "krakowie").some((e) => e.kind === "city")).toBe(true);
+  });
+
+  it("every href resolves to an existing route folder", () => {
+    const root = join(__dirname, "..");
+    for (const e of entries) {
+      const [first, second] = e.href.split("/").filter(Boolean);
+      const base = join(root, first!);
+      expect(existsSync(base), e.href).toBe(true);
+      if (second) {
+        const dynamic = existsSync(join(base, "[slug]")) || existsSync(join(base, "[miasto]"));
+        expect(dynamic || existsSync(join(base, second)), e.href).toBe(true);
+      }
+    }
   });
 
   it("renders a labelled search input", () => {

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { GLOSSARY } from "@wydolni/core/glossary";
+import { GLOSSARY, glossarySlug } from "@wydolni/core/glossary";
+import { PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
 import type { SearchEntry } from "@wydolni/core/site-search";
-import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { CALCULATORS } from "@/components/calc/registry";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SiteSearch } from "@/components/site/SiteSearch";
+import { readCityPages } from "@/lib/city-catalog-files";
 import { TOOLS } from "@/lib/tools";
 import { GUIDES } from "../poradniki/page";
 
@@ -30,7 +32,19 @@ export function buildSearchEntries(): SearchEntry[] {
       description: t(`calc.${tool.key}.lead`),
     })),
     ...GUIDES.map((g): SearchEntry => ({ kind: "guide", href: `/poradniki/${g.slug}`, title: g.title, description: g.description })),
-    ...GLOSSARY.map((g): SearchEntry => ({ kind: "term", href: "/slownik", title: g.term, description: g.definition })),
+    ...GLOSSARY.map((g): SearchEntry => ({ kind: "term", href: `/slownik/${glossarySlug(g.term)}`, title: g.term, description: g.definition })),
+    ...PUBLISHED_PLAN_SLUGS.map((slug): SearchEntry => ({
+      kind: "plan",
+      href: `/plany/${slug}`,
+      title: t(`plany.${slug}.title` as MessageKey),
+      description: t(`plany.${slug}.description` as MessageKey),
+    })),
+    ...readCityPages().map((c): SearchEntry => ({
+      kind: "city",
+      href: `/bieganie/${c.slug}`,
+      title: t("bieganie.title", { locative: c.locative }),
+      description: c.intro,
+    })),
   ];
 }
 
@@ -55,6 +69,8 @@ export default function SearchPage() {
             tool: t("site.search.kindTool"),
             guide: t("site.search.kindGuide"),
             term: t("site.search.kindTerm"),
+            plan: t("site.search.kindPlan"),
+            city: t("site.search.kindCity"),
           },
         }}
       />
