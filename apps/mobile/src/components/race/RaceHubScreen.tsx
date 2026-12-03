@@ -258,10 +258,10 @@ export function RaceHubScreen({ id }: { id: string }) {
           )}
           {splitRows.map((r) => (
             <Row key={r.km} wrap={false}>
-              <AppText variant="number" style={{ width: 44 }}>
+              <AppText variant="number" style={{ minWidth: 44 }}>
                 {formatKm(r.km)}
               </AppText>
-              <AppText variant="number" style={{ width: 56 }}>
+              <AppText variant="number" style={{ minWidth: 56 }}>
                 {formatPace(r.actualPace)}
               </AppText>
               <AppText variant="number" tone="muted">
@@ -322,13 +322,13 @@ export function RaceHubScreen({ id }: { id: string }) {
           <AppText tone="muted">{s.pacing.byEffort ? t("races.strategy.byEffort") : t("races.strategy.flat")}</AppText>
           {s.pacing.rows.map((r) => (
             <Row key={r.marker} wrap={false}>
-              <AppText variant="number" style={{ width: 44 }}>
+              <AppText variant="number" style={{ minWidth: 44 }}>
                 {formatKm(r.marker)}
               </AppText>
-              <AppText variant="number" style={{ width: 56 }}>
+              <AppText variant="number" style={{ minWidth: 56 }}>
                 {formatPace(r.paceSecPerKm)}
               </AppText>
-              <AppText variant="number" style={{ width: 72 }}>
+              <AppText variant="number" style={{ minWidth: 72 }}>
                 {formatDuration(r.cumulativeS)}
               </AppText>
               {r.cue ? (
@@ -417,10 +417,10 @@ export function RaceHubScreen({ id }: { id: string }) {
             {s.fuel.intakes.map((x, i) => (
               <View key={i} style={{ gap: 2 }}>
                 <Row wrap={false}>
-                  <AppText variant="number" style={{ width: 52 }}>
+                  <AppText variant="number" style={{ minWidth: 52 }}>
                     {formatKm(x.km)} km
                   </AppText>
-                  <AppText variant="number" style={{ width: 56 }}>
+                  <AppText variant="number" style={{ minWidth: 56 }}>
                     {formatDuration(x.minute * 60)}
                   </AppText>
                   <AppText style={{ flexShrink: 1 }}>
@@ -461,7 +461,7 @@ export function RaceHubScreen({ id }: { id: string }) {
         {s.day ? (
           s.day.map((item) => (
             <Row key={`${item.kind}-${item.offsetMin}`} wrap={false}>
-              <AppText variant="number" style={{ width: 56 }}>
+              <AppText variant="number" style={{ minWidth: 56 }}>
                 {item.time}
               </AppText>
               <AppText style={{ flexShrink: 1 }} variant={item.kind === "start" ? "label" : "body"}>
