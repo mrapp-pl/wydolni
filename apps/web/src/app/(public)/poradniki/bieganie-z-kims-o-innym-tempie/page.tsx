@@ -5,6 +5,8 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } fr
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -80,6 +82,7 @@ export default function PairRunGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.pairRun.name")} lead={tc("guides.pairRun.lead")} />
+      <RelatedContent refs={relatedForGuide("bieganie-z-kims-o-innym-tempie")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.pairRun.disclaimer")}</GuideNote>

@@ -6,6 +6,8 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } fr
 import { calcPath } from "@/components/calc/registry";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -70,6 +72,7 @@ export default function AgeCategoriesGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.ageCategories.name")} lead={tc("guides.ageCategories.lead")} />
+      <RelatedContent refs={relatedForGuide("kategorie-wiekowe-w-biegach")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.ageCategories.disclaimer")}</GuideNote>

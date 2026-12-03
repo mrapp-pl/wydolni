@@ -7,6 +7,8 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } fr
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { GuideNote } from "@/components/site/GuideNote";
@@ -90,6 +92,7 @@ export default function ReadPaceGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.readPace.name")} lead={tc("guides.readPace.lead")} />
+      <RelatedContent refs={relatedForGuide("jak-czytac-tempo")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.readPace.disclaimer")}</GuideNote>

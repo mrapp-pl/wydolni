@@ -7,6 +7,8 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } fr
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -88,6 +90,7 @@ export default function ElevationProfileGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.elevationProfile.name")} lead={tc("guides.elevationProfile.lead")} />
+      <RelatedContent refs={relatedForGuide("profil-wysokosciowy-trasy")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.elevationProfile.disclaimer")}</GuideNote>

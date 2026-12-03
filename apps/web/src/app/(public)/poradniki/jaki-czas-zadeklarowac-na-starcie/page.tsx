@@ -9,6 +9,8 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } fr
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -107,6 +109,7 @@ export default function DeclaredTimeGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.declaredTime.name")} lead={tc("guides.declaredTime.lead")} />
+      <RelatedContent refs={relatedForGuide("jaki-czas-zadeklarowac-na-starcie")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.declaredTime.disclaimer")}</GuideNote>

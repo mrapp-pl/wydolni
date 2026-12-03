@@ -7,6 +7,8 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } fr
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
@@ -85,6 +87,7 @@ export default function ShoeCostGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.shoeCostGuide.name")} lead={tc("guides.shoeCostGuide.lead")} />
+      <RelatedContent refs={relatedForGuide("koszt-butow-na-kilometr")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.shoeCostGuide.disclaimer")}</GuideNote>
