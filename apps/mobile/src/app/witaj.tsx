@@ -153,7 +153,7 @@ export default function WelcomeScreen() {
       </Card>
       <Card>
         <Section title={t("auth.onboarding.type.title")}>
-          <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t("auth.onboarding.type.title")} style={{ gap: space.sm }}>
             {USER_TYPES.map((type) => (
               <Choice
                 key={type}
@@ -171,7 +171,7 @@ export default function WelcomeScreen() {
       </Card>
       <Card>
         <Section title={t("auth.onboarding.goal.title")} lead={t("auth.onboarding.goal.lead")}>
-          <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t("auth.onboarding.goal.title")} style={{ gap: space.sm }}>
             {GOALS.map((option) => (
               <Choice
                 key={option}

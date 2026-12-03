@@ -27,7 +27,7 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={{
         minHeight: layout.touch,
@@ -123,7 +123,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
       <Field label={t("journal.manual.time")} value={values.time} onChangeText={set("time")} error={errors.time} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder="gg:mm" />
       <View style={{ gap: space.xs }}>
         <AppText variant="caption">{t("journal.manual.sport")}</AppText>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("journal.manual.sport")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {SPORTS.map((s) => (
             <Chip key={s} label={sportLabel(s)} selected={values.sport === s} onPress={() => set("sport")(s)} />
           ))}

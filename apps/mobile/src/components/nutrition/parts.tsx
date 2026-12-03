@@ -52,7 +52,7 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
             <Pressable
               key={o.value}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              accessibilityState={{ checked: selected }}
               onPress={() => onChange(o.value)}
               style={{
                 minHeight: layout.touch,

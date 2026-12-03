@@ -72,7 +72,7 @@ export function Choice({ label, hint, selected, onPress }: { label: string; hint
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={{
         minHeight: layout.touch,

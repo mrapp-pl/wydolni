@@ -35,7 +35,7 @@ export function Segmented<T extends string>({
   return (
     <View style={{ gap: space.xs }}>
       <AppText variant="caption">{label}</AppText>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs, backgroundColor: c.lane, borderRadius: radius.control, padding: space.xs }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs, backgroundColor: c.lane, borderRadius: radius.control, padding: space.xs }}>
         {options.map((o) => {
           const active = o.value === value;
           return (
