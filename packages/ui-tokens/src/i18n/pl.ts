@@ -81,6 +81,7 @@ export const pl = {
     openApp: "Otwórz panel",
     backToSite: "Wróć na stronę",
     mainMenu: "Menu główne",
+    bottomMenu: "Menu strony na telefonie",
     panelMenu: "Menu panelu",
     footerMenu: "Na skróty",
     guides: "Poradniki",
