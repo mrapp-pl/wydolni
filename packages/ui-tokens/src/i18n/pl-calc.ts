@@ -165,7 +165,7 @@ export const plCalc = {
     cooper: "VO2max Coopera",
     runKcal: "Kalorie w biegu",
     course: "Korekta trasy",
-    carbo: "Carbo-loading",
+    carbo: "Ładowanie węglowodanów",
     gels: "Żele",
   },
   conversion: {
@@ -1440,10 +1440,10 @@ export const plCalc = {
       empty: "Wpisz dystans, czas na płaskim i przewyższenie, a policzymy czas na trasie.",
     },
     carbo: {
-      name: "Carbo-loading",
-      title: "Kalkulator carbo-loadingu przed startem",
+      name: "Ładowanie węglowodanów",
+      title: "Kalkulator ładowania węglowodanów przed startem",
       description:
-        "Ile węglowodanów jeść przed startem? Policz gramy na dzień z masy ciała i przewidywanego czasu biegu.",
+        "Ile węglowodanów jeść przed startem (carbo-loading)? Policz gramy na dzień z masy ciała i przewidywanego czasu biegu.",
       weight: "Masa ciała (kg)",
       weightHint: "Nie zapisujemy jej — liczymy tylko na Twoim urządzeniu.",
       expected: "Przewidywany czas biegu",
