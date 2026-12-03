@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { nbspPl } from "@wydolni/core/text";
 import { H1_CLASS, LEAD_CLASS } from "./layout";
 
 type HubHeaderProps = {
@@ -18,7 +19,7 @@ export function HubHeader({ title, lead, action, search }: HubHeaderProps) {
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className={H1_CLASS}>{title}</h1>
-          {lead ? <p className={LEAD_CLASS}>{lead}</p> : null}
+          {lead ? <p className={LEAD_CLASS}>{nbspPl(lead)}</p> : null}
         </div>
         {action}
       </div>
