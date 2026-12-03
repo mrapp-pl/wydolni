@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { daylightCityById } from "./daylight";
 import { CITY_PAGES, cityVerificationNote, getCityPage } from "./city-pages";
 
 describe("city-pages (pilot #181)", () => {
@@ -38,6 +39,24 @@ describe("city-pages (pilot #181)", () => {
       expect(c?.locative, slug).toBe(locative);
       expect(c?.verifiedAt, slug).toBeNull();
       expect(c?.places.length, slug).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it("partie A i B: miasta z danymi do kalkulatora światła dnia i poprawny miejscownik", () => {
+    const want: Record<string, string> = {
+      gdansk: "Gdańsku",
+      lodz: "Łodzi",
+      katowice: "Katowicach",
+      lublin: "Lublinie",
+      szczecin: "Szczecinie",
+      bydgoszcz: "Bydgoszczy",
+      bialystok: "Białymstoku",
+      rzeszow: "Rzeszowie",
+    };
+    for (const [slug, locative] of Object.entries(want)) {
+      const c = getCityPage(slug);
+      expect(c?.locative, slug).toBe(locative);
+      expect(c?.verifiedAt, slug).toBeNull();
+      expect(daylightCityById(slug), slug).toBeDefined();
     }
   });
   it("nieznany adres → undefined", () => expect(getCityPage("x")).toBeUndefined());
