@@ -33,6 +33,27 @@ describe("parseCatalogRace", () => {
     }
   });
 
+  it("pola trasy: opcjonalne i sprawdzane", () => {
+    const plain = parseCatalogRace(valid);
+    expect(plain.ok && "timeLimitMinutes" in plain.race).toBe(false);
+    const ok = parseCatalogRace({ ...valid, timeLimitMinutes: 180, surface: "trail", profile: "hilly", courseNote: "  Dwie pętle po lesie.  " });
+    expect(ok.ok && ok.race).toMatchObject({ timeLimitMinutes: 180, surface: "trail", profile: "hilly", courseNote: "Dwie pętle po lesie." });
+    const bad: Record<string, unknown>[] = [
+      { timeLimitMinutes: 0 },
+      { timeLimitMinutes: 90.5 },
+      { timeLimitMinutes: "180" },
+      { surface: "sand" },
+      { profile: "steep" },
+      { courseNote: "" },
+      { courseNote: "x".repeat(281) },
+      { courseNote: "Więcej na https://przyklad.example/trasa" },
+      { courseNote: "Zobacz www.trasa.pl" },
+      { courseNote: "Pytania: jan@przyklad.pl" },
+      { courseNote: "Dzwoń 600 700 800" },
+    ];
+    for (const extra of bad) expect(parseCatalogRace({ ...valid, ...extra }).ok, JSON.stringify(extra)).toBe(false);
+  });
+
   it.each([
     [null, "obiektem"],
     [[], "obiektem"],
