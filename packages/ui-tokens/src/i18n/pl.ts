@@ -152,6 +152,19 @@ export const pl = {
       plan5k: { title: "Od zera do 5 km", lead: "10 tygodni, trzy krótkie treningi w tygodniu: od minuty biegu do 30 minut bez przerwy." },
       predict: { title: "Na co mnie stać?", lead: "Prognoza wyniku na inne dystanse z Twojego rekordu." },
     },
+    hubs: {
+      title: "Wszystko w jednym miejscu",
+      guides: { title: "Poradniki", lead: "Jak zacząć, trenować mądrze i startować — krok po kroku." },
+      calculators: { title: "Kalkulatory", lead: "Tempo, strefy, prognoza wyniku — z opisem metody." },
+      plans: { title: "Plany", lead: "Gotowe plany pod 5 km, 10 km i dalej." },
+      tools: { title: "Narzędzia", lead: "Karta startu, marszobieg, trening grupowy i inne." },
+      races: { title: "Starty", lead: "Kalendarz biegów i trasy w Twojej okolicy." },
+    },
+    pick: {
+      title: "Na dziś",
+      guide: { title: "Jak zacząć biegać", lead: "Poradnik dla początkujących: pierwsze tygodnie bez kontuzji.", meta: "Poradnik" },
+      calc: { title: "Tempo, czas i dystans", lead: "Policz brakującą wartość w pół minuty.", meta: "Kalkulator" },
+    },
     sections: {
       calculators: {
         title: "Kalkulatory",
