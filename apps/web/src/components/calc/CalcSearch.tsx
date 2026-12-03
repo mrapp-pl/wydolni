@@ -42,7 +42,7 @@ export function CalcSearch({
   labels: CalcSearchLabels;
   /** Shown between the search field and the list while not searching (e.g. "start from a goal" cards). */
   beforeList?: ReactNode;
-  /** Groups become disclosures (collapsed until the user searches); all links stay in the HTML. */
+  /** Groups become disclosures (first one open, the rest collapsed until the user searches); all links stay in the HTML. */
   collapsible?: boolean;
 }) {
   const [query, setQuery] = useState("");
@@ -79,11 +79,11 @@ export function CalcSearch({
         </p>
       ) : (
         <div className="flex flex-col gap-6">
-          {groups.map((group) => {
+          {groups.map((group, index) => {
             const inGroup = shown.filter((i) => i.group === group);
             if (inGroup.length === 0) return null;
             return (
-              <GroupBlock key={group} title={labels.groups[group] ?? group} count={inGroup.length} collapsible={collapsible} open={searching}>
+              <GroupBlock key={group} title={labels.groups[group] ?? group} count={inGroup.length} collapsible={collapsible} open={searching || index === 0}>
                 <ul className="grid gap-3 sm:grid-cols-2 wide:grid-cols-3">
                   {inGroup.map((entry) => (
                     <li key={entry.id}>
