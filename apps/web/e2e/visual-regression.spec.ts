@@ -3,17 +3,8 @@ import { expect, test } from "@playwright/test";
 // Prosta regresja wizualna bez zrzutów wzorcowych (zrzuty zależą od systemu i są kruche w CI) i bez płatnych usług.
 // Każda strona z /sitemap.xml, telefon (375 px) i desktop (1280 px), motyw jasny i ciemny — jeden kontekst na wariant.
 // Sprawdza: zepsute obrazy i lokalne odpowiedzi >= 400, CLS, czcionki i widoczność tekstu, pustą stronę, jasność tła.
-// Zewnętrzne żądania są pomijane. Znane, jeszcze nienaprawione błędy: lista KNOWN niżej (klucz: "ścieżka|kategoria").
-const KNOWN = new Set<string>([
-  // Realny CLS 0.1–0.56 (treść pod narzędziem skacze po hydratacji; zmierzone na buildzie main, powtarzalnie):
-  "/kalkulatory/progresja-tygodnia|cls", // TODO #1081
-  "/narzedzia/marszobieg|cls", // TODO #1081
-  "/narzedzia/stoper-interwalow|cls", // TODO #1081
-  "/narzedzia/trening-grupowy|cls", // TODO #1081
-  "/kalkulatory/wyzwanie-4-tygodnie|cls", // TODO #1081
-  "/narzedzia/karta-startu|cls", // TODO #1081
-  "/plan-na-cel|cls", // TODO #1081
-]);
+// Zewnętrzne żądania są pomijane. Znane, jeszcze nienaprawione błędy: lista KNOWN niżej (klucz: "ścieżka|kategoria"); obecnie pusta.
+const KNOWN = new Set<string>([]);
 
 const BASE = "http://127.0.0.1:3100";
 const CLS_LIMIT = 0.1;
