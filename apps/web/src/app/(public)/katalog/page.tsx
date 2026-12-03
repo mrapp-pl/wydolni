@@ -4,7 +4,9 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { unitPath } from "@/components/calc/catalog";
 import { CatalogBrowser } from "@/components/calc/CatalogBrowser";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { HubHeader } from "@/components/ui/HubHeader";
+import { PAGE_STACK } from "@/components/ui/layout";
 
 export const metadata: Metadata = {
   title: t("calc.catalog.metaTitle"),
@@ -21,6 +23,11 @@ export const metadata: Metadata = {
 };
 
 export default function CatalogPage() {
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("calc.catalog.crumbParent"), path: "/kalkulatory" },
+    { name: t("calc.catalog.title"), path: "/katalog" },
+  ];
   const graph = [
     {
       "@type": "CollectionPage",
@@ -39,16 +46,14 @@ export default function CatalogPage() {
         })),
       },
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("calc.catalog.title"), path: "/katalog" },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
   return (
-    <>
-      <PageHeader title={t("calc.catalog.title")} lead={t("calc.catalog.lead")} />
+    <div className={PAGE_STACK}>
+      <Breadcrumbs crumbs={crumbs} label={t("calc.catalog.crumbsLabel")} />
+      <HubHeader title={t("calc.catalog.title")} lead={t("calc.catalog.lead")} />
       <CatalogBrowser />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </>
+    </div>
   );
 }

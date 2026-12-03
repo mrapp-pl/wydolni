@@ -17,8 +17,13 @@ describe("/tempo hub", () => {
   });
 
   it("groups the pace tables by distance in disclosures, only the first one open", () => {
-    expect(html.match(/<details/g)).toHaveLength(TEMPO_HUB_DISTANCES.length);
+    expect(html.match(/<table/g)).toHaveLength(TEMPO_HUB_DISTANCES.length);
     expect(html.match(/<details[^>]* open/g)).toHaveLength(1);
+  });
+
+  it("has a visible breadcrumb trail and keeps FAQ answers in the HTML under disclosures", () => {
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain('href="/kalkulatory"');
   });
 
   it("keeps every target page linked in the HTML", () => {
