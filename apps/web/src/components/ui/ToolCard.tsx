@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { nbspPl } from "@wydolni/core/text";
+import { BigNumber } from "./BigNumber";
 import { Card } from "./Card";
 import { CARD_LINK, CARD_LINKED } from "./card-link";
 
@@ -45,10 +46,7 @@ export function ToolCard({
       </div>
       <p className="flex flex-col gap-0.5">
         <span className="text-xs text-muted">{exampleLabel}</span>
-        <span className="flex flex-wrap items-baseline gap-x-1.5 text-ink">
-          <span className="text-[32px] leading-none font-bold tabular-nums">{exampleValue}</span>
-          <span className="text-sm font-medium text-muted">{exampleUnit}</span>
-        </span>
+        <BigNumber value={exampleValue} unit={exampleUnit} size="card" />
       </p>
     </Card>
   );

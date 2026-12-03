@@ -1,19 +1,25 @@
 import type { ReactNode } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { BigNumber } from "@/components/ui/BigNumber";
 import { Icon } from "@/components/ui/Icon";
+import { RouteLine } from "@/components/ui/RouteLine";
 
 // Prezentacja wyników: liczby zawsze `font-numeric`, kolor neutralny (kolor tylko ze znaczeniem).
 
-/** Główny wynik: jedna duża liczba z etykietą (jak „jedna liczba na wyjściu”, szczegóły niżej). */
+/**
+ * Główny wynik: jedna duża liczba z etykietą (40–72 px, tabularna), jednostka przygaszona obok, kontekst pod spodem,
+ * pod całością cienka linia profilu trasy (motyw marki, jedna na wynik). Długie wartości tekstowe (> 9 znaków)
+ * dostają mniejszy rozmiar, żeby nie zawijały się na telefonie.
+ */
 export function ResultHero({ label, value, unit, note }: { label: string; value: string; unit?: string; note?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
       <p className="text-sm font-medium text-muted">{label}</p>
-      <p className="text-xxl font-semibold text-ink">
-        {value}
-        {unit ? <span className="ml-1 text-lg font-medium text-muted">{unit}</span> : null}
+      <p>
+        <BigNumber value={value} unit={unit} size={value.length > 9 ? "card" : "hero"} />
       </p>
       {note ? <p className="text-sm text-muted">{note}</p> : null}
+      <RouteLine seed={1} className="mt-1 max-w-sm" />
     </div>
   );
 }

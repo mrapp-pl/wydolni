@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BigNumber } from "./BigNumber";
 
 /**
  * Result first: the number is the biggest thing on the screen (40–72 px, tabular, bold), the unit is muted,
@@ -19,9 +20,8 @@ export function ResultHero({
 }) {
   return (
     <div className="flex flex-col gap-1" {...(live ? { role: "status", "aria-live": "polite" as const } : {})}>
-      <p className="flex flex-wrap items-baseline gap-x-2 text-ink">
-        <span className="text-[40px] leading-none font-bold tabular-nums sm:text-[56px] wide:text-[72px]">{value}</span>
-        {unit ? <span className="text-lg font-medium text-muted">{unit}</span> : null}
+      <p>
+        <BigNumber value={value} unit={unit} size="hero" />
       </p>
       {context ? <p className="text-md text-muted">{context}</p> : null}
       {children}
