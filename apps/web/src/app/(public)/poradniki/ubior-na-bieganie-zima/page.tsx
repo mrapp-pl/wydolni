@@ -6,6 +6,8 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } fr
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -114,6 +116,7 @@ export default function WinterOutfitGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.winterOutfit.name")} lead={tc("guides.winterOutfit.lead")} />
+      <RelatedContent refs={relatedForGuide("ubior-na-bieganie-zima")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.winterOutfit.disclaimer")}</GuideNote>

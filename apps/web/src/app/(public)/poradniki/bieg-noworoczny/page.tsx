@@ -5,6 +5,8 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } fr
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -66,6 +68,7 @@ export default function NewYearRunGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.newYearRun.name")} lead={tc("guides.newYearRun.lead")} />
+      <RelatedContent refs={relatedForGuide("bieg-noworoczny")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.newYearRun.disclaimer")}</GuideNote>

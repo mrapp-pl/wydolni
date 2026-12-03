@@ -8,6 +8,16 @@ const g = (key: string) => () => tc(`guides.${key}.title` as ContentKey);
 
 /** Guide slug (`/poradniki/<slug>`) → link label. A test checks that every guide in the "see also" mapping is listed here. */
 export const GUIDE_LABELS: Readonly<Record<string, () => string>> = {
+  "bieg-noworoczny": g("newYearRun"),
+  "grupa-biegowa-dla-poczatkujacych": g("runningGroup"),
+  "ile-razy-w-tygodniu-biegac": g("runsPerWeek"),
+  "jak-rozlozyc-tempo-na-dystansie": g("pacingSplits"),
+  "jak-wybrac-buty-biegowe": g("shoes"),
+  "jak-wybrac-klub-biegowy": g("clubChoice"),
+  "jak-zaczac-biegac": g("startRunning"),
+  "jaki-czas-zadeklarowac-na-starcie": g("declaredTime"),
+  "pierwszy-maraton": g("firstMarathon"),
+  "rozgrzewka-przed-biegiem": g("warmUp"),
   "bieganie-na-bieznii": g("treadmill"),
   "bieganie-po-zmroku": g("darkRun"),
   "bieganie-pod-gore": g("hillRun"),

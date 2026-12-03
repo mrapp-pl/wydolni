@@ -5,6 +5,8 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } fr
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -86,6 +88,7 @@ export default function StartRunningGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.startRunning.name")} lead={tc("guides.startRunning.lead")} />
+      <RelatedContent refs={relatedForGuide("jak-zaczac-biegac")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.startRunning.disclaimer")}</GuideNote>

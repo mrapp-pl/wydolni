@@ -7,6 +7,8 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } fr
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { RelatedContent } from "@/components/site/RelatedContent";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -97,6 +99,7 @@ export default function RiegelGuidePage() {
   return (
     <>
       <PageHeader title={tc("guides.riegel.name")} lead={tc("guides.riegel.lead")} />
+      <RelatedContent refs={relatedForGuide("wzor-riegela")} />
       <UpdatedOn date={MODIFIED} />
       <FreeNote />
       <GuideNote>{tc("guides.riegel.disclaimer")}</GuideNote>
