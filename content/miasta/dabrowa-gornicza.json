@@ -1,0 +1,31 @@
+{
+  "slug": "dabrowa-gornicza",
+  "name": "Dąbrowa Górnicza",
+  "locative": "Dąbrowie Górniczej",
+  "intro": "Dąbrowa Górnicza ma kilka zbiorników Pogoria, wokół których biega się po płaskich, otwartych ścieżkach. To dobre miejsce na równe wybieganie albo spokojniejszy bieg z widokiem na wodę.",
+  "places": [
+    {
+      "name": "Zalew Pogoria III",
+      "note": "Największy zbiornik w mieście; wokół niego da się ułożyć długą, płaską pętlę na równe tempo."
+    },
+    {
+      "name": "Zalew Pogoria I",
+      "note": "Mniejszy zbiornik z zielonym otoczeniem — wygodny na rozbieganie i krótsze pętle."
+    },
+    {
+      "name": "Zalew Pogoria IV",
+      "note": "Spokojniejsze otoczenie wody, dobre na wolniejszy bieg z dala od ruchu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Dąbrowa Górnicza — oficjalny serwis miasta",
+      "url": "https://www.dabrowa-gornicza.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

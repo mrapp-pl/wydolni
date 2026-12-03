@@ -1,0 +1,31 @@
+{
+  "slug": "konin",
+  "name": "Konin",
+  "locative": "Koninie",
+  "intro": "Konin leży nad Wartą i otaczają go jeziora poeksploatacyjne oraz tereny rekreacyjne. To miasto głównie płaskie, więc dobrze się tu biega równym tempem.",
+  "places": [
+    {
+      "name": "Bulwary nad Wartą",
+      "note": "Ścieżka wzdłuż rzeki — płaska, dobra na równe tempo i dłuższe wybiegania."
+    },
+    {
+      "name": "Jezioro Pątnowskie",
+      "note": "Duży zbiornik na obrzeżach miasta; otwarte, płaskie otoczenie sprzyja spokojnym biegom."
+    },
+    {
+      "name": "Jezioro Gosławickie",
+      "note": "Zbiornik z terenami rekreacyjnymi wokół — dobre miejsce na rozbieganie."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Konin — oficjalny serwis miasta",
+      "url": "https://www.konin.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

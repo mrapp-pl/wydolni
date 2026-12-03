@@ -1,0 +1,31 @@
+{
+  "slug": "walbrzych",
+  "name": "Wałbrzych",
+  "locative": "Wałbrzychu",
+  "intro": "Wałbrzych leży wśród wzgórz Sudetów Środkowych, więc biegi często oznaczają podbiegi. To dobre miejsce na trening siły biegowej i na biegi po leśnych ścieżkach.",
+  "places": [
+    {
+      "name": "Park Sobieskiego",
+      "note": "Miejski park w centrum — wygodny na krótkie pętle i rozbieganie."
+    },
+    {
+      "name": "Góra Chełmiec",
+      "note": "Wzniesienie nad miastem z leśnymi szlakami; dobre na podbiegi i trening siły."
+    },
+    {
+      "name": "Okolice Zamku Książ",
+      "note": "Leśne drogi i ścieżki w sąsiedztwie zamku, wygodne na dłuższy, spokojny bieg."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wałbrzych — oficjalny serwis miasta",
+      "url": "https://www.um.walbrzych.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}
