@@ -73,6 +73,8 @@ export const plStarty = {
     shareCopied: "Skopiowano link — wklej go w wiadomość.",
     shareFailed: "Nie udało się skopiować. Zaznacz adres strony i skopiuj go ręcznie.",
     bagLink: "Co spakować na ten start: torba startowa",
+    similarTitle: "Podobne starty",
+    similarItem: "{name} — {city}, {date}",
   },
   newYear: {
     name: "Biegi noworoczne {year}",
