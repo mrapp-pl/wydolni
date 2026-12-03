@@ -246,4 +246,14 @@ describe("glossary related links", () => {
   it("returns an empty list for a term without related links", () => {
     expect(glossaryRelated({ term: "x", definition: "", href: "/", linkLabel: "" })).toEqual([]);
   });
+
+  it("has backyard ultra, finisher medal and finish zone, each with an alias, a slug and no health wording", () => {
+    for (const term of ["Backyard ultra", "Medal finishera", "Strefa mety"]) {
+      const g = GLOSSARY.find((x) => x.term === term);
+      expect(g, term).toBeDefined();
+      expect(g?.aliases?.length, term).toBeGreaterThan(0);
+      expect(glossarySlug(term), term).toMatch(/^[a-z0-9-]+$/);
+      expect(g?.definition, term).not.toMatch(/zdrow|kontuz|leki|dieta|lekarz/i);
+    }
+  });
 });

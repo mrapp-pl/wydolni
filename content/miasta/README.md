@@ -2,7 +2,7 @@
 
 Jedno miasto = jeden plik `<slug>.json` (nazwa pliku = `slug`). Format i reguły sprawdza `packages/core/src/city-pages.ts`
 (test `city-pages.test.ts` waliduje każdy plik z tego folderu i wskazuje błędne pole). Strona `/bieganie/<slug>`, sitemap
-i lista miast w `/kalkulatory` biorą nowe pliki automatycznie — bez zmian w kodzie.
+i lista miast w `/kalkulatory` biorą nowe pliki automatycznie — bez zmian w kodzie. Indeks wszystkich miast, `/bieganie`, też buduje się z tego folderu.
 
 ```json
 {

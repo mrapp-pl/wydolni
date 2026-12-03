@@ -65,6 +65,7 @@ export default async function CityPage({ params }: Props) {
     },
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
+      { name: t("bieganie.crumb"), path: "/bieganie" },
       { name: city.name, path: pathOf(city.slug) },
     ]),
   ];
