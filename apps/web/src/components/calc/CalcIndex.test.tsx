@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DISTANCE_IN_TIME_MINUTES, PACE_TABLE_DISTANCES, distanceInTimeSlug } from "@wydolni/core/pace-table";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
-import { CITY_PAGES } from "@wydolni/core/city-pages";
+import { readCityPages } from "@/lib/city-catalog-files";
 import { CalcIndex, CityPagesLinks, PaceTablesLinks, QUICK_START, QuickStartCards, RelatedPages, TempoTargetsLinks } from "./CalcIndex";
 import { CALCULATORS } from "./registry";
 
@@ -29,7 +29,8 @@ describe("linkowanie /tempo/*", () => {
 describe("CityPagesLinks (#1176)", () => {
   it("linkuje każdą stronę miasta z /bieganie/<miasto>", () => {
     const html = renderToStaticMarkup(<CityPagesLinks />);
-    for (const c of CITY_PAGES) expect(html).toContain(`href="/bieganie/${c.slug}"`);
+    expect(readCityPages().length).toBeGreaterThanOrEqual(20);
+    for (const c of readCityPages()) expect(html).toContain(`href="/bieganie/${c.slug}"`);
   });
 });
 
