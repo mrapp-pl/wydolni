@@ -14,6 +14,7 @@ const items: { href: Href; label: MessageKey; icon: IconName }[] = [
   { href: "/wiecej/buty", label: "nav.shoes", icon: "shoes" },
   { href: "/wiecej/kalkulatory", label: "nav.calculators", icon: "calculators" },
   { href: "/wiecej/katalog", label: "nav.catalog", icon: "catalog" },
+  { href: "/wiecej/slownik", label: "calc.glossary.name", icon: "catalog" },
   { href: "/wiecej/profil", label: "nav.profile", icon: "profile" },
   { href: "/wiecej/ustawienia", label: "nav.settings", icon: "settings" },
   { href: "/wiecej/dokumenty", label: "legal.screen.title", icon: "documents" },
