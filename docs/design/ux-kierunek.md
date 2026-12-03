@@ -149,12 +149,14 @@ Success looks like: `/kalkulatory` ≤ ~3 screens on phone before "show all", `/
 Roles: **Architektura informacji** (A), **System projektowy** (S), **Strony treści** (C), **Narzędzia i telefon** (T), **Tester wizualny** (Q).
 Order and dependencies live in the issues; S issues go first, A/C/T build on them, Q verifies each PR. Conflicting files: `navigation.ts`, `SiteHeader/Footer` belong to lane A only; hub pages to the lane that owns the issue; do not restyle the same page in two PRs at once.
 
-## 11. Status and decisions (updated 2026-12-03)
+## 11. Status and decisions (updated 2026-12-03, evening)
 
-**Landed:** stage 1 foundations (#532–#534, #558: layout helpers, `ContentCard`, `CardGrid`, `CategoryChips`, `Disclosure`, `Breadcrumbs`, `SearchField`, gap-scale guard test); `/kalkulatory` and `/tempo` disclosures (#567, #568); `/narzedzia` grouped by moment (#574).
-**In review (green, waiting for merge):** main menu + footer v2 (#562, merge first: it unblocks #536/#538), `ArticleLayout` on 47 guides (#565), `/poradniki` groups (#551), `/slownik` A–Z + `/plany` + empty hubs (#555), breadcrumbs on detail pages (#575, needs a CI re-run). **In review, CI pending:** `/kalkulatory` task categories (#578, split the 26-entry group first).
-**Still open in the queue:** bottom navigation on phone (#536), home restructure (#538), `/poradniki` search and start-here (#539), `ToolLayout` (#546), QA matrix (#547), panel alignment (#548), footer last 16 px (#569), curated next step (#570).
-Suggested merge order: #562 → #565 → #555 → #551 → #575 → #578.
+**Landed on `main`:** stage 1 foundations (#532–#534, #558); `/kalkulatory` and `/tempo` disclosures (#567, #568); `/narzedzia` by moment (#574);
+main menu + header search + footer v2 (#562); `/poradniki` hub with start-here, search, chips (#666); glossary A–Z, `/plany`, empty hubs (#555);
+`/trasy`, `/tempo`, `/katalog` hubs (#610, #690); site search for terms, plans, cities (#672).
+**In review:** `ArticleLayout` on 50 guides (#565, rebased on `main` by the UX Lead: the merge had silently dropped the "See also" block on 19 guides, restored in `3266ddaf`; merge first), breadcrumbs on detail pages (#575), home restructure (#579), public bottom bar + last phone footer spacing (#770, replaces the auto-closed #605 and #735), `/kalkulatory` task categories (#578).
+**Still open in the queue:** `ToolLayout` (#546), QA matrix (#547), panel alignment (#548), curated next steps (#570).
+Merge order: #565 → #575 → #579 → #770 → #578. Three newer guides on `main` (`gdzie-biegac-nawierzchnie`, `jak-wolno-biegac`, `proba-czasowa-5-km`) still use the old header and need `ArticleLayout` — add to the next content PR.
 
 Decisions added in this pass:
 1. **No PNGs in the repository.** Screenshots are binaries in a public repo's history for good. PRs carry measurements (page height at 390 px, link counts) and a ticked checklist; the visual QA lane (#547) produces the light/dark/390 px matrix outside the repo.
@@ -167,3 +169,5 @@ Decisions added in this pass:
 8. **The QA helper never lives in `scripts/`** (gated path): `apps/web/e2e/`, output git-ignored, checklist in `docs/design/ux-qa-checklist.md`.
 9. **Home page height criterion relaxed.** The ≤ 1.6k px phone target of #538 is dropped: with five hub cards the home cannot meet it without removing "Start here". New criterion: on phone, home is **no taller than today (~2.2k px) once #562 has merged**. To get there the hub cards use the compact `row` variant (icon + title + one line) below `sm`, and the full card from `sm` up.
 10. **Next-step blocks on tools are cards with a chip strip** (#585 is the reference): one bordered card, links as wrapping 44 px chips, hidden in print. Do not restyle it again per tool; the neighbouring-tools strip (`CalcTabs`) stays a separate element above it.
+11. **Stacked PRs are retargeted to `main` before the base merges.** GitHub closes a PR (and it cannot be reopened) when its base branch is deleted; this happened to #605 and #735. Prefer cherry-picking onto `main` over stacking.
+12. **A guide codemod must keep every prop the old page rendered.** After merging `main` into a mass-edit branch, run the guide-links test and diff `<RelatedContent` usage: a clean auto-merge can still drop content.
