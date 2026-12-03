@@ -23,12 +23,38 @@ export function onlyDocsAndTests(files) {
   return list.every((f) => SKIPPABLE.some((re) => re.test(f)));
 }
 
-/** true = pomiń budowanie. */
-export function shouldSkipBuild({ ref, previousSha, changedFiles }) {
+/** Najkrótszy odstęp między wdrożeniami produkcji (decyzja właściciela 3.12.2026: limit miejsca i wdrożeń na darmowym planie). */
+export const MIN_PRODUCTION_GAP_SECONDS = 2 * 60 * 60;
+
+/** Dopisek w opisie commita, który wymusza wdrożenie mimo odstępu (np. pilna poprawka). */
+export const FORCE_DEPLOY_MARK = "[deploy now]";
+
+/**
+ * true = pomiń budowanie. Produkcja (`main`) jest pomijana, gdy od ostatniego wdrożenia zmieniły się tylko dokumenty
+ * i testy albo gdy ostatnie wdrożenie było mniej niż 2 h temu — kolejne wdrożenie po tym czasie zabierze wszystkie
+ * zmiany naraz. W razie wątpliwości (brak danych, błąd gita) zawsze budujemy.
+ */
+export function shouldSkipBuild({ ref, previousSha, changedFiles, previousCommitTime = null, now = null, commitMessage = "" }) {
   if (ref !== "main") return false; // reguła dotyczy tylko produkcji
   if (!previousSha) return false;
   if (!changedFiles) return false;
-  return onlyDocsAndTests(changedFiles);
+  if (onlyDocsAndTests(changedFiles)) return true;
+  if (commitMessage.includes(FORCE_DEPLOY_MARK)) return false;
+  if (previousCommitTime === null || now === null) return false;
+  return now - previousCommitTime < MIN_PRODUCTION_GAP_SECONDS;
+}
+
+function commitTime(sha) {
+  try {
+    const out = execFileSync("git", ["log", "-1", "--format=%ct", sha], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    const n = Number(out);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
 }
 
 function changedSince(previousSha) {
@@ -47,7 +73,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const previousSha = process.env.VERCEL_GIT_PREVIOUS_SHA ?? "";
   const ref = process.env.VERCEL_GIT_COMMIT_REF ?? "";
   const changedFiles = previousSha ? changedSince(previousSha) : null;
-  const skip = shouldSkipBuild({ ref, previousSha, changedFiles });
-  console.log(skip ? "Tylko dokumenty/testy — pomijam wdrożenie." : "Zmiana w aplikacji — buduję.");
+  const skip = shouldSkipBuild({
+    ref,
+    previousSha,
+    changedFiles,
+    previousCommitTime: previousSha ? commitTime(previousSha) : null,
+    now: Math.floor(Date.now() / 1000),
+    commitMessage: process.env.VERCEL_GIT_COMMIT_MESSAGE ?? "",
+  });
+  console.log(skip ? "Pomijam wdrożenie (tylko dokumenty/testy albo mniej niż 2 h od poprzedniego)." : "Buduję.");
   process.exit(skip ? 0 : 1);
 }
