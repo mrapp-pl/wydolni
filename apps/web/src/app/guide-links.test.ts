@@ -22,7 +22,8 @@ describe("guides: internal links", () => {
 
     it(`${g.slug} — shows "See also" when it has a mapping, and never links itself`, () => {
       const refs = relatedForGuide(g.slug);
-      if (refs.length > 0) expect(g.src).toContain("<RelatedContent");
+      // ArticleLayout renders the block from its `related` prop.
+      if (refs.length > 0) expect(g.src).toMatch(/<RelatedContent|related=\{relatedForGuide\(/);
       expect(refs.some((r) => r.kind === "guide" && r.slug === g.slug)).toBe(false);
     });
   }

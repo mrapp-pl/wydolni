@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { formatDistance } from "@wydolni/core/calculators";
 import { longRunShare } from "@wydolni/core/long-run-share";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
-import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/dlugie-wybieganie";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -77,19 +72,21 @@ export default function LongRunGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.longRun.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.longRun.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.longRun.name")} lead={tc("guides.longRun.lead")} />
-      <RelatedContent refs={relatedForGuide("dlugie-wybieganie")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.longRun.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("dlugie-wybieganie")}
+        title={tc("guides.longRun.name")}
+        path={PATH}
+        lead={tc("guides.longRun.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.longRun.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.longRun.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.longRun.faqTitle"), items: FAQ }}
+      >
       <section className="flex max-w-prose flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.longRun.whatTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.longRun.whatBody")}</p>
@@ -127,27 +124,7 @@ export default function LongRunGuidePage() {
           ))}
         </ul>
       </section>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.longRun.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.longRun.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.longRun.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

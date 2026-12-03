@@ -1,21 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { netGunTime } from "@wydolni/core/calculators";
 import { DISTANCE_KM } from "@wydolni/core/paces";
 import { predictRace } from "@wydolni/core/predict";
 import { formatDuration, formatPace } from "@wydolni/core/time";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
-import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/jaki-czas-zadeklarowac-na-starcie";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -98,19 +93,21 @@ export default function DeclaredTimeGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.declaredTime.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.declaredTime.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.declaredTime.name")} lead={tc("guides.declaredTime.lead")} />
-      <RelatedContent refs={relatedForGuide("jaki-czas-zadeklarowac-na-starcie")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.declaredTime.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("jaki-czas-zadeklarowac-na-starcie")}
+        title={tc("guides.declaredTime.name")}
+        path={PATH}
+        lead={tc("guides.declaredTime.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.declaredTime.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.declaredTime.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.declaredTime.faqTitle"), items: FAQ }}
+      >
       <section className="flex max-w-prose flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.declaredTime.whatTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.declaredTime.whatBody")}</p>
@@ -177,27 +174,7 @@ export default function DeclaredTimeGuidePage() {
           ))}
         </ul>
       </section>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.declaredTime.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.declaredTime.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.declaredTime.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/nie-dostalem-numeru";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -61,46 +56,28 @@ export default function RaceResultsGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.noBib.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.noBib.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.noBib.name")} lead={tc("guides.noBib.lead")} />
-      <RelatedContent refs={relatedForGuide("nie-dostalem-numeru")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.noBib.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("nie-dostalem-numeru")}
+        title={tc("guides.noBib.name")}
+        path={PATH}
+        lead={tc("guides.noBib.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.noBib.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.noBib.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.noBib.faqTitle"), items: FAQ }}
+      >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
           <h2 className="text-lg font-semibold text-ink">{tc(`guides.noBib.${s}Title`)}</h2>
           <p className="text-md text-ink">{tc(`guides.noBib.${s}Body`)}</p>
         </section>
       ))}
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.noBib.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.noBib.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.noBib.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

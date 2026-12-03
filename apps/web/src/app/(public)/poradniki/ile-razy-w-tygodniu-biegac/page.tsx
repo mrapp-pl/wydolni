@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { formatDistance } from "@wydolni/core/calculators";
 import { weeklyVolume } from "@wydolni/core/weekly-volume";
 import { formatDuration, formatPace } from "@wydolni/core/time";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
-import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/ile-razy-w-tygodniu-biegac";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -70,19 +65,21 @@ export default function RunsPerWeekGuidePage() {
   const graph = [
     articleJsonLd({ headline: tc("guides.runsPerWeek.title"), description: tc("guides.runsPerWeek.description"), path: PATH, datePublished: PUBLISHED, dateModified: MODIFIED }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.runsPerWeek.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.runsPerWeek.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.runsPerWeek.name")} lead={tc("guides.runsPerWeek.lead")} />
-      <RelatedContent refs={relatedForGuide("ile-razy-w-tygodniu-biegac")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.runsPerWeek.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("ile-razy-w-tygodniu-biegac")}
+        title={tc("guides.runsPerWeek.name")}
+        path={PATH}
+        lead={tc("guides.runsPerWeek.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.runsPerWeek.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.runsPerWeek.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.runsPerWeek.faqTitle"), items: FAQ }}
+      >
       <section className="flex max-w-prose flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.runsPerWeek.whatTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.runsPerWeek.whatBody")}</p>
@@ -122,27 +119,7 @@ export default function RunsPerWeekGuidePage() {
           ))}
         </ul>
       </section>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.runsPerWeek.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.runsPerWeek.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.runsPerWeek.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

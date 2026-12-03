@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { daylightForDay, formatClockMinutes, formatDayLength } from "@wydolni/core/daylight";
-import { relatedForGuide } from "@wydolni/core/related-content";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/bieganie-po-zmroku";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -79,19 +74,21 @@ export default function DarkRunGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.hub.name"), path: "/poradniki" },
-      { name: tc("guides.darkRun.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.darkRun.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.darkRun.name")} lead={tc("guides.darkRun.lead")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.darkRun.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("bieganie-po-zmroku")}
+        title={tc("guides.darkRun.name")}
+        path={PATH}
+        lead={tc("guides.darkRun.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.darkRun.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.darkRun.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.darkRun.faqTitle"), items: FAQ }}
+      >
       <Section name="light" params={daylightExample()} />
       <Section name="seen" />
       <Section name="route" />
@@ -99,28 +96,7 @@ export default function DarkRunGuidePage() {
       <Section name="tell" />
       <Section name="sound" />
       <Section name="sources" />
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.darkRun.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.darkRun.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <RelatedContent refs={relatedForGuide("bieganie-po-zmroku")} />
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.darkRun.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

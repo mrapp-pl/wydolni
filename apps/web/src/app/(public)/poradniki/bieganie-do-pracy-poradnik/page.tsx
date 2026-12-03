@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { runCommute } from "@wydolni/core/run-commute";
 import { formatDecimal } from "@wydolni/core/calculators";
 import { formatDuration, formatPace } from "@wydolni/core/time";
@@ -8,12 +7,8 @@ import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
 
 const PATH = "/poradniki/bieganie-do-pracy-poradnik";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -69,19 +64,21 @@ export default function RunCommuteGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.runCommute.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.runCommute.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.runCommute.name")} lead={tc("guides.runCommute.lead")} />
-      <RelatedContent refs={relatedForGuide("bieganie-do-pracy-poradnik")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.runCommute.disclaimer")}</GuideNote>
+            <ArticleLayout
+        title={tc("guides.runCommute.name")}
+        path={PATH}
+        lead={tc("guides.runCommute.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.runCommute.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.runCommute.${key}` as ContentKey) }))}
+        related={relatedForGuide("bieganie-do-pracy-poradnik")}
+        faq={{ title: tc("guides.runCommute.faqTitle"), items: FAQ }}
+      >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
           <h2 className="text-lg font-semibold text-ink">{tc(`guides.runCommute.${s}Title` as ContentKey)}</h2>
@@ -102,27 +99,7 @@ export default function RunCommuteGuidePage() {
           })}
         </p>
       </Card>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.runCommute.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.runCommute.${key}` as ContentKey)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.runCommute.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

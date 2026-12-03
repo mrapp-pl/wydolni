@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { intervalSetKm, lapTimeSeconds } from "@wydolni/core/calculators";
 import { round1 } from "@wydolni/core/round";
 import { formatDuration, formatPace } from "@wydolni/core/time";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { relatedForGuide } from "@wydolni/core/related-content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
-import { relatedForGuide } from "@wydolni/core/related-content";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
 const PATH = "/poradniki/interwaly-biegowe";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -85,19 +80,21 @@ export default function IntervalsGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.intervals.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.intervals.name"), PATH)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("guides.intervals.name")} lead={tc("guides.intervals.lead")} />
-      <RelatedContent refs={relatedForGuide("interwaly-biegowe")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.intervals.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("interwaly-biegowe")}
+        title={tc("guides.intervals.name")}
+        path={PATH}
+        lead={tc("guides.intervals.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.intervals.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.intervals.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.intervals.faqTitle"), items: FAQ }}
+      >
       <section className="flex max-w-prose flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.intervals.whatTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.intervals.whatBody")}</p>
@@ -154,27 +151,7 @@ export default function IntervalsGuidePage() {
         <h2 className="text-lg font-semibold text-ink">{tc("guides.intervals.sourcesTitle")}</h2>
         <p className="text-md text-ink">{tc("guides.intervals.sourcesBody")}</p>
       </section>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.intervals.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.intervals.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.intervals.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

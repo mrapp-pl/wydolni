@@ -1,19 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PLAN_PAGES, PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
-import { relatedForGuide } from "@wydolni/core/related-content";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { PlanStartLoader } from "@/components/calc/PlanStartLoader";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UpdatedOn } from "@/components/site/UpdatedOn";
+import { relatedForGuide } from "@wydolni/core/related-content";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { RelatedContent } from "@/components/site/RelatedContent";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
 
 const PATH = "/poradniki/ile-tygodni-przygotowan";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -77,19 +73,21 @@ export default function PlanWeeksGuidePage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("guides.home"), path: "/" },
-      { name: tc("guides.hub.name"), path: "/poradniki" },
-      { name: tc("guides.planWeeks.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("guides.planWeeks.name"), PATH)),
   ];
 
   return (
     <div className="print-content flex flex-col gap-6">
-      <PageHeader title={tc("guides.planWeeks.name")} lead={tc("guides.planWeeks.lead")} />
-      <UpdatedOn date={MODIFIED} />
-      <FreeNote />
-      <GuideNote>{tc("guides.planWeeks.disclaimer")}</GuideNote>
+            <ArticleLayout
+        related={relatedForGuide("ile-tygodni-przygotowan")}
+        title={tc("guides.planWeeks.name")}
+        path={PATH}
+        lead={tc("guides.planWeeks.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("guides.planWeeks.disclaimer")}
+        links={TOOLS.map(([href, key]) => ({ href, label: tc(`guides.planWeeks.${key}` as ContentKey) }))}
+        faq={{ title: tc("guides.planWeeks.faqTitle"), items: FAQ }}
+      >
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold text-ink">{tc("guides.planWeeks.tableTitle")}</h2>
         <Card>
@@ -143,28 +141,7 @@ export default function PlanWeeksGuidePage() {
         </Card>
       </section>
       <Section name="sources" />
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.planWeeks.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {TOOLS.map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`guides.planWeeks.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <RelatedContent refs={relatedForGuide("ile-tygodni-przygotowan")} />
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.planWeeks.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </div>
   );

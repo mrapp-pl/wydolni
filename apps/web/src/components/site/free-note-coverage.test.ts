@@ -14,7 +14,8 @@ describe("FreeNote na stronach wejściowych z wyszukiwarki (#1155)", () => {
 
   for (const p of pages) {
     it(`${p} renderuje FreeNote`, () => {
-      expect(readFileSync(join(pub, p), "utf8")).toContain("<FreeNote />");
+      // ArticleLayout renders <FreeNote /> itself (guides use it).
+      expect(readFileSync(join(pub, p), "utf8")).toMatch(/<FreeNote \/>|<ArticleLayout\b/);
     });
   }
 });
