@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateParts, dayDotMonth, formatDecimal, formatKm, parseDecimal, parseManualDuration } from "./activity-format";
+import { dateParts, dayDotMonth, formatDecimal, formatKm, parseDecimal, parseManualDuration, parseWholeNumber } from "./activity-format";
 
 describe("activity-format", () => {
   it("liczby z przecinkiem", () => {
@@ -71,5 +71,18 @@ describe("dayDotMonth", () => {
   });
   it("returns malformed input unchanged", () => {
     expect(dayDotMonth("nie-data")).toBe("nie-data");
+  });
+});
+
+describe("parseWholeNumber", () => {
+  it("accepts plain whole numbers", () => {
+    expect(parseWholeNumber("150")).toBe(150);
+    expect(parseWholeNumber(" 8 ")).toBe(8);
+    expect(parseWholeNumber("007")).toBe(7);
+  });
+  it("rejects exponent, hex, decimals, signs and empty", () => {
+    for (const bad of ["1e2", "0x50", "8.5", "8,5", "-5", "+5", "1000", "", "  ", "abc"]) {
+      expect(parseWholeNumber(bad), bad).toBeNull();
+    }
   });
 });

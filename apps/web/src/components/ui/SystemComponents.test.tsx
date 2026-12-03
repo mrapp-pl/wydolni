@@ -82,4 +82,33 @@ describe("SearchField", () => {
     expect(items.every((li) => !li.hidden)).toBe(true);
     expect(host.querySelector('[role="status"]')?.textContent).toBe("");
   });
+
+  it("hides empty sections and decorative blocks, and opens a collapsed <details> holding a match", async () => {
+    const wrap = document.createElement("div");
+    wrap.innerHTML =
+      '<div data-search-hide id="intro">Start</div><div id="list">' +
+      '<section data-search-section id="s1"><details id="d"><summary>więcej</summary><ul><li data-search-text="Taper">t</li></ul></details></section>' +
+      '<section data-search-section id="s2"><ul><li data-search-text="Buty">b</li></ul></section></div>';
+    const host = document.createElement("div");
+    document.body.append(wrap, host);
+    await act(async () =>
+      createRoot(host).render(<SearchField label="Szukaj" containerId="list" countTemplate="{count}" emptyText="Brak" />),
+    );
+    const input = host.querySelector("input") as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(input, "taper");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect((wrap.querySelector("#intro") as HTMLElement).hidden).toBe(true);
+    expect((wrap.querySelector("#s2") as HTMLElement).hidden).toBe(true);
+    expect((wrap.querySelector("#s1") as HTMLElement).hidden).toBe(false);
+    expect((wrap.querySelector("#d") as HTMLDetailsElement).open).toBe(true);
+    await act(async () => {
+      setter.call(input, "");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect((wrap.querySelector("#intro") as HTMLElement).hidden).toBe(false);
+    expect((wrap.querySelector("#s2") as HTMLElement).hidden).toBe(false);
+  });
 });

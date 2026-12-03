@@ -74,6 +74,17 @@ export default async function RacesCatalogPage() {
             </>
           }
         />
+      ) : null}
+      {races.length === 0 ? (
+        <Card className="flex flex-col gap-1">
+          <h2 className="text-md font-semibold text-ink">{t("starty.nextTitle")}</h2>
+          <Link href="/plany" className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline underline-offset-2">
+            {t("starty.nextPlans")}
+          </Link>
+          <Link href="/kalkulatory" className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline underline-offset-2">
+            {t("starty.nextCalc")}
+          </Link>
+        </Card>
       ) : (
         <>
           <div className="flex flex-col items-start gap-2 print:hidden">

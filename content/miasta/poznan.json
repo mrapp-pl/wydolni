@@ -6,11 +6,13 @@
   "places": [
     {
       "name": "Jezioro Maltańskie",
-      "note": "Płaska pętla wokół jeziora o stałej długości — wygodna do mierzenia postępów."
+      "note": "Płaska pętla wokół jeziora o stałej długości — wygodna do mierzenia postępów.",
+      "features": ["flat"]
     },
     {
       "name": "Cytadela",
-      "note": "Duży park z licznymi ścieżkami, dobry na bieg po miękkim podłożu."
+      "note": "Duży park z licznymi ścieżkami, dobry na bieg po miękkim podłożu.",
+      "features": ["unpaved"]
     },
     {
       "name": "Jezioro Rusałka",

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { userDrivenChanges } from "@wydolni/core/changelog";
+import { missingCities } from "@wydolni/core/content-gaps";
 import { CHANGELOG } from "@wydolni/core/changelog.data";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
@@ -8,7 +9,8 @@ import { Card } from "@/components/ui/Card";
 import { INLINE_LINK } from "@/components/ui/card-link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDayLong } from "@/lib/format-day";
-import { CONTRIBUTING_PR_URL, HELP_PATHS, PR_PATHS } from "@/lib/help-paths";
+import { readCityPages } from "@/lib/city-catalog-files";
+import { CITY_RECIPE_URL, CONTRIBUTING_PR_URL, HELP_PATHS, newCityFileUrl, PR_PATHS } from "@/lib/help-paths";
 
 const PATH = "/pomoz";
 const TITLE = t("help.title");
@@ -23,6 +25,7 @@ export const metadata: Metadata = {
 
 export default function HelpPage() {
   const shipped = userDrivenChanges(CHANGELOG, 10);
+  const missing = missingCities(readCityPages().map((c) => c.slug));
   const graph = [
     {
       "@type": "WebPage",
@@ -100,6 +103,42 @@ export default function HelpPage() {
           </p>
         </Card>
       </section>
+      {missing.length > 0 ? (
+        <section aria-labelledby="missing-title" className="flex max-w-prose flex-col gap-3">
+          <h2 id="missing-title" className="text-lg font-semibold text-ink">
+            {t("help.missing.title")}
+          </h2>
+          <p className="text-md text-ink">{t("help.missing.lead")}</p>
+          <Card as="div">
+            <ul className="flex flex-col">
+              {missing.map((c) => (
+                <li key={c.slug}>
+                  <a
+                    href={newCityFileUrl(c.slug)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2"
+                  >
+                    {t("help.missing.item", { name: c.name })}
+                    <span className="sr-only"> {t("help.newTab")}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2">
+              <a
+                href={CITY_RECIPE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2"
+              >
+                {t("help.missing.recipe")}
+                <span className="sr-only"> {t("help.newTab")}</span>
+              </a>
+            </p>
+          </Card>
+        </section>
+      ) : null}
       {shipped.length > 0 ? (
         <section aria-labelledby="shipped-title" className="flex max-w-prose flex-col gap-3">
           <h2 id="shipped-title" className="text-lg font-semibold text-ink">

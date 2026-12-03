@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { Pressable, Switch, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { resolveSiteUrl } from "@wydolni/core/site";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { AppSwitch } from "@/components/ui/AppSwitch";
 import { AppText } from "@/components/ui/AppText";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
@@ -52,11 +53,10 @@ export function FormMessage({ message }: { message: Message }) {
 
 /** Przełącznik z etykietą (zgody, oświadczenie 16+). */
 export function SwitchRow({ label, value, onChange, error }: { label: string; value: boolean; onChange: (v: boolean) => void; error?: string }) {
-  const { c } = useAppTheme();
   return (
     <View style={{ gap: space.xs }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: layout.touch }}>
-        <Switch value={value} onValueChange={onChange} trackColor={{ true: c.accent, false: c.line }} accessibilityLabel={label} />
+        <AppSwitch value={value} onValueChange={onChange} accessibilityLabel={label} />
         <AppText style={{ flexShrink: 1 }}>{label}</AppText>
       </View>
       {error ? (

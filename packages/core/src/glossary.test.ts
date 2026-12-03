@@ -116,6 +116,18 @@ describe("glossary", () => {
 
 const term = (g: { term: string }, want: Record<string, string>) => g.term in want;
 
+describe("gear and race-day entries (#715)", () => {
+  it("has the eight new terms with existing-page targets and no medical wording", () => {
+    const terms = ["Amortyzacja buta", "Buty z płytą węglową", "Kolce lekkoatletyczne", "Opłata startowa", "Pas biegowy", "Przebieg buta", "Wolontariusz na zawodach", "Zegarek biegowy"];
+    for (const t of terms) {
+      const g = GLOSSARY.find((x) => x.term === t);
+      expect(g, t).toBeDefined();
+      expect(g!.aliases?.length, t).toBeGreaterThan(0);
+      expect(g!.definition, t).not.toMatch(/kontuzj|leczen|lek[ai]\b|pronacj|dieta|suplement|choro|ból/i);
+    }
+  });
+});
+
 describe("glossary term pages", () => {
   it("every slug resolves back to its term and unknown slugs do not", () => {
     for (const g of GLOSSARY) expect(glossaryBySlug(glossarySlug(g.term))).toBe(g);

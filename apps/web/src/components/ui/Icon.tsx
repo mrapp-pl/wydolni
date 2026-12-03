@@ -118,6 +118,7 @@ const paths = {
   chevronRight: <path d="m9 6 6 6-6 6" />,
   arrowLeft: <path d="M19 12H5M11 6l-6 6 6 6" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  search: <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   alert: (
     <>

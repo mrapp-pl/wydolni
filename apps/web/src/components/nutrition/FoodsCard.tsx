@@ -281,7 +281,7 @@ export function FoodsCard({ data, repos, onSaved }: Props) {
                   <SmallButton
                     onClick={() => void toggleFavorite(f.id)}
                     aria-pressed={fav}
-                    aria-label={fav ? t("nutrition.add.unfavorite", { name: f.name }) : t("nutrition.add.favorite", { name: f.name })}
+                    aria-label={t("nutrition.add.favoriteToggle", { name: f.name })}
                     className={fav ? "text-ink" : undefined}
                   >
                     <StarIcon filled={fav} />

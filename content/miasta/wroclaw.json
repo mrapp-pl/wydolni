@@ -6,7 +6,8 @@
   "places": [
     {
       "name": "Bulwary nad Odrą",
-      "note": "Płaskie nabrzeża, na których łatwo ułożyć trasę w obie strony."
+      "note": "Płaskie nabrzeża, na których łatwo ułożyć trasę w obie strony.",
+      "features": ["flat"]
     },
     {
       "name": "Park Szczytnicki",

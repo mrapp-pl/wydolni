@@ -5,22 +5,34 @@ import type { IconName } from "@/components/ui/Icon";
 export type NavItem = { href: string; label: MessageKey; icon: IconName };
 export type NavGroup = { label: MessageKey | null; items: NavItem[] };
 
-/** Strona publiczna (nagłówek i stopka). */
+/** Strona publiczna (nagłówek): pięć hubów w kolejności „ucz się → licz → planuj → startuj” (ux-kierunek §6, max 6). */
 export const siteNav: NavItem[] = [
+  { href: "/poradniki", label: "nav.guides", icon: "blog" },
   { href: "/kalkulatory", label: "nav.calculators", icon: "calculators" },
-  { href: "/tempo", label: "nav.pace", icon: "clock" },
-  { href: "/plany", label: "nav.plans", icon: "plan" },
-  { href: "/katalog", label: "nav.catalog", icon: "catalog" },
-  { href: "/blog", label: "nav.blog", icon: "blog" },
+  { href: "/plany", label: "nav.plansShort", icon: "plan" },
+  { href: "/narzedzia", label: "nav.tools", icon: "settings" },
+  { href: "/starty", label: "nav.races", icon: "races" },
 ];
 
-/** Dodatkowy rząd w stopce strony publicznej (nie w nagłówku): strony, do których inaczej trudno trafić. */
+/** Strony, które zeszły z górnego poziomu menu, ale zostają dostępne: sekcja „Odkrywaj” w stopce i menu na telefonie. */
 export const footerMoreNav: NavItem[] = [
-  { href: "/plan-na-cel", label: "nav.goalPlan", icon: "goals" },
   { href: "/slownik", label: "nav.glossary", icon: "catalog" },
+  { href: "/tempo", label: "nav.pace", icon: "clock" },
+  { href: "/katalog", label: "nav.catalog", icon: "catalog" },
+  { href: "/blog", label: "nav.blog", icon: "blog" },
+  { href: "/plan-na-cel", label: "nav.goalPlan", icon: "goals" },
   { href: "/tabela-przeliczen-wynikow", label: "nav.resultsTable", icon: "calculators" },
   { href: "/postanowienie", label: "nav.resolution", icon: "goals" },
-  { href: "/odznaka", label: "nav.badge", icon: "catalog" },
+];
+
+/** Kolumna „O Wydolni” w stopce. RSS to plik, nie strona Next.js, więc dostaje zwykły <a> (`plain`). */
+export const footerAboutNav: { href: string; label: MessageKey; plain?: boolean }[] = [
+  { href: "/zmiany", label: "changes.footerLink" },
+  { href: "/roadmapa", label: "roadmap.footerLink" },
+  { href: "/dla-klubow", label: "clubs.name" },
+  { href: "/odznaka", label: "nav.badge" },
+  { href: "/blog/rss.xml", label: "blog.list.rss", plain: true },
+  { href: "/pomoz", label: "help.footerLink" },
 ];
 
 const dashboard: NavItem = { href: "/app", label: "nav.dashboard", icon: "dashboard" };

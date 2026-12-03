@@ -36,6 +36,7 @@ export const plJournal = {
     retired: "{name} (wycofane)",
     hint: "Podpowiadamy parę ostatnio używaną przy tym typie treningu. Przebieg liczy się w module Buty.",
     saved: "Zapisano buty.",
+    saveError: "Nie udało się zapisać butów. Spróbuj ponownie.",
     importLabel: "Buty: {title}",
   },
   import: {

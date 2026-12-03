@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { SHORTLIST_MAX } from "@wydolni/core/race-shortlist";
 import { createScopedT, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
 import { useMyRaces } from "@/lib/race-shortlist-store";
@@ -11,6 +12,7 @@ import { useMyRaces } from "@/lib/race-shortlist-store";
 export function RaceStarButton({ id, name, messages, className = "" }: { id: string; name: string; messages: ScopedMessages; className?: string }) {
   const t = createScopedT(messages);
   const { ids, toggle } = useMyRaces();
+  const fullId = useId();
   const saved = ids.includes(id);
   const blocked = !saved && ids.length >= SHORTLIST_MAX;
   return (
@@ -20,13 +22,17 @@ export function RaceStarButton({ id, name, messages, className = "" }: { id: str
         aria-pressed={saved}
         disabled={blocked}
         onClick={() => toggle(id)}
-        aria-label={saved ? t("starty.shortlist.removeFor", { name }) : t("starty.shortlist.addFor", { name })}
+        aria-label={t("starty.shortlist.toggleFor", { name })}
+        aria-describedby={blocked ? fullId : undefined}
         className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-control text-sm font-semibold text-accent underline underline-offset-2 disabled:opacity-60"
       >
         <span aria-hidden="true">{saved ? "★" : "☆"}</span>
-        {saved ? t("starty.shortlist.remove") : t("starty.shortlist.add")}
+        {t("starty.shortlist.toggle")}
       </button>
-      {blocked ? <span className="text-sm text-muted">{t("starty.shortlist.full")}</span> : null}
+      {blocked ? (
+        <span id={fullId} className="text-sm text-muted">{t("starty.shortlist.full")}
+        </span>
+      ) : null}
     </span>
   );
 }

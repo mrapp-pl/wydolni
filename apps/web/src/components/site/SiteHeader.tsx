@@ -2,7 +2,8 @@ import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ButtonLink } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
-import { siteNav } from "@/lib/navigation";
+import { Icon } from "@/components/ui/Icon";
+import { footerMoreNav, siteNav } from "@/lib/navigation";
 import { MobileMenu } from "./MobileMenu";
 import { NavLink } from "./NavLink";
 
@@ -29,6 +30,13 @@ export function SiteHeader() {
         </nav>
         {/* Opakowanie, bo ButtonLink ma własne inline-flex, które nadpisałoby `hidden`. */}
         <div className="ml-auto hidden items-center gap-2 wide:flex">
+          <Link
+            href="/szukaj"
+            aria-label={t("nav.search")}
+            className="inline-flex size-11 items-center justify-center rounded-control text-muted hover:text-ink"
+          >
+            <Icon name="search" />
+          </Link>
           <ButtonLink href="/logowanie" variant="ghost">
             {t("auth.login.submit")}
           </ButtonLink>
@@ -36,10 +44,19 @@ export function SiteHeader() {
             {t("nav.openApp")}
           </ButtonLink>
         </div>
+        <Link
+          href="/szukaj"
+          aria-label={t("nav.search")}
+          className="ml-auto inline-flex size-11 items-center justify-center rounded-control text-ink wide:hidden"
+        >
+          <Icon name="search" />
+        </Link>
         <MobileMenu
           label={t("nav.mainMenu")}
+          moreLabel={t("nav.moreOnSite")}
           items={[
             ...siteNav.map((item) => ({ href: item.href, label: t(item.label) })),
+            ...footerMoreNav.map((item) => ({ href: item.href, label: t(item.label), secondary: true })),
             { href: "/app", label: t("nav.openApp") },
             { href: "/logowanie", label: t("auth.login.submit") },
           ]}

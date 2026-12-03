@@ -8,7 +8,7 @@ export interface ToolLink {
   /** kiedy narzędzie się przydaje — grupowanie na /narzedzia */
   moment: ToolMoment;
   /** klucz tłumaczenia tytułu i leadu (calc.<key>.title / .lead) */
-  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare" | "metronome" | "raceMorning" | "raceWeek" | "spectator" | "daylightTable";
+  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare" | "metronome" | "raceMorning" | "raceWeek" | "spectator" | "daylightTable" | "backyard";
 }
 
 export const TOOLS: readonly ToolLink[] = [
@@ -31,6 +31,7 @@ export const TOOLS: readonly ToolLink[] = [
   { slug: "torba-startowa", moment: "before", key: "startBag" },
   { slug: "kalendarz-biegowy", moment: "before", key: "yearCalendar" },
   { slug: "swiatlo-dnia", moment: "before", key: "daylightTable" },
+  { slug: "bieg-co-godzine", moment: "before", key: "backyard" },
 ];
 
 /** Kolejność grup na /narzedzia (klucz tłumaczenia: calc.index.toolsGroup.<moment>). */

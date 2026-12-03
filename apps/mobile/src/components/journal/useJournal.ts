@@ -52,9 +52,13 @@ export function useJournalShoes(repo: ActivitiesRepo) {
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      void Promise.all([loadShoesForJournal(store), repo.list()]).then(([shoes, history]) => {
-        if (alive) setState({ shoes, history });
-      });
+      void Promise.all([loadShoesForJournal(store), repo.list()])
+        .then(([shoes, history]) => {
+          if (alive) setState({ shoes, history });
+        })
+        .catch(() => {
+          // Keep the previous state: the screen stays usable and the shoes field keeps its last value.
+        });
       return () => {
         alive = false;
       };

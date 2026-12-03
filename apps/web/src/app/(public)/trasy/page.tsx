@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
+import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
+import { ContentCard } from "@/components/ui/ContentCard";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { HubHeader } from "@/components/ui/HubHeader";
+import { H2_CLASS, PAGE_STACK } from "@/components/ui/layout";
 import { FreeNote } from "@/components/site/FreeNote";
 import { readRouteCatalog } from "@/lib/route-catalog-files";
 
@@ -31,35 +35,57 @@ export function generateMetadata(): Metadata {
 
 export default function RoutesCatalogPage() {
   const routes = readRouteCatalog();
-  const graph = [
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("trasy.name"), path: PATH },
-    ]),
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("trasy.name"), path: PATH },
   ];
+  const graph = [breadcrumbJsonLd(crumbs)];
+  const byCity = new Map<string, typeof routes>();
+  for (const r of routes) byCity.set(r.city, [...(byCity.get(r.city) ?? []), r]);
 
   return (
-    <>
-      <PageHeader title={t("trasy.name")} lead={t("trasy.lead")} />
+    <div className={PAGE_STACK}>
+      <Breadcrumbs crumbs={crumbs} label={t("trasy.crumbsLabel")} />
+      <HubHeader title={t("trasy.name")} lead={t("trasy.lead")} />
       <FreeNote />
       {routes.length === 0 ? (
-        <EmptyState icon="races" text={t("trasy.empty")} />
+        <>
+          <EmptyState icon="races" text={t("trasy.empty")} />
+          <section aria-labelledby="trasy-start" className={PAGE_STACK}>
+            <h2 id="trasy-start" className={H2_CLASS}>{t("trasy.startTitle")}</h2>
+            <CardGrid>
+              <CardGridItem>
+                <ContentCard variant="row" href="/poradniki/jak-zmierzyc-trase-biegowa" title={t("trasy.startGuideMeasure")} />
+              </CardGridItem>
+              <CardGridItem>
+                <ContentCard variant="row" href="/poradniki/profil-wysokosciowy-trasy" title={t("trasy.startGuideProfile")} />
+              </CardGridItem>
+              <CardGridItem>
+                <ContentCard variant="row" href="/kalkulatory/korekta-trasy" title={t("trasy.startCalc")} />
+              </CardGridItem>
+            </CardGrid>
+          </section>
+        </>
       ) : (
-        <ul className="flex max-w-prose flex-col gap-3">
-          {routes.map((r) => (
-            <li key={`${r.citySlug}/${r.id}`}>
-              <Card as="div">
-                <h2 className="text-lg font-semibold text-ink">{r.name}</h2>
-                <p className="mt-0.5 text-sm text-muted">{r.city}</p>
-                <p className="mt-2 text-md text-ink">
-                  {t("trasy.distance")}: {nf.format(r.distanceKm)} km · {t("trasy.ascent")}: {r.ascentM} m · {t("trasy.surface")}: {t(`trasy.surfaces.${r.surface}`)}
-                </p>
-                <p className="mt-2 text-md text-ink">{r.notes}</p>
-                <p className="mt-2 text-sm text-muted">{t("trasy.license")}</p>
-              </Card>
-            </li>
-          ))}
-        </ul>
+        [...byCity.entries()].map(([city, list]) => (
+          <section key={city} aria-labelledby={`trasy-${list[0].citySlug}`} className="flex flex-col gap-3">
+            <h2 id={`trasy-${list[0].citySlug}`} className={H2_CLASS}>{t("trasy.byCity", { city })}</h2>
+            <CardGrid>
+              {list.map((r) => (
+                <CardGridItem key={`${r.citySlug}/${r.id}`}>
+                  <Card as="div">
+                    <h3 className="text-md font-semibold text-ink">{r.name}</h3>
+                    <p className="mt-1 text-sm text-muted">
+                      {t("trasy.distance")}: {nf.format(r.distanceKm)} km · {t("trasy.ascent")}: {r.ascentM} m · {t("trasy.surface")}: {t(`trasy.surfaces.${r.surface}`)}
+                    </p>
+                    <p className="mt-2 text-md text-ink">{r.notes}</p>
+                    <p className="mt-2 text-xs text-muted">{t("trasy.license")}</p>
+                  </Card>
+                </CardGridItem>
+              ))}
+            </CardGrid>
+          </section>
+        ))
       )}
       <section aria-labelledby="trasy-next" className="flex max-w-prose flex-col gap-1 print:hidden">
         <h2 id="trasy-next" className="text-md font-semibold text-ink">{t("trasy.nextTitle")}</h2>
@@ -69,6 +95,6 @@ export default function RoutesCatalogPage() {
         </Link>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </>
+    </div>
   );
 }

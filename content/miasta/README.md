@@ -11,7 +11,7 @@ i lista miast w `/kalkulatory` biorą nowe pliki automatycznie — bez zmian w k
   "locative": "Przykładzie",
   "intro": "Własny opis miasta dla biegacza (do 600 znaków).",
   "places": [
-    { "name": "Park Miejski", "note": "Jedno zdanie własnymi słowami (do 220 znaków)." }
+    { "name": "Park Miejski", "note": "Jedno zdanie własnymi słowami (do 220 znaków).", "features": ["flat", "lit"] }
   ],
   "sources": [{ "label": "Przykład — oficjalny serwis miasta", "url": "https://www.przyklad.pl/" }],
   "verifiedAt": null
@@ -19,6 +19,9 @@ i lista miast w `/kalkulatory` biorą nowe pliki automatycznie — bez zmian w k
 ```
 
 Zasady:
+- `features` (opcjonalne, miejsce) to niepusta lista bez powtórzeń z zamkniętego zbioru: `lit` (oświetlone), `flat` (płasko),
+  `traffic-free` (bez ruchu aut), `stroller` (z wózkiem), `dog-friendly` (z psem), `unpaved` (nieutwardzone). Tylko fakty, które
+  da się sprawdzić (np. w źródle z `sources`) — bez ocen i gwiazdek; w razie wątpliwości pomiń pole;
 - 3–8 miejsc, 1–4 źródła; **nieznane pola są błędem**;
 - `locative` to miejscownik („w Przykładzie”), `verifiedAt` to `null` albo dzień ręcznej weryfikacji `YYYY-MM-DD`;
 - tekst własnymi słowami: bez kopiowania cudzych opisów, bez adresów internetowych, e-maili i telefonów w tekście;

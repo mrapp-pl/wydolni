@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { blogListJsonLdGraph } from "@/components/blog/blogListJsonLd";
 import { PostList } from "@/components/blog/PostList";
@@ -40,9 +41,18 @@ export default function BlogPage() {
       {posts.length > 0 ? (
         <PostList posts={posts} />
       ) : (
-        <Card>
-          <EmptyState icon="blog" text={t("site.sections.blog.empty")} />
-        </Card>
+        <>
+          <Card>
+            <EmptyState icon="blog" text={t("site.sections.blog.empty")} />
+          </Card>
+          <Card className="flex flex-col gap-1">
+            <h2 className="text-md font-semibold text-ink">{t("site.sections.blog.nextTitle")}</h2>
+            <p className="max-w-prose text-sm text-muted">{t("site.sections.blog.nextText")}</p>
+            <Link href="/poradniki" className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline underline-offset-2">
+              {t("site.sections.blog.nextLink")}
+            </Link>
+          </Card>
+        </>
       )}
       <RssLink />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />

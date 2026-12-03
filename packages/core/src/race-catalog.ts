@@ -181,6 +181,25 @@ export function upcomingRaces(races: readonly CatalogRace[], today: string): Cat
   return races.filter((r) => r.date >= today).sort((a, b) => (a.date === b.date ? a.name.localeCompare(b.name, "pl") : a.date < b.date ? -1 : 1));
 }
 
+/** Max "similar races" links on a race page. */
+export const SIMILAR_RACES_MAX = 3;
+
+/**
+ * Upcoming indexable races most like `race`, for a "See also" block: same city first, then shared distances
+ * (more shared first), then the closer date. Ties break by date, then id, so the order is stable. `race` itself,
+ * past and stale races are never returned; races sharing neither city nor a distance are not "similar".
+ */
+export function similarRaces(race: CatalogRace, all: readonly CatalogRace[], today: string, limit = SIMILAR_RACES_MAX): CatalogRace[] {
+  const gap = (r: CatalogRace) => Math.abs(dayNumber(r.date) - dayNumber(race.date));
+  return all
+    .filter((r) => r.id !== race.id && isRaceIndexable(r, today))
+    .map((r) => ({ r, sameCity: r.city === race.city, shared: r.distancesKm.filter((d) => race.distancesKm.includes(d)).length }))
+    .filter((x) => x.sameCity || x.shared > 0)
+    .sort((a, b) => Number(b.sameCity) - Number(a.sameCity) || b.shared - a.shared || gap(a.r) - gap(b.r) || a.r.date.localeCompare(b.r.date) || a.r.id.localeCompare(b.r.id))
+    .slice(0, Math.max(0, limit))
+    .map((x) => x.r);
+}
+
 /** Starty jednego miesiąca kalendarzowego: `month` = `YYYY-MM`. */
 export type RaceMonthGroup = { month: string; races: CatalogRace[] };
 
