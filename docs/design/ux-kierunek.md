@@ -361,3 +361,22 @@ Decisions added:
 New issues (`ux`, `ready`): #971 (watch-import screens), #972 (week view).
 
 Queue order for the next runs: #921 or #970 (budget) → §18 merge order → #915 → #908, #911 → #956, #957, #959 → #845 → #925 → #966 (layout bundle) → watch-import screens → panel week view → #951, #924 → `/zmiany` and data pages (#961) → #926, #953 → #548.
+
+## 22. Review round (2026-12-04, late evening)
+
+**Input:** no new owner comments on board #9 since §21. `main` moved on (#974, #957, #956, #976, #978, #980, #983 merged; #968 analytics + consent banner landed). Open `ux` PRs: #915, #911, #908, #922 (all still red or waiting on the bundle budget / `owner-decision`), and the new #981, #984, plus #985 (no `ux` label). Nothing merged by the Lead.
+
+**Direction checks:**
+- #981 (`/starty/[slug]` key facts first, verification notes under one `Disclosure`): accepted. Matches §5.1/§8 (facts and organiser link first, provenance under a disclosure), same URL, nothing removed. Before/after heights are in the PR (−110 px at 390 px); screenshots were not attachable, which is acceptable under decision 45 for a small class-level change, but the visual tester should include one race page in the next matrix run (#926).
+- #984 (calculator example preview, "Więcej opcji" disclosure): accepted with two notes. (1) The height gain on web is only ~14 px on three of four pages, so the value is the first-screen focus, not length; keep the disclosure to controls that are rarely changed (unit switch, gel carbohydrates) and do not extend it to the distance or time inputs. (2) The sample result must stay visually distinct from a real result (label first, muted) and must not be announced as one — this is already in the PR and is now a rule: **example previews are labelled, computed by core and never announced as results** (decision 50).
+- #985 (large countdown with unit in the race hub header, part of #845): direction-compatible with §5.4 and decision 48. It lacks the `ux` label and a 390 px before/after; asked the author to add both.
+- #915 remains the canonical theme switch (decision 37); #922 stays a duplicate, to be closed rather than merged (decision 49).
+
+Decisions added:
+50. **Example previews in empty states are labelled "Przykład: …", computed by `@wydolni/core` helpers, muted, and exposed to assistive technology as one grouped element, not as a result.** Applies to web and mobile.
+51. **A disclosure that hides less than ~40 px of height is only justified when it removes a competing control from the first screen.** Otherwise leave the control visible; measure before/after in the PR (the measurement table already required).
+52. **A PR that implements part of a `ux` issue carries the `ux` label.** Without it the team and the Lead cannot find it in the review queue.
+
+No new issues this round: the `ux` + `ready` queue (#970, #972, #971, #966, #961, #951, #926, #925, #924, #845, #809, #548 and others) is above the target, and adding more would only grow the backlog while CI is blocked on the bundle budget.
+
+Queue order is unchanged from §21 with #981 and #984 slotted after #959 (both are small and independent), and #985 with #845.
