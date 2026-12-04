@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ButtonLink } from "@/components/ui/Button";
-import { absoluteUrl, jsonLdHtml, pageMetadata, publisherJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, blogRssAlternate, jsonLdHtml, pageMetadata, publisherJsonLd } from "@/components/calc/seo";
 import { HOME_START_LINKS } from "@/lib/home-start";
 import { HOME_HUBS, HOME_PICKS } from "@/lib/home-hubs";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
@@ -17,6 +17,7 @@ import { ReturningCard } from "@/components/site/ReturningCard";
 export const metadata: Metadata = {
   ...pageMetadata({ title: t("site.meta.title"), description: t("site.meta.description"), path: "/" }),
   title: { absolute: t("site.meta.title") },
+  alternates: { canonical: absoluteUrl("/"), types: blogRssAlternate() },
 };
 
 // WebSite bez SearchAction — /szukaj jest noindex, więc nie deklarujemy wyszukiwarki.

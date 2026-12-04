@@ -47,16 +47,17 @@ describe("/poradniki", () => {
     expect(extra.at(-1)?.items.map((i) => i.slug)).toContain("nowy-poradnik");
   });
 
-  it("pokazuje spis działów i nagłówki działów w kolejności", () => {
-    expect(html).toContain('href="#start"');
+  it("pokazuje działy jako jedną listę (bez drugiego spisu kafelków) w kolejności", () => {
+    expect(html).not.toContain('href="#start"');
+    expect(html).not.toContain('id="guides-topics"');
     expect(html.indexOf('id="guides-start"')).toBeLessThan(html.indexOf('id="guides-race"'));
   });
 
-  it("ma rząd „Zacznij tutaj” z 4 kartami i kafelki tematów z licznikami", () => {
+  it("ma rząd „Zacznij tutaj” z 4 kartami i opisy działów z licznikami w rozwinięciach", () => {
     expect(html).toContain('id="guides-start-here"');
     for (const slug of START_HERE_SLUGS) expect(GUIDES.map((g) => g.slug)).toContain(slug);
-    const tile = html.slice(html.indexOf('href="#race"'), html.indexOf('href="#training"'));
-    expect(tile.replace(/<[^>]+>|<!-- -->/g, "")).toMatch(/Poradników: \d+/);
+    const section = html.slice(html.indexOf('id="guides-race"'), html.indexOf('id="guides-training"'));
+    expect(section.replace(/<[^>]+>|<!-- -->/g, "")).toMatch(/Pokaż poradniki \(\d+\)/);
   });
 
   it("zwija każdy dział i nadmiarowe poradniki działu, nadal w HTML", () => {
