@@ -6,6 +6,7 @@ import { GEL_DEFAULTS, GEL_PRESETS, gelPlan } from "@wydolni/core/nutrition";
 import { formatDuration } from "@wydolni/core/time";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, clockValue, DistanceField, distanceKm, numberValue, TimeField, type DistanceValue } from "./fields";
+import { gelsExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultList, ResultNote, ResultTable } from "./results";
 
 export function GelsCalc() {
@@ -70,7 +71,7 @@ export function GelsCalc() {
       }
       result={
         plan === null ? (
-          <ResultEmpty text={t("calc.calculators.gels.empty")} />
+          <ResultEmpty text={t("calc.calculators.gels.empty")} example={{ id: "gels", value: gelsExample() }} />
         ) : plan.gels.length === 0 ? (
           <ResultNote>{t("calc.calculators.gels.noGels")}</ResultNote>
         ) : (
