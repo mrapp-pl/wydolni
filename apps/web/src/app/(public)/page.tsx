@@ -37,7 +37,18 @@ export default function Home() {
       <section className="flex flex-col gap-4 py-4 sm:py-8">
         <h1 className="max-w-prose text-xl font-bold text-ink sm:text-xxl">{t("site.hero.title")}</h1>
         <p className="max-w-prose text-md text-muted">{t("site.hero.lead")}</p>
-        <HeroSentence />
+        <HeroSentence
+          texts={{
+            title: t("site.hero.sentence.title"),
+            distance: t("site.hero.sentence.distance"),
+            time: t("site.hero.sentence.time"),
+            summary: t("site.hero.sentence.summary", { distance: "{distance}", time: "{time}" }),
+            pace: t("site.hero.sentence.pace"),
+            marathon: t("site.hero.sentence.marathon", { time: "{time}" }),
+            invalid: t("site.hero.sentence.invalid"),
+            more: t("site.hero.sentence.more"),
+          }}
+        />
         <div className="flex flex-wrap gap-3 pt-2">
           <ButtonLink href="/kalkulatory">{t("site.hero.primary")}</ButtonLink>
           <ButtonLink href="/app" variant="secondary">
