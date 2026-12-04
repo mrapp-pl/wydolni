@@ -286,6 +286,8 @@ export const plCalc = {
     shareText: "Mój wynik w kalkulatorze Wydolni",
     shareVia: { whatsapp: "WhatsApp", sms: "SMS", email: "E-mail" },
     related: "Powiązane kalkulatory",
+    clear: "Wyczyść pola",
+    cleared: "Pola wyczyszczone",
     unit: "Jednostki",
     km: "km",
     mi: "mile",
