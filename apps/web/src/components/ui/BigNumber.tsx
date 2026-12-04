@@ -3,15 +3,15 @@
  * A number never appears without a unit or a label (UX direction decision 14) — pass `unit`, or put the label
  * in the surrounding component (`Stat`, `ToolCard`).
  *
- *   hero – 40 px, 56 px from `sm`, 72 px from `wide` (tool results)
- *   card – 32 px (cards, featured examples)
+ *   hero – 2.5rem (shrinks on very narrow screens), 3.5rem from `sm`, 4.5rem from `wide` (tool results)
+ *   card – 2rem (cards, featured examples)
  *   tile – 24 px (dense dashboard tiles)
  */
 export type BigNumberSize = "hero" | "card" | "tile";
 
 const SIZE: Record<BigNumberSize, { value: string; unit: string }> = {
-  hero: { value: "text-[40px] sm:text-[56px] wide:text-[72px]", unit: "text-lg font-medium" },
-  card: { value: "text-[32px]", unit: "text-sm font-medium" },
+  hero: { value: "text-[clamp(1.75rem,10vw,2.5rem)] sm:text-[3.5rem] wide:text-[4.5rem]", unit: "text-lg font-medium" },
+  card: { value: "text-[2rem]", unit: "text-sm font-medium" },
   tile: { value: "text-xl", unit: "text-sm font-medium" },
 };
 
