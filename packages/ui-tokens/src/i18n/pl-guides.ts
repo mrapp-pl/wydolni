@@ -699,6 +699,7 @@ export const plGuides = {
     toolGroups: "Grupy tempa dla różnych temp",
     toolTables: "Tabele tempa",
     toolClubs: "Strona dla klubów",
+    toolPlanner: "Planer małego wydarzenia (punkty, kubki, zamknięcie trasy)",
     toolGlossary: "Słownik: sztafeta",
     faqTitle: "Najczęstsze pytania",
     faq: {
