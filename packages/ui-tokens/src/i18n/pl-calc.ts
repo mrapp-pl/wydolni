@@ -630,6 +630,8 @@ export const plCalc = {
     goalPlaceholder: "g:mm:ss",
     goalError: "Wpisz czas, np. 50:00 albo 1:45:00.",
     print: "Drukuj opaskę",
+    csv: "Pobierz CSV",
+    csvSegment: "Odcinek (km)",
     printTitle: "Opaska tempa",
     percent: "Różnica temp między połowami",
     even: "Równe tempo",

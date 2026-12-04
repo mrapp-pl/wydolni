@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { formatDistance, negativeSplits, paceBand, raceDistanceKm, type RaceDistanceId } from "@wydolni/core/calculators";
+import { splitsToCsv } from "@wydolni/core/splits-csv";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, Segmented, SelectField, clockValue } from "./fields";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
+import { downloadBlob } from "@/lib/download";
 import { ResultEmpty, ResultNote, ResultTable } from "./results";
 
 const DISTANCES = ["5k", "10k", "hm", "marathon"] as const;
@@ -91,9 +93,23 @@ export function NegativeSplitTool() {
             rows={rows.map((r) => [`${formatDistance(r.distanceKm, 2)} ${t("calc.common.km")}`, formatDuration(r.elapsedSeconds), formatPace(r.paceSecPerKm)])}
           />
           <PrintFooter path="/narzedzia/negative-split" />
-          <div className="print:hidden">
+          <div className="flex flex-wrap gap-2 print:hidden">
             <Button type="button" onClick={() => window.print()}>
               {t("calc.negativeSplit.print")}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                downloadBlob(
+                  new Blob([splitsToCsv(rows, [t("calc.negativeSplit.colDistance"), t("calc.negativeSplit.colTime"), t("calc.negativeSplit.csvSegment"), t("calc.negativeSplit.colPace")])], {
+                    type: "text/csv;charset=utf-8",
+                  }),
+                  `wydolni-miedzyczasy-${distance}-${goal.replace(/[^0-9]+/g, "-")}.csv`,
+                )
+              }
+            >
+              {t("calc.negativeSplit.csv")}
             </Button>
           </div>
         </div>
