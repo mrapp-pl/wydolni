@@ -1,22 +1,26 @@
 "use client";
 
-import { t } from "@wydolni/ui-tokens/i18n";
 import { Segmented } from "@/components/plan/Segmented";
 import { setTheme, useTheme } from "@/lib/use-theme";
 
-/** Auto / light / dark switch for public pages (same storage and strings as Settings). Hidden in print. */
-export function ThemeSwitch() {
+export type ThemeSwitchLabels = { title: string; group: string; system: string; light: string; dark: string };
+
+/**
+ * Auto / light / dark switch for public pages (same storage as Settings). Hidden in print.
+ * Labels come in as props from a server component so the client bundle does not carry the i18n dictionary.
+ */
+export function ThemeSwitch({ labels }: { labels: ThemeSwitchLabels }) {
   const theme = useTheme();
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden">
-      <span className="text-sm text-muted">{t("settings.theme.title")}</span>
+      <span className="text-sm text-muted">{labels.title}</span>
       <Segmented
-        label={t("settings.theme.label")}
+        label={labels.group}
         value={theme}
         options={[
-          { value: "system", label: t("settings.theme.system") },
-          { value: "light", label: t("settings.theme.light") },
-          { value: "dark", label: t("settings.theme.dark") },
+          { value: "system", label: labels.system },
+          { value: "light", label: labels.light },
+          { value: "dark", label: labels.dark },
         ]}
         onChange={setTheme}
       />

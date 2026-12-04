@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { ThemeSwitch } from "./ThemeSwitch";
 
+const labels = { title: "Wygląd", group: "Motyw", system: "Systemowy", light: "Jasny", dark: "Ciemny" };
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 afterEach(() => {
@@ -15,7 +17,7 @@ afterEach(() => {
 function mount() {
   const host = document.createElement("div");
   document.body.appendChild(host);
-  act(() => createRoot(host).render(<ThemeSwitch />));
+  act(() => createRoot(host).render(<ThemeSwitch labels={labels} />));
   return host;
 }
 

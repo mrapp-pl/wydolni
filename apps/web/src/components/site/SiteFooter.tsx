@@ -65,7 +65,15 @@ export function SiteFooter() {
           </div>
         </div>
         <ContentFixLink label={t("site.feedback.fixText")} reportLabel={t("site.feedback.reportPage")} newTab={t("site.feedback.newTab")} editLabel={t("site.feedback.editOnGithub")} />
-        <ThemeSwitch />
+        <ThemeSwitch
+          labels={{
+            title: t("settings.theme.title"),
+            group: t("settings.theme.label"),
+            system: t("settings.theme.system"),
+            light: t("settings.theme.light"),
+            dark: t("settings.theme.dark"),
+          }}
+        />
         <div className="flex flex-col gap-1 wide:gap-2">
           <p className="max-w-prose text-sm text-muted">{t("site.footer.note")}</p>
           <p className="text-sm text-muted">
