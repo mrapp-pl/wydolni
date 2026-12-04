@@ -4,6 +4,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { readCityPages } from "@/lib/city-catalog-files";
 
@@ -23,6 +24,10 @@ export const metadata: Metadata = {
 /** Index of the city pages: built from content/miasta, so a new city file appears here with no code change. */
 export default function CitiesHubPage() {
   const cities = readCityPages();
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("bieganie.crumb"), path: PATH },
+  ];
   const graph = [
     {
       "@type": "CollectionPage",
@@ -36,13 +41,11 @@ export default function CitiesHubPage() {
         itemListElement: cities.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, url: absoluteUrl(`${PATH}/${c.slug}`) })),
       },
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("bieganie.crumb"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={t("bieganie.hubH1")} lead={t("bieganie.hubLead")} />
       {cities.length === 0 ? (
         <p className="max-w-prose text-md text-muted">{t("bieganie.hubEmpty")}</p>

@@ -13,6 +13,7 @@ import { PaceFinder } from "@/components/calc/PaceFinder";
 import { paceRowId } from "@/components/calc/pace-row-id";
 import { PaceTablePrintSheet } from "@/components/calc/PaceTablePrintSheet";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
@@ -75,6 +76,16 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
   const splits = ultraSplitRows(def);
   const kmLabel = (km: number) => tc("calc.paceTable.ultra.kmUnit", { km: km.toFixed(1).replace(".", ",") });
 
+  const crumbs = [
+
+    { name: t("calc.common.home"), path: "/" },
+
+    { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
+
+    { name, path },
+
+  ];
+
   const graph = [
     {
       "@type": "WebPage",
@@ -96,15 +107,12 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
         name: `${r.pace} /km → ${r.time}`,
       })),
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
-      { name, path },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <div className="print-content flex flex-col gap-6">
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={tc(key(def.slug, "lead"))} />
       <FreeNote />
       <Card>
