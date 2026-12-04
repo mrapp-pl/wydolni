@@ -8,6 +8,7 @@ import { groupByWeek, weekStartOf } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -38,7 +39,7 @@ function ActivityItem({ a }: { a: ActivityRow }) {
           <span className="flex min-w-0 items-center gap-2 text-md font-semibold text-ink">
             <span className="truncate">{activityTitle(a)}</span>
             {a.catalog_unit_code ? (
-              <span className="shrink-0 rounded-pill bg-lane px-2 text-sm font-semibold text-ink">{a.catalog_unit_code}</span>
+              <Badge>{a.catalog_unit_code}</Badge>
             ) : null}
           </span>
         </div>
