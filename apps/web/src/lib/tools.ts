@@ -8,7 +8,7 @@ export interface ToolLink {
   /** kiedy narzędzie się przydaje — grupowanie na /narzedzia */
   moment: ToolMoment;
   /** klucz tłumaczenia tytułu i leadu (calc.<key>.title / .lead) */
-  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare" | "metronome" | "raceMorning" | "raceWeek" | "spectator" | "daylightTable" | "backyard";
+  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare" | "metronome" | "raceMorning" | "raceWeek" | "spectator" | "turnaround" | "daylightTable" | "backyard";
 }
 
 export const TOOLS: readonly ToolLink[] = [
@@ -22,6 +22,7 @@ export const TOOLS: readonly ToolLink[] = [
   { slug: "grupy-tempa", moment: "group", key: "paceGroups" },
   { slug: "negative-split", moment: "before", key: "negativeSplit" },
   { slug: "kibic-na-trasie", moment: "group", key: "spectator" },
+  { slug: "zawrotka", moment: "before", key: "turnaround" },
   { slug: "porownanie-wynikow", moment: "after", key: "resultCompare" },
   { slug: "sztafeta", moment: "group", key: "relay" },
   { slug: "tempo-na-trasie", moment: "before", key: "routePacing" },
