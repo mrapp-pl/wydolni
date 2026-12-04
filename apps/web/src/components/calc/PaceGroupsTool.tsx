@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXTAREA_CLASS } from "@/components/ui/layout";
 import { useId, useState } from "react";
 import { formatDecimal, parseDecimal } from "@wydolni/core/calculators";
 import {
@@ -69,7 +70,7 @@ export function PaceGroupsTool() {
             autoComplete="off"
             spellCheck={false}
             placeholder={t("calc.paceGroups.listPlaceholder")}
-            className="font-numeric min-h-40 w-full rounded-control border border-line bg-surface px-3 py-2 text-md text-ink placeholder:text-muted focus-visible:border-accent focus-visible:outline-offset-0"
+            className={`font-numeric min-h-40 ${TEXTAREA_CLASS}`}
           />
           <p id={hintId} className="text-sm text-muted">
             {t("calc.paceGroups.listHint")}

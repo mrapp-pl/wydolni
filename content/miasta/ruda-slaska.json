@@ -1,0 +1,31 @@
+{
+  "slug": "ruda-slaska",
+  "name": "Ruda Śląska",
+  "locative": "Rudzie Śląskiej",
+  "intro": "Ruda Śląska składa się z kilku dzielnic, które łączą parki i dawne tereny przemysłowe zamienione w zieleń. Trasy bywają urozmaicone nawierzchnią, a w sąsiedztwie leżą kolejne miasta aglomeracji, więc można łatwo wydłużyć bieg.",
+  "places": [
+    {
+      "name": "Park Hegenscheidta",
+      "note": "Park w mieście, z alejkami nadającymi się na rozbieganie i krótkie pętle."
+    },
+    {
+      "name": "Park Strzelnica",
+      "note": "Teren zieleni z alejkami na spokojny bieg."
+    },
+    {
+      "name": "Tereny zieleni na obrzeżach miasta",
+      "note": "Mniej uczęszczane tereny na obrzeżach; dobre na wybieganie z dala od jezdni."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ruda Śląska — oficjalny serwis miasta",
+      "url": "https://www.rudaslaska.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

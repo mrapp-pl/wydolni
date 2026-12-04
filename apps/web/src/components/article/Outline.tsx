@@ -17,8 +17,8 @@ const subscribe = () => () => {};
 const serverSnapshot = () => "[]";
 
 /** Reads the H2 headings from the DOM; the snapshot is a string so React compares it by value. Ids are assigned idempotently. */
-function readHeadings(): string {
-  const heads = Array.from(document.querySelectorAll<HTMLElement>("#article-body h2"));
+export function readHeadings(root: ParentNode = document): string {
+  const heads = Array.from(root.querySelectorAll<HTMLElement>("#article-body h2"));
   const found: Item[] = heads.map((h, i) => {
     if (!h.id) h.id = `sekcja-${i + 1}`;
     h.classList.add("scroll-mt-20");
@@ -28,16 +28,16 @@ function readHeadings(): string {
 }
 
 function useOutline(): Item[] {
-  const raw = useSyncExternalStore(subscribe, readHeadings, serverSnapshot);
+  const raw = useSyncExternalStore(subscribe, () => readHeadings(), serverSnapshot);
   return useMemo(() => {
     const items = JSON.parse(raw) as Item[];
     return items.length >= OUTLINE_MIN ? items : [];
   }, [raw]);
 }
 
-function List({ items }: { items: Item[] }) {
+function List({ items, label }: { items: Item[]; label: string }) {
   return (
-    <ol className="flex list-none flex-col p-0 text-md">
+    <ol aria-label={label} className="flex list-none flex-col p-0 text-md">
       {items.map((it) => (
         <li key={it.id}>
           <a href={`#${it.id}`} className="flex min-h-9 items-center text-ink underline-offset-2 hover:underline pointer-coarse:min-h-11">
@@ -54,9 +54,9 @@ export function OutlineDisclosure({ label }: { label: string }) {
   const items = useOutline();
   if (items.length === 0) return null;
   return (
-    <div className="wide:hidden">
+    <div className="wide:hidden print:hidden">
       <Disclosure summary={label}>
-        <List items={items} />
+        <List items={items} label={label} />
       </Disclosure>
     </div>
   );
@@ -67,9 +67,9 @@ export function OutlineAside({ label }: { label: string }) {
   const items = useOutline();
   if (items.length === 0) return null;
   return (
-    <nav aria-label={label} className="sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col gap-2 overflow-y-auto">
+    <nav aria-label={label} className="sticky top-20 flex print:hidden max-h-[calc(100vh-6rem)] flex-col gap-2 overflow-y-auto">
       <p className="text-sm font-semibold text-muted">{label}</p>
-      <List items={items} />
+      <List items={items} label={label} />
     </nav>
   );
 }

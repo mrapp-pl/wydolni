@@ -1,3 +1,4 @@
+import { readTracks } from "@/lib/track-files";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,12 +30,13 @@ const NOT_IN_SITEMAP: Record<string, string> = {
   "/starty/noworoczne": "w sitemap tylko gdy są noworoczne starty (brak = noindex, patrz sitemap.ts)",
   "/starty/majowka": "w sitemap tylko gdy są starty sezonu (brak = noindex, patrz sitemap.ts)",
   "/starty/11-listopada": "w sitemap tylko gdy są starty sezonu (brak = noindex, patrz sitemap.ts)",
+  "/bieznie": "w sitemap tylko gdy katalog bieżni ma wpisy (pusty = noindex, patrz sitemap.ts)",
   "/trasy": "w sitemap tylko gdy katalog tras ma wpisy (pusty = noindex, patrz sitemap.ts)",
   ...(getPublishedPosts().length === 0 ? { "/blog": "pusty blog = noindex i poza sitemap do pierwszego wpisu (patrz sitemap.ts)" } : {}),
 };
 
 /** Wyjątki zależne od danych: obecność w sitemap zależy od zawartości katalogu, więc nie jest błędem w żadną stronę. */
-const CONDITIONAL_EXCEPTIONS = new Set(["/starty", "/starty/noworoczne", "/starty/majowka", "/starty/11-listopada", "/trasy"]);
+const CONDITIONAL_EXCEPTIONS = new Set(["/starty", "/starty/noworoczne", "/starty/majowka", "/starty/11-listopada", "/trasy", "/bieznie"]);
 
 function staticRoutes(dir = PUBLIC_DIR, prefix = ""): string[] {
   const out: string[] = [];
@@ -96,6 +98,10 @@ describe("sitemap kompletny względem tras", () => {
 
   it("/trasy jest w sitemap wtedy i tylko wtedy, gdy katalog tras ma wpisy", () => {
     expect(urls.has("/trasy")).toBe(readRouteCatalog().length > 0);
+  });
+
+  it("/bieznie jest w sitemap wtedy i tylko wtedy, gdy katalog bieżni ma wpisy", () => {
+    expect(urls.has("/bieznie")).toBe(readTracks().length > 0);
   });
 
   it("każdy wpis sitemap wskazuje na istniejącą trasę (statyczną lub dynamiczną) pod www.wydolni.pl", () => {

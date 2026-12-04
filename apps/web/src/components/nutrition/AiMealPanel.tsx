@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXTAREA_CLASS } from "@/components/ui/layout";
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { candidateLabel, MEAL_LIMITS, type MealCandidate, type MealResponse } from "@wydolni/assistant/meal";
 import { genericFood, GENERIC_FOODS_SOURCE } from "@wydolni/core/generic-foods";
@@ -308,7 +309,7 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
         }}
         placeholder={t("nutrition.ai.placeholder")}
         aria-describedby={`${descriptionId}-hint`}
-        className="min-h-20 w-full resize-y rounded-control border border-line bg-surface px-3 py-2 text-md text-ink placeholder:text-muted focus-visible:border-accent focus-visible:outline-offset-0 disabled:bg-zebra"
+        className={`min-h-20 resize-y ${TEXTAREA_CLASS} disabled:bg-zebra`}
       />
       <p id={`${descriptionId}-hint`} className="text-sm text-muted">
         {t("nutrition.ai.hint")}

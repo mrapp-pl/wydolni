@@ -1,0 +1,31 @@
+{
+  "slug": "jelenia-gora",
+  "name": "Jelenia Góra",
+  "locative": "Jeleniej Górze",
+  "intro": "Jelenia Góra leży w kotlinie otoczonej Karkonoszami i Górami Kaczawskimi, więc obok płaskich parkowych alejek są tu od razu podbiegi i leśne ścieżki. To dobre miejsce, by zmieszać rozbieganie w mieście z treningiem na pagórkach.",
+  "places": [
+    {
+      "name": "Park Norweski w Cieplicach",
+      "note": "Zielony park w dzielnicy Cieplice, z alejkami na spokojne rozbieganie i krótkie pętle."
+    },
+    {
+      "name": "Park Zdrojowy w Cieplicach",
+      "note": "Uzdrowiskowy park z wygodnymi alejkami — dobry na luźny bieg w ciągu dnia."
+    },
+    {
+      "name": "Wzgórze Kościuszki",
+      "note": "Wzniesienie przy starówce; krótkie podbiegi na trening siły biegowej."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Jelenia Góra — oficjalny serwis miasta",
+      "url": "https://www.jeleniagora.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}
