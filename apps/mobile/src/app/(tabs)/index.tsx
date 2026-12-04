@@ -1,7 +1,8 @@
 import { router } from "expo-router";
-import { daysBetween, weekDates } from "@wydolni/core/calendar";
+import { addDays, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
 import { formatPace } from "@wydolni/core/time";
+import { streakSummary, weekRecap } from "@wydolni/core/week-recap";
 import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
 import { raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -19,14 +20,16 @@ import { Screen } from "@/components/ui/Screen";
 
 async function load(today: string) {
   const week = weekDates(today);
-  const [athlete, days, executed, upcoming, history] = await Promise.all([
+  const [athlete, days, executed, upcoming, history, recent] = await Promise.all([
     loadAthlete(today),
     repos.plan.listRange(week[0]!, week[6]!),
     repos.plan.executed(week[0]!, week[6]!),
     repos.races.upcoming(today),
     repos.races.calibrationHistory(),
+    // Pół roku wstecz wystarcza, żeby policzyć serię tygodni z bieganiem.
+    repos.plan.executed(addDays(week[0]!, -26 * 7), week[6]!),
   ]);
-  return { athlete, days, executed, upcoming, history };
+  return { athlete, days, executed, upcoming, history, activeDates: recent.map((e) => e.date) };
 }
 
 export default function TodayScreen() {
@@ -53,6 +56,27 @@ export default function TodayScreen() {
     })),
     data.executed,
   );
+
+  const planByDay = new Map<string, { distanceKm: number; durationS: number; skipped: boolean }>();
+  for (const d of data.days) {
+    const cur = planByDay.get(d.day);
+    planByDay.set(d.day, {
+      distanceKm: (cur?.distanceKm ?? 0) + planDayKm(d),
+      durationS: (cur?.durationS ?? 0) + (d.planned_duration_s ?? 0),
+      skipped: d.status === "skipped" && (cur?.skipped ?? true),
+    });
+  }
+  const executedByDay = new Map(data.executed.map((e) => [e.date, e]));
+  const recap = weekRecap(
+    weekDates(today).map((date) => ({
+      date,
+      planned: planByDay.get(date) ?? null,
+      done: executedByDay.get(date) ?? null,
+    })),
+    today,
+  );
+  const streak = streakSummary(data.activeDates, today);
+  const weekHasData = data.days.length > 0 || data.executed.length > 0;
 
   return (
     <Screen>
@@ -123,6 +147,15 @@ export default function TodayScreen() {
           <Stat label={t("plan.week.sessions")} value={t("plan.week.sessionsValue", { done: n.doneSessions, total: n.sessions })} />
           <Stat label={t("plan.week.quality")} value={String(n.quality)} />
         </Row>
+        {weekHasData ? (
+          <>
+            {recap.compliancePct !== null ? <AppText tone="muted">{t("plan.today.weekCompliance", { pct: recap.compliancePct })}</AppText> : null}
+            {streak.kind === "running" ? <AppText tone="muted">{tp("plan.today.streak", streak.weeks)}</AppText> : null}
+            {streak.kind === "comeback" ? <AppText tone="muted">{t("plan.today.streakComeback")}</AppText> : null}
+          </>
+        ) : (
+          <AppText tone="muted">{t("plan.today.weekEmpty")}</AppText>
+        )}
       </Card>
     </Screen>
   );
