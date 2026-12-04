@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import Link from "next/link";
 import { CalcBackToGoal } from "./CalcBack";
+import { FavouriteButton } from "./FavouriteCalcs";
 import { RecordRecent } from "./RecentCalcs";
 import { CalcWidget } from "./CalcWidget";
 import { MethodLink } from "./MethodLink";
@@ -20,6 +21,7 @@ export function PanelCalc({ entry }: { entry: CalcEntry }) {
       <Card className="flex flex-col gap-4">
         <CalcWidget id={entry.id} />
       </Card>
+      <FavouriteButton id={entry.id} known={KNOWN_IDS} labels={{ add: t("calc.hub.favouriteAdd"), remove: t("calc.hub.favouriteRemove") }} />
       <MethodLink slug={entry.slug} />
       <nav aria-label={t("calc.hub.neighboursLabel")} className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-muted">{t("calc.hub.neighboursLabel")}</h2>

@@ -22,6 +22,8 @@ const symbols = {
   check: { ios: "checkmark", android: "check", web: "check" },
   chevronRight: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
   documents: { ios: "doc.text", android: "description", web: "description" },
+  star: { ios: "star", android: "star", web: "star" },
+  starFilled: { ios: "star.fill", android: "star", web: "star" },
   info: { ios: "info.circle", android: "info", web: "info" },
 } as const satisfies Record<string, SymbolName>;
 
