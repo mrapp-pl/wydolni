@@ -273,3 +273,20 @@ Decisions added:
 28. **Search fields always have a visible label and a placeholder** (`/poradniki` currently has neither a placeholder nor a tight gap below). Featured-card descriptions are written to fit two lines instead of being cut with an ellipsis.
 
 Queue order for the next runs: #812 rework (decisions 22, 26) → #809 remainder (`/tempo` search, `/katalog` featured: one per category E, P, V, S, K) → one-list-per-hub fixes (`/poradniki`, calculators hub, issues from the QA batch) → menu/footer polish → #569 close-out → tap targets on `/poradniki` → `ToolLayout` result-first (#546) → panel alignment (#548, first step #827 accepted). QA lane (#547): filled-result, favourites and hub matrix outside the repo, plus a before/after height table in every UX PR.
+
+## 16. Review round (2026-12-04, midday)
+
+**Direction checks given (comments on the PRs):** #865, #860, #861, #866, #870 accepted; #869 (phone result peek bar) accepted with conditions (follow-up #871);
+#812 (home sentence hero, reworked) accepted with one condition (time field must be typeable on the iOS numeric keypad). Nothing merged by the Lead.
+
+**Measured by the PR authors (production build, 390 px):** `/` 2292 → 2378 px after the #812 rework (+86 px), `/kalkulatory` 2758 px and `/plany` 1880 px unchanged by #861,
+footer 277 → 329 px in #860 (the report row moved in; whole pages are shorter). Not re-measured by the Lead in this round.
+
+Decisions added:
+29. **New home ceiling: ~2.4k px at 390 px.** The sentence hero (#812) costs +86 px net after the compensation of decision 26; this is accepted once and becomes the baseline. Decision 19 is superseded by this number; no other block may grow the home page.
+30. **One accent button per calculator screen.** Fixed helpers such as the result peek bar (#869) may carry the single primary action; no second accent action next to it (§12 rule 4).
+31. **Fixed bottom elements share one offset.** Anything pinned above the bottom navigation takes its offset from one shared constant (public bar and `PanelNav`), guarded by a test; the cookie banner (z-40) stays above them.
+32. **Inputs for times accept a colon on phones.** Time fields use a text input mode (not `numeric`) so `50:00` can be typed on iOS; applies to the home hero and every calculator time field.
+33. **Motif placements are frozen** (extends decision 23): no new `decor` or `RouteLine` placements until the QA matrix shows the 404, error, empty-state and hub headers in light, dark and 390 px.
+
+Queue order for the next runs: land #865, #860, #861, #866, #870, #869 (after condition 1), #812 (after the colon fix) → #809 remainder (`/tempo` search, `/katalog` featured) → #845 / #847 → one-list-per-hub fixes (#863) → #871 → `ToolLayout` result-first (#546) → panel alignment (#548). QA lane (#547): add filled-result, 404/empty-state and 'result below the fold' cases.
