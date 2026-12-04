@@ -111,7 +111,7 @@ export function RaceHub({ id }: { id: string }) {
         </ButtonLink>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-2xl font-bold text-ink">{race.name}</h1>
+            <h1 className="text-xl font-bold text-ink sm:text-xxl">{race.name}</h1>
             <p className="text-md text-muted">
               {dayLabel(race.race_date)} {race.race_date.slice(0, 4)} · <span className="font-numeric">{formatKm(km, 2)} km</span>
               {race.location ? ` · ${race.location}` : ""}

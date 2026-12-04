@@ -119,6 +119,8 @@ export function JournalScreen() {
         <>
         <Card>
           <EmptyState
+            variant="page"
+            title={t("journal.emptyTitle")}
             icon="journal"
             text={t("journal.empty")}
             action={

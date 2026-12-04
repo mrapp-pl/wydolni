@@ -49,7 +49,7 @@ export function ConfirmDialog({
     >
       {/* Margines jest wewnątrz div-a, więc dotknięcie go nie zamyka okna; tylko tło (sam <dialog>) anuluje. */}
       <div className="p-5">
-        <p id={messageId} className="text-base">
+        <p id={messageId} className="text-md">
           {message}
         </p>
         <div className="mt-5 flex flex-wrap justify-end gap-2">

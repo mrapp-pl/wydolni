@@ -39,7 +39,7 @@ export default function ClubPosterPage() {
         </div>
       </div>
       <article className="print-poster mx-auto flex w-full max-w-3xl flex-col gap-6 rounded-lg border border-line bg-white p-6 text-black print:max-w-none print:border-0 print:p-0">
-        <h1 className="text-3xl font-bold">{t("clubs.poster.heading")}</h1>
+        <h1 className="text-xxl font-bold">{t("clubs.poster.heading")}</h1>
         <ul className="flex flex-col gap-2 text-xl">
           <li>{t("clubs.poster.lead1")}</li>
           <li>{t("clubs.poster.lead2")}</li>

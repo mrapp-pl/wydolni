@@ -118,7 +118,7 @@ export function RunWalkTimer() {
       />
       <div className="flex flex-col items-center gap-1 rounded-lg border border-line py-6 text-center">
         <p className="text-lg font-semibold text-ink">{label}</p>
-        <p role="timer" aria-live="off" className="font-numeric text-6xl font-bold text-ink">{pos.done ? "0:00" : formatDuration(remaining)}</p>
+        <p role="timer" aria-live="off" className="font-numeric text-[56px] leading-none font-bold sm:text-[72px] text-ink">{pos.done ? "0:00" : formatDuration(remaining)}</p>
         <p className="text-md text-muted">{repText || " "}</p>
         <progress
           className="mt-2 h-2 w-3/4"

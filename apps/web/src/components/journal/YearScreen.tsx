@@ -103,7 +103,7 @@ export function YearScreen() {
           <Card className="flex flex-col gap-4">
             <SectionTitle>{t("journal.year.heading", { year })}</SectionTitle>
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <p className="font-numeric text-4xl font-bold text-ink">
+              <p className="font-numeric text-xxl font-bold text-ink">
                 {formatKm(r.runKm, 0)} <span className="text-lg font-semibold text-muted">{t("journal.year.km")}</span>
               </p>
               {r.previousRunKm !== null ? (

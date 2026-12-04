@@ -54,7 +54,7 @@ export default function PlanyHubPage() {
   ];
   return (
     <>
-      <PageHeader title={t("plany.hub.h1")} lead={t("plany.hub.lead")} />
+      <PageHeader decor title={t("plany.hub.h1")} lead={t("plany.hub.lead")} />
       <FreeNote />
       <section aria-labelledby="plany-start" className="flex flex-col gap-3">
         <h2 id="plany-start" className="text-lg font-semibold text-ink">{t("plany.hub.startHere")}</h2>
