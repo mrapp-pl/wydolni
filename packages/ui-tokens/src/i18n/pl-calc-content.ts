@@ -14,7 +14,7 @@ export const plCalcContent = {
     predict: {
       example: "10 km w 50:00 daje prognozę półmaratonu {hm} i maratonu {marathon}.",
       method:
-        "Riegel (1981) zauważył, że czas rośnie z dystansem nieco szybciej niż proporcjonalnie: T₂ = T₁ × (D₂ / D₁)^1,06. To prosta reguła, najlepsza dla dystansów bliskich wynikowi wyjściowemu.\n\nWzór Danielsa–Gilberta (1979) łączy dwie zależności: ile tlenu kosztuje bieg z daną prędkością i jaką część VO₂max da się utrzymać przez dany czas. Z wyniku liczymy indeks formy, a potem szukamy czasu, który na innym dystansie daje ten sam indeks. Liczymy wzorem, nie z tabeli.\n\nPrzedział rozpinamy między obiema metodami. Im dalej od dystansu wyjściowego, tym metody bardziej się rozchodzą — i tym szerszy przedział.",
+        "Riegel (1981) zauważył, że czas rośnie z dystansem nieco szybciej niż proporcjonalnie: T₂ = T₁ × (D₂ / D₁)^1,06. To prosta reguła, najlepsza dla dystansów bliskich wynikowi wyjściowemu.\n\nWzór Danielsa–Gilberta (1979) łączy dwie zależności: ile tlenu kosztuje bieg z daną prędkością i jaką część VO₂max da się utrzymać przez dany czas. Z wyniku liczymy indeks formy, a potem szukamy czasu, który na innym dystansie daje ten sam indeks. Liczymy wzorem, nie z tabeli.\n\nPrzedział rozpinamy między obiema metodami. Im dalej od dystansu wyjściowego, tym metody bardziej się rozchodzą — i tym szerszy przedział.\n\nDrugi wynik (opcjonalny): liczymy prognozę osobno z każdego wyniku i pokazujemy, o ile procent się różnią. Z dwóch wyników na różnych dystansach (co najmniej 1,5× różnicy) wyznaczamy też własny wykładnik Riegela. Im większa rozbieżność, tym mniej pewne oszacowanie.",
       caveats:
         "Prognoza zakłada trening pod dany dystans. Bez długich wybiegań i odpowiedniej objętości prognoza maratonu bywa zbyt optymistyczna. Upał, wiatr i trasa z przewyższeniem wydłużają czas.",
     },
@@ -1189,7 +1189,7 @@ export const plCalcContent = {
       q2: "Dlaczego prognoza na maraton bywa zbyt optymistyczna?",
       a2: "Wzory zakładają podobny poziom przygotowania do obu dystansów. Do maratonu potrzeba zwykle większej objętości treningu niż do 10 km, więc różnica bywa duża.",
       q3: "Z jakiego wyniku najlepiej liczyć prognozę?",
-      a3: "Z niedawnego, w pełni wysiłkowego startu lub testu na dystansie zbliżonym do docelowego.",
+      a3: "Z niedawnego, w pełni wysiłkowego startu lub testu na dystansie zbliżonym do docelowego. Możesz dodać drugi wynik: zobaczysz prognozę z każdego z nich i różnicę — im większa rozbieżność, tym mniej pewne oszacowanie.",
     },
     marathon: {
       q1: "Jak policzyć przewidywany czas maratonu?",

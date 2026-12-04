@@ -60,3 +60,49 @@ export function personalExponent(a: RaceResult, b: RaceResult): PersonalExponent
   }));
   return { exponent, profile, rows };
 }
+
+/** Rozbieżność dwóch wyników (po sprowadzeniu do tego samego dystansu), od której mówimy „umiarkowana” / „duża”. */
+export const CROSS_CHECK = { closeBelowPct: 2, wideAbovePct: 5 } as const;
+
+export type AgreementLevel = "close" | "moderate" | "wide";
+
+export interface CrossCheckRow {
+  id: keyof typeof DISTANCE_KM;
+  /** prognoza z pierwszego wyniku (standardowy wykładnik 1,06), s */
+  fromASeconds: number;
+  /** prognoza z drugiego wyniku (standardowy wykładnik 1,06), s */
+  fromBSeconds: number;
+  /** prognoza z własnym wykładnikiem z obu wyników, s; `null`, gdy wykładnika nie da się wyznaczyć */
+  personalSeconds: number | null;
+}
+
+export interface CrossCheckResult {
+  rows: CrossCheckRow[];
+  /** własny wykładnik albo `null` (dystanse zbyt bliskie lub wykładnik poza zakresem → liczymy standardowym) */
+  exponent: number | null;
+  /** różnica prognoz z obu wyników w % (taka sama na każdym dystansie przy tym samym wykładniku) */
+  spreadPct: number;
+  agreement: AgreementLevel;
+}
+
+/**
+ * Sprawdzenie krzyżowe: dwa wyniki → prognoza z każdego (standardowy wykładnik), prognoza z własnym wykładnikiem
+ * (przez `personalExponent`) i rozrzut. Im większa rozbieżność, tym mniej pewne oszacowanie. `null` przy błędnych danych.
+ */
+export function effortCrossCheck(a: RaceResult, b: RaceResult): CrossCheckResult | null {
+  const values = [a.km, a.seconds, b.km, b.seconds];
+  if (values.some((v) => !Number.isFinite(v) || v <= 0)) return null;
+  const personal = personalExponent(a, b);
+  const standard = PERSONAL_EXPONENT.standard;
+  const rows = (Object.keys(DISTANCE_KM) as (keyof typeof DISTANCE_KM)[]).map((id) => ({
+    id,
+    fromASeconds: riegel(a.seconds, a.km, DISTANCE_KM[id], standard)!,
+    fromBSeconds: riegel(b.seconds, b.km, DISTANCE_KM[id], standard)!,
+    personalSeconds: personal?.rows.find((r) => r.id === id)?.personalSeconds ?? null,
+  }));
+  const first = rows[0]!;
+  const spreadPct = (Math.abs(first.fromASeconds - first.fromBSeconds) / Math.min(first.fromASeconds, first.fromBSeconds)) * 100;
+  const agreement: AgreementLevel =
+    spreadPct <= CROSS_CHECK.closeBelowPct ? "close" : spreadPct <= CROSS_CHECK.wideAbovePct ? "moderate" : "wide";
+  return { rows, exponent: personal?.exponent ?? null, spreadPct, agreement };
+}

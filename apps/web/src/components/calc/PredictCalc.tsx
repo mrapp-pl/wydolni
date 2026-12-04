@@ -12,12 +12,14 @@ import {
   type DistanceUnit,
 } from "@wydolni/core/calculators";
 import { fitnessIndex } from "@wydolni/core/paces";
+import { effortCrossCheck } from "@wydolni/core/personal-exponent";
 import { formatDuration } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcLayout, clockValue, DistanceField, distanceKm, TimeField, UnitSwitch, type DistanceValue } from "./fields";
 import { formatPaceRange, formatTimeRange } from "./format";
 import { NextStepPlan } from "./NextStepPlan";
 import { ShareResult, useLinkState } from "./share";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { predictExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultNote, ResultTable } from "./results";
 
@@ -30,11 +32,15 @@ export function PredictCalc() {
   const [unit, setUnit] = useState<DistanceUnit>("km");
   const [distance, setDistance] = useState<DistanceValue>({ choice: "10k", custom: "" });
   const [time, setTime] = useState("");
+  const [distance2, setDistance2] = useState<DistanceValue>({ choice: "5k", custom: "" });
+  const [time2, setTime2] = useState("");
 
   useLinkState("predict", (s) => {
     setUnit(s.unit as DistanceUnit);
     setDistance({ choice: s.distance as DistanceValue["choice"], custom: s.distanceCustom ?? "" });
     setTime(s.time ?? "");
+    setDistance2({ choice: (s.distance2 ?? "5k") as DistanceValue["choice"], custom: s.distance2Custom ?? "" });
+    setTime2(s.time2 ?? "");
   });
 
   const fromKm = distanceKm(distance, unit);
@@ -43,7 +49,13 @@ export function PredictCalc() {
   const rows =
     fromKm !== null && seconds !== null ? predictionTable(seconds, fromKm, PREDICTION_TARGETS.map(raceDistanceKm)) : [];
   const outOfRange = fromKm !== null && (fromKm < PREDICTION_RANGE_KM.min - 1e-9 || fromKm > PREDICTION_RANGE_KM.max + 1e-9);
-  const shareState = { unit, distance: distance.choice, distanceCustom: distance.custom, time };
+  const fromKm2 = distanceKm(distance2, unit);
+  const seconds2 = clockValue(time2);
+  const cross =
+    fromKm !== null && seconds !== null && fromKm2 !== null && seconds2 !== null
+      ? effortCrossCheck({ km: fromKm, seconds }, { km: fromKm2, seconds: seconds2 })
+      : null;
+  const shareState = { unit, distance: distance.choice, distanceCustom: distance.custom, time, distance2: distance2.choice, distance2Custom: distance2.custom, time2 };
   const paceUnit = unit === "mi" ? t("calc.common.perMi") : t("calc.common.perKm");
 
   return (
@@ -53,6 +65,12 @@ export function PredictCalc() {
           <UnitSwitch value={unit} onChange={setUnit} />
           <DistanceField label={t("calc.calculators.predict.fromResult")} value={distance} onChange={setDistance} unit={unit} />
           <TimeField value={time} onChange={setTime} />
+          <Disclosure summary={t("calc.calculators.predict.cross.summary")} defaultOpen={time2 !== ""}>
+            <div className="flex flex-col gap-4">
+              <DistanceField label={t("calc.calculators.predict.cross.distance")} value={distance2} onChange={setDistance2} unit={unit} />
+              <TimeField label={t("calc.calculators.predict.cross.time")} value={time2} onChange={setTime2} />
+            </div>
+          </Disclosure>
         </>
       }
       result={
@@ -85,6 +103,32 @@ export function PredictCalc() {
                 </span>,
               ])}
             />
+            {cross ? (
+              <div aria-live="polite" className="flex flex-col gap-3">
+                <h2 className="text-md font-semibold text-ink">{t("calc.calculators.predict.cross.title")}</h2>
+                <ResultNote tone={cross.agreement === "wide" ? "warn" : "muted"}>
+                  {t("calc.calculators.predict.cross.spread").replace("{value}", formatDecimal(cross.spreadPct, 1))}
+                  {" — "}
+                  {t(`calc.calculators.predict.cross.${cross.agreement}`)}
+                </ResultNote>
+                <ResultTable
+                  label={t("calc.calculators.predict.cross.title")}
+                  columns={[
+                    { label: t("calc.common.distance") },
+                    { label: t("calc.calculators.predict.cross.colFirst"), numeric: true },
+                    { label: t("calc.calculators.predict.cross.colSecond"), numeric: true },
+                    ...(cross.exponent !== null ? [{ label: t("calc.calculators.predict.cross.colPersonal"), numeric: true }] : []),
+                  ]}
+                  rows={cross.rows.map((r) => [
+                    t(`calc.calculators.personalExponent.distance.${r.id}`),
+                    formatDuration(r.fromASeconds),
+                    formatDuration(r.fromBSeconds),
+                    ...(r.personalSeconds !== null ? [<span key="p" className="font-semibold">{formatDuration(r.personalSeconds)}</span>] : []),
+                  ])}
+                />
+                {cross.exponent === null ? <ResultNote>{t("calc.calculators.predict.cross.noPersonal")}</ResultNote> : null}
+              </div>
+            ) : null}
             <NextStepPlan distanceKm={fromKm} />
             <ShareResult id="predict" state={shareState} />
             <a
