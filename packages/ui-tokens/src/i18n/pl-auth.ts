@@ -2,6 +2,7 @@
 // Osobny plik, żeby równoległe sesje nie edytowały jednego pliku.
 // Treści zgód (consents.*.text) są hashowane przy zapisie (`consents.text_hash`) — każda zmiana słowa = nowa wersja
 // w `consents.version`. Teksty robocze: do akceptacji prawnika razem z dokumentami z docs/legal.
+import { plFieldPassword } from "./pl-calc-shared";
 export const plAuth = {
   /** Gdzie zapisują się dane — stopki ekranów i opis dziennika. Zależne od tego, czy Użytkownik jest zalogowany. */
   storage: {
@@ -16,10 +17,10 @@ export const plAuth = {
   fields: {
     email: "E-mail",
     password: "Hasło",
-    passwordReveal: "Pokaż hasło",
-    passwordConceal: "Ukryj hasło",
-    passwordShow: "Pokaż",
-    passwordHide: "Ukryj",
+    passwordReveal: plFieldPassword.passwordReveal,
+    passwordConceal: plFieldPassword.passwordConceal,
+    passwordShow: plFieldPassword.passwordShow,
+    passwordHide: plFieldPassword.passwordHide,
     passwordHint: "Co najmniej 8 znaków, w tym litera i cyfra.",
     newPassword: "Nowe hasło",
     birthYear: "Rok urodzenia",

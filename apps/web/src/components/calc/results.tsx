@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { FeaturedExampleId } from "@wydolni/core/calc-examples";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { BigNumber } from "@/components/ui/BigNumber";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLine } from "@/components/ui/RouteLine";
