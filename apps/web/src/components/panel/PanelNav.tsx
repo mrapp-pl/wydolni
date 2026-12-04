@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TAB_PRESSED } from "@/components/ui/card-link";
 import { usePathname } from "next/navigation";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Icon } from "@/components/ui/Icon";
@@ -71,6 +72,7 @@ function TabBar({ pathname }: { pathname: string | null }) {
               aria-current={active ? "page" : undefined}
               className={[
                 "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.8125rem]",
+                TAB_PRESSED,
                 active ? "font-semibold text-accent" : "font-medium text-muted",
               ].join(" ")}
             >
@@ -120,7 +122,7 @@ export function MoreList() {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className="flex min-h-12 items-center gap-3 px-4 py-2 text-ink hover:bg-zebra"
+                    className={`flex min-h-12 items-center gap-3 px-4 py-2 text-ink hover:bg-zebra ${TAB_PRESSED}`}
                   >
                     <Icon name={item.icon} size={20} className="text-muted" />
                     <span className="flex flex-1 flex-col">
