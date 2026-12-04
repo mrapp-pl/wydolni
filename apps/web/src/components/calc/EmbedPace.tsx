@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatDecimal, RACE_DISTANCES, solvePaceTimeDistance, type RaceDistanceId } from "@wydolni/core/calculators";
+import { formatDecimal, raceDistanceKm, solvePaceTimeDistance, type RaceDistanceId } from "@wydolni/core/calculators";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { clockValue, paceValue, PaceField, SelectField, Segmented, TimeField } from "./fields";
@@ -16,7 +16,7 @@ export function EmbedPace({ initialDistance = "10k" }: { initialDistance?: RaceD
   const [time, setTime] = useState("");
   const [pace, setPace] = useState("");
 
-  const km = RACE_DISTANCES.find((d) => d.id === distance)!.km;
+  const km = raceDistanceKm(distance);
   const result = solvePaceTimeDistance({
     solveFor,
     distanceKm: km,
