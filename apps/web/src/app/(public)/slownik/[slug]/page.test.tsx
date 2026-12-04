@@ -78,4 +78,11 @@ describe("/slownik/[slug]", () => {
   it("a term without related links has no 'read more' block", async () => {
     expect(await render(glossarySlug("Mila"))).not.toContain("Gdzie przeczytać więcej");
   });
+
+  it("ends the definition with one 'next step' card that links to the tool", async () => {
+    const g = GLOSSARY.find((x) => x.term === "Drop buta")!;
+    const html = await render(glossarySlug(g.term));
+    expect(html).toContain("Następny krok");
+    expect(html.match(new RegExp(`href="${g.href}"`, "g"))).toHaveLength(1);
+  });
 });

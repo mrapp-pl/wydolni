@@ -59,4 +59,12 @@ describe("ArticleLayout", () => {
     expect(html).not.toContain("Następny krok");
     expect(html).not.toContain("Więcej narzędzi i poradników");
   });
+
+  it("uses another hub in the visible trail when `hub` is given", () => {
+    const hub = { name: "Plany", path: "/plany" };
+    expect(articleCrumbs("Tytuł", "/plany/test", hub).map((c) => c.path)).toEqual(["/", "/plany", "/plany/test"]);
+    const html = render({ hub, path: "/plany/test" });
+    expect(html).toContain('href="/plany"');
+    expect(html).not.toContain('href="/poradniki"');
+  });
 });
