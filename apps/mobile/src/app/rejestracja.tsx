@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { TextInput } from "react-native";
+import type { ComponentRef } from "react";
 import { router } from "expo-router";
 import { validateRegistration, type RegistrationErrors } from "@wydolni/core/account";
 import { todayLocal } from "@wydolni/core/calendar";
@@ -24,6 +26,8 @@ export default function RegisterScreen() {
   const [message, setMessage] = useState<Message>(null);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const birthYearRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   if (!supabase) {
     return (
@@ -46,6 +50,7 @@ export default function RegisterScreen() {
   const client = supabase;
 
   async function submit() {
+    if (busy) return;
     const parsed = validateRegistration({ email, password, birthYear, ageConfirmed }, Number(todayLocal().slice(0, 4)));
     if (!parsed.ok) {
       setErrors(parsed.errors);
@@ -89,6 +94,9 @@ export default function RegisterScreen() {
               autoCapitalize="none"
               autoComplete="email"
               textContentType="emailAddress"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
             <Field
               label={t("auth.fields.password")}
@@ -99,6 +107,10 @@ export default function RegisterScreen() {
               reveal
               autoComplete="new-password"
               textContentType="newPassword"
+              inputRef={passwordRef}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => birthYearRef.current?.focus()}
             />
             <Field
               label={t("auth.fields.birthYear")}
@@ -109,6 +121,9 @@ export default function RegisterScreen() {
               keyboardType="number-pad"
               maxLength={4}
               numeric
+              inputRef={birthYearRef}
+              returnKeyType="done"
+              onSubmitEditing={() => void submit()}
             />
             <SwitchRow
               label={t("auth.register.ageLabel")}

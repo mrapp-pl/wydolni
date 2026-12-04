@@ -27,6 +27,7 @@ export default function ResetPasswordScreen() {
   const client = supabase;
 
   async function submit() {
+    if (busy) return;
     if (!isEmail(email)) {
       setError(t("auth.register.errors.email"));
       return;
@@ -59,6 +60,8 @@ export default function ResetPasswordScreen() {
           keyboardType="email-address"
           autoCapitalize="none"
           autoComplete="email"
+          returnKeyType="go"
+          onSubmitEditing={() => void submit()}
         />
         <FormMessage message={message} />
         <Button label={t("auth.reset.submit")} onPress={submit} disabled={busy} />
