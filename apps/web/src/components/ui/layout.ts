@@ -25,3 +25,7 @@ export const PANEL_STACK = "flex flex-col gap-4";
 
 /** Offset of anything pinned above the phone bottom navigation (3.5 rem bar + safe area). One literal for pinned bars (UX decision 31). */
 export const ABOVE_BOTTOM_NAV = "bottom-[calc(3.5rem+env(safe-area-inset-bottom))]";
+
+/** Search / filter text input: one look for every search field (control radius, visible focus, 44 px). */
+export const SEARCH_INPUT_CLASS =
+  "min-h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-md text-ink placeholder:text-muted focus-visible:border-accent focus-visible:outline-offset-0";
