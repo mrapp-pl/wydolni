@@ -316,3 +316,28 @@ Decisions added:
 39. **Long articles get a table of contents** (issue #923): closed disclosure on phone (+ ≤ 56 px), sticky list from `lg`, built from the rendered headings. No per-guide data.
 
 Merge order for `ux` PRs once the budget is resolved (#921): #915 → #911 → #912 → #913 → #920 → #908; #922 only if reduced. Then #871/#924, #845, #809 remainder, #923, #925 (panel home), #926 (QA matrix run), #548.
+
+## 19. Review round (2026-12-04, afternoon, second pass)
+
+**State:** `main` still fails only the bundle-budget step (#921, owner decision); twelve team PRs wait for it. Merged since §18: #912, #913 (pressed state, clear-fields) and the home/hub PRs listed there. Nothing merged by the Lead.
+
+**Direction checks given (comments on the PRs):** #941 (shared card surface and search input) and #944 (outline gaps: print, accessible name, test) accepted; #948 (example result in the calculator empty state) accepted with conditions — see decision 40.
+**Queue housekeeping:** #538, #776 and #797 closed as delivered (measurements in §15). New issues: #951 (tool screens on phone), #952 (secondary pages on the page templates, breadcrumbs), #953 (hub measurement guard).
+
+Decisions added:
+40. **A sample is never styled as a result.** An example value shown before the user has calculated (empty state, hub cards) is muted, labelled "Przykład" with the input it stands for, and stays outside live regions. The real result uses the full `BigNumber` weight and is announced.
+41. **Migration PRs add no decoration.** A PR that moves hand-rolled surfaces onto `Card` / `SEARCH_INPUT_CLASS` changes radius, padding and focus only; new `RouteLine`/motif placements stay frozen (decision 33).
+42. **Secondary pages are in scope of the templates.** `/dla-klubow`, `/pomoz`, `/roadmapa`, `/zmiany`, `/bieganie`, `/odznaka` get breadcrumbs and the §5.2 summary-first pattern (#952); legal pages keep their wording.
+
+Queue order for the next runs: unblock the budget (#921) → merge order of §18 → #948 (after its conditions) → #941 next batch → #924 → #845 → #809 remainder → #925 → #951 → #952 → #926 and #953 (QA) → #548.
+
+## 20. Review round (2026-12-04, evening)
+
+**Direction checks given (comments on the PRs):** #956 (secondary pages on templates) accepted; #957 (`ListLink`, shared `Disclosure`) accepted with one condition (missing "before" column of the height table, decision 38); #959 (blog post on the article template) accepted. Nothing merged by the Lead; `main` still waits for the bundle budget (#921).
+
+Decisions added:
+43. **Long chronological pages show the latest first.** `/zmiany` (3.7k px at 390 px) shows ~10 latest entries, older ones by month under `Disclosure`; print opens all (decision 24). Tracked as a new `ux` issue; it does not block #956.
+44. **Data pages stay outside the article template.** `/starty/[slug]` and `/trasy` keep their own layout but share the page chrome: breadcrumb, key facts first in one card, long text under `Disclosure`. Tracked as a new `ux` issue (Content lane).
+45. **A missing baseline is a condition, not a blocker.** When a PR author has no "before" build, the PR may merge after the table is added from a `main` build (`VISUAL_MEASURE`, #958); the Lead does not accept "after only" as final.
+
+Queue order for the next runs: #921 (owner) → §18 merge order → #956, #957, #959 → #944, #941 → #809 remainder → #924 → #951 → `/zmiany` and data-page issues → #925 → #926 and #953 → #548.
