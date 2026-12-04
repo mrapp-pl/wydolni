@@ -1,0 +1,31 @@
+{
+  "slug": "bytom",
+  "name": "Bytom",
+  "locative": "Bytomiu",
+  "intro": "Bytom to miasto górnośląskie z dużą liczbą parków i terenów zieleni urządzonych na dawnych terenach poprzemysłowych. Trasy są zróżnicowane, z lekkimi pagórkami, a granice sąsiednich miast aglomeracji nie przeszkadzają w wydłużeniu biegu.",
+  "places": [
+    {
+      "name": "Park Kachlowy",
+      "note": "Park z alejkami nadającymi się na rozbieganie i krótkie pętle w mieście."
+    },
+    {
+      "name": "Park Miejski",
+      "note": "Zielony teren blisko centrum; dobry na spokojny bieg w ciągu dnia."
+    },
+    {
+      "name": "Ścieżki Doliny Bytomki",
+      "note": "Tereny wzdłuż cieku wodnego z alejkami; dobre na wybieganie poza głównymi drogami."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Bytom — oficjalny serwis miasta",
+      "url": "https://www.bytom.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

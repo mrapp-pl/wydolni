@@ -15,6 +15,7 @@ import { GelsAnswer } from "@/components/calc/GelsAnswer";
 import { RelatedContent } from "@/components/site/RelatedContent";
 import { relatedForCalculator } from "@wydolni/core/related-content";
 import { Card } from "@/components/ui/Card";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -72,16 +73,12 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
       <FavouriteButton id={entry.id} known={CALCULATORS.map((c) => c.id)} labels={{ add: t("calc.hub.favouriteAdd"), remove: t("calc.hub.favouriteRemove") }} />
       <CalcMethodLead entry={entry} />
       {/* Przykład, reszta metody, zastrzeżenia i źródła: zwinięte, żeby kalkulator był od razu pod ręką (treść zostaje w HTML). */}
-      <details className="group rounded-card border border-line bg-surface">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-md font-semibold text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
-          {t("calc.common.details")}
-          <Icon name="chevronRight" size={18} className="text-muted transition-transform group-open:rotate-90" />
-        </summary>
-        <div className="flex flex-col gap-4 border-t border-line px-4 py-4 sm:px-5">
+      <Disclosure summary={t("calc.common.details")}>
+        <div className="flex flex-col gap-4">
           <p className="max-w-prose text-md text-ink">{description}</p>
           <CalcArticle entry={entry} />
         </div>
-      </details>
+      </Disclosure>
       {entry.id === "trainingPaces" ? <ThresholdPaceExplainer /> : null}
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-ink">{t("calc.faq.title")}</h2>

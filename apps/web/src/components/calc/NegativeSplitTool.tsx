@@ -10,6 +10,7 @@ import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
 import { downloadBlob } from "@/lib/download";
 import { ResultEmpty, ResultNote, ResultTable } from "./results";
+import { ShareResult, useLinkState } from "./share";
 
 const DISTANCES = ["5k", "10k", "hm", "marathon"] as const;
 const PERCENTS = ["0", "1", "2", "3"] as const;
@@ -21,6 +22,12 @@ export function NegativeSplitTool() {
   const [distance, setDistance] = useState<(typeof DISTANCES)[number]>(NEGATIVE_SPLIT_EXAMPLE.distance);
   const [goal, setGoal] = useState<string>(NEGATIVE_SPLIT_EXAMPLE.goal);
   const [percent, setPercent] = useState<(typeof PERCENTS)[number]>(NEGATIVE_SPLIT_EXAMPLE.percent);
+
+  useLinkState("negativeSplit", (s) => {
+    setDistance(DISTANCES.find((d) => d === s.distance) ?? NEGATIVE_SPLIT_EXAMPLE.distance);
+    setGoal(s.goal ?? NEGATIVE_SPLIT_EXAMPLE.goal);
+    setPercent(PERCENTS.find((p) => p === s.percent) ?? NEGATIVE_SPLIT_EXAMPLE.percent);
+  });
 
   const km = raceDistanceKm(distance as RaceDistanceId);
   const goalSeconds = clockValue(goal);
@@ -112,6 +119,7 @@ export function NegativeSplitTool() {
               {t("calc.negativeSplit.csv")}
             </Button>
           </div>
+          <ShareResult id="negativeSplit" state={{ distance, goal, percent }} />
         </div>
       ) : (
         <ResultEmpty text={t("calc.negativeSplit.empty")} />
