@@ -10,4 +10,8 @@ describe("FreeNote", () => {
     expect(html).toContain("bez reklam");
     expect(html).not.toMatch(/wkrótce|gwarancj/i);
   });
+
+  it("dosuwa się do nagłówka huba, gdy stoi tuż pod nim (#979)", () => {
+    expect(renderToStaticMarkup(<FreeNote />)).toContain("[header+&amp;]:-mt-3");
+  });
 });
