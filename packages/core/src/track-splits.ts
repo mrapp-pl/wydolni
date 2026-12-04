@@ -57,7 +57,7 @@ export function repTimeTsv(headers: readonly string[]): string {
 // --- Single-distance track pages (/tabela-tempa/czasy-na-<m>-m for 200, 800, 1000, 1500, 1600, 3000, 5000 m) ---
 
 /** Distances that get their own page besides the 400 m multi-column table (REP_TIME_TABLE_SLUG). */
-export const TRACK_TIME_PAGE_DISTANCES_M = [200, 800, 1000, 1500, 1600, 3000, 5000] as const;
+export const TRACK_TIME_PAGE_DISTANCES_M = [200, 600, 800, 1000, 1500, 1600, 2000, 3000, 3200, 5000, 10000] as const;
 export type TrackTimePageDistanceM = (typeof TRACK_TIME_PAGE_DISTANCES_M)[number];
 
 export const trackTimeSlug = (distanceM: number): string => `czasy-na-${distanceM}-m`;

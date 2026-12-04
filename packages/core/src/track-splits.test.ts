@@ -68,7 +68,7 @@ describe("trackLapsLabel", () => {
 describe("single-distance track pages", () => {
   it("has a closed slug list; unknown slugs are rejected", () => {
     expect(TRACK_TIME_PAGE_DISTANCES_M.map(trackTimeSlug)).toEqual([
-      "czasy-na-200-m", "czasy-na-800-m", "czasy-na-1000-m", "czasy-na-1500-m", "czasy-na-1600-m", "czasy-na-3000-m", "czasy-na-5000-m",
+      "czasy-na-200-m", "czasy-na-600-m", "czasy-na-800-m", "czasy-na-1000-m", "czasy-na-1500-m", "czasy-na-1600-m", "czasy-na-2000-m", "czasy-na-3000-m", "czasy-na-3200-m", "czasy-na-5000-m", "czasy-na-10000-m",
     ]);
     expect(trackTimeDistanceFromSlug("czasy-na-5000-m")).toBe(5000);
     expect(trackTimeDistanceFromSlug("czasy-na-1600-m")).toBe(1600);

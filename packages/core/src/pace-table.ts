@@ -151,7 +151,7 @@ export function trackSplitsTable(): TrackSplitRow[] {
 // --- „Ile kilometrów przebiegnę w X minut” (/tabela-tempa/ile-km-w-<X>-minut) ---------------------
 
 /** Czasy biegu (min), dla których są strony „ile km w X minut”. */
-export const DISTANCE_IN_TIME_MINUTES = [10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 75, 80, 90, 100, 120, 150, 180] as const;
+export const DISTANCE_IN_TIME_MINUTES = [5, 6, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 105, 110, 120, 135, 150, 180, 240] as const;
 /** Tempa w tabeli: 4:00–8:00 min/km co 15 s. */
 export const DISTANCE_IN_TIME_PACE_RANGE_SEC = { min: 240, max: 480, step: 15 } as const;
 
@@ -287,8 +287,7 @@ export function milePaceTsv(headers: readonly [string, string, string, string]):
 // --- Pace pages (/tabela-tempa/tempo-<m>-<ss>): one pace -> speed and finish times ---------------------
 
 const PACE_PAGE_DEFS = [
-  mmss(3, 45), mmss(4), mmss(4, 10), mmss(4, 15), mmss(4, 20), mmss(4, 30), mmss(4, 45), mmss(4, 50), mmss(5), mmss(5, 10), mmss(5, 15), mmss(5, 20), mmss(5, 30), mmss(5, 40), mmss(5, 45),
-  mmss(5, 50), mmss(6), mmss(6, 10), mmss(6, 15), mmss(6, 20), mmss(6, 30), mmss(6, 45), mmss(7), mmss(7, 15), mmss(7, 30), mmss(8), mmss(8, 30), mmss(9), mmss(10),
+  mmss(3, 30), mmss(3, 45), mmss(3, 50), mmss(4), mmss(4, 5), mmss(4, 10), mmss(4, 15), mmss(4, 20), mmss(4, 30), mmss(4, 40), mmss(4, 45), mmss(4, 50), mmss(5), mmss(5, 5), mmss(5, 10), mmss(5, 15), mmss(5, 20), mmss(5, 25), mmss(5, 30), mmss(5, 35), mmss(5, 40), mmss(5, 45), mmss(5, 50), mmss(5, 55), mmss(6), mmss(6, 10), mmss(6, 15), mmss(6, 20), mmss(6, 25), mmss(6, 30), mmss(6, 40), mmss(6, 45), mmss(7), mmss(7, 15), mmss(7, 30), mmss(8), mmss(8, 30), mmss(9), mmss(10),
 ] as const;
 
 /** Paces (s/km) that have their own page. */

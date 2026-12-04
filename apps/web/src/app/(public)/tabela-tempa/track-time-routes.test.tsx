@@ -25,7 +25,7 @@ describe("single-distance track pages", () => {
     expect(html).not.toMatch(/\d:60/);
   });
 
-  it.each([[1500, "3,75"], [3000, "7,5"], [5000, "12,5"]] as const)("%i m: lap count comes from core and shows in the FAQ", (m, laps) => {
+  it.each([[600, "1,5"], [1500, "3,75"], [2000, "5"], [3000, "7,5"], [3200, "8"], [5000, "12,5"], [10000, "25"]] as const)("%i m: lap count comes from core and shows in the FAQ", (m, laps) => {
     expect(trackLapsLabel(m)).toBe(laps);
     expect(renderToStaticMarkup(<TrackTimePage distanceM={m} />)).toContain(`wynosi ${laps}`);
   });
@@ -33,7 +33,7 @@ describe("single-distance track pages", () => {
   it("has no route folder for distances outside the closed list", () => {
     const folders = readdirSync(__dirname).filter((d) => /^czasy-na-\d+-m$/.test(d)).sort();
     expect(folders).toEqual([
-      "czasy-na-1000-m", "czasy-na-1500-m", "czasy-na-1600-m", "czasy-na-200-m", "czasy-na-3000-m", "czasy-na-400-m", "czasy-na-5000-m", "czasy-na-800-m",
+      "czasy-na-1000-m", "czasy-na-10000-m", "czasy-na-1500-m", "czasy-na-1600-m", "czasy-na-200-m", "czasy-na-2000-m", "czasy-na-3000-m", "czasy-na-3200-m", "czasy-na-400-m", "czasy-na-5000-m", "czasy-na-600-m", "czasy-na-800-m",
     ]);
   });
 });
