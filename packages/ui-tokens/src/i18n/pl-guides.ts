@@ -14,6 +14,7 @@ export const plGuides = {
     jump: "Przejdź do działu",
     startHere: "Zacznij tutaj",
     searchLabel: "Szukaj poradnika",
+    searchPlaceholder: "np. pierwszy start, buty, upał",
     searchCount: "Znaleziono poradników: {count}",
     searchEmpty: "Brak poradników pasujących do wyszukiwania.",
     showRest: "Pokaż pozostałe ({count})",
