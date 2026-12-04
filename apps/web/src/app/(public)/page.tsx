@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/Icon";
 import { InstallCard } from "@/components/pwa/InstallCard";
 import { installTexts } from "@/components/pwa/install-texts";
 import { ResolutionBanner } from "@/components/site/ResolutionBanner";
+import { HeroSentence } from "@/components/site/HeroSentence";
 import { ReturningCard } from "@/components/site/ReturningCard";
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default function Home() {
       <section className="flex flex-col gap-4 py-4 sm:py-8">
         <h1 className="max-w-prose text-xl font-bold text-ink sm:text-xxl">{t("site.hero.title")}</h1>
         <p className="max-w-prose text-md text-muted">{t("site.hero.lead")}</p>
+        <HeroSentence />
         <div className="flex flex-wrap gap-3 pt-2">
           <ButtonLink href="/kalkulatory">{t("site.hero.primary")}</ButtonLink>
           <ButtonLink href="/app" variant="secondary">

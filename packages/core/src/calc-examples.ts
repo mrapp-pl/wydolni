@@ -1,7 +1,7 @@
 // Example results shown on the calculators hub (web, panel, mobile): one source, computed by the same core functions
 // as the calculators themselves — never typed by hand. Example input: a 10 km race in 50:00.
 
-import { kmEffort, raceDistanceKm, solvePaceTimeDistance } from "./calculators";
+import { kmEffort, marathonPrediction, raceDistanceKm, solvePaceTimeDistance } from "./calculators";
 import { carbsTarget } from "./fueling";
 import { t10kFromResult, trainingPaces } from "./paces";
 import { predictRace } from "./predict";
@@ -38,4 +38,25 @@ export function calcExample(id: FeaturedExampleId): string | null {
       return c.range ? `${c.range.min}–${c.range.max}` : null;
     }
   }
+}
+
+/** Sentence calculator on the home page: "I run [distance] km in [time] — that is [pace], and a marathon would take [time]". */
+export interface HeroSentenceResult {
+  paceSecPerKm: number;
+  /** Midpoint of the marathon prediction range, seconds; null when the run is itself marathon length or no prediction exists. */
+  marathonSeconds: number | null;
+}
+
+export const HERO_SENTENCE_DEFAULT = { distanceKm: 10, timeSeconds: EXAMPLE_10K_S } as const;
+
+/** One shared computation for the home hero (server default and client update). Null for non-positive or absurd input. */
+export function heroSentence(distanceKm: number, timeSeconds: number): HeroSentenceResult | null {
+  if (!(distanceKm >= 1 && distanceKm <= 100) || !(timeSeconds > 0)) return null;
+  const r = solvePaceTimeDistance({ solveFor: "pace", distanceKm, timeSeconds });
+  if (!r) return null;
+  const m = marathonPrediction(timeSeconds, distanceKm);
+  return {
+    paceSecPerKm: r.paceSecPerKm,
+    marathonSeconds: m ? (m.prediction.range.fast + m.prediction.range.slow) / 2 : null,
+  };
 }
