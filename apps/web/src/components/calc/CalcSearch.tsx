@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { Icon } from "@/components/ui/Icon";
+import { ListLink } from "@/components/ui/ListLink";
+import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { ideaUrlForPhrase } from "@/lib/feedback-links";
 import { filterBySearch } from "./filter";
 
@@ -99,7 +99,7 @@ export function CalcSearch({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={labels.placeholder}
           autoComplete="off"
-          className="min-h-11 w-full rounded-card border border-line-strong bg-surface px-3 text-md text-ink placeholder:text-muted"
+          className={SEARCH_INPUT_CLASS}
         />
       </div>
       <p role="status" aria-live="polite" className={searching ? "text-sm text-muted" : "sr-only"}>
@@ -142,13 +142,7 @@ function EntryList({ entries, basePath }: { entries: CalcSearchItem[]; basePath:
     <ul className="grid gap-3 sm:grid-cols-2 wide:grid-cols-3">
       {entries.map((entry) => (
         <li key={entry.id}>
-          <Link
-            href={`${basePath}/${entry.slug}`}
-            className="group flex h-full min-h-11 items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 py-3 hover:border-muted"
-          >
-            <span className="text-md font-semibold text-ink">{entry.name}</span>
-            <Icon name="chevronRight" size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
-          </Link>
+          <ListLink href={`${basePath}/${entry.slug}`}>{entry.name}</ListLink>
         </li>
       ))}
     </ul>

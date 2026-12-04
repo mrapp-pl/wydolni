@@ -27,7 +27,8 @@ export type CalcStateId =
   | "resultCompare"
   | "raceMorning"
   | "raceWeek"
-  | "spectator";
+  | "spectator"
+  | "negativeSplit";
 
 type FieldSpec =
   | { kind: "oneOf"; values: readonly string[]; default: string }
@@ -97,6 +98,8 @@ export const CALC_STATE_SPECS: Record<CalcStateId, Record<string, FieldSpec>> = 
   raceMorning: { startH: int(), startM: int(), travel: int(), prep: int("60"), venue: int("45"), warmup: int("15") },
   // data startu „RRRR-MM-DD”: kalkulator parsuje ją z formularza (parseRaceDate) i zapisuje w linku w tej postaci
   raceWeek: { date: date() },
+  // domyślne = przykład narzędzia (10 km, 50:00, 2 %): link z przykładem to sam adres strony
+  negativeSplit: { distance: oneOf(["5k", "10k", "hm", "marathon"], "10k"), goal: clock("50:00"), percent: oneOf(["0", "1", "2", "3"], "2") },
   gels: { distance: distance("hm"), distanceCustom: decimal(), time: clock(), perHour: decimal("60"), gelCarbs: decimal("22") },
 };
 
