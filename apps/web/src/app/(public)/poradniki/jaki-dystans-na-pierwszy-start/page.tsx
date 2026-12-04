@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { raceTimeFromPace } from "@wydolni/core/calculators";
-import { PLAN_PAGES } from "@wydolni/core/plan-page";
+import { BASE_PLAN_PAGES as PLAN_PAGES } from "@wydolni/core/plan-page";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
