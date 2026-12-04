@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXTAREA_CLASS } from "@/components/ui/layout";
 import { useEffect, useRef, useState } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
 import { formatGroupAnnouncement, type GroupPlan, type GroupWorkout } from "@wydolni/core/group-session";
@@ -81,7 +82,7 @@ export function GroupAnnouncement({ workout, plans }: { workout: GroupWorkout; p
             readOnly
             rows={Math.min(12, text.split("\n").length + 1)}
             value={text}
-            className="w-full rounded-control border border-line bg-surface p-3 text-md text-ink"
+            className={TEXTAREA_CLASS}
           />
         </>
       ) : (

@@ -131,6 +131,8 @@ export const plRaces = {
     noTarget: "Wpisz wynik bazowy w profilu albo cel czasowy startu, żeby policzyć plan tempa i fueling.",
     countdownDays: { one: "Do startu {count} dzień", few: "Do startu {count} dni", many: "Do startu {count} dni", other: "Do startu {count} dnia" },
     raceToday: "Start dziś — powodzenia!",
+    countdownUnit: { one: "dzień do startu", few: "dni do startu", many: "dni do startu", other: "dnia do startu" },
+    countdownAgoUnit: { one: "dzień po starcie", few: "dni po starcie", many: "dni po starcie", other: "dnia po starcie" },
     block: {
       title: "Blok treningowy",
       none: "W planie nie ma treningów pod ten start.",

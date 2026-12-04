@@ -1,7 +1,7 @@
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { PanelPage } from "@/components/panel/PanelPage";
-import Link from "next/link";
+import { ChipLink } from "@/components/ui/ChipLink";
 import { CalcBackToGoal } from "./CalcBack";
 import { FavouriteButton } from "./FavouriteCalcs";
 import { RecordRecent } from "./RecentCalcs";
@@ -28,9 +28,9 @@ export function PanelCalc({ entry }: { entry: CalcEntry }) {
             const slug = CALCULATORS.find((c) => c.id === id)?.slug;
             return slug ? (
               <li key={id}>
-                <Link href={`/app/kalkulatory/${slug}`} className="flex min-h-11 items-center rounded-pill border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-accent">
+                <ChipLink href={`/app/kalkulatory/${slug}`}>
                   {t(`calc.calculators.${id}.name`)}
-                </Link>
+                </ChipLink>
               </li>
             ) : null;
           })}

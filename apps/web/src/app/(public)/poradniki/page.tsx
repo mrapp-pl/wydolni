@@ -38,6 +38,7 @@ import { metadata as mMeasure } from "./jak-zmierzyc-trase-biegowa/page";
 import { metadata as m21 } from "./odbior-pakietu-startowego/page";
 import { metadata as m14 } from "./bieganie-po-zmroku/page";
 import { metadata as m15 } from "./bieganie-z-psem/page";
+import { metadata as mDayTime } from "./bieganie-rano-czy-wieczorem/page";
 import { metadata as m19 } from "./bieznia-lekkoatletyczna/page";
 import { metadata as mWind } from "./bieganie-pod-wiatr/page";
 import { metadata as mHill } from "./bieganie-pod-gore/page";
@@ -131,6 +132,7 @@ export const GUIDES = [
   { slug: "fale-startowe-na-biegu", title: tc("guides.startWaves.title"), description: tc("guides.startWaves.description") },
   { slug: "bieganie-po-zmroku", title: text(m14.title), description: text(m14.description) },
   { slug: "bieganie-z-psem", title: text(m15.title), description: text(m15.description) },
+  { slug: "bieganie-rano-czy-wieczorem", title: text(mDayTime.title), description: text(mDayTime.description) },
   { slug: "bieganie-pod-wiatr", title: text(mWind.title), description: text(mWind.description) },
   { slug: "bieganie-pod-gore", title: text(mHill.title), description: text(mHill.description) },
   { slug: "profil-wysokosciowy-trasy", title: text(mElevation.title), description: text(mElevation.description) },
