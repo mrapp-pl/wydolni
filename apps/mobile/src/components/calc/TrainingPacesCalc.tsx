@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatPaceRange, paceInUnit, t10kFromAnyResult, type DistanceUnit } from "@wydolni/core/calculators";
+import { trainingPacesExample } from "@wydolni/core/calc-examples";
 import { fitnessIndex, PACE_ZONES, t10kFromResult, thresholdPace, trainingPaces } from "@wydolni/core/paces";
 import { formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -7,6 +8,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
 import {
+  AdvancedOptions,
   CalcInput,
   Chips,
   clockValue,
@@ -57,7 +59,6 @@ export function TrainingPacesCalc() {
           onChange={setSource}
           options={(["race", "test30"] as const).map((v) => ({ value: v, label: t(`calc.calculators.trainingPaces.sources.${v}`) }))}
         />
-        <UnitChips value={unit} onChange={setUnit} />
         {source === "race" ? (
           <>
             <DistancePicker value={distance} onChange={setDistance} unit={unit} />
@@ -77,6 +78,9 @@ export function TrainingPacesCalc() {
             <Checkbox label={t("calc.calculators.trainingPaces.beginner")} checked={beginner} onChange={setBeginner} />
           </>
         )}
+        <AdvancedOptions>
+          <UnitChips value={unit} onChange={setUnit} />
+        </AdvancedOptions>
       </Card>
 
       <Card accessibilityLiveRegion="polite">
@@ -106,7 +110,7 @@ export function TrainingPacesCalc() {
             ) : null}
           </>
         ) : (
-          <ResultEmpty text={t("calc.calculators.trainingPaces.empty")} />
+          <ResultEmpty text={t("calc.calculators.trainingPaces.empty")} example={{ id: "trainingPaces", value: trainingPacesExample() }} />
         )}
       </Card>
     </>

@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { formatDistance } from "@wydolni/core/calculators";
+import { gelsExample } from "@wydolni/core/calc-examples";
 import { GEL_DEFAULTS, gelPlan } from "@wydolni/core/nutrition";
 import { formatDuration } from "@wydolni/core/time";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import {
+  AdvancedOptions,
   CalcInput,
   clockValue,
   DistancePicker,
@@ -40,29 +42,31 @@ export function GelsCalc() {
       <Card>
         <DistancePicker value={distance} onChange={setDistance} unit="km" />
         <TimeInput label={t("calc.calculators.gels.expected")} value={time} onChange={setTime} />
-        <CalcInput
-          label={t("calc.calculators.gels.carbsPerHour")}
-          hint={t("calc.calculators.gels.carbsHint")}
-          value={perHour}
-          onChange={setPerHour}
-          error={t("calc.common.errors.number")}
-          valid={carbsPerHourG !== null}
-          keyboard="number"
-        />
-        <CalcInput
-          label={t("calc.calculators.gels.gelCarbs")}
-          hint={t("calc.calculators.gels.gelHint")}
-          value={gelCarbs}
-          onChange={setGelCarbs}
-          error={t("calc.common.errors.number")}
-          valid={gelCarbsG !== null}
-          keyboard="number"
-        />
+        <AdvancedOptions>
+          <CalcInput
+            label={t("calc.calculators.gels.carbsPerHour")}
+            hint={t("calc.calculators.gels.carbsHint")}
+            value={perHour}
+            onChange={setPerHour}
+            error={t("calc.common.errors.number")}
+            valid={carbsPerHourG !== null}
+            keyboard="number"
+          />
+          <CalcInput
+            label={t("calc.calculators.gels.gelCarbs")}
+            hint={t("calc.calculators.gels.gelHint")}
+            value={gelCarbs}
+            onChange={setGelCarbs}
+            error={t("calc.common.errors.number")}
+            valid={gelCarbsG !== null}
+            keyboard="number"
+          />
+        </AdvancedOptions>
       </Card>
 
       <Card accessibilityLiveRegion="polite">
         {plan === null ? (
-          <ResultEmpty text={t("calc.calculators.gels.empty")} />
+          <ResultEmpty text={t("calc.calculators.gels.empty")} example={{ id: "gels", value: gelsExample() }} />
         ) : plan.gels.length === 0 ? (
           <ResultNote text={t("calc.calculators.gels.noGels")} />
         ) : (
