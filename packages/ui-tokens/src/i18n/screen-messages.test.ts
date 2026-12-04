@@ -18,3 +18,10 @@ describe("mobile error and 404 screens copy", () => {
     }
   });
 });
+
+describe("mobile race form save failure copy", () => {
+  it("common.saveError resolves to Polish text", () => {
+    expect(t("common.saveError")).not.toBe("common.saveError");
+    expect(t("common.saveError").length).toBeGreaterThan(10);
+  });
+});
