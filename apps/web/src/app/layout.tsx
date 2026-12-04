@@ -3,9 +3,8 @@ import { Figtree } from "next/font/google";
 import { colors } from "@wydolni/ui-tokens";
 import { cssVariables } from "@wydolni/ui-tokens/css";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
+import { LazyCookieBanner, LazyGoogleAnalytics } from "@/components/analytics/ConsentAndAnalytics";
 import { WebAnalytics } from "@/components/analytics/WebAnalytics";
-import { CookieBanner } from "@/components/legal/CookieBanner";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
 import { SITE_URL } from "@/components/calc/seo";
 import { gaMeasurementId } from "@/lib/google-analytics";
@@ -51,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-dvh flex-col">
         {children}
         {/* Zgoda na statystyki (Google Analytics) — tylko strony publiczne i tylko gdy GA jest skonfigurowane. */}
-        <CookieBanner
+        <LazyCookieBanner
           enabled={gaId !== null}
           texts={{
             title: t("legal.cookieBanner.title"),
@@ -68,7 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Statystyki odwiedzin bez cookies — tylko produkcja na Vercel (podglądy PR i lokalnie nic nie wysyłają). */}
         {process.env.VERCEL_ENV === "production" ? <WebAnalytics /> : null}
         {/* Google Analytics 4: skrypt dopiero po zgodzie i tylko na stronach publicznych (lib/google-analytics.ts). */}
-        {gaId ? <GoogleAnalytics measurementId={gaId} /> : null}
+        {gaId ? <LazyGoogleAnalytics measurementId={gaId} /> : null}
       </body>
     </html>
   );
