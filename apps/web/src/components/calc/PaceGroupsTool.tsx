@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXTAREA_CLASS } from "@/components/ui/layout";
 import { useId, useState } from "react";
 import { formatDecimal, parseDecimal } from "@wydolni/core/calculators";
 import {
@@ -17,6 +18,7 @@ import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
 import { useTransientState } from "@/components/ui/useTransientState";
 import { CalcField, SelectField } from "./fields";
+import { CARD_SURFACE } from "@/components/ui/Card";
 
 const groupOptions = Array.from({ length: PACE_GROUPS_MAX - PACE_GROUPS_MIN + 1 }, (_, i) => String(PACE_GROUPS_MIN + i)).map((value) => ({ value, label: value }));
 
@@ -69,7 +71,7 @@ export function PaceGroupsTool() {
             autoComplete="off"
             spellCheck={false}
             placeholder={t("calc.paceGroups.listPlaceholder")}
-            className="font-numeric min-h-40 w-full rounded-control border border-line bg-surface px-3 py-2 text-md text-ink placeholder:text-muted focus-visible:border-accent focus-visible:outline-offset-0"
+            className={`font-numeric min-h-40 ${TEXTAREA_CLASS}`}
           />
           <p id={hintId} className="text-sm text-muted">
             {t("calc.paceGroups.listHint")}
@@ -107,7 +109,7 @@ export function PaceGroupsTool() {
           </p>
           <ul className="grid gap-4 sm:grid-cols-2">
             {split.map((g) => (
-              <li key={g.label} className="flex flex-col gap-2 rounded-card border border-line p-4">
+              <li key={g.label} className={`${CARD_SURFACE} flex flex-col gap-2 p-4`}>
                 <h2 className="text-lg font-semibold text-ink">{t("calc.paceGroups.groupHeading", { label: g.label })}</h2>
                 <p className="font-numeric text-md text-ink">
                   {g.paceLabel ? t("calc.paceGroups.paceLine", { pace: g.paceLabel }) : null}

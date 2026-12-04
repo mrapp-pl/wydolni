@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ChipLink } from "@/components/ui/ChipLink";
 import { useSyncExternalStore } from "react";
 import { parseFavourites } from "@wydolni/core/calc-favourites";
 import { Icon } from "@/components/ui/Icon";
@@ -39,10 +39,9 @@ export function FavouriteCalcs({ items, basePath, title }: { items: readonly Rec
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         {shown.map((i) => (
           <li key={i.id} className="shrink-0">
-            <Link href={`${basePath}/${i.slug}`} className="flex min-h-11 items-center gap-2 rounded-pill border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-accent">
-              <Icon name="star" size={16} fill="currentColor" className="text-accent" />
+            <ChipLink href={`${basePath}/${i.slug}`} icon={<Icon name="star" size={16} fill="currentColor" className="text-accent" />}>
               {i.name}
-            </Link>
+            </ChipLink>
           </li>
         ))}
       </ul>

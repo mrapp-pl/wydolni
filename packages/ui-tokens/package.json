@@ -14,7 +14,8 @@
     "./i18n/content": "./src/i18n/content.ts",
     "./i18n/shell": "./src/i18n/shell.ts",
     "./i18n/scoped": "./src/i18n/scoped.ts",
-    "./i18n/scoped-client": "./src/i18n/scoped-client.ts"
+    "./i18n/scoped-client": "./src/i18n/scoped-client.ts",
+    "./i18n/calc-lite": "./src/i18n/calc-lite.ts"
   },
   "scripts": {
     "test": "vitest run",

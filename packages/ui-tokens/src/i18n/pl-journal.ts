@@ -94,7 +94,7 @@ export const plJournal = {
     cancel: "Anuluj",
     saved: "Zapisano trening.",
     errors: {
-      date: "Wpisz datę w formacie RRRR-MM-DD.",
+      date: "Wpisz datę, np. 18.04.2027 albo 2027-04-18.",
       time: "Wpisz godzinę w formacie GG:MM, np. 18:00.",
       distance: "Wpisz dystans w km, np. 10,5.",
       duration: "Wpisz czas, np. 52:30 albo 1:05:00 (minuty i sekundy poniżej 60).",

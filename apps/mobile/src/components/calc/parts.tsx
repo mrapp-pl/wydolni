@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, View, type KeyboardTypeOptions } from "react-native";
 import {
   normalizeClock,
@@ -11,12 +11,14 @@ import {
   type DistanceUnit,
   type RaceDistanceId,
 } from "@wydolni/core/calculators";
+import type { FeaturedExampleId } from "@wydolni/core/calc-examples";
 import type { HrZone } from "@wydolni/core/zones";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Field } from "@/components/ui/Field";
 import { BigNumber } from "@/components/ui/BigNumber";
+import { Icon } from "@/components/ui/Icon";
 import { useAppTheme } from "@/theme";
 
 // Wspólne elementy kalkulatorów w aplikacji. Ten sam podział co na web (apps/web/src/components/calc):
@@ -290,11 +292,58 @@ export function ResultRow({ cells, header, first }: { cells: ReactNode[]; header
   );
 }
 
-export function ResultEmpty({ text }: { text: string }) {
+/** Pusty stan wyniku: jedno zdanie; przy głównych narzędziach dodatkowo przykład (liczony w core), opisany jako przykład. */
+export function ResultEmpty({ text, example }: { text: string; example?: { id: FeaturedExampleId; value: string | null } }) {
+  const { c } = useAppTheme();
+  const value = example?.value ?? null;
   return (
-    <AppText tone="muted" style={{ textAlign: "center", paddingVertical: space.lg }}>
-      {text}
-    </AppText>
+    <View style={{ gap: space.md }}>
+      <AppText tone="muted" style={{ textAlign: "center", paddingVertical: space.sm }}>
+        {text}
+      </AppText>
+      {example && value !== null ? (
+        <View
+          accessible
+          style={{ gap: space.xs, backgroundColor: c.zebra, borderRadius: radius.card, padding: space.md }}
+          accessibilityLabel={`${t("calc.hub.exampleLabel")}: ${t(`calc.hub.featured.${example.id}.example`)}, ${value} ${t(`calc.hub.featured.${example.id}.unit`)}`}
+        >
+          <AppText variant="caption" tone="muted">
+            {`${t("calc.hub.exampleLabel")}: ${t(`calc.hub.featured.${example.id}.example`)}`}
+          </AppText>
+          <BigNumber value={value} unit={t(`calc.hub.featured.${example.id}.unit`) || undefined} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Rzadziej używane pola (jednostki, korekty) pod jednym rozwinięciem; domyślnie zwinięte, żeby pierwszy ekran miał tylko to, co potrzebne. */
+export function AdvancedOptions({ children }: { children: ReactNode }) {
+  const { c } = useAppTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ gap: space.md }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={({ pressed }) => ({
+          minHeight: layout.touch,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: space.sm,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <View style={open ? { transform: [{ rotate: "90deg" }] } : undefined}>
+          <Icon name="chevronRight" size={16} color={c.muted} />
+        </View>
+        <AppText variant="label" tone="muted">
+          {t("calc.common.advanced")}
+        </AppText>
+      </Pressable>
+      {open ? <View style={{ gap: space.md }}>{children}</View> : null}
+    </View>
   );
 }
 

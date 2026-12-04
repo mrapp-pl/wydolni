@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ChipLink } from "@/components/ui/ChipLink";
 import { useEffect, useSyncExternalStore } from "react";
 import { RECENT_KEY, parseRecent, pushRecent } from "./recent";
 
@@ -58,9 +58,9 @@ export function RecentCalcs({ items, basePath, title }: { items: readonly Recent
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         {shown.map((i) => (
           <li key={i.id} className="shrink-0">
-            <Link href={`${basePath}/${i.slug}`} className="flex min-h-11 items-center rounded-pill border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-accent">
+            <ChipLink href={`${basePath}/${i.slug}`}>
               {i.name}
-            </Link>
+            </ChipLink>
           </li>
         ))}
       </ul>

@@ -8,6 +8,8 @@ type HubHeaderProps = {
   title: string;
   /** One short sentence — only when the title is not enough. */
   lead?: string;
+  /** Rich sub-line (date · sport · place, countdown) for detail screens; replaces `lead`. */
+  meta?: ReactNode;
   /** Screen action on the right (e.g. "Add"). */
   action?: ReactNode;
   /** Optional search field rendered under the title block (full width). */
@@ -19,18 +21,18 @@ type HubHeaderProps = {
 };
 
 /** Page header: H1 + one-line lead (`md`, muted) + optional action and search slot. */
-export function HubHeader({ title, lead, action, search, motif, decor }: HubHeaderProps) {
+export function HubHeader({ title, lead, meta, action, search, motif, decor }: HubHeaderProps) {
   return (
     <header className={`flex flex-col gap-3 ${decor ? "relative isolate" : ""}`}>
       {decor ? <TrackLanes lanes={4} className="absolute inset-y-0 right-0 -z-10 h-full w-3/5 max-w-md print:hidden" /> : null}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className={H1_CLASS}>{title}</h1>
-          {lead ? <p className={LEAD_CLASS}>{nbspPl(lead)}</p> : null}
+          {meta ? <div className={LEAD_CLASS}>{meta}</div> : lead ? <p className={LEAD_CLASS}>{nbspPl(lead)}</p> : null}
         </div>
         {action}
       </div>
-      {motif === undefined ? null : <RouteLine seed={motif} className="max-w-sm" />}
+      {motif === undefined ? null : <RouteLine seed={motif} className="mt-1 max-w-sm" />}
       {search}
     </header>
   );

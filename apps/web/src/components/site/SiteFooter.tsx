@@ -3,17 +3,25 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { ContentFixLink } from "./ContentFixLink";
 import { FeedbackLinks } from "./FeedbackLinks";
 import { FooterGroup } from "./FooterGroup";
-import { ThemeSwitch } from "./ThemeSwitch";
+import { ThemeSwitch, type ThemeSwitchLabels } from "./ThemeSwitch";
+import { CookieSettingsButton } from "@/components/legal/CookieSettingsButton";
+import { analyticsEnabled } from "@/lib/analytics-consent";
 import { legalNav } from "@/lib/legal-links";
 import { footerAboutNav, footerMoreNav, siteNav } from "@/lib/navigation";
 
 const linkClass = "inline-flex min-h-11 wide:min-h-8 wide:pointer-coarse:min-h-11 items-center text-sm text-muted hover:text-ink hover:underline";
 
-export function themeSwitchLabels() {
-  return { label: t("settings.theme.label"), system: t("settings.theme.system"), light: t("settings.theme.light"), dark: t("settings.theme.dark") };
+/** Stopka v2 (ux-kierunek §6): trzy kolumny (na telefonie zwijane), jeden styl linków, jedna linia o zgłoszeniach. */
+export function themeSwitchLabels(): ThemeSwitchLabels {
+  return {
+    title: t("settings.theme.title"),
+    group: t("settings.theme.label"),
+    system: t("settings.theme.system"),
+    light: t("settings.theme.light"),
+    dark: t("settings.theme.dark"),
+  };
 }
 
-/** Stopka v2 (ux-kierunek §6): trzy kolumny (na telefonie zwijane), jeden styl linków, jedna linia o zgłoszeniach. */
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line">
@@ -59,6 +67,12 @@ export function SiteFooter() {
                     </Link>
                   </li>
                 ))}
+                {/* Zmiana albo wycofanie zgody na statystyki — tylko gdy GA jest skonfigurowane (inaczej nie ma czego ustawiać). */}
+                {analyticsEnabled() ? (
+                  <li>
+                    <CookieSettingsButton label={t("legal.cookieBanner.settings")} className={`${linkClass} cursor-pointer text-left`} />
+                  </li>
+                ) : null}
               </ul>
             </nav>
           </FooterGroup>

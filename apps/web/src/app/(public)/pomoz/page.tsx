@@ -5,8 +5,10 @@ import { missingCities } from "@wydolni/core/content-gaps";
 import { CHANGELOG } from "@wydolni/core/changelog.data";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
 import { INLINE_LINK } from "@/components/ui/card-link";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDayLong } from "@/lib/format-day";
 import { readCityPages } from "@/lib/city-catalog-files";
@@ -24,6 +26,10 @@ export const metadata: Metadata = {
 };
 
 export default function HelpPage() {
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("help.name"), path: PATH },
+  ];
   const shipped = userDrivenChanges(CHANGELOG, 10);
   const missing = missingCities(readCityPages().map((c) => c.slug));
   const graph = [
@@ -35,13 +41,11 @@ export default function HelpPage() {
       inLanguage: "pl-PL",
       dateModified: CONTENT_MODIFIED,
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("help.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={t("help.name")} lead={t("help.lead")} />
       <ul className="flex max-w-prose flex-col gap-3">
         {HELP_PATHS.map((p) => (
@@ -64,10 +68,9 @@ export default function HelpPage() {
           </li>
         ))}
       </ul>
-      <section aria-labelledby="pr-title" className="flex max-w-prose flex-col gap-3">
-        <h2 id="pr-title" className="text-lg font-semibold text-ink">
-          {t("help.pr.title")}
-        </h2>
+      <div className="max-w-prose">
+        <Disclosure summary={t("help.pr.title")}>
+          <div className="flex flex-col gap-3">
         <p className="text-md text-ink">{t("help.pr.lead")}</p>
         <Card as="div">
           <ul className="flex flex-col gap-3">
@@ -102,12 +105,13 @@ export default function HelpPage() {
             </a>
           </p>
         </Card>
-      </section>
+          </div>
+        </Disclosure>
+      </div>
       {missing.length > 0 ? (
-        <section aria-labelledby="missing-title" className="flex max-w-prose flex-col gap-3">
-          <h2 id="missing-title" className="text-lg font-semibold text-ink">
-            {t("help.missing.title")}
-          </h2>
+        <div className="max-w-prose">
+          <Disclosure summary={t("help.missing.title")}>
+            <div className="flex flex-col gap-3">
           <p className="text-md text-ink">{t("help.missing.lead")}</p>
           <Card as="div">
             <ul className="flex flex-col">
@@ -137,13 +141,14 @@ export default function HelpPage() {
               </a>
             </p>
           </Card>
-        </section>
+            </div>
+          </Disclosure>
+        </div>
       ) : null}
       {shipped.length > 0 ? (
-        <section aria-labelledby="shipped-title" className="flex max-w-prose flex-col gap-3">
-          <h2 id="shipped-title" className="text-lg font-semibold text-ink">
-            {t("help.shipped.title")}
-          </h2>
+        <div className="max-w-prose">
+          <Disclosure summary={t("help.shipped.title")}>
+            <div className="flex flex-col gap-3">
           <ul className="flex flex-col gap-3">
             {shipped.map((e) => (
               <li key={e.id}>
@@ -162,11 +167,18 @@ export default function HelpPage() {
               {t("help.shipped.all")}
             </Link>
           </p>
-        </section>
+            </div>
+          </Disclosure>
+        </div>
       ) : null}
       <p className="max-w-prose text-md text-ink">
         <Link href="/pomoz/dodaj-start" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
           {t("help.builder.link")}
+        </Link>
+      </p>
+      <p className="max-w-prose text-md text-ink">
+        <Link href="/pomoz/dodaj-miasto" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+          {t("help.cityBuilder.link")}
         </Link>
       </p>
       <p className="max-w-prose text-md text-ink">

@@ -2,6 +2,7 @@ import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { parseDecimal, parseManualDuration, parseWholeNumber } from "@wydolni/core/activity-format";
 import { todayLocal } from "@wydolni/core/calendar";
+import { parseRaceDate } from "@wydolni/core/race-week";
 import { warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
 import { getUnit } from "@wydolni/core/catalog";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
@@ -86,9 +87,10 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
   async function submit() {
     if (saving) return;
     const next: Errors = {};
-    const startedAt = warsawDateTimeToIso(values.date, values.time || "12:00");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(values.date.trim())) next.date = t("journal.manual.errors.date");
-    else if (values.date.trim() > todayLocal()) next.date = t("journal.manual.errors.future");
+    const localDate = parseRaceDate(values.date);
+    const startedAt = localDate ? warsawDateTimeToIso(localDate, values.time || "12:00") : null;
+    if (localDate === null) next.date = t("journal.manual.errors.date");
+    else if (localDate > todayLocal()) next.date = t("journal.manual.errors.future");
     else if (!startedAt) next.time = t("journal.manual.errors.time");
     const km = values.distance.trim() ? parseDecimal(values.distance) : null;
     if (values.distance.trim() && (km === null || km <= 0 || km > 1000)) next.distance = t("journal.manual.errors.distance");
@@ -110,7 +112,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
     setSaving(true);
     const row = await repo.addManual({
       started_at: startedAt,
-      local_date: values.date.trim(),
+      local_date: localDate ?? values.date.trim(),
       sport: values.sport,
       title: values.title.trim() || null,
       distance_m: km === null ? null : Math.round(km * 10_000) / 10,

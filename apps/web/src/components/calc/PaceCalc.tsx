@@ -1,5 +1,6 @@
 "use client";
 
+import { Disclosure } from "@/components/ui/Disclosure";
 import { useState } from "react";
 import {
     formatDecimal,
@@ -21,6 +22,7 @@ import { encodeCalcState } from "@wydolni/core/calc-state";
 import { useLinkState, ShareResult } from "./share";
 import { CalcLayout, clockValue, DistanceField, distanceKm, PaceField, paceValue, Segmented, TimeField, UnitSwitch, type DistanceValue } from "./fields";
 import { NextStepPlan } from "./NextStepPlan";
+import { paceExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultList, ResultNote, ResultTable } from "./results";
 
 export function PaceCalc() {
@@ -75,7 +77,9 @@ export function PaceCalc() {
             onChange={setSolveFor}
             options={(["pace", "time", "distance"] as const).map((v) => ({ value: v, label: t(`calc.calculators.pace.solve.${v}`) }))}
           />
-          <UnitSwitch value={unit} onChange={setUnit} />
+          <Disclosure summary={t("calc.common.advanced")}>
+            <UnitSwitch value={unit} onChange={setUnit} />
+          </Disclosure>
           {solveFor !== "distance" ? <DistanceField value={distance} onChange={setDistance} unit={unit} /> : null}
           {solveFor !== "time" ? <TimeField value={time} onChange={setTime} /> : null}
           {solveFor !== "pace" ? <PaceField value={pace} onChange={setPace} unit={unit} /> : null}
@@ -170,7 +174,7 @@ export function PaceCalc() {
             </a>
           </>
         ) : (
-          <ResultEmpty text={t("calc.calculators.pace.empty")} />
+          <ResultEmpty text={t("calc.calculators.pace.empty")} example={{ id: "pace", value: paceExample() }} />
         )
       }
     />

@@ -9,7 +9,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { ABOVE_BOTTOM_NAV } from "@/components/ui/layout";
 
 export type BottomNavItem = { href: string; label: string; icon: IconName };
-export type SheetItem = { href: string; label: string; account?: boolean };
+export type SheetItem = { href: string; label: string; account?: boolean; group?: string };
 
 const TAB = `${TAB_PRESSED} flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[0.75rem] min-[360px]:text-[0.8125rem]`;
 
@@ -21,12 +21,14 @@ const TAB = `${TAB_PRESSED} flex min-h-14 w-full min-w-0 flex-col items-center j
 export function BottomNav({
   label,
   moreLabel,
+  sheetTitle,
   tabs,
   sheet,
   sheetFooter,
 }: {
   label: string;
   moreLabel: string;
+  sheetTitle: string;
   tabs: BottomNavItem[];
   sheet: SheetItem[];
   /** Optional control rendered at the end of the "More" sheet (e.g. the theme switch). */
@@ -89,12 +91,19 @@ export function BottomNav({
               {moreLabel}
             </summary>
             <ul className={`fixed inset-x-0 ${ABOVE_BOTTOM_NAV} z-20 max-h-[calc(100dvh-8rem)] overflow-y-auto border-t border-line bg-surface px-4 pb-2`}>
+              <li aria-hidden className="sticky top-0 z-10 -mx-4 bg-surface px-4 pb-1 pt-3 text-sm font-semibold text-ink">
+                {sheetTitle}
+              </li>
               {sheet.map((item, index) => {
                 const active = current(item.href);
                 // Divider only before the first account link: content links above, account links below (ux-kierunek §15, decision 27).
                 const startsAccount = item.account && !sheet[index - 1]?.account;
+                const startsGroup = item.group !== undefined && item.group !== sheet[index - 1]?.group;
                 return (
-                  <li key={item.href} className={startsAccount ? "mt-2 border-t-2 border-line-strong" : "border-t border-line first:border-t-0"}>
+                  <li key={item.href} className={startsAccount ? "mt-2 border-t-2 border-line-strong" : startsGroup ? "" : "border-t border-line"}>
+                    {startsGroup && (
+                      <p className="pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">{item.group}</p>
+                    )}
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}

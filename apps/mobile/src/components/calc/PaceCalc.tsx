@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { calcShareUrl } from "@wydolni/core/share-message";
 import { formatDecimal, formatDistance, fromKm, paceBand, paceInUnit, solvePaceTimeDistance, toKm, type DistanceUnit, type SolveFor } from "@wydolni/core/calculators";
+import { paceExample } from "@wydolni/core/calc-examples";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { SITE_URL } from "@/lib/legal";
 import {
+  AdvancedOptions,
   Chips,
   clockValue,
   DistancePicker,
@@ -51,7 +53,6 @@ export function PaceCalc() {
           onChange={setSolveFor}
           options={(["pace", "time", "distance"] as const).map((v) => ({ value: v, label: t(`calc.calculators.pace.solve.${v}`) }))}
         />
-        <UnitChips value={unit} onChange={setUnit} />
         {solveFor !== "distance" ? <DistancePicker value={distance} onChange={setDistance} unit={unit} /> : null}
         {solveFor !== "time" ? (
           <TimeInput value={time} onChange={setTime} />
@@ -59,6 +60,9 @@ export function PaceCalc() {
         {solveFor !== "pace" ? (
           <PaceInput value={pace} onChange={setPace} unit={unit} />
         ) : null}
+        <AdvancedOptions>
+          <UnitChips value={unit} onChange={setUnit} />
+        </AdvancedOptions>
       </Card>
 
       <Card accessibilityLiveRegion="polite">
@@ -110,7 +114,7 @@ export function PaceCalc() {
             />
           </>
         ) : (
-          <ResultEmpty text={t("calc.calculators.pace.empty")} />
+          <ResultEmpty text={t("calc.calculators.pace.empty")} example={{ id: "pace", value: paceExample() }} />
         )}
       </Card>
 

@@ -11,9 +11,11 @@ import { formatDuration } from "@wydolni/core/time";
 import { loadRaceHub } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { BigNumber } from "@/components/ui/BigNumber";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { HubHeader } from "@/components/ui/HubHeader";
 import { Icon } from "@/components/ui/Icon";
 import { getStore } from "@/lib/data";
 import { loadAthlete, useLocalData } from "@/components/plan/data";
@@ -91,7 +93,6 @@ export function RaceHub({ id }: { id: string }) {
   const intakeLabel = (x: FuelIntake) => `${formatKm(x.km)} km · ${productName(byId.get(x.productId))} · ${x.carbsG} g`;
   const timeValue = time ?? pacing.startTime ?? "";
   const timeError = time !== null && time.trim() !== "" && normalizeClockTime(time) === null ? t("races.hub.startTimeError") : undefined;
-  const countdown = days > 0 ? tp("races.hub.countdownDays", days) : days === 0 ? t("races.hub.raceToday") : tp("races.card.ago", -days);
 
   async function saveTime() {
     if (time === null) return;
@@ -104,20 +105,35 @@ export function RaceHub({ id }: { id: string }) {
 
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <ButtonLink href="/app/starty" variant="ghost" className="self-start px-0">
-          <Icon name="arrowLeft" size={18} />
-          {t("races.hub.back")}
-        </ButtonLink>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-xl font-bold text-ink sm:text-xxl">{race.name}</h1>
-            <p className="text-md text-muted">
+      <ButtonLink href="/app/starty" variant="ghost" className="self-start px-0">
+        <Icon name="arrowLeft" size={18} />
+        {t("races.hub.back")}
+      </ButtonLink>
+      <HubHeader
+        title={race.name}
+        meta={
+          <>
+            <p>
               {dayLabel(race.race_date)} {race.race_date.slice(0, 4)} · <span className="font-numeric">{formatKm(km, 2)} km</span>
               {race.location ? ` · ${race.location}` : ""}
             </p>
-            <p className="text-md font-semibold text-ink">{countdown}</p>
-          </div>
+            {days === 0 ? (
+              <p className="text-xl font-bold text-ink">{t("races.hub.raceToday")}</p>
+            ) : (
+              <BigNumber
+                value={String(Math.abs(days))}
+                unit={tp(days > 0 ? "races.hub.countdownUnit" : "races.hub.countdownAgoUnit", Math.abs(days))}
+                className="py-1"
+              />
+            )}
+            {message ? (
+              <p className="text-sm" role="status">
+                {message}
+              </p>
+            ) : null}
+          </>
+        }
+        action={
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={race.priority === "A" ? "accent" : race.priority === "B" ? "warn" : "neutral"}>{t(`races.priority.${race.priority}`)}</Badge>
             <Button
@@ -130,13 +146,8 @@ export function RaceHub({ id }: { id: string }) {
               {t("races.ical.single")}
             </Button>
           </div>
-        </div>
-        {message ? (
-          <p className="text-sm text-muted" role="status">
-            {message}
-          </p>
-        ) : null}
-      </div>
+        }
+      />
 
       <Card className="flex flex-col gap-3">
         <SectionTitle>{t("races.hub.goalPrediction")}</SectionTitle>

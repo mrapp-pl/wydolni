@@ -41,8 +41,12 @@ export const PR_PATHS: PrPath[] = [
   { id: "guide", href: `${REPO_URL}/tree/main/apps/web/src/app/(public)/poradniki` },
 ];
 
-/** GitHub "create new file" page for a city file (`content/miasta/<slug>.json`); the slug comes from the static target list. */
-export const newCityFileUrl = (slug: string): string => `${REPO_URL}/new/main/content/miasta?filename=${encodeURIComponent(`${slug}.json`)}`;
+/**
+ * GitHub "create new file" page for a city file (`content/miasta/<slug>.json`). Without `json` the slug comes from the static
+ * target list; with `json` (the validated output of the city builder) the file is prefilled. Nothing is sent from the app.
+ */
+export const newCityFileUrl = (slug: string, json?: string): string =>
+  `${REPO_URL}/new/main/content/miasta?filename=${encodeURIComponent(`${slug}.json`)}${json === undefined ? "" : `&value=${encodeURIComponent(json)}`}`;
 
 /** Recipe for city pages (README next to the files). */
 export const CITY_RECIPE_URL = `${REPO_URL}/blob/main/content/miasta/README.md`;

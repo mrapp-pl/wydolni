@@ -53,6 +53,15 @@ for (const v of VARIANTS) {
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 1) problems.push(`${s.path} @${v.width}: poziome przewijanie +${overflow}px`);
+      // Full-page shots: pin the fixed bottom nav to the page end so it does not float mid-page and hide content.
+      if (!s.menu) {
+        await page.evaluate(() => {
+          const nav = document.querySelector<HTMLElement>("nav[aria-label*='Menu strony na telefonie']");
+          if (!nav || getComputedStyle(nav).display === "none") return;
+          const h = nav.getBoundingClientRect().height;
+          nav.style.cssText += `;position:absolute !important;bottom:auto !important;top:${document.documentElement.scrollHeight - h}px !important`;
+        });
+      }
       await page.screenshot({ path: join(OUT, `${s.id}--${v.id}.png`), fullPage: !s.menu });
       if (s.id === "home") {
         // stopka osobno (dół strony)

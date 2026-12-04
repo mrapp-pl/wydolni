@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { isAdminEnabled, runCheck } from "@/lib/admin";
 import { Loading } from "@/components/plan/ui";
+import { H1_CLASS } from "@/components/ui/layout";
 
 async function Draft({ params }: Pick<PageProps<"/admin/[slug]">, "params">) {
   await connection();
@@ -25,7 +26,7 @@ async function Draft({ params }: Pick<PageProps<"/admin/[slug]">, "params">) {
   return (
     <>
       <header className="flex flex-col gap-2">
-        <h1 className="text-xl font-bold text-ink sm:text-xxl">{fm?.title ?? slug}</h1>
+        <h1 className={H1_CLASS}>{fm?.title ?? slug}</h1>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <StatusPill status={fm ? (fm.status === "rejected" ? "warn" : "ok") : "error"}>
             {t(`blog.admin.status.${fm ? fm.status : "invalid"}`)}

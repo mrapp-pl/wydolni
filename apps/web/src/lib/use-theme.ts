@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { applyTheme, readTheme, THEME_KEY, type ThemeChoice } from "./theme";
 
-// Theme choice as an external store: "system" on the server, localStorage in the browser.
-// A change in another tab arrives as a `storage` event. Shared by the settings screen and the public ThemeSwitch.
+// Theme choice as an external store: "system" on the server, localStorage in the browser
+// (a change in another tab arrives as a `storage` event). Shared by settings and the public footer switch.
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {

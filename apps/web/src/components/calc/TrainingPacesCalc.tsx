@@ -1,5 +1,6 @@
 "use client";
 
+import { Disclosure } from "@/components/ui/Disclosure";
 import { useState } from "react";
 import { encodeCalcState } from "@wydolni/core/calc-state";
 import { paceInUnit, t10kFromAnyResult, type DistanceUnit } from "@wydolni/core/calculators";
@@ -20,6 +21,7 @@ import {
 } from "./fields";
 import { formatPaceRange } from "./format";
 import { ShareResult, useLinkState } from "./share";
+import { trainingPacesExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultList, ResultTable } from "./results";
 
 type Source = "race" | "test30";
@@ -70,7 +72,9 @@ export function TrainingPacesCalc() {
             onChange={setSource}
             options={(["race", "test30"] as const).map((v) => ({ value: v, label: t(`calc.calculators.trainingPaces.sources.${v}`) }))}
           />
-          <UnitSwitch value={unit} onChange={setUnit} />
+          <Disclosure summary={t("calc.common.advanced")}>
+            <UnitSwitch value={unit} onChange={setUnit} />
+          </Disclosure>
           {source === "race" ? (
             <>
               <DistanceField value={distance} onChange={setDistance} unit={unit} />
@@ -148,7 +152,7 @@ export function TrainingPacesCalc() {
             </a>
           </>
         ) : (
-          <ResultEmpty text={t("calc.calculators.trainingPaces.empty")} />
+          <ResultEmpty text={t("calc.calculators.trainingPaces.empty")} example={{ id: "trainingPaces", value: trainingPacesExample() }} />
         )
       }
     />

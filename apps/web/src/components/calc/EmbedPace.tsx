@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { formatDecimal, raceDistanceKm, solvePaceTimeDistance, type RaceDistanceId } from "@wydolni/core/calculators";
 import { formatDuration, formatPace } from "@wydolni/core/time";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { clockValue, paceValue, PaceField, SelectField, Segmented, TimeField } from "./fields";
 import { ResultEmpty, ResultHero, ResultList } from "./results";
 

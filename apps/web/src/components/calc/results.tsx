@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { t } from "@wydolni/ui-tokens/i18n";
+import type { FeaturedExampleId } from "@wydolni/core/calc-examples";
+import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { BigNumber } from "@/components/ui/BigNumber";
 import { Icon } from "@/components/ui/Icon";
 import { RouteLine } from "@/components/ui/RouteLine";
@@ -95,11 +96,20 @@ export function ResultTable({ columns, rows, caption, label }: { columns: Column
 }
 
 /** Pusty stan wyniku: jedno zdanie, bez przykładowych liczb. */
-export function ResultEmpty({ text }: { text: string }) {
+export function ResultEmpty({ text, example }: { text: string; example?: { id: FeaturedExampleId; value: string | null } }) {
+  const value = example?.value ?? null;
   return (
-    <div className="flex flex-1 flex-col items-start justify-center gap-2 py-4 md:items-center md:text-center">
+    <div className="flex flex-1 flex-col items-start justify-center gap-3 py-4 md:items-center md:text-center">
       <Icon name="calculators" size={22} className="text-muted" />
       <p className="max-w-prose text-sm text-muted">{text}</p>
+      {example && value !== null ? (
+        <div className="flex flex-col gap-1 rounded-card bg-zebra px-4 py-3 md:items-center">
+          <p className="text-xs font-medium text-muted">
+            {`${t("calc.hub.exampleLabel")}: ${t(`calc.hub.featured.${example.id}.example`)}`}
+          </p>
+          <BigNumber value={value} unit={t(`calc.hub.featured.${example.id}.unit`) || undefined} />
+        </div>
+      ) : null}
     </div>
   );
 }

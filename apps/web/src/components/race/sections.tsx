@@ -42,6 +42,7 @@ export function PacingCard({ plan }: { plan: PacingPlan }) {
       </ul>
       <div role="region" tabIndex={0} aria-label={t("races.strategy.title")} className="max-h-[36rem] overflow-auto rounded-control border border-line">
         <table className="w-full border-collapse text-md">
+          <caption className="sr-only">{t("races.strategy.title")}</caption>
           <thead className="sticky top-0 bg-surface">
             <tr className="border-b border-line text-left text-sm text-muted">
               <th scope="col" className="px-3 py-2 font-medium">{t("races.pacing.marker")}</th>
@@ -257,6 +258,7 @@ export function AfterRaceSplits({ activity, samples, plan }: { activity: Activit
           <h3 className="text-md font-semibold text-ink">{t("races.after.splits")}</h3>
           <div role="region" tabIndex={0} aria-label={t("races.after.splits")} className="max-h-[30rem] overflow-auto rounded-control border border-line">
             <table className="w-full border-collapse text-md">
+              <caption className="sr-only">{t("races.after.splits")}</caption>
               <thead className="sticky top-0 bg-surface">
                 <tr className="border-b border-line text-left text-sm text-muted">
                   <th scope="col" className="px-3 py-2 font-medium">{t("races.after.table.km")}</th>

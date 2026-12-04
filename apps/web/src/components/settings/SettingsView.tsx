@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { notifyConsentsChanged } from "@/components/legal/useConsents";
-import { setTheme, useTheme } from "@/lib/theme-store";
+import { setTheme, useTheme } from "@/lib/use-theme";
 import { AccountSection } from "./AccountSection";
 import { DataSection } from "./DataSection";
 import { ThemeSection } from "./ThemeSection";

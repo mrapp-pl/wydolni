@@ -26,7 +26,7 @@ export function CalcHub({ basePath }: { basePath: string }) {
       <FavouriteCalcs items={items.map(({ id, slug, name }) => ({ id, slug, name }))} basePath={basePath} title={t("calc.hub.favouritesTitle")} />
       <RecentCalcs items={items.map(({ id, slug, name }) => ({ id, slug, name }))} basePath={basePath} title={t("calc.hub.recentTitle")} />
       <FeaturedCalcs basePath={basePath} />
-      <h2 className="-mb-5 text-lg font-semibold text-ink">{t("calc.hub.allTitle")}</h2>
+      <h2 className="-mb-1 text-lg font-semibold text-ink">{t("calc.hub.allTitle")}</h2>
     </div>
   );
   return (

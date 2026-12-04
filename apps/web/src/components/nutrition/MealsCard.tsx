@@ -14,6 +14,7 @@ import { fmt } from "./format";
 import { MealEditForm } from "./MealEditForm";
 import type { DayData, DayModel, Repos } from "./model";
 import { EditIcon, Kcal, RemoveIcon, SectionTitle, Select, SmallButton } from "./ui";
+import { Badge } from "@/components/ui/Badge";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -30,13 +31,10 @@ function amount(meal: Meal): string | null {
 function ScoreBadge({ group }: { group: MealGroup }) {
   if (!group.score) return null;
   return (
-    <span
-      className="font-numeric inline-flex min-h-6 items-center rounded-pill bg-lane px-2 text-sm font-semibold whitespace-nowrap text-ink"
-      title={t("nutrition.meals.scoreLabel", { value: group.score.score })}
-    >
+    <Badge className="font-numeric min-h-6" title={t("nutrition.meals.scoreLabel", { value: group.score.score })}>
       <span aria-hidden="true">{t("nutrition.meals.score", { value: group.score.score })}</span>
       <span className="sr-only">{t("nutrition.meals.scoreLabel", { value: group.score.score })}</span>
-    </span>
+    </Badge>
   );
 }
 

@@ -14,7 +14,7 @@ export const CALC_CATEGORY: Record<CalcId, CalcCategory> = {
   midRace: "raceDay", splitBalance: "raceDay", paceFade: "raceDay", kmSplits: "raceDay", taper: "raceDay", carbo: "raceDay",
   gels: "raceDay", aidSplits: "raceDay", cutoff: "raceDay", kmEffort: "raceDay", naismith: "raceDay",
   trainingPaces: "training", fitnessIndex: "training", hrZones: "training", cooper: "training", runKcal: "training",
-  efficiencyFactor: "training", progression: "training", weeklyVolume: "training", intensitySplit: "training", longRunShare: "training",
+  efficiencyFactor: "training", beepTest: "training", progression: "training", weeklyVolume: "training", intensitySplit: "training", longRunShare: "training",
   intervalSession: "training", tempoSession: "training", ladderSession: "training", yasso800: "training", hillRepeats: "training",
   annualGoal: "training", distanceGoal: "training", monthChallenge: "training", runCommute: "training", cadence: "training",
   heat: "conditions", wind: "conditions", altitudePace: "conditions", outfit: "conditions", daylight: "conditions",

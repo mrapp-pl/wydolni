@@ -6,6 +6,7 @@ import { changelogUpdatedAt } from "@wydolni/core/changelog";
 import { REP_TIME_TABLE_SLUG, TRACK_TIME_PAGE_DISTANCES_M, trackTimeSlug } from "@wydolni/core/track-splits";
 import { DISTANCE_IN_TIME_MINUTES, MILE_PACE_TABLE_SLUG, PACE_PAGES, PACE_TABLE_DISTANCES, distanceInTimeSlug, pacePageSlug } from "@wydolni/core/pace-table";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
+import { readTracks } from "@/lib/track-files";
 import { readCityPages } from "@/lib/city-catalog-files";
 import { PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
 import { blogSitemapEntries } from "@wydolni/core/sitemap";
@@ -20,6 +21,8 @@ import { upcomingRaces } from "@wydolni/core/race-catalog";
 import { localDay } from "@wydolni/core/local-day";
 import { readRouteCatalog } from "@/lib/route-catalog-files";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
+import { freshRecurringRuns } from "@wydolni/core/recurring-runs";
+import { readRecurringRuns } from "@/lib/recurring-runs-files";
 
 // Mapa strony: wyłącznie strony publiczne. Panel (/app) jest poza wyszukiwarkami (noindex w app/app/layout.tsx).
 // `lastModified` tylko tam, gdzie znamy prawdziwą datę (wpisy bloga, /zmiany, poradniki — `MODIFIED` strony) — strony statyczne bez daty go nie mają,
@@ -49,6 +52,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/narzedzia/metronom-biegowy", 0.8),
     page("/narzedzia/negative-split", 0.8),
     page("/narzedzia/kibic-na-trasie", 0.8),
+    page("/narzedzia/hyrox-planer", 0.8),
     page("/narzedzia/zawrotka", 0.8),
     page("/narzedzia/poranek-startu", 0.8),
     page("/narzedzia/tydzien-startu", 0.8),
@@ -75,6 +79,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...PUBLISHED_PLAN_SLUGS.map((slug) => page(`/plany/${slug}`, 0.8)),
     ...(readCityPages().length > 0 ? [page("/bieganie", 0.7)] : []),
     ...readCityPages().map((c) => page(`/bieganie/${c.slug}`, 0.6, c.verifiedAt)),
+    ...(readTracks().length > 0 ? [page("/bieznie", 0.6)] : []),
     page("/plan-na-cel", 0.8),
     page("/tempo", 0.8),
     ...RACE_TARGETS.map((r) => page(`/tempo/${r.slug}`, 0.7)),
@@ -96,6 +101,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...GLOSSARY.map((g) => page(`/slownik/${glossarySlug(g.term)}`, 0.5)),
     page("/pomoz", 0.5),
     page("/pomoz/dodaj-start", 0.4),
+    page("/pomoz/dodaj-miasto", 0.4),
     page("/dla-klubow", 0.6),
     page("/dla-klubow/plakat", 0.4),
     page("/dla-klubow/zestaw", 0.5),
@@ -105,6 +111,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Pusty katalog startów ma noindex — do mapy strony trafia dopiero z pierwszym startem.
     // Zgodnie z noindex na /starty: w mapie tylko gdy są przyszłe starty (same minione = noindex).
     ...(upcomingRaces(readRaceCatalog(), today).length > 0 ? [page("/starty", 0.6, null)] : []),
+    // Biegi cykliczne: jak /starty — w mapie tylko gdy są świeże wpisy (pusty katalog = noindex).
+    ...(freshRecurringRuns(readRecurringRuns(), today).length > 0 ? [page("/biegi-cykliczne", 0.5, null)] : []),
     // Hub „Biegi noworoczne” — jak /starty: tylko gdy ma co pokazać (inaczej noindex).
     ...(newYearRaces(readRaceCatalog(), today).races.length > 0 ? [page("/starty/noworoczne", 0.5, null)] : []),
     // Sezonowe listy startów (majówka, 11 listopada) — jak /starty/noworoczne: tylko gdy mają co pokazać.
