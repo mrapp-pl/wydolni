@@ -21,6 +21,7 @@ import { encodeCalcState } from "@wydolni/core/calc-state";
 import { useLinkState, ShareResult } from "./share";
 import { CalcLayout, clockValue, DistanceField, distanceKm, PaceField, paceValue, Segmented, TimeField, UnitSwitch, type DistanceValue } from "./fields";
 import { NextStepPlan } from "./NextStepPlan";
+import { paceExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultList, ResultNote, ResultTable } from "./results";
 
 export function PaceCalc() {
@@ -170,7 +171,7 @@ export function PaceCalc() {
             </a>
           </>
         ) : (
-          <ResultEmpty text={t("calc.calculators.pace.empty")} />
+          <ResultEmpty text={t("calc.calculators.pace.empty")} example={{ id: "pace", value: paceExample() }} />
         )
       }
     />
