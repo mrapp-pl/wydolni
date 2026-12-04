@@ -14,10 +14,11 @@ const sizes: Record<Size, string> = {
 };
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-on-accent hover:bg-[color-mix(in_srgb,var(--accent),black_12%)]",
-  secondary: "bg-lane text-ink hover:bg-line",
-  ghost: "text-ink hover:bg-lane",
-  danger: "text-bad hover:bg-bad-soft",
+  primary:
+    "bg-accent text-on-accent hover:bg-[color-mix(in_srgb,var(--accent),black_12%)] pointer-coarse:active:bg-[color-mix(in_srgb,var(--accent),black_20%)]",
+  secondary: "bg-lane text-ink hover:bg-line pointer-coarse:active:bg-line",
+  ghost: "text-ink hover:bg-lane pointer-coarse:active:bg-lane",
+  danger: "text-bad hover:bg-bad-soft pointer-coarse:active:bg-bad-soft",
 };
 
 export const buttonClasses = (variant: Variant, size: Size, className?: string) =>
