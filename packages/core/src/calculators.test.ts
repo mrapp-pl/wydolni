@@ -35,6 +35,7 @@ import {
   MAX_SPLITS,
   negativeSplits,
   paceBand,
+  paceBandImageName,
   paceInUnit,
   paceToPerKm,
   parseClock,
@@ -1043,5 +1044,19 @@ describe("treadmillGoalTable rows used by the mobile treadmill calculator", () =
     }
     for (const r of rows) expect(r.kmh).toBeCloseTo(3600 / r.paceSecPerKm, 9);
     expect(rows.find((r) => r.distance === "10k" && r.timeSeconds === 3600)?.kmh).toBeCloseTo(10, 9);
+  });
+});
+
+describe("paceBandImageName", () => {
+  it("names the file from goal pace and distance", () => {
+    expect(paceBandImageName("10k", 2850, 10)).toBe("tempo-4-45-10km.png");
+    expect(paceBandImageName("hm", 6300, 21.0975)).toBe("tempo-4-59-polmaraton.png");
+    expect(paceBandImageName("marathon", 14400, 42.195)).toBe("tempo-5-41-maraton.png");
+    expect(paceBandImageName("5k", 1500, 5)).toBe("tempo-5-00-5km.png");
+  });
+  it("returns null for unknown distance or bad time", () => {
+    expect(paceBandImageName("ultra", 3000, 10)).toBeNull();
+    expect(paceBandImageName("10k", 0, 10)).toBeNull();
+    expect(paceBandImageName("10k", 3000, 0)).toBeNull();
   });
 });

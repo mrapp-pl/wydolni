@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { z } from "zod";
-import { raceDistanceKm, paceBandScenarios, comparePaceBands, PACE_BAND_STEPS_KM, paceBandStepFor, type PaceBandStepKm, type RaceDistanceId } from "@wydolni/core/calculators";
+import { raceDistanceKm, paceBandImageName, paceBandScenarios, comparePaceBands, PACE_BAND_STEPS_KM, paceBandStepFor, type PaceBandStepKm, type RaceDistanceId } from "@wydolni/core/calculators";
 import { formatDuration } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
+import { PaceBandImageButton } from "./PaceBandImageButton";
 import { PaceBandTable } from "./PaceBandTable";
 import { PaceBandCompareTable, formatGap } from "./PaceBandCompareTable";
 import { CalcField, LiveAnnounce, SelectField, clockValue } from "./fields";
@@ -55,6 +56,7 @@ export function PaceBandTool() {
   const km = raceDistanceKm(distance as RaceDistanceId);
   const goalSeconds = clockValue(goal);
   const scenarios = goalSeconds !== null ? paceBandScenarios({ distanceKm: km, goalSeconds, stepKm: step }) : [];
+  const imageName = goalSeconds !== null ? paceBandImageName(distance, goalSeconds, km) : null;
   const goalBSeconds = clockValue(goalB);
   const comparison =
     goalSeconds !== null && goalBSeconds !== null
@@ -149,10 +151,17 @@ export function PaceBandTool() {
       )}
 
       {scenarios.length > 0 ? (
-        <div className="print:hidden">
+        <div className="flex flex-wrap gap-3 print:hidden">
           <Button type="button" onClick={() => window.print()}>
             {t("calc.paceBand.print")}
           </Button>
+          {imageName && scenarios[0] ? (
+            <PaceBandImageButton
+              scenario={scenarios[0]}
+              fileName={imageName}
+              heading={`${t(`calc.distances.${distance}`)}, ${formatDuration(goalSeconds ?? 0)}`}
+            />
+          ) : null}
         </div>
       ) : null}
     </div>

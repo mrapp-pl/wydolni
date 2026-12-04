@@ -1003,6 +1003,16 @@ function elapsedAt(km: number, paceSecPerKm: number, breakKm: number | null, slo
   return breakKm * paceSecPerKm + (km - breakKm) * slowPace;
 }
 
+const PACE_BAND_FILE_DISTANCE: Record<string, string> = { "5k": "5km", "10k": "10km", hm: "polmaraton", marathon: "maraton" };
+
+/** File name of the downloadable pace-band image, e.g. `tempo-4-45-10km.png` (goal pace and distance; ASCII only). Null for bad input. */
+export function paceBandImageName(distanceId: string, goalSeconds: number, distanceKm: number): string | null {
+  const distance = PACE_BAND_FILE_DISTANCE[distanceId];
+  const pace = paceFrom(goalSeconds, distanceKm);
+  if (!distance || pace === null) return null;
+  return `tempo-${formatPace(pace).replace(":", "-")}-${distance}.png`;
+}
+
 /**
  * „Tempo na kieszeń”: trzy scenariusze startu z czasami przelotowymi co 5 km, na półmetku i na mecie.
  * - `goal` — równe tempo, meta dokładnie w czasie celu,
