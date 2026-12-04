@@ -89,9 +89,11 @@ export const plLegal = {
     cookies: {
       title: "Pliki cookies i pamięć przeglądarki",
       lead: "Nie używamy plików cookies analitycznych ani reklamowych, pikseli śledzących ani narzędzi profilujących.",
+      /** Wariant, gdy GA działa (NEXT_PUBLIC_GA_MEASUREMENT_ID na produkcji). */
+      leadAnalytics: "Pliki cookies analityczne (Google Analytics) zapisujemy tylko za Twoją zgodą i tylko na stronach publicznych. Nie używamy cookies reklamowych, pikseli śledzących ani narzędzi profilujących.",
       stored: "W tej przeglądarce zapisujemy tylko to, co niezbędne: wybrany motyw, dane zapisane bez konta i — po zalogowaniu — plik cookie sesji logowania.",
       analytics: "Statystyki odwiedzin",
-      analyticsLead: "Anonimowe statystyki pomagają nam ulepszać stronę. Działają tylko za Twoją zgodą.",
+      analyticsLead: "Statystyki odwiedzin (Google Analytics) pomagają nam ulepszać stronę. Działają tylko za Twoją zgodą, tylko na stronach publicznych — nigdy w panelu. Wyłączenie usuwa ich pliki cookies z tej przeglądarki.",
       analyticsOn: "Włączone {date}",
       analyticsOff: "Wyłączone",
       allow: "Zezwól",
@@ -176,9 +178,13 @@ export const plLegal = {
   },
   cookieBanner: {
     title: "Statystyki odwiedzin",
-    body: "Chcemy liczyć odwiedziny strony, żeby ją ulepszać. Bez Twojej zgody nic nie zbieramy. Zdanie możesz zmienić w Ustawieniach.",
-    accept: "Zgadzam się",
-    reject: "Odrzuć wszystkie",
+    body: "Za Twoją zgodą liczymy w Google Analytics odwiedziny stron publicznych — nigdy w panelu i nigdy z danymi o zdrowiu. Bez zgody nic nie zbieramy. Zdanie zmienisz w stopce: „Ustawienia cookies”.",
+    accept: "Akceptuję statystyki",
+    reject: "Tylko niezbędne",
     policy: "Polityka prywatności",
+    close: "Zamknij bez zmian",
+    statusOn: "Teraz: statystyki włączone.",
+    statusOff: "Teraz: tylko niezbędne.",
+    settings: "Ustawienia cookies",
   },
 } as const;

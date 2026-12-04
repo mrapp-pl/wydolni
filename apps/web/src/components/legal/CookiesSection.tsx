@@ -19,7 +19,7 @@ export function CookiesSection({ analyticsEnabled }: { analyticsEnabled: boolean
       <div id={titleId}>
         <SectionTitle>{t("legal.settings.cookies.title")}</SectionTitle>
       </div>
-      <p className="max-w-prose text-md text-ink">{t("legal.settings.cookies.lead")}</p>
+      <p className="max-w-prose text-md text-ink">{analyticsEnabled ? t("legal.settings.cookies.leadAnalytics") : t("legal.settings.cookies.lead")}</p>
       <p className="max-w-prose text-md text-muted">{t("legal.settings.cookies.stored")}</p>
       {analyticsEnabled ? (
         <div className="flex flex-col gap-3 border-t border-line pt-4">
