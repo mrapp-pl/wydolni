@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ComponentProps } from "react";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 
 type FieldProps = ComponentProps<"input"> & {
   label: string;

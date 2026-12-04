@@ -2,6 +2,7 @@
 // Wstawki: {nazwa}. Liczebniki: obiekt { one, few, many, other } + tp() (np. 1 bieg, 2 biegi, 5 biegów).
 
 import { plCalc } from "./pl-calc";
+import { plEmbed, plFieldCommon } from "./pl-calc-shared";
 import { plJournal } from "./pl-journal";
 import { plPlan } from "./pl-plan";
 import { plPlany } from "./pl-plany";
@@ -115,13 +116,7 @@ export const pl = {
       coach: "Zaproszenia i podopieczni",
     },
   },
-  embed: {
-    paceTitle: "Kalkulator tempa",
-    predictTitle: "Prognoza wyniku",
-    fromResult: "Mój wynik z dystansu",
-    distance: "Dystans",
-    footer: "Policzone w Wydolni",
-  },
+  embed: plEmbed,
   site: {
     freeNote: "Wydolni jest darmowe: bez konta i bez reklam.",
     updatedOn: "Zaktualizowano:",
@@ -346,8 +341,8 @@ export const pl = {
   common: {
     newTab: "(otwiera się w nowej karcie)",
     soon: "W przygotowaniu",
-    optional: "opcjonalnie",
-    required: "wymagane",
+    optional: plFieldCommon.optional,
+    required: plFieldCommon.required,
     loading: plShell.loading,
     loadError: "Nie udało się wczytać danych.",
     openLinkError: "Nie udało się otworzyć linku. Spróbuj ponownie.",
