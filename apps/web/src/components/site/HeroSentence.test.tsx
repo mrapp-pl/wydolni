@@ -5,12 +5,10 @@ import { HeroSentence, type HeroSentenceTexts } from "./HeroSentence";
 const TEXTS: HeroSentenceTexts = {
   title: "Policz w pół minuty",
   distance: "Dystans (km)",
-  time: "Czas (g:mm:ss)",
-  summary: "Biegnę {distance} km w {time} — to",
+  time: "Czas",
   pace: "/km",
-  marathon: "Na maratonie wyjdzie około {time}",
-  invalid: "Wpisz dystans",
-  more: "Pełny kalkulator tempa",
+  marathon: "Maraton",
+  invalidDistance: "Wpisz dystans", invalidTime: "Wpisz czas",
 };
 
 describe("HeroSentence", () => {
@@ -18,13 +16,13 @@ describe("HeroSentence", () => {
     const html = renderToStaticMarkup(<HeroSentence texts={TEXTS} />);
     expect(html).toContain("5:00");
     expect(html).toContain("/km");
-    expect(html).toContain("Na maratonie");
+    expect(html).toContain("Maraton");
     expect(html).toContain('value="50:00"');
     expect(html).not.toContain(":60");
   });
   it("labels both inputs", () => {
     const html = renderToStaticMarkup(<HeroSentence texts={TEXTS} />);
     expect(html).toContain("Dystans (km)");
-    expect(html).toContain("Czas (g:mm:ss)");
+    expect(html).toContain("Czas");
   });
 });

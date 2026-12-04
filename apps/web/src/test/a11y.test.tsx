@@ -45,7 +45,7 @@ const CASES: [string, ReactElement][] = [
     </div>,
   ],
   ["EmptyState", <EmptyState key="em" icon="journal" text="Tu pojawią się Twoje treningi." />],
-  ["HeroSentence (strona główna)", <HeroSentence key="hs" texts={{ title: "Policz w pół minuty", distance: "Dystans (km)", time: "Czas (g:mm:ss)", summary: "Biegnę {distance} km w {time} — to", pace: "/km", marathon: "Na maratonie około {time}", invalid: "Wpisz dystans", more: "Pełny kalkulator tempa" }} />],
+  ["HeroSentence (strona główna)", <HeroSentence key="hs" texts={{ title: "Policz w pół minuty", distance: "Dystans (km)", time: "Czas", pace: "/km", marathon: "Maraton", invalidDistance: "Wpisz dystans", invalidTime: "Wpisz czas" }} />],
   ["ResultHero i ResultList", <div key="rh"><ResultHero label="Tempo" value="5:00" unit="min/km" /><ResultList items={[{ label: "10 km", value: "50:00" }]} /></div>],
   [
     "ResultTable (tabela tempa)",

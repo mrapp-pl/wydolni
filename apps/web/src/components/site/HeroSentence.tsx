@@ -1,8 +1,6 @@
 "use client";
 
 import { useId, useState } from "react";
-import Link from "next/link";
-import { INLINE_LINK } from "@/components/ui/card-link";
 import { HERO_SENTENCE_DEFAULT, heroSentence } from "@wydolni/core/hero-sentence";
 import { formatDuration, formatPace, parseDuration } from "@wydolni/core/time";
 import { ResultHero } from "@/components/ui/ResultHero";
@@ -13,13 +11,11 @@ export interface HeroSentenceTexts {
   title: string;
   distance: string;
   time: string;
-  /** with `{distance}` and `{time}` */
-  summary: string;
   pace: string;
-  /** with `{time}` */
+  /** Label only ("Maraton"); the estimate is shown as `label ~time`. */
   marathon: string;
-  invalid: string;
-  more: string;
+  invalidDistance: string;
+  invalidTime: string;
 }
 
 function parseKm(input: string): number | null {
@@ -64,20 +60,16 @@ export function HeroSentence({ texts }: { texts: HeroSentenceTexts }) {
       </div>
       {result && km !== null && seconds !== null ? (
         <>
-          <p className="text-md text-muted">{texts.summary.replace("{distance}", String(km).replace(".", ",")).replace("{time}", formatDuration(seconds))}</p>
           <ResultHero live value={formatPace(result.paceSecPerKm)} unit={texts.pace}>
-            {result.marathonSeconds !== null ? <p className="text-md text-muted">{texts.marathon.replace("{time}", formatDuration(result.marathonSeconds))}</p> : null}
+            {result.marathonSeconds !== null ? <p className="text-md text-muted">{`${texts.marathon} ~${formatDuration(result.marathonSeconds)}`}</p> : null}
           </ResultHero>
         </>
       ) : (
         <p role="status" className="text-md text-muted">
-          {texts.invalid}
+          {km === null || !(km >= 1 && km <= 100) ? texts.invalidDistance : texts.invalidTime}
         </p>
       )}
       <RouteLine seed={1} />
-      <Link href="/kalkulatory/tempo-czas-dystans" className={INLINE_LINK}>
-        {texts.more}
-      </Link>
     </section>
   );
 }

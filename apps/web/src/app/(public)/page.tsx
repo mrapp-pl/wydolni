@@ -40,13 +40,12 @@ export default function Home() {
         <HeroSentence
           texts={{
             title: t("site.hero.lead"),
-            distance: t("site.hero.sentence.distance"),
-            time: t("site.hero.sentence.time"),
-            summary: t("site.hero.sentence.summary", { distance: "{distance}", time: "{time}" }),
-            pace: t("site.hero.sentence.pace"),
-            marathon: t("site.hero.sentence.marathon", { time: "{time}" }),
-            invalid: t("site.hero.sentence.invalid"),
-            more: t("site.hero.sentence.more"),
+            distance: t("calc.common.customKm"),
+            time: t("calc.common.time"),
+            pace: t("calc.common.perKm"),
+            marathon: t("calc.tabs.marathon"),
+            invalidDistance: t("calc.common.errors.distance"),
+            invalidTime: t("calc.common.errors.time"),
           }}
         />
         <div className="flex flex-wrap gap-3 pt-2">

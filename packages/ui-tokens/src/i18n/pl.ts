@@ -145,15 +145,6 @@ export const pl = {
       lead: "Wydolni łączy plan pod start, dziennik treningów i kalkulatory w jednym spokojnym miejscu. Bez reklam, bez opłat.",
       primary: "Zobacz kalkulatory",
       secondary: "Otwórz panel",
-      sentence: {
-        distance: "Dystans (km)",
-        time: "Czas (g:mm:ss)",
-        summary: "Biegnę {distance} km w {time} — to",
-        pace: "/km",
-        marathon: "Na maratonie wyjdzie około {time} (szacunek z wyniku, nie obietnica).",
-        invalid: "Wpisz dystans od 1 do 100 km i czas, np. 50:00.",
-        more: "Pełny kalkulator tempa",
-      },
     },
     resolution: {
       text: "Postanowienie biegowe na nowy rok? Realistyczny plan w 60 sekund.",
