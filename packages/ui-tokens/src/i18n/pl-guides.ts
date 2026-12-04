@@ -2562,4 +2562,123 @@ export const plGuides = {
       a3: "Najlepiej płaską, zmierzoną i powtarzalną: bieżnię lekkoatletyczną lub prosty odcinek bez przerw, w podobnych warunkach przy każdej próbie.",
     },
   },
+  fartlek: {
+    name: "Fartlek: zabawa tempem w praktyce",
+    title: "Fartlek: czym jest i jak go wpleść w trening",
+    description:
+      "Fartlek to ciągły bieg ze zmiennym tempem bez sztywnego planu. Jak go zacząć, jak długie odcinki wybrać i czym różni się od interwałów. Ogólny poradnik.",
+    lead: "Fartlek to bieg, w którym szybsze i wolniejsze fragmenty zmieniasz według własnego pomysłu, a nie według zegarka. Poniżej proste zasady na start.",
+    disclaimer:
+      "To informacja ogólna dla zdrowych dorosłych, nie porada medyczna. Jeśli masz wątpliwości, czy możesz biegać szybciej, porozmawiaj z lekarzem; poradnik tego nie ocenia.",
+    whatTitle: "Co to jest fartlek",
+    whatBody:
+      "Fartlek (szwedzkie „zabawa tempem”) to ciągły bieg, w którym na przemian przyspieszasz i zwalniasz. Długość szybkich odcinków wybierasz na bieżąco, np. do następnej latarni albo zakrętu, a po nich wracasz do spokojnego biegu.",
+    diffTitle: "Czym różni się od interwałów",
+    diffBody:
+      "Interwały mają ustaloną długość, tempo i przerwę, a fartlek jest luźniejszy: o tym, kiedy przyspieszyć i jak długo, decydujesz sama lub sam. Dzięki temu wielu biegaczy traktuje go jako łagodne wprowadzenie do szybszych treningów.",
+    startTitle: "Jak zacząć",
+    startBody:
+      "Zacznij od zwykłej rozgrzewki. W głównej części wstaw kilka szybszych odcinków po 30 sekund do 2 minut i po każdym wróć do tempa rozmownego, aż oddech się uspokoi. Skończ spokojnym schłodzeniem. Liczba odcinków jest dowolna; lepiej zacząć od mniejszej.",
+    paceTitle: "Jakie tempo na szybkich odcinkach",
+    paceBody:
+      "Szybkie odcinki mają być żwawe, ale kontrolowane: tempo, w którym utrzymasz jednakową technikę do końca odcinka. Konkretne tempa treningowe policzysz kalkulatorem na podstawie wyniku z zawodów, a fartlek traktuj jako orientacyjną wskazówkę.",
+    whenTitle: "Gdzie wpisać fartlek w tygodniu",
+    whenBody:
+      "Zwykle jeden bieg z elementami szybszymi w tygodniu wystarcza, a pozostałe biegi zostają spokojne. Nie łącz go z innym mocnym treningiem w kolejnych dniach, jeśli plan tego nie przewiduje.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    tool0: "Kalkulator: sesja interwałowa",
+    tool1: "Kalkulator: tempa treningowe",
+    tool2: "Poradnik: interwały biegowe",
+    tool3: "Poradnik: rozgrzewka przed biegiem",
+    tool4: "Słownik: fartlek",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy fartlek jest tylko dla zaawansowanych?",
+      a1: "Nie. Można go zacząć od krótkich, lekkich przyspieszeń w spokojnym biegu; liczy się to, żeby po każdym odcinku wrócić do wygodnego tempa.",
+      q2: "Jak długo powinien trwać fartlek?",
+      a2: "Typowo od 20 do 40 minut części głównej, plus rozgrzewka i schłodzenie. To orientacyjna wartość, dopasuj ją do swojego planu.",
+      q3: "Czy mogę robić fartlek bez zegarka?",
+      a3: "Tak, na tym polega jego urok. Odcinki wyznaczaj punktami na trasie, a ocenę tempa zostaw odczuciu.",
+    },
+  },
+  runFaster: {
+    name: "Jak biegać szybciej: tempo krok po kroku",
+    title: "Jak biegać szybciej: plan działania krok po kroku",
+    description:
+      "Jak biegać szybciej bez ryzykownych skrótów: regularność, spokojne biegi, jeden mocniejszy trening, tempa z kalkulatora i cierpliwość. Ogólny poradnik.",
+    lead: "Szybsze tempo zwykle jest skutkiem regularnych, spokojnych tygodni i jednego dobrze dobranego mocniejszego treningu. Poniżej ogólny schemat.",
+    disclaimer:
+      "To informacja ogólna dla zdrowych dorosłych, nie porada medyczna i nie obietnica wyniku. Postępy bywają różne; w razie wątpliwości co do obciążeń porozmawiaj z lekarzem.",
+    baseTitle: "Najpierw regularność",
+    baseBody:
+      "Najpewniejszym sposobem na szybsze bieganie jest regularny rytm tygodni: podobna liczba biegów, rozsądna progresja i spokojne tempo na większości treningów. Plan, którego się trzymasz, jest ważniejszy niż pojedynczy mocny bieg.",
+    easyTitle: "Spokojne biegi naprawdę spokojne",
+    easyBody:
+      "Wiele osób biega spokojne treningi za szybko. Sprawdź tempo testem rozmowy i zwolnij, jeśli nie możesz wypowiedzieć pełnego zdania. Dzięki temu masz siłę na te dni, w których tempo ma być wyższe.",
+    oneTitle: "Jeden mocniejszy trening w tygodniu",
+    oneBody:
+      "Wystarczy jedna sesja ze szybszymi elementami: bieg tempowy, interwały albo fartlek. Kolejne dni zostaw spokojne. Dokładanie kolejnych mocnych treningów bez planu zwykle kończy się zmęczeniem, a nie szybszym tempem.",
+    pacesTitle: "Tempa z kalkulatora, nie z głowy",
+    pacesBody:
+      "Weź wynik z niedawnych zawodów lub próby czasowej i policz tempa treningowe kalkulatorem. Przy szybszych odcinkach trzymaj się wyliczonych wartości, a nie tempa, które chciał(a)byś mieć; to odczucie często myli.",
+    patienceTitle: "Cierpliwość i dziennik",
+    patienceBody:
+      "Zmiany w tempie widać po tygodniach, nie po dniach. Zapisuj treningi w dzienniku i porównuj podobne biegi w podobnych warunkach; upał, wiatr i zmęczenie zmieniają wynik niezależnie od formy.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    tool0: "Kalkulator: tempa treningowe",
+    tool1: "Kalkulator: spokojnie i mocno w tygodniu",
+    tool2: "Poradnik: jak wolno biegać",
+    tool3: "Poradnik: bieg tempowy",
+    tool4: "Poradnik: fartlek",
+    tool5: "Tempa i tabele czasów",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Jak szybko można poprawić tempo?",
+      a1: "To bardzo indywidualne i zależy od punktu wyjścia, regularności i planu. Nie ma uniwersalnego terminu ani gwarantowanej poprawy.",
+      q2: "Ile mocnych treningów w tygodniu?",
+      a2: "Dla większości biegaczy rekreacyjnych jeden, ewentualnie dwa przy dłuższym stażu i według planu. Reszta powinna być spokojna.",
+      q3: "Czy sam kalkulator wystarczy?",
+      a3: "Kalkulator daje punkt odniesienia dla temp. Wynik zależy też od regularności treningu i warunków na trasie.",
+    },
+  },
+  first50k: {
+    name: "Pierwszy bieg na 50 km: tempo, trasa i organizacja",
+    title: "Pierwszy bieg na 50 km: tempo, limity, organizacja",
+    description:
+      "Pierwszy bieg na 50 km: jak rozłożyć tempo, marszobieg na podbiegach, limity czasowe i punkty na trasie oraz co sprawdzić w regulaminie. Ogólny poradnik.",
+    lead: "Dla wielu osób 50 km to pierwszy ultramaraton. Ten poradnik skupia się na tempie, limitach czasu i organizacji, bez porad o zdrowiu i żywieniu.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani dietetyczna. Przygotowanie do tak długiego wysiłku jest sprawą indywidualną; w razie wątpliwości skonsultuj się z lekarzem i trenerem. Poradnik nie zastępuje regulaminu biegu.",
+    chooseTitle: "Wybór biegu i regulamin",
+    chooseBody:
+      "Przed zapisem przeczytaj regulamin: limit czasu na mecie, limity na punktach, obowiązkowe wyposażenie i dokładny dystans z przewyższeniem. Dla trasy z podbiegami przelicz wysiłek kalkulatorem km-effort, bo 50 km w terenie to coś innego niż 50 km po płaskim.",
+    paceTitle: "Tempo: znacznie wolniej niż na maratonie",
+    paceBody:
+      "Na tak długim dystansie początek biegnie się wolniej, niż podpowiada odczucie. Policz wstępny czas kalkulatorem i przyjmij zapas, a tempo rozkładaj tak, żeby drugą połowę zacząć z zapasem sił, a nie z deficytem.",
+    walkTitle: "Marszobieg to zwykła strategia",
+    walkBody:
+      "Wielu biegaczy na ultra planuje marsz na podbiegach, a bieg na płaskim i zbiegach. Kalkulator tempa marszobiegu pokaże, jaki czas wychodzi przy wybranym podziale; ustal go przed startem, a nie w połowie trasy.",
+    cutoffTitle: "Limity i punkty na trasie",
+    cutoffBody:
+      "Zapisz limity czasowe z regulaminu i policz, ile masz zapasu na każdym punkcie. Kalkulator międzyczasów pomoże zaplanować czas na punkcie i dojście do kolejnego. Zapas względem limitu jest bezpieczniejszy niż plan „na styk”.",
+    planTitle: "Logistyka dnia startu",
+    planBody:
+      "Sprawdź dojazd, odbiór pakietu, depozyt i miejsca, gdzie pomoże ekipa wspierająca. Przygotuj listę rzeczy do zabrania, a konkretne decyzje o sprzęcie i wyposażeniu opieraj na wymaganiach organizatora.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    tool0: "Kalkulator: km-effort",
+    tool1: "Kalkulator: limit czasowy",
+    tool2: "Kalkulator: międzyczasy na trasie",
+    tool3: "Kalkulator: tempo marszobiegu",
+    tool4: "Poradnik: pierwszy maraton",
+    tool5: "Poradnik: co zabrać na zawody",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy trzeba wcześniej przebiec maraton?",
+      a1: "Nie ma takiego obowiązku, ale wielu organizatorów i biegaczy uważa dłuższe biegi za rozsądny punkt wyjścia. Sprawdź wymagania konkretnego biegu.",
+      q2: "Czy na 50 km można maszerować?",
+      a2: "Tak, marsz na podbiegach jest powszechną strategią; ważne, by mieścić się w limitach czasu z regulaminu.",
+      q3: "Jak policzyć czas na 50 km?",
+      a3: "Kalkulatorem prognozy z wynikami dłuższych dystansów albo tempa z marszobiegiem; to szacunek, a wynik zależy od trasy i dnia.",
+    },
+  },
 } as const;
