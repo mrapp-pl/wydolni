@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { RaceFileBuilder } from "@/components/site/RaceFileBuilder";
 import { INLINE_LINK } from "@/components/ui/card-link";
@@ -40,7 +41,7 @@ export default function RaceFileBuilderPage() {
           <li>{t("help.builder.rules.r4")}</li>
         </ul>
       </section>
-      <RaceFileBuilder />
+      <RaceFileBuilder messages={pickMessages(["help.builder", "common.required", "common.newTab", "common.fixFields"])} />
       <p className="max-w-prose text-md">
         <Link href="/pomoz" className={INLINE_LINK}>
           {t("help.builder.back")}
