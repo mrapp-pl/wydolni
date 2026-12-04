@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PLAN_PAGES } from "@wydolni/core/plan-page";
+import { BASE_PLAN_PAGES as PLAN_PAGES } from "@wydolni/core/plan-page";
 import sitemap from "@/app/sitemap";
 import { GUIDES } from "../page";
 import PlansIndex from "../../plany/page";

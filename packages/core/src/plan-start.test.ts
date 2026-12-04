@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
 import { generateBlock } from "./generator";
-import { PLAN_PAGES } from "./plan-page";
+import { BASE_PLAN_PAGES as PLAN_PAGES } from "./plan-page";
 import { planStartsForRace, raceWeekMonday } from "./plan-start";
 
 describe("planStartsForRace", () => {
