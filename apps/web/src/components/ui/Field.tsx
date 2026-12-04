@@ -24,6 +24,7 @@ export function Field({
   reveal,
   marker,
   className,
+  onFocus,
   ...props
 }: FieldProps) {
   const id = useId();
@@ -41,7 +42,7 @@ export function Field({
       <div className={reveal ? "relative" : undefined}>
         <input
           id={id}
-          {...(numeric ? { autoComplete: "off", spellCheck: false } : {})}
+          {...(numeric ? { autoComplete: "off", spellCheck: false, enterKeyHint: "next" as const } : {})}
           aria-invalid={error ? true : undefined}
           aria-required={marker === "required" || undefined}
           aria-describedby={
@@ -55,6 +56,11 @@ export function Field({
             reveal ? "pr-16" : "",
           ].join(" ")}
           {...props}
+          onFocus={(event) => {
+            onFocus?.(event);
+            // Liczby: dotknięcie wypełnionego pola zaznacza wartość, żeby od razu ją nadpisać (nie stawia kursora w środku).
+            if (numeric) event.currentTarget.select();
+          }}
           {...(reveal ? { type: shown ? "text" : "password" } : {})}
         />
         {reveal ? (
