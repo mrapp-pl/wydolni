@@ -57,7 +57,7 @@ export function KmEffortCalc() {
             ) : null}
           </div>
         ) : (
-          <ResultEmpty text={t(`${base}.empty`)} />
+          <ResultEmpty text={t(`${base}.empty`)} example={{ id: "kmEffort" }} />
         )
       }
     />

@@ -148,7 +148,7 @@ export function TrainingPacesCalc() {
             </a>
           </>
         ) : (
-          <ResultEmpty text={t("calc.calculators.trainingPaces.empty")} />
+          <ResultEmpty text={t("calc.calculators.trainingPaces.empty")} example={{ id: "trainingPaces" }} />
         )
       }
     />

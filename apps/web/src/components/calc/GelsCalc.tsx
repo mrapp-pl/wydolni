@@ -70,7 +70,7 @@ export function GelsCalc() {
       }
       result={
         plan === null ? (
-          <ResultEmpty text={t("calc.calculators.gels.empty")} />
+          <ResultEmpty text={t("calc.calculators.gels.empty")} example={{ id: "gels" }} />
         ) : plan.gels.length === 0 ? (
           <ResultNote>{t("calc.calculators.gels.noGels")}</ResultNote>
         ) : (

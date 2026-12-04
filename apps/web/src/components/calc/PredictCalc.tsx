@@ -95,7 +95,7 @@ export function PredictCalc() {
             </a>
           </>
         ) : (
-          <ResultEmpty text={t("calc.calculators.predict.empty")} />
+          <ResultEmpty text={t("calc.calculators.predict.empty")} example={{ id: "predict" }} />
         )
       }
     />

@@ -170,7 +170,7 @@ export function PaceCalc() {
             </a>
           </>
         ) : (
-          <ResultEmpty text={t("calc.calculators.pace.empty")} />
+          <ResultEmpty text={t("calc.calculators.pace.empty")} example={{ id: "pace" }} />
         )
       }
     />
