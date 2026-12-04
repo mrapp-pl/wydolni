@@ -25,7 +25,7 @@ export const plRaces = {
     name: "Nazwa",
     nameError: "Wpisz nazwę startu.",
     date: "Data",
-    dateError: "Wybierz datę.",
+    dateError: "Wpisz datę, np. 18.04.2027 albo 2027-04-18.",
     distance: "Dystans",
     distanceOther: "Inny dystans (km)",
     distanceError: "Wpisz dystans od 1 do 100 km.",
