@@ -43,3 +43,51 @@ export function shortlistedRaces(races: readonly CatalogRace[], ids: readonly st
   const wanted = new Set(ids);
   return races.filter((r) => wanted.has(r.id)).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
+
+// --- Kopia zapasowa „Moich startów” (plik JSON) -------------------------------------------------
+
+/** Największy plik kopii, jaki przyjmujemy (znaki); lista 50 id mieści się w ułamku tego. */
+export const SHORTLIST_FILE_MAX_CHARS = 20_000;
+const FILE_APP = "wydolni";
+const FILE_KIND = "my-races";
+const FILE_VERSION = 1;
+
+/** Tekst pliku kopii: wersjonowany JSON zawierający wyłącznie id zapisanych startów. */
+export function shortlistToFile(ids: readonly string[]): string {
+  return JSON.stringify({ app: FILE_APP, kind: FILE_KIND, version: FILE_VERSION, races: parseShortlist(serializeShortlist(ids)) }, null, 2);
+}
+
+export type ShortlistImport =
+  | { ok: true; ids: string[]; added: number }
+  | { ok: false; reason: "too-large" | "invalid" | "empty" };
+
+/**
+ * Wczytanie pliku kopii i scalenie z bieżącą listą (po id, bez powtórzeń, maks. `SHORTLIST_MAX`; bieżące na początku).
+ * Zły, zbyt duży albo pusty plik → błąd i brak zmian (wywołujący nie zapisuje nic).
+ */
+export function shortlistFromFile(text: string, current: readonly string[]): ShortlistImport {
+  if (text.length > SHORTLIST_FILE_MAX_CHARS) return { ok: false, reason: "too-large" };
+  let value: unknown;
+  try {
+    value = JSON.parse(text.replace(/^﻿/, ""));
+  } catch {
+    return { ok: false, reason: "invalid" };
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return { ok: false, reason: "invalid" };
+  const file = value as Record<string, unknown>;
+  if (file.app !== FILE_APP || file.kind !== FILE_KIND || file.version !== FILE_VERSION || !Array.isArray(file.races)) {
+    return { ok: false, reason: "invalid" };
+  }
+  const incoming = parseShortlist(JSON.stringify(file.races));
+  if (incoming.length === 0) return { ok: false, reason: "empty" };
+  const merged = [...current];
+  let added = 0;
+  for (const id of incoming) {
+    if (merged.length >= SHORTLIST_MAX) break;
+    if (!merged.includes(id)) {
+      merged.push(id);
+      added += 1;
+    }
+  }
+  return { ok: true, ids: merged, added };
+}

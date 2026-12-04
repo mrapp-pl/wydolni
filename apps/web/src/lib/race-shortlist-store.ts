@@ -45,7 +45,7 @@ function subscribe(listener: () => void) {
 }
 
 /** Lista id zapisanych startów (puste po stronie serwera i przed hydratacją) oraz przełącznik. */
-export function useMyRaces(): { ids: readonly string[]; toggle: (id: string) => void } {
+export function useMyRaces(): { ids: readonly string[]; toggle: (id: string) => void; replace: (ids: readonly string[]) => void } {
   const ids = useSyncExternalStore(subscribe, read, () => EMPTY);
   const toggle = useCallback((id: string) => {
     const next = toggleShortlist(read(), id);
@@ -57,5 +57,14 @@ export function useMyRaces(): { ids: readonly string[]; toggle: (id: string) => 
     }
     notify();
   }, []);
-  return { ids, toggle };
+  const replace = useCallback((next: readonly string[]) => {
+    try {
+      window.localStorage.setItem(KEY, serializeShortlist(next));
+      memory = null;
+    } catch {
+      memory = next;
+    }
+    notify();
+  }, []);
+  return { ids, toggle, replace };
 }
