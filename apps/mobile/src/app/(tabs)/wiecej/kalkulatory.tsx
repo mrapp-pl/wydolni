@@ -15,6 +15,7 @@ import {
   type MobileCalcId,
 } from "@/components/calc/registry";
 import { AppText } from "@/components/ui/AppText";
+import { BigNumber } from "@/components/ui/BigNumber";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -136,12 +137,7 @@ export default function CalculatorsScreen() {
                     <AppText variant="caption" tone="muted">
                       {`${t("calc.hub.exampleLabel")}: ${copy("example")}`}
                     </AppText>
-                    <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.xs }}>
-                      <AppText variant="numberLarge">{value}</AppText>
-                      <AppText variant="caption" tone="muted">
-                        {copy("unit")}
-                      </AppText>
-                    </View>
+                    <BigNumber value={value} unit={copy("unit")} />
                   </Pressable>
                 </Link>
               );

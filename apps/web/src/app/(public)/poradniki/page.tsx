@@ -181,6 +181,7 @@ export default function GuidesHubPage() {
     <>
       <HubHeader
         title={tc("guides.hub.name")}
+        motif={1}
         lead={tc("guides.hub.lead")}
         search={
           <SearchField

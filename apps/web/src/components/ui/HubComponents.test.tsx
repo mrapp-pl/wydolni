@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { GoalTile } from "./GoalTile";
+import { HubHeader } from "./HubHeader";
 import { ResultHero } from "./ResultHero";
 import { RouteLine, routeLinePath } from "./RouteLine";
 import { ToolCard } from "./ToolCard";
@@ -13,6 +14,16 @@ describe("RouteLine", () => {
     expect(routeLinePath(1)).toBe(routeLinePath(1));
     expect(routeLinePath(0)).not.toBe(routeLinePath(1));
     expect(routeLinePath(3)).toBe(routeLinePath(0));
+  });
+});
+
+describe("HubHeader motif", () => {
+  it("draws one decorative route line only when asked", () => {
+    const plain = renderToStaticMarkup(<HubHeader title="Hub" />);
+    const withMotif = renderToStaticMarkup(<HubHeader title="Hub" motif={1} />);
+    expect(plain).not.toContain("<svg");
+    expect(withMotif.match(/<svg/g)).toHaveLength(1);
+    expect(withMotif).toContain('aria-hidden="true"');
   });
 });
 

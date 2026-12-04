@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { nbspPl } from "@wydolni/core/text";
 import { H1_CLASS, LEAD_CLASS } from "./layout";
+import { RouteLine } from "./RouteLine";
 
 type HubHeaderProps = {
   title: string;
@@ -10,10 +11,12 @@ type HubHeaderProps = {
   action?: ReactNode;
   /** Optional search field rendered under the title block (full width). */
   search?: ReactNode;
+  /** Brand route line under the title block (UX decision 13: one per hub header). The number picks the profile. */
+  motif?: number;
 };
 
 /** Page header: H1 + one-line lead (`md`, muted) + optional action and search slot. */
-export function HubHeader({ title, lead, action, search }: HubHeaderProps) {
+export function HubHeader({ title, lead, action, search, motif }: HubHeaderProps) {
   return (
     <header className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
@@ -23,6 +26,7 @@ export function HubHeader({ title, lead, action, search }: HubHeaderProps) {
         </div>
         {action}
       </div>
+      {motif === undefined ? null : <RouteLine seed={motif} className="max-w-sm" />}
       {search}
     </header>
   );
