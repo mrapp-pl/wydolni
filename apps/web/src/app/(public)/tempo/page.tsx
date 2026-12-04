@@ -14,6 +14,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { HubHeader } from "@/components/ui/HubHeader";
 import { H2_CLASS, PAGE_STACK } from "@/components/ui/layout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SearchField } from "@/components/ui/SearchField";
 
 const title = tc("calc.tempoHub.title");
 const description = tc("calc.tempoHub.description");
@@ -32,6 +33,7 @@ const targetName = (slug: string) => tc(`calc.targets.items.${slug}.name` as Con
 const VISIBLE_ROWS = 8;
 
 function PaceTable({ name, rows }: { name: string; rows: readonly TempoHubRow[] }) {
+  // Each row opts in to the in-page search with its distance, time and pace (e.g. "10 km 50:00 5:00").
   return (
     <ScrollRegion label={name}>
       <table className="w-full text-md">
@@ -46,7 +48,7 @@ function PaceTable({ name, rows }: { name: string; rows: readonly TempoHubRow[] 
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.targetSeconds} className="border-b border-line last:border-0">
+            <tr key={r.targetSeconds} data-search-text={`${name} ${r.time} ${r.pace}`} className="border-b border-line last:border-0">
               <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.time}</th>
               <td className="py-2 pr-3 tabular-nums text-ink">
                 {r.pace} {tc("calc.tempoHub.paceUnit")}
@@ -114,19 +116,35 @@ export default function TempoHubPage() {
   return (
     <div className={PAGE_STACK}>
       <Breadcrumbs crumbs={crumbs} label={tc("calc.tempoHub.crumbsLabel")} />
-      <HubHeader title={title} lead={tc("calc.tempoHub.lead")} motif={2} />
-      {sections.map(({ def, name, rows }, index) => (
-        <Disclosure key={def.key} summary={name} defaultOpen={index === 0}>
-          <PaceTable name={name} rows={rows.slice(0, VISIBLE_ROWS)} />
-          {rows.length > VISIBLE_ROWS ? (
-            <div className="mt-3">
-              <Disclosure summary={t("calc.hub.showAll").replace("{n}", String(rows.length))}>
-                <PaceTable name={name} rows={rows.slice(VISIBLE_ROWS)} />
-              </Disclosure>
+      <HubHeader
+        title={title}
+        lead={tc("calc.tempoHub.lead")}
+        motif={2}
+        search={
+          <SearchField
+            label={tc("calc.tempoHub.searchLabel")}
+            containerId="tempo-tables"
+            countTemplate={tc("calc.tempoHub.searchCount")}
+            emptyText={tc("calc.tempoHub.searchEmpty")}
+          />
+        }
+      />
+      <div id="tempo-tables" className={PAGE_STACK}>
+        {sections.map(({ def, name, rows }, index) => (
+          <Disclosure key={def.key} summary={name} defaultOpen={index === 0}>
+            <div data-search-section>
+              <PaceTable name={name} rows={rows.slice(0, VISIBLE_ROWS)} />
             </div>
-          ) : null}
-        </Disclosure>
-      ))}
+            {rows.length > VISIBLE_ROWS ? (
+              <div className="mt-3" data-search-section>
+                <Disclosure summary={t("calc.hub.showAll").replace("{n}", String(rows.length))}>
+                  <PaceTable name={name} rows={rows.slice(VISIBLE_ROWS)} />
+                </Disclosure>
+              </div>
+            ) : null}
+          </Disclosure>
+        ))}
+      </div>
       <p className="max-w-prose text-xs text-muted">{tc("calc.tempoHub.disclaimer")}</p>
       <section aria-labelledby="tempo-next" className={PAGE_STACK}>
         <div className="flex flex-col gap-1">
