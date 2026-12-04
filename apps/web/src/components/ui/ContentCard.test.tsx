@@ -65,4 +65,11 @@ describe("CategoryChips", () => {
     expect(html).toContain('aria-label="Kategorie"');
     expect(html).toContain("pointer-coarse:min-h-11");
   });
+
+  it("compactOnPhone stacks the icon above the title and hides the description only below sm", () => {
+    const html = renderToStaticMarkup(<ContentCard href="/a" title="A" description="opis" compactOnPhone />);
+    expect(html).toContain("flex-col sm:flex-row");
+    expect(html).toContain("hidden sm:block");
+    expect(html).toContain("opis");
+  });
 });

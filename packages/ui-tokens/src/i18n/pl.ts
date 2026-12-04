@@ -146,7 +146,6 @@ export const pl = {
       primary: "Zobacz kalkulatory",
       secondary: "Otwórz panel",
       sentence: {
-        title: "Policz w pół minuty",
         distance: "Dystans (km)",
         time: "Czas (g:mm:ss)",
         summary: "Biegnę {distance} km w {time} — to",
