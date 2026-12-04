@@ -1,7 +1,9 @@
 // Static site search: diacritics-insensitive matching over a prebuilt list of pages.
 // Pure; the web app builds the entries from its registries (calculators, tools, guides, glossary terms, plans, city pages).
 
-export type SearchKind = "calculator" | "tool" | "guide" | "term" | "plan" | "city";
+export type SearchKind = "calculator" | "tool" | "guide" | "term" | "plan" | "city" | "race" | "unit";
+
+import { raceDistanceLabel, upcomingRaces, type CatalogRace } from "./race-catalog";
 
 export interface SearchEntry {
   title: string;
@@ -46,4 +48,14 @@ export function searchEntries<T extends SearchEntry>(entries: readonly T[], quer
   });
   scored.sort((a, b) => b.score - a.score || a.index - b.index);
   return scored.slice(0, Math.max(0, limit)).map((s) => s.entry);
+}
+
+/** Search entries for upcoming races only (past races are skipped); `today` = `YYYY-MM-DD` computed locally. */
+export function raceSearchEntries(races: readonly CatalogRace[], today: string): SearchEntry[] {
+  return upcomingRaces(races, today).map((r) => ({
+    kind: "race",
+    href: `/starty/${r.id}`,
+    title: `${r.name} · ${r.city}`,
+    description: `${r.date} · ${r.distancesKm.map(raceDistanceLabel).join(", ")}`,
+  }));
 }
