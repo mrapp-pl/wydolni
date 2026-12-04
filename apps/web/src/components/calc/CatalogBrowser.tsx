@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ALL_PHASES, LEVELS, unitsFor, type Level, type Phase, type UnitCategory } from "@wydolni/core/catalog";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "./fields";
 import { CATEGORY_ORDER, unitPath } from "./catalog";
@@ -23,11 +24,20 @@ export function CatalogBrowser() {
     level: level === "all" ? undefined : level,
   });
   const filtered = category !== "all" || phase !== "all" || level !== "all";
+  const activeCount = [category, phase, level].filter((v) => v !== "all").length;
   const all = t("calc.catalog.all");
 
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label={t("calc.catalog.filters")} className="flex flex-col gap-4 rounded-card border border-line bg-surface p-4 sm:p-5">
+      <Disclosure
+        summary={
+          <>
+            {t("calc.catalog.filters")}
+            {activeCount > 0 ? <span className="font-normal text-muted"> · {t("calc.catalog.filtersActive", { count: activeCount })}</span> : null}
+          </>
+        }
+      >
+      <section aria-label={t("calc.catalog.filters")} className="flex flex-col gap-4">
         <Segmented
           label={t("calc.catalog.category")}
           value={category}
@@ -66,10 +76,40 @@ export function CatalogBrowser() {
           ) : null}
         </div>
       </section>
+      </Disclosure>
 
       {units.length === 0 ? (
         <p className="py-8 text-center text-md text-muted">{t("calc.catalog.empty")}</p>
       ) : (
+        filtered ? (
+          <UnitList units={units} />
+        ) : (
+          <div className="flex flex-col gap-3">
+            {CATEGORY_ORDER.map((c, i) => {
+              const group = units.filter((u) => u.category === c);
+              return (
+                <Disclosure
+                  key={c}
+                  defaultOpen={i === 0}
+                  summary={
+                    <>
+                      {c} · {t(`calc.catalog.categoryNames.${c}`)} <span className="font-normal text-muted">({group.length})</span>
+                    </>
+                  }
+                >
+                  <UnitList units={group} />
+                </Disclosure>
+              );
+            })}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+function UnitList({ units }: { units: ReturnType<typeof unitsFor> }) {
+  return (
         <ul className="overflow-hidden rounded-card border border-line bg-surface">
           {units.map((unit) => (
             <li key={unit.code} className="border-t border-line first:border-t-0">
@@ -87,7 +127,5 @@ export function CatalogBrowser() {
             </li>
           ))}
         </ul>
-      )}
-    </div>
   );
 }
