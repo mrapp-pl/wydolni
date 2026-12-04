@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { RUN_WALK_STAGES, stageDurationS, stageRunMin, type RunWalkStage } from "@wydolni/core/run-walk";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { FreeNote } from "@/components/site/FreeNote";
-import { GuideNote } from "@/components/site/GuideNote";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 
+const HUB = { name: t("plany.crumb"), path: "/plany" } as const;
+const PLAN_LINKS = [
+  ["/narzedzia/marszobieg", "toolTimer"],
+  ["/plany/od-zera-do-5-km", "toolPlan"],
+] as const;
 const PATH = "/plany/marszobieg-z-wozkiem";
 
 /** Dates (YYYY-MM-DD) for JSON-LD and OG; bump MODIFIED when the text changes. */
@@ -40,7 +42,11 @@ const FAQ: FaqItem[] = ([1, 2, 3, 4] as const).map((n) => ({
 
 const mainLabel = (s: RunWalkStage) =>
   s.walkMin > 0
-    ? tc("plans.stroller.rowMainRunWalk", { reps: s.reps, run: s.runMin, walk: s.walkMin })
+    ? tc("plans.stroller.rowMainRunWalk", {
+        reps: s.reps,
+        run: s.runMin,
+        walk: s.walkMin,
+      })
     : tc("plans.stroller.rowMainContinuous", { run: s.runMin });
 
 export default function StrollerPlanPage() {
@@ -53,73 +59,56 @@ export default function StrollerPlanPage() {
       dateModified: MODIFIED,
     }),
     faqJsonLd(FAQ),
-    breadcrumbJsonLd([
-      { name: tc("plans.index.home"), path: "/" },
-      { name: t("plany.crumb"), path: "/plany" },
-      { name: tc("plans.stroller.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(articleCrumbs(tc("plans.stroller.name"), PATH, HUB)),
   ];
 
   return (
     <>
-      <PageHeader title={tc("plans.stroller.name")} lead={tc("plans.stroller.lead")} />
-      <FreeNote />
-      <GuideNote>{tc("plans.stroller.safety")}</GuideNote>
-      <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("plans.stroller.effortTitle")}</h2>
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-md text-ink">
-          <li>{tc("plans.stroller.effortBrisk")}</li>
-          <li>{tc("plans.stroller.effortRun")}</li>
-          <li>{tc("plans.stroller.effortWalk")}</li>
-        </ul>
-      </section>
-      <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("plans.stroller.howTitle")}</h2>
-        <p className="text-md text-ink">{tc("plans.stroller.howBody")}</p>
-      </section>
-      <Card>
-        <ResultTable
-          caption={tc("plans.stroller.tableCaption")}
-          columns={[
-            { label: tc("plans.stroller.colWeek"), numeric: true },
-            { label: tc("plans.stroller.colMain") },
-            { label: tc("plans.stroller.colRun"), numeric: true },
-            { label: tc("plans.stroller.colTotal"), numeric: true },
-          ]}
-          rows={RUN_WALK_STAGES.map((s) => [
-            String(s.stage),
-            mainLabel(s),
-            tc("plans.stroller.minutes", { n: stageRunMin(s) }),
-            tc("plans.stroller.minutes", { n: Math.round(stageDurationS(s) / 60) }),
-          ])}
-        />
-      </Card>
-      <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("plans.stroller.toolsTitle")}</h2>
-        <ul className="mt-2 flex flex-col">
-          {(
-            [
-              ["/narzedzia/marszobieg", "toolTimer"],
-              ["/plany/od-zera-do-5-km", "toolPlan"],
-            ] as const
-          ).map(([href, key]) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-accent underline">
-                {tc(`plans.stroller.${key}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("plans.stroller.faqTitle")}</h2>
-        {FAQ.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
+      <ArticleLayout
+        hub={HUB}
+        title={tc("plans.stroller.name")}
+        path={PATH}
+        lead={tc("plans.stroller.lead")}
+        modified={MODIFIED}
+        disclaimer={tc("plans.stroller.safety")}
+        links={PLAN_LINKS.map(([href, key]) => ({
+          href,
+          label: tc(`plans.stroller.${key}` as ContentKey),
+        }))}
+        faq={{ title: tc("plans.stroller.faqTitle"), items: FAQ }}
+      >
+        <section className="flex max-w-prose flex-col gap-2">
+          <h2 className="text-lg font-semibold text-ink">{tc("plans.stroller.effortTitle")}</h2>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-md text-ink">
+            <li>{tc("plans.stroller.effortBrisk")}</li>
+            <li>{tc("plans.stroller.effortRun")}</li>
+            <li>{tc("plans.stroller.effortWalk")}</li>
+          </ul>
+        </section>
+        <section className="flex max-w-prose flex-col gap-2">
+          <h2 className="text-lg font-semibold text-ink">{tc("plans.stroller.howTitle")}</h2>
+          <p className="text-md text-ink">{tc("plans.stroller.howBody")}</p>
+        </section>
+        <Card>
+          <ResultTable
+            caption={tc("plans.stroller.tableCaption")}
+            columns={[
+              { label: tc("plans.stroller.colWeek"), numeric: true },
+              { label: tc("plans.stroller.colMain") },
+              { label: tc("plans.stroller.colRun"), numeric: true },
+              { label: tc("plans.stroller.colTotal"), numeric: true },
+            ]}
+            rows={RUN_WALK_STAGES.map((s) => [
+              String(s.stage),
+              mainLabel(s),
+              tc("plans.stroller.minutes", { n: stageRunMin(s) }),
+              tc("plans.stroller.minutes", {
+                n: Math.round(stageDurationS(s) / 60),
+              }),
+            ])}
+          />
+        </Card>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

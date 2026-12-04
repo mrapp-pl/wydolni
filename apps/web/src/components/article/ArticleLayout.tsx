@@ -20,10 +20,14 @@ export type ArticleLink = { href: string; label: string };
 export type ArticleFaq = { q: string; a: string };
 
 /** Visible and structured (JSON-LD) trail: `Wydolni › Poradniki › <title>`. Pass the same array to `breadcrumbJsonLd`. */
-export function articleCrumbs(title: string, path: string): Crumb[] {
+export function articleCrumbs(
+  title: string,
+  path: string,
+  hub: { name: string; path: string } = { name: t("site.article.hub"), path: "/poradniki" },
+): Crumb[] {
   return [
     { name: t("site.article.home"), path: "/" },
-    { name: t("site.article.hub"), path: "/poradniki" },
+    hub,
     { name: title, path },
   ];
 }
@@ -46,16 +50,18 @@ type ArticleLayoutProps = {
   /** Related guides and glossary terms (max 3 cards); links already in `links` are skipped. */
   related?: readonly RelatedRef[];
   faq?: { title: string; items: readonly ArticleFaq[] };
+  /** Hub in the breadcrumb (default: Poradniki). Pass the same value to `articleCrumbs` for JSON-LD. */
+  hub?: { name: string; path: string };
 };
 
 /** Article template (UX direction §5.2): breadcrumb → title → meta → "in short" → body → FAQ → next step → related. */
-export function ArticleLayout({ title, path, lead, modified, disclaimer, children, links, related = [], faq }: ArticleLayoutProps) {
+export function ArticleLayout({ title, path, lead, modified, disclaimer, children, links, related = [], faq, hub }: ArticleLayoutProps) {
   const [next, ...rest] = links;
   const relatedCards = relatedLinks(related, links.map((l) => l.href));
   return (
     <div className="wide:grid wide:grid-cols-[minmax(0,1fr)_14rem] wide:items-start wide:gap-8">
       <div className={`${PAGE_STACK} min-w-0`}>
-        <Breadcrumbs crumbs={articleCrumbs(title, path)} label={t("site.article.crumbsLabel")} />
+        <Breadcrumbs crumbs={articleCrumbs(title, path, hub)} label={t("site.article.crumbsLabel")} />
         <PageHeader title={title} />
         <UpdatedOn date={modified} />
         <section aria-labelledby="in-short" className="flex max-w-prose flex-col gap-1 rounded-card bg-accent-soft p-4">
