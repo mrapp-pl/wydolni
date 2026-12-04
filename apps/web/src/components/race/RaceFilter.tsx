@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { filterRaceIds, RACE_DISTANCE_FILTERS, type CatalogRace, type RaceDistanceFilterKm } from "@wydolni/core/race-catalog";
+import type { CatalogRace } from "@wydolni/core/race-catalog";
+import { filterRaceIds, RACE_DISTANCE_FILTERS, type RaceDistanceFilterKm } from "@wydolni/core/race-filter";
 import { createScopedT, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
 import { Button } from "@/components/ui/Button";
 
