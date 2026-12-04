@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PLAN_PAGES, PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
+import { BASE_PLAN_PAGES, PLAN_VARIANTS } from "@wydolni/core/plan-page";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { planText } from "@/lib/plan-text";
+import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { Card } from "@/components/ui/Card";
@@ -36,16 +38,17 @@ export const metadata: Metadata = {
 };
 
 export default function PlanyHubPage() {
-  const plans = PLAN_PAGES.filter((p) => PUBLISHED_PLAN_SLUGS.includes(p.slug)).map((p) => ({
+  const plans = BASE_PLAN_PAGES.map((p) => ({
     path: `/plany/${p.slug}`,
-    name: t(`plany.${p.slug}.h1` as MessageKey),
+    name: planText(p.slug, "h1"),
     lead: tp("plany.hub.planLead", p.weeks),
   }));
+  const variants = PLAN_VARIANTS.map((p) => ({ path: `/plany/${p.slug}`, name: planText(p.slug, "h1") }));
   const graph = [
     { "@type": "CollectionPage", name: title, description, url: absoluteUrl("/plany"), inLanguage: "pl-PL", isAccessibleForFree: true, publisher: publisherJsonLd() },
     {
       "@type": "ItemList",
-      itemListElement: plans.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: absoluteUrl(p.path) })),
+      itemListElement: [...plans, ...variants].map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: absoluteUrl(p.path) })),
     },
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
@@ -86,6 +89,16 @@ export default function PlanyHubPage() {
           ))}
         </ul>
       </section>
+      <details className="rounded-card border border-line bg-surface">
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-md font-semibold text-ink">{tc("plans.variants.hubHeading")}</summary>
+        <ul className="flex flex-col px-4 pb-2">
+          {variants.map((v) => (
+            <li key={v.path}>
+              <Link href={v.path} className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">{v.name}</Link>
+            </li>
+          ))}
+        </ul>
+      </details>
       <details className="rounded-card border border-line bg-surface">
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-md font-semibold text-ink">{t("plany.hub.guidesHeading")}</summary>
         <ul className="flex flex-col px-4 pb-2">
