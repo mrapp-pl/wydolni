@@ -117,7 +117,7 @@ export default function TempoHubPage() {
   return (
     <div className={PAGE_STACK}>
       <Breadcrumbs crumbs={crumbs} label={tc("calc.tempoHub.crumbsLabel")} />
-      <HubHeader title={title} lead={tc("calc.tempoHub.lead")} />
+      <HubHeader title={title} lead={tc("calc.tempoHub.lead")} motif={2} />
       {sections.map(({ def, name, rows }, index) => (
         <Disclosure key={def.key} summary={name} defaultOpen={index === 0}>
           <PaceTable name={name} rows={rows.slice(0, VISIBLE_ROWS)} />

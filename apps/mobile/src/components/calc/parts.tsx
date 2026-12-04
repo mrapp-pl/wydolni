@@ -16,6 +16,7 @@ import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Field } from "@/components/ui/Field";
+import { BigNumber } from "@/components/ui/BigNumber";
 import { useAppTheme } from "@/theme";
 
 // Wspólne elementy kalkulatorów w aplikacji. Ten sam podział co na web (apps/web/src/components/calc):
@@ -250,12 +251,7 @@ export function ResultHero({ label, value, unit, note }: { label: string; value:
       <AppText variant="caption" tone="muted">
         {label}
       </AppText>
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.xs }}>
-        <AppText variant="numberLarge" selectable>
-          {value}
-        </AppText>
-        {unit ? <AppText tone="muted">{unit}</AppText> : null}
-      </View>
+      <BigNumber value={value} unit={unit} selectable />
       {note ? (
         <AppText variant="caption" tone="muted">
           {note}

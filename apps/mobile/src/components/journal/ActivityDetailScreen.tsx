@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
+import { Stat as UiStat } from "@/components/ui/Stat";
 import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
 import { shareActivityGpx } from "./exportGpx";
@@ -27,13 +28,7 @@ function Stat({ label, value, suffix }: { label: string; value: string | null; s
   if (value === null) return null;
   return (
     <View style={{ width: "50%", paddingVertical: space.xs }}>
-      <AppText variant="caption" tone="muted">
-        {label}
-      </AppText>
-      <AppText variant="numberLarge" style={{ fontSize: 24, lineHeight: 30 }}>
-        {value}
-        {suffix ? <AppText variant="caption" tone="muted">{` ${suffix}`}</AppText> : null}
-      </AppText>
+      <UiStat label={label} value={value} unit={suffix} />
     </View>
   );
 }
