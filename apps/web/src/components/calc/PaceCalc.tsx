@@ -85,18 +85,6 @@ export function PaceCalc() {
         result && hero ? (
           <>
             <ResultHero label={hero.label} value={hero.value} unit={hero.unit} />
-            <NextStepPlan distanceKm={result.distanceKm} />
-            <ShareResult
-              id="pace"
-              state={{ unit, solveFor, distance: distance.choice, distanceCustom: distance.custom, time, pace, step, negative }}
-            />
-            <a
-              href={`/kalkulatory/tempo-czas-dystans/karta?${encodeCalcState("pace", { unit, solveFor, distance: distance.choice, distanceCustom: distance.custom, time, pace, step, negative })}`}
-              download="tempo-czas-dystans.png"
-              className="inline-flex min-h-11 items-center self-start text-md font-semibold text-accent underline print:hidden"
-            >
-              {t("calc.common.downloadCard")}
-            </a>
             <ResultList
               items={[
                 ...(solveFor !== "pace"
@@ -168,6 +156,18 @@ export function PaceCalc() {
                 </Button>
               ) : null}
             </div>
+            <NextStepPlan distanceKm={result.distanceKm} />
+            <ShareResult
+              id="pace"
+              state={{ unit, solveFor, distance: distance.choice, distanceCustom: distance.custom, time, pace, step, negative }}
+            />
+            <a
+              href={`/kalkulatory/tempo-czas-dystans/karta?${encodeCalcState("pace", { unit, solveFor, distance: distance.choice, distanceCustom: distance.custom, time, pace, step, negative })}`}
+              download="tempo-czas-dystans.png"
+              className="inline-flex min-h-11 items-center self-start text-md font-semibold text-accent underline print:hidden"
+            >
+              {t("calc.common.downloadCard")}
+            </a>
           </>
         ) : (
           <ResultEmpty text={t("calc.calculators.pace.empty")} />

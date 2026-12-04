@@ -104,14 +104,6 @@ export function TrainingPacesCalc() {
         paces && t10k !== null ? (
           <>
             <ResultHero label={t("calc.calculators.trainingPaces.t10k")} value={formatPace(paceInUnit(t10k, unit))} unit={paceUnit} />
-            <ShareResult id="trainingPaces" state={shareState} />
-            <a
-              href={`/kalkulatory/tempa-treningowe/karta?${encodeCalcState("trainingPaces", shareState)}`}
-              download="tempa-treningowe.png"
-              className="inline-flex min-h-11 items-center self-start text-md font-semibold text-accent underline print:hidden"
-            >
-              {t("calc.common.downloadCard")}
-            </a>
             <ResultTable
               label={t("calc.calculators.trainingPaces.name")}
               columns={[
@@ -146,6 +138,14 @@ export function TrainingPacesCalc() {
                 <p className="text-sm text-muted">{t("calc.calculators.trainingPaces.thresholdNote")}</p>
               </>
             ) : null}
+            <ShareResult id="trainingPaces" state={shareState} />
+            <a
+              href={`/kalkulatory/tempa-treningowe/karta?${encodeCalcState("trainingPaces", shareState)}`}
+              download="tempa-treningowe.png"
+              className="inline-flex min-h-11 items-center self-start text-md font-semibold text-accent underline print:hidden"
+            >
+              {t("calc.common.downloadCard")}
+            </a>
           </>
         ) : (
           <ResultEmpty text={t("calc.calculators.trainingPaces.empty")} />

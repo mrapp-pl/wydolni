@@ -17,8 +17,8 @@ const CALC_CONTENT_SOURCE = "packages/ui-tokens/src/i18n/pl-calc-content.ts";
 const GLOSSARY_SOURCE = "packages/core/src/glossary.ts";
 const STATIC_PLANS_SOURCE = "packages/ui-tokens/src/i18n/pl-plans.ts";
 const GENERATED_PLANS_SOURCE = "packages/ui-tokens/src/i18n/pl-plany.ts";
-/** Plan pages with their own texts in `pl-plans.ts`; every other /plany/<slug> is generated from `pl-plany.ts`. */
-const STATIC_PLAN_SLUGS: ReadonlySet<string> = new Set(["od-zera-do-5-km", "marszobieg-z-wozkiem", "powrot-po-przerwie"]);
+/** The four base plan pages generated from `pl-plany.ts`; every other /plany/<slug> (static pages and variants) has its texts in `pl-plans.ts`. */
+const GENERATED_PLAN_SLUGS: ReadonlySet<string> = new Set(["5-km", "10-km", "polmaraton", "maraton"]);
 
 /** /starty/<segment> routes that are not a race file. */
 const RESERVED_RACE_SEGMENTS: ReadonlySet<string> = new Set(["kalendarz", "noworoczne", "majowka", "11-listopada"]);
@@ -31,7 +31,7 @@ export function contentSourcePath(pathname: string): string | null {
   if (guide) return GUIDE_SOURCE_OVERRIDES[guide[1]!] ?? GUIDES_SOURCE;
   if (path === "/poradniki") return GUIDES_SOURCE;
   const plan = /^\/plany\/([a-z0-9-]+)$/.exec(path);
-  if (plan) return STATIC_PLAN_SLUGS.has(plan[1]!) ? STATIC_PLANS_SOURCE : GENERATED_PLANS_SOURCE;
+  if (plan) return GENERATED_PLAN_SLUGS.has(plan[1]!) ? GENERATED_PLANS_SOURCE : STATIC_PLANS_SOURCE;
   // One file per city / race: the file name is the page slug (content/miasta/<slug>.json, content/starty/<id>.json).
   const city = /^\/bieganie\/([a-z0-9-]+)$/.exec(path);
   if (city) return `content/miasta/${city[1]}.json`;
