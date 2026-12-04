@@ -6,6 +6,7 @@ import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { ResolutionTool } from "@/components/calc/ResolutionTool";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 const PATH = "/postanowienie";
@@ -24,15 +25,17 @@ export function generateMetadata(): Metadata {
 }
 
 export default function ResolutionPage() {
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("plany.resolution.breadcrumb"), path: PATH },
+  ];
   const graph = [
     webApplicationJsonLd({ name: t("plany.resolution.title"), description: t("plany.resolution.description"), path: PATH }),
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("plany.resolution.breadcrumb"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={t("plany.resolution.title")} lead={t("plany.resolution.lead")} />
       <Card>
         <Suspense>

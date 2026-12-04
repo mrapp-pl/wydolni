@@ -15,6 +15,7 @@ import { ResultTable } from "@/components/calc/results";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
 
@@ -76,6 +77,16 @@ export default async function UnitPage({ params }: PageProps<"/katalog/[kod]">) 
   const path = unitPath(unit.code);
   const { prev, next } = neighborUnits(unit.code);
 
+  const crumbs = [
+
+    { name: t("calc.common.home"), path: "/" },
+
+    { name: t("calc.catalog.title"), path: "/katalog" },
+
+    { name: unit.code, path },
+
+  ];
+
   const graph = [
     {
       "@type": "WebPage",
@@ -94,16 +105,13 @@ export default async function UnitPage({ params }: PageProps<"/katalog/[kod]">) 
         ...(unit.recovery ? { restPeriods: unit.recovery } : {}),
       },
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("calc.catalog.title"), path: "/katalog" },
-      { name: unit.code, path },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <>
       <BackLink href="/katalog" label={t("calc.catalog.allCatalog")} />
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={`${unit.code} · ${unit.name}`} lead={unit.description} />
 
       <Card>

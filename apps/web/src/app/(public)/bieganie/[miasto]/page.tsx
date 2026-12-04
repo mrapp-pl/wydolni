@@ -8,6 +8,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MOD
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 type Props = { params: Promise<{ miasto: string }> };
@@ -43,6 +44,11 @@ export default async function CityPage({ params }: Props) {
   if (!city) notFound();
   const url = absoluteUrl(pathOf(city.slug));
   const h1 = t("bieganie.h1", { locative: city.locative });
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("bieganie.crumb"), path: "/bieganie" },
+    { name: city.name, path: pathOf(city.slug) },
+  ];
   const graph = [
     {
       "@type": "WebPage",
@@ -64,11 +70,7 @@ export default async function CityPage({ params }: Props) {
         item: { "@type": "Place", name: p.name, description: p.note, address: { "@type": "PostalAddress", addressLocality: city.name, addressCountry: "PL" } },
       })),
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("bieganie.crumb"), path: "/bieganie" },
-      { name: city.name, path: pathOf(city.slug) },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
   const tools = [
     { href: "/kalkulatory", label: t("bieganie.toolPace") },
@@ -78,6 +80,7 @@ export default async function CityPage({ params }: Props) {
   ];
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={h1} lead={city.intro} />
       <Card className="flex flex-col gap-3">
         <h2 className="text-md font-semibold text-ink">{t("bieganie.placesHeading")}</h2>

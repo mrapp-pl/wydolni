@@ -6,6 +6,7 @@ import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
@@ -51,6 +52,16 @@ export default function RepTimeTablePage() {
     { href: "/tabela-tempa", label: tc("calc.paceTable.homeCrumb") },
   ];
 
+  const crumbs = [
+
+    { name: t("calc.common.home"), path: "/" },
+
+    { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
+
+    { name: tc("calc.paceTable.repTable.name"), path: PATH },
+
+  ];
+
   const graph = [
     {
       "@type": "WebPage",
@@ -66,16 +77,13 @@ export default function RepTimeTablePage() {
       "@type": "FAQPage",
       mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
-      { name: tc("calc.paceTable.repTable.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   const caption = tc("calc.paceTable.repTable.caption");
   return (
     <div className="print-content flex flex-col gap-6">
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={tc("calc.paceTable.repTable.lead")} />
       <FreeNote />
       <Card>

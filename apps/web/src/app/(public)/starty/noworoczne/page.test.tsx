@@ -31,7 +31,8 @@ describe("/starty/noworoczne", () => {
     expect(html).toContain("1–10 stycznia 2027");
     expect(html).toContain("Dodaj start");
     expect((await generateMetadata()).robots).toEqual({ index: false, follow: true });
-    expect(html).not.toContain("<ol");
+    expect(html).not.toMatch(/<ol class="[^"]*max-w-prose/); // the race list (breadcrumbs are an <ol> too)
+    expect(html).toContain("aria-current=\"page\"");
   });
 
   it("lista: tylko starty 1–10.01 ze świeżą datą, wg daty, z kartą startu i ItemList", async () => {

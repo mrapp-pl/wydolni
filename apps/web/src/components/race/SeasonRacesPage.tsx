@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { ExternalLink } from "@/components/ui/ExternalLink";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RACE_SUGGEST_URL } from "@/lib/feedback-links";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
@@ -39,12 +40,13 @@ export async function SeasonRacesPage({ id }: { id: RaceSeasonId }) {
   const ics = pickMessages(["starty.detail"]);
   const { year, races } = await load(id);
   const other: RaceSeasonId = id === "majowka" ? "11-listopada" : "majowka";
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("starty.name"), path: "/starty" },
+    { name: t(`starty.season.${id}.breadcrumb`), path: pathOf(id) },
+  ];
   const graph = [
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("starty.name"), path: "/starty" },
-      { name: t(`starty.season.${id}.breadcrumb`), path: pathOf(id) },
-    ]),
+    breadcrumbJsonLd(crumbs),
     {
       "@type": "ItemList",
       name: t(`starty.season.${id}.name`, { year }),
@@ -54,6 +56,7 @@ export async function SeasonRacesPage({ id }: { id: RaceSeasonId }) {
 
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={t(`starty.season.${id}.name`, { year })} lead={t(`starty.season.${id}.lead`, { year })} />
       <FreeNote />
       {races.length === 0 ? (

@@ -16,6 +16,7 @@ import { PrintButton } from "@/components/ui/PrintButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
@@ -114,6 +115,16 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
     { href: calcPath("pace"), label: t("calc.tabs.pace") },
   ];
 
+  const crumbs = [
+
+    { name: t("calc.common.home"), path: "/" },
+
+    { name: tc("calc.targets.homeCrumb"), path: "/tempo" },
+
+    { name, path },
+
+  ];
+
   const graph = [
     {
       "@type": "WebPage",
@@ -129,15 +140,12 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
       "@type": "FAQPage",
       mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.targets.homeCrumb"), path: "/tempo" },
-      { name, path },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={lead} />
       <FreeNote />
       <Card>
