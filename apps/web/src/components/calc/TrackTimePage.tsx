@@ -6,6 +6,7 @@ import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
@@ -46,6 +47,11 @@ export function TrackTimePage({ distanceM }: { distanceM: TrackTimePageDistanceM
     { href: calcPath("pace"), label: tc("calc.paceTable.linkPace") },
     { href: "/tabela-tempa", label: tc("calc.paceTable.homeCrumb") },
   ];
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
+    { name: tc(key("name"), p), path },
+  ];
   const graph = [
     {
       "@type": "WebPage",
@@ -61,15 +67,12 @@ export function TrackTimePage({ distanceM }: { distanceM: TrackTimePageDistanceM
       "@type": "FAQPage",
       mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
-      { name: tc(key("name"), p), path },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={tc(key("lead"), p)} />
       <FreeNote />
       <Card>

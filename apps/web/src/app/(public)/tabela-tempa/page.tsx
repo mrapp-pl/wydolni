@@ -7,6 +7,7 @@ import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 
@@ -53,6 +54,10 @@ export default function PaceTablesHubPage() {
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
   const allLinks = [...distances, ...times, ...paces, ...trackLinks];
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
+  ];
   const graph = [
     {
       "@type": "WebPage",
@@ -66,14 +71,12 @@ export default function PaceTablesHubPage() {
     },
     // Every sub-page is listed (the list is the page's content), so the default cap is lifted.
     itemListJsonLd(allLinks.map((e) => ({ name: e.label, url: absoluteUrl(e.href) })), allLinks.length),
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={tc("calc.paceTable.hub.lead")} />
       <FreeNote />
       <section className="flex flex-col gap-2">
