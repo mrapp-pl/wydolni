@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { itemListJsonLd } from "@wydolni/core";
 import { REP_TIME_TABLE_SLUG, TRACK_TIME_PAGE_DISTANCES_M, trackTimeSlug } from "@wydolni/core/track-splits";
-import { DISTANCE_IN_TIME_MINUTES, PACE_PAGES, PACE_TABLE_DISTANCES, distanceInTimeSlug, pacePageData, pacePageSlug } from "@wydolni/core/pace-table";
+import { DISTANCE_IN_TIME_MINUTES, MILE_PACE_REVERSE_SLUG, MILE_PACE_TABLE_SLUG, PACE_PAGES, PACE_TABLE_DISTANCES, distanceInTimeSlug, pacePageData, pacePageSlug } from "@wydolni/core/pace-table";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { calcPath } from "@/components/calc/registry";
@@ -51,6 +51,8 @@ export default function PaceTablesHubPage() {
     { href: calcPath("pace"), label: tc("calc.paceTable.linkPace") },
     { href: calcPath("predict"), label: tc("calc.paceTable.linkPredict") },
     { href: calcPath("shortPace"), label: tc("calc.paceTable.linkShort") },
+    { href: `/tabela-tempa/${MILE_PACE_TABLE_SLUG}`, label: tc("calc.paceTable.mileTable.name") },
+    { href: `/tabela-tempa/${MILE_PACE_REVERSE_SLUG}`, label: tc("calc.paceTable.mileReverse.name") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
   const allLinks = [...distances, ...times, ...paces, ...trackLinks];

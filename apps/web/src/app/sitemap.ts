@@ -4,7 +4,7 @@ import { CATALOG } from "@wydolni/core/catalog";
 import { CHANGELOG } from "@wydolni/core/changelog.data";
 import { changelogUpdatedAt } from "@wydolni/core/changelog";
 import { REP_TIME_TABLE_SLUG, TRACK_TIME_PAGE_DISTANCES_M, trackTimeSlug } from "@wydolni/core/track-splits";
-import { DISTANCE_IN_TIME_MINUTES, MILE_PACE_TABLE_SLUG, PACE_PAGES, PACE_TABLE_DISTANCES, distanceInTimeSlug, pacePageSlug } from "@wydolni/core/pace-table";
+import { DISTANCE_IN_TIME_MINUTES, MILE_PACE_REVERSE_SLUG, MILE_PACE_TABLE_SLUG, PACE_PAGES, PACE_TABLE_DISTANCES, distanceInTimeSlug, pacePageSlug } from "@wydolni/core/pace-table";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { readTracks } from "@/lib/track-files";
 import { readCityPages } from "@/lib/city-catalog-files";
@@ -95,6 +95,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...TRACK_TIME_PAGE_DISTANCES_M.map((m) => page(`/tabela-tempa/${trackTimeSlug(m)}`, 0.7)),
     page("/tabela-tempa/kadencja-i-dlugosc-kroku", 0.7),
     page(`/tabela-tempa/${MILE_PACE_TABLE_SLUG}`, 0.7),
+    page(`/tabela-tempa/${MILE_PACE_REVERSE_SLUG}`, 0.7),
     page("/tabela-przeliczen-wynikow", 0.7),
     page("/katalog", 0.8),
     page("/slownik", 0.7),

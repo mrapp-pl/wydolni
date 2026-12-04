@@ -6,7 +6,7 @@ import { DISTANCE_KM } from "./paces";
 import { formatDuration, formatPace, paceFrom } from "./time";
 import { round1 } from "./round";
 
-export type RaceTargetDistance = "3k" | "4k" | "5k" | "6k" | "7k" | "8k" | "10k" | "12k" | "15k" | "20k" | "25k" | "30k" | "10mi" | "hm" | "marathon";
+export type RaceTargetDistance = "3k" | "4k" | "5k" | "6k" | "7k" | "8k" | "10k" | "12k" | "15k" | "20k" | "25k" | "30k" | "50k" | "100k" | "10mi" | "hm" | "marathon";
 
 /** Dystanse stron celów w km; 15 i 20 km nie mają wpisu w `DISTANCE_KM` (inne kalkulatory ich nie używają). */
 const TARGET_DISTANCE_KM: Record<RaceTargetDistance, number> = {
@@ -21,11 +21,17 @@ const TARGET_DISTANCE_KM: Record<RaceTargetDistance, number> = {
   "20k": 20,
   "25k": 25,
   "30k": 30,
+  "50k": 50,
+  "100k": 100,
   "10mi": 10 * KM_PER_MILE,
 };
 
 /** Distances whose pages show split times every kilometre (the rest: every 5 km). */
 const KM_STEP_DISTANCES: readonly RaceTargetDistance[] = ["3k", "4k", "5k", "6k", "7k", "8k", "10k", "12k"];
+
+/** Ultra distances: split times every 10 km (the 5 km step would give 20 rows at 100 km). */
+const ULTRA_STEP_DISTANCES: readonly RaceTargetDistance[] = ["50k", "100k"];
+export const RACE_TARGET_ULTRA_STEP_KM = 10;
 
 export interface RaceTarget {
   /** segment adresu: /tempo/<slug> */
@@ -189,12 +195,20 @@ const TARGET_DEFS: { slug: string; distance: RaceTargetDistance; targetSeconds: 
   { slug: "maraton-4-35", distance: "marathon", targetSeconds: hms(4, 35) },
   { slug: "maraton-4-40", distance: "marathon", targetSeconds: hms(4, 40) },
   { slug: "maraton-4-50", distance: "marathon", targetSeconds: hms(4, 50) },
+  { slug: "50-km-5-h", distance: "50k", targetSeconds: hms(5, 0) },
+  { slug: "50-km-6-h", distance: "50k", targetSeconds: hms(6, 0) },
+  { slug: "50-km-7-h", distance: "50k", targetSeconds: hms(7, 0) },
+  { slug: "100-km-10-h", distance: "100k", targetSeconds: hms(10, 0) },
+  { slug: "100-km-12-h", distance: "100k", targetSeconds: hms(12, 0) },
+  { slug: "100-km-14-h", distance: "100k", targetSeconds: hms(14, 0) },
+  { slug: "100-km-16-h", distance: "100k", targetSeconds: hms(16, 0) },
+  { slug: "100-km-24-h", distance: "100k", targetSeconds: hms(24, 0) },
 ];
 
 export const RACE_TARGETS: readonly RaceTarget[] = TARGET_DEFS.map((d) => ({
   ...d,
   distanceKm: TARGET_DISTANCE_KM[d.distance],
-  stepKm: KM_STEP_DISTANCES.includes(d.distance) ? 1 : RACE_TARGET_STEP_KM,
+  stepKm: KM_STEP_DISTANCES.includes(d.distance) ? 1 : ULTRA_STEP_DISTANCES.includes(d.distance) ? RACE_TARGET_ULTRA_STEP_KM : RACE_TARGET_STEP_KM,
   label: formatDuration(d.targetSeconds),
 }));
 

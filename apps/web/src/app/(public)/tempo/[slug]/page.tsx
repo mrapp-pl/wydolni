@@ -108,11 +108,18 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
   }));
   const prediction = target.distance === "marathon" ? "marathon" : "predict";
   const paceCalc = target.distance === "5k" ? "fiveTarget" : target.distance === "10k" ? "tenTarget" : null;
+  const ultra = target.distance === "50k" || target.distance === "100k";
   const calcLinks = [
     { href: "/tempo", label: tc("calc.targets.homeCrumb") },
     { href: calcPath(prediction), label: t(`calc.tabs.${prediction}`) },
     ...(paceCalc ? [{ href: calcPath(paceCalc), label: t(`calc.tabs.${paceCalc}`) }] : []),
     { href: calcPath("pace"), label: t("calc.tabs.pace") },
+    ...(ultra
+      ? [
+          { href: `/tabela-tempa/${target.distanceKm}-km`, label: tc("calc.targets.linkUltraTable", { km: target.distanceKm }) },
+          { href: "/poradniki/pierwszy-bieg-na-50-km", label: tc("calc.targets.linkUltraGuide") },
+        ]
+      : []),
   ];
 
   const crumbs = [
