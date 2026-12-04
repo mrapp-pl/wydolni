@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { findTerms, glossarySlug, type GlossaryTerm } from "@wydolni/core/glossary";
-import { Card } from "@/components/ui/Card";
+import { OpenOnHash } from "@/components/ui/OpenOnHash";
 
 type PluralForms = { one: string; few: string; many: string; other: string };
 
@@ -51,6 +51,7 @@ export function GlossaryList({ terms, labels }: { terms: readonly GlossaryTerm[]
   const filtering = query.trim() !== "";
   return (
     <>
+      <OpenOnHash />
       <div className="flex max-w-prose flex-col gap-1.5 print:hidden">
         <label htmlFor={inputId} className="text-sm font-medium text-ink">
           {labels.filter}
@@ -86,36 +87,49 @@ export function GlossaryList({ terms, labels }: { terms: readonly GlossaryTerm[]
               ))}
             </ul>
           </nav>
-          {groups.map((grp) => (
-            <section key={grp.letter} aria-labelledby={letterId(grp.letter)} className="flex max-w-prose flex-col gap-3">
-              <h2 id={letterId(grp.letter)} className="scroll-mt-20 border-b border-line pb-1 text-lg font-semibold text-ink">
-                {grp.letter}
-              </h2>
-              <dl className="flex flex-col gap-3">
-                {grp.items.map((g) => (
-                  <Card as="div" key={g.term}>
-                    <dt id={glossarySlug(g.term)} className="scroll-mt-20 text-lg font-semibold text-ink">
-                      <Link href={`/slownik/${glossarySlug(g.term)}`} className="inline-flex min-h-11 items-center text-ink underline decoration-line underline-offset-4 hover:text-accent">
-                        {g.term}
-                        <span className="sr-only"> — {labels.openTerm}</span>
-                      </Link>
-                    </dt>
-                    <dd className="mt-1 text-md text-ink">
-                      {g.aliases && g.aliases.length > 0 ? (
-                        <p className="text-sm text-muted">
-                          {labels.alsoKnownAs} {g.aliases.join(", ")}
-                        </p>
-                      ) : null}
-                      <p>{g.definition}</p>
-                      <Link href={g.href} className="mt-1 inline-flex min-h-11 items-center font-semibold text-accent underline">
-                        {labels.open} {g.linkLabel}
-                      </Link>
-                    </dd>
-                  </Card>
-                ))}
-              </dl>
-            </section>
-          ))}
+          <div className="flex flex-col gap-3">
+            {groups.map((grp, i) => (
+              <details
+                key={grp.letter}
+                id={letterId(grp.letter)}
+                open={filtering || i === 0}
+                className="group max-w-prose scroll-mt-20 rounded-card border border-line bg-surface"
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-card px-4 py-2 marker:hidden [&::-webkit-details-marker]:hidden">
+                  <h2 className="flex items-baseline gap-3 text-lg font-semibold text-ink">
+                    <span>{grp.letter}</span>
+                    <span className="text-sm font-normal text-muted">{countText(labels.count, grp.items.length)}</span>
+                  </h2>
+                  <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">
+                    ▾
+                  </span>
+                </summary>
+                <dl className="flex flex-col border-t border-line px-4">
+                  {grp.items.map((g) => (
+                    <div key={g.term} className="border-b border-line py-3 last:border-b-0">
+                      <dt id={glossarySlug(g.term)} className="scroll-mt-20 text-lg font-semibold text-ink">
+                        <Link href={`/slownik/${glossarySlug(g.term)}`} className="inline-flex min-h-11 items-center text-ink underline decoration-line underline-offset-4 hover:text-accent">
+                          {g.term}
+                          <span className="sr-only"> — {labels.openTerm}</span>
+                        </Link>
+                      </dt>
+                      <dd className="text-md text-ink">
+                        {g.aliases && g.aliases.length > 0 ? (
+                          <p className="text-sm text-muted">
+                            {labels.alsoKnownAs} {g.aliases.join(", ")}
+                          </p>
+                        ) : null}
+                        <p>{g.definition}</p>
+                        <Link href={g.href} className="mt-1 inline-flex min-h-11 items-center font-semibold text-accent underline">
+                          {labels.open} {g.linkLabel}
+                        </Link>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            ))}
+          </div>
         </>
       ) : null}
     </>
