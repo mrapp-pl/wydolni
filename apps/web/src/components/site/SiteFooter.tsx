@@ -4,6 +4,8 @@ import { ContentFixLink } from "./ContentFixLink";
 import { FeedbackLinks } from "./FeedbackLinks";
 import { FooterGroup } from "./FooterGroup";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { CookieSettingsButton } from "@/components/legal/CookieSettingsButton";
+import { analyticsEnabled } from "@/lib/analytics-consent";
 import { legalNav } from "@/lib/legal-links";
 import { footerAboutNav, footerMoreNav, siteNav } from "@/lib/navigation";
 
@@ -55,6 +57,12 @@ export function SiteFooter() {
                     </Link>
                   </li>
                 ))}
+                {/* Zmiana albo wycofanie zgody na statystyki — tylko gdy GA jest skonfigurowane (inaczej nie ma czego ustawiać). */}
+                {analyticsEnabled() ? (
+                  <li>
+                    <CookieSettingsButton label={t("legal.cookieBanner.settings")} className={`${linkClass} cursor-pointer text-left`} />
+                  </li>
+                ) : null}
               </ul>
             </nav>
           </FooterGroup>

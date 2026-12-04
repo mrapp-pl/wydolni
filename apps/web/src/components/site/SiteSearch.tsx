@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { SEARCH_MAX_RESULTS, searchEntries, type SearchEntry, type SearchKind } from "@wydolni/core/site-search";
 import { Card } from "@/components/ui/Card";
+import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 
 type PluralForms = { one: string; few: string; many: string; other: string };
@@ -65,7 +66,7 @@ export function SiteSearch({ entries, labels, popular = [] }: { entries: readonl
           maxLength={100}
           onChange={(e) => setQuery(e.target.value)}
           autoComplete="off"
-          className="min-h-11 w-full rounded-card border border-line-strong bg-surface px-3 text-md text-ink"
+          className={SEARCH_INPUT_CLASS}
         />
       </div>
       <p role="status" aria-live="polite" className={searching ? "text-sm text-muted" : "sr-only"}>

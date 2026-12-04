@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { HERO_SENTENCE_DEFAULT, heroSentence } from "@wydolni/core/hero-sentence";
 import { formatDuration, formatPace, parseDuration } from "@wydolni/core/time";
+import { Card } from "@/components/ui/Card";
 import { ResultHero } from "@/components/ui/ResultHero";
 import { RouteLine } from "@/components/ui/RouteLine";
 
@@ -40,7 +41,7 @@ export function HeroSentence({ texts }: { texts: HeroSentenceTexts }) {
   const result = km !== null && seconds !== null ? heroSentence(km, seconds) : null;
 
   return (
-    <section aria-labelledby={`${id}-title`} className="flex max-w-prose flex-col gap-3 rounded-card border border-line bg-surface p-4 sm:p-5">
+    <Card aria-labelledby={`${id}-title`} className="flex max-w-prose flex-col gap-3">
       <h2 id={`${id}-title`} className="sr-only">
         {texts.title}
       </h2>
@@ -70,6 +71,6 @@ export function HeroSentence({ texts }: { texts: HeroSentenceTexts }) {
         </p>
       )}
       <RouteLine seed={1} />
-    </section>
+    </Card>
   );
 }

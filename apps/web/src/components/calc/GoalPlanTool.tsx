@@ -9,6 +9,7 @@ import { startCountdown } from "@wydolni/core/start-countdown";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { StickyAction } from "@/components/ui/StickyAction";
+import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { fieldClass } from "./fields";
 
@@ -151,11 +152,11 @@ export function GoalPlanTool() {
           <p role="alert" className="text-md text-bad">{issue === "consent" ? t("plany.goal.needConsent") : t(`plany.goal.issues.${issue}` as MessageKey)}</p>
         ) : null}
         {beginner ? (
-          <div className="flex max-w-prose flex-col gap-2 rounded-card border border-line bg-surface p-4">
+          <Card as="div" className="flex max-w-prose flex-col gap-2">
             <p className="text-md font-semibold text-ink">{t("plany.goal.beginner.title")}</p>
             <p className="text-md text-muted">{t("plany.goal.beginner.lead")}</p>
             <div><ButtonLink href="/plany/od-zera-do-5-km">{t("plany.goal.beginner.cta")}</ButtonLink></div>
-          </div>
+          </Card>
         ) : null}
         {ready ? (
           <>
