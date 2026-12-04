@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { RACE_TARGETS, TEMPO_HUB_DISTANCES } from "@wydolni/core/race-targets";
+import { RACE_TARGETS, TEMPO_HUB_DISTANCES, tempoHubRows } from "@wydolni/core/race-targets";
 import TempoHubPage from "./page";
 
 describe("/tempo hub", () => {
@@ -17,8 +17,15 @@ describe("/tempo hub", () => {
   });
 
   it("groups the pace tables by distance in disclosures, only the first one open", () => {
-    expect(html.match(/<table/g)).toHaveLength(TEMPO_HUB_DISTANCES.length);
     expect(html.match(/<details[^>]* open/g)).toHaveLength(1);
+  });
+
+  it("shows the first 8 rows per distance and moves the rest into a nested disclosure, with every row still in the HTML", () => {
+    const longer = TEMPO_HUB_DISTANCES.filter((d) => tempoHubRows(d).length > 8);
+    expect(html.match(/<table/g)).toHaveLength(TEMPO_HUB_DISTANCES.length + longer.length);
+    const total = TEMPO_HUB_DISTANCES.reduce((n, d) => n + tempoHubRows(d).length, 0);
+    expect(html.match(/<tr class="border-b border-line last:border-0"/g)).toHaveLength(total);
+    for (const d of longer) expect(html).toContain(`Pokaż wszystkie (${tempoHubRows(d).length})`);
   });
 
   it("has a visible breadcrumb trail and keeps FAQ answers in the HTML under disclosures", () => {

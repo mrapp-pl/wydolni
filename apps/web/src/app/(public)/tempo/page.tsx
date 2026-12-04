@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RACE_TARGETS, TEMPO_HUB_DISTANCES, tempoHubRows } from "@wydolni/core/race-targets";
+import { RACE_TARGETS, TEMPO_HUB_DISTANCES, tempoHubRows, type TempoHubRow } from "@wydolni/core/race-targets";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PaceTablesLinks } from "@/components/calc/CalcIndex";
@@ -26,6 +26,45 @@ export const metadata: Metadata = {
 
 const hub = (field: string) => `calc.tempoHub.${field}` as ContentKey;
 const targetName = (slug: string) => tc(`calc.targets.items.${slug}.name` as ContentKey);
+
+/** Rows shown before the nested "show all" disclosure; the marathon table alone has 64 rows. */
+const VISIBLE_ROWS = 8;
+
+function PaceTable({ name, rows }: { name: string; rows: readonly TempoHubRow[] }) {
+  return (
+    <ScrollRegion label={name}>
+      <table className="w-full text-md">
+        <caption className="pb-2 text-left text-sm font-semibold text-ink">{name}</caption>
+        <thead>
+          <tr className="border-b border-line text-left text-sm text-muted">
+            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colTarget")}</th>
+            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colPace")}</th>
+            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colSpeed")}</th>
+            <th scope="col" className="py-2 font-medium">{tc("calc.tempoHub.colPage")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.targetSeconds} className="border-b border-line last:border-0">
+              <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.time}</th>
+              <td className="py-2 pr-3 tabular-nums text-ink">
+                {r.pace} {tc("calc.tempoHub.paceUnit")}
+              </td>
+              <td className="py-2 pr-3 tabular-nums text-ink">{String(r.speedKmh).replace(".", ",")}</td>
+              <td className="py-2">
+                {r.slug ? (
+                  <Link href={`/tempo/${r.slug}`} className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
+                    {tc("calc.tempoHub.details")}
+                  </Link>
+                ) : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollRegion>
+  );
+}
 
 export default function TempoHubPage() {
   const faq = [1, 2, 3, 4].map((n) => ({ q: tc(hub(`faq${n}q`)), a: tc(hub(`faq${n}a`)) }));
@@ -81,37 +120,14 @@ export default function TempoHubPage() {
       <HubHeader title={title} lead={tc("calc.tempoHub.lead")} />
       {sections.map(({ def, name, rows }, index) => (
         <Disclosure key={def.key} summary={name} defaultOpen={index === 0}>
-          <ScrollRegion label={name}>
-            <table className="w-full text-md">
-              <caption className="pb-2 text-left text-sm font-semibold text-ink">{name}</caption>
-              <thead>
-                <tr className="border-b border-line text-left text-sm text-muted">
-                  <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colTarget")}</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colPace")}</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colSpeed")}</th>
-                  <th scope="col" className="py-2 font-medium">{tc("calc.tempoHub.colPage")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.targetSeconds} className="border-b border-line last:border-0">
-                    <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.time}</th>
-                    <td className="py-2 pr-3 tabular-nums text-ink">
-                      {r.pace} {tc("calc.tempoHub.paceUnit")}
-                    </td>
-                    <td className="py-2 pr-3 tabular-nums text-ink">{String(r.speedKmh).replace(".", ",")}</td>
-                    <td className="py-2">
-                      {r.slug ? (
-                        <Link href={`/tempo/${r.slug}`} className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
-                          {tc("calc.tempoHub.details")}
-                        </Link>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </ScrollRegion>
+          <PaceTable name={name} rows={rows.slice(0, VISIBLE_ROWS)} />
+          {rows.length > VISIBLE_ROWS ? (
+            <div className="mt-3">
+              <Disclosure summary={t("calc.hub.showAll").replace("{n}", String(rows.length))}>
+                <PaceTable name={name} rows={rows.slice(VISIBLE_ROWS)} />
+              </Disclosure>
+            </div>
+          ) : null}
         </Disclosure>
       ))}
       <p className="max-w-prose text-xs text-muted">{tc("calc.tempoHub.disclaimer")}</p>
