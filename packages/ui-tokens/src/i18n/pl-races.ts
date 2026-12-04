@@ -341,6 +341,10 @@ export const plRaces = {
     planEmpty: "Brak zaplanowanych treningów do dodania.",
     descriptionGoal: "Cel: {time}",
     descriptionPrediction: "Prognoza: {range}",
+    share: "Dodaj start do kalendarza",
+    shareTitle: "Start w kalendarzu (.ics)",
+    shareError: "Nie udało się przygotować pliku kalendarza. Spróbuj ponownie.",
+    shareUnavailable: "Na tym urządzeniu nie można udostępnić pliku.",
   },
   after: {
     title: "Po starcie",

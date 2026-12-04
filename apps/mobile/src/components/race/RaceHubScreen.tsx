@@ -32,6 +32,7 @@ import { Field } from "@/components/ui/Field";
 import { DIGITS_WITH_PUNCTUATION } from "@/components/ui/keyboard";
 import { Screen } from "@/components/ui/Screen";
 import { store } from "@/lib/data";
+import { shareRaceIcs } from "./exportRaceIcs";
 
 const races = createRacesRepo(store);
 const fuelRepo = createFuelRepo(store);
@@ -78,6 +79,7 @@ export function RaceHubScreen({ id }: { id: string }) {
   const [coffee, setCoffee] = useState<string | null>(null);
   const [weight, setWeight] = useState<string | null>(null);
   const [courseError, setCourseError] = useState<string | null>(null);
+  const [icsMessage, setIcsMessage] = useState<string | null>(null);
   const [own, setOwn] = useState({ name: "", carbs: "", caffeine: "" });
   const [ownError, setOwnError] = useState(false);
   if (!data || !today) {
@@ -235,6 +237,15 @@ export function RaceHubScreen({ id }: { id: string }) {
             }}
           />
         ) : null}
+        <Button
+          label={t("races.ical.share")}
+          variant="secondary"
+          onPress={async () => {
+            const result = await shareRaceIcs(race);
+            setIcsMessage(result.kind === "error" ? t("races.ical.shareError") : result.kind === "unavailable" ? t("races.ical.shareUnavailable") : null);
+          }}
+        />
+        {icsMessage ? <ErrorText>{icsMessage}</ErrorText> : null}
       </Card>
 
       {finished || days <= 0 ? (

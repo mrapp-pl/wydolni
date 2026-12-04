@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogRace } from "./race-catalog";
-import { defaultRaceDurationMin, raceToIcs, racesToIcs } from "./race-ics";
+import { buildICalendar } from "./ical";
+import { defaultRaceDurationMin, raceToIcs, racesToIcs, userRaceToIcsEvent, type UserRaceEventInput } from "./race-ics";
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const race: CatalogRace = {
@@ -139,5 +140,32 @@ describe("racesToIcs", () => {
 
   it("single-race output is unchanged by the refactor (no page link line)", () => {
     expect(unfold(raceToIcs(race, NOW)!)).not.toContain("Strona startu:");
+  });
+});
+
+describe("userRaceToIcsEvent", () => {
+  const labels = { goal: (t: string) => `Cel: ${t}`, prediction: (r: string) => `Prognoza: ${r}` };
+  const base: UserRaceEventInput = { id: "r1", name: "Półmaraton", date: "2027-04-11", km: 21.0975, location: "Warszawa", notes: null, goalTimeS: 5700, predictedTimeS: null };
+
+  it("bez godziny startu to wydarzenie całodniowe z domyślną długością", () => {
+    const e = userRaceToIcsEvent(base, labels);
+    expect(e).toMatchObject({ uid: "race-r1", summary: "Półmaraton · 21,1 km", date: "2027-04-11", startTime: null, durationMin: 210, location: "Warszawa", description: "Cel: 1:35:00" });
+    const ics = buildICalendar([e], { now: new Date("2026-12-04T10:00:00Z") });
+    expect(ics).toContain("DTSTART;VALUE=DATE:20270411");
+    expect(ics).toContain("DTEND;VALUE=DATE:20270412");
+  });
+
+  it("z godziną i prognozą: wydarzenie z czasem, długość wg wolniejszego końca prognozy", () => {
+    const e = userRaceToIcsEvent({ ...base, startTime: "09:00", prediction: { fast: 5400, slow: 5750 }, notes: "Pakiet w sobotę" }, labels);
+    expect(e.startTime).toBe("09:00");
+    expect(e.durationMin).toBe(96);
+    expect(e.description).toBe("Cel: 1:35:00\nPrognoza: 1:30:00–1:35:50\nPakiet w sobotę");
+    expect(buildICalendar([e], { now: new Date("2026-12-04T10:00:00Z") })).toContain("DTSTART;TZID=Europe/Warsaw:20270411T090000");
+  });
+
+  it("bez celu, prognozy i notatek nie ma opisu; czas z predicted_time_s wyznacza długość", () => {
+    const e = userRaceToIcsEvent({ ...base, goalTimeS: null, predictedTimeS: 6000 }, labels);
+    expect(e.description).toBeNull();
+    expect(e.durationMin).toBe(100);
   });
 });

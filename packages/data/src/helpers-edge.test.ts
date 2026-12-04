@@ -3,7 +3,7 @@ import type { Tables } from "@wydolni/db";
 import { LOCAL_USER_ID } from "./index";
 import { catalogUnitId, newPlanDay, PHASE_TO_DB } from "./plan";
 import { athleteInputFromZones } from "./profile";
-import { raceKm } from "./races";
+import { raceIcsInput, raceKm, type RaceRow } from "./races";
 
 describe("newPlanDay", () => {
   it("wypełnia wartości domyślne i znaczniki autora", () => {
@@ -70,5 +70,19 @@ describe("athleteInputFromZones", () => {
   it("uszkodzone pace_zones dają pustą bazę zamiast błędu", () => {
     const row = { pace_zones: "zepsute", hr_max: null, lthr: null, lt1_hr: null, lt2_hr: null, lt2_pace_s_per_km: null } as unknown as Tables<"athlete_zones">;
     expect(athleteInputFromZones(row)).toMatchObject({ basis: null, t10k: null, hrmax: null });
+  });
+});
+
+describe("raceIcsInput", () => {
+  const race = { id: "r1", name: "Dycha", race_date: "2027-05-01", distance_m: 10000, location: "Łódź", notes: null, goal_time_s: 3000, predicted_time_s: null, pacing_plan: null } as RaceRow;
+
+  it("bez planu tempa: brak godziny i prognozy (wydarzenie całodniowe)", () => {
+    expect(raceIcsInput(race)).toMatchObject({ id: "r1", date: "2027-05-01", km: 10, location: "Łódź", goalTimeS: 3000, startTime: null, prediction: null });
+  });
+
+  it("czyta godzinę startu i prognozę z planu tempa, ignoruje błędną godzinę", () => {
+    const ok = raceIcsInput({ ...race, pacing_plan: { startTime: "09:30", prediction: { fast: 2900, slow: 3100 } } });
+    expect(ok).toMatchObject({ startTime: "09:30", prediction: { fast: 2900, slow: 3100 } });
+    expect(raceIcsInput({ ...race, pacing_plan: { startTime: "25:99" } }).startTime).toBeNull();
   });
 });
