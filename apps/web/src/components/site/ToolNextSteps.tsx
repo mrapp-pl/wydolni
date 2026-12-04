@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Card } from "@/components/ui/Card";
 import { nextStepsFor, type NextId } from "@/lib/tool-next";
 
 /**
@@ -20,7 +21,7 @@ export function ToolNextSteps({
   const steps = nextStepsFor(usePathname());
   if (!steps) return null;
   return (
-    <nav aria-labelledby="tool-next-heading" className="flex max-w-prose flex-col gap-2 rounded-card border border-line bg-surface p-4 print:hidden">
+    <Card as="nav" aria-labelledby="tool-next-heading" className="flex max-w-prose flex-col gap-2 print:hidden">
       <h2 id="tool-next-heading" className="text-lg font-semibold text-ink">
         {title}
       </h2>
@@ -34,6 +35,6 @@ export function ToolNextSteps({
         ))}
       </ul>
       {children}
-    </nav>
+    </Card>
   );
 }

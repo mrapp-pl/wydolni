@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Icon } from "@/components/ui/Icon";
+import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { ideaUrlForPhrase } from "@/lib/feedback-links";
 import { filterBySearch } from "./filter";
 
@@ -99,7 +100,7 @@ export function CalcSearch({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={labels.placeholder}
           autoComplete="off"
-          className="min-h-11 w-full rounded-card border border-line-strong bg-surface px-3 text-md text-ink placeholder:text-muted"
+          className={SEARCH_INPUT_CLASS}
         />
       </div>
       <p role="status" aria-live="polite" className={searching ? "text-sm text-muted" : "sr-only"}>

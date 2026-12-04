@@ -45,6 +45,18 @@ describe("PanelPage", () => {
     expect(renderToStaticMarkup(<PanelPage title="A">{null}</PanelPage>)).not.toContain("<svg");
   });
 
+  it("detail screens get a back link and a rich meta line, still one H1", () => {
+    const html = renderToStaticMarkup(
+      <PanelPage title="Bieg" back={{ href: "/app/dziennik", label: "Dziennik" }} meta={<span data-testid="meta">12 km</span>}>
+        {null}
+      </PanelPage>,
+    );
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain('href="/app/dziennik"');
+    expect(html).toContain("Dziennik");
+    expect(html).toContain("12 km");
+  });
+
   it("every panel screen with a header goes through PanelPage (no page-local header/back link)", () => {
     const offenders = pageFiles(PANEL_DIR).filter((file) => {
       const src = readFileSync(file, "utf8");
