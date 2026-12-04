@@ -41,14 +41,6 @@ export function MarathonCalc() {
           value={formatTimeRange(p.range.fast, p.range.slow)}
           note={t("calc.calculators.marathon.forecastHint")}
         />
-        <ShareResult id="marathon" state={{ unit, distance: distance.choice, distanceCustom: distance.custom, time }} />
-        <a
-          href={`/kalkulatory/prognoza-maratonu/karta?${encodeCalcState("marathon", { unit, distance: distance.choice, distanceCustom: distance.custom, time })}`}
-          download="prognoza-maratonu.png"
-          className="inline-flex min-h-11 items-center self-start text-md font-semibold text-accent underline print:hidden"
-        >
-          {t("calc.common.downloadCard")}
-        </a>
         {outOfRange ? <ResultNote tone="warn">{t("calc.calculators.marathon.outOfRange")}</ResultNote> : null}
         <ResultTable
           label={t("calc.calculators.marathon.name")}
@@ -60,6 +52,14 @@ export function MarathonCalc() {
             ...(index !== null ? [[t("calc.calculators.predict.index"), formatDecimal(index, 1)]] : []),
           ]}
         />
+        <ShareResult id="marathon" state={{ unit, distance: distance.choice, distanceCustom: distance.custom, time }} />
+        <a
+          href={`/kalkulatory/prognoza-maratonu/karta?${encodeCalcState("marathon", { unit, distance: distance.choice, distanceCustom: distance.custom, time })}`}
+          download="prognoza-maratonu.png"
+          className="inline-flex min-h-11 items-center self-start text-md font-semibold text-accent underline print:hidden"
+        >
+          {t("calc.common.downloadCard")}
+        </a>
       </>
     );
   } else if (ready) {

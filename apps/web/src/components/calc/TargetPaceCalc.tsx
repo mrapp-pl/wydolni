@@ -50,7 +50,6 @@ export function TargetPaceCalc({ race = "5k" }: { race?: keyof typeof BASE }) {
           {result ? (
             <>
               <ResultHero label={t(`${base}.resultLabel`)} value={formatPace(result.paceSecPerKm)} unit={t("calc.common.perKm")} />
-              <NextStepPlan distanceKm={km} />
               <ResultList items={[{ label: t(`${base}.speedLabel`), value: formatDecimal(result.speedKmh, 1), unit: t("calc.common.kmh") }]} />
               <ResultTable
                 caption={t(`${base}.splitsCaption`)}
@@ -60,6 +59,7 @@ export function TargetPaceCalc({ race = "5k" }: { race?: keyof typeof BASE }) {
                   formatDuration(s.elapsedSeconds),
                 ])}
               />
+              <NextStepPlan distanceKm={km} />
             </>
           ) : (
             <ResultEmpty text={t(`${base}.empty`)} />
