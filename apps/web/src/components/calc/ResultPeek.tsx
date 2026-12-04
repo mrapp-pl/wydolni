@@ -6,6 +6,18 @@ import { BigNumber } from "@/components/ui/BigNumber";
 
 type Peek = { label: string; value: string };
 
+// The headline number of `ResultHero` is the first BigNumber at hero (40 px) or card (32 px) size inside the tool.
+// Read from the DOM on purpose: no extra markup in the result components, so embeds keep their bundle size.
+const HERO = '[class*="text-[40px]"], [class*="text-[32px]"]';
+
+function readHero(num: HTMLElement): Peek {
+  const row = num.parentElement; // BigNumber: <span> value + unit </span>
+  const block = row?.parentElement?.parentElement; // <p> → hero block with the label above
+  const label = block?.firstElementChild?.textContent ?? "";
+  const value = [...(row?.children ?? [])].map((c) => c.textContent ?? "").join(" ");
+  return { label, value };
+}
+
 const TEXT_INPUT = "input:not([type=radio]):not([type=checkbox]):not([type=button]):not([type=submit]), textarea, select";
 
 /**
@@ -27,19 +39,19 @@ function ResultPeekBar({ root }: { root: RefObject<HTMLDivElement | null> }) {
       if (entry) setBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0);
     });
     const sync = () => {
-      const hero = box.querySelector<HTMLElement>("[data-peek-value]");
+      const hero = box.querySelector<HTMLElement>(HERO);
       if (hero !== observed) {
         if (observed) io.unobserve(observed);
         observed = hero;
         if (hero) io.observe(hero);
         else setBelow(false);
       }
-      const next = hero ? { label: hero.dataset.peekLabel ?? "", value: hero.dataset.peekValue ?? "" } : null;
+      const next = hero ? readHero(hero) : null;
       setPeek((prev) => (prev?.value === next?.value && prev?.label === next?.label ? prev : next));
     };
     sync();
     const mo = new MutationObserver(sync);
-    mo.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-peek-value"] });
+    mo.observe(box, { childList: true, subtree: true, characterData: true });
     const onFocus = (e: FocusEvent) => setTyping(e.target instanceof Element && e.target.matches(TEXT_INPUT));
     const onBlur = () => setTyping(false);
     document.addEventListener("focusin", onFocus);
@@ -53,7 +65,7 @@ function ResultPeekBar({ root }: { root: RefObject<HTMLDivElement | null> }) {
   }, [root]);
 
   const show = () => {
-    const hero = root.current?.querySelector("[data-peek-value]");
+    const hero = root.current?.querySelector(HERO);
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     hero?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   };
@@ -67,7 +79,6 @@ function ResultPeekBar({ root }: { root: RefObject<HTMLDivElement | null> }) {
           <button
             type="button"
             onClick={show}
-            aria-label={t("calc.common.peekShowLabel").replace("{value}", peek.value)}
             className="min-h-11 shrink-0 rounded-pill bg-accent px-5 text-md font-semibold text-on-accent"
           >
             {t("calc.common.peekShow")}

@@ -13,7 +13,7 @@ import { RouteLine } from "@/components/ui/RouteLine";
  */
 export function ResultHero({ label, value, unit, note }: { label: string; value: string; unit?: string; note?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2" data-peek-label={label} data-peek-value={unit ? `${value} ${unit}` : value}>
+    <div className="flex flex-col gap-2">
       <p className="text-sm font-medium text-muted">{label}</p>
       <p>
         <BigNumber value={value} unit={unit} size={value.length > 9 ? "card" : "hero"} />
