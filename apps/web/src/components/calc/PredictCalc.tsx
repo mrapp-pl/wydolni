@@ -20,7 +20,6 @@ import { CalcLayout, clockValue, DistanceField, distanceKm, TimeField, UnitSwitc
 import { formatPaceRange, formatTimeRange } from "./format";
 import { NextStepPlan } from "./NextStepPlan";
 import { ShareResult, useLinkState } from "./share";
-import { Disclosure } from "@/components/ui/Disclosure";
 import { predictExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultNote, ResultTable } from "./results";
 
