@@ -7,6 +7,7 @@ export const GUIDE_MODIFIED: Readonly<Record<string, string>> = {
   "bieganie-po-zmroku": "2026-12-02",
   "bieganie-pod-gore": "2026-12-02",
   "bieganie-pod-wiatr": "2026-12-02",
+  "bieganie-rano-czy-wieczorem": "2026-12-04",
   "bieganie-w-deszczu": "2026-12-02",
   "bieganie-w-upale": "2026-12-02",
   "bieganie-z-kims-o-innym-tempie": "2026-12-02",

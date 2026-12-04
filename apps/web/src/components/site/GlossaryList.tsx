@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 import { findTerms, glossarySlug, type GlossaryTerm } from "@wydolni/core/glossary";
 import { OpenOnHash } from "@/components/ui/OpenOnHash";
+import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 
 type PluralForms = { one: string; few: string; many: string; other: string };
 
@@ -92,7 +93,7 @@ export function GlossaryList({ terms, labels }: { terms: readonly GlossaryTerm[]
           maxLength={60}
           onChange={(e) => setQuery(e.target.value)}
           autoComplete="off"
-          className="min-h-11 w-full rounded-card border border-line-strong bg-surface px-3 text-md text-ink"
+          className={SEARCH_INPUT_CLASS}
         />
         <p role="status" aria-live="polite" className={filtering ? "text-sm text-muted" : "sr-only"}>
           {filtering ? (shown.length === 0 ? labels.empty : countText(labels.count, shown.length)) : ""}
