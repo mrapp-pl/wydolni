@@ -11,12 +11,9 @@ import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { ButtonLink } from "@/components/ui/Button";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { FreeNote } from "@/components/site/FreeNote";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
-import { RelatedContent } from "@/components/site/RelatedContent";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -62,10 +59,14 @@ export default async function PlanPage({ params }: Props) {
       : []),
   ];
 
-  const crumbs = [
-    { name: t("calc.common.home"), path: "/" },
-    { name: t("plany.crumb"), path: "/plany" },
-    { name: t(key(slug, "breadcrumb")), path: pathOf(slug) },
+  const hub = { name: t("plany.crumb"), path: "/plany" };
+  const crumbs = articleCrumbs(t(key(slug, "h1")), pathOf(slug), hub);
+  // Old flat "more" list: the first link becomes the single next-step card, the rest sit under a disclosure.
+  const nextLinks = [
+    { href: calcPath("pace"), label: t("plany.common.morePaceCalc") },
+    { href: "/tempo", label: t("plany.common.morePace", { distance: t(key(slug, "distanceName")) }) },
+    { href: "/katalog", label: t("plany.common.moreCatalog") },
+    { href: "/plany", label: t("plany.crumb") },
   ];
   const graph = [
     {
@@ -86,11 +87,17 @@ export default async function PlanPage({ params }: Props) {
   ];
 
   return (
-    <div className="print-content flex flex-col gap-6">
-      <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
-      <PageHeader title={t(key(slug, "h1"))} lead={t(key(slug, "lead"))} />
-      <FreeNote />
-
+    <div className="print-content min-w-0">
+      <ArticleLayout
+        title={t(key(slug, "h1"))}
+        path={pathOf(slug)}
+        lead={t(key(slug, "lead"))}
+        modified={CONTENT_MODIFIED}
+        hub={hub}
+        faq={{ title: t("plany.common.faqTitle"), items: faq }}
+        links={nextLinks}
+        related={relatedForDistanceKm(spec.distanceKm)}
+      >
       <Card className="flex flex-col gap-2">
         <h2 className="text-md font-semibold text-ink">{t(key(slug, "forWhoHeading"))}</h2>
         {t(key(slug, "forWhoText"))
@@ -180,16 +187,6 @@ export default async function PlanPage({ params }: Props) {
         )}
       </Card>
 
-      <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{t("plany.common.faqTitle")}</h2>
-        {faq.map((f) => (
-          <div key={f.q} className="flex flex-col gap-1">
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="text-md text-ink">{f.a}</p>
-          </div>
-        ))}
-      </section>
-
       <HealthDisclaimer kind="general" />
 
       <section aria-labelledby="plan-see-also" className="flex flex-col gap-2 print:hidden">
@@ -204,27 +201,7 @@ export default async function PlanPage({ params }: Props) {
           ))}
         </ul>
       </section>
-      <div className="print:hidden">
-        <RelatedContent refs={relatedForDistanceKm(spec.distanceKm)} />
-      </div>
-
-      <nav aria-label={t("plany.common.moreHeading")} className="flex flex-col gap-2">
-        <h2 className="text-md font-semibold text-ink">{t("plany.common.moreHeading")}</h2>
-        <ul className="flex flex-col gap-1 text-md">
-          {[
-            { href: "/tempo", label: t("plany.common.morePace", { distance: t(key(slug, "distanceName")) }) },
-            { href: calcPath("pace"), label: t("plany.common.morePaceCalc") },
-            { href: "/katalog", label: t("plany.common.moreCatalog") },
-            { href: "/plany", label: t("plany.crumb") },
-          ].map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">
-                {l.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </div>
   );
