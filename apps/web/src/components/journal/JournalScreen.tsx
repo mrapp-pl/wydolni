@@ -12,7 +12,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { PanelPage } from "@/components/panel/PanelPage";
 import { useStorageNote } from "@/lib/account";
 import { downloadBlob } from "@/lib/download";
 import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
@@ -67,8 +67,7 @@ export function JournalScreen() {
   const thisWeek = rows ? weekStartOf(todayLocal()) : null;
 
   return (
-    <>
-      <PageHeader
+    <PanelPage
         title={t("panel.journal.title")}
         lead={[t("journal.lead"), storageNote].filter(Boolean).join(" ")}
         action={
@@ -100,8 +99,7 @@ export function JournalScreen() {
             ) : null}
           </div>
         }
-      />
-
+    >
       {manual ? (
         <ManualForm
           repo={repo}
@@ -162,6 +160,6 @@ export function JournalScreen() {
         ))}
         </>
       )}
-    </>
+    </PanelPage>
   );
 }
