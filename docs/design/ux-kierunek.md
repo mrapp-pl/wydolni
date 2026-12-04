@@ -205,3 +205,35 @@ Decisions added:
 16. **Hub PRs go one at a time** after #788: components first (#788), then `/poradniki`, then `/slownik`, `/tempo`, `/katalog`. No PR may restyle `CalcSearch`/hub components while #788 is open.
 
 Queue order for the next runs: #788 → #782 (`ResultHero` on ten tools) → #781 (home hero) → `/poradniki` goal-first → #783 (QA matrix incl. hubs). Panel alignment (#548) stays last.
+
+## 14. Status and next round (2026-12-04, night)
+
+**Landed on `main` since §13:** goal-first calculators hub (#788), hub guard test (#794), `BigNumber` result scale on ~50 tools (#796),
+goal-first `/poradniki` (#802), related pages on calculators in 4 + 1 disclosure (#804), screenshot set (#799), multisport converter (#803).
+
+**Measured on a production build of `main`, 390 px (page height / links in `<main>`):**
+
+| Page | Before the UX work | Now | Verdict |
+|---|---|---|---|
+| `/kalkulatory` | 13.2k / 256 | 2.8k / 334 | done (all links stay in the DOM) |
+| `/poradniki` | 7.5k / 40 | 3.1k / 75 | done |
+| `/` | 2.2k | 2.3k | at the decision-9 limit, no further growth allowed |
+| `/plany`, `/starty`, `/blog` | — | 1.9k, 1.2k, 1.0k | fine |
+| `/narzedzia` | 4.4k | **4.6k** | still a text wall (#797) |
+| `/tempo` | 11k | **5.1k** | grouped, still long |
+| `/katalog` | 7.1k | **6.9k** | not touched yet |
+| `/slownik` | 23.5k | **32.5k** | worst page of the site; no A–Z, no search |
+
+**Review of #796 (direction check requested by Quality, merged afterwards):** accepted after the fact. 72 px is the upper bound of §12 rule 2
+and only the headline value uses it; one `RouteLine` under the result matches decision 13. Open follow-up for the QA lane: a filled-result
+screenshot set (light/dark/390) outside the repo, as decision 1 prescribes. `#778` and `#782` are covered by #788 and #796 and are closed.
+
+Decisions added:
+17. **Hub order from here:** `/slownik` (largest gain) → `/narzedzia` → `/katalog` and `/tempo`. One PR per hub; the pattern is §12 rule 1 / decision 15
+    (search or A–Z first, 4–6 tiles or featured cards, rest in disclosures with counts, all links in the DOM).
+18. **Repeated boilerplate leaves card text.** A sentence repeated on every card of a hub (for example the on-device note on `/narzedzia`) moves
+    to the hub header once. Same rule for guide and glossary descriptions.
+19. **Home stays at ≤ ~2.3k px at 390 px.** The sentence-calculator hero (#781) replaces the current hero block instead of adding to it.
+20. **Merged `ux` PRs get a measurement line in the next status section** (height and links at 390 px), so regressions such as the `/slownik` growth are visible.
+
+Queue order for the next runs: `/slownik` → `/narzedzia` → home hero (#781) → `/katalog` + `/tempo` → footer measurement (#569) → panel alignment (#548).
