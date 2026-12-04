@@ -67,9 +67,10 @@ export default async function GlossaryTermPage({ params }: PageProps<"/slownik/[
       <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
       <PageHeader title={entry.term} lead={t("calc.glossary.termLead")} />
       <FreeNote />
-      <Card>
-        <p className="max-w-prose text-md text-ink">{entry.definition}</p>
-      </Card>
+      <section aria-labelledby="definition" className="flex max-w-prose flex-col gap-1 rounded-card bg-accent-soft p-4">
+        <h2 id="definition" className="text-sm font-semibold text-accent">{t("site.article.inShort")}</h2>
+        <p className="text-md text-ink">{entry.definition}</p>
+      </section>
       <Card as="div" className={`${CARD_LINKED} flex max-w-prose flex-col gap-1`}>
         <h2 className="text-sm font-semibold text-accent">{t("site.article.nextStep")}</h2>
         <p className="text-md font-semibold text-ink">

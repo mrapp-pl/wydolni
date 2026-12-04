@@ -19,6 +19,8 @@ type ContentCardProps = {
   /** Icon element for the `icon` variant (decorative — hidden from screen readers). */
   icon?: ReactNode;
   imageSrc?: string;
+  /** Below `sm`: icon above the title and no description (it returns from `sm`); used by the home hub grid to stay compact. */
+  compactOnPhone?: boolean;
 };
 
 function Leading({ variant, icon, imageSrc, title }: Pick<ContentCardProps, "variant" | "icon" | "imageSrc" | "title">) {
@@ -46,10 +48,10 @@ function Leading({ variant, icon, imageSrc, title }: Pick<ContentCardProps, "var
  * Hub card: the whole card is one link (the title link is stretched via `CARD_LINK`), so there is
  * exactly one tab stop and a 44 px+ target. Never nest cards or put other links inside.
  */
-export function ContentCard({ href, title, description, meta, variant = "icon", icon, imageSrc }: ContentCardProps) {
+export function ContentCard({ href, title, description, meta, variant = "icon", icon, imageSrc, compactOnPhone = false }: ContentCardProps) {
   const compact = variant === "row";
   return (
-    <Card as="div" className={`${CARD_LINKED} flex items-start gap-3 ${compact ? "min-h-11 items-center py-3 sm:py-3" : ""}`}>
+    <Card as="div" className={`${CARD_LINKED} flex items-start gap-3 ${compactOnPhone ? "flex-col sm:flex-row" : ""} ${compact ? "min-h-11 items-center py-3 sm:py-3" : ""}`}>
       <Leading variant={variant} icon={icon} imageSrc={imageSrc} title={title} />
       <div className="flex min-w-0 flex-col gap-1">
         <h3 className="text-md font-semibold text-ink [overflow-wrap:anywhere]">
@@ -57,7 +59,7 @@ export function ContentCard({ href, title, description, meta, variant = "icon", 
             {title}
           </Link>
         </h3>
-        {description && !compact ? <p className="line-clamp-2 text-sm text-muted">{nbspPl(description)}</p> : null}
+        {description && !compact ? <p className={`line-clamp-2 text-sm text-muted ${compactOnPhone ? "hidden sm:block" : ""}`}>{nbspPl(description)}</p> : null}
         {meta ? <p className="text-xs text-muted">{meta}</p> : null}
       </div>
     </Card>

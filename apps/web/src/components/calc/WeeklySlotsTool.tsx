@@ -6,6 +6,7 @@ import { WEEKLY_SLOTS_MAX_WEEKS, weeklySlotsToIcs } from "@wydolni/core/weekly-s
 import { parseClockTime } from "@wydolni/core/race-day";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
+import { StickyAction } from "@/components/ui/StickyAction";
 import { downloadBlob } from "../../lib/download";
 import { fieldClass } from "./fields";
 
@@ -67,7 +68,7 @@ export function WeeklySlotsTool() {
         <input type="checkbox" checked={planB} onChange={(e) => setPlanB(e.target.checked)} className="mt-1 size-5 shrink-0" />
         <span>{t("calc.couchChallenge.slots.planB")}</span>
       </label>
-      <div><Button type="submit">{t("calc.couchChallenge.slots.submit")}</Button></div>
+      <StickyAction><Button type="submit" className="w-full wide:w-auto">{t("calc.couchChallenge.slots.submit")}</Button></StickyAction>
       <div role="alert">
         {error ? <p className="text-md text-bad">{error}</p> : null}
       </div>

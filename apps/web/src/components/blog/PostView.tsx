@@ -12,9 +12,9 @@ export function PostView({ post, headingLevel = 1 }: PostViewProps) {
   const { frontmatter, body } = post;
   const Heading = headingLevel === 1 ? "h1" : "h2";
   return (
-    <article className="flex max-w-prose flex-col gap-4">
+    <article className="flex max-w-prose flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <Heading className="text-xl font-bold text-ink sm:text-xxl">{frontmatter.title}</Heading>
+        <Heading className="text-xl font-bold text-ink [overflow-wrap:anywhere]">{frontmatter.title}</Heading>
         <p className="text-sm text-muted">
           <time dateTime={frontmatter.date}>
             {t(frontmatter.status === "published" ? "blog.post.published" : "blog.post.draftDate", {
@@ -24,7 +24,7 @@ export function PostView({ post, headingLevel = 1 }: PostViewProps) {
           {" · "}
           {t("blog.post.byline", { author: frontmatter.author })}
         </p>
-        <p className="text-md text-muted">{frontmatter.summary}</p>
+        <p className="rounded-card bg-accent-soft p-4 text-md text-ink">{frontmatter.summary}</p>
       </header>
       <PostBody body={body} />
       <RelatedCalculators slugs={frontmatter.calculators} />
