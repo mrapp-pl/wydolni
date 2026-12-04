@@ -237,3 +237,39 @@ Decisions added:
 20. **Merged `ux` PRs get a measurement line in the next status section** (height and links at 390 px), so regressions such as the `/slownik` growth are visible.
 
 Queue order for the next runs: `/slownik` → `/narzedzia` → home hero (#781) → `/katalog` + `/tempo` → footer measurement (#569) → panel alignment (#548).
+
+## 15. Status and review round (2026-12-04, morning)
+
+**Landed on `main` since §14:** `/slownik` letter groups (#817, 32.5k → 3.3k px), `/narzedzia` goal-first (#819), mobile `BigNumber`/`Stat` + `RouteLine` on hub headers (#813),
+`/tempo` first 8 rows + nested show-all (#820), guard tests for glossary and calculator links (#824, #826, #833), glossary print (#836, in review).
+**Direction checks given:** #817, #819, #813, #825 (`/katalog`), #827 (`PanelPage`), #831 (`ArticleLayout` on static plan pages), #834 (favourites) — accepted; #812 (home sentence hero) — **rework** (adds 328 px).
+
+**Measured on a production build of `main` at `9c54072` (page height / links in `<main>` / horizontal overflow):**
+
+| Page | 390 px | 320 px | Verdict |
+|---|---|---|---|
+| `/` | 2.29k / 14 / none | 2.37k | at the decision-19 limit, no growth |
+| `/poradniki` | 3.15k / 75 / none | 3.30k | fine; 29 links or buttons under 32 px high — see the tap-target issue |
+| `/kalkulatory` | 2.76k / 343 / none | 2.86k | fine |
+| `/narzedzia` | 4.6k → **2.15k** / 33 / none | 2.23k | done (#819) |
+| `/slownik` | 32.5k → **3.28k** / 268 / none | 3.52k | done (#817); print fixed in #836 |
+| `/tempo` | 11k → **3.48k** / 247 / none | 3.64k | done enough; search is the remainder of #809 |
+| `/katalog` | **6.86k** / 73 / none | 7.89k | #825 brings it to 2.1k |
+| `/plany`, `/starty`, `/blog` | 1.88k, 1.22k, 1.01k | — | fine |
+| guide `jak-zaczac-biegac` | 3.29k / 30 / none | 3.72k | fine |
+| calculator `tempo-czas-dystans` | 2.58k / 102 / none | 2.75k | fine |
+| Footer (phone) | 277 px (was ~25 links in five rows) | — | decision 6 target met; #569 can close after a check |
+
+No horizontal overflow on any measured page at 320 or 390 px.
+
+Decisions added:
+21. **A guard test is never deleted by a restyle PR.** A redesign may change a test's subject, but the invariants (every page listed, every item has copy, every item in exactly one group) stay; the Lead rejects a PR that drops them.
+22. **Hero compensation rule.** A new block above the fold on the home page must remove or merge an existing block of at least the same height (lead paragraph, duplicate button, secondary row). Measured on a production build of `main` before and after, not estimated.
+23. **Motif is judged on the QA matrix, not by size.** `RouteLine` stays one thin line per hub header (decision 13); no enlarging or extra placements until the QA lane's filled screenshot set exists.
+24. **Collapsed groups must stay printable** where the page was printable before (glossary, plans, tools); print opens every group (#836).
+25. **One taxonomy, one list per hub.** Goal/topic tiles are the group headers (a tile jumps to or opens its group). Tiles followed by a second list of the same names is duplicate navigation and is rejected — this applies to `/poradniki` (tiles + 7 topic rows) and to the calculators hub (five goals shown as tiles, again as featured cards' categories, again as groups). Featured cards stay: they are the "big number" entry, not a taxonomy.
+26. **Home compensation, concretely (answer to #812).** Below `sm`, the five hub cards become a compact 2-column grid of icon + title (no description line; the description stays from `sm`). That saves more than the 328 px the sentence block adds, so the sentence calculator may land together with this change; the lead paragraph is dropped in favour of the block's title. The home stays ≤ ~2.3k px at 390 px, measured.
+27. **Public menu sheet:** content links (hubs) and account links (Zaloguj się, Otwórz panel) are separated by a divider; all content links have the same emphasis; the sheet has an opaque background (nothing of the page shows through). The "report a bug" link in the footer uses the footer link style.
+28. **Search fields always have a visible label and a placeholder** (`/poradniki` currently has neither a placeholder nor a tight gap below). Featured-card descriptions are written to fit two lines instead of being cut with an ellipsis.
+
+Queue order for the next runs: #812 rework (decisions 22, 26) → #809 remainder (`/tempo` search, `/katalog` featured: one per category E, P, V, S, K) → one-list-per-hub fixes (`/poradniki`, calculators hub, issues from the QA batch) → menu/footer polish → #569 close-out → tap targets on `/poradniki` → `ToolLayout` result-first (#546) → panel alignment (#548, first step #827 accepted). QA lane (#547): filled-result, favourites and hub matrix outside the repo, plus a before/after height table in every UX PR.
