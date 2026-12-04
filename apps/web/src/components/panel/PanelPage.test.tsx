@@ -18,8 +18,8 @@ function pageFiles(dir: string): string[] {
   });
 }
 
-/** Screens that render their own header inside a client component; migrate them when that screen is reworked. */
-const OWN_HEADER = ["app/app/zywienie/page.tsx"];
+/** Screens allowed to render their own header (none: nutrition and journal call PanelPage from their client screen). */
+const OWN_HEADER: string[] = [];
 
 describe("PanelPage", () => {
   it("renders one H1, the lead and the screen on the panel rhythm", () => {

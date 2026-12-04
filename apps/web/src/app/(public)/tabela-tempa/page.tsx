@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { itemListJsonLd } from "@wydolni/core";
 import { REP_TIME_TABLE_SLUG, TRACK_TIME_PAGE_DISTANCES_M, trackTimeSlug } from "@wydolni/core/track-splits";
 import { DISTANCE_IN_TIME_MINUTES, PACE_PAGES, PACE_TABLE_DISTANCES, distanceInTimeSlug, pacePageData, pacePageSlug } from "@wydolni/core/pace-table";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
@@ -51,6 +52,7 @@ export default function PaceTablesHubPage() {
     { href: calcPath("shortPace"), label: tc("calc.paceTable.linkShort") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
+  const allLinks = [...distances, ...times, ...paces, ...trackLinks];
   const graph = [
     {
       "@type": "WebPage",
@@ -62,15 +64,8 @@ export default function PaceTablesHubPage() {
       dateModified: CONTENT_MODIFIED,
       publisher: publisherJsonLd(),
     },
-    {
-      "@type": "ItemList",
-      itemListElement: [...distances, ...times, ...paces, ...trackLinks].map((e, i) => ({
-        "@type": "ListItem",
-        position: i + 1,
-        name: e.label,
-        url: absoluteUrl(e.href),
-      })),
-    },
+    // Every sub-page is listed (the list is the page's content), so the default cap is lifted.
+    itemListJsonLd(allLinks.map((e) => ({ name: e.label, url: absoluteUrl(e.href) })), allLinks.length),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: tc("calc.paceTable.homeCrumb"), path: "/tabela-tempa" },

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useRef, useState, type ComponentRef } from "react";
+import { Pressable, TextInput, View } from "react-native";
 import { parseDecimal, parseManualDuration, parseWholeNumber } from "@wydolni/core/activity-format";
 import { todayLocal } from "@wydolni/core/calendar";
 import { warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
@@ -75,7 +75,16 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
   const [saving, setSaving] = useState(false);
   const set = (key: keyof typeof values) => (text: string) => setValues((v) => ({ ...v, [key]: text }));
 
+  // Klawiatura: „Dalej” przenosi fokus do kolejnego pola, „Gotowe” w ostatnim zapisuje (jak przycisk).
+  const timeRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const distanceRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const durationRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const hrRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const rpeRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const unitRef = useRef<ComponentRef<typeof TextInput>>(null);
   async function submit() {
+    if (saving) return;
     const next: Errors = {};
     const startedAt = warsawDateTimeToIso(values.date, values.time || "12:00");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(values.date.trim())) next.date = t("journal.manual.errors.date");
@@ -119,8 +128,8 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
   return (
     <Card>
       <AppText variant="title">{t("journal.manual.title")}</AppText>
-      <Field label={t("journal.manual.date")} value={values.date} onChangeText={set("date")} error={errors.date} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder="RRRR-MM-DD" />
-      <Field label={t("journal.manual.time")} value={values.time} onChangeText={set("time")} error={errors.time} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder="gg:mm" />
+      <Field label={t("journal.manual.date")} value={values.date} onChangeText={set("date")} error={errors.date} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder="RRRR-MM-DD" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => timeRef.current?.focus()} />
+      <Field label={t("journal.manual.time")} value={values.time} onChangeText={set("time")} error={errors.time} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder="gg:mm" inputRef={timeRef} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => titleRef.current?.focus()} />
       <View style={{ gap: space.xs }}>
         <AppText variant="caption">{t("journal.manual.sport")}</AppText>
         <View accessibilityRole="radiogroup" accessibilityLabel={t("journal.manual.sport")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
@@ -129,7 +138,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
           ))}
         </View>
       </View>
-      <Field label={t("journal.manual.name")} placeholder={t("journal.manual.namePlaceholder")} value={values.title} onChangeText={set("title")} maxLength={120} />
+      <Field label={t("journal.manual.name")} placeholder={t("journal.manual.namePlaceholder")} value={values.title} onChangeText={set("title")} maxLength={120} inputRef={titleRef} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => distanceRef.current?.focus()} />
       <Field
         label={t("journal.manual.distance")}
         hint={t("journal.manual.distanceHint")}
@@ -138,6 +147,8 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
         onChangeText={set("distance")}
         error={errors.distance}
         numeric
+        inputRef={distanceRef}
+        returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => durationRef.current?.focus()}
       />
       <Field
         label={t("journal.manual.duration")}
@@ -147,9 +158,11 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
         onChangeText={set("duration")}
         error={errors.duration}
         numeric
+        inputRef={durationRef}
+        returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => hrRef.current?.focus()}
       />
-      <Field label={t("journal.manual.avgHr")} keyboardType="number-pad" value={values.hr} onChangeText={set("hr")} error={errors.hr} numeric />
-      <Field label={t("journal.manual.rpe")} keyboardType="number-pad" value={values.rpe} onChangeText={set("rpe")} error={errors.rpe} numeric />
+      <Field label={t("journal.manual.avgHr")} keyboardType="number-pad" value={values.hr} onChangeText={set("hr")} error={errors.hr} numeric inputRef={hrRef} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => rpeRef.current?.focus()} />
+      <Field label={t("journal.manual.rpe")} keyboardType="number-pad" value={values.rpe} onChangeText={set("rpe")} error={errors.rpe} numeric inputRef={rpeRef} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => unitRef.current?.focus()} />
       <Field
         label={t("journal.manual.unitCode")}
         hint={t("journal.manual.unitCodeHint")}
@@ -157,6 +170,9 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
         value={values.unit}
         onChangeText={set("unit")}
         error={errors.unit}
+        inputRef={unitRef}
+        returnKeyType="done"
+        onSubmitEditing={() => void submit()}
       />
       {shoes ? <ShoePicker shoes={shoes} value={shoeId} onChange={(id) => setPickedShoe({ id })} hint /> : null}
       <Field label={t("journal.manual.notes")} value={values.notes} onChangeText={set("notes")} multiline maxLength={2000} style={{ minHeight: 88, paddingTop: space.sm, textAlignVertical: "top" }} />

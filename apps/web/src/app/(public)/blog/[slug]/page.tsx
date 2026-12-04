@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMetadata } from "@/components/calc/seo";
+import { blogRssAlternate, pageMetadata } from "@/components/calc/seo";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -24,13 +24,14 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   const { slug } = await params;
   const post = getPublishedPost(slug);
   if (!post) return { title: t("site.notFound.title"), robots: { index: false } };
-  return pageMetadata({
+  const meta = pageMetadata({
     title: post.frontmatter.title,
     description: post.frontmatter.summary,
     path: `/blog/${slug}`,
     type: "article",
     publishedTime: post.frontmatter.date,
   });
+  return { ...meta, alternates: { ...meta.alternates, types: blogRssAlternate() } };
 }
 
 async function Post({ params }: Pick<PageProps<"/blog/[slug]">, "params">) {

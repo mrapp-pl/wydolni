@@ -42,8 +42,9 @@ describe("renderMarkdown", () => {
 });
 
 describe("rssDate", () => {
-  it("zamienia datę dnia na RFC 822 (00:00 UTC+1 = 23:00 UTC dzień wcześniej)", () => {
-    expect(rssDate("2026-11-30")).toBe("Sun, 29 Nov 2026 23:00:00 GMT");
+  it("keeps the same calendar day in UTC and Warsaw, winter and summer (12:00 UTC)", () => {
+    expect(rssDate("2026-11-30")).toBe("Mon, 30 Nov 2026 12:00:00 GMT");
+    expect(rssDate("2026-07-01")).toBe("Wed, 01 Jul 2026 12:00:00 GMT");
   });
 });
 
