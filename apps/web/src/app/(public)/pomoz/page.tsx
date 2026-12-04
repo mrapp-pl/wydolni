@@ -165,6 +165,11 @@ export default function HelpPage() {
         </section>
       ) : null}
       <p className="max-w-prose text-md text-ink">
+        <Link href="/pomoz/dodaj-start" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+          {t("help.builder.link")}
+        </Link>
+      </p>
+      <p className="max-w-prose text-md text-ink">
         <Link href="/odznaka" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
           {t("help.badgeLink")}
         </Link>
