@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Suspense } from "react";
+import { ResultPeek } from "./ResultPeek";
 import { InstallCard } from "@/components/pwa/InstallCard";
 import { installTexts } from "@/components/pwa/install-texts";
 import { ToolSpace } from "./ToolSpace";
@@ -85,7 +86,9 @@ const TrainingPacesCalc = dynamic(() => import("./TrainingPacesCalc").then((m) =
 export function CalcWidget({ id }: { id: CalcId }) {
   return (
     <>
-      <CalcBody id={id} />
+      <ResultPeek>
+        <CalcBody id={id} />
+      </ResultPeek>
       <InstallCard nudge texts={installTexts()} />
     </>
   );

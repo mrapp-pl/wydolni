@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { BigNumber } from "@/components/ui/BigNumber";
 
@@ -14,8 +14,7 @@ const TEXT_INPUT = "input:not([type=radio]):not([type=checkbox]):not([type=butto
  * field has focus (the keyboard is open) and when the result is on screen or above it, so it never covers content.
  * The result block itself is unchanged; the bar is a duplicate and stays out of the accessibility tree except for its button.
  */
-export function ResultPeek({ children }: { children: ReactNode }) {
-  const root = useRef<HTMLDivElement>(null);
+function ResultPeekBar({ root }: { root: RefObject<HTMLDivElement | null> }) {
   const [peek, setPeek] = useState<Peek | null>(null);
   const [below, setBelow] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -51,7 +50,7 @@ export function ResultPeek({ children }: { children: ReactNode }) {
       document.removeEventListener("focusin", onFocus);
       document.removeEventListener("focusout", onBlur);
     };
-  }, []);
+  }, [root]);
 
   const show = () => {
     const hero = root.current?.querySelector("[data-peek-value]");
@@ -59,12 +58,7 @@ export function ResultPeek({ children }: { children: ReactNode }) {
     hero?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   };
 
-  return (
-    <>
-      <div ref={root} className="min-w-0">
-        {children}
-      </div>
-      {peek && below && !typing ? (
+  return peek && below && !typing ? (
         <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2 wide:hidden print:hidden">
           <p aria-hidden="true" className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate text-xs text-muted">{peek.label}</span>
@@ -79,7 +73,18 @@ export function ResultPeek({ children }: { children: ReactNode }) {
             {t("calc.common.peekShow")}
           </button>
         </div>
-      ) : null}
+  ) : null;
+}
+
+/** Wraps a whole calculator (inputs and result); used by `CalcWidget` only, so embeds keep their bundle size. */
+export function ResultPeek({ children }: { children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <div ref={root} className="min-w-0">
+        {children}
+      </div>
+      <ResultPeekBar root={root} />
     </>
   );
 }
