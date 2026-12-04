@@ -15,11 +15,13 @@ export function SearchField({
   containerId,
   countTemplate,
   emptyText,
+  placeholder,
 }: {
   label: string;
   containerId: string;
   countTemplate: string;
   emptyText: string;
+  placeholder?: string;
 }) {
   const inputId = useId();
   const ready = useSyncExternalStore(
@@ -62,6 +64,7 @@ export function SearchField({
         type="search"
         enterKeyHint="search"
         value={query}
+        placeholder={placeholder}
         onChange={(e) => apply(e.target.value)}
         autoComplete="off"
         className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0"
