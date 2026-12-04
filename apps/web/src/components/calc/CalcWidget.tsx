@@ -1,14 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-<<<<<<< HEAD
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
-=======
-import { Suspense } from "react";
 import { ResultPeek } from "./ResultPeek";
->>>>>>> origin/main
 import { InstallCard } from "@/components/pwa/InstallCard";
 import { installTexts } from "@/components/pwa/install-texts";
 import { ToolSpace } from "./ToolSpace";
@@ -92,13 +88,9 @@ const TrainingPacesCalc = dynamic(() => import("./TrainingPacesCalc").then((m) =
 export function CalcWidget({ id }: { id: CalcId }) {
   return (
     <>
-<<<<<<< HEAD
-      <ClearableCalc id={id} />
-=======
       <ResultPeek>
-        <CalcBody id={id} />
+        <ClearableCalc id={id} />
       </ResultPeek>
->>>>>>> origin/main
       <InstallCard nudge texts={installTexts()} />
     </>
   );
