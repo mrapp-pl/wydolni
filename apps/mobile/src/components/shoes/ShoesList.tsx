@@ -128,8 +128,8 @@ export function ShoesList() {
       {adding ? (
         <Card>
           <AppText variant="title">{t("shoes.add.title")}</AppText>
-          <Field label={t("shoes.add.brand")} value={brand} onChangeText={setBrand} error={tried && !brand.trim() ? t("shoes.errors.required") : undefined} />
-          <Field label={t("shoes.add.model")} value={model} onChangeText={setModel} error={tried && !model.trim() ? t("shoes.errors.required") : undefined} />
+          <Field label={t("shoes.add.brand")} marker="required" value={brand} onChangeText={setBrand} error={tried && !brand.trim() ? t("shoes.errors.required") : undefined} />
+          <Field label={t("shoes.add.model")} marker="required" value={model} onChangeText={setModel} error={tried && !model.trim() ? t("shoes.errors.required") : undefined} />
           <Chips label={t("shoes.add.role")} options={SHOE_ROLES.map((r) => ({ value: r, label: t(`shoes.roles.${r}`) }))} value={role} onChange={setRole} />
           <Field
             label={t("shoes.add.initialKm")}

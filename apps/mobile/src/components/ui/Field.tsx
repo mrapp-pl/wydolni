@@ -13,20 +13,23 @@ type FieldProps = TextInputProps & {
   numeric?: boolean;
   /** Pole hasła z przyciskiem pokaż/ukryj (domyślnie zamaskowane). */
   reveal?: boolean;
+  /** Dopisek do etykiety i nazwy dostępnej: „(wymagane)” albo „(opcjonalnie)”. */
+  marker?: "required" | "optional";
 };
 
 /** Pole tekstowe z etykietą nad polem, podpowiedzią i błędem. */
-export function Field({ label, hint, error, numeric, reveal, style, onFocus, onBlur, ...props }: FieldProps) {
+export function Field({ label, hint, error, numeric, reveal, marker, style, onFocus, onBlur, ...props }: FieldProps) {
   const { c } = useAppTheme();
   const [focused, setFocused] = useState(false);
   const [shown, setShown] = useState(false);
   const message = error ?? hint;
+  const markedLabel = marker ? `${label} (${t(marker === "required" ? "common.required" : "common.optional")})` : label;
   return (
     <View style={{ gap: space.xs }}>
-      <AppText variant="caption">{label}</AppText>
+      <AppText variant="caption">{markedLabel}</AppText>
       <View>
         <TextInput
-          accessibilityLabel={error ? `${label}, ${error}` : label}
+          accessibilityLabel={error ? `${markedLabel}, ${error}` : markedLabel}
           accessibilityHint={error ? undefined : hint}
           placeholderTextColor={c.muted}
           onFocus={(event) => {

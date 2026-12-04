@@ -59,7 +59,7 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
   return (
     <Card>
       <AppText variant="title">{t("races.form.titleNew")}</AppText>
-      <Field label={t("races.form.name")} value={name} onChangeText={setName} error={submitted && name.trim() === "" ? t("races.form.nameError") : undefined} />
+      <Field label={t("races.form.name")} marker="required" value={name} onChangeText={setName} error={submitted && name.trim() === "" ? t("races.form.nameError") : undefined} />
       <Field
         label={t("races.form.date")}
         hint="RRRR-MM-DD"
