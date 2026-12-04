@@ -3,7 +3,7 @@ import { formatDecimal, paceFromSpeedKmh, paceFromSpeedMs, paceInUnit, speedKmh,
 import { formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
-import { CalcInput, Chips, numberValue, PaceInput, paceValue, ResultEmpty, ResultHero, ResultRow, UnitChips } from "./parts";
+import { AdvancedOptions, CalcInput, Chips, numberValue, PaceInput, paceValue, ResultEmpty, ResultHero, ResultRow, UnitChips } from "./parts";
 
 // Wzór: apps/web/src/components/calc/SpeedCalc.tsx (bez tabel; tabele zostają na stronie).
 
@@ -62,7 +62,9 @@ export function SpeedCalc() {
             keyboard="decimal"
           />
         )}
-        <UnitChips value={unit} onChange={setUnit} />
+        <AdvancedOptions>
+          <UnitChips value={unit} onChange={setUnit} />
+        </AdvancedOptions>
       </Card>
 
       <Card accessibilityLiveRegion="polite">
