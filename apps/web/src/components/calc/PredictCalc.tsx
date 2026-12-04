@@ -58,15 +58,6 @@ export function PredictCalc() {
         index !== null && rows.length > 0 ? (
           <>
             <ResultHero label={t("calc.calculators.predict.index")} value={formatDecimal(index, 1)} note={t("calc.calculators.predict.indexHint")} />
-            <NextStepPlan distanceKm={fromKm} />
-            <ShareResult id="predict" state={shareState} />
-            <a
-              href={`/kalkulatory/prognoza-wyniku/karta?${encodeCalcState("predict", shareState)}`}
-              download="prognoza-wyniku.png"
-              className="inline-flex min-h-11 items-center self-start text-md font-semibold text-accent underline print:hidden"
-            >
-              {t("calc.common.downloadCard")}
-            </a>
             {outOfRange ? <ResultNote tone="warn">{t("calc.calculators.predict.outOfRange")}</ResultNote> : null}
             <ResultTable
               label={t("calc.calculators.predict.name")}
@@ -93,6 +84,15 @@ export function PredictCalc() {
                 </span>,
               ])}
             />
+            <NextStepPlan distanceKm={fromKm} />
+            <ShareResult id="predict" state={shareState} />
+            <a
+              href={`/kalkulatory/prognoza-wyniku/karta?${encodeCalcState("predict", shareState)}`}
+              download="prognoza-wyniku.png"
+              className="inline-flex min-h-11 items-center self-start text-md font-semibold text-accent underline print:hidden"
+            >
+              {t("calc.common.downloadCard")}
+            </a>
           </>
         ) : (
           <ResultEmpty text={t("calc.calculators.predict.empty")} />

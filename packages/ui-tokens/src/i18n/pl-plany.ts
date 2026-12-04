@@ -83,7 +83,7 @@ export const plPlany = {
     moreHeading: "Zobacz też",
     morePace: "Tempo pod cel na {distance}",
     moreTable: "Tabela tempa i czasów mety: {distance}",
-    moreGoals: "Cele czasowe",
+    moreGoals: "Zobacz też",
     morePaceCalc: "Kalkulator tempa",
     moreCatalog: "Katalog jednostek treningowych",
     restHeading: "Dzień wolny to część planu",

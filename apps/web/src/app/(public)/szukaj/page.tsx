@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { planText } from "@/lib/plan-text";
 import { GLOSSARY, glossarySlug } from "@wydolni/core/glossary";
 import { PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
 import type { SearchEntry } from "@wydolni/core/site-search";
@@ -36,8 +37,8 @@ export function buildSearchEntries(): SearchEntry[] {
     ...PUBLISHED_PLAN_SLUGS.map((slug): SearchEntry => ({
       kind: "plan",
       href: `/plany/${slug}`,
-      title: t(`plany.${slug}.title` as MessageKey),
-      description: t(`plany.${slug}.description` as MessageKey),
+      title: planText(slug, "title"),
+      description: planText(slug, "description"),
     })),
     ...readCityPages().map((c): SearchEntry => ({
       kind: "city",
