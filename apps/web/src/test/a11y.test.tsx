@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { ResultHero, ResultList, ResultTable } from "@/components/calc/results";
 import { RpePicker } from "@/components/journal/RpePicker";
+import { RaceFileBuilder } from "@/components/site/RaceFileBuilder";
 import { NotFoundContent } from "@/components/site/NotFoundContent";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
@@ -17,6 +18,7 @@ import { seriousViolations } from "./axe";
 
 // Automatyczna kontrola dostępności (axe-core): nowy komponent dopisz do tej listy — zob. apps/web/AGENTS.md.
 const CASES: [string, ReactElement][] = [
+  ["RaceFileBuilder (formularz pliku startu)", <RaceFileBuilder key="rfb" />],
   ["Field (pole z etykietą)", <Field key="f" label="Dystans (km)" hint="np. 10" />],
   ["Field (pole z błędem)", <Field key="fe" label="Dystans (km)" error="Podaj liczbę" />],
   ["ErrorSummary", <ErrorSummary key="es" count={2} />],

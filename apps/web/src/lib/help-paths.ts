@@ -46,3 +46,10 @@ export const newCityFileUrl = (slug: string): string => `${REPO_URL}/new/main/co
 
 /** Recipe for city pages (README next to the files). */
 export const CITY_RECIPE_URL = `${REPO_URL}/blob/main/content/miasta/README.md`;
+
+/**
+ * GitHub "create new file" page for a catalogue race with the JSON prefilled (`value`). Opens in the user's browser;
+ * nothing is sent from the app. `filename` is the validated catalogue id plus `.json`.
+ */
+export const newRaceFileUrl = (filename: string, json: string): string =>
+  `${REPO_URL}/new/main/content/starty?filename=${encodeURIComponent(filename)}&value=${encodeURIComponent(json)}`;
