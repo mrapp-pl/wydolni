@@ -119,15 +119,15 @@ describe("comparePeriods", () => {
 describe("weeklyBarsLabel", () => {
   const text = {
     format: (v: number) => `${v} kg`,
-    noData: "bez pomiaru",
-    item: (n: number, value: string) => `tydzień ${n}: ${value}`,
+    noData: "–",
+    item: (n: number, value: string) => `${n}: ${value}`,
     whole: (weeks: string) => `Waga, ${weeks}`,
   };
   it("lists weeks oldest first with units and marks null weeks", () => {
-    expect(weeklyBarsLabel([70.5, null, 69], text)).toBe("Waga, tydzień 1: 70.5 kg; tydzień 2: bez pomiaru; tydzień 3: 69 kg");
+    expect(weeklyBarsLabel([70.5, null, 69], text)).toBe("Waga, 1: 70.5 kg; 2: –; 3: 69 kg");
   });
   it("handles the no-data case", () => {
     expect(weeklyBarsLabel([], text)).toBe("Waga, ");
-    expect(weeklyBarsLabel([null], text)).toBe("Waga, tydzień 1: bez pomiaru");
+    expect(weeklyBarsLabel([null], text)).toBe("Waga, 1: –");
   });
 });

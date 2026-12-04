@@ -120,9 +120,9 @@ function TrendsScreen() {
                 values={weekly}
                 label={weeklyBarsLabel(weekly, {
                   format: m.format,
-                  noData: t("goals.trends.weekNoData"),
-                  item: (n, value) => t("goals.trends.weekItem", { n, value }),
-                  whole: (weeks) => t("goals.trends.weeksLabel", { title: m.title(), weeks }),
+                  noData: "–",
+                  item: (n, value) => `${n}: ${value}`,
+                  whole: (weeks) => `${m.title()}: ${weeks}`,
                 })}
               />
             ) : (
