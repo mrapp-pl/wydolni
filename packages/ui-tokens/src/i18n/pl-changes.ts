@@ -8,6 +8,7 @@ export const plChanges = {
   fromIdea: "Z pomysłu biegaczy",
   creditBy: "Dzięki pomysłowi: {name}",
   how: "Masz pomysł albo zauważysz błąd? Zgłoś go — czytamy każde zgłoszenie. Podpisujemy tylko osoby, które się na to zgodziły.",
+  older: "Starsze zmiany",
   rss: { title: "Wydolni — co weszło od was", link: "Kanał RSS" },
   footerLink: "Co weszło od was",
 } as const;
