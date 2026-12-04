@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { todayLocal } from "./calendar";
-import { similarRaces, SIMILAR_RACES_MAX, daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, raceSeasonRaces, raceSeasonWindow, RACE_SEASONS, isStaleRace, staleUpcomingRaceIds, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
+import { relatedRaces, similarRaces, SIMILAR_RACES_MAX, daysUntilRace, groupRacesByMonth, isRaceIndexable, newYearRaces, newYearWindow, racesBetween, raceSeasonRaces, raceSeasonWindow, RACE_SEASONS, isStaleRace, staleUpcomingRaceIds, raceById, raceDistanceLabel, raceEventJsonLd, parseCatalogRace, upcomingRaces, validateRaceCatalog, type CatalogRace } from "./race-catalog";
 
 const valid = {
   id: "polmaraton-przyklad-2027",
@@ -321,5 +321,28 @@ describe("similarRaces", () => {
   it("is stable regardless of input order", () => {
     const all = [mk("x", { city: "Gdynia" }), mk("y", { city: "Gdynia" }), mk("z", { city: "Gdynia" })];
     expect(similarRaces(base, [...all].reverse(), today).map((r) => r.id)).toEqual(["x", "y", "z"]);
+  });
+});
+
+describe("relatedRaces", () => {
+  const today = "2027-01-10";
+  const base = race({ id: "a", city: "Gdynia", date: "2027-04-18", distancesKm: [10], checkedAt: "2027-01-01" });
+  const mk = (id: string, over: Partial<CatalogRace> = {}) => race({ id, city: "Inne", date: "2027-05-01", distancesKm: [42.195], checkedAt: "2027-01-01", ...over });
+
+  it("keeps similar races first and pads with the races closest in date up to the limit", () => {
+    const all = [base, mk("same-city", { city: "Gdynia" }), mk("far", { date: "2027-11-01" }), mk("near", { date: "2027-04-20" }), mk("mid", { date: "2027-06-01" })];
+    expect(relatedRaces(base, all, today).map((r) => r.id)).toEqual(["same-city", "near", "mid"]);
+  });
+
+  it("returns fewer than the limit only when the catalog has fewer eligible races, and never the race itself, past or stale ones", () => {
+    const all = [base, mk("only"), mk("past", { date: "2026-12-01" }), mk("stale", { checkedAt: "2026-01-01" })];
+    expect(relatedRaces(base, all, today).map((r) => r.id)).toEqual(["only"]);
+    expect(relatedRaces(base, [base], today)).toEqual([]);
+    expect(relatedRaces(base, all, today, 0)).toEqual([]);
+  });
+
+  it("is stable regardless of input order", () => {
+    const all = [mk("x"), mk("y"), mk("z"), mk("w", { date: "2027-05-02" })];
+    expect(relatedRaces(base, [...all].reverse(), today).map((r) => r.id)).toEqual(["x", "y", "z"]);
   });
 });
