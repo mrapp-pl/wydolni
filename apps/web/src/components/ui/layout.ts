@@ -22,3 +22,6 @@ export const ALLOWED_GAP_STEPS = ["1", "2", "3", "4", "6", "8", "12"] as const;
 
 /** Panel screens ("kokpit"): header → blocks on a 16 px rhythm — denser than public pages, still on the spacing scale. */
 export const PANEL_STACK = "flex flex-col gap-4";
+
+/** Offset of anything pinned above the phone bottom navigation (3.5 rem bar + safe area). One literal for pinned bars (UX decision 31). */
+export const ABOVE_BOTTOM_NAV = "bottom-[calc(3.5rem+env(safe-area-inset-bottom))]";

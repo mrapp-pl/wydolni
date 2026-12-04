@@ -290,3 +290,16 @@ Decisions added:
 33. **Motif placements are frozen** (extends decision 23): no new `decor` or `RouteLine` placements until the QA matrix shows the 404, error, empty-state and hub headers in light, dark and 390 px.
 
 Queue order for the next runs: land #865, #860, #861, #866, #870, #869 (after condition 1), #812 (after the colon fix) → #809 remainder (`/tempo` search, `/katalog` featured) → #845 / #847 → one-list-per-hub fixes (#863) → #871 → `ToolLayout` result-first (#546) → panel alignment (#548). QA lane (#547): add filled-result, 404/empty-state and 'result below the fold' cases.
+
+## 17. Review round (2026-12-04, late morning)
+
+**State:** `main` is red on the CI bundle-budget step (`/embed/kalkulator-tempa` 372/372 KB, owner decision #529), so no `ux` PR can merge yet. Review continues so the queue is ready when it opens.
+
+**Direction checks given (comments on the PRs):** #875 (one list per hub) and #877 (`PanelPage` everywhere) accepted; #901 (article template for race, term, post) accepted with one condition (add 390 px measurements); #904 (sticky primary action) accepted with conditions; #812 (home hero) — the time-input condition is **still open** (`inputMode="numeric"` has no colon on iOS, decision 32). Nothing merged by the Lead.
+
+Decisions added:
+34. **No hard-coded bottom offset.** `StickyAction` (#904), the result peek bar (#869) and `BottomNav` each repeat `bottom-[calc(3.5rem+env(safe-area-inset-bottom))]`. The shared constant (decision 31, follow-up #871) lands first; later PRs import it.
+35. **One pinned bar at a time on phones.** The form's primary action (`StickyAction`) and the result peek bar are never visible together: action while the form is in view, peek bar once a result exists.
+36. **A restyle PR that drops tests must replace them with equivalent invariants** (applied to #875: tile-nav assertions became "no second list" + group-order + disclosure-count assertions).
+
+Queue order for the next runs: unblock the budget (#529, owner) → #871 (shared offset) → #869 → #904 (after 34, 35) → #812 (after decision 32 fix) → #901 (after measurements) → #875, #877 → #809 remainder → #863 → `ToolLayout` result-first (#546) → #548.

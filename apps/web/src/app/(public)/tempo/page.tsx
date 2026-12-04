@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { itemListJsonLd } from "@wydolni/core";
 import { RACE_TARGETS, TEMPO_HUB_DISTANCES, tempoHubRows, type TempoHubRow } from "@wydolni/core/race-targets";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -100,15 +101,11 @@ export default function TempoHubPage() {
       dateModified: CONTENT_MODIFIED,
       publisher: publisherJsonLd(),
     },
-    {
-      "@type": "ItemList",
-      itemListElement: RACE_TARGETS.map((r, i) => ({
-        "@type": "ListItem",
-        position: i + 1,
-        name: targetName(r.slug),
-        url: absoluteUrl(`/tempo/${r.slug}`),
-      })),
-    },
+    // Every goal page is listed (the list is the page's content), so the default cap is lifted.
+    itemListJsonLd(
+      RACE_TARGETS.map((r) => ({ name: targetName(r.slug), url: absoluteUrl(`/tempo/${r.slug}`) })),
+      RACE_TARGETS.length,
+    ),
     {
       "@type": "FAQPage",
       mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
