@@ -37,6 +37,24 @@ describe("mobile accessibility guards", () => {
 
   it("Field includes the error in the accessible name", () => {
     const field = readFileSync(join(ROOT, "components/ui/Field.tsx"), "utf8");
-    expect(field).toContain("accessibilityLabel={error ? `${label}, ${error}` : label}");
+    expect(field).toContain("accessibilityLabel={error ? `${markedLabel}, ${error}` : markedLabel}");
+  });
+
+  it("Field renders the required/optional marker in label and accessible name", () => {
+    const field = readFileSync(join(ROOT, "components/ui/Field.tsx"), "utf8");
+    expect(field).toContain('t(marker === "required" ? "common.required" : "common.optional")');
+    expect(field).toContain("<AppText variant=\"caption\">{markedLabel}</AppText>");
+  });
+
+  it("fields that are validated as required pass marker=\"required\"", () => {
+    const expected: [string, string][] = [
+      ["components/shoes/ShoesList.tsx", 'label={t("shoes.add.brand")} marker="required"'],
+      ["components/shoes/ShoesList.tsx", 'label={t("shoes.add.model")} marker="required"'],
+      ["app/(tabs)/starty.tsx", 'label={t("races.form.name")} marker="required"'],
+      ["components/nutrition/MealsSection.tsx", 'label={t("nutrition.add.name")} marker="required"'],
+    ];
+    for (const [file, snippet] of expected) {
+      expect(readFileSync(join(ROOT, file), "utf8"), `${file}: ${snippet}`).toContain(snippet);
+    }
   });
 });

@@ -84,7 +84,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
         </>
       ) : (
         <>
-          <Field label={t("nutrition.add.name")} value={name} onChangeText={setName} error={tried && !name.trim() ? t("nutrition.errors.required") : undefined} />
+          <Field label={t("nutrition.add.name")} marker="required" value={name} onChangeText={setName} error={tried && !name.trim() ? t("nutrition.errors.required") : undefined} />
           <Field
             label={t("nutrition.add.kcal")}
             keyboardType="decimal-pad"
