@@ -5,7 +5,7 @@ import { calcExample } from "@wydolni/core/calc-examples";
 import { filterBySearch } from "@wydolni/core/list-filter";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { readRecent } from "@/components/calc/recent";
+import { readFavourites, readRecent } from "@/components/calc/recent";
 import {
   MOBILE_CALCULATORS,
   MOBILE_CALC_GOAL,
@@ -29,10 +29,12 @@ export default function CalculatorsScreen() {
   const { c } = useAppTheme();
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<MobileCalcId[]>([]);
+  const [favourites, setFavourites] = useState<MobileCalcId[]>([]);
   const [expanded, setExpanded] = useState<MobileCalcGoal | null>(null);
   useFocusEffect(
     useCallback(() => {
       void readRecent().then(setRecent);
+      void readFavourites().then(setFavourites);
     }, []),
   );
   const searching = query.trim() !== "";
@@ -75,6 +77,27 @@ export default function CalculatorsScreen() {
       </Pressable>
     </Link>
   );
+  const chipRow = (title: string, ids: readonly MobileCalcId[], starred: boolean) =>
+    ids.length === 0 ? null : (
+      <View style={{ gap: space.sm }}>
+        <AppText variant="label" tone="muted" accessibilityRole="header">
+          {title}
+        </AppText>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} keyboardShouldPersistTaps="handled">
+          {ids.map((id) => (
+            <Link key={id} href={open(id)} asChild>
+              <Pressable
+                accessibilityRole="link"
+                style={{ minHeight: layout.touch, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: borderWidth.hairline, borderColor: c.line, backgroundColor: c.surface }}
+              >
+                {starred ? <Icon name="starFilled" size={14} color={c.accent} /> : null}
+                <AppText variant="caption">{t(`calc.calculators.${id}.name`)}</AppText>
+              </Pressable>
+            </Link>
+          ))}
+        </ScrollView>
+      </View>
+    );
   return (
     <Screen keyboardShouldPersistTaps="handled">
       <Field
@@ -96,25 +119,8 @@ export default function CalculatorsScreen() {
         )
       ) : (
         <>
-          {recent.length > 0 ? (
-            <View style={{ gap: space.sm }}>
-              <AppText variant="label" tone="muted" accessibilityRole="header">
-                {t("calc.hub.recentTitle")}
-              </AppText>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} keyboardShouldPersistTaps="handled">
-                {recent.map((id) => (
-                  <Link key={id} href={open(id)} asChild>
-                    <Pressable
-                      accessibilityRole="link"
-                      style={{ minHeight: layout.touch, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: borderWidth.hairline, borderColor: c.line, backgroundColor: c.surface }}
-                    >
-                      <AppText variant="caption">{t(`calc.calculators.${id}.name`)}</AppText>
-                    </Pressable>
-                  </Link>
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
+          {chipRow(t("calc.hub.favouritesTitle"), favourites, true)}
+          {chipRow(t("calc.hub.recentTitle"), recent.filter((id) => !favourites.includes(id)), false)}
           <View style={{ gap: space.sm }}>
             <AppText variant="title" accessibilityRole="header">
               {t("calc.hub.featuredTitle")}

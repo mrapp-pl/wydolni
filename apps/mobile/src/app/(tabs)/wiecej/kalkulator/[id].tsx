@@ -1,5 +1,6 @@
-import { useEffect, type ComponentType } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
+import { Pressable } from "react-native";
 import { calcMethodUrl, MOBILE_CALC_SLUGS } from "@wydolni/core/site";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { openExternal } from "@/lib/openExternal";
@@ -13,7 +14,7 @@ import { HrZonesCalc } from "@/components/calc/HrZonesCalc";
 import { PaceCalc } from "@/components/calc/PaceCalc";
 import { PbGapCalc } from "@/components/calc/PbGapCalc";
 import { PredictCalc } from "@/components/calc/PredictCalc";
-import { recordRecent } from "@/components/calc/recent";
+import { readFavourites, recordRecent, toggleFavouriteCalc } from "@/components/calc/recent";
 import { isMobileCalcId, type MobileCalcId } from "@/components/calc/registry";
 import { RunWalkPaceCalc } from "@/components/calc/RunWalkPaceCalc";
 import { ShoeCostCalc } from "@/components/calc/ShoeCostCalc";
@@ -24,9 +25,11 @@ import { TreadmillSpeedCalc } from "@/components/calc/TreadmillSpeedCalc";
 import { TrainingPacesCalc } from "@/components/calc/TrainingPacesCalc";
 import { WindPaceCalc } from "@/components/calc/WindPaceCalc";
 import { AppText } from "@/components/ui/AppText";
+import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { SITE_URL } from "@/lib/legal";
+import { useAppTheme } from "@/theme";
 
 const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
   pace: PaceCalc,
@@ -52,14 +55,37 @@ const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
 /** Jeden kalkulator; tytuł ustawiamy tu, żeby nie zmieniać wspólnego układu „Więcej”. */
 export default function CalculatorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { c } = useAppTheme();
+  const [favourite, setFavourite] = useState(false);
   useEffect(() => {
-    if (isMobileCalcId(id)) void recordRecent(id);
+    if (!isMobileCalcId(id)) return;
+    void recordRecent(id);
+    void readFavourites().then((list) => setFavourite(list.includes(id)));
+  }, [id]);
+  const toggle = useCallback(() => {
+    if (isMobileCalcId(id)) void toggleFavouriteCalc(id).then((list) => setFavourite(list.includes(id)));
   }, [id]);
   if (!isMobileCalcId(id)) return <Redirect href="/wiecej/kalkulatory" />;
   const Calc = CALC_COMPONENTS[id];
   return (
     <Screen keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: t(`calc.calculators.${id}.name`) }} />
+      <Stack.Screen
+        options={{
+          title: t(`calc.calculators.${id}.name`),
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={favourite ? t("calc.hub.favouriteRemove") : t("calc.hub.favouriteAdd")}
+              accessibilityState={{ selected: favourite }}
+              onPress={toggle}
+              hitSlop={8}
+              style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+            >
+              <Icon name={favourite ? "starFilled" : "star"} size={22} color={favourite ? c.accent : c.muted} />
+            </Pressable>
+          ),
+        }}
+      />
       <Calc />
       <TextLink label={t("calc.common.method")} onPress={() => void openExternal(calcMethodUrl(MOBILE_CALC_SLUGS[id], SITE_URL))} />
       <AppText variant="caption" tone="muted">

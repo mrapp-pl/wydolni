@@ -5,6 +5,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcArticle, CalcMethodLead } from "@/components/calc/CalcArticle";
 import { RelatedCalcs, RelatedPages } from "@/components/calc/CalcIndex";
 import { AllCalcsDisclosure, CalcBackToGoal } from "@/components/calc/CalcBack";
+import { FavouriteButton } from "@/components/calc/FavouriteCalcs";
 import { RecordRecent } from "@/components/calc/RecentCalcs";
 import { CalcWidget } from "@/components/calc/CalcWidget";
 import { calcFaq, faqJsonLd } from "@/components/calc/faq";
@@ -68,6 +69,7 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
       <Card>
         <CalcWidget id={entry.id} />
       </Card>
+      <FavouriteButton id={entry.id} known={CALCULATORS.map((c) => c.id)} />
       <CalcMethodLead entry={entry} />
       {/* Przykład, reszta metody, zastrzeżenia i źródła: zwinięte, żeby kalkulator był od razu pod ręką (treść zostaje w HTML). */}
       <details className="group rounded-card border border-line bg-surface">

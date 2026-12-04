@@ -4,6 +4,7 @@ import { GoalTile } from "@/components/ui/GoalTile";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { CalcSearch } from "./CalcSearch";
 import { FeaturedCalcs } from "./FeaturedCalcs";
+import { FavouriteCalcs } from "./FavouriteCalcs";
 import { RecentCalcs } from "./RecentCalcs";
 import { CALC_GOALS, GOAL_PREVIEW, GOAL_TONE, calcsForGoal, goalOf, type CalcGoal } from "./goals";
 import { CALCULATORS } from "./registry";
@@ -26,6 +27,7 @@ export function CalcHub({ basePath }: { basePath: string }) {
   const goalNames = Object.fromEntries(CALC_GOALS.map((g) => [g, t(`calc.hub.goals.${g}.name`)]));
   const tiles = (
     <div className="flex flex-col gap-8">
+      <FavouriteCalcs items={items.map(({ id, slug, name }) => ({ id, slug, name }))} basePath={basePath} title={t("calc.hub.favouritesTitle")} />
       <RecentCalcs items={items.map(({ id, slug, name }) => ({ id, slug, name }))} basePath={basePath} title={t("calc.hub.recentTitle")} />
       <section aria-labelledby="calc-goals" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
