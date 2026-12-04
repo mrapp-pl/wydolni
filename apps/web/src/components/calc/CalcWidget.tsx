@@ -1,7 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { Button } from "@/components/ui/Button";
 import { ResultPeek } from "./ResultPeek";
 import { InstallCard } from "@/components/pwa/InstallCard";
 import { installTexts } from "@/components/pwa/install-texts";
@@ -87,10 +89,56 @@ export function CalcWidget({ id }: { id: CalcId }) {
   return (
     <>
       <ResultPeek>
-        <CalcBody id={id} />
+        <ClearableCalc id={id} />
       </ResultPeek>
       <InstallCard nudge texts={installTexts()} />
     </>
+  );
+}
+
+/**
+ * Wspólny przycisk „Wyczyść pola”: pokazuje się dopiero po wpisaniu czegokolwiek albo po wejściu z linku ze stanem.
+ * Czyści przez ponowne zamontowanie kalkulatora (nowy `key`) i usunięcie parametrów z adresu (stan czytany tylko przy montowaniu).
+ */
+export function ClearableCalc({ id }: { id: CalcId }) {
+  const [instance, setInstance] = useState(0);
+  const [typed, setTyped] = useState(false);
+  // Link ze stanem (?...): odczyt adresu bez efektu; po czyszczeniu adres jest pusty, więc kolejny render go zgubi.
+  const hasQuery = useSyncExternalStore(
+    () => () => {},
+    () => window.location.search !== "",
+    () => false,
+  );
+  const dirty = typed || hasQuery;
+  const [message, setMessage] = useState("");
+  const host = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (instance === 0) return;
+    host.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus();
+  }, [instance]);
+
+  const clear = () => {
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    setInstance((n) => n + 1);
+    setTyped(false);
+    setMessage(t("calc.common.cleared"));
+  };
+
+  return (
+    <div ref={host} onInput={() => setTyped(true)} onChange={() => setTyped(true)}>
+      {dirty ? (
+        <div className="mb-2 flex justify-end print:hidden">
+          <Button variant="ghost" size="sm" type="button" onClick={clear}>
+            {t("calc.common.clear")}
+          </Button>
+        </div>
+      ) : null}
+      <CalcBody key={instance} id={id} />
+      <p role="status" aria-live="polite" className="sr-only">
+        {message}
+      </p>
+    </div>
   );
 }
 

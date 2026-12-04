@@ -1,13 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { CATALOG } from "@wydolni/core/catalog";
 import { glossarySlug } from "@wydolni/core/glossary";
 import { searchEntries } from "@wydolni/core/site-search";
 import { CALCULATORS } from "@/components/calc/registry";
 import { TOOLS } from "@/lib/tools";
 import { NotFoundSearch } from "@/components/site/NotFoundSearch";
 import Page, { POPULAR_HREFS, buildSearchEntries, metadata, pickPopular } from "./page";
+
+vi.mock("next/cache", () => ({ cacheLife: () => undefined }));
 
 describe("/szukaj", () => {
   const entries = buildSearchEntries();
@@ -39,6 +42,12 @@ describe("/szukaj", () => {
     expect(searchEntries(entries, "krakowie").some((e) => e.kind === "city")).toBe(true);
   });
 
+  it("finds catalogue units by code and name", () => {
+    const hits = searchEntries(entries, "E1").filter((e) => e.kind === "unit");
+    expect(hits.some((e) => e.href === "/katalog/e1")).toBe(true);
+    expect(entries.filter((e) => e.kind === "unit")).toHaveLength(CATALOG.length);
+  });
+
   it("every href resolves to an existing route folder", () => {
     const root = join(__dirname, "..");
     for (const e of entries) {
@@ -46,26 +55,26 @@ describe("/szukaj", () => {
       const base = join(root, first!);
       expect(existsSync(base), e.href).toBe(true);
       if (second) {
-        const dynamic = existsSync(join(base, "[slug]")) || existsSync(join(base, "[miasto]"));
+        const dynamic = ["[slug]", "[miasto]", "[kod]"].some((d) => existsSync(join(base, d)));
         expect(dynamic || existsSync(join(base, second)), e.href).toBe(true);
       }
     }
   });
 
-  it("renders a labelled search input", () => {
-    const html = renderToStaticMarkup(<Page />);
+  it("renders a labelled search input", async () => {
+    const html = renderToStaticMarkup(await Page());
     expect(html).toMatch(/<label[^>]*for="[^"]+"[^>]*>Czego szukasz\?<\/label>/);
     expect(html).toContain('type="search"');
   });
 
-  it("passes plural count templates that keep the {count} placeholder", () => {
-    const html = renderToStaticMarkup(<Page />);
+  it("passes plural count templates that keep the {count} placeholder", async () => {
+    const html = renderToStaticMarkup(await Page());
     expect(html).not.toContain("{count}"); // only rendered after a query is typed
   });
 
-  it("empty query shows the popular links, all of which exist in the index", () => {
+  it("empty query shows the popular links, all of which exist in the index", async () => {
     expect(pickPopular(entries).map((e) => e.href)).toEqual([...POPULAR_HREFS]);
-    const html = renderToStaticMarkup(<Page />);
+    const html = renderToStaticMarkup(await Page());
     expect(html).toContain("Popularne na Wydolni");
     expect(html).toContain('href="/kalkulatory/tempo-czas-dystans"');
   });

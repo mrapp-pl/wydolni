@@ -1,7 +1,7 @@
 // Static site search: diacritics-insensitive matching over a prebuilt list of pages.
 // Pure; the web app builds the entries from its registries (calculators, tools, guides, glossary terms, plans, city pages).
 
-export type SearchKind = "calculator" | "tool" | "guide" | "term" | "plan" | "city";
+export type SearchKind = "calculator" | "tool" | "guide" | "term" | "plan" | "city" | "race" | "unit";
 
 export interface SearchEntry {
   title: string;
