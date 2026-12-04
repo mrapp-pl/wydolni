@@ -40,27 +40,7 @@ export function Select({ label, hint, error, className, children, ...props }: Se
   );
 }
 
-type Tone = "neutral" | "accent" | "ok" | "warn" | "bad";
-
-const tones: Record<Tone, string> = {
-  neutral: "bg-lane text-ink",
-  accent: "bg-accent-soft text-accent",
-  ok: "bg-ok-soft text-ok",
-  warn: "bg-warn-soft text-warn",
-  bad: "bg-bad-soft text-bad",
-};
-
-export function Badge({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return (
-    <span
-      className={["inline-flex items-center rounded-pill px-2 py-0.5 text-sm font-semibold whitespace-nowrap", tones[tone], className]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      {children}
-    </span>
-  );
-}
+export { Badge } from "@/components/ui/Badge";
 
 export { Segmented } from "./Segmented";
 

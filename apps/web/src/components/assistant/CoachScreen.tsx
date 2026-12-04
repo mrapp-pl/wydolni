@@ -10,6 +10,7 @@ import { createCoachRepo, type AthleteInput, type CoachAthlete } from "@wydolni/
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { dayLabel, fmt } from "@/components/nutrition/format";
 import { Notice } from "@/components/nutrition/ui";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -50,9 +51,9 @@ function AthleteRow({ athlete, sessions }: { athlete: CoachAthlete; sessions: nu
           {line ? <span className="truncate text-sm text-muted">{line}</span> : null}
         </span>
         {!athleteAiAllowed(athlete) ? (
-          <span className="hidden shrink-0 rounded-pill bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn sm:inline">
+          <Badge tone="warn" size="xs" className="hidden sm:inline-flex">
             {t("assistant.coach.noConsentBadge")}
-          </span>
+          </Badge>
         ) : null}
         <span className="shrink-0 font-numeric text-sm text-muted">{tp("assistant.coach.sessionsCount", sessions)}</span>
         <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />

@@ -7,7 +7,7 @@ import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { PanelPage } from "@/components/panel/PanelPage";
 import { DateNav } from "./DateNav";
 import { DayTargetCard } from "./DayTargetCard";
 import { ExportCard } from "./ExportCard";
@@ -36,22 +36,20 @@ export function NutritionScreen() {
 
   if (!day || !data) {
     return (
-      <>
-        <PageHeader title={t("panel.nutrition.title")} />
+      <PanelPage title={t("panel.nutrition.title")} backToMore>
         <Card>
           <p className="text-sm text-muted" role="status">
             {t("common.loading")}
           </p>
         </Card>
-      </>
+      </PanelPage>
     );
   }
 
   const model = computeDay(data);
 
   return (
-    <>
-      <PageHeader title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={setPicked} />} />
+    <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={setPicked} />} backToMore>
 
       <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -95,6 +93,6 @@ export function NutritionScreen() {
         <p>{t("nutrition.disclaimer")}</p>
         <StorageNote />
       </footer>
-    </>
+    </PanelPage>
   );
 }

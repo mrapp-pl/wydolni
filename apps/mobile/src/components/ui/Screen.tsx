@@ -1,4 +1,4 @@
-import { ScrollView, type ScrollViewProps } from "react-native";
+import { Platform, ScrollView, type ScrollViewProps } from "react-native";
 import { space } from "@wydolni/ui-tokens";
 import { useAppTheme } from "@/theme";
 
@@ -14,6 +14,8 @@ export function Screen({ contentContainerStyle, ...props }: ScrollViewProps) {
       keyboardShouldPersistTaps="handled"
       // iOS: przy otwartej klawiaturze przewiń zawartość tak, by aktywne pole nie chowało się pod nią (Android robi to sam: adjustResize).
       automaticallyAdjustKeyboardInsets
+      // Klawiatury numeryczne na iOS nie mają Return — przewinięcie ma ją zamknąć, by nie zasłaniała „Zapisz”.
+      keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
       {...props}
     />
   );

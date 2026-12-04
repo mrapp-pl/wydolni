@@ -75,8 +75,8 @@ export function webApplicationJsonLd({ name, description, path, alternateName, b
 }
 
 /** Skrypt JSON-LD (z ucieczką `<`, żeby treść nie mogła zamknąć znacznika). */
-export function jsonLdHtml(graph: object[]): { __html: string } {
-  return { __html: safeJsonLd({ "@context": "https://schema.org", "@graph": graph }) };
+export function jsonLdHtml(graph: readonly (object | null)[]): { __html: string } {
+  return { __html: safeJsonLd({ "@context": "https://schema.org", "@graph": graph.filter((n) => n !== null) }) };
 }
 
 /** Domyślny obrazek podglądu linku (`app/opengraph-image.tsx`); strona z własnym `openGraph` musi go podać, bo Next nie łączy tych pól. */
@@ -98,6 +98,11 @@ export interface PageMetadataInput {
  * Wspólne metadane strony publicznej: title, description, canonical, Open Graph i Twitter (z obrazem).
  * Jeden blok zamiast kopiowanego w każdym pliku — strona z własnym `openGraph.images` nie traci `twitter:image`.
  */
+/** `<link rel="alternate" type="application/rss+xml">` for the blog feed, to merge into `alternates.types`. */
+export const blogRssAlternate = () => ({
+  "application/rss+xml": [{ url: absoluteUrl("/blog/rss.xml"), title: t("blog.rss.title") }],
+});
+
 export function pageMetadata({ title, description, path, type = "website", image = OG_IMAGE, publishedTime }: PageMetadataInput): Metadata {
   const url = absoluteUrl(path);
   return {

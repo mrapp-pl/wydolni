@@ -1,18 +1,11 @@
 import type { CheckReport as Report, GateStatus } from "@wydolni/agents/check";
+import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 
-const tone: Record<GateStatus, string> = {
-  ok: "bg-ok-soft text-ok",
-  warn: "bg-warn-soft text-warn",
-  error: "bg-bad-soft text-bad",
-};
+const TONE: Record<GateStatus, BadgeTone> = { ok: "ok", warn: "warn", error: "bad" };
 
 export function StatusPill({ status, children }: { status: GateStatus; children: React.ReactNode }) {
-  return (
-    <span className={`inline-flex shrink-0 items-center rounded-pill px-2 py-0.5 text-sm font-semibold ${tone[status]}`}>
-      {children}
-    </span>
-  );
+  return <Badge tone={TONE[status]}>{children}</Badge>;
 }
 
 /** Podsumowanie kontroli w jednym zdaniu: „Kontrola bez błędów” albo „2 błędy · 1 ostrzeżenie”. */
