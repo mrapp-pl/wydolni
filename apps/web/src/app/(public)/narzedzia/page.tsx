@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { CalcSearch } from "@/components/calc/CalcSearch";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
@@ -86,7 +86,7 @@ export default function ToolsIndexPage() {
                 href={`#${ID_PREFIX}${m}`}
                 name={groups[m]!}
                 hint={t(HINT[m] as never)}
-                count={t("calc.index.toolsCount").replace("{n}", String(TOOLS.filter((x) => x.moment === m).length))}
+                count={tp("calc.index.toolsCount", TOOLS.filter((x) => x.moment === m).length)}
                 icon={<Icon name={ICON[m]} size={22} />}
                 tone={TONE[m]}
               />

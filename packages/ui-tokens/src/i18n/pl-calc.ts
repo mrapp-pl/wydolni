@@ -73,7 +73,7 @@ export const plCalc = {
     toolsFeaturedTitle: "Zacznij od tych",
     toolsAllTitle: "Wszystkie narzędzia według momentu",
     toolsShowAll: "Pokaż wszystkie ({n})",
-    toolsCount: "{n} narzędzi",
+    toolsCount: { one: "{count} narzędzie", few: "{count} narzędzia", many: "{count} narzędzi", other: "{count} narzędzia" },
     toolsHintBefore: "Tempo, karta i plan na dzień startu",
     toolsHintDuring: "Interwały, rytm i marszobieg",
     toolsHintAfter: "Porównaj wyniki",
