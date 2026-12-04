@@ -18,6 +18,7 @@ import { CalcLayout, clockValue, DistanceField, distanceKm, TimeField, UnitSwitc
 import { formatPaceRange, formatTimeRange } from "./format";
 import { NextStepPlan } from "./NextStepPlan";
 import { ShareResult, useLinkState } from "./share";
+import { predictExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultNote, ResultTable } from "./results";
 
 const nameOf = (km: number) => {
@@ -95,7 +96,7 @@ export function PredictCalc() {
             </a>
           </>
         ) : (
-          <ResultEmpty text={t("calc.calculators.predict.empty")} />
+          <ResultEmpty text={t("calc.calculators.predict.empty")} example={{ id: "predict", value: predictExample() }} />
         )
       }
     />
