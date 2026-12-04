@@ -134,5 +134,17 @@ export const plStarty = {
       other: "Biegi na majówkę",
     },
   },
+  recurring: {
+    name: "Biegi cykliczne",
+    title: "Biegi cykliczne — bezpłatne wspólne bieganie co tydzień",
+    lead: "Wspólne biegi, które odbywają się regularnie, pogrupowane według dnia tygodnia i miasta. Każdy wpis ma link do strony organizatora — tam sprawdź aktualny dzień, godzinę i miejsce.",
+    empty: "Katalog biegów cyklicznych jest jeszcze pusty. Znasz regularny bieg z własną stroną organizatora? Daj znać.",
+    start: "Start: {time}, {place}",
+    free: "Bezpłatny",
+    notFree: "Płatny wg organizatora",
+    breadcrumb: "Biegi cykliczne",
+    footnote: "Pokazujemy tylko wpisy sprawdzone nie dawniej niż 90 dni temu. Dzień, godzinę i miejsce zawsze potwierdź u organizatora.",
+    add: "Zgłoś bieg cykliczny",
+  },
   footerLink: "Starty biegowe",
 } as const;

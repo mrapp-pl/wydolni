@@ -27,6 +27,7 @@ const NOT_IN_SITEMAP: Record<string, string> = {
   "/zastrzezenia": "dokument prawny — j.w.",
   "/szukaj": "wyniki zależą od zapytania — noindex, poza sitemap",
   "/starty": "w sitemap tylko gdy są przyszłe starty (brak = noindex, patrz sitemap.ts)",
+  "/biegi-cykliczne": "w sitemap tylko gdy są świeże wpisy (brak = noindex, patrz sitemap.ts)",
   "/starty/noworoczne": "w sitemap tylko gdy są noworoczne starty (brak = noindex, patrz sitemap.ts)",
   "/starty/majowka": "w sitemap tylko gdy są starty sezonu (brak = noindex, patrz sitemap.ts)",
   "/starty/11-listopada": "w sitemap tylko gdy są starty sezonu (brak = noindex, patrz sitemap.ts)",
@@ -36,7 +37,7 @@ const NOT_IN_SITEMAP: Record<string, string> = {
 };
 
 /** Wyjątki zależne od danych: obecność w sitemap zależy od zawartości katalogu, więc nie jest błędem w żadną stronę. */
-const CONDITIONAL_EXCEPTIONS = new Set(["/starty", "/starty/noworoczne", "/starty/majowka", "/starty/11-listopada", "/trasy", "/bieznie"]);
+const CONDITIONAL_EXCEPTIONS = new Set(["/starty", "/biegi-cykliczne", "/starty/noworoczne", "/starty/majowka", "/starty/11-listopada", "/trasy", "/bieznie"]);
 
 function staticRoutes(dir = PUBLIC_DIR, prefix = ""): string[] {
   const out: string[] = [];
