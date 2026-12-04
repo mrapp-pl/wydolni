@@ -240,6 +240,8 @@ export const pl = {
       kindTerm: "Słownik",
       kindPlan: "Plan",
       kindCity: "Miasto",
+      kindRace: "Start",
+      kindUnit: "Jednostka",
       notFoundLabel: "Poszukaj na stronie",
     },
     notFound: {

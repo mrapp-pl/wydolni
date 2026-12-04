@@ -4,6 +4,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { blogListJsonLdGraph } from "@/components/blog/blogListJsonLd";
 import { PostList } from "@/components/blog/PostList";
 import { RssLink } from "@/components/blog/RssLink";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -35,8 +36,13 @@ export function generateMetadata(): Metadata {
 export default function BlogPage() {
   const posts = getPublishedPosts();
   const graph = blogListJsonLdGraph(posts);
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("site.sections.blog.title"), path: "/blog" },
+  ];
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
       <PageHeader title={t("site.sections.blog.title")} lead={t("site.sections.blog.lead")} />
       {posts.length > 0 ? (
         <PostList posts={posts} />

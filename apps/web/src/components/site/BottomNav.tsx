@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TAB_PRESSED } from "@/components/ui/card-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { isCurrentPath } from "@wydolni/core";
@@ -10,7 +11,7 @@ import { ABOVE_BOTTOM_NAV } from "@/components/ui/layout";
 export type BottomNavItem = { href: string; label: string; icon: IconName };
 export type SheetItem = { href: string; label: string; account?: boolean };
 
-const TAB = "flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[0.75rem] min-[360px]:text-[0.8125rem]";
+const TAB = `${TAB_PRESSED} flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[0.75rem] min-[360px]:text-[0.8125rem]`;
 
 /**
  * Dolny pasek strony publicznej na telefonie (ux-kierunek §6): cztery huby + „Więcej”.
