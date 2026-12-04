@@ -4,7 +4,10 @@ import {
   ANALYTICS_CONSENT_VERSION,
   analyticsAllowed,
   analyticsEnabled,
+  closeCookieSettings,
+  openCookieSettings,
   readAnalyticsConsent,
+  readCookieSettingsOpen,
   subscribeAnalyticsConsent,
   writeAnalyticsConsent,
 } from "./analytics-consent";
@@ -34,12 +37,18 @@ afterEach(() => {
 });
 
 describe("analyticsEnabled / analyticsAllowed (fail-closed)", () => {
-  it("włączone tylko dla dokładnie „true”", () => {
+  it("włączone tylko z poprawnym identyfikatorem GA na produkcji Vercel", () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("NEXT_PUBLIC_GA_MEASUREMENT_ID", "");
     expect(analyticsEnabled()).toBe(false);
-    vi.stubEnv("ANALYTICS_ENABLED", "1");
+    vi.stubEnv("NEXT_PUBLIC_GA_MEASUREMENT_ID", "G-AB12CD34EF");
     expect(analyticsEnabled()).toBe(false);
-    vi.stubEnv("ANALYTICS_ENABLED", "true");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(analyticsEnabled()).toBe(false);
+    vi.stubEnv("VERCEL_ENV", "production");
     expect(analyticsEnabled()).toBe(true);
+    vi.stubEnv("NEXT_PUBLIC_GA_MEASUREMENT_ID", "UA-123-1");
+    expect(analyticsEnabled()).toBe(false);
   });
 
   it("statystyki wymagają włączenia przez właściciela ORAZ zgody", () => {
@@ -71,6 +80,21 @@ describe("zapis i odczyt zgody", () => {
     storage.setItem(ANALYTICS_CONSENT_KEY, "{nie json");
     expect(readAnalyticsConsent()).toBeNull();
     storage.setItem(ANALYTICS_CONSENT_KEY, JSON.stringify({ granted: "tak", at: 1, version: ANALYTICS_CONSENT_VERSION }));
+    expect(readAnalyticsConsent()).toBeNull();
+  });
+
+  it("decyzja obowiązuje 12 miesięcy, potem baner wraca", () => {
+    writeAnalyticsConsent(true, new Date("2026-01-10T10:00:00Z"));
+    expect(readAnalyticsConsent(new Date("2026-12-04T10:00:00Z"))).toMatchObject({ granted: true });
+    expect(readAnalyticsConsent(new Date("2027-01-10T09:00:00Z"))).toMatchObject({ granted: true });
+    expect(readAnalyticsConsent(new Date("2027-01-11T10:00:00Z"))).toBeNull();
+    // odmowa też wygasa (pytamy ponownie po roku)
+    writeAnalyticsConsent(false, new Date("2025-11-01T10:00:00Z"));
+    expect(readAnalyticsConsent(new Date("2026-12-04T10:00:00Z"))).toBeNull();
+  });
+
+  it("zapis z niepoprawną datą nie obowiązuje", () => {
+    storage.setItem(ANALYTICS_CONSENT_KEY, JSON.stringify({ granted: true, at: "wczoraj", version: ANALYTICS_CONSENT_VERSION }));
     expect(readAnalyticsConsent()).toBeNull();
   });
 
@@ -109,5 +133,21 @@ describe("subskrypcja", () => {
     onStorage({ key: ANALYTICS_CONSENT_KEY });
     onStorage({ key: null });
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("„Ustawienia cookies” — ponowne otwarcie banera", () => {
+  it("otwarcie i zamknięcie powiadamia słuchaczy; decyzja zamyka ustawienia", () => {
+    const listener = vi.fn();
+    subscribeAnalyticsConsent(listener);
+    expect(readCookieSettingsOpen()).toBe(false);
+    openCookieSettings();
+    expect(readCookieSettingsOpen()).toBe(true);
+    closeCookieSettings();
+    expect(readCookieSettingsOpen()).toBe(false);
+    openCookieSettings();
+    writeAnalyticsConsent(false);
+    expect(readCookieSettingsOpen()).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(4);
   });
 });

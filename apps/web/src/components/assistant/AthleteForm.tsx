@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXTAREA_CLASS } from "@/components/ui/layout";
 import { useId, useState, type FormEvent } from "react";
 import { COACH_LIMITS, type AthleteInput, type AthleteSex, type CoachAthlete } from "@wydolni/data/coach";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -39,7 +40,7 @@ function TextArea({ label, hint, value, onChange, rows, maxLength }: { label: st
         maxLength={maxLength}
         aria-describedby={`${id}-hint`}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full resize-y rounded-control border border-line bg-surface px-3 py-2 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0"
+        className={`resize-y ${TEXTAREA_CLASS}`}
       />
       <p id={`${id}-hint`} className="text-sm text-muted">
         {hint}

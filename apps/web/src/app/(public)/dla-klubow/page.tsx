@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
 import { CodeBlock } from "@/components/ui/CodeBlock";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 const PATH = "/dla-klubow";
@@ -30,6 +32,10 @@ const FAQ = ["cost", "data", "partner", "share"] as const;
 const NOT = ["one", "two", "three"] as const;
 
 export default function ClubsPage() {
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("clubs.name"), path: PATH },
+  ];
   const graph = [
     { "@type": "WebPage", name: TITLE, description: DESCRIPTION, url: absoluteUrl(PATH), inLanguage: "pl-PL", dateModified: CONTENT_MODIFIED },
     {
@@ -40,13 +46,11 @@ export default function ClubsPage() {
         acceptedAnswer: { "@type": "Answer", text: t(`clubs.faq.${id}.a`) },
       })),
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("clubs.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={t("clubs.name")} lead={t("clubs.lead")} />
       <section aria-labelledby="clubs-tools" className="flex max-w-prose flex-col gap-3">
         <h2 id="clubs-tools" className="text-lg font-semibold text-ink">
@@ -112,10 +116,9 @@ export default function ClubsPage() {
           );
         })}
       </section>
-      <section aria-labelledby="clubs-faq" className="flex max-w-prose flex-col gap-3">
-        <h2 id="clubs-faq" className="text-lg font-semibold text-ink">
-          {t("clubs.faqTitle")}
-        </h2>
+      <div className="max-w-prose">
+        <Disclosure summary={t("clubs.faqTitle")}>
+          <div className="flex flex-col gap-3">
         <dl className="flex flex-col gap-3">
           {FAQ.map((id) => (
             <Card as="div" key={id}>
@@ -124,21 +127,23 @@ export default function ClubsPage() {
             </Card>
           ))}
         </dl>
-      </section>
-      <section aria-labelledby="clubs-not" className="flex max-w-prose flex-col gap-3">
-        <h2 id="clubs-not" className="text-lg font-semibold text-ink">
-          {t("clubs.notTitle")}
-        </h2>
+          </div>
+        </Disclosure>
+      </div>
+      <div className="max-w-prose">
+        <Disclosure summary={t("clubs.notTitle")}>
+          <div className="flex flex-col gap-3">
         <ul className="list-disc pl-6 text-md text-ink">
           {NOT.map((id) => (
             <li key={id}>{t(`clubs.not.${id}`)}</li>
           ))}
         </ul>
-      </section>
-      <section aria-labelledby="clubs-embed-params" className="flex max-w-prose flex-col gap-3">
-        <h2 id="clubs-embed-params" className="text-lg font-semibold text-ink">
-          {t("clubs.embedParamsTitle")}
-        </h2>
+          </div>
+        </Disclosure>
+      </div>
+      <div className="max-w-prose">
+        <Disclosure summary={t("clubs.embedParamsTitle")}>
+          <div className="flex flex-col gap-3">
         <p className="text-md text-ink">{t("clubs.embedParamsLead")}</p>
         <CodeBlock label={t("clubs.paramsCodeLabel")} className="border border-line">
           {`<iframe src="${absoluteUrl(t("clubs.embedParamsSrc"))}" title="${t("embed.paceTitle")}" width="100%" height="460" style="border:0"></iframe>`}
@@ -148,7 +153,9 @@ export default function ClubsPage() {
   if (e.data && e.data.type === "wydolni:height") iframe.height = e.data.height;
 });`}
         </CodeBlock>
-      </section>
+          </div>
+        </Disclosure>
+      </div>
       <p className="max-w-prose text-sm text-muted">{t("clubs.more")}</p>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
