@@ -42,3 +42,12 @@ export const TOOL_MOMENTS: readonly ToolMoment[] = ["before", "during", "after",
 export function toolsByMoment(): { moment: ToolMoment; tools: ToolLink[] }[] {
   return TOOL_MOMENTS.map((moment) => ({ moment, tools: TOOLS.filter((tool) => tool.moment === moment) }));
 }
+
+/** First sentence of a tool lead — card text never repeats the "computed on your device" boilerplate (shown once in the hub header). */
+export function toolSummary(lead: string): string {
+  const match = /^.+?[.!?](?=\s|$)/.exec(lead.trim());
+  return (match ? match[0] : lead).trim();
+}
+
+/** Tools surfaced as "start here" cards on /narzedzia (order matters). */
+export const FEATURED_TOOLS: readonly ToolLink["slug"][] = ["tabliczka-tempa", "karta-startu", "stoper-interwalow", "tempo-na-trasie"];
