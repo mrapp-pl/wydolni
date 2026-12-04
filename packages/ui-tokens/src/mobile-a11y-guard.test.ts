@@ -35,6 +35,15 @@ describe("mobile accessibility guards", () => {
     expect(bad).toEqual([]);
   });
 
+  it("a View with accessibilityLabel is accessible or has a role (no bare labelled View)", () => {
+    const bad = sources.flatMap(({ path, text }) =>
+      [...text.matchAll(/<View\b[^>]*>/gs)]
+        .filter((m) => /accessibilityLabel=/.test(m[0]) && !/\baccessible\b|accessibilityRole=/.test(m[0]))
+        .map(() => path),
+    );
+    expect(bad).toEqual([]);
+  });
+
   it("Screen dismisses the keyboard on scroll and lets callers override it", () => {
     const screen = readFileSync(join(ROOT, "components/ui/Screen.tsx"), "utf8");
     const dismiss = screen.indexOf("keyboardDismissMode=");
