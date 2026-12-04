@@ -2941,6 +2941,8 @@ export const plCalc = {
     metaTitle: "Katalog treningów biegowych: próg, interwały",
     description: "Biblioteka jednostek: easy, próg, VO₂max, tempo specyficzne, odcinki, podbiegi. Każda z celem, fazą i poziomem; tempa policzysz z własnego wyniku.",
     lead: "Uporządkowana biblioteka jednostek: easy, próg, VO₂max, tempo specyficzne, krótkie odcinki, długie i podbiegi. Każda ma cel, fazę, poziom i przykładowe tempa — swoje policzysz z własnego wyniku.",
+    featuredTitle: "Od czego zacząć",
+    featuredLead: "Po jednej sprawdzonej jednostce z każdej kategorii. Cały katalog jest niżej.",
     filters: "Filtry",
     filtersActive: "wybrano: {count}",
     category: "Kategoria",

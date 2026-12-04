@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ALL_PHASES, LEVELS, unitsFor, type Level, type Phase, type UnitCategory } from "@wydolni/core/catalog";
+import { ALL_PHASES, LEVELS, getUnit, unitsFor, type Level, type Phase, type UnitCategory } from "@wydolni/core/catalog";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
+import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
+import { ContentCard } from "@/components/ui/ContentCard";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { H2_CLASS } from "@/components/ui/layout";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "./fields";
-import { CATEGORY_ORDER, unitPath } from "./catalog";
+import { CATEGORY_ORDER, FEATURED_UNIT_CODES, unitPath } from "./catalog";
 
 type All = "all";
 
@@ -78,6 +81,8 @@ export function CatalogBrowser() {
       </section>
       </Disclosure>
 
+      {!filtered ? <FeaturedUnits /> : null}
+
       {units.length === 0 ? (
         <p className="py-8 text-center text-md text-muted">{t("calc.catalog.empty")}</p>
       ) : (
@@ -105,6 +110,33 @@ export function CatalogBrowser() {
         )
       )}
     </div>
+  );
+}
+
+/** "Start here": one representative unit per category; the full list stays below in the category groups. */
+function FeaturedUnits() {
+  const featured = FEATURED_UNIT_CODES.flatMap((code) => getUnit(code) ?? []);
+  return (
+    <section aria-labelledby="catalog-featured" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 id="catalog-featured" className={H2_CLASS}>
+          {t("calc.catalog.featuredTitle")}
+        </h2>
+        <p className="text-sm text-muted">{t("calc.catalog.featuredLead")}</p>
+      </div>
+      <CardGrid aria-label={t("calc.catalog.featuredTitle")}>
+        {featured.map((unit) => (
+          <CardGridItem key={unit.code}>
+            <ContentCard
+              href={unitPath(unit.code)}
+              title={`${unit.code} · ${unit.name}`}
+              meta={t(`calc.catalog.categoryNames.${unit.category}`)}
+              variant="row"
+            />
+          </CardGridItem>
+        ))}
+      </CardGrid>
+    </section>
   );
 }
 
