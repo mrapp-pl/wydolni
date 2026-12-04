@@ -52,6 +52,18 @@ export function weeklyMeans(values: (number | null | undefined)[]): (number | nu
   return out;
 }
 
+/**
+ * Text alternative for a weekly-means bar chart: "<title>, <weeks>" with one entry per week
+ * (oldest first); weeks without a measurement use `noData`. All wording is injected by the caller.
+ */
+export function weeklyBarsLabel(
+  weekly: (number | null)[],
+  text: { format: (v: number) => string; noData: string; item: (n: number, value: string) => string; whole: (weeks: string) => string },
+): string {
+  const items = weekly.map((v, i) => text.item(i + 1, v === null ? text.noData : text.format(v)));
+  return text.whole(items.join("; "));
+}
+
 export interface SeriesSummary {
   count: number;
   average: number | null;

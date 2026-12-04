@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, dayRange } from "./calendar";
-import { buildTrendSeries, comparePeriods, compareGroups, rollingMean, summarize, trendInsights, weeklyMeans, type TrendDay } from "./trends";
+import { buildTrendSeries, comparePeriods, compareGroups, rollingMean, summarize, trendInsights, weeklyBarsLabel, weeklyMeans, type TrendDay } from "./trends";
 
 describe("rollingMean", () => {
   it("średnia z dni z pomiarem, min. 3 pomiary w oknie", () => {
@@ -113,5 +113,21 @@ describe("comparePeriods", () => {
   it("nieprawidłowa liczba tygodni daje null", () => {
     expect(comparePeriods(mk(() => 7), "sleepHours", { end, weeks: 0 })).toBeNull();
     expect(comparePeriods(mk(() => 7), "sleepHours", { end, weeks: NaN })).toBeNull();
+  });
+});
+
+describe("weeklyBarsLabel", () => {
+  const text = {
+    format: (v: number) => `${v} kg`,
+    noData: "bez pomiaru",
+    item: (n: number, value: string) => `tydzień ${n}: ${value}`,
+    whole: (weeks: string) => `Waga, ${weeks}`,
+  };
+  it("lists weeks oldest first with units and marks null weeks", () => {
+    expect(weeklyBarsLabel([70.5, null, 69], text)).toBe("Waga, tydzień 1: 70.5 kg; tydzień 2: bez pomiaru; tydzień 3: 69 kg");
+  });
+  it("handles the no-data case", () => {
+    expect(weeklyBarsLabel([], text)).toBe("Waga, ");
+    expect(weeklyBarsLabel([null], text)).toBe("Waga, tydzień 1: bez pomiaru");
   });
 });

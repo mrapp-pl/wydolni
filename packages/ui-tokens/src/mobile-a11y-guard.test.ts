@@ -35,6 +35,15 @@ describe("mobile accessibility guards", () => {
     expect(bad).toEqual([]);
   });
 
+  it("a View with accessibilityLabel is accessible or has a role (no bare labelled View)", () => {
+    const bad = sources.flatMap(({ path, text }) =>
+      [...text.matchAll(/<View\b[^>]*>/gs)]
+        .filter((m) => /accessibilityLabel=/.test(m[0]) && !/\baccessible\b|accessibilityRole=/.test(m[0]))
+        .map(() => path),
+    );
+    expect(bad).toEqual([]);
+  });
+
   it("Field includes the error in the accessible name", () => {
     const field = readFileSync(join(ROOT, "components/ui/Field.tsx"), "utf8");
     expect(field).toContain("accessibilityLabel={error ? `${markedLabel}, ${error}` : markedLabel}");
