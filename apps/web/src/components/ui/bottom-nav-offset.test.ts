@@ -13,9 +13,10 @@ function offsetRem(): number {
 }
 
 function tabHeightRem(source: string): number {
-  const match = /flex min-h-(\d+) /.exec(source);
-  if (!match?.[1]) throw new Error("no min-h-N tab class found");
-  return Number(match[1]) / 4;
+  // Tab links are the tallest `flex min-h-N` element in a nav file (other rows are shorter).
+  const heights = [...source.matchAll(/flex min-h-(\d+) /g)].map((m) => Number(m[1]));
+  if (heights.length === 0) throw new Error("no min-h-N tab class found");
+  return Math.max(...heights) / 4;
 }
 
 describe("bottom navigation offset", () => {
