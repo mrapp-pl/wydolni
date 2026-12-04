@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { z } from "zod";
-import { raceDistanceKm, paceBandImageName, paceBandScenarios, comparePaceBands, PACE_BAND_STEPS_KM, paceBandStepFor, type PaceBandStepKm, type RaceDistanceId } from "@wydolni/core/calculators";
+import { raceDistanceKm, paceBandScenarios, comparePaceBands, PACE_BAND_STEPS_KM, paceBandStepFor, type PaceBandStepKm, type RaceDistanceId } from "@wydolni/core/calculators";
+import { paceBandImageName } from "@wydolni/core/pace-band-image";
 import { formatDuration } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
-import { PaceBandImageButton } from "./PaceBandImageButton";
+import { PaceBandImageButton, type PaceBandImageTexts } from "./PaceBandImageButton";
 import { PaceBandTable } from "./PaceBandTable";
 import { PaceBandCompareTable, formatGap } from "./PaceBandCompareTable";
 import { CalcField, LiveAnnounce, SelectField, clockValue } from "./fields";
@@ -33,7 +34,7 @@ export const readGoalParam = (v: string | null): string => {
 };
 
 /** Tabliczka tempa: dystans i cel z adresu (?d=hm&t=1:45:00), trzy scenariusze, wydruk A4 (klasa .pace-band). */
-export function PaceBandTool() {
+export function PaceBandTool({ imageTexts }: { imageTexts?: PaceBandImageTexts }) {
   const params = useSearchParams();
   const [distance, setDistance] = useState<BandDistance>(() => {
     const d = params.get("d");
@@ -155,10 +156,11 @@ export function PaceBandTool() {
           <Button type="button" onClick={() => window.print()}>
             {t("calc.paceBand.print")}
           </Button>
-          {imageName && scenarios[0] ? (
+          {imageTexts && imageName && scenarios[0] ? (
             <PaceBandImageButton
               scenario={scenarios[0]}
               fileName={imageName}
+              texts={imageTexts}
               heading={`${t(`calc.distances.${distance}`)}, ${formatDuration(goalSeconds ?? 0)}`}
             />
           ) : null}

@@ -7,12 +7,19 @@ import { Button } from "@/components/ui/Button";
 import { PACE_BAND_IMAGE, drawPaceBandImage, paceBandImageRows } from "./paceBandImage";
 
 /** "Download as image": renders the plan scenario to a canvas PNG sized for a phone lock screen. Works offline, no dependency. */
-export function PaceBandImageButton({ scenario, fileName, heading }: { scenario: PaceScenario; fileName: string; heading: string }) {
+export interface PaceBandImageTexts {
+  button: string;
+  /** with a `{file}` placeholder */
+  done: string;
+  error: string;
+}
+
+export function PaceBandImageButton({ scenario, fileName, heading, texts }: { scenario: PaceScenario; fileName: string; heading: string; texts: PaceBandImageTexts }) {
   const [status, setStatus] = useState("");
 
   function save() {
     const labels = {
-      title: t("calc.paceBand.imageAlt"),
+      title: t("calc.paceBand.printTitle"),
       km: t("calc.common.km"),
       finish: t("calc.paceBand.finish"),
       half: t("calc.paceBand.half"),
@@ -23,13 +30,13 @@ export function PaceBandImageButton({ scenario, fileName, heading }: { scenario:
     canvas.height = PACE_BAND_IMAGE.height;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
-      setStatus(t("calc.paceBand.imageError"));
+      setStatus(texts.error);
       return;
     }
     drawPaceBandImage(ctx, paceBandImageRows(scenario, labels), labels, heading);
     canvas.toBlob((blob) => {
       if (!blob) {
-        setStatus(t("calc.paceBand.imageError"));
+        setStatus(texts.error);
         return;
       }
       const url = URL.createObjectURL(blob);
@@ -38,14 +45,14 @@ export function PaceBandImageButton({ scenario, fileName, heading }: { scenario:
       a.download = fileName;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus(t("calc.paceBand.imageDone", { file: fileName }));
+      setStatus(texts.done.replace("{file}", fileName));
     }, "image/png");
   }
 
   return (
     <>
       <Button type="button" variant="secondary" onClick={save}>
-        {t("calc.paceBand.image")}
+        {texts.button}
       </Button>
       <p role="status" className="sr-only">
         {status}
