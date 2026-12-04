@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { GLOSSARY } from "@wydolni/core/glossary";
-import { GlossaryList, groupByLetter, type GlossaryListLabels } from "./GlossaryList";
+import { GlossaryList, groupByLetter, openAllForPrint, type GlossaryListLabels } from "./GlossaryList";
 
 describe("groupByLetter", () => {
   it("keeps every term exactly once and orders letters in Polish collation", () => {
@@ -42,5 +42,19 @@ describe("GlossaryList disclosures", () => {
     const html = renderToStaticMarkup(<GlossaryList terms={terms} labels={labels} />);
     expect(html).toContain("Cooper");
     expect(html).toContain("Taper");
+  });
+});
+
+describe("openAllForPrint", () => {
+  it("opens closed groups and restores only those it opened", () => {
+    const groups = [{ open: true }, { open: false }, { open: false }];
+    const restore = openAllForPrint(groups);
+    expect(groups.map((g) => g.open)).toEqual([true, true, true]);
+    restore();
+    expect(groups.map((g) => g.open)).toEqual([true, false, false]);
+  });
+  it("marks every rendered group so the print hook can find it", () => {
+    const html = renderToStaticMarkup(<GlossaryList terms={[{ term: "Cooper", definition: "d", href: "/a", linkLabel: "a" }, { term: "Taper", definition: "d", href: "/b", linkLabel: "b" }]} labels={labels} />);
+    expect(html.match(/<details[^>]*data-glossary-group/g)).toHaveLength(2);
   });
 });

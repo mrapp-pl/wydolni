@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { findTerms, glossarySlug, type GlossaryTerm } from "@wydolni/core/glossary";
 import { OpenOnHash } from "@/components/ui/OpenOnHash";
 
@@ -39,6 +39,15 @@ export function groupByLetter(terms: readonly GlossaryTerm[]): { letter: string;
     .map(([letter, items]) => ({ letter, items: items.sort((x, y) => collator.compare(x.term, y.term)) }));
 }
 
+/** Opens every collapsed group so the printout lists all terms; returns a function that restores the previous state. */
+export function openAllForPrint(groups: Iterable<{ open: boolean }>): () => void {
+  const closed = [...groups].filter((d) => !d.open);
+  for (const d of closed) d.open = true;
+  return () => {
+    for (const d of closed) d.open = false;
+  };
+}
+
 /**
  * Glossary with a filter box. Without JavaScript (and for crawlers) the full list is in the HTML;
  * with it, typing narrows the list by name or alias (diacritics and case ignored) and the count is announced.
@@ -49,6 +58,25 @@ export function GlossaryList({ terms, labels }: { terms: readonly GlossaryTerm[]
   const shown = useMemo(() => findTerms(terms, query), [terms, query]);
   const groups = useMemo(() => groupByLetter(shown), [shown]);
   const filtering = query.trim() !== "";
+  // Collapsed <details> do not print: open all groups for the print dialog and restore them afterwards.
+  useEffect(() => {
+    let restore: (() => void) | null = null;
+    const before = () => {
+      restore?.();
+      restore = openAllForPrint(document.querySelectorAll<HTMLDetailsElement>("details[data-glossary-group]"));
+    };
+    const after = () => {
+      restore?.();
+      restore = null;
+    };
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+      after();
+    };
+  }, []);
   return (
     <>
       <OpenOnHash />
@@ -92,6 +120,7 @@ export function GlossaryList({ terms, labels }: { terms: readonly GlossaryTerm[]
               <details
                 key={grp.letter}
                 id={letterId(grp.letter)}
+                data-glossary-group=""
                 open={filtering || i === 0}
                 className="group max-w-prose scroll-mt-20 rounded-card border border-line bg-surface"
               >
