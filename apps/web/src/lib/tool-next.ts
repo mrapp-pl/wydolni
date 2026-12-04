@@ -47,6 +47,7 @@ export const TOOL_NEXT: Record<string, readonly NextId[]> = {
   "torba-startowa": ["firstRace", "plan", "glossary"],
   "kalendarz-biegowy": ["plan", "predict", "calculators"],
   "porownanie-wynikow": ["predict", "paceTables", "glossary"],
+  zawrotka: ["pacePlan", "predict", "calculators"],
   "kibic-na-trasie": ["firstRace", "pacePlan", "calculators"],
   "poranek-startu": ["firstRace", "pacePlan", "glossary"],
   "tydzien-startu": ["firstRace", "pacePlan", "glossary"],
