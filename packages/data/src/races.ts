@@ -2,6 +2,7 @@
 // Prognoza i plan tempa liczy @wydolni/core; tu zapisujemy przedział prognozy w `pacing_plan`
 // (do kalibracji prognoza vs wynik) i `predicted_time_s` (środek przedziału).
 
+import type { UserRaceEventInput } from "@wydolni/core/race-ics";
 import type { Json, Tables } from "@wydolni/db";
 import { type CollectionOptions, type RowPatch, localCollection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -263,3 +264,20 @@ export function createRacesRepo(store: KeyValueStore, options: CollectionOptions
 export type RacesRepo = ReturnType<typeof createRacesRepo>;
 
 export const raceKm = (race: Pick<RaceRow, "distance_m">) => race.distance_m / 1000;
+
+/** Start → pola do pliku .ics (core `userRaceToIcsEvent`); wspólne dla web i mobile. */
+export function raceIcsInput(race: RaceRow): UserRaceEventInput {
+  const pacing = readPacing(race.pacing_plan);
+  return {
+    id: race.id,
+    name: race.name,
+    date: race.race_date,
+    km: raceKm(race),
+    location: race.location,
+    notes: race.notes,
+    goalTimeS: race.goal_time_s,
+    predictedTimeS: race.predicted_time_s,
+    startTime: pacing.startTime ?? null,
+    prediction: pacing.prediction ?? null,
+  };
+}

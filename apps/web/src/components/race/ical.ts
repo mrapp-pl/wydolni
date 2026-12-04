@@ -1,34 +1,16 @@
 "use client";
 
 import { buildICalendar, type ICalEvent } from "@wydolni/core/ical";
-import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
-import { defaultRaceDurationMin } from "@wydolni/core/race-ics";
-import { formatDuration } from "@wydolni/core/time";
+import { formatKm } from "@wydolni/core/plan-week";
+import { userRaceToIcsEvent } from "@wydolni/core/race-ics";
 import { catalogCodeFromId, planDayHeadline, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
-import { raceKm, readPacing, type RaceRow } from "@wydolni/data/races";
+import { raceIcsInput, type RaceRow } from "@wydolni/data/races";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { downloadBlob, safeFileName } from "../../lib/download";
 
 /** Start → wydarzenie: z godziną (Europe/Warsaw) i długością z prognozy, bez godziny — całodniowe. */
 export function raceEvent(race: RaceRow): ICalEvent {
-  const pacing = readPacing(race.pacing_plan);
-  const description = [
-    race.goal_time_s ? t("races.ical.descriptionGoal", { time: formatDuration(race.goal_time_s) }) : null,
-    pacing.prediction ? t("races.ical.descriptionPrediction", { range: formatTimeRange(pacing.prediction) }) : null,
-    race.notes,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const durationMin = pacing.prediction ? Math.ceil(pacing.prediction.slow / 60) : race.predicted_time_s ? Math.ceil(race.predicted_time_s / 60) : defaultRaceDurationMin(raceKm(race));
-  return {
-    uid: `race-${race.id}`,
-    summary: `${race.name} · ${formatKm(raceKm(race), 1)} km`,
-    date: race.race_date,
-    startTime: pacing.startTime ?? null,
-    durationMin,
-    description: description || null,
-    location: race.location,
-  };
+  return userRaceToIcsEvent(raceIcsInput(race), { goal: (time) => t("races.ical.descriptionGoal", { time }), prediction: (range) => t("races.ical.descriptionPrediction", { range }) });
 }
 
 /** Dzień planu → wydarzenie całodniowe (bez dni startu — te są wydarzeniami startów, bez pominiętych treningów). */

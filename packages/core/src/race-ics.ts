@@ -6,6 +6,8 @@ import { raceDistanceLabel } from "./race-catalog";
 import { buildICalendar, type ICalEvent } from "./ical";
 import { parseClockTime } from "./race-day";
 import { isIsoDate } from "./calendar";
+import { formatKm, formatTimeRange } from "./plan-week";
+import { formatDuration } from "./time";
 
 export interface RaceIcsOptions {
   /** godzina startu "HH:MM" (Europe/Warsaw); brak = wydarzenie całodniowe */
@@ -124,4 +126,52 @@ export function racesToIcs(races: readonly CatalogRace[], now: Date, options: { 
     return (raceIcsEvents(race, {}, pageUrl) ?? []).filter((e) => e.date >= options.today);
   });
   return buildICalendar(events, { now, name: options.name });
+}
+
+/** Start użytkownika (z planu) w polach niezależnych od warstwy danych — wspólny dla web i mobile. */
+export interface UserRaceEventInput {
+  id: string;
+  name: string;
+  /** dzień startu "YYYY-MM-DD" */
+  date: string;
+  km: number;
+  location: string | null;
+  notes: string | null;
+  goalTimeS: number | null;
+  predictedTimeS: number | null;
+  /** godzina startu "HH:MM"; brak = wydarzenie całodniowe */
+  startTime?: string | null;
+  /** prognoza z planu tempa [s] */
+  prediction?: { fast: number; slow: number } | null;
+}
+
+/** Teksty opisu (z plików tłumaczeń); core nie importuje i18n. */
+export interface UserRaceEventLabels {
+  goal: (time: string) => string;
+  prediction: (range: string) => string;
+}
+
+/** Start → wydarzenie: z godziną (Europe/Warsaw) i długością z prognozy, bez godziny — całodniowe. */
+export function userRaceToIcsEvent(race: UserRaceEventInput, labels: UserRaceEventLabels): ICalEvent {
+  const description = [
+    race.goalTimeS ? labels.goal(formatDuration(race.goalTimeS)) : null,
+    race.prediction ? labels.prediction(formatTimeRange(race.prediction)) : null,
+    race.notes,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const durationMin = race.prediction
+    ? Math.ceil(race.prediction.slow / 60)
+    : race.predictedTimeS
+      ? Math.ceil(race.predictedTimeS / 60)
+      : defaultRaceDurationMin(race.km);
+  return {
+    uid: `race-${race.id}`,
+    summary: `${race.name} · ${formatKm(race.km, 1)} km`,
+    date: race.date,
+    startTime: race.startTime ?? null,
+    durationMin,
+    description: description || null,
+    location: race.location,
+  };
 }
