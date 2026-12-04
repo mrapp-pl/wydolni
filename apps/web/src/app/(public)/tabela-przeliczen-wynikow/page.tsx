@@ -8,6 +8,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { OG_IMAGE, absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd } from "@/components/calc/seo";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 const PATH = "/tabela-przeliczen-wynikow";
@@ -37,6 +38,16 @@ export default function ConversionTablePage() {
 
   const hmRows = riegelConversionTable(DISTANCE_KM.hm, CONVERSION_TABLE_HM_SECONDS, [DISTANCE_KM.marathon]);
 
+  const crumbs = [
+
+    { name: t("calc.common.home"), path: "/" },
+
+    { name: t("calc.index.title"), path: "/kalkulatory" },
+
+    { name: t("calc.conversion.name"), path: PATH },
+
+  ];
+
   const graph = [
     {
       "@type": "Article",
@@ -52,15 +63,12 @@ export default function ConversionTablePage() {
       "@type": "FAQPage",
       mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("calc.index.title"), path: "/kalkulatory" },
-      { name: t("calc.conversion.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <div className="print-content flex flex-col gap-6">
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={t("calc.conversion.name")} lead={t("calc.conversion.lead")} />
       <Card>
         <ResultTable

@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { ExternalLink } from "@/components/ui/ExternalLink";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RACE_SUGGEST_URL } from "@/lib/feedback-links";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
@@ -37,12 +38,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NewYearRacesPage() {
   const ics = pickMessages(["starty.detail"]);
   const { year, races } = await load();
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("starty.name"), path: "/starty" },
+    { name: t("starty.newYear.breadcrumb"), path: PATH },
+  ];
   const graph = [
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("starty.name"), path: "/starty" },
-      { name: t("starty.newYear.breadcrumb"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
     {
       "@type": "ItemList",
       name: t("starty.newYear.name", { year }),
@@ -52,6 +54,7 @@ export default async function NewYearRacesPage() {
 
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={t("starty.newYear.name", { year })} lead={t("starty.newYear.lead", { year })} />
       <FreeNote />
       {races.length === 0 ? (
