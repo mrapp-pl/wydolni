@@ -80,7 +80,7 @@ export default function ClubsPage() {
         {t("clubs.kit.lead")}
       </p>
       <p className="max-w-prose text-md text-ink">
-        <Link href="/dla-klubow/planer-wydarzenia" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+        <Link href="/narzedzia/planer-wydarzenia" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
           {t("clubs.planner.name")}
         </Link>
         {" — "}

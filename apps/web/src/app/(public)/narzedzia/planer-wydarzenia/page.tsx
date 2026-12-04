@@ -7,7 +7,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJson
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 
-const PATH = "/dla-klubow/planer-wydarzenia";
+const PATH = "/narzedzia/planer-wydarzenia";
 const TITLE = t("clubs.planner.title");
 const DESCRIPTION = t("clubs.planner.description");
 

@@ -43,7 +43,7 @@ const TOOLS: readonly (readonly [string, string])[] = [
   ["/narzedzia/grupy-tempa", "toolGroups"],
   ["/tabela-tempa", "toolTables"],
   ["/dla-klubow", "toolClubs"],
-  ["/dla-klubow/planer-wydarzenia", "toolPlanner"],
+  ["/narzedzia/planer-wydarzenia", "toolPlanner"],
   ["/slownik/sztafeta", "toolGlossary"],
 ];
 

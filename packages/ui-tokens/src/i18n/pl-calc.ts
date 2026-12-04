@@ -685,6 +685,10 @@ export const plCalc = {
     q3: "Czy mogę podać szybszy powrót?",
     a3: "Tak, wpisz wartość ujemną, np. -5. Zawrotka przesunie się później.",
   },
+  eventPlanner: {
+    title: "Planer małego biegu dla organizatorów",
+    lead: "Punkty porządkowe, punkty z wodą, kubki i czas zamknięcia trasy dla małego biegu. Liczymy na Twoim urządzeniu, bez konta.",
+  },
   spectator: {
     title: "Kibic na trasie: o której biegacz minie punkt",
     description:
