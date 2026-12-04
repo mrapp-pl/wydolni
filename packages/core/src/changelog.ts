@@ -65,6 +65,22 @@ export function sortChangelog(entries: readonly ChangelogEntry[]): ChangelogEntr
     .map(({ entry }) => entry);
 }
 
+/** Wpisy starsze niż `latest` najnowszych, pogrupowane miesiącami (`YYYY-MM`, od najnowszego). Nie gubi żadnego wpisu. */
+export function splitChangelog(
+  entries: readonly ChangelogEntry[],
+  latest = 10,
+): { latest: ChangelogEntry[]; older: { month: string; entries: ChangelogEntry[] }[] } {
+  const sorted = sortChangelog(entries);
+  const older: { month: string; entries: ChangelogEntry[] }[] = [];
+  for (const entry of sorted.slice(latest)) {
+    const month = entry.date.slice(0, 7);
+    const last = older[older.length - 1];
+    if (last && last.month === month) last.entries.push(entry);
+    else older.push({ month, entries: [entry] });
+  }
+  return { latest: sorted.slice(0, latest), older };
+}
+
 /** Najnowsze wpisy ze zmianami, które wzięły się ze zgłoszeń użytkowników (do sekcji na /pomoz). Nie zmienia wejścia. */
 export function userDrivenChanges(entries: readonly ChangelogEntry[], limit = 10): ChangelogEntry[] {
   return sortChangelog(entries.filter((e) => e.fromUsers)).slice(0, Math.max(0, limit));
