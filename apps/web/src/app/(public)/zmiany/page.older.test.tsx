@@ -20,10 +20,11 @@ describe("/zmiany — older entries under disclosures", () => {
     for (let i = 0; i < 13; i++) expect(html).toContain(`id="e${i}"`);
   });
   it("shows 2 latest openly and groups the rest by month in closed disclosures", () => {
-    const [openPart, rest] = html.split("Starsze zmiany") as [string, string];
+    const openPart = html.split("<details")[0] as string;
+    const rest = html.slice(openPart.length);
     expect(openPart.match(/<li id="e/g)).toHaveLength(2);
-    expect(rest.match(/<details[^>]*>\s*<summary/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(rest).not.toMatch(/<details[^>]* open/);
+    expect(html.match(/<details[^>]*>\s*<summary/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(html).not.toMatch(/<details[^>]* open/);
     expect(rest).toContain("grudzień 2026 (9)");
     expect(rest).toContain("październik 2026 (2)");
   });

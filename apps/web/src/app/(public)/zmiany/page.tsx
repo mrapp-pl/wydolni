@@ -97,7 +97,6 @@ export default function ChangesPage() {
           </ol>
           {older.length > 0 ? (
             <div className="mt-6 flex max-w-prose flex-col gap-3">
-              <h2 className="text-md font-semibold text-ink">{t("changes.older")}</h2>
               {older.map((g) => (
                 <Disclosure key={g.month} summary={`${formatMonthYear(g.month)} (${g.entries.length})`}>
                   <ol className="flex flex-col gap-3">
