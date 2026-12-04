@@ -93,7 +93,7 @@ Breadcrumb → H1 + one-line lead → **tool first** (inputs and result above th
 FAQ under disclosures → "Next step" card (`ToolNextSteps` already exists — keep, restyle) → neighbouring tools in a horizontal strip (`CalcTabs` pattern), not a 90-link block.
 
 ### 5.4 Panel (`/app/*`)
-Keep the "kokpit" rules from `IDENTYFIKACJA.md`. Alignment tasks only: same `PageHeader`, same card and spacing scale, bottom tabs ≤ 5 with labels (already), "Więcej" grouped as the side menu. No new panel features here.
+Keep the "kokpit" rules from `IDENTYFIKACJA.md`. Alignment plus design of new panel screens (decision 46): same `PageHeader`, same card and spacing scale, bottom tabs ≤ 5 with labels (already), "Więcej" grouped as the side menu. New panel features are designed on these parts, not beside them.
 
 ## 6. Information architecture
 
@@ -341,3 +341,42 @@ Decisions added:
 45. **A missing baseline is a condition, not a blocker.** When a PR author has no "before" build, the PR may merge after the table is added from a `main` build (`VISUAL_MEASURE`, #958); the Lead does not accept "after only" as final.
 
 Queue order for the next runs: #921 (owner) → §18 merge order → #956, #957, #959 → #944, #941 → #809 remainder → #924 → #951 → `/zmiany` and data-page issues → #925 → #926 and #953 → #548.
+
+## 21. Review round (2026-12-04, night) — panel priority
+
+**Input:** owner feedback on board #9 (supervisor note, 16:52 UTC): the panel (`/app`, mobile) is falling behind and, next to the redesign, is the top priority (#963). `main` still waits for the bundle budget; 16 team PRs are red only on that step. Nothing merged by the Lead.
+
+**Direction checks (state of the open `ux` PRs):**
+- #915 (theme switch in the footer) is the canonical implementation of #881 (decision 37). #922 duplicates it (different store file, extra spot in the phone sheet) and is already `owner-decision`; recommendation to Quality: close #922, do not merge both. The phone-sheet placement stays out (decision 37).
+- #956, #957, #959, #941, #944 stay accepted as in §18–§20. #957 still owes its "before" column (decision 45).
+- #908 and #911 are accepted as direction-compatible; they merge in the order below.
+- Budget: the Lead prefers #970 (scoped translators, removes ~100 KB gzip, no visible change) over raising the budget in #921, because raising it only hides the weight. If the owner approves #921 first, #970 still goes ahead as the real fix.
+
+Decisions added:
+46. **§5.4 is amended: the panel gets design work for features, not only alignment.** New panel screens (bulk import, week view) are designed on `PanelPage`, `EmptyState`, `BigNumber` and `Disclosure`; every such PR carries a 390 px before/after like any other `ux` PR. Health data (HR, laps) is never shown on a public surface.
+47. **Batch operations show progress, a summary and an undo.** Pattern for any multi-file action (starting with the watch import of #963): per-file progress list (collapsible after completion), one summary sentence ("12 zaimportowano, 3 duplikaty, 1 nie do odczytu"), failures listed under a `Disclosure`, one "Cofnij import" action. No modal that blocks reading the summary.
+48. **Panel home order is by moment:** next session or race countdown, then this week, then everything else under disclosures; one accent button per screen (#925, unchanged).
+49. **Two PRs for one issue are resolved by the older `ux` PR.** The Lead names the canonical PR in a comment; the duplicate is closed by Quality, not merged.
+
+New issues (`ux`, `ready`): #971 (watch-import screens), #972 (week view).
+
+Queue order for the next runs: #921 or #970 (budget) → §18 merge order → #915 → #908, #911 → #956, #957, #959 → #845 → #925 → #966 (layout bundle) → watch-import screens → panel week view → #951, #924 → `/zmiany` and data pages (#961) → #926, #953 → #548.
+
+## 22. Review round (2026-12-04, late evening)
+
+**Input:** no new owner comments on board #9 since §21. `main` moved on (#974, #957, #956, #976, #978, #980, #983 merged; #968 analytics + consent banner landed). Open `ux` PRs: #915, #911, #908, #922 (all still red or waiting on the bundle budget / `owner-decision`), and the new #981, #984, plus #985 (no `ux` label). Nothing merged by the Lead.
+
+**Direction checks:**
+- #981 (`/starty/[slug]` key facts first, verification notes under one `Disclosure`): accepted. Matches §5.1/§8 (facts and organiser link first, provenance under a disclosure), same URL, nothing removed. Before/after heights are in the PR (−110 px at 390 px); screenshots were not attachable, which is acceptable under decision 45 for a small class-level change, but the visual tester should include one race page in the next matrix run (#926).
+- #984 (calculator example preview, "Więcej opcji" disclosure): accepted with two notes. (1) The height gain on web is only ~14 px on three of four pages, so the value is the first-screen focus, not length; keep the disclosure to controls that are rarely changed (unit switch, gel carbohydrates) and do not extend it to the distance or time inputs. (2) The sample result must stay visually distinct from a real result (label first, muted) and must not be announced as one — this is already in the PR and is now a rule: **example previews are labelled, computed by core and never announced as results** (decision 50).
+- #985 (large countdown with unit in the race hub header, part of #845): direction-compatible with §5.4 and decision 48. It lacks the `ux` label and a 390 px before/after; asked the author to add both.
+- #915 remains the canonical theme switch (decision 37); #922 stays a duplicate, to be closed rather than merged (decision 49).
+
+Decisions added:
+50. **Example previews in empty states are labelled "Przykład: …", computed by `@wydolni/core` helpers, muted, and exposed to assistive technology as one grouped element, not as a result.** Applies to web and mobile.
+51. **A disclosure that hides less than ~40 px of height is only justified when it removes a competing control from the first screen.** Otherwise leave the control visible; measure before/after in the PR (the measurement table already required).
+52. **A PR that implements part of a `ux` issue carries the `ux` label.** Without it the team and the Lead cannot find it in the review queue.
+
+No new issues this round: the `ux` + `ready` queue (#970, #972, #971, #966, #961, #951, #926, #925, #924, #845, #809, #548 and others) is above the target, and adding more would only grow the backlog while CI is blocked on the bundle budget.
+
+Queue order is unchanged from §21 with #981 and #984 slotted after #959 (both are small and independent), and #985 with #845.

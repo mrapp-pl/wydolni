@@ -136,7 +136,8 @@ describe("ciasteczka", () => {
       .map(rel)
       .sort();
     // A new place that sets cookies needs a deliberate decision: the httpOnly/secure/sameSite flags and an entry here.
-    expect(setters).toEqual(["apps/web/src/lib/supabase/server.ts", "apps/web/src/proxy.ts"]);
+    // google-analytics.ts only DELETES `_ga*` cookies (Max-Age=0) when the visitor withdraws consent (owner decision 4.12.2026).
+    expect(setters).toEqual(["apps/web/src/lib/google-analytics.ts", "apps/web/src/lib/supabase/server.ts", "apps/web/src/proxy.ts"]);
   });
 
   it("sesja Supabase przekazuje opcje z biblioteki dalej bez ich nadpisywania", () => {
