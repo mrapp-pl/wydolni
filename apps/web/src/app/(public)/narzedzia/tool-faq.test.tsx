@@ -2,6 +2,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import IntervalTimes from "./czasy-odcinkow/page";
+import PaceGroups from "./grupy-tempa/page";
+import StartCard from "./karta-startu/page";
+import Outline from "./konspekt-zajec/page";
+import Daylight from "./swiatlo-dnia/page";
+import StartBag from "./torba-startowa/page";
+import GroupSession from "./trening-grupowy/page";
 import RunWalk from "./marszobieg/page";
 import Metronome from "./metronom-biegowy/page";
 import IntervalTimer from "./stoper-interwalow/page";
@@ -13,6 +19,12 @@ const PAGES = [
   ["/narzedzia/metronom-biegowy", Metronome],
   ["/narzedzia/stoper-interwalow", IntervalTimer],
   ["/narzedzia/czasy-odcinkow", IntervalTimes],
+  ["/narzedzia/grupy-tempa", PaceGroups],
+  ["/narzedzia/karta-startu", StartCard],
+  ["/narzedzia/torba-startowa", StartBag],
+  ["/narzedzia/swiatlo-dnia", Daylight],
+  ["/narzedzia/konspekt-zajec", Outline],
+  ["/narzedzia/trening-grupowy", GroupSession],
 ] as const;
 
 describe("FAQ on tool pages", () => {
@@ -31,6 +43,8 @@ describe("FAQ on tool pages", () => {
         expect(text).toContain(q.acceptedAnswer.text);
       }
       expect(text).not.toMatch(/calc\.toolFaq|undefined/);
+      expect(html.match(/"@type":"FAQPage"/g)).toHaveLength(1);
+      expect(faq!.mainEntity!.every((q) => q.acceptedAnswer.text.length > 20 && !q.acceptedAnswer.text.includes("  "))).toBe(true);
       expect(sitemap().map((e) => new URL(e.url).pathname)).toContain(path);
     });
   }

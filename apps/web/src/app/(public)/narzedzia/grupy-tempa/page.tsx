@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PaceGroupsTool } from "@/components/calc/PaceGroupsTool";
+import { toolFaq, faqJsonLd } from "@/components/calc/faq";
+import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -21,8 +23,10 @@ export function generateMetadata(): Metadata {
 }
 
 export default function PaceGroupsPage() {
+  const faq = toolFaq("paceGroups");
   const graph = [
     webApplicationJsonLd({ name: t("calc.paceGroups.title"), description: t("calc.paceGroups.description"), path: PATH }),
+    faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
@@ -44,6 +48,7 @@ export default function PaceGroupsPage() {
           <Link href="/narzedzia/konspekt-zajec" className="underline">{t("calc.outline.breadcrumb")}</Link>
         </p>
       </section>
+      <ToolFaq items={faq} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

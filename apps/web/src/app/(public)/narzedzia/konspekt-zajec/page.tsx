@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { OutlineTool } from "@/components/calc/OutlineTool";
+import { toolFaq, faqJsonLd } from "@/components/calc/faq";
+import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { ToolSpace } from "@/components/calc/ToolSpace";
 import { Card } from "@/components/ui/Card";
@@ -24,8 +26,10 @@ export function generateMetadata(): Metadata {
 }
 
 export default function OutlinePage() {
+  const faq = toolFaq("outline");
   const graph = [
     webApplicationJsonLd({ name: t("calc.outline.title"), description: t("calc.outline.description"), path: PATH }),
+    faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
@@ -51,6 +55,7 @@ export default function OutlinePage() {
           <Link href="/narzedzia/trening-grupowy" className="inline-flex min-h-10 items-center underline pointer-coarse:min-h-11">{t("calc.groupSession.title")}</Link>
         </p>
       </section>
+      <ToolFaq items={faq} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

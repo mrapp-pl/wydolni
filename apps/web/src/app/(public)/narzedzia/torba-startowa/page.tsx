@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StartBagFromUrl, StartBagTool } from "@/components/calc/StartBagTool";
+import { toolFaq, faqJsonLd } from "@/components/calc/faq";
+import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -23,8 +25,10 @@ export function generateMetadata(): Metadata {
 }
 
 export default function StartBagPage() {
+  const faq = toolFaq("startBag");
   const graph = [
     webApplicationJsonLd({ name: t("calc.startBag.title"), description: t("calc.startBag.description"), path: PATH }),
+    faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
@@ -48,6 +52,7 @@ export default function StartBagPage() {
           </Link>
         </p>
       </section>
+      <ToolFaq items={faq} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

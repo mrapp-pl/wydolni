@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { GroupSessionTool } from "@/components/calc/GroupSessionTool";
 import { GroupSessionFallback } from "@/components/calc/ToolFallbacks";
+import { toolFaq, faqJsonLd } from "@/components/calc/faq";
+import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { TOOL_SPACE } from "@/components/calc/ToolSpace";
 import { Card } from "@/components/ui/Card";
@@ -25,8 +27,10 @@ export function generateMetadata(): Metadata {
 }
 
 export default function GroupSessionPage() {
+  const faq = toolFaq("groupSession");
   const graph = [
     webApplicationJsonLd({ name: t("calc.groupSession.title"), description: t("calc.groupSession.description"), path: PATH }),
+    faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
@@ -56,6 +60,7 @@ export default function GroupSessionPage() {
           <Link href="/narzedzia/konspekt-zajec" className="underline">{t("calc.outline.breadcrumb")}</Link>
         </p>
       </section>
+      <ToolFaq items={faq} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
