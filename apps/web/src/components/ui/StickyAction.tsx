@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ABOVE_BOTTOM_NAV } from "./layout";
 
 /**
  * Primary action of a long form. On a phone it stays pinned just above the bottom navigation while the inputs scroll
@@ -7,7 +8,7 @@ import type { ReactNode } from "react";
  */
 export function StickyAction({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 rounded-control border border-line bg-surface/95 p-2 shadow-sm backdrop-blur-sm wide:static wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none wide:backdrop-blur-none">
+    <div data-sticky-action className={`sticky ${ABOVE_BOTTOM_NAV} z-10 rounded-control border border-line bg-surface/95 p-2 shadow-sm backdrop-blur-sm wide:static wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none wide:backdrop-blur-none`}>
       {children}
     </div>
   );
