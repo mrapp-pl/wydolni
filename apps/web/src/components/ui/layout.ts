@@ -19,3 +19,6 @@ export const LEAD_CLASS = "max-w-prose text-md text-muted";
 
 /** Gap utilities (px = 4 × step) that page templates may use. */
 export const ALLOWED_GAP_STEPS = ["1", "2", "3", "4", "6", "8", "12"] as const;
+
+/** Panel screens ("kokpit"): header → blocks on a 16 px rhythm — denser than public pages, still on the spacing scale. */
+export const PANEL_STACK = "flex flex-col gap-4";

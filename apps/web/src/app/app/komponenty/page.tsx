@@ -4,16 +4,14 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { PanelPage } from "@/components/panel/PanelPage";
 
 // Podgląd komponentów do przeglądów wyglądu (design-refinement). Poza menu, bez danych.
 export const metadata: Metadata = { title: t("preview.title") };
 
 export default function ComponentsPreviewPage() {
   return (
-    <>
-      <PageHeader title={t("preview.title")} lead={t("preview.lead")} />
-
+    <PanelPage title={t("preview.title")} lead={t("preview.lead")}>
       <Card className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">{t("preview.buttons")}</h2>
         <div className="flex flex-wrap gap-3">
@@ -41,6 +39,6 @@ export default function ComponentsPreviewPage() {
         <h2 className="text-lg font-semibold">{t("preview.empty")}</h2>
         <EmptyState icon="journal" text={t("panel.journal.empty")} />
       </Card>
-    </>
+    </PanelPage>
   );
 }

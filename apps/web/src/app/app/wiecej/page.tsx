@@ -4,17 +4,16 @@ import { MoreList } from "@/components/panel/PanelNav";
 import { InstallCard } from "@/components/pwa/InstallCard";
 import { installTexts } from "@/components/pwa/install-texts";
 import { FeedbackLinks } from "@/components/site/FeedbackLinks";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { PanelPage } from "@/components/panel/PanelPage";
 
 export const metadata: Metadata = { title: t("panel.more.title") };
 
 export default function MorePage() {
   return (
-    <>
-      <PageHeader title={t("panel.more.title")} />
+    <PanelPage title={t("panel.more.title")}>
       <InstallCard texts={installTexts()} />
       <MoreList />
       <FeedbackLinks className="mt-6" />
-    </>
+    </PanelPage>
   );
 }
