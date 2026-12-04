@@ -2940,18 +2940,6 @@ export const plCalcContent = {
         faq3q: "Jak sprawdzić, czy 80 minut jest realne?",
         faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
       },
-      "10-km-90-min": {
-        title: "10 km w 90 minut — tempo i przebiegówka co km",
-        description: "10 km w 90 minut: średnie tempo 9:00 na km, tabela międzyczasów co kilometr i wariant z negative splitem. Darmowy kalkulator, bez konta.",
-        name: "10 km w 90 minut",
-        lead: "Aby przebiec 10 km w 1:30:00, trzeba biec średnio {pace} na kilometr.",
-        faq1q: "Jakie tempo na 10 km w 90 minut?",
-        faq1a: "Średnio {pace} na kilometr, czyli {speed} km/h. Przy równym tempie 5 km mija po {t5}, a 8 km po {t8}.",
-        faq2q: "Co pokazuje ta strona?",
-        faq2a: "Kalkulator tylko pokazuje, jakie tempo odpowiada czasowi; to nie jest ocena ani zalecenie treningowe.",
-        faq3q: "Jak sprawdzić, czy 90 minut jest realne?",
-        faq3a: "Wpisz wynik z innego dystansu do kalkulatora prognozy wyniku. To szacunek, nie obietnica; trasa i pogoda zmieniają czas.",
-      },
       "10-km-38-min": {
         title: "10 km w 38 minut — tempo i przebiegówka co km",
         description: "10 km w 38 minut: średnie tempo 3:48 na km, tabela międzyczasów co kilometr i wariant z negative splitem. Darmowy kalkulator, bez konta.",
