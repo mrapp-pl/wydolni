@@ -40,7 +40,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     date: "2026-11-16",
     status: "draft",
     effectiveFrom: null,
-    sha256: "7d36010f42067d1a7a4e0c07c777a8e93a371c6558ecdd51876968dfcb24401b",
+    sha256: "40225c3a2fe57900130165a15b067114f7512d1739a013af3b34cb07b1560217",
     requiresAcceptance: true,
   },
   {
@@ -51,7 +51,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     date: "2026-11-29",
     status: "draft",
     effectiveFrom: null,
-    sha256: "000466699fed604460335f0b72037e8b3b3bcd6e5aeccbb0405676597c03575e",
+    sha256: "9cd439eb487d066a2d1520c3138177f352efad48b89e7b6bb95c871ee2f152d1",
     requiresAcceptance: false,
   },
   {
@@ -62,7 +62,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     date: "2026-11-16",
     status: "draft",
     effectiveFrom: null,
-    sha256: "119f4defc506d44d4513a0ca937dcdbaba59cc38e3394207bce1b5b27ca3a772",
+    sha256: "87ed22ae9ec03c819c4474d56c1b1f7bdc26c917c3bb452b11b7f53f316534f3",
     requiresAcceptance: true,
   },
   {

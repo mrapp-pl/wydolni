@@ -8,7 +8,7 @@ import { runCost } from "./nutrition";
 import { DISTANCE_KM, fitnessIndex, t10kFromResult, timeForFitnessIndex, type PaceRange } from "./paces";
 import { courseCorrection, predictFromFormula, predictRace, type RacePrediction } from "./predict";
 import { runningCostMinetti } from "./treadmill";
-import { formatDuration, formatPace, paceFrom } from "./time";
+import { MAX_DURATION_S, formatDuration, formatPace, paceFrom } from "./time";
 
 // --- wejście ------------------------------------------------------------------
 
@@ -25,12 +25,12 @@ export function parseDecimal(input: string): number | null {
  * Liczba bez dwukropka to minuty ("50" → 50:00, "4,5" → 4:30). Minuty i sekundy po dwukropku muszą być < 60.
  * Zwraca sekundy > 0 albo null.
  */
-export function parseClock(input: string): number | null {
+export function parseClock(input: string, maxSeconds = MAX_DURATION_S): number | null {
   const s = input.trim().replace(/\s+/g, "");
   if (s === "") return null;
   if (!s.includes(":")) {
     const minutes = parseDecimal(s);
-    return minutes !== null && minutes > 0 ? minutes * 60 : null;
+    return minutes !== null && minutes > 0 && minutes * 60 <= maxSeconds ? minutes * 60 : null;
   }
   const parts = s.split(":");
   if (parts.length > 3) return null;
@@ -41,7 +41,7 @@ export function parseClock(input: string): number | null {
   if (tail.some((p) => p === null || p >= 60)) return null;
   if (rest.some((p) => p.length !== 2 && !p.includes(",") && !p.includes("."))) return null;
   const total = [Number(head), ...(tail as number[])].reduce((acc, part) => acc * 60 + part, 0);
-  return total > 0 ? total : null;
+  return Number.isFinite(total) && total > 0 && total <= maxSeconds ? total : null;
 }
 
 /** Liczba do wyświetlenia po polsku: przecinek dziesiętny, bez „-0,0”. */

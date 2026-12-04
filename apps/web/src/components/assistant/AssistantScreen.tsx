@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXTAREA_CLASS } from "@/components/ui/layout";
 import { useEffect, useId, useMemo, useState } from "react";
 import { COACH_LIMITS, createCoachRepo } from "@wydolni/data/coach";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -65,7 +66,7 @@ function InstructionsCard() {
               setSaved(false);
             }}
             placeholder={t("assistant.instructions.placeholder")}
-            className="min-h-32 w-full resize-y rounded-control border border-line bg-surface px-3 py-2 text-md text-ink placeholder:text-muted focus-visible:border-accent focus-visible:outline-offset-0"
+            className={`min-h-32 resize-y ${TEXTAREA_CLASS}`}
           />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variant="secondary">

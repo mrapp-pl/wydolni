@@ -14,7 +14,7 @@ export const plCalcContent = {
     predict: {
       example: "10 km w 50:00 daje prognozę półmaratonu {hm} i maratonu {marathon}.",
       method:
-        "Riegel (1981) zauważył, że czas rośnie z dystansem nieco szybciej niż proporcjonalnie: T₂ = T₁ × (D₂ / D₁)^1,06. To prosta reguła, najlepsza dla dystansów bliskich wynikowi wyjściowemu.\n\nWzór Danielsa–Gilberta (1979) łączy dwie zależności: ile tlenu kosztuje bieg z daną prędkością i jaką część VO₂max da się utrzymać przez dany czas. Z wyniku liczymy indeks formy, a potem szukamy czasu, który na innym dystansie daje ten sam indeks. Liczymy wzorem, nie z tabeli.\n\nPrzedział rozpinamy między obiema metodami. Im dalej od dystansu wyjściowego, tym metody bardziej się rozchodzą — i tym szerszy przedział.",
+        "Riegel (1981) zauważył, że czas rośnie z dystansem nieco szybciej niż proporcjonalnie: T₂ = T₁ × (D₂ / D₁)^1,06. To prosta reguła, najlepsza dla dystansów bliskich wynikowi wyjściowemu.\n\nWzór Danielsa–Gilberta (1979) łączy dwie zależności: ile tlenu kosztuje bieg z daną prędkością i jaką część VO₂max da się utrzymać przez dany czas. Z wyniku liczymy indeks formy, a potem szukamy czasu, który na innym dystansie daje ten sam indeks. Liczymy wzorem, nie z tabeli.\n\nPrzedział rozpinamy między obiema metodami. Im dalej od dystansu wyjściowego, tym metody bardziej się rozchodzą — i tym szerszy przedział.\n\nDrugi wynik (opcjonalny): liczymy prognozę osobno z każdego wyniku i pokazujemy, o ile procent się różnią. Z dwóch wyników na różnych dystansach (co najmniej 1,5× różnicy) wyznaczamy też własny wykładnik Riegela. Im większa rozbieżność, tym mniej pewne oszacowanie.",
       caveats:
         "Prognoza zakłada trening pod dany dystans. Bez długich wybiegań i odpowiedniej objętości prognoza maratonu bywa zbyt optymistyczna. Upał, wiatr i trasa z przewyższeniem wydłużają czas.",
     },
@@ -437,6 +437,13 @@ export const plCalcContent = {
         "Procent dotyczy prędkości, nie czasu na kilometr: tempo przy danym procencie to tempo odniesienia podzielone przez ten procent (jako ułamek). Mniej niż 100% oznacza wolniej, więcej niż 100% szybciej. Tempo zaokrąglamy do pełnej sekundy, a prędkość do 0,1 km/h.",
       caveats:
         "To rachunek na liczbach: nie uwzględnia podbiegów, upału ani zmęczenia, a procent z planu bywa liczony inaczej (np. od tętna). Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
+    },
+    beepTest: {
+      example: "Poziom 7, odcinek 5 to razem {shuttles} odcinków, czyli {distance} m.",
+      method:
+        "Odcinki ukończonych poziomów plus numer odcinka na ostatnim poziomie; dystans to odcinki razy 20 m. Prędkość: 8,5 km/h plus 0,5 km/h na poziom.",
+      caveats:
+        "Standardowy protokół 20 m; inne warianty testu mają inne liczby. Nie oceniamy kondycji ani zdrowia. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
     },
     efficiencyFactor: {
       example: "Tempo 6:00/km przy średnim tętnie 150 daje współczynnik ok. {ef} m/min na uderzenie serca.",
@@ -1007,6 +1014,14 @@ export const plCalcContent = {
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
+    beepTest: {
+      q1: "Co to jest beep test?",
+      a1: "Bieg wahadłowy na 20 m w rytm sygnałów, coraz szybszy z poziomu na poziom. Wynik to poziom i odcinek, na którym kończysz.",
+      q2: "Jak policzyć dystans z wyniku?",
+      a2: "Zsumuj odcinki i pomnóż przez 20 m. Poziom 7, odcinek 5 to 56 odcinków, czyli 1120 m.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
     efficiencyFactor: {
       q1: "Co to jest współczynnik efektywności?",
       a1: "Prędkość w metrach na minutę podzielona przez średnie tętno. Im wyższy przy podobnym wysiłku, tym więcej prędkości na jedno uderzenie serca.",
@@ -1189,7 +1204,7 @@ export const plCalcContent = {
       q2: "Dlaczego prognoza na maraton bywa zbyt optymistyczna?",
       a2: "Wzory zakładają podobny poziom przygotowania do obu dystansów. Do maratonu potrzeba zwykle większej objętości treningu niż do 10 km, więc różnica bywa duża.",
       q3: "Z jakiego wyniku najlepiej liczyć prognozę?",
-      a3: "Z niedawnego, w pełni wysiłkowego startu lub testu na dystansie zbliżonym do docelowego.",
+      a3: "Z niedawnego, w pełni wysiłkowego startu lub testu na dystansie zbliżonym do docelowego. Możesz dodać drugi wynik: zobaczysz prognozę z każdego z nich i różnicę — im większa rozbieżność, tym mniej pewne oszacowanie.",
     },
     marathon: {
       q1: "Jak policzyć przewidywany czas maratonu?",
@@ -1367,6 +1382,9 @@ export const plCalcContent = {
     colPage: "Szczegóły",
     details: "Międzyczasy",
     paceUnit: "/km",
+    searchLabel: "Znajdź cel lub dystans (np. 50:00 albo maraton)",
+    searchCount: "Pasujących wierszy: {count}",
+    searchEmpty: "Brak wierszy pasujących do wyszukiwania.",
     cardsTitle: "Strony celów z międzyczasami",
     cardsToggle: "Wszystkie strony celów",
     cardsLead: "Dla tych celów przygotowaliśmy tabele międzyczasów (co kilometr na 5 i 10 km, co 5 km na dłuższych dystansach) i wariant z negative splitem.",

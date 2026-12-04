@@ -65,3 +65,21 @@ describe("HubHeader", () => {
     expect(html).not.toContain("<input");
   });
 });
+
+describe("H1 role", () => {
+  it("every <h1> in web sources uses H1_CLASS (embed, poster and the shared header excepted)", () => {
+    const SRC = join(__dirname, "../..");
+    const exempt = ["embed/", "dla-klubow/plakat/", ".test."];
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) return walk(path);
+        return path.endsWith(".tsx") ? [path] : [];
+      });
+    const offenders = walk(SRC)
+      .filter((f) => !exempt.some((e) => f.includes(e)))
+      .filter((f) => /<h1 className="/.test(readFileSync(f, "utf8")))
+      .map((f) => f.replace(SRC, "src"));
+    expect(offenders).toEqual([]);
+  });
+});

@@ -177,6 +177,11 @@ export default function HelpPage() {
         </Link>
       </p>
       <p className="max-w-prose text-md text-ink">
+        <Link href="/pomoz/dodaj-miasto" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+          {t("help.cityBuilder.link")}
+        </Link>
+      </p>
+      <p className="max-w-prose text-md text-ink">
         <Link href="/odznaka" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
           {t("help.badgeLink")}
         </Link>

@@ -1244,6 +1244,88 @@ export const plGuides = {
       a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
     },
   },
+  snowIce: {
+    name: "Bieganie po śniegu i lodzie: tempo, buty i bezpieczna trasa",
+    title: "Bieganie po śniegu i lodzie: praktyczny poradnik",
+    description:
+      "Jak biegać zimą, gdy jest śnieg i lód: luźniejsze tempo, buty z lepszą przyczepnością, wybór trasy i krótszy krok. Praktyczne wskazówki i linki do kalkulatorów.",
+    lead: "Śnieg i lód zmieniają bieganie bardziej niż sam mróz: wolniejsze tempo, krótszy krok i większa uwaga na podłoże. Poniżej praktyczne wskazówki, jak biegać zimą wygodnie i bez zbędnego ryzyka poślizgu.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani dietetyczna. Jeśli masz wątpliwości co do zdrowia lub bezpieczeństwa biegania zimą, zapytaj lekarza lub trenera. Nie zastępuje komunikatów o pogodzie ani zasad obowiązujących na trasie.",
+    paceTitle: "Tempo i wysiłek",
+    paceBody:
+      "Na śniegu i lodzie tempo spada nawet przy tym samym wysiłku, bo odbicie jest słabsze, a mięśnie stabilizujące pracują intensywniej. Biegnij raczej na odczucie niż na zegarek: spokojna rozmowa w biegu to dobra wskazówka, że wysiłek jest właściwy. Zimowy trening z wolniejszym tempem nadal jest wartościowym treningiem.",
+    shoesTitle: "Buty i przyczepność",
+    shoesBody:
+      "Przy świeżym lub ubitym śniegu pomagają buty z głębszym bieżnikiem, a na śliskich odcinkach nakładki z kolcami lub małymi śrubami na podeszwę. Sprawdź, czy dobrze trzymają się buta, i zdejmij je przed wejściem na suchy asfalt lub płytki. Dobrze dobrane skarpety i suche stopy ułatwiają dłuższy bieg.",
+    routeTitle: "Wybór trasy",
+    routeBody:
+      "Wybieraj trasy, na których śnieg jest ubity lub odśnieżony: ścieżki w parkach, leśne drogi i miejsca często uczęszczane. Unikaj stromych zbiegów i schodów, a lód na mostach i w cieniu traktuj ostrożnie. Przy długich biegach lepsza jest pętla blisko domu niż jedna długa trasa, z której trudno wrócić.",
+    safetyTitle: "Krok i bezpieczeństwo",
+    safetyBody:
+      "Na śliskim podłożu skróć krok, lądując bliżej pod sobą, i utrzymuj lekko ugięte kolana. Zwolnij na zakrętach i zbiegach, a ręce trzymaj swobodnie, bo ułatwiają równowagę. Zimą szybciej robi się ciemno, więc zadbaj o odblaski i oświetlenie, a znajomym przekaż, dokąd biegniesz.",
+    afterTitle: "Po treningu",
+    afterBody:
+      "Po powrocie zmień mokre ubranie na suche i wyjmij wkładki z butów, żeby wyschły. Gdy warunki są bardzo trudne, na przykład przy marznącym deszczu lub gołoledzi, rozsądną alternatywą bywa bieżnia lub trening siłowy w domu zamiast biegu na zewnątrz.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "To praktyka opisywana w poradnikach dla biegaczy i zdrowy rozsądek, nie norma ani zalecenie medyczne. Warunki bywają różne, więc zawsze dostosuj bieg do pogody, swojego doświadczenia i własnego samopoczucia.",
+    toolsTitle: "Przydatne narzędzia",
+    toolOutfit: "Kalkulator: co założyć na bieg",
+    toolDaylight: "Kalkulator: światło dzienne",
+    toolWinter: "Poradnik: ubiór na bieganie zimą",
+    toolDark: "Poradnik: bieganie po zmroku",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy można biegać po śniegu?",
+      a1: "Tak, wiele osób biega zimą po śniegu. Zwolnij, skróć krok i wybieraj ubite lub odśnieżone trasy; przy gołoledzi rozważ bieżnię.",
+      q2: "Jakie buty na śnieg i lód?",
+      a2: "Pomagają buty z głębszym bieżnikiem, a na śliskich odcinkach nakładki z kolcami. Sprawdź, czy dobrze trzymają się buta, i zdejmij je na suchej nawierzchni.",
+      q3: "Czy po śniegu biega się wolniej?",
+      a3: "Zwykle tak, bo odbicie jest słabsze, a podłoże mniej stabilne. Biegnij na odczucie, a nie na zegarek.",
+    },
+  },
+  dayTime: {
+    name: "Bieganie rano czy wieczorem: jak wybrać porę dnia",
+    title: "Bieganie rano czy wieczorem: jak wybrać porę",
+    description:
+      "Kiedy biegać: rano czy wieczorem? Praktyczne plusy i minusy obu pór dnia: światło, upał, ruch na trasie, rutyna i próba pory startu przed zawodami.",
+    lead: "Nie ma jednej najlepszej pory na bieganie. Najlepsza jest ta, o której naprawdę wychodzisz z domu, więc wybór zwykle sprowadza się do planu dnia, pogody i światła. Poniżej praktyczne plusy i minusy obu pór oraz sposób na wypróbowanie obu.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani dietetyczna. Jeśli masz wątpliwości co do zdrowia lub pory treningu, zapytaj lekarza. Nie zastępuje regulaminów parków i imprez.",
+    morningTitle: "Bieganie rano",
+    morningBody:
+      "Poranek daje spokojniejszą trasę, mniej ludzi i zwykle chłodniejsze powietrze, a trening jest zrobiony, zanim dzień go przesunie. Minusem bywa ciemność zimą i sztywniejsze początkowe minuty, więc przeznacz na rozgrzewkę trochę więcej czasu i zacznij spokojniej niż zwykle.",
+    eveningTitle: "Bieganie wieczorem",
+    eveningBody:
+      "Wieczorem łatwiej biega się w ciepłe dni, a po pracy trening bywa sposobem na odcięcie się od obowiązków. Minusem są zmęczenie po dniu, plany, które się zmieniają, tłok na popularnych ścieżkach i brak światła po zmroku, więc zadbaj o odblaski i oświetlenie.",
+    heatTitle: "Pogoda i światło",
+    heatBody:
+      "Latem najchłodniej bywa rano i późnym wieczorem, a w środku dnia upał spowalnia i męczy bardziej, więc tempo warto wtedy luzować. Zimą wybierz godziny, w których jest jasno, albo biegaj w oświetlonych miejscach. Godziny wschodu i zachodu w Twoim mieście sprawdzisz w kalkulatorze światła dziennego.",
+    routineTitle: "Rutyna ważniejsza niż godzina",
+    routineBody:
+      "Stała pora ułatwia nawyk: ten sam dzień i godzina w kalendarzu to mniej decyzji do podjęcia. Jeśli nie wiesz, co Ci pasuje, przez dwa tygodnie biegaj o jednej porze, potem przez kolejne dwa o drugiej i zobacz, kiedy łatwiej Ci wyjść z domu i jak się czujesz.",
+    raceTitle: "Pora startu zawodów",
+    raceBody:
+      "Wiele biegów startuje przedpołudniem, więc przed ważnym startem warto kilka razy przebiec spokojny trening o podobnej godzinie. Dzięki temu wiesz, jak zaplanować pobudkę i rozgrzewkę; konkretną godzinę startu sprawdź w regulaminie organizatora.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "To praktyka opisywana w poradnikach dla biegaczy i zdrowy rozsądek, nie norma ani zalecenie medyczne. Preferencje bywają różne: jednym lepiej biega się rano, innym wieczorem, a to, co sprawdza się u Ciebie, jest ważniejsze niż ogólna zasada.",
+    toolsTitle: "Przydatne narzędzia",
+    toolHeat: "Kalkulator: tempo w upale",
+    toolDaylight: "Kalkulator: światło dzienne",
+    toolDark: "Poradnik: bieganie po zmroku",
+    toolWeek: "Poradnik: ile razy w tygodniu biegać",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy lepiej biegać rano czy wieczorem?",
+      a1: "Nie ma jednej odpowiedzi. Wybierz porę, o której możesz biegać regularnie i bezpiecznie: z odpowiednim światłem i bez upału. Warto wypróbować obie i zobaczyć, która Ci pasuje.",
+      q2: "O której godzinie biegać latem?",
+      a2: "Najchłodniej bywa wcześnie rano i późnym wieczorem, więc te pory są zwykle wygodniejsze niż południe. Zabieraj wodę i dostosuj tempo do temperatury.",
+      q3: "Czy muszę biegać o godzinie startu zawodów?",
+      a3: "Nie musisz, ale kilka spokojnych treningów o podobnej porze przed ważnym startem pomaga zaplanować pobudkę i rozgrzewkę. Godzinę startu sprawdź w regulaminie biegu.",
+    },
+  },
   windRun: {
     name: "Bieganie pod wiatr: o ile zwolnić tempo",
     title: "Bieganie pod wiatr: o ile zwolnić? Tabela tempa",

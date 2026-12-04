@@ -6,9 +6,11 @@ import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, numberValue } from "./fields";
 import { ResultEmpty, ResultHero, ResultNote, ResultTable } from "./results";
+import { ShareResult, useLinkState } from "./share";
 
 export function CooperCalc() {
   const [distance, setDistance] = useState("");
+  useLinkState("cooper", (s) => setDistance(s.distance ?? ""));
   const meters = numberValue(distance, COOPER_RANGE_M.min - 1, COOPER_RANGE_M.max);
   const vo2 = meters !== null ? vo2maxCooper(meters) : null;
   const equivalents = meters !== null ? cooperEquivalents(meters) : null;
@@ -48,6 +50,7 @@ export function CooperCalc() {
                 <ResultNote>{t("calc.calculators.cooper.equivalentsNote")}</ResultNote>
               </>
             ) : null}
+            <ShareResult id="cooper" state={{ distance }} />
           </>
         ) : (
           <ResultEmpty text={t("calc.calculators.cooper.empty")} />

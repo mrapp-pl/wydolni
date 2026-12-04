@@ -361,3 +361,38 @@ Decisions added:
 New issues (`ux`, `ready`): #971 (watch-import screens), #972 (week view).
 
 Queue order for the next runs: #921 or #970 (budget) → §18 merge order → #915 → #908, #911 → #956, #957, #959 → #845 → #925 → #966 (layout bundle) → watch-import screens → panel week view → #951, #924 → `/zmiany` and data pages (#961) → #926, #953 → #548.
+
+## 22. Review round (2026-12-04, late evening)
+
+**Input:** no new owner comments on board #9 since §21. `main` moved on (#974, #957, #956, #976, #978, #980, #983 merged; #968 analytics + consent banner landed). Open `ux` PRs: #915, #911, #908, #922 (all still red or waiting on the bundle budget / `owner-decision`), and the new #981, #984, plus #985 (no `ux` label). Nothing merged by the Lead.
+
+**Direction checks:**
+- #981 (`/starty/[slug]` key facts first, verification notes under one `Disclosure`): accepted. Matches §5.1/§8 (facts and organiser link first, provenance under a disclosure), same URL, nothing removed. Before/after heights are in the PR (−110 px at 390 px); screenshots were not attachable, which is acceptable under decision 45 for a small class-level change, but the visual tester should include one race page in the next matrix run (#926).
+- #984 (calculator example preview, "Więcej opcji" disclosure): accepted with two notes. (1) The height gain on web is only ~14 px on three of four pages, so the value is the first-screen focus, not length; keep the disclosure to controls that are rarely changed (unit switch, gel carbohydrates) and do not extend it to the distance or time inputs. (2) The sample result must stay visually distinct from a real result (label first, muted) and must not be announced as one — this is already in the PR and is now a rule: **example previews are labelled, computed by core and never announced as results** (decision 50).
+- #985 (large countdown with unit in the race hub header, part of #845): direction-compatible with §5.4 and decision 48. It lacks the `ux` label and a 390 px before/after; asked the author to add both.
+- #915 remains the canonical theme switch (decision 37); #922 stays a duplicate, to be closed rather than merged (decision 49).
+
+Decisions added:
+50. **Example previews in empty states are labelled "Przykład: …", computed by `@wydolni/core` helpers, muted, and exposed to assistive technology as one grouped element, not as a result.** Applies to web and mobile.
+51. **A disclosure that hides less than ~40 px of height is only justified when it removes a competing control from the first screen.** Otherwise leave the control visible; measure before/after in the PR (the measurement table already required).
+52. **A PR that implements part of a `ux` issue carries the `ux` label.** Without it the team and the Lead cannot find it in the review queue.
+
+No new issues this round: the `ux` + `ready` queue (#970, #972, #971, #966, #961, #951, #926, #925, #924, #845, #809, #548 and others) is above the target, and adding more would only grow the backlog while CI is blocked on the bundle budget.
+
+Queue order is unchanged from §21 with #981 and #984 slotted after #959 (both are small and independent), and #985 with #845.
+
+## 23. Review round (2026-12-04, night, late)
+
+**Input:** no new owner comments on board #9 since §22. The bundle-budget blocker is gone (#995 merged); `main` builds again. Merged since §22: #915 (theme switch, canonical), #908, #911, #984, #985, #986, #988, #990, #993, #999, #1000. Open `ux` PRs: #981 (race page, key facts first) and #922 (theme switch in the phone sheet, `owner-decision`).
+
+**Direction checks:**
+- #981: still accepted (§22). It only needs a rebase onto `main`; no direction change.
+- #922: duplicates #915 and conflicts with it. The only part not already on `main` is the theme switch in the phone More sheet, which decision 37 keeps out (the footer is the single place; the sheet is for navigation). Recommendation to Quality and the owner: close #922; no second implementation of the switch.
+- #990 (shared `H1_CLASS` + guard test) is the model for the next guard: one test per shared role, not per page.
+
+Decisions added:
+53. **Home tile grids never leave an orphan on phone.** A group of N cards in two columns has an even N, or the last card spans the full width (#994 item 1, #966).
+54. **Panel and public hubs for the same content share one component and one group list.** After #1000 the calculators hub is the reference; a new group is added in one place (#994 item 2 closed by #1000).
+55. **Next work is verification, not new screens.** With the budget blocker removed, the order is: rebase #981 → #994 items 1 and 4 and #966 (layout bundle) → #951 and #924 (tool screens on phone) → #925 (panel home) → #971 and #972 (watch import, week view) → #926 matrix run after those land → #809 remainder.
+
+No new issues this round: 12 `ux` + `ready` issues are open, so the queue is still above what the lanes can absorb.

@@ -10,7 +10,7 @@ import {
   type DistanceUnit,
   type RaceDistanceId,
 } from "@wydolni/core/calculators";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { Field } from "@/components/ui/Field";
 import { fieldClass, SelectField, numberValue, CalcField, LiveAnnounce, type Option } from "./fields-base";
 

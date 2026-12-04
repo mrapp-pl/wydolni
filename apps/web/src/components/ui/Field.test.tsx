@@ -62,3 +62,38 @@ describe("Field: oznaczenie pól", () => {
     expect(html).not.toContain("opcjonalnie");
   });
 });
+
+describe("Field numeric keyboard behaviour (#883)", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  async function mountField(node: React.ReactElement) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => createRoot(host).render(node));
+    return host.querySelector("input") as HTMLInputElement;
+  }
+
+  it("numeric: focus selects the value, caller onFocus still runs, enterKeyHint is next", async () => {
+    let called = 0;
+    const input = await mountField(<Field label="Czas" numeric defaultValue="4:30" onFocus={() => { called += 1; }} />);
+    expect(input.getAttribute("enterkeyhint")).toBe("next");
+    await act(async () => input.focus());
+    expect(called).toBe(1);
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(4);
+  });
+
+  it("numeric: the caller can set enterKeyHint to done", async () => {
+    const input = await mountField(<Field label="Czas" numeric enterKeyHint="done" />);
+    expect(input.getAttribute("enterkeyhint")).toBe("done");
+  });
+
+  it("non-numeric: no selection on focus and no enterKeyHint", async () => {
+    const input = await mountField(<Field label="Imię" defaultValue="Anna" />);
+    await act(async () => input.focus());
+    expect(input.getAttribute("enterkeyhint")).toBeNull();
+    expect(input.selectionStart).toBe(input.selectionEnd);
+  });
+});
