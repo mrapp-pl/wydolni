@@ -16,7 +16,7 @@ const PATH = "/poradniki/ile-tygodni-przygotowan";
 export const PUBLISHED = "2026-12-02";
 export const MODIFIED = "2026-12-02";
 
-const ROW_LABEL = { "5-km": "distance5k", "10-km": "distance10k", polmaraton: "distanceHm", maraton: "distanceMarathon" } as const;
+const ROW_LABEL = { "5-km": "distance5k", "10-km": "distance10k", "15-km": "distance15k", polmaraton: "distanceHm", maraton: "distanceMarathon" } as const;
 
 export const metadata: Metadata = {
   title: tc("guides.planWeeks.title"),
