@@ -96,6 +96,13 @@ export const plStarty = {
     shareFailed: "Nie udało się skopiować. Zaznacz adres strony i skopiuj go ręcznie.",
     bagLink: "Co spakować na ten start: torba startowa",
     similarTitle: "Podobne starty",
+    tools: {
+      title: "Zaplanuj tempo na ten start",
+      intro: "Darmowe narzędzia dla dystansu: {distance}.",
+      goalLink: "Tempo i międzyczasy na przykładowy cel: {goal}",
+      tableLink: "Tabela tempa i czasów mety: {distance}",
+      cutoffLink: "Limit czasu: ile trzeba biec, żeby się zmieścić",
+    },
     similarItem: "{name} — {city}, {date}",
   },
   newYear: {

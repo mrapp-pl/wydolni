@@ -4,12 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { goalPlanHref } from "@wydolni/core/goal-prefill";
 import { daysUntilRace, isRaceIndexable, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd, relatedRaces } from "@wydolni/core/race-catalog";
+import { raceToolLinksFor } from "@wydolni/core/race-tool-links";
 import { formatDurationWords } from "@wydolni/core/time";
 import { startBagHref } from "@wydolni/core/start-card-url";
 import { localDay } from "@wydolni/core/local-day";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { RaceIcsButton } from "@/components/race/RaceIcsButton";
 import { RaceStarButton } from "@/components/race/RaceStarButton";
 import { RaceShareButton } from "@/components/race/RaceShareButton";
@@ -38,6 +40,8 @@ export function generateStaticParams() {
   const ids = readRaceCatalog().map((r) => r.id);
   return (ids.length > 0 ? ids : [PLACEHOLDER]).map((slug) => ({ slug }));
 }
+
+const TOOL_LINK = "inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2";
 
 const pathOf = (slug: string) => `/starty/${slug}`;
 
@@ -90,6 +94,7 @@ export default async function RacePage({ params }: Props) {
   const hasCourse = race.timeLimitMinutes !== undefined || !!race.surface || !!race.profile || !!race.courseNote;
   const planHref = goalPlanHref(race.date, race.distancesKm);
   const bagHref = startBagHref(race.distancesKm);
+  const toolLinks = raceToolLinksFor(race.distancesKm);
   return (
     <>
       <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
@@ -175,6 +180,42 @@ export default async function RacePage({ params }: Props) {
             </p>
           ) : null}
         </Disclosure>
+      ) : null}
+      {toolLinks.length > 0 ? (
+        <section aria-labelledby="race-tools" className="flex max-w-prose flex-col gap-3">
+          <h2 id="race-tools" className={H2_CLASS}>
+            {t("starty.detail.tools.title")}
+          </h2>
+          {toolLinks.map((l) => {
+            const distance = raceDistanceLabel(l.distanceKm);
+            return (
+              <div key={l.distanceKm} className="flex flex-col gap-1">
+                <p className="text-sm text-muted">{t("starty.detail.tools.intro", { distance })}</p>
+                <ul className={`${LIST_STACK} list-none p-0`}>
+                  {l.goalSlug ? (
+                    <li>
+                      <Link href={`/tempo/${l.goalSlug}`} className={TOOL_LINK}>
+                        {t("starty.detail.tools.goalLink", { goal: tc(`calc.targets.items.${l.goalSlug}.name` as ContentKey) })}
+                      </Link>
+                    </li>
+                  ) : null}
+                  {l.paceTableSlug ? (
+                    <li>
+                      <Link href={`/tabela-tempa/${l.paceTableSlug}`} className={TOOL_LINK}>
+                        {t("starty.detail.tools.tableLink", { distance })}
+                      </Link>
+                    </li>
+                  ) : null}
+                  <li>
+                    <Link href={`/kalkulatory/${l.cutoffSlug}`} className={TOOL_LINK}>
+                      {t("starty.detail.tools.cutoffLink")}
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            );
+          })}
+        </section>
       ) : null}
       {bagHref ? (
         <p className="text-sm">
