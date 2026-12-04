@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { parseFavourites } from "@wydolni/core/calc-favourites";
-import { t } from "@wydolni/ui-tokens/i18n";
 import { Icon } from "@/components/ui/Icon";
 import { readFavouritesRaw, saveToggledFavourite, subscribeFavourites } from "./favourites";
 import type { RecentItem } from "./RecentCalcs";
 
 /** Star toggle on a tool page: adds the calculator to the favourites row on the hub (this browser only). */
-export function FavouriteButton({ id, known }: { id: string; known: readonly string[] }) {
+export function FavouriteButton({ id, known, labels }: { id: string; known: readonly string[]; labels: { add: string; remove: string } }) {
   const raw = useSyncExternalStore(subscribeFavourites, readFavouritesRaw, () => null);
   const set = new Set(known);
   const on = parseFavourites(raw, set).includes(id);
@@ -21,7 +20,7 @@ export function FavouriteButton({ id, known }: { id: string; known: readonly str
       className="flex min-h-11 w-fit items-center gap-2 rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line"
     >
       <Icon name="star" size={18} fill={on ? "currentColor" : "none"} />
-      {on ? t("calc.hub.favouriteRemove") : t("calc.hub.favouriteAdd")}
+      {on ? labels.remove : labels.add}
     </button>
   );
 }

@@ -69,7 +69,7 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
       <Card>
         <CalcWidget id={entry.id} />
       </Card>
-      <FavouriteButton id={entry.id} known={CALCULATORS.map((c) => c.id)} />
+      <FavouriteButton id={entry.id} known={CALCULATORS.map((c) => c.id)} labels={{ add: t("calc.hub.favouriteAdd"), remove: t("calc.hub.favouriteRemove") }} />
       <CalcMethodLead entry={entry} />
       {/* Przykład, reszta metody, zastrzeżenia i źródła: zwinięte, żeby kalkulator był od razu pod ręką (treść zostaje w HTML). */}
       <details className="group rounded-card border border-line bg-surface">
