@@ -1,0 +1,31 @@
+{
+  "slug": "tomaszow-mazowiecki",
+  "name": "Tomaszów Mazowiecki",
+  "locative": "Tomaszowie Mazowieckim",
+  "intro": "Tomaszów Mazowiecki leży nad Pilicą i ma wokół siebie lasy oraz zbiornik wodny. Biegacze znajdą tu zarówno płaskie ścieżki przy wodzie, jak i leśne dukty.",
+  "places": [
+    {
+      "name": "Zalew Tomaszowski",
+      "note": "Zbiornik z terenami rekreacyjnymi wokół — dobry na równe tempo."
+    },
+    {
+      "name": "Brzegi Pilicy",
+      "note": "Ścieżki wzdłuż rzeki — spokojne, dobre na dłuższe wybieganie."
+    },
+    {
+      "name": "Okolice Niebieskich Źródeł",
+      "note": "Leśno-parkowy teren z drogami spacerowymi, odpowiedni na wolne rozbieganie."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Tomaszów Mazowiecki — oficjalny serwis miasta",
+      "url": "https://www.tomaszow-maz.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "pila",
+  "name": "Piła",
+  "locative": "Pile",
+  "intro": "Piła to miasto wśród lasów i jezior Wielkopolski. Park, jezioro i leśne drogi są blisko siebie, więc łatwo tu ułożyć trasę o różnym charakterze.",
+  "places": [
+    {
+      "name": "Jezioro Płotki",
+      "note": "Jezioro w granicach miasta z terenami wokół — dobre na spokojne pętle."
+    },
+    {
+      "name": "Park Staszica",
+      "note": "Miejski park z alejkami, wygodny na krótkie rozbieganie."
+    },
+    {
+      "name": "Lasy wokół miasta",
+      "note": "Leśne drogi na obrzeżach — miękkie podłoże, dobre na dłuższe wybieganie."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Piła — oficjalny serwis miasta",
+      "url": "https://www.pila.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

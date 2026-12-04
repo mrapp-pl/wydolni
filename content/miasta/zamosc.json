@@ -1,0 +1,31 @@
+{
+  "slug": "zamosc",
+  "name": "Zamość",
+  "locative": "Zamościu",
+  "intro": "Zamość z renesansowym starym miastem otaczają zielone planty, które tworzą naturalną pętlę dla biegaczy. Miasto jest niewielkie, więc z każdego miejsca łatwo dobiec do zieleni.",
+  "places": [
+    {
+      "name": "Planty wokół Starego Miasta",
+      "note": "Zielony pas dookoła starówki — płaska pętla, dobra na rozbieganie."
+    },
+    {
+      "name": "Park Miejski",
+      "note": "Park w sąsiedztwie centrum, wygodny na krótki trening."
+    },
+    {
+      "name": "Okolice dawnych fortyfikacji",
+      "note": "Utwardzone ścieżki przy murach — równa nawierzchnia i ładne widoki."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Zamość — oficjalny serwis miasta",
+      "url": "https://www.zamosc.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

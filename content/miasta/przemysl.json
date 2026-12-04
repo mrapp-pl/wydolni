@@ -1,0 +1,31 @@
+{
+  "slug": "przemysl",
+  "name": "Przemyśl",
+  "locative": "Przemyślu",
+  "intro": "Przemyśl leży nad Sanem na wzgórzach, więc to miasto z podbiegami i widokami. Nad rzeką biega się płasko, a wyżej można trenować siłę biegową.",
+  "places": [
+    {
+      "name": "Bulwary nad Sanem",
+      "note": "Ścieżki przy rzece — płaskie, dobre na równe tempo."
+    },
+    {
+      "name": "Wzgórza przemyskie",
+      "note": "Podbiegi w obrębie miasta — dobre miejsce na trening siły biegowej."
+    },
+    {
+      "name": "Okolice Zamku Kazimierzowskiego",
+      "note": "Alejki w sąsiedztwie wzgórza zamkowego, nadają się na krótkie pętle i rozbieganie."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Przemyśl — oficjalny serwis miasta",
+      "url": "https://www.przemysl.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}
