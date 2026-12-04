@@ -26,6 +26,7 @@ export interface PlanPageSpec {
 const BASE_SPECS: readonly PlanPageSpec[] = [
   { slug: "5-km", kind: "5k", distanceKm: 5, weeks: 10, baseWeeklyKm: 15, level: "A", daysPerWeek: 4 },
   { slug: "10-km", kind: "10k", distanceKm: 10, weeks: 12, baseWeeklyKm: 25, level: "B", daysPerWeek: 4 },
+  { slug: "15-km", kind: "10k", distanceKm: 15, weeks: 12, baseWeeklyKm: 28, level: "B", daysPerWeek: 4 },
   { slug: "polmaraton", kind: "hm", distanceKm: 21.0975, weeks: 14, baseWeeklyKm: 30, level: "B", daysPerWeek: 5 },
   { slug: "maraton", kind: "marathon", distanceKm: 42.195, weeks: 16, baseWeeklyKm: 35, level: "B", daysPerWeek: 5 },
   // Variants by plan length and running days per week (self-canonical pages for specific queries).
@@ -130,11 +131,15 @@ export interface PlanSeeAlso {
 export function planSeeAlso(slug: string): PlanSeeAlso {
   const spec = getPlanPage(slug);
   if (!spec) return { goalSlugs: [], tableSlug: null, relatedPlanSlugs: [] };
-  const goals = RACE_TARGETS.filter((r) => r.distance === spec.kind).sort((a, b) => a.targetSeconds - b.targetSeconds);
+  const sameDistance = (km: number) => Math.abs(km - spec.distanceKm) < 0.01; // 15 km shares the "10k" generator kind but not its goal pages
+  const goals = RACE_TARGETS.filter((r) => sameDistance(r.distanceKm)).sort((a, b) => a.targetSeconds - b.targetSeconds);
   const max = PLAN_SEE_ALSO_MAX_GOALS;
   const picked =
     goals.length <= max ? goals : Array.from({ length: max }, (_, i) => goals[Math.round((i * (goals.length - 1)) / (max - 1))] as (typeof goals)[number]);
+  const sameDistancePlans = PLAN_PAGES.filter((p) => sameDistance(p.distanceKm) && p.slug !== slug);
+  // A distance without sibling plans (15 km) points at the two nearest base plans instead.
+  const related = sameDistancePlans.length > 0 ? sameDistancePlans : [...BASE_PLAN_PAGES].filter((p) => p.slug !== slug).sort((a, b) => Math.abs(a.distanceKm - spec.distanceKm) - Math.abs(b.distanceKm - spec.distanceKm)).slice(0, 2);
   return { goalSlugs: picked.map((g) => g.slug), tableSlug: [slug, spec.variantOf].find((s) => s && paceTableBySlug(s)) ?? null,
-    relatedPlanSlugs: PLAN_PAGES.filter((p) => p.kind === spec.kind && p.slug !== slug).map((p) => p.slug),
+    relatedPlanSlugs: related.map((p) => p.slug),
   };
 }

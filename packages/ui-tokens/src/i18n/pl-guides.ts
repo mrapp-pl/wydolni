@@ -2029,6 +2029,7 @@ export const plGuides = {
     colDays: "Dni biegowe w tygodniu",
     distance5k: "5 km",
     distance10k: "10 km",
+    distance15k: "15 km",
     distanceHm: "Półmaraton",
     distanceMarathon: "Maraton",
     tableNote:
