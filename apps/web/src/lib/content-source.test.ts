@@ -34,6 +34,7 @@ describe("contentSourcePath", () => {
   it("maps plans, city pages and race pages to the file that holds their text", () => {
     expect(contentSourcePath("/plany/od-zera-do-5-km")).toBe("packages/ui-tokens/src/i18n/pl-plans.ts");
     expect(contentSourcePath("/plany/10-km")).toBe("packages/ui-tokens/src/i18n/pl-plany.ts");
+    expect(contentSourcePath("/plany/10-km-8-tygodni")).toBe("packages/ui-tokens/src/i18n/pl-plan-variants.ts");
     expect(contentSourcePath("/bieganie/krakow")).toBe("content/miasta/krakow.json");
     expect(contentSourcePath("/starty/polmaraton-przyklad-2027")).toBe("content/starty/polmaraton-przyklad-2027.json");
     for (const p of ["/starty", "/starty/kalendarz", "/starty/noworoczne", "/bieganie", "/bieganie/a/b"]) expect(contentSourcePath(p), p).toBeNull();

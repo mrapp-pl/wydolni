@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { PLAN_PAGES } from "@wydolni/core/plan-page";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { planText } from "@/lib/plan-text";
 
 const FIELDS = ["title", "description", "h1", "lead", "forWhoText", "weeksText", "faq1q", "faq1a"] as const;
-const text = (slug: string, f: string) => t(`plany.${slug}.${f}` as MessageKey);
+const text = planText;
 
 describe("/plany pages: texts", () => {
   it("every plan page has a unique title, description and h1", () => {

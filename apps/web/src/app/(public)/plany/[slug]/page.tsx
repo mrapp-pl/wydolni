@@ -5,8 +5,9 @@ import { formatDistance } from "@wydolni/core/calculators";
 import { goalPlanHref } from "@wydolni/core/goal-ics";
 import { getPlanPage, planSeeAlso, PUBLISHED_PLAN_SLUGS, samplePlan } from "@wydolni/core/plan-page";
 import { relatedForDistanceKm } from "@wydolni/core/related-content";
-import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
+import { planText } from "@/lib/plan-text";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
@@ -25,14 +26,14 @@ export function generateStaticParams() {
   return PUBLISHED_PLAN_SLUGS.map((slug) => ({ slug }));
 }
 
-const key = (slug: string, field: string) => `plany.${slug}.${field}` as MessageKey;
+const txt = (slug: string, field: string) => planText(slug, field);
 const pathOf = (slug: string) => `/plany/${slug}`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   if (!getPlanPage(slug)) return { title: t("site.notFound.title"), robots: { index: false } };
-  const title = t(key(slug, "title"));
-  const description = t(key(slug, "description"));
+  const title = txt(slug, "title");
+  const description = txt(slug, "description");
   const url = absoluteUrl(pathOf(slug));
   return {
     title,
@@ -48,32 +49,32 @@ export default async function PlanPage({ params }: Props) {
   if (!spec || !PUBLISHED_PLAN_SLUGS.includes(slug)) notFound();
   const plan = samplePlan(spec);
   const km = (n: number) => formatDistance(n, 1);
-  const faq = [1, 2, 3].map((n) => ({ q: t(key(slug, `faq${n}q`)), a: t(key(slug, `faq${n}a`)) }));
+  const faq = [1, 2, 3].map((n) => ({ q: txt(slug, `faq${n}q`), a: txt(slug, `faq${n}a`) }));
   const url = absoluteUrl(pathOf(slug));
   const goalHref = goalPlanHref(spec.kind);
   const seeAlso = planSeeAlso(slug);
   const seeAlsoLinks = [
     ...seeAlso.goalSlugs.map((g) => ({ href: `/tempo/${g}`, label: tc(`calc.targets.items.${g}.name` as ContentKey) })),
-    ...seeAlso.relatedPlanSlugs.map((r) => ({ href: pathOf(r), label: t(key(r, "breadcrumb")) })),
+    ...seeAlso.relatedPlanSlugs.map((r) => ({ href: pathOf(r), label: txt(r, "breadcrumb") })),
     ...(seeAlso.tableSlug
-      ? [{ href: `/tabela-tempa/${seeAlso.tableSlug}`, label: t("plany.common.moreTable", { distance: t(key(slug, "distanceName")) }) }]
+      ? [{ href: `/tabela-tempa/${seeAlso.tableSlug}`, label: t("plany.common.moreTable", { distance: txt(slug, "distanceName") }) }]
       : []),
   ];
 
   const hub = { name: t("plany.crumb"), path: "/plany" };
-  const crumbs = articleCrumbs(t(key(slug, "h1")), pathOf(slug), hub);
+  const crumbs = articleCrumbs(txt(slug, "h1"), pathOf(slug), hub);
   // Old flat "more" list: the first link becomes the single next-step card, the rest sit under a disclosure.
   const nextLinks = [
     { href: calcPath("pace"), label: t("plany.common.morePaceCalc") },
-    { href: "/tempo", label: t("plany.common.morePace", { distance: t(key(slug, "distanceName")) }) },
+    { href: "/tempo", label: t("plany.common.morePace", { distance: txt(slug, "distanceName") }) },
     { href: "/katalog", label: t("plany.common.moreCatalog") },
     { href: "/plany", label: t("plany.crumb") },
   ];
   const graph = [
     {
       "@type": "WebPage",
-      name: t(key(slug, "title")),
-      description: t(key(slug, "description")),
+      name: txt(slug, "title"),
+      description: txt(slug, "description"),
       url,
       inLanguage: "pl-PL",
       isAccessibleForFree: true,
@@ -90,9 +91,9 @@ export default async function PlanPage({ params }: Props) {
   return (
     <div className="print-content min-w-0">
       <ArticleLayout
-        title={t(key(slug, "h1"))}
+        title={txt(slug, "h1")}
         path={pathOf(slug)}
-        lead={t(key(slug, "lead"))}
+        lead={txt(slug, "lead")}
         modified={CONTENT_MODIFIED}
         hub={hub}
         faq={{ title: t("plany.common.faqTitle"), items: faq }}
@@ -100,8 +101,8 @@ export default async function PlanPage({ params }: Props) {
         related={relatedForDistanceKm(spec.distanceKm)}
       >
       <Card className="flex flex-col gap-2">
-        <h2 className="text-md font-semibold text-ink">{t(key(slug, "forWhoHeading"))}</h2>
-        {t(key(slug, "forWhoText"))
+        <h2 className="text-md font-semibold text-ink">{txt(slug, "forWhoHeading")}</h2>
+        {txt(slug, "forWhoText")
           .split("\n\n")
           .map((p) => (
             <p key={p} className="max-w-prose text-md text-ink">
@@ -111,8 +112,8 @@ export default async function PlanPage({ params }: Props) {
       </Card>
 
       <Card className="flex flex-col gap-3">
-        <h2 className="text-md font-semibold text-ink">{t(key(slug, "weeksHeading"))}</h2>
-        <p className="max-w-prose text-md text-ink">{t(key(slug, "weeksText"))}</p>
+        <h2 className="text-md font-semibold text-ink">{txt(slug, "weeksHeading")}</h2>
+        <p className="max-w-prose text-md text-ink">{txt(slug, "weeksText")}</p>
         <dl className="grid grid-cols-1 gap-2 text-md sm:grid-cols-2">
           {[
             [t("plany.common.factWeeks"), tp("plany.common.factWeeksValue", plan.weeks)],

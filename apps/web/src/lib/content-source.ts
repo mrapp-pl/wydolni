@@ -1,3 +1,4 @@
+import { getPlanPage } from "@wydolni/core/plan-page";
 import { RACE_TARGETS } from "@wydolni/core/race-targets";
 import { PACE_TABLE_DISTANCES } from "@wydolni/core/pace-table";
 
@@ -16,6 +17,7 @@ const GUIDES_SOURCE = "packages/ui-tokens/src/i18n/pl-guides.ts";
 const CALC_CONTENT_SOURCE = "packages/ui-tokens/src/i18n/pl-calc-content.ts";
 const GLOSSARY_SOURCE = "packages/core/src/glossary.ts";
 const STATIC_PLANS_SOURCE = "packages/ui-tokens/src/i18n/pl-plans.ts";
+const PLAN_VARIANTS_SOURCE = "packages/ui-tokens/src/i18n/pl-plan-variants.ts";
 const GENERATED_PLANS_SOURCE = "packages/ui-tokens/src/i18n/pl-plany.ts";
 /** Plan pages with their own texts in `pl-plans.ts`; every other /plany/<slug> is generated from `pl-plany.ts`. */
 const STATIC_PLAN_SLUGS: ReadonlySet<string> = new Set(["od-zera-do-5-km", "marszobieg-z-wozkiem", "powrot-po-przerwie"]);
@@ -31,7 +33,10 @@ export function contentSourcePath(pathname: string): string | null {
   if (guide) return GUIDE_SOURCE_OVERRIDES[guide[1]!] ?? GUIDES_SOURCE;
   if (path === "/poradniki") return GUIDES_SOURCE;
   const plan = /^\/plany\/([a-z0-9-]+)$/.exec(path);
-  if (plan) return STATIC_PLAN_SLUGS.has(plan[1]!) ? STATIC_PLANS_SOURCE : GENERATED_PLANS_SOURCE;
+  if (plan) {
+    if (STATIC_PLAN_SLUGS.has(plan[1]!)) return STATIC_PLANS_SOURCE;
+    return getPlanPage(plan[1]!)?.variantOf ? PLAN_VARIANTS_SOURCE : GENERATED_PLANS_SOURCE;
+  }
   // One file per city / race: the file name is the page slug (content/miasta/<slug>.json, content/starty/<id>.json).
   const city = /^\/bieganie\/([a-z0-9-]+)$/.exec(path);
   if (city) return `content/miasta/${city[1]}.json`;

@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getPlanPage, PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
 import { planOgLines } from "@/components/calc/og-text";
-import type { MessageKey } from "@wydolni/ui-tokens/i18n";
+import { planText } from "@/lib/plan-text";
 import { colors } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 
@@ -17,7 +17,7 @@ export default async function PlanOpengraphImage({ params }: { params: Promise<{
   const spec = PUBLISHED_PLAN_SLUGS.includes(slug) ? getPlanPage(slug) : undefined;
   const c = colors.light;
   const lines = spec
-    ? planOgLines(t(`plany.${slug}.h1` as MessageKey), t(`plany.${slug}.distanceName` as MessageKey), spec.weeks)
+    ? planOgLines(planText(slug, "h1"), planText(slug, "distanceName"), spec.weeks)
     : { headline: "Wydolni", sub: t("og.tagline") };
   return new ImageResponse(
     (
