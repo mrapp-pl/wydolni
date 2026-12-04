@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { BigNumber } from "@/components/ui/BigNumber";
+import { ABOVE_BOTTOM_NAV } from "@/components/ui/layout";
 
 type Peek = { label: string; value: string };
 
@@ -23,7 +24,8 @@ const TEXT_INPUT = "input:not([type=radio]):not([type=checkbox]):not([type=butto
 /**
  * Phone only: when the headline result sits below the screen and the user is at the inputs, a slim bar above the
  * bottom navigation keeps the number in sight and scrolls to the full result on tap. The bar hides while a text
- * field has focus (the keyboard is open) and when the result is on screen or above it, so it never covers content.
+ * field has focus (the keyboard is open; decision: hidden, not lifted above the keyboard, because the keyboard
+ * leaves no room for the bar and the result is one tap away after blur) and when the result is on screen or above it, so it never covers content.
  * The result block itself is unchanged; the bar is a duplicate and stays out of the accessibility tree except for its button.
  */
 function ResultPeekBar({ root }: { root: RefObject<HTMLDivElement | null> }) {
@@ -71,7 +73,7 @@ function ResultPeekBar({ root }: { root: RefObject<HTMLDivElement | null> }) {
   };
 
   return peek && below && !typing ? (
-        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2 wide:hidden print:hidden">
+        <div className={`fixed inset-x-0 ${ABOVE_BOTTOM_NAV} z-10 flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2 wide:hidden print:hidden`}>
           <p aria-hidden="true" className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate text-xs text-muted">{peek.label}</span>
             <BigNumber value={peek.value} size="tile" />

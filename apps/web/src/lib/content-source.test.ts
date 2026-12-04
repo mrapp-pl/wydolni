@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { PLAN_VARIANT_BASE } from "@wydolni/core/plan-variant-slugs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PACE_TABLE_DISTANCES } from "@wydolni/core/pace-table";
@@ -34,6 +35,8 @@ describe("contentSourcePath", () => {
   it("maps plans, city pages and race pages to the file that holds their text", () => {
     expect(contentSourcePath("/plany/od-zera-do-5-km")).toBe("packages/ui-tokens/src/i18n/pl-plans.ts");
     expect(contentSourcePath("/plany/10-km")).toBe("packages/ui-tokens/src/i18n/pl-plany.ts");
+    for (const slug of Object.keys(PLAN_VARIANT_BASE)) expect(contentSourcePath(`/plany/${slug}`), slug).toBe("packages/ui-tokens/src/i18n/pl-plans.ts");
+    for (const base of ["5-km", "10-km", "polmaraton", "maraton"]) expect(contentSourcePath(`/plany/${base}`), base).toBe("packages/ui-tokens/src/i18n/pl-plany.ts");
     expect(contentSourcePath("/bieganie/krakow")).toBe("content/miasta/krakow.json");
     expect(contentSourcePath("/starty/polmaraton-przyklad-2027")).toBe("content/starty/polmaraton-przyklad-2027.json");
     for (const p of ["/starty", "/starty/kalendarz", "/starty/noworoczne", "/bieganie", "/bieganie/a/b"]) expect(contentSourcePath(p), p).toBeNull();

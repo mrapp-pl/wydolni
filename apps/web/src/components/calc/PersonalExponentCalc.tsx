@@ -45,13 +45,13 @@ export function PersonalExponentCalc() {
         result ? (
           <div className="flex flex-col gap-6">
             <ResultHero label={t(`${base}.result`)} value={formatDecimal(result.exponent, 3)} />
-            <ShareResult id="personalExponent" state={{ distanceA: distA.choice, distanceACustom: distA.custom, timeA, distanceB: distB.choice, distanceBCustom: distB.custom, timeB }} />
             <ResultNote>{t(`${base}.profile.${result.profile}`)}</ResultNote>
             <ResultTable
               caption={t(`${base}.tableCaption`)}
               columns={[{ label: t(`${base}.colDistance`) }, { label: t(`${base}.colPersonal`), numeric: true }, { label: t(`${base}.colStandard`), numeric: true }]}
               rows={result.rows.map((r) => [t(`${base}.distance.${r.id}`), formatDuration(r.personalSeconds), formatDuration(r.standardSeconds)])}
             />
+            <ShareResult id="personalExponent" state={{ distanceA: distA.choice, distanceACustom: distA.custom, timeA, distanceB: distB.choice, distanceBCustom: distB.custom, timeB }} />
           </div>
         ) : filled ? (
           <ResultNote tone="warn">{t(`${base}.invalid`)}</ResultNote>

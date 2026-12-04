@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { planText } from "@/lib/plan-text";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { readCityPages } from "@/lib/city-catalog-files";
 import { GLOSSARY } from "@wydolni/core/glossary";
@@ -50,7 +51,7 @@ describe("og-text", () => {
     expect(planOgLines("Plan", "5 km", 3).sub).toBe("5 km - 3 tygodnie");
     expect(planOgLines("Plan", "5 km", 12).sub).toBe("5 km - 12 tygodni");
     for (const spec of PLAN_PAGES.filter((p) => PUBLISHED_PLAN_SLUGS.includes(p.slug))) {
-      const { headline, sub } = planOgLines(t(`plany.${spec.slug}.h1` as MessageKey), t(`plany.${spec.slug}.distanceName` as MessageKey), spec.weeks);
+      const { headline, sub } = planOgLines(planText(spec.slug, "h1"), planText(spec.slug, "distanceName"), spec.weeks);
       expect(headline.length, spec.slug).toBeGreaterThan(0);
       expect(sub).toContain(String(spec.weeks));
       expect(`${headline}${sub}`).toMatch(/^[\x20-\x7e]+$/);
