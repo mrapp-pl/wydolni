@@ -3,6 +3,8 @@ import Link from "next/link";
 import { DAYLIGHT_CITIES, DAYLIGHT_TABLE_YEAR, daylightMonthRows, formatClockMinutes, formatDayLength } from "@wydolni/core/daylight";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ResultTable } from "@/components/calc/results";
+import { toolFaq, faqJsonLd } from "@/components/calc/faq";
+import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -23,8 +25,10 @@ export function generateMetadata(): Metadata {
 }
 
 export default function DaylightTablePage() {
+  const faq = toolFaq("daylightTable");
   const graph = [
     webApplicationJsonLd({ name: t("calc.daylightTable.title"), description: t("calc.daylightTable.description"), path: PATH }),
+    faqJsonLd(faq),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.index.title"), path: "/kalkulatory" },
@@ -80,6 +84,7 @@ export default function DaylightTablePage() {
           </Link>
         </p>
       </section>
+      <ToolFaq items={faq} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
