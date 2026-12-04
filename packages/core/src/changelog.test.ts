@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChangelogRss, changelogUpdatedAt, ideaUrl, sortChangelog, userDrivenChanges, validateChangelog, type ChangelogEntry } from "./changelog";
+import { buildChangelogRss, changelogUpdatedAt, ideaUrl, sortChangelog, splitChangelog, userDrivenChanges, validateChangelog, type ChangelogEntry } from "./changelog";
 import { CHANGELOG } from "./changelog.data";
 
 const entry = (over: Partial<ChangelogEntry> = {}): ChangelogEntry => ({
@@ -110,5 +110,21 @@ describe("idea (zgłoszenie pomysłu)", () => {
     const xml = buildChangelogRss([entry({ fromUsers: true, idea: 871 })], { baseUrl: "https://x.pl", title: "T", description: "O", ideaLabel: "Z pomysłu" });
     expect(xml).toContain("Z pomysłu: https://github.com/mrapp-pl/wydolni/issues/871");
     expect(buildChangelogRss([entry()], { baseUrl: "https://x.pl", title: "T", description: "O" })).not.toContain("issues/");
+  });
+});
+
+describe("splitChangelog", () => {
+  const mk = (id: string, date: string): ChangelogEntry => ({ id, date, title: id, summary: "s", points: [], fromUsers: false });
+  it("keeps the latest N and groups the rest by month without losing entries", () => {
+    const input = [mk("a", "2026-10-02"), mk("b", "2026-12-01"), mk("c", "2026-10-20"), mk("d", "2026-11-05"), mk("e", "2026-12-03")];
+    const r = splitChangelog(input, 2);
+    expect(r.latest.map((e) => e.id)).toEqual(["e", "b"]);
+    expect(r.older.map((g) => [g.month, g.entries.map((e) => e.id)])).toEqual([
+      ["2026-11", ["d"]],
+      ["2026-10", ["c", "a"]],
+    ]);
+  });
+  it("has no older groups when there are few entries", () => {
+    expect(splitChangelog([mk("a", "2026-12-01")], 10).older).toEqual([]);
   });
 });

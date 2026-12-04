@@ -159,6 +159,7 @@ export function FuelCard({
         plan.intakes.length > 0 ? (
           <div role="region" tabIndex={0} aria-label={t("races.fuel.title")} className="overflow-x-auto rounded-control border border-line">
             <table className="w-full min-w-[30rem] border-collapse text-md">
+              <caption className="sr-only">{t("races.fuel.title")}</caption>
               <thead className="bg-surface">
                 <tr className="border-b border-line text-left text-sm text-muted">
                   <th scope="col" className="px-3 py-2 font-medium">{t("races.fuel.table.km")}</th>
