@@ -8,6 +8,7 @@ import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
@@ -35,6 +36,11 @@ export default function Page() {
     { href: "/tabela-tempa/ile-krokow", label: k("linkSteps") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
+    { name: k("name"), path: PATH },
+  ];
   const graph = [
     {
       "@type": "WebPage",
@@ -50,15 +56,12 @@ export default function Page() {
       "@type": "FAQPage",
       mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
-      { name: k("name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={k("lead")} />
       <FreeNote />
       <Card>

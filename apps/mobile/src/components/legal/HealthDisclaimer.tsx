@@ -18,7 +18,6 @@ export function HealthDisclaimer({ kind = "general" }: { kind?: HealthDisclaimer
   const { c } = useAppTheme();
   return (
     <View
-      accessibilityLabel={t("legal.health.more")}
       style={{
         flexDirection: "row",
         gap: space.sm,
