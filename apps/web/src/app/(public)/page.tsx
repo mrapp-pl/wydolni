@@ -13,6 +13,7 @@ import { installTexts } from "@/components/pwa/install-texts";
 import { ResolutionBanner } from "@/components/site/ResolutionBanner";
 import { HeroSentence } from "@/components/site/HeroSentence";
 import { ReturningCard } from "@/components/site/ReturningCard";
+import { H1_CLASS } from "@/components/ui/layout";
 
 export const metadata: Metadata = {
   ...pageMetadata({ title: t("site.meta.title"), description: t("site.meta.description"), path: "/" }),
@@ -36,7 +37,7 @@ export default function Home() {
   return (
     <>
       <section className="flex flex-col gap-4 py-4 sm:py-8">
-        <h1 className="max-w-prose text-xl font-bold text-ink sm:text-xxl">{t("site.hero.title")}</h1>
+        <h1 className={H1_CLASS}>{t("site.hero.title")}</h1>
         <HeroSentence
           texts={{
             title: t("site.hero.lead"),

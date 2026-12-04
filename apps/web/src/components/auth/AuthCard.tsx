@@ -4,13 +4,14 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { ButtonLink } from "@/components/ui/Button";
 import { Notice } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
+import { H1_CLASS } from "@/components/ui/layout";
 
 /** Wąska kolumna ekranów konta (logowanie, rejestracja, reset, onboarding). */
 export function AuthCard({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-xl font-bold text-ink sm:text-xxl">{title}</h1>
+        <h1 className={H1_CLASS}>{title}</h1>
         {lead ? <p className="text-md text-muted">{lead}</p> : null}
       </header>
       <Card className="flex flex-col gap-5">{children}</Card>

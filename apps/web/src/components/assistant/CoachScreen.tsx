@@ -20,6 +20,7 @@ import { getStore } from "@/lib/data";
 import { AiWorkspace } from "./AiWorkspace";
 import { OwnerOnly } from "./AssistantScreen";
 import { AthleteForm } from "./AthleteForm";
+import { H1_CLASS } from "@/components/ui/layout";
 
 // Panel trenera: lista kart podopiecznych i karta z rozmowami. Karty zakłada i wypełnia trener; do AI trafia
 // tylko to, co jest na karcie i w rozmowie — i tylko po odnotowaniu zgody podopiecznego.
@@ -235,7 +236,7 @@ function AthleteCard({ id }: { id: string }) {
           <>
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
               <div className="flex min-w-0 flex-col gap-1">
-                <h1 className="text-xl font-bold break-words text-ink">{athlete.name}</h1>
+                <h1 className={H1_CLASS}>{athlete.name}</h1>
                 {chips.length ? (
                   <ul className="flex flex-wrap gap-x-3 gap-y-1 font-numeric text-sm text-muted">
                     {chips.map((chip) => (

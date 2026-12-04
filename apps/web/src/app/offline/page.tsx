@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ButtonLink } from "@/components/ui/Button";
+import { H1_CLASS } from "@/components/ui/layout";
 
 // Strona zapasowa service workera: pokazuje się bez internetu, gdy danej strony nie ma jeszcze w pamięci.
 export const metadata: Metadata = { title: t("pwa.offlineTitle"), robots: { index: false, follow: false } };
@@ -9,7 +10,7 @@ export const metadata: Metadata = { title: t("pwa.offlineTitle"), robots: { inde
 export default function OfflinePage() {
   return (
     <main id="tresc" className="mx-auto flex w-full max-w-prose flex-1 flex-col justify-center gap-4 px-4 py-12">
-      <h1 className="text-xl font-bold text-ink">{t("pwa.offlineTitle")}</h1>
+      <h1 className={H1_CLASS}>{t("pwa.offlineTitle")}</h1>
       <p className="text-md text-muted">{t("pwa.offlineText")}</p>
       <div>
         <ButtonLink href="/app">{t("pwa.offlineBack")}</ButtonLink>

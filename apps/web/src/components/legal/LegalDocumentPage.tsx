@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { siteUrl } from "@/lib/blog";
 import { loadLegalDocument } from "@/lib/legal";
 import { formatLegalDate, legalLeadKey, legalNav, legalTitleKey } from "@/lib/legal-links";
+import { H1_CLASS } from "@/components/ui/layout";
 
 // Tabele Dokumentów (zgody, retencja, cookies) przewijają się w swoim pudełku; luki szkicu wyróżnione.
 const legalProse = [
@@ -58,7 +59,7 @@ export function LegalDocumentPage({ id }: { id: LegalDocumentId }) {
   return (
     <article className="flex flex-col gap-4" id="top">
       <header className="flex flex-col gap-2">
-        <h1 className="text-xl font-bold text-ink sm:text-xxl">{t(legalTitleKey(id))}</h1>
+        <h1 className={H1_CLASS}>{t(legalTitleKey(id))}</h1>
         <p className="text-sm text-muted">
           {version} {t("legal.page.dated", { date: formatLegalDate(doc.date) })} ·{" "}
           {doc.effectiveFrom ? t("legal.page.effective", { date: formatLegalDate(doc.effectiveFrom) }) : t("legal.page.notEffective")}
