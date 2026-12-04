@@ -2938,6 +2938,7 @@ export const plCalc = {
     description: "Biblioteka jednostek: easy, próg, VO₂max, tempo specyficzne, odcinki, podbiegi. Każda z celem, fazą i poziomem; tempa policzysz z własnego wyniku.",
     lead: "Uporządkowana biblioteka jednostek: easy, próg, VO₂max, tempo specyficzne, krótkie odcinki, długie i podbiegi. Każda ma cel, fazę, poziom i przykładowe tempa — swoje policzysz z własnego wyniku.",
     filters: "Filtry",
+    filtersActive: "wybrano: {count}",
     category: "Kategoria",
     phase: "Faza",
     level: "Poziom",
