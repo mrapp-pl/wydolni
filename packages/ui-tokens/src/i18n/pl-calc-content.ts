@@ -572,6 +572,12 @@ export const plCalcContent = {
         "Nie podajemy, w ile tygodni cel jest realny — to zależy od stażu, objętości i zdrowia. Im dłużej trenujesz, tym trudniej o każdą sekundę.",
     },
   },
+  // Przycisk „Pobierz jako obraz” na tabliczce tempa: teksty tylko-serwerowe (strona przekazuje je do narzędzia), żeby nie rosła paczka widżetu.
+  paceBandImage: {
+    button: "Pobierz jako obraz",
+    done: "Zapisano {file}.",
+    error: "Nie udało się utworzyć obrazu.",
+  },
   // FAQ pod narzędziami (/narzedzia/<slug>): widoczne na stronie i w JSON-LD (FAQPage). Informacyjnie, bez porad medycznych.
   toolFaq: {
     paceBand: {

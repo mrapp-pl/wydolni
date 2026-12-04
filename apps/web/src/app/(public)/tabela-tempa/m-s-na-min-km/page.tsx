@@ -9,6 +9,7 @@ import { calcPath } from "@/components/calc/registry";
 import { faqJsonLd } from "@/components/calc/faq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
@@ -55,6 +56,11 @@ export default function MsToPacePage() {
     { href: "/poradniki/jak-czytac-tempo", label: tc("calc.paceTable.msTable.linkGuide") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
+    { name: tc("calc.paceTable.msTable.name"), path: PATH },
+  ];
   const graph = [
     {
       "@type": "WebPage",
@@ -73,15 +79,12 @@ export default function MsToPacePage() {
       itemListElement: rows.map((r, i) => ({ "@type": "ListItem", position: i + 1, name: `${r.ms} m/s → ${r.pace} min/km (${r.kmh} km/h)` })),
     },
     faqJsonLd(faq),
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
-      { name: tc("calc.paceTable.msTable.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={tc("calc.paceTable.msTable.lead")} />
       <FreeNote />
       <Card>
