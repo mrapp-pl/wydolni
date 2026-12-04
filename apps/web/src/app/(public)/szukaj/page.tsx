@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
+import { CATALOG } from "@wydolni/core/catalog";
+import { localDay } from "@wydolni/core/local-day";
 import { planText } from "@/lib/plan-text";
 import { GLOSSARY, glossarySlug } from "@wydolni/core/glossary";
 import { PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
+import { raceSearchEntries } from "@wydolni/core/race-search";
 import type { SearchEntry } from "@wydolni/core/site-search";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { CALCULATORS } from "@/components/calc/registry";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SiteSearch } from "@/components/site/SiteSearch";
+import { unitPath } from "@/components/calc/catalog";
 import { readCityPages } from "@/lib/city-catalog-files";
+import { readRaceCatalog } from "@/lib/race-catalog-files";
 import { TOOLS } from "@/lib/tools";
 import { GUIDES } from "../poradniki/page";
 
@@ -17,8 +23,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
+/** Upcoming races for the index, computed once per few hours (the day is Europe/Warsaw), not on every request. */
+async function loadRaceEntries(): Promise<SearchEntry[]> {
+  "use cache";
+  cacheLife("hours");
+  return raceSearchEntries(readRaceCatalog(), localDay());
+}
+
 /** Index built from the existing registries; nothing to maintain by hand. */
-export function buildSearchEntries(): SearchEntry[] {
+export function buildSearchEntries(raceEntries: readonly SearchEntry[] = []): SearchEntry[] {
   return [
     ...CALCULATORS.map((c): SearchEntry => ({
       kind: "calculator",
@@ -46,6 +59,8 @@ export function buildSearchEntries(): SearchEntry[] {
       title: t("bieganie.title", { locative: c.locative }),
       description: c.intro,
     })),
+    ...raceEntries,
+    ...CATALOG.map((u): SearchEntry => ({ kind: "unit", href: unitPath(u.code), title: `${u.code} · ${u.name}`, description: u.description })),
   ];
 }
 
@@ -62,8 +77,8 @@ export function pickPopular(entries: readonly SearchEntry[]): SearchEntry[] {
   return POPULAR_HREFS.flatMap((href) => entries.filter((e) => e.href === href));
 }
 
-export default function SearchPage() {
-  const entries = buildSearchEntries();
+export default async function SearchPage() {
+  const entries = buildSearchEntries(await loadRaceEntries());
   return (
     <>
       <PageHeader title={t("site.search.title")} lead={t("site.search.lead")} />
@@ -88,6 +103,8 @@ export default function SearchPage() {
             term: t("site.search.kindTerm"),
             plan: t("site.search.kindPlan"),
             city: t("site.search.kindCity"),
+            race: t("site.search.kindRace"),
+            unit: t("site.search.kindUnit"),
           },
         }}
       />

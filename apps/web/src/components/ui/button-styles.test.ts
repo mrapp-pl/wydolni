@@ -15,3 +15,9 @@ describe("buttonClasses", () => {
     expect(buttonClasses("primary", "md")).toContain("py-1.5");
   });
 });
+
+describe("pressed state on touch", () => {
+  it.each(["primary", "secondary", "ghost", "danger"] as const)("%s has a coarse-pointer active style", (variant) => {
+    expect(buttonClasses(variant, "md")).toContain("btn-press");
+  });
+});
