@@ -14,6 +14,7 @@ import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { HubHeader } from "@/components/ui/HubHeader";
 import { Icon } from "@/components/ui/Icon";
 import { getStore } from "@/lib/data";
 import { loadAthlete, useLocalData } from "@/components/plan/data";
@@ -104,20 +105,27 @@ export function RaceHub({ id }: { id: string }) {
 
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <ButtonLink href="/app/starty" variant="ghost" className="self-start px-0">
-          <Icon name="arrowLeft" size={18} />
-          {t("races.hub.back")}
-        </ButtonLink>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-xl font-bold text-ink sm:text-xxl">{race.name}</h1>
-            <p className="text-md text-muted">
+      <ButtonLink href="/app/starty" variant="ghost" className="self-start px-0">
+        <Icon name="arrowLeft" size={18} />
+        {t("races.hub.back")}
+      </ButtonLink>
+      <HubHeader
+        title={race.name}
+        meta={
+          <>
+            <p>
               {dayLabel(race.race_date)} {race.race_date.slice(0, 4)} · <span className="font-numeric">{formatKm(km, 2)} km</span>
               {race.location ? ` · ${race.location}` : ""}
             </p>
-            <p className="text-md font-semibold text-ink">{countdown}</p>
-          </div>
+            <p className="font-semibold text-ink">{countdown}</p>
+            {message ? (
+              <p className="text-sm" role="status">
+                {message}
+              </p>
+            ) : null}
+          </>
+        }
+        action={
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={race.priority === "A" ? "accent" : race.priority === "B" ? "warn" : "neutral"}>{t(`races.priority.${race.priority}`)}</Badge>
             <Button
@@ -130,13 +138,8 @@ export function RaceHub({ id }: { id: string }) {
               {t("races.ical.single")}
             </Button>
           </div>
-        </div>
-        {message ? (
-          <p className="text-sm text-muted" role="status">
-            {message}
-          </p>
-        ) : null}
-      </div>
+        }
+      />
 
       <Card className="flex flex-col gap-3">
         <SectionTitle>{t("races.hub.goalPrediction")}</SectionTitle>
