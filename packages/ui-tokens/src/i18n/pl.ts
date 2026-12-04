@@ -6,6 +6,7 @@ import { plJournal } from "./pl-journal";
 import { plPlan } from "./pl-plan";
 import { plPlany } from "./pl-plany";
 import { plBieganie } from "./pl-bieganie";
+import { plBieznie } from "./pl-bieznie";
 import { plRaces } from "./pl-races";
 import { plNutrition } from "./pl-nutrition";
 import { plShoes } from "./pl-shoes";
@@ -377,6 +378,7 @@ export const pl = {
   plan: plPlan,
   plany: plPlany,
   bieganie: plBieganie,
+  bieznie: plBieznie,
   races: plRaces,
   nutrition: plNutrition,
   shoes: plShoes,
