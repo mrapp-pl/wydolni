@@ -32,4 +32,13 @@ describe("SiteBottomNav", () => {
     expect(sheet).not.toMatch(/<a[^>]*text-muted/);
     expect(sheet).toContain("bg-surface");
   });
+
+  it("titles the sheet and groups content links under Odkrywaj and O Wydolni", () => {
+    const sheet = html.slice(html.indexOf("<details"));
+    expect(sheet).toContain("Więcej na stronie");
+    expect(sheet.indexOf("Odkrywaj")).toBeLessThan(sheet.indexOf('href="/starty"'));
+    expect(sheet.indexOf("O Wydolni")).toBeGreaterThan(sheet.indexOf('href="/blog"'));
+    expect(sheet.indexOf("O Wydolni")).toBeLessThan(sheet.indexOf('href="/roadmapa"'));
+    expect(sheet.match(/Odkrywaj/g)).toHaveLength(1);
+  });
 });
