@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_PAGES, PLAN_SEE_ALSO_MAX_GOALS, PUBLISHED_PLAN_SLUGS, getPlanPage, planSeeAlso, samplePlan } from "./plan-page";
+import { BASE_PLAN_PAGES, PLAN_PAGES, PLAN_VARIANTS, PLAN_SEE_ALSO_MAX_GOALS, PUBLISHED_PLAN_SLUGS, getPlanPage, planSeeAlso, samplePlan } from "./plan-page";
 import { raceTargetBySlug } from "./race-targets";
 
 describe("samplePlan", () => {
@@ -67,11 +67,57 @@ describe("planSeeAlso", () => {
     }
   });
 
-  it("points at the pace table of the same slug", () => {
-    for (const slug of PUBLISHED_PLAN_SLUGS) expect(planSeeAlso(slug).tableSlug).toBe(slug);
+  it("points at the pace table of the plan, variants at the table of their base plan", () => {
+    for (const p of PLAN_PAGES) expect(planSeeAlso(p.slug).tableSlug, p.slug).toBe(p.variantOf ?? p.slug);
   });
 
   it("returns nothing for an unknown slug", () => {
-    expect(planSeeAlso("nie-ma")).toEqual({ goalSlugs: [], tableSlug: null });
+    expect(planSeeAlso("nie-ma")).toEqual({ goalSlugs: [], tableSlug: null, relatedPlanSlugs: [] });
+  });
+});
+
+describe("plan variants", () => {
+  const variants = PLAN_VARIANTS;
+
+  it("has 6-8 variants with unique slugs, all published", () => {
+    expect(variants.length).toBeGreaterThanOrEqual(6);
+    expect(variants.length).toBeLessThanOrEqual(8);
+    expect(new Set(PLAN_PAGES.map((p) => p.slug)).size).toBe(PLAN_PAGES.length);
+    for (const v of variants) expect(PUBLISHED_PLAN_SLUGS).toContain(v.slug);
+  });
+
+  it("every variant points at a base plan of the same distance", () => {
+    for (const v of variants) {
+      const base = BASE_PLAN_PAGES.find((b) => b.slug === v.variantOf);
+      expect(base, v.slug).toBeDefined();
+      expect(base?.kind, v.slug).toBe(v.kind);
+      expect(v.slug.startsWith(base!.slug), v.slug).toBe(true);
+    }
+  });
+
+  it("slug weeks / days match the plan the core generator builds", () => {
+    for (const v of variants) {
+      const plan = samplePlan(v);
+      const weeksInSlug = /-(\d+)-tygodni$/.exec(v.slug)?.[1];
+      const daysInSlug = /-(\d)-dni$/.exec(v.slug)?.[1];
+      if (weeksInSlug) expect(plan.weeks, v.slug).toBe(Number(weeksInSlug));
+      if (daysInSlug) expect(plan.days.length, v.slug).toBe(Number(daysInSlug));
+      expect(plan.weeks, v.slug).toBe(v.weeks);
+      expect(plan.days.length, v.slug).toBe(v.daysPerWeek);
+    }
+  });
+
+  it("every plan links to the other plans of its distance, never to itself", () => {
+    for (const p of PLAN_PAGES) {
+      const { relatedPlanSlugs } = planSeeAlso(p.slug);
+      expect(relatedPlanSlugs, p.slug).not.toContain(p.slug);
+      for (const r of relatedPlanSlugs) expect(getPlanPage(r)?.kind, p.slug).toBe(p.kind);
+    }
+    expect(planSeeAlso("10-km").relatedPlanSlugs).toEqual(["10-km-8-tygodni", "10-km-5-dni"]);
+    expect(planSeeAlso("10-km-5-dni").relatedPlanSlugs).toEqual(["10-km", "10-km-8-tygodni"]);
+  });
+
+  it("each variant offers goal pages of its own distance", () => {
+    for (const v of variants) expect(planSeeAlso(v.slug).goalSlugs.length, v.slug).toBeGreaterThan(0);
   });
 });

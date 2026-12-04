@@ -54,6 +54,7 @@ export default async function PlanPage({ params }: Props) {
   const seeAlso = planSeeAlso(slug);
   const seeAlsoLinks = [
     ...seeAlso.goalSlugs.map((g) => ({ href: `/tempo/${g}`, label: tc(`calc.targets.items.${g}.name` as ContentKey) })),
+    ...seeAlso.relatedPlanSlugs.map((r) => ({ href: pathOf(r), label: t(key(r, "breadcrumb")) })),
     ...(seeAlso.tableSlug
       ? [{ href: `/tabela-tempa/${seeAlso.tableSlug}`, label: t("plany.common.moreTable", { distance: t(key(slug, "distanceName")) }) }]
       : []),
