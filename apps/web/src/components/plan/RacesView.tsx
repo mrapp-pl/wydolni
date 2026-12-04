@@ -506,6 +506,7 @@ export function PacingTable({
       </ul>
       <div role="region" tabIndex={0} aria-label={t("races.card.pacing")} className="max-h-[34rem] max-w-md overflow-auto rounded-control border border-line">
         <table className="w-full border-collapse text-md">
+          <caption className="sr-only">{t("races.card.pacing")}</caption>
           <thead className="sticky top-0 bg-surface">
             <tr className="border-b border-line text-left text-sm text-muted">
               <th scope="col" className="px-3 py-2 font-medium">
