@@ -24,8 +24,14 @@ describe("/tempo hub", () => {
     const longer = TEMPO_HUB_DISTANCES.filter((d) => tempoHubRows(d).length > 8);
     expect(html.match(/<table/g)).toHaveLength(TEMPO_HUB_DISTANCES.length + longer.length);
     const total = TEMPO_HUB_DISTANCES.reduce((n, d) => n + tempoHubRows(d).length, 0);
-    expect(html.match(/<tr class="border-b border-line last:border-0"/g)).toHaveLength(total);
+    expect(html.match(/<tr data-search-text="[^"]*" class="border-b border-line last:border-0"/g)).toHaveLength(total);
     for (const d of longer) expect(html).toContain(`Pokaż wszystkie (${tempoHubRows(d).length})`);
+  });
+
+  it("lets the in-page search match every pace row by distance, time and pace (rows stay in the HTML)", () => {
+    const total = TEMPO_HUB_DISTANCES.reduce((n, d) => n + tempoHubRows(d).length, 0);
+    expect(html.match(/data-search-text="/g)).toHaveLength(total);
+    expect(html).toContain('id="tempo-tables"');
   });
 
   it("has a visible breadcrumb trail and keeps FAQ answers in the HTML under disclosures", () => {
