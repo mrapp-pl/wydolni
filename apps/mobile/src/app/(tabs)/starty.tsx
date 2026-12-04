@@ -18,7 +18,9 @@ import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
+import { DIGITS_WITH_PUNCTUATION } from "@/components/ui/keyboard";
 import { Screen } from "@/components/ui/Screen";
 
 const DISTANCES = { k5: 5, k10: 10, hm: 21.0975, marathon: 42.195 } as const;
@@ -40,9 +42,22 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
   const [dist, setDist] = useState<Dist>("k10");
   const [priority, setPriority] = useState<RacePriority>("A");
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   async function save() {
+    if (saving) return;
     setSubmitted(true);
     if (name.trim() === "" || !isIsoDate(date)) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await create();
+    } catch {
+      setFailed(true);
+      setSaving(false);
+    }
+  }
+  async function create() {
     const km = DISTANCES[dist];
     const basis = athleteBasis(athlete.zonesRow);
     const prediction = predictionFor({ distance_m: km * 1000, pacing_plan: null }, basis, history);
@@ -64,6 +79,8 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
         label={t("races.form.date")}
         hint="RRRR-MM-DD"
         numeric
+        keyboardType={DIGITS_WITH_PUNCTUATION}
+        autoCorrect={false}
         value={date}
         onChangeText={setDate}
         error={submitted && !isIsoDate(date) ? t("races.form.dateError") : undefined}
@@ -83,7 +100,8 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
       <AppText variant="caption" tone="muted">
         {t("races.priorityHint")}
       </AppText>
-      <Button label={t("races.form.save")} onPress={save} />
+      {failed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
+      <Button label={t("races.form.save")} onPress={() => void save()} disabled={saving} />
       <Button label={t("races.form.cancel")} variant="ghost" onPress={onDone} />
     </Card>
   );
@@ -116,14 +134,24 @@ function RaceItem({
   const range = finished ? (stored ?? live?.range ?? null) : (live?.range ?? stored);
   const plan = range && pacingOpen ? pacingPlan({ distanceKm: km, range, ...(athlete.zonesRow?.hr_max ? { hrmax: athlete.zonesRow.hr_max } : {}) }) : null;
   const proposal = result ? proposeZonesFromRace({ distanceKm: km, timeS: result.official_time_s, currentT10k: athlete.zones.t10k }) : null;
+  const [savingResult, setSavingResult] = useState(false);
+  const [resultFailed, setResultFailed] = useState(false);
   const timeS = parseTime(time);
 
   async function saveResult() {
-    if (timeS === null) return;
-    if (!stored && live) await repos.races.setPacing(race.id, { ...readPacing(race.pacing_plan), prediction: live.range });
-    await repos.races.setResult(race.id, { officialTimeS: timeS });
-    setResultOpen(false);
-    onChanged();
+    if (timeS === null || savingResult) return;
+    setSavingResult(true);
+    setResultFailed(false);
+    try {
+      if (!stored && live) await repos.races.setPacing(race.id, { ...readPacing(race.pacing_plan), prediction: live.range });
+      await repos.races.setResult(race.id, { officialTimeS: timeS });
+      setResultOpen(false);
+      onChanged();
+    } catch {
+      setResultFailed(true);
+    } finally {
+      setSavingResult(false);
+    }
   }
 
   async function accept() {
@@ -235,11 +263,14 @@ function RaceItem({
           <Field
             label={t("races.result.time")}
             numeric
+            keyboardType={DIGITS_WITH_PUNCTUATION}
+            autoCorrect={false}
             value={time}
             onChangeText={setTime}
             error={time !== "" && timeS === null ? t("races.result.timeError") : undefined}
           />
-          <Button label={t("races.result.save")} onPress={saveResult} />
+          {resultFailed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
+          <Button label={t("races.result.save")} onPress={() => void saveResult()} disabled={savingResult} />
         </View>
       ) : null}
     </Card>

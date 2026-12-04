@@ -19,6 +19,7 @@ import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { DIGITS_WITH_PUNCTUATION } from "@/components/ui/keyboard";
 import { Screen } from "@/components/ui/Screen";
 
 type Kind = "10k" | "5k" | "hm" | "test30";
@@ -145,6 +146,8 @@ function Zones({ current, today, onSaved }: { current: ZonesRow | null; today: s
           label={t("plan.profile.basisTime")}
           hint={t("plan.profile.basisTimeHint")}
           numeric
+          keyboardType={DIGITS_WITH_PUNCTUATION}
+          autoCorrect={false}
           value={time}
           onChangeText={setTime}
           error={time !== "" && !timeS ? t("plan.profile.basisTimeError") : undefined}
