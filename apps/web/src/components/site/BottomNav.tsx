@@ -7,7 +7,7 @@ import { isCurrentPath } from "@wydolni/core";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
 export type BottomNavItem = { href: string; label: string; icon: IconName };
-export type SheetItem = { href: string; label: string; secondary?: boolean };
+export type SheetItem = { href: string; label: string; account?: boolean };
 
 const TAB = "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[0.8125rem]";
 
@@ -84,14 +84,16 @@ export function BottomNav({
               {moreLabel}
             </summary>
             <ul className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 max-h-[calc(100dvh-8rem)] overflow-y-auto border-t border-line bg-surface px-4 pb-2">
-              {sheet.map((item) => {
+              {sheet.map((item, index) => {
                 const active = current(item.href);
+                // Divider only before the first account link: content links above, account links below (ux-kierunek §15, decision 27).
+                const startsAccount = item.account && !sheet[index - 1]?.account;
                 return (
-                  <li key={item.href} className="border-t border-line first:border-t-0">
+                  <li key={item.href} className={startsAccount ? "mt-2 border-t-2 border-line-strong" : "border-t border-line first:border-t-0"}>
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      className={`flex min-h-12 items-center text-md ${active ? "font-semibold text-accent" : item.secondary ? "text-muted" : "font-medium text-ink"}`}
+                      className={`flex min-h-12 items-center text-md ${active ? "font-semibold text-accent" : "font-medium text-ink"}`}
                     >
                       {item.label}
                     </Link>

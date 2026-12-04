@@ -24,4 +24,12 @@ describe("SiteBottomNav", () => {
       expect(html).toContain(`href="${href}"`);
     }
   });
+
+  it("separates content links from account links with one divider and gives content links equal emphasis", () => {
+    expect(html.match(/border-line-strong/g)).toHaveLength(1);
+    expect(html).toMatch(/border-line-strong[^>]*><a[^>]*href="\/logowanie"/);
+    const sheet = html.slice(html.indexOf("<details"));
+    expect(sheet).not.toMatch(/<a[^>]*text-muted/);
+    expect(sheet).toContain("bg-surface");
+  });
 });

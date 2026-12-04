@@ -20,4 +20,10 @@ describe("SiteFooter", () => {
       expect(a).toContain("min-h-11");
     }
   });
+
+  it("holds the page report link in the footer style (no permanent underline)", () => {
+    const link = html.match(/<a [^>]*>(?=Zgłoś błąd na tej stronie)/)?.[0] ?? "";
+    expect(link).toContain("hover:underline");
+    expect(link).not.toMatch(/class="[^"]*\sunderline\s/);
+  });
 });
