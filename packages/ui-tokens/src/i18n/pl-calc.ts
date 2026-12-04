@@ -272,6 +272,8 @@ export const plCalc = {
   },
   common: {
     crumbsLabel: "Okruszki",
+    peekShow: "Pokaż wynik",
+    peekShowLabel: "Przewiń do wyniku: {value}",
     nextPlan: "Plan treningowy pod ten cel",
     nextPlanLead: "Darmowy plan do kalendarza, bez konta.",
     column: "Kolumna",

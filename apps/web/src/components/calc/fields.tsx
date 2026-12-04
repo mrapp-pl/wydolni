@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { ResultPeek } from "./ResultPeek";
 import {
   parseClock,
   parseDecimal,
@@ -181,9 +182,11 @@ export function CalcLayout({ inputs, result }: { inputs: ReactNode; result: Reac
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-6">
       <div className="flex flex-col gap-3">{inputs}</div>
-      <div aria-live="polite" className="flex min-w-0 flex-col gap-3 border-t border-line pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-        {result}
-      </div>
+      <ResultPeek>
+        <div aria-live="polite" className="flex min-w-0 flex-col gap-3 border-t border-line pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+          {result}
+        </div>
+      </ResultPeek>
     </div>
   );
 }

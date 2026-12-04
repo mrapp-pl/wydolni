@@ -1,0 +1,85 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { BigNumber } from "@/components/ui/BigNumber";
+
+type Peek = { label: string; value: string };
+
+const TEXT_INPUT = "input:not([type=radio]):not([type=checkbox]):not([type=button]):not([type=submit]), textarea, select";
+
+/**
+ * Phone only: when the headline result sits below the screen and the user is at the inputs, a slim bar above the
+ * bottom navigation keeps the number in sight and scrolls to the full result on tap. The bar hides while a text
+ * field has focus (the keyboard is open) and when the result is on screen or above it, so it never covers content.
+ * The result block itself is unchanged; the bar is a duplicate and stays out of the accessibility tree except for its button.
+ */
+export function ResultPeek({ children }: { children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [peek, setPeek] = useState<Peek | null>(null);
+  const [below, setBelow] = useState(false);
+  const [typing, setTyping] = useState(false);
+
+  useEffect(() => {
+    const box = root.current;
+    if (!box || typeof IntersectionObserver === "undefined") return;
+    let observed: Element | null = null;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry) setBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0);
+    });
+    const sync = () => {
+      const hero = box.querySelector<HTMLElement>("[data-peek-value]");
+      if (hero !== observed) {
+        if (observed) io.unobserve(observed);
+        observed = hero;
+        if (hero) io.observe(hero);
+        else setBelow(false);
+      }
+      const next = hero ? { label: hero.dataset.peekLabel ?? "", value: hero.dataset.peekValue ?? "" } : null;
+      setPeek((prev) => (prev?.value === next?.value && prev?.label === next?.label ? prev : next));
+    };
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-peek-value"] });
+    const onFocus = (e: FocusEvent) => setTyping(e.target instanceof Element && e.target.matches(TEXT_INPUT));
+    const onBlur = () => setTyping(false);
+    document.addEventListener("focusin", onFocus);
+    document.addEventListener("focusout", onBlur);
+    return () => {
+      io.disconnect();
+      mo.disconnect();
+      document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("focusout", onBlur);
+    };
+  }, []);
+
+  const show = () => {
+    const hero = root.current?.querySelector("[data-peek-value]");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    hero?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  };
+
+  return (
+    <>
+      <div ref={root} className="min-w-0">
+        {children}
+      </div>
+      {peek && below && !typing ? (
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2 wide:hidden print:hidden">
+          <p aria-hidden="true" className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-xs text-muted">{peek.label}</span>
+            <BigNumber value={peek.value} size="tile" />
+          </p>
+          <button
+            type="button"
+            onClick={show}
+            aria-label={t("calc.common.peekShowLabel").replace("{value}", peek.value)}
+            className="min-h-11 shrink-0 rounded-pill bg-accent px-5 text-md font-semibold text-on-accent"
+          >
+            {t("calc.common.peekShow")}
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}
