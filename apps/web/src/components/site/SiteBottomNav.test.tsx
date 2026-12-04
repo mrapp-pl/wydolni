@@ -32,4 +32,9 @@ describe("SiteBottomNav", () => {
     expect(sheet).not.toMatch(/<a[^>]*text-muted/);
     expect(sheet).toContain("bg-surface");
   });
+
+  it("ends the sheet with the theme switch", () => {
+    expect(html).toContain('role="radiogroup"');
+    expect(html.indexOf('role="radiogroup"')).toBeGreaterThan(html.indexOf('href="/app"'));
+  });
 });

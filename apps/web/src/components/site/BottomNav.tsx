@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { isCurrentPath } from "@wydolni/core";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
@@ -21,11 +21,14 @@ export function BottomNav({
   moreLabel,
   tabs,
   sheet,
+  sheetFooter,
 }: {
   label: string;
   moreLabel: string;
   tabs: BottomNavItem[];
   sheet: SheetItem[];
+  /** Optional control rendered at the end of the "More" sheet (e.g. the theme switch). */
+  sheetFooter?: ReactNode;
 }) {
   const pathname = usePathname();
   const ref = useRef<HTMLDetailsElement>(null);
@@ -100,6 +103,7 @@ export function BottomNav({
                   </li>
                 );
               })}
+              {sheetFooter ? <li className="border-t border-line py-3">{sheetFooter}</li> : null}
             </ul>
           </details>
         </li>
