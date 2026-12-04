@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { PaceBandFallback } from "@/components/calc/ToolFallbacks";
 import { PaceBandTool } from "@/components/calc/PaceBandTool";
 import { toolFaq, faqJsonLd } from "@/components/calc/faq";
@@ -40,7 +41,9 @@ export default function PaceBandPage() {
       <PageHeader title={t("calc.paceBand.title")} lead={t("calc.paceBand.lead")} />
       <Card>
         <Suspense fallback={<PaceBandFallback />}>
-          <PaceBandTool />
+          <PaceBandTool
+            imageTexts={{ button: tc("calc.paceBandImage.button"), done: tc("calc.paceBandImage.done"), error: tc("calc.paceBandImage.error") }}
+          />
         </Suspense>
       </Card>
       <section className="flex max-w-prose flex-col gap-2 print:hidden">

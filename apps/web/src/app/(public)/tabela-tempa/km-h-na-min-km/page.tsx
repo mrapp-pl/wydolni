@@ -9,6 +9,7 @@ import { calcPath } from "@/components/calc/registry";
 import { faqJsonLd } from "@/components/calc/faq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
@@ -53,6 +54,11 @@ export default function KmhToPacePage() {
     { href: "/poradniki/jak-czytac-tempo", label: tc("calc.paceTable.kmhTable.linkGuide") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
+    { name: tc("calc.paceTable.kmhTable.name"), path: PATH },
+  ];
   const graph = [
     {
       "@type": "WebPage",
@@ -71,15 +77,12 @@ export default function KmhToPacePage() {
       itemListElement: rows.map((r, i) => ({ "@type": "ListItem", position: i + 1, name: `${r.kmh} km/h → ${r.pace} min/km` })),
     },
     faqJsonLd(faq),
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: tc("calc.paceTable.homeCrumb"), path: "/kalkulatory" },
-      { name: tc("calc.paceTable.kmhTable.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <div className="print-content flex flex-col gap-6">
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={tc("calc.paceTable.kmhTable.lead")} />
       <FreeNote />
       <Card>

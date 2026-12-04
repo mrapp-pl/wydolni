@@ -34,7 +34,7 @@ export interface CalcEntry {
 
 export const CALCULATORS: readonly CalcEntry[] = [
   { id: "pace", slug: "tempo-czas-dystans", group: "training", sources: [], related: ["speed", "predict", "timeConvert"] },
-  { id: "predict", slug: "prognoza-wyniku", group: "training", sources: ["riegel", "danielsGilbert"], related: ["marathon", "trainingPaces", "fitnessIndex"] },
+  { id: "predict", slug: "prognoza-wyniku", group: "training", sources: ["riegel", "danielsGilbert"], related: ["personalExponent", "marathon", "trainingPaces"] },
   { id: "marathon", slug: "prognoza-maratonu", group: "training", sources: ["riegel", "danielsGilbert"], related: ["predict", "midRace", "gels"] },
   { id: "marathonPace", slug: "czas-maratonu-z-tempa", group: "training", sources: [], related: ["marathonTarget", "marathon", "thirtyPace"] },
   { id: "halfPace", slug: "czas-polmaratonu-z-tempa", group: "training", sources: [], related: ["halfTarget", "predict", "pace"] },

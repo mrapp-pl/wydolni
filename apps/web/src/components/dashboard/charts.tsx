@@ -148,17 +148,18 @@ export function Columns({
         ) : null}
         <ul className="grid border-b border-line" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`, height }}>
           {columns.map((c) => (
-            <li key={c.key} className="group relative flex items-end justify-center rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" tabIndex={0}
-              onClick={() => setSelected((cur) => (cur === c.key ? null : c.key))}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setSelected(null);
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setSelected((cur) => (cur === c.key ? null : c.key));
-                }
-              }}
-            >
-              <span role="img" aria-label={c.tip} className="relative block w-full max-w-5" style={{ height }}>
+            <li key={c.key} className="relative flex">
+              <button
+                type="button"
+                aria-pressed={selected === c.key}
+                aria-label={c.tip}
+                className="group relative flex flex-1 items-end justify-center rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                onClick={() => setSelected((cur) => (cur === c.key ? null : c.key))}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setSelected(null);
+                }}
+              >
+              <span aria-hidden="true" className="relative block w-full max-w-5" style={{ height }}>
                 {c.planned && c.planned > 0 ? (
                   <span className={`absolute inset-x-0 bottom-0 rounded-t-[4px] ${TRACK[domain]}`} style={{ height: Math.max(3, px(c.planned)) }} />
                 ) : null}
@@ -172,6 +173,7 @@ export function Columns({
               >
                 {c.tip}
               </span>
+              </button>
             </li>
           ))}
         </ul>
