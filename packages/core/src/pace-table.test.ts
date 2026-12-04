@@ -377,8 +377,8 @@ describe("pace pages", () => {
   const at = (pace: number) => pacePageData(pace)!;
   const time = (pace: number, key: string) => at(pace).times.find((x) => x.key === key)!.time;
 
-  it("has 39 unique slugs that round-trip", () => {
-    expect(PACE_PAGES).toHaveLength(39);
+  it("has 51 unique slugs that round-trip", () => {
+    expect(PACE_PAGES).toHaveLength(51);
     expect(new Set(PACE_PAGES.map(pacePageSlug)).size).toBe(PACE_PAGES.length);
     expect([...PACE_PAGES]).toEqual([...PACE_PAGES].sort((a, b) => a - b));
     for (const p of PACE_PAGES) expect(pacePageBySlug(pacePageSlug(p))).toBe(p);
@@ -394,6 +394,14 @@ describe("pace pages", () => {
     expect([time(330, "5k"), time(330, "10k"), time(330, "hm"), time(330, "marathon")]).toEqual(["27:30", "55:00", "1:56:02", "3:52:04"]);
     expect(at(360).speedKmh).toBe(10);
     expect([time(360, "5k"), time(360, "10k"), time(360, "hm"), time(360, "marathon")]).toEqual(["30:00", "1:00:00", "2:06:35", "4:13:10"]);
+  });
+
+  it("golden values for the newer 3:40 and 6:35 pages", () => {
+    expect(pacePageSlug(220)).toBe("tempo-3-40");
+    expect(pacePageSlug(395)).toBe("tempo-6-35");
+    expect([time(220, "5k"), time(220, "10k"), time(220, "hm"), time(220, "marathon")]).toEqual(["18:20", "36:40", "1:17:21", "2:34:43"]);
+    expect([time(395, "5k"), time(395, "10k"), time(395, "hm"), time(395, "marathon")]).toEqual(["32:55", "1:05:50", "2:18:54", "4:37:47"]);
+    for (const pace of [220, 235, 265, 275, 295, 365, 395, 410, 440, 465, 570, 660]) expect(pacePageBySlug(pacePageSlug(pace))).toBe(pace);
   });
 
   it("never shows :60 and rejects bad paces", () => {

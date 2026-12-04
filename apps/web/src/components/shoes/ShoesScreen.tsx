@@ -5,6 +5,7 @@ import { type ShoeSummary, type ShoeWear, summarizeShoes } from "@wydolni/core/s
 import { createShoesRepo, DEFAULT_SHOE_LIMIT_M, SHOE_ROLES, shoeName, type Shoe, type ShoeRole } from "@wydolni/data/shoes";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
+import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useSave } from "@/components/ui/useSave";
 import { Card } from "@/components/ui/Card";
@@ -31,12 +32,7 @@ const errorText = (c: NumberCheck, min: number, max: number) =>
         ? t("shoes.errors.number")
         : undefined;
 
-const wearTone: Record<ShoeWear, string> = {
-  ok: "bg-ok-soft text-ok",
-  soon: "bg-warn-soft text-warn",
-  replace: "bg-bad-soft text-bad",
-  retired: "bg-lane text-muted",
-};
+const wearTone: Record<ShoeWear, BadgeTone> = { ok: "ok", soon: "warn", replace: "bad", retired: "muted" };
 
 function useShoes() {
   const repo = useMemo(() => createShoesRepo(getStore()), []);
@@ -225,7 +221,7 @@ function ShoeItem({ shoe, repo, fromJournal, today, onSaved }: { shoe: Shoe & { 
             {[shoe.nickname ? `${shoe.brand} ${shoe.model}` : null, t(`shoes.roles.${shoe.role}`)].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <span className={["rounded-pill px-3 py-1 text-sm font-semibold", wearTone[summary.wear]].join(" ")}>{t(`shoes.wear.${summary.wear}`)}</span>
+        <Badge tone={wearTone[summary.wear]}>{t(`shoes.wear.${summary.wear}`)}</Badge>
       </div>
 
       <div className="flex flex-col gap-1">

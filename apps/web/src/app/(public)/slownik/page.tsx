@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { itemListJsonLd } from "@wydolni/core";
 import { GLOSSARY, glossarySlug } from "@wydolni/core/glossary";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
@@ -29,6 +30,7 @@ export default function GlossaryPage() {
         inDefinedTermSet: absoluteUrl(PATH),
       })),
     },
+    itemListJsonLd(GLOSSARY.map((g) => ({ name: g.term, url: absoluteUrl(`${PATH}/${glossarySlug(g.term)}`) }))),
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("calc.glossary.name"), path: PATH },
