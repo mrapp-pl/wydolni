@@ -18,6 +18,6 @@ describe("buttonClasses", () => {
 
 describe("pressed state on touch", () => {
   it.each(["primary", "secondary", "ghost", "danger"] as const)("%s has a coarse-pointer active style", (variant) => {
-    expect(buttonClasses(variant, "md")).toContain("pointer-coarse:active:");
+    expect(buttonClasses(variant, "md")).toContain("btn-press");
   });
 });

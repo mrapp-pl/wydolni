@@ -6,7 +6,7 @@ export type Variant = "primary" | "secondary" | "ghost" | "danger";
 export type Size = "md" | "sm";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-pill py-1.5 text-center text-sm font-semibold transition-colors sm:whitespace-nowrap pointer-coarse:min-h-11 disabled:pointer-events-none disabled:bg-lane disabled:text-muted";
+  "btn-press inline-flex items-center justify-center gap-2 rounded-pill py-1.5 text-center text-sm font-semibold transition-colors sm:whitespace-nowrap pointer-coarse:min-h-11 disabled:pointer-events-none disabled:bg-lane disabled:text-muted";
 
 const sizes: Record<Size, string> = {
   md: "min-h-10 px-4",
@@ -14,11 +14,10 @@ const sizes: Record<Size, string> = {
 };
 
 const variants: Record<Variant, string> = {
-  primary:
-    "bg-accent text-on-accent hover:bg-[color-mix(in_srgb,var(--accent),black_12%)] pointer-coarse:active:bg-[color-mix(in_srgb,var(--accent),black_20%)]",
-  secondary: "bg-lane text-ink hover:bg-line pointer-coarse:active:bg-line",
-  ghost: "text-ink hover:bg-lane pointer-coarse:active:bg-lane",
-  danger: "text-bad hover:bg-bad-soft pointer-coarse:active:bg-bad-soft",
+  primary: "bg-accent text-on-accent hover:bg-[color-mix(in_srgb,var(--accent),black_12%)]",
+  secondary: "bg-lane text-ink hover:bg-line",
+  ghost: "text-ink hover:bg-lane",
+  danger: "text-bad hover:bg-bad-soft",
 };
 
 export const buttonClasses = (variant: Variant, size: Size, className?: string) =>
