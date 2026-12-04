@@ -1244,6 +1244,47 @@ export const plGuides = {
       a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
     },
   },
+  dayTime: {
+    name: "Bieganie rano czy wieczorem: jak wybrać porę dnia",
+    title: "Bieganie rano czy wieczorem: jak wybrać porę",
+    description:
+      "Kiedy biegać: rano czy wieczorem? Praktyczne plusy i minusy obu pór dnia: światło, upał, ruch na trasie, rutyna i próba pory startu przed zawodami.",
+    lead: "Nie ma jednej najlepszej pory na bieganie. Najlepsza jest ta, o której naprawdę wychodzisz z domu, więc wybór zwykle sprowadza się do planu dnia, pogody i światła. Poniżej praktyczne plusy i minusy obu pór oraz sposób na wypróbowanie obu.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani dietetyczna. Jeśli masz wątpliwości co do zdrowia lub pory treningu, zapytaj lekarza. Nie zastępuje regulaminów parków i imprez.",
+    morningTitle: "Bieganie rano",
+    morningBody:
+      "Poranek daje spokojniejszą trasę, mniej ludzi i zwykle chłodniejsze powietrze, a trening jest zrobiony, zanim dzień go przesunie. Minusem bywa ciemność zimą i sztywniejsze początkowe minuty, więc przeznacz na rozgrzewkę trochę więcej czasu i zacznij spokojniej niż zwykle.",
+    eveningTitle: "Bieganie wieczorem",
+    eveningBody:
+      "Wieczorem łatwiej biega się w ciepłe dni, a po pracy trening bywa sposobem na odcięcie się od obowiązków. Minusem są zmęczenie po dniu, plany, które się zmieniają, tłok na popularnych ścieżkach i brak światła po zmroku, więc zadbaj o odblaski i oświetlenie.",
+    heatTitle: "Pogoda i światło",
+    heatBody:
+      "Latem najchłodniej bywa rano i późnym wieczorem, a w środku dnia upał spowalnia i męczy bardziej, więc tempo warto wtedy luzować. Zimą wybierz godziny, w których jest jasno, albo biegaj w oświetlonych miejscach. Godziny wschodu i zachodu w Twoim mieście sprawdzisz w kalkulatorze światła dziennego.",
+    routineTitle: "Rutyna ważniejsza niż godzina",
+    routineBody:
+      "Stała pora ułatwia nawyk: ten sam dzień i godzina w kalendarzu to mniej decyzji do podjęcia. Jeśli nie wiesz, co Ci pasuje, przez dwa tygodnie biegaj o jednej porze, potem przez kolejne dwa o drugiej i zobacz, kiedy łatwiej Ci wyjść z domu i jak się czujesz.",
+    raceTitle: "Pora startu zawodów",
+    raceBody:
+      "Wiele biegów startuje przedpołudniem, więc przed ważnym startem warto kilka razy przebiec spokojny trening o podobnej godzinie. Dzięki temu wiesz, jak zaplanować pobudkę i rozgrzewkę; konkretną godzinę startu sprawdź w regulaminie organizatora.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "To praktyka opisywana w poradnikach dla biegaczy i zdrowy rozsądek, nie norma ani zalecenie medyczne. Preferencje bywają różne: jednym lepiej biega się rano, innym wieczorem, a to, co sprawdza się u Ciebie, jest ważniejsze niż ogólna zasada.",
+    toolsTitle: "Przydatne narzędzia",
+    toolHeat: "Kalkulator: tempo w upale",
+    toolDaylight: "Kalkulator: światło dzienne",
+    toolDark: "Poradnik: bieganie po zmroku",
+    toolWeek: "Poradnik: ile razy w tygodniu biegać",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy lepiej biegać rano czy wieczorem?",
+      a1: "Nie ma jednej odpowiedzi. Wybierz porę, o której możesz biegać regularnie i bezpiecznie: z odpowiednim światłem i bez upału. Warto wypróbować obie i zobaczyć, która Ci pasuje.",
+      q2: "O której godzinie biegać latem?",
+      a2: "Najchłodniej bywa wcześnie rano i późnym wieczorem, więc te pory są zwykle wygodniejsze niż południe. Zabieraj wodę i dostosuj tempo do temperatury.",
+      q3: "Czy muszę biegać o godzinie startu zawodów?",
+      a3: "Nie musisz, ale kilka spokojnych treningów o podobnej porze przed ważnym startem pomaga zaplanować pobudkę i rozgrzewkę. Godzinę startu sprawdź w regulaminie biegu.",
+    },
+  },
   windRun: {
     name: "Bieganie pod wiatr: o ile zwolnić tempo",
     title: "Bieganie pod wiatr: o ile zwolnić? Tabela tempa",

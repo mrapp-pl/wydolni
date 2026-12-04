@@ -1,0 +1,31 @@
+{
+  "slug": "kolobrzeg",
+  "name": "Kołobrzeg",
+  "locative": "Kołobrzegu",
+  "intro": "Kołobrzeg to nadmorskie miasto, w którym większość tras jest płaska i prowadzi przy wodzie. Wiatr od morza potrafi mocno zmienić tempo, więc przy planowaniu biegu warto uwzględnić kierunek wiatru.",
+  "places": [
+    {
+      "name": "Promenada nadmorska",
+      "note": "Płaski deptak wzdłuż plaży; wygodny na równe tempo poza godzinami największego ruchu."
+    },
+    {
+      "name": "Park Zdrojowy",
+      "note": "Uzdrowiskowy park z alejkami, dobry na spokojne rozbieganie."
+    },
+    {
+      "name": "Plaża",
+      "note": "Szeroki pas piasku przy wodzie; sprawdza się na luźny bieg i ćwiczenia, najlepiej przy twardym podłożu."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Kołobrzeg — oficjalny serwis miasta",
+      "url": "https://www.kolobrzeg.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

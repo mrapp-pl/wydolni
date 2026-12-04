@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ALL_PHASES, LEVELS, unitsFor, type Level, type Phase, type UnitCategory } from "@wydolni/core/catalog";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
+import { CARD_SURFACE } from "@/components/ui/Card";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "./fields";
@@ -110,7 +111,7 @@ export function CatalogBrowser() {
 
 function UnitList({ units }: { units: ReturnType<typeof unitsFor> }) {
   return (
-        <ul className="overflow-hidden rounded-card border border-line bg-surface">
+        <ul className={`${CARD_SURFACE} overflow-hidden`}>
           {units.map((unit) => (
             <li key={unit.code} className="border-t border-line first:border-t-0">
               <Link href={unitPath(unit.code)} className="flex min-h-12 pointer-coarse:min-h-14 items-center gap-4 px-4 py-3 hover:bg-zebra">

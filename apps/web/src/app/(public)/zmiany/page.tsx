@@ -8,6 +8,7 @@ import {
   jsonLdHtml,
   pageMetadata,
 } from "@/components/calc/seo";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
 import { INLINE_LINK } from "@/components/ui/card-link";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -74,17 +75,19 @@ function EntryCard({ e }: { e: ChangelogEntry }) {
 }
 
 export default function ChangesPage() {
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("changes.name"), path: PATH },
+  ];
   const { latest, older } = splitChangelog(CHANGELOG, LATEST_COUNT);
   const entries = [...latest, ...older.flatMap((g) => g.entries)];
   const graph = [
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("changes.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={t("changes.name")} lead={t("changes.lead")} />
       {entries.length === 0 ? (
         <EmptyState icon="blog" text={t("changes.empty")} />

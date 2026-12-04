@@ -1,0 +1,31 @@
+{
+  "slug": "sopot",
+  "name": "Sopot",
+  "locative": "Sopocie",
+  "intro": "Sopot to najmniejsze z trzech miast Trójmiasta, położone między morzem a Trójmiejskim Parkiem Krajobrazowym. Można tu biegać płasko po plaży i nadmorskich ścieżkach albo wejść w las na pagórkowate trasy. Latem deptaki bywają zatłoczone, więc rano jest spokojniej.",
+  "places": [
+    {
+      "name": "Plaża i nadmorska ścieżka",
+      "note": "Płaski odcinek wzdłuż brzegu Zatoki; po twardym piasku biegnie się spokojnie, ale w sezonie jest tłoczno."
+    },
+    {
+      "name": "Park Północny",
+      "note": "Zielony teren przy plaży, z alejkami nadającymi się na rozbieganie."
+    },
+    {
+      "name": "Lasy Trójmiejskiego Parku Krajobrazowego",
+      "note": "Leśne ścieżki na skraju miasta z podbiegami — dobre na wybieganie i trening siły."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Sopot — oficjalny serwis miasta",
+      "url": "https://www.sopot.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

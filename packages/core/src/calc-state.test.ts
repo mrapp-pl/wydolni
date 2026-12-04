@@ -168,3 +168,16 @@ describe("raceWeek state", () => {
     expect(decodeCalcState("raceWeek", "date=18.04.2027").accepted).toBe(0);
   });
 });
+
+describe("negativeSplit state", () => {
+  it("round-trips non-default inputs and keeps the example as a bare address", () => {
+    expect(encodeCalcState("negativeSplit", { distance: "10k", goal: "50:00", percent: "2" })).toBe("");
+    const q = encodeCalcState("negativeSplit", { distance: "hm", goal: "1:45:00", percent: "3" });
+    expect(decodeCalcState("negativeSplit", q)).toEqual({ state: { distance: "hm", goal: "1:45:00", percent: "3" }, accepted: 3 });
+  });
+  it("drops junk values", () => {
+    const { state, accepted } = decodeCalcState("negativeSplit", "distance=ultra&goal=abc&percent=9");
+    expect(accepted).toBe(0);
+    expect(state).toEqual({ distance: "10k", goal: "50:00", percent: "2" });
+  });
+});

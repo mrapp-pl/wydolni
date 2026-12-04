@@ -3,11 +3,11 @@ import { Figtree } from "next/font/google";
 import { colors } from "@wydolni/ui-tokens";
 import { cssVariables } from "@wydolni/ui-tokens/css";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { LazyCookieBanner, LazyGoogleAnalytics } from "@/components/analytics/ConsentAndAnalytics";
 import { WebAnalytics } from "@/components/analytics/WebAnalytics";
-import { CookieBanner } from "@/components/legal/CookieBanner";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
 import { SITE_URL } from "@/components/calc/seo";
-import { analyticsEnabled } from "@/lib/analytics-consent";
+import { gaMeasurementId } from "@/lib/google-analytics";
 import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
@@ -36,6 +36,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // GA4 tylko na produkcji z poprawnym NEXT_PUBLIC_GA_MEASUREMENT_ID; bez niego nie ma ani banera, ani skryptu.
+  const gaId = gaMeasurementId();
   return (
     // suppressHydrationWarning: skrypt motywu ustawia `data-theme` na <html> przed hydracją.
     <html lang="pl" className={`${figtree.variable} antialiased`} suppressHydrationWarning>
@@ -47,20 +49,25 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-dvh flex-col">
         {children}
-        {/* Zgoda na statystyki — tylko po włączeniu analityki (ANALYTICS_ENABLED=true); dziś nic się nie renderuje. */}
-        <CookieBanner
-          enabled={analyticsEnabled()}
+        {/* Zgoda na statystyki (Google Analytics) — tylko strony publiczne i tylko gdy GA jest skonfigurowane. */}
+        <LazyCookieBanner
+          enabled={gaId !== null}
           texts={{
             title: t("legal.cookieBanner.title"),
             body: t("legal.cookieBanner.body"),
             policy: t("legal.cookieBanner.policy"),
             reject: t("legal.cookieBanner.reject"),
             accept: t("legal.cookieBanner.accept"),
+            close: t("legal.cookieBanner.close"),
+            statusOn: t("legal.cookieBanner.statusOn"),
+            statusOff: t("legal.cookieBanner.statusOff"),
           }}
         />
         <ServiceWorkerRegistration />
         {/* Statystyki odwiedzin bez cookies — tylko produkcja na Vercel (podglądy PR i lokalnie nic nie wysyłają). */}
         {process.env.VERCEL_ENV === "production" ? <WebAnalytics /> : null}
+        {/* Google Analytics 4: skrypt dopiero po zgodzie i tylko na stronach publicznych (lib/google-analytics.ts). */}
+        {gaId ? <LazyGoogleAnalytics measurementId={gaId} /> : null}
       </body>
     </html>
   );

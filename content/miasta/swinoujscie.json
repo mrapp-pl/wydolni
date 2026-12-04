@@ -1,0 +1,31 @@
+{
+  "slug": "swinoujscie",
+  "name": "Świnoujście",
+  "locative": "Świnoujściu",
+  "intro": "Świnoujście rozłożone jest na wyspach, a kilometry płaskich ścieżek wiodą tu przez wydmy i nadmorskie lasy. Wiatr wzmacnia trening, lecz wymaga rozsądnego doboru tempa i ubioru.",
+  "places": [
+    {
+      "name": "Promenada nadmorska",
+      "note": "Długi, płaski deptak wzdłuż plaży — dobry na bieg ciągły w obie strony."
+    },
+    {
+      "name": "Park Zdrojowy",
+      "note": "Zielony park w sąsiedztwie promenady, z alejkami na krótkie pętle."
+    },
+    {
+      "name": "Nadmorskie lasy i ścieżki za wydmami",
+      "note": "Cień i osłona od wiatru przy plaży; dobre na wybieganie, zwłaszcza w upał."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Świnoujście — oficjalny serwis miasta",
+      "url": "https://www.swinoujscie.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

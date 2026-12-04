@@ -7,6 +7,7 @@ import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Icon } from "@/components/ui/Icon";
+import { ListLink } from "@/components/ui/ListLink";
 import { CalcSearch } from "./CalcSearch";
 import { CALC_CATEGORY } from "./categories";
 import { CALCULATORS, calcPath, type CalcEntry } from "./registry";
@@ -46,13 +47,7 @@ function CalcLinks({ items, basePath }: { items: readonly CalcEntry[]; basePath:
     <ul className="grid gap-3 sm:grid-cols-2 wide:grid-cols-3">
       {items.map((entry) => (
         <li key={entry.id}>
-          <Link
-            href={`${basePath}/${entry.slug}`}
-            className="group flex h-full items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 py-3 hover:border-muted"
-          >
-            <span className="text-md font-semibold text-ink">{t(`calc.calculators.${entry.id}.name`)}</span>
-            <Icon name="chevronRight" size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
-          </Link>
+          <ListLink href={`${basePath}/${entry.slug}`}>{t(`calc.calculators.${entry.id}.name`)}</ListLink>
         </li>
       ))}
     </ul>
@@ -79,13 +74,7 @@ export function QuickStartCards() {
       <ul className="grid gap-3 sm:grid-cols-2 wide:grid-cols-3">
         {QUICK_START.map((q) => (
           <li key={q.href}>
-            <Link
-              href={q.href}
-              className="group flex h-full items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 py-3 hover:border-muted"
-            >
-              <span className="text-md font-semibold text-ink">{t(q.labelKey)}</span>
-              <Icon name="chevronRight" size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
-            </Link>
+            <ListLink href={q.href}>{t(q.labelKey)}</ListLink>
           </li>
         ))}
       </ul>
