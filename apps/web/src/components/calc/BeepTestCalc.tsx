@@ -36,7 +36,6 @@ export function BeepTestCalc() {
               <ResultList
                 items={[
                   { label: t(`${base}.distance`), value: `${formatDistance(result.distanceM / 1000, 2)}`, unit: "km" },
-                  { label: t(`${base}.distanceM`), value: String(result.distanceM), unit: "m" },
                   { label: t(`${base}.speed`), value: result.speedKmh.toFixed(1).replace(".", ","), unit: "km/h" },
                   { label: t(`${base}.pace`), value: formatPace(result.paceSPerKm), unit: "min/km" },
                 ]}

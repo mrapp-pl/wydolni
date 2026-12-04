@@ -441,9 +441,9 @@ export const plCalcContent = {
     beepTest: {
       example: "Poziom 7, odcinek 5 to razem {shuttles} odcinków, czyli {distance} m.",
       method:
-        "Liczba odcinków to suma odcinków ukończonych poziomów plus numer odcinka na ostatnim poziomie. Dystans to liczba odcinków razy 20 m. Prędkość zaczyna się od 8,5 km/h i rośnie o 0,5 km/h na poziom; tempo to 3600 podzielone przez prędkość.",
+        "Odcinki ukończonych poziomów plus numer odcinka na ostatnim poziomie; dystans to odcinki razy 20 m. Prędkość: 8,5 km/h plus 0,5 km/h na poziom.",
       caveats:
-        "Liczymy tylko prędkość i dystans według standardowego protokołu 20 m; wersje testu bywają różne, więc sprawdź, jaką ma Twoja szkoła czy klub. Nie interpretujemy wyniku i nie szacujemy kondycji ani zdrowia. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
+        "Standardowy protokół 20 m; inne warianty testu mają inne liczby. Nie oceniamy kondycji ani zdrowia. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
     },
     efficiencyFactor: {
       example: "Tempo 6:00/km przy średnim tętnie 150 daje współczynnik ok. {ef} m/min na uderzenie serca.",
@@ -1016,9 +1016,9 @@ export const plCalcContent = {
     },
     beepTest: {
       q1: "Co to jest beep test?",
-      a1: "Bieg wahadłowy na 20 m w rytm sygnałów dźwiękowych. Co poziom sygnały są częstsze, więc trzeba biec szybciej. Wynik to numer poziomu i odcinka, na którym kończysz.",
+      a1: "Bieg wahadłowy na 20 m w rytm sygnałów, coraz szybszy z poziomu na poziom. Wynik to poziom i odcinek, na którym kończysz.",
       q2: "Jak policzyć dystans z wyniku?",
-      a2: "Dodaj odcinki wszystkich ukończonych poziomów i odcinki z ostatniego poziomu, a sumę pomnóż przez 20 m. Poziom 7, odcinek 5 to 56 odcinków, czyli 1120 m.",
+      a2: "Zsumuj odcinki i pomnóż przez 20 m. Poziom 7, odcinek 5 to 56 odcinków, czyli 1120 m.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
