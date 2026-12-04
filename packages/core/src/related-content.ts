@@ -112,9 +112,10 @@ const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "ile-tygodni-przygotowan": [guide("pierwsze-10-km"), guide("pierwszy-polmaraton"), guide("jak-czytac-plan-treningowy")],
   "jak-wybrac-buty-biegowe": [guide("koszt-butow-na-kilometr"), term("drop-buta"), term("kadencja")],
   "bieganie-z-psem": [guide("ubior-na-bieganie-zima"), guide("etykieta-biegacza"), guide("gdzie-biegac-nawierzchnie")],
+  "bieganie-po-sniegu-i-lodzie": [guide("ubior-na-bieganie-zima"), guide("bieganie-po-zmroku"), guide("bieganie-w-deszczu")],
   "bieganie-rano-czy-wieczorem": [guide("bieganie-w-upale"), guide("bieganie-po-zmroku"), guide("ile-razy-w-tygodniu-biegac")],
   "pierwszy-parkrun": [guide("etykieta-biegacza"), guide("bieganie-z-psem"), term("parkrun")],
-  "bieganie-w-deszczu": [guide("ubior-na-bieganie-zima"), guide("bieganie-po-zmroku"), guide("bieganie-do-pracy-poradnik")],
+  "bieganie-w-deszczu": [guide("ubior-na-bieganie-zima"), guide("bieganie-po-sniegu-i-lodzie"), guide("bieganie-do-pracy-poradnik")],
   "co-zabrac-na-zawody-biegowe": [guide("dojazd-i-nocleg-przed-startem"), term("pakiet-startowy"), term("depozyt-przechowalnia")],
   "etykieta-biegacza": [guide("jak-wybrac-klub-biegowy"), guide("bieganie-z-psem"), term("parkrun")],
   "jak-wybrac-klub-biegowy": [guide("grupa-biegowa-dla-poczatkujacych"), guide("bieganie-z-kims-o-innym-tempie"), guide("pierwszy-parkrun")],
@@ -136,7 +137,7 @@ const BY_GUIDE: Readonly<Record<string, readonly RelatedRef[]>> = {
   "profil-wysokosciowy-trasy": [guide("bieganie-pod-gore"), guide("jak-zmierzyc-trase-biegowa"), term("d-przewyzszenie")],
   "regeneracja-po-zawodach": [guide("tapering-przed-maratonem"), term("schlodzenie"), term("rozbieganie")],
   "trasa-biegu-gorskiego": [guide("profil-wysokosciowy-trasy"), term("km-effort"), term("zbieg")],
-  "ubior-na-bieganie-zima": [guide("bieganie-po-zmroku"), guide("bieg-noworoczny"), guide("bieganie-do-pracy-poradnik")],
+  "ubior-na-bieganie-zima": [guide("bieganie-po-sniegu-i-lodzie"), guide("bieg-noworoczny"), guide("bieganie-do-pracy-poradnik")],
   "wzor-riegela": [guide("jaki-czas-zadeklarowac-na-starcie"), guide("pierwszy-maraton"), term("prognoza-wyniku-riegel")],
 };
 
