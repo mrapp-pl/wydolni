@@ -3,7 +3,7 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { goalPlanHref } from "@wydolni/core/goal-prefill";
-import { daysUntilRace, isRaceIndexable, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd, similarRaces } from "@wydolni/core/race-catalog";
+import { daysUntilRace, isRaceIndexable, isStaleRace, raceById, raceDistanceLabel, raceEventJsonLd, relatedRaces } from "@wydolni/core/race-catalog";
 import { formatDurationWords } from "@wydolni/core/time";
 import { startBagHref } from "@wydolni/core/start-card-url";
 import { localDay } from "@wydolni/core/local-day";
@@ -45,7 +45,7 @@ async function loadRace(slug: string) {
   const today = localDay();
   const all = readRaceCatalog();
   const race = raceById(all, slug);
-  return { today, race, similar: race ? similarRaces(race, all, today) : [] };
+  return { today, race, similar: race ? relatedRaces(race, all, today) : [] };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

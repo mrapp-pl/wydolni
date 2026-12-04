@@ -200,6 +200,23 @@ export function similarRaces(race: CatalogRace, all: readonly CatalogRace[], tod
     .map((x) => x.r);
 }
 
+/**
+ * "See also" list for a race page that never stays thin: `similarRaces` first, then — when fewer than `limit` — the
+ * remaining upcoming indexable races closest in date (ties by date, then id), so a page links to up to `limit`
+ * siblings whenever the catalog has that many. Stable order; `race` itself is never returned.
+ */
+export function relatedRaces(race: CatalogRace, all: readonly CatalogRace[], today: string, limit = SIMILAR_RACES_MAX): CatalogRace[] {
+  const max = Math.max(0, limit);
+  const picked = similarRaces(race, all, today, max);
+  if (picked.length >= max) return picked;
+  const taken = new Set(picked.map((r) => r.id));
+  const gap = (r: CatalogRace) => Math.abs(dayNumber(r.date) - dayNumber(race.date));
+  const filler = all
+    .filter((r) => r.id !== race.id && !taken.has(r.id) && isRaceIndexable(r, today))
+    .sort((a, b) => gap(a) - gap(b) || a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  return [...picked, ...filler.slice(0, max - picked.length)];
+}
+
 /** Starty jednego miesiąca kalendarzowego: `month` = `YYYY-MM`. */
 export type RaceMonthGroup = { month: string; races: CatalogRace[] };
 
