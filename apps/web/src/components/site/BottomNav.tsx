@@ -9,7 +9,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 export type BottomNavItem = { href: string; label: string; icon: IconName };
 export type SheetItem = { href: string; label: string; secondary?: boolean };
 
-const TAB = "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[0.8125rem]";
+const TAB = "flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[0.75rem] min-[360px]:text-[0.8125rem]";
 
 /**
  * Dolny pasek strony publicznej na telefonie (ux-kierunek §6): cztery huby + „Więcej”.
