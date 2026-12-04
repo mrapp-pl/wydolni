@@ -18,7 +18,7 @@ export function NotFoundContent() {
     <section className="flex flex-col gap-4 py-4 sm:py-8">
       <div className="relative isolate overflow-hidden">
         <TrackLanes lanes={6} className="absolute inset-0 -z-10 h-full w-full print:hidden" />
-        <p aria-hidden="true" className="font-numeric text-[72px] leading-none font-bold text-ink sm:text-[112px]">
+        <p aria-hidden="true" className="font-numeric text-[4.5rem] leading-none font-bold text-ink sm:text-[7rem]">
           404
         </p>
         <span aria-hidden="true" className="mt-2 block h-1 w-16 rounded-pill bg-accent" />

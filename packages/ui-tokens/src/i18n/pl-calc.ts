@@ -272,6 +272,7 @@ export const plCalc = {
   },
   common: {
     crumbsLabel: "Okruszki",
+    peekShow: "Pokaż wynik",
     nextPlan: "Plan treningowy pod ten cel",
     nextPlanLead: "Darmowy plan do kalendarza, bez konta.",
     column: "Kolumna",
