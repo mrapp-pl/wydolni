@@ -6,6 +6,9 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
+import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
+import { ContentCard } from "@/components/ui/ContentCard";
+import { LIST_STACK } from "@/components/ui/layout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
@@ -66,17 +69,22 @@ export default async function GlossaryTermPage({ params }: PageProps<"/slownik/[
       <FreeNote />
       <Card>
         <p className="max-w-prose text-md text-ink">{entry.definition}</p>
-        <Link href={entry.href} className={`mt-1 ${linkClass}`}>
-          {t("calc.glossary.open")} {entry.linkLabel}
-        </Link>
+      </Card>
+      <Card as="div" className={`${CARD_LINKED} flex max-w-prose flex-col gap-1`}>
+        <h2 className="text-sm font-semibold text-accent">{t("site.article.nextStep")}</h2>
+        <p className="text-md font-semibold text-ink">
+          <Link href={entry.href} className={CARD_LINK}>
+            {t("calc.glossary.open")} {entry.linkLabel} →
+          </Link>
+        </p>
       </Card>
       {related.length > 0 ? (
-        <section aria-labelledby="gloss-read-more" className="flex flex-col">
-          <h2 id="gloss-read-more" className="text-md font-semibold text-ink">{t("calc.glossary.readMore")}</h2>
-          <ul className="flex flex-col">
+        <section aria-labelledby="gloss-read-more" className="flex flex-col gap-3">
+          <h2 id="gloss-read-more" className="text-lg font-semibold text-ink">{t("calc.glossary.readMore")}</h2>
+          <ul className={`${LIST_STACK} list-none p-0`}>
             {related.map((r) => (
               <li key={r.href}>
-                <Link href={r.href} className={linkClass}>{r.label}</Link>
+                <ContentCard href={r.href} title={r.label} variant="row" />
               </li>
             ))}
           </ul>
