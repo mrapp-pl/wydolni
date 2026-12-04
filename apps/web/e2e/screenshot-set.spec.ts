@@ -46,7 +46,11 @@ for (const v of VARIANTS) {
         continue;
       }
       await page.waitForTimeout(300);
-      if (s.menu) await page.locator("nav[aria-label*='Menu']").last().scrollIntoViewIfNeeded();
+      if (s.menu) {
+        // Open the "Więcej" sheet of the bottom nav so the screenshot shows the real menu, not just the bar.
+        await page.locator("nav[aria-label*='Menu strony na telefonie'] summary").last().click();
+        await page.waitForTimeout(300);
+      }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 1) problems.push(`${s.path} @${v.width}: poziome przewijanie +${overflow}px`);
       await page.screenshot({ path: join(OUT, `${s.id}--${v.id}.png`), fullPage: !s.menu });
