@@ -1,4 +1,5 @@
-// Teksty katalogu bieżni (#438). Dane: content/bieznie/<miasto>/<id>.json.
+// Teksty katalogu bieżni (#438), tylko po stronie serwera: poza globalnym słownikiem `pl`, żeby nie powiększać paczek
+// kalkulatorów (budżet JS). Dane: content/bieznie/<miasto>/<id>.json.
 export const plBieznie = {
   crumb: "Bieżnie lekkoatletyczne",
   title: "Bieżnie do biegania: gdzie pobiegać na stadionie",

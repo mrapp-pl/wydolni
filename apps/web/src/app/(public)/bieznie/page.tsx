@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { plBieznie as x } from "./texts";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
@@ -15,8 +16,8 @@ import { readCityPages } from "@/lib/city-catalog-files";
 import { readTracks } from "@/lib/track-files";
 
 const PATH = "/bieznie";
-const TITLE = t("bieznie.title");
-const DESCRIPTION = t("bieznie.description");
+const TITLE = x.title;
+const DESCRIPTION = x.description;
 
 export const instant = false;
 
@@ -48,7 +49,7 @@ export default function TracksPage() {
   );
   const crumbs = [
     { name: t("calc.common.home"), path: "/" },
-    { name: t("bieznie.crumb"), path: PATH },
+    { name: x.crumb, path: PATH },
   ];
   const graph = [
     {
@@ -64,22 +65,22 @@ export default function TracksPage() {
   return (
     <>
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
-      <PageHeader title={t("bieznie.h1")} lead={t("bieznie.lead")} />
+      <PageHeader title={x.h1} lead={x.lead} />
       {tracks.length === 0 ? (
-        <p className="max-w-prose text-md text-muted">{t("bieznie.empty")}</p>
+        <p className="max-w-prose text-md text-muted">{x.empty}</p>
       ) : (
-        <TrackList tracks={tracks} cityNames={cityNames} />
+        <TrackList tracks={tracks} cityNames={cityNames} labels={x} />
       )}
       <HealthDisclaimer kind="general" />
       <p className="max-w-prose text-sm text-muted">
-        {t("bieznie.disclaimer")}
+        {x.disclaimer}
       </p>
       <p className="max-w-prose text-sm">
         <Link
           href="/pomoz"
           className="text-accent underline underline-offset-2"
         >
-          {t("bieznie.add")}
+          {x.add}
         </Link>
       </p>
       <script
