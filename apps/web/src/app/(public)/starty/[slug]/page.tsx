@@ -16,6 +16,9 @@ import { RaceShareButton } from "@/components/race/RaceShareButton";
 import { ButtonLink } from "@/components/ui/Button";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
+import { ContentCard } from "@/components/ui/ContentCard";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { H2_CLASS, LIST_STACK } from "@/components/ui/layout";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { raceCorrectionUrl } from "@/lib/feedback-links";
@@ -109,39 +112,6 @@ export default async function RacePage({ params }: Props) {
             <dd className="font-semibold">{race.distancesKm.map(raceDistanceLabel).join(", ")}</dd>
           </div>
         </dl>
-        {hasCourse ? (
-          <div className="mt-4">
-            <h2 className="text-md font-semibold text-ink">{t("starty.detail.course.title")}</h2>
-            <dl className="mt-2 flex flex-col gap-2 text-md text-ink">
-              {race.timeLimitMinutes !== undefined ? (
-                <div>
-                  <dt className="text-sm text-muted">{t("starty.detail.course.timeLimit")}</dt>
-                  <dd className="font-semibold">{t("starty.detail.course.timeLimitValue", { time: formatDurationWords(race.timeLimitMinutes * 60) })}</dd>
-                </div>
-              ) : null}
-              {race.surface ? (
-                <div>
-                  <dt className="text-sm text-muted">{t("starty.detail.course.surface")}</dt>
-                  <dd className="font-semibold">{t(`starty.detail.course.surfaces.${race.surface}`)}</dd>
-                </div>
-              ) : null}
-              {race.profile ? (
-                <div>
-                  <dt className="text-sm text-muted">{t("starty.detail.course.profile")}</dt>
-                  <dd className="font-semibold">{t(`starty.detail.course.profiles.${race.profile}`)}</dd>
-                </div>
-              ) : null}
-            </dl>
-            {race.courseNote ? <p className="mt-2 text-sm text-muted [overflow-wrap:anywhere]">{race.courseNote}</p> : null}
-            {race.timeLimitMinutes !== undefined ? (
-              <p className="mt-2 text-sm">
-                <Link href="/kalkulatory/limit-czasowy" className={INLINE_LINK}>
-                  {t("starty.detail.course.cutoffLink")}
-                </Link>
-              </p>
-            ) : null}
-          </div>
-        ) : null}
         <p className="mt-4 text-sm text-muted">
           {t("starty.checked", { date: formatDayLong(race.checkedAt) })}
           {isStaleRace(race, today) ? <> · {t("starty.stale")}</> : null}
@@ -174,6 +144,38 @@ export default async function RacePage({ params }: Props) {
           messages={pickMessages(["starty.detail"])}
         />
       </div>
+      {hasCourse ? (
+        <Disclosure summary={t("starty.detail.course.title")}>
+          <dl className="flex flex-col gap-2 text-md text-ink">
+            {race.timeLimitMinutes !== undefined ? (
+              <div>
+                <dt className="text-sm text-muted">{t("starty.detail.course.timeLimit")}</dt>
+                <dd className="font-semibold">{t("starty.detail.course.timeLimitValue", { time: formatDurationWords(race.timeLimitMinutes * 60) })}</dd>
+              </div>
+            ) : null}
+            {race.surface ? (
+              <div>
+                <dt className="text-sm text-muted">{t("starty.detail.course.surface")}</dt>
+                <dd className="font-semibold">{t(`starty.detail.course.surfaces.${race.surface}`)}</dd>
+              </div>
+            ) : null}
+            {race.profile ? (
+              <div>
+                <dt className="text-sm text-muted">{t("starty.detail.course.profile")}</dt>
+                <dd className="font-semibold">{t(`starty.detail.course.profiles.${race.profile}`)}</dd>
+              </div>
+            ) : null}
+          </dl>
+          {race.courseNote ? <p className="mt-2 text-sm text-muted [overflow-wrap:anywhere]">{race.courseNote}</p> : null}
+          {race.timeLimitMinutes !== undefined ? (
+            <p className="mt-2 text-sm">
+              <Link href="/kalkulatory/limit-czasowy" className={INLINE_LINK}>
+                {t("starty.detail.course.cutoffLink")}
+              </Link>
+            </p>
+          ) : null}
+        </Disclosure>
+      ) : null}
       {bagHref ? (
         <p className="text-sm">
           <Link href={bagHref} className="inline-flex min-h-10 items-center font-semibold text-accent underline underline-offset-2 pointer-coarse:min-h-11">
@@ -182,16 +184,14 @@ export default async function RacePage({ params }: Props) {
         </p>
       ) : null}
       {similar.length > 0 ? (
-        <section aria-labelledby="similar-races" className="space-y-2">
-          <h2 id="similar-races" className="text-lg font-semibold">
+        <section aria-labelledby="similar-races" className="flex flex-col gap-3">
+          <h2 id="similar-races" className={H2_CLASS}>
             {t("starty.detail.similarTitle")}
           </h2>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
+          <ul className={`${LIST_STACK} list-none p-0`}>
             {similar.map((r) => (
               <li key={r.id}>
-                <Link href={pathOf(r.id)} className={INLINE_LINK}>
-                  {t("starty.detail.similarItem", { name: r.name, city: r.city, date: formatDayLong(r.date) })}
-                </Link>
+                <ContentCard href={pathOf(r.id)} title={r.name} meta={`${r.city} · ${formatDayLong(r.date)}`} variant="row" />
               </li>
             ))}
           </ul>
