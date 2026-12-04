@@ -327,8 +327,8 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
         )}
       </Card>
 
-      {/* Bez <Card>: siatka dochodzi do krawędzi, a odstęp ma dopiero panel wybranego dnia. */}
-      <section className="flex flex-col overflow-hidden rounded-card border border-line bg-surface">
+      {/* Karta `flush`: siatka dochodzi do krawędzi, a odstęp ma dopiero panel wybranego dnia. */}
+      <Card flush className="flex flex-col">
         <ol className="grid grid-cols-7 divide-x divide-line border-b border-line" aria-label={t("plan.week.pick")}>
           {dates.map((date) => {
             const rows = inWeek.filter((d) => d.day === date);
@@ -442,7 +442,7 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
             />
           ) : null}
         </div>
-      </section>
+      </Card>
     </>
   );
 }
