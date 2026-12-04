@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/Icon";
 import { InstallCard } from "@/components/pwa/InstallCard";
 import { installTexts } from "@/components/pwa/install-texts";
 import { ResolutionBanner } from "@/components/site/ResolutionBanner";
+import { HeroSentence } from "@/components/site/HeroSentence";
 import { ReturningCard } from "@/components/site/ReturningCard";
 
 export const metadata: Metadata = {
@@ -36,7 +37,17 @@ export default function Home() {
     <>
       <section className="flex flex-col gap-4 py-4 sm:py-8">
         <h1 className="max-w-prose text-xl font-bold text-ink sm:text-xxl">{t("site.hero.title")}</h1>
-        <p className="max-w-prose text-md text-muted">{t("site.hero.lead")}</p>
+        <HeroSentence
+          texts={{
+            title: t("site.hero.lead"),
+            distance: t("calc.common.customKm"),
+            time: t("calc.common.time"),
+            pace: t("calc.common.perKm"),
+            marathon: t("calc.tabs.marathon"),
+            invalidDistance: t("calc.common.errors.distance"),
+            invalidTime: t("calc.common.errors.time"),
+          }}
+        />
         <div className="flex flex-wrap gap-3 pt-2">
           <ButtonLink href="/kalkulatory">{t("site.hero.primary")}</ButtonLink>
           <ButtonLink href="/app" variant="secondary">
@@ -73,10 +84,10 @@ export default function Home() {
         <h2 id="hubs" className="text-lg font-semibold text-ink">
           {t("site.hubs.title")}
         </h2>
-        <CardGrid>
+        <CardGrid twoUpOnPhone>
           {HOME_HUBS.map((hub) => (
             <CardGridItem key={hub.href}>
-              <ContentCard href={hub.href} title={t(hub.title)} description={t(hub.lead)} icon={<Icon name={hub.icon} size={20} />} />
+              <ContentCard href={hub.href} title={t(hub.title)} description={t(hub.lead)} icon={<Icon name={hub.icon} size={20} />} compactOnPhone />
             </CardGridItem>
           ))}
         </CardGrid>
