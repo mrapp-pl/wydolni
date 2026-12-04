@@ -2,16 +2,31 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { TOOLS, TOOL_MOMENTS, toolsByMoment } from "./tools";
+import { FEATURED_TOOLS, TOOLS, TOOL_MOMENTS, toolSummary, toolsByMoment } from "./tools";
 
-describe("TOOLS (linki z huba /kalkulatory)", () => {
-  it("każdy katalog w app/(public)/narzedzia jest na liście", () => {
+describe("toolSummary", () => {
+  it("keeps the first sentence only", () => {
+    expect(toolSummary("Jedna kartka. Liczymy na Twoim urządzeniu, bez konta.")).toBe("Jedna kartka.");
+    expect(toolSummary("Bez kropki")).toBe("Bez kropki");
+  });
+
+  it("no tool summary carries the on-device boilerplate", () => {
+    for (const tool of TOOLS) expect(toolSummary(t(`calc.${tool.key}.lead`))).not.toMatch(/urządzeniu/);
+  });
+
+  it("featured tools exist", () => {
+    for (const slug of FEATURED_TOOLS) expect(TOOLS.some((x) => x.slug === slug)).toBe(true);
+  });
+});
+
+describe("TOOLS (no page lost from the hub)", () => {
+  it("every directory under app/(public)/narzedzia is listed", () => {
     const dir = join(__dirname, "../app/(public)/narzedzia");
     const dirs = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
     expect([...TOOLS.map((x) => x.slug)].sort()).toEqual(dirs.sort());
   });
 
-  it("każde narzędzie ma tytuł i opis w tłumaczeniach", () => {
+  it("every tool has a title and a lead in the messages", () => {
     for (const tool of TOOLS) {
       for (const part of ["title", "lead"] as const) {
         const key = `calc.${tool.key}.${part}`;
@@ -20,7 +35,7 @@ describe("TOOLS (linki z huba /kalkulatory)", () => {
     }
   });
 
-  it("każde narzędzie trafia dokładnie do jednej niepustej grupy", () => {
+  it("every tool is in exactly one non-empty group", () => {
     const groups = toolsByMoment();
     expect(groups.map((g) => g.moment)).toEqual([...TOOL_MOMENTS]);
     for (const g of groups) expect(g.tools.length).toBeGreaterThan(0);
