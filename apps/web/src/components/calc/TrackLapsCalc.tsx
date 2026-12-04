@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { distanceForLaps, formatDecimal, formatDistance, lapsForDistance, TRACK_RANGE, trackLapsTable } from "@wydolni/core/calculators";
 import { TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable } from "@wydolni/core/pace-table";
+import { parseLapParam } from "@wydolni/core/track-directory";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, numberValue, Segmented } from "./fields";
@@ -12,13 +13,19 @@ import { ResultEmpty, ResultHero, ResultTable } from "./results";
 type Mode = "laps" | "distance";
 type LapChoice = "400" | "200" | "custom";
 
+const subscribeNone = () => () => {};
+
 export function TrackLapsCalc() {
   const [mode, setMode] = useState<Mode>("laps");
-  const [lapChoice, setLapChoice] = useState<LapChoice>("400");
-  const [custom, setCustom] = useState("");
+  const [lapChoiceState, setLapChoice] = useState<LapChoice | null>(null);
+  const [customState, setCustom] = useState<string | null>(null);
   const [distance, setDistance] = useState("");
   const [laps, setLaps] = useState("");
 
+  // Lap length from the tracks directory (?lap=333): read from the address without Suspense (server snapshot is empty, so the static page stays static).
+  const lapParam = parseLapParam(useSyncExternalStore(subscribeNone, () => new URLSearchParams(window.location.search).get("lap") ?? "", () => ""));
+  const lapChoice: LapChoice = lapChoiceState ?? (lapParam === null ? "400" : lapParam === 200 || lapParam === 400 ? (String(lapParam) as LapChoice) : "custom");
+  const custom = customState ?? (lapParam !== null && lapParam !== 200 && lapParam !== 400 ? String(lapParam) : "");
   const lapM = lapChoice === "custom" ? numberValue(custom, TRACK_RANGE.lapM.min - 1e-9, TRACK_RANGE.lapM.max) : Number(lapChoice);
   const distanceValue = numberValue(distance, 0, TRACK_RANGE.distanceKm.max);
   const lapsValue = numberValue(laps, 0, TRACK_RANGE.laps.max);

@@ -32,6 +32,8 @@ describe("teksty tylko-serwerowe", () => {
       "components/pwa/InstallCard.tsx",
       "components/pwa/ServiceWorkerRegistration.tsx",
       "components/legal/CookieBanner.tsx",
+      "components/legal/CookieSettingsButton.tsx",
+      "components/analytics/GoogleAnalytics.tsx",
     ];
     const offenders = files.filter((f) => /from ["']@wydolni\/ui-tokens\/i18n["']/.test(readFileSync(join(__dirname, "..", f), "utf8")));
     expect(offenders).toEqual([]);
