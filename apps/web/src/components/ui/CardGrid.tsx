@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
-/** List of cards: 1 column on phone, 2 from `sm`, 3 from `wide`; 12 px gaps. Items are `<li>`s so assistive tech announces the count. */
-export function CardGrid({ children, "aria-label": ariaLabel }: { children: ReactNode; "aria-label"?: string }) {
+/** List of cards: 1 column on phone (`twoUpOnPhone`: 2), 2 from `sm`, 3 from `wide`; 12 px gaps. Items are `<li>`s so assistive tech announces the count. */
+export function CardGrid({ children, "aria-label": ariaLabel, twoUpOnPhone = false }: { children: ReactNode; "aria-label"?: string; twoUpOnPhone?: boolean }) {
   return (
-    <ul aria-label={ariaLabel} className="grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 wide:grid-cols-3">
+    <ul aria-label={ariaLabel} className={`grid list-none gap-3 p-0 sm:grid-cols-2 wide:grid-cols-3 ${twoUpOnPhone ? "grid-cols-2" : "grid-cols-1"}`}>
       {children}
     </ul>
   );
