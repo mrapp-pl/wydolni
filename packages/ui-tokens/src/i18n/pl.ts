@@ -247,6 +247,7 @@ export const pl = {
       home: "Strona główna",
       app: "Otwórz panel",
       plans: "Plany treningowe",
+      seeAlso: "Zobacz też",
     },
     error: {
       title: "Coś poszło nie tak",

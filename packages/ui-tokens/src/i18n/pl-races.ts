@@ -5,6 +5,7 @@ export const plRaces = {
   add: "Dodaj start",
   upcoming: "Najbliższe starty",
   past: "Po starcie",
+  emptyTitle: "Wybierz swój pierwszy start",
   empty: "Nie masz zapisanych startów. Dodaj start A, a zaplanuję pod niego blok.",
   priority: {
     A: "A — główny",

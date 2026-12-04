@@ -349,7 +349,7 @@ export function ShoesScreen() {
           />
         ) : null}
         {active.length === 0 ? (
-          <EmptyState icon="shoes" text={t("shoes.empty")} action={!adding ? <Button size="sm" onClick={() => setAdding(true)}>{t("shoes.add.open")}</Button> : undefined} />
+          <EmptyState variant="page" title={t("shoes.emptyTitle")} icon="shoes" text={t("shoes.empty")} action={!adding ? <Button size="sm" onClick={() => setAdding(true)}>{t("shoes.add.open")}</Button> : undefined} />
         ) : (
           <ul className="flex flex-col">
             {active.map((s) => (

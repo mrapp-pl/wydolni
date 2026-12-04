@@ -59,7 +59,7 @@ export default async function RacesCatalogPage() {
 
   return (
     <>
-      <PageHeader title={t("starty.name")} lead={t("starty.lead")} />
+      <PageHeader decor title={t("starty.name")} lead={t("starty.lead")} />
       <FreeNote />
       {races.length === 0 ? (
         <EmptyState

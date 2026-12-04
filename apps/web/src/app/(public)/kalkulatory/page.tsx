@@ -50,7 +50,7 @@ export default function CalculatorsPage() {
   ];
   return (
     <>
-      <PageHeader title={t("calc.index.title")} lead={t("calc.index.lead")} />
+      <PageHeader decor title={t("calc.index.title")} lead={t("calc.index.lead")} />
       <JanuaryBlock
         title={t("site.january.title")}
         lead={t("site.january.lead")}

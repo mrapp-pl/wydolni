@@ -85,7 +85,7 @@ export function LastWeekCard({ view }: { view: LastWeekView }) {
         {t("dashboard.lastWeek.title")}
       </SectionTitle>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <p className="font-numeric text-2xl font-bold text-ink">
+        <p className="font-numeric text-xl font-bold text-ink">
           {recap.plannedKm > 0
             ? t("dashboard.lastWeek.kmOfPlan", { done: formatKm(recap.doneKm), planned: formatKm(recap.plannedKm) })
             : t("dashboard.lastWeek.km", { done: formatKm(recap.doneKm) })}

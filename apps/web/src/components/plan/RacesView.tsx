@@ -120,7 +120,7 @@ export function RacesView() {
 
       {data.races.length === 0 && editing === null ? (
         <Card>
-          <EmptyState icon="races" text={t("races.empty")} action={<Button size="sm" onClick={() => setEditing("new")}>{t("races.add")}</Button>} />
+          <EmptyState variant="page" title={t("races.emptyTitle")} icon="races" text={t("races.empty")} action={<Button size="sm" onClick={() => setEditing("new")}>{t("races.add")}</Button>} />
         </Card>
       ) : null}
 

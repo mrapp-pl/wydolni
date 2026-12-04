@@ -7,9 +7,11 @@ type PageHeaderProps = {
   lead?: string;
   /** Akcja ekranu po prawej (np. „Dodaj”). */
   action?: ReactNode;
+  /** Track-lane motif behind the header (see `HubHeader`). */
+  decor?: boolean;
 };
 
 /** Nagłówek ekranu — cienka nakładka na `HubHeader` (bez pola wyszukiwania). */
-export function PageHeader({ title, lead, action }: PageHeaderProps) {
-  return <HubHeader title={title} lead={lead} action={action} />;
+export function PageHeader({ title, lead, action, decor }: PageHeaderProps) {
+  return <HubHeader title={title} lead={lead} action={action} decor={decor} />;
 }

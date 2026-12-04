@@ -11,5 +11,7 @@ describe("NotFoundContent", () => {
     expect(html).toContain('href="/blog"');
     expect(html).toContain('href="/tempo"');
     expect(html).not.toContain('href="/app"');
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html.match(/<a[^>]*class="[^"]*rounded-pill bg-accent/g)?.length ?? 0).toBeLessThanOrEqual(1);
   });
 });

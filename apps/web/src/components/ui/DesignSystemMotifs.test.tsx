@@ -68,3 +68,25 @@ describe("TrackLanes", () => {
     expect(renderToStaticMarkup(<TrackLanes lanes={99} />).match(/<path/g)).toHaveLength(8);
   });
 });
+
+describe("HubHeader decor and page EmptyState", () => {
+  it("draws track lanes only on request, hidden from assistive tech and print", async () => {
+    const { HubHeader } = await import("./HubHeader");
+    expect(renderToStaticMarkup(<HubHeader title="A" />)).not.toContain("<svg");
+    const html = renderToStaticMarkup(<HubHeader title="A" decor />);
+    expect(html).toContain("<svg");
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("print:hidden");
+    expect(html.match(/<h1/g)).toHaveLength(1);
+  });
+
+  it("page variant has a heading level 2, never an h1, and keeps the action", async () => {
+    const { EmptyState } = await import("./EmptyState");
+    const html = renderToStaticMarkup(<EmptyState variant="page" icon="journal" title="Tytuł" text="Opis" action={<a href="/x">Akcja</a>} />);
+    expect(html).toContain("<h2");
+    expect(html).not.toContain("<h1");
+    expect(html).toContain('href="/x"');
+    expect(html).toContain("<svg");
+    expect(renderToStaticMarkup(<EmptyState icon="journal" text="Opis" />)).not.toContain("<h2");
+  });
+});

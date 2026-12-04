@@ -12,7 +12,7 @@ export type BigNumberSize = "hero" | "card" | "tile";
 const SIZE: Record<BigNumberSize, { value: string; unit: string }> = {
   hero: { value: "text-[40px] sm:text-[56px] wide:text-[72px]", unit: "text-lg font-medium" },
   card: { value: "text-[32px]", unit: "text-sm font-medium" },
-  tile: { value: "text-2xl", unit: "text-sm font-medium" },
+  tile: { value: "text-xl", unit: "text-sm font-medium" },
 };
 
 export function BigNumber({ value, unit, size = "card", className = "" }: { value: string; unit?: string; size?: BigNumberSize; className?: string }) {

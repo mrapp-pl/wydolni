@@ -1,6 +1,7 @@
 // Teksty modułu „shoes” (PL). Każdy moduł ma własny plik, żeby równoległe sesje nie edytowały jednego pliku.
 export const plShoes = {
   lead: "Przebieg, rola i limit każdej pary. Buty zwykle wymienia się po 600–700 km.",
+  emptyTitle: "Policz kilometry swoich butów",
   empty: "Nie masz jeszcze żadnych butów. Dodaj pierwszą parę, żeby śledzić jej przebieg.",
   active: "W użyciu",
   retiredList: "Wycofane",

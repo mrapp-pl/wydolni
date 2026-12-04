@@ -1,6 +1,7 @@
 // Teksty modułu „journal” (PL). Każdy moduł ma własny plik, żeby równoległe sesje nie edytowały jednego pliku.
 export const plJournal = {
   lead: "Treningi z zegarka i wpisane ręcznie.",
+  emptyTitle: "Twój dziennik czeka na pierwszy bieg",
   empty: "Nie ma tu jeszcze żadnej aktywności. Wczytaj plik z zegarka albo dodaj trening ręcznie.",
   loading: "Wczytywanie aktywności…",
   exportCsv: "Pobierz CSV",
