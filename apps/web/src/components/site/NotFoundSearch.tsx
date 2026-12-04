@@ -1,5 +1,6 @@
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
+import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 
 /**
  * Plain GET form to /szukaj — works without JavaScript and does not change the 404 status of the page.
@@ -21,7 +22,7 @@ export function NotFoundSearch() {
           enterKeyHint="search"
           maxLength={100}
           autoComplete="off"
-          className="min-h-11 w-full rounded-card border border-line-strong bg-surface px-3 text-md text-ink"
+          className={SEARCH_INPUT_CLASS}
         />
       </div>
       <Button type="submit">{t("site.search.submit")}</Button>
