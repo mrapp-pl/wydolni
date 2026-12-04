@@ -3,7 +3,7 @@ import { formatDecimal, paceInUnit, pbGap, type DistanceUnit } from "@wydolni/co
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
-import { clockValue, DistancePicker, distanceKm, ResultEmpty, ResultHero, ResultNote, ResultRow, TimeInput, UnitChips, type DistanceValue } from "./parts";
+import { AdvancedOptions, clockValue, DistancePicker, distanceKm, ResultEmpty, ResultHero, ResultNote, ResultRow, TimeInput, UnitChips, type DistanceValue } from "./parts";
 
 // Wzór: apps/web/src/components/calc/PbGapCalc.tsx.
 
@@ -22,10 +22,12 @@ export function PbGapCalc() {
   return (
     <>
       <Card>
-        <UnitChips value={unit} onChange={setUnit} />
         <DistancePicker value={distance} onChange={setDistance} unit={unit} />
         <TimeInput label={t("calc.calculators.pbGap.current")} value={current} onChange={setCurrent} />
         <TimeInput label={t("calc.calculators.pbGap.target")} value={target} onChange={setTarget} />
+        <AdvancedOptions>
+          <UnitChips value={unit} onChange={setUnit} />
+        </AdvancedOptions>
       </Card>
 
       <Card accessibilityLiveRegion="polite">
