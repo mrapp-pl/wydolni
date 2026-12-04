@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { CARD_SURFACE } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { isActive, moreGroups, moreTab, navDescription, panelNav, type NavItem } from "@/lib/navigation";
 import { useAiStatus } from "@/lib/ai-status";
@@ -111,7 +112,7 @@ export function MoreList() {
       {moreGroups(nav).map((group, i) => (
         <section key={group.label ?? i} aria-label={group.label ? t(group.label) : undefined} className="flex flex-col gap-2">
           {group.label ? <h2 className="px-1 text-xs font-semibold tracking-wide text-muted uppercase">{t(group.label)}</h2> : null}
-          <ul className="overflow-hidden rounded-card border border-line bg-surface">
+          <ul className={`${CARD_SURFACE} overflow-hidden`}>
             {group.items.map((item) => {
               const description = navDescription[item.href];
               const active = isActive(pathname, item.href);
