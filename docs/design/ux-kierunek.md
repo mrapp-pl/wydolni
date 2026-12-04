@@ -380,3 +380,19 @@ Decisions added:
 No new issues this round: the `ux` + `ready` queue (#970, #972, #971, #966, #961, #951, #926, #925, #924, #845, #809, #548 and others) is above the target, and adding more would only grow the backlog while CI is blocked on the bundle budget.
 
 Queue order is unchanged from §21 with #981 and #984 slotted after #959 (both are small and independent), and #985 with #845.
+
+## 23. Review round (2026-12-04, night, late)
+
+**Input:** no new owner comments on board #9 since §22. The bundle-budget blocker is gone (#995 merged); `main` builds again. Merged since §22: #915 (theme switch, canonical), #908, #911, #984, #985, #986, #988, #990, #993, #999, #1000. Open `ux` PRs: #981 (race page, key facts first) and #922 (theme switch in the phone sheet, `owner-decision`).
+
+**Direction checks:**
+- #981: still accepted (§22). It only needs a rebase onto `main`; no direction change.
+- #922: duplicates #915 and conflicts with it. The only part not already on `main` is the theme switch in the phone More sheet, which decision 37 keeps out (the footer is the single place; the sheet is for navigation). Recommendation to Quality and the owner: close #922; no second implementation of the switch.
+- #990 (shared `H1_CLASS` + guard test) is the model for the next guard: one test per shared role, not per page.
+
+Decisions added:
+53. **Home tile grids never leave an orphan on phone.** A group of N cards in two columns has an even N, or the last card spans the full width (#994 item 1, #966).
+54. **Panel and public hubs for the same content share one component and one group list.** After #1000 the calculators hub is the reference; a new group is added in one place (#994 item 2 closed by #1000).
+55. **Next work is verification, not new screens.** With the budget blocker removed, the order is: rebase #981 → #994 items 1 and 4 and #966 (layout bundle) → #951 and #924 (tool screens on phone) → #925 (panel home) → #971 and #972 (watch import, week view) → #926 matrix run after those land → #809 remainder.
+
+No new issues this round: 12 `ux` + `ready` issues are open, so the queue is still above what the lanes can absorb.

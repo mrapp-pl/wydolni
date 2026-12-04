@@ -21,6 +21,8 @@ import { upcomingRaces } from "@wydolni/core/race-catalog";
 import { localDay } from "@wydolni/core/local-day";
 import { readRouteCatalog } from "@/lib/route-catalog-files";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
+import { freshRecurringRuns } from "@wydolni/core/recurring-runs";
+import { readRecurringRuns } from "@/lib/recurring-runs-files";
 
 // Mapa strony: wyłącznie strony publiczne. Panel (/app) jest poza wyszukiwarkami (noindex w app/app/layout.tsx).
 // `lastModified` tylko tam, gdzie znamy prawdziwą datę (wpisy bloga, /zmiany, poradniki — `MODIFIED` strony) — strony statyczne bez daty go nie mają,
@@ -109,6 +111,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Pusty katalog startów ma noindex — do mapy strony trafia dopiero z pierwszym startem.
     // Zgodnie z noindex na /starty: w mapie tylko gdy są przyszłe starty (same minione = noindex).
     ...(upcomingRaces(readRaceCatalog(), today).length > 0 ? [page("/starty", 0.6, null)] : []),
+    // Biegi cykliczne: jak /starty — w mapie tylko gdy są świeże wpisy (pusty katalog = noindex).
+    ...(freshRecurringRuns(readRecurringRuns(), today).length > 0 ? [page("/biegi-cykliczne", 0.5, null)] : []),
     // Hub „Biegi noworoczne” — jak /starty: tylko gdy ma co pokazać (inaczej noindex).
     ...(newYearRaces(readRaceCatalog(), today).races.length > 0 ? [page("/starty/noworoczne", 0.5, null)] : []),
     // Sezonowe listy startów (majówka, 11 listopada) — jak /starty/noworoczne: tylko gdy mają co pokazać.

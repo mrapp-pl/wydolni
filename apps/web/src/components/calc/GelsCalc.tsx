@@ -9,12 +9,20 @@ import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, clockValue, DistanceField, distanceKm, numberValue, TimeField, type DistanceValue } from "./fields";
 import { gelsExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultList, ResultNote, ResultTable } from "./results";
+import { ShareResult, useLinkState } from "./share";
 
 export function GelsCalc() {
   const [distance, setDistance] = useState<DistanceValue>({ choice: "hm", custom: "" });
   const [time, setTime] = useState("");
   const [perHour, setPerHour] = useState(String(GEL_DEFAULTS.carbsPerHourG));
   const [gelCarbs, setGelCarbs] = useState(String(GEL_DEFAULTS.gelCarbsG));
+
+  useLinkState("gels", (s) => {
+    setDistance({ choice: s.distance as DistanceValue["choice"], custom: s.distanceCustom ?? "" });
+    setTime(s.time ?? "");
+    setPerHour(s.perHour ?? String(GEL_DEFAULTS.carbsPerHourG));
+    setGelCarbs(s.gelCarbs ?? String(GEL_DEFAULTS.gelCarbsG));
+  });
 
   const km = distanceKm(distance, "km");
   const seconds = clockValue(time);
@@ -94,6 +102,7 @@ export function GelsCalc() {
               ]}
               rows={plan.gels.map((gel, i) => [String(i + 1), formatDuration(gel.minute * 60), formatDistance(gel.km, 1)])}
             />
+            <ShareResult id="gels" state={{ distance: distance.choice, distanceCustom: distance.custom, time, perHour, gelCarbs }} />
           </>
         )
       }

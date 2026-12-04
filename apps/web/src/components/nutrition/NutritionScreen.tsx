@@ -19,6 +19,7 @@ import { SettingsCard } from "./SettingsCard";
 import { useToday } from "./ui";
 import { WaterCard } from "./WaterCard";
 import { WellnessCard } from "./WellnessCard";
+import { CARD_SURFACE } from "@/components/ui/Card";
 
 /**
  * Ekran „Żywienie” na jednym ekranie (kokpit): po lewej bilans dnia i posiłki, po prawej woda, jakość dnia oraz
@@ -73,7 +74,7 @@ export function NutritionScreen() {
 
       <ConsentGate purpose="nutrition_data" fallback={null}>
         <details className="group flex flex-col">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 text-sm font-semibold text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
+          <summary className={`${CARD_SURFACE} flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-semibold text-ink sm:px-5 [&::-webkit-details-marker]:hidden`}>
             {t("nutrition.more")}
             <Icon name="chevronRight" size={18} className="text-muted transition-transform group-open:rotate-90" />
           </summary>

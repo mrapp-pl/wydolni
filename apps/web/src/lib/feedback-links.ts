@@ -28,6 +28,9 @@ export function raceCorrectionUrl(race: { id: string; name: string }, title: str
 export const CALC_SUGGEST_URL = `${ISSUES_NEW_URL}?template=kalkulator.yml`;
 
 /** „Zgłoś brakujące hasło” w słowniku — szablon „Pomysł” z tytułem „Hasło: ”; poza tym nic nie jest podstawiane. */
+/** Zgłoszenie biegu cyklicznego (#74) przez ogólny szablon „pomysł” — osobny szablon wymaga decyzji właściciela. */
+export const RECURRING_SUGGEST_URL = `${ISSUES_NEW_URL}?${new URLSearchParams({ template: "pomysl.yml", title: "Bieg cykliczny: " }).toString()}`;
+
 export const GLOSSARY_SUGGEST_URL = `${ISSUES_NEW_URL}?${new URLSearchParams({ template: "pomysl.yml", title: "Hasło: " }).toString()}`;
 
 /** Maks. długość treści wstępnie wypełnionej w zgłoszeniu (adres URL musi zostać krótki). */

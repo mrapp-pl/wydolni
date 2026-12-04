@@ -32,7 +32,7 @@ export function HubHeader({ title, lead, meta, action, search, motif, decor }: H
         </div>
         {action}
       </div>
-      {motif === undefined ? null : <RouteLine seed={motif} className="max-w-sm" />}
+      {motif === undefined ? null : <RouteLine seed={motif} className="mt-1 max-w-sm" />}
       {search}
     </header>
   );

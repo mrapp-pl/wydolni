@@ -3,6 +3,7 @@ import { CalcSuggestLink } from "@/components/site/CalcSuggestLink";
 import { NotFoundSearch } from "@/components/site/NotFoundSearch";
 import { ButtonLink } from "@/components/ui/Button";
 import { TrackLanes } from "@/components/ui/TrackLanes";
+import { H1_CLASS } from "@/components/ui/layout";
 
 const SEE_ALSO: readonly { href: string; label: () => string }[] = [
   { href: "/kalkulatory", label: () => t("site.sections.calculators.title") },
@@ -23,7 +24,7 @@ export function NotFoundContent() {
         </p>
         <span aria-hidden="true" className="mt-2 block h-1 w-16 rounded-pill bg-accent" />
       </div>
-      <h1 className="max-w-prose text-xl font-bold text-ink sm:text-xxl">{t("site.notFound.title")}</h1>
+      <h1 className={H1_CLASS}>{t("site.notFound.title")}</h1>
       <p className="max-w-prose text-md text-muted">{t("site.notFound.lead")}</p>
       <NotFoundSearch />
       <div className="flex flex-wrap gap-3 pt-2">
