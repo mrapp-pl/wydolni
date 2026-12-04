@@ -26,6 +26,7 @@ import { LastWeekCard } from "./LastWeekCard";
 import { buildTiles, foodToday, lastWeekView, lifestyle, loadDashboard, runs, scopedGoals, stepsWeek } from "./model";
 import { TodayCard } from "./TodayCard";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
+import { H1_CLASS } from "@/components/ui/layout";
 
 const SCALE = ["1", "2", "3", "4", "5"] as const;
 
@@ -124,7 +125,7 @@ export function DashboardScreen() {
           <p className="text-sm text-muted">
             {weekdayLong(today)}, {dayMonth(today)}
           </p>
-          <h1 className="text-xl font-bold text-ink">{greeting}</h1>
+          <h1 className={H1_CLASS}>{greeting}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           {showLife ? (
