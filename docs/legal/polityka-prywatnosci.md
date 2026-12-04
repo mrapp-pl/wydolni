@@ -15,7 +15,8 @@ po co, na jakiej podstawie, komu je przekazujemy, jak długo je przechowujemy i 
 
 ## § 1. Administrator i kontakt
 
-1. Administratorem danych jest **mrAPP s.c.** [DO UZUPEŁNIENIA: pełna nazwa spółki cywilnej, imiona i nazwiska wspólników, adres siedziby, NIP, REGON] (dalej: „my”, Usługodawca).
+1. Administratorem danych jest **MACIEJ MARZEC RAFAŁ BANIK „mrAPP” SPÓŁKA CYWILNA** (w skrócie: mrAPP s.c.) — spółka cywilna, której wspólnikami są Maciej Marzec i Rafał Banik, z siedzibą w Rudzie Śląskiej, ul. gen. Hallera 46, 41-709 Ruda Śląska, NIP 6412578697, REGON 545605675 (dalej: „my”, Usługodawca).
+   Wspólnicy są wpisani do Centralnej Ewidencji i Informacji o Działalności Gospodarczej (CEIDG); spółka cywilna nie podlega wpisowi do rejestru przedsiębiorców KRS.
 2. We wszystkich sprawach dotyczących danych osobowych pisz na Punkt kontaktowy:
    kontakt@mrapp.pl.
 3. Inspektor ochrony danych: [DO UZUPEŁNIENIA: IOD — imię i nazwisko lub firma oraz e-mail albo informacja „nie wyznaczyliśmy IOD”] [DO DECYZJI: wyznaczenie IOD].
@@ -74,7 +75,7 @@ po co, na jakiej podstawie, komu je przekazujemy, jak długo je przechowujemy i 
 3. Zgoda jest dobrowolna i nie jest warunkiem założenia Konta. Możesz ją wycofać w ustawieniach Konta jednym
    przełącznikiem, w Aplikacji i na Stronie. Wycofanie nie wpływa na zgodność z prawem przetwarzania przed
    wycofaniem. Przed wycofaniem Serwis proponuje Eksport danych; dane objęte zgodą usuwamy w ciągu
-   [DO DECYZJI: liczba dni, propozycja 7] dni, a z kopii zapasowych po ich rotacji.
+   7 dni, a z kopii zapasowych po ich rotacji.
 4. Każde wyrażenie i wycofanie zgody zapisujemy (wersja treści, data, kanał), żeby móc wykazać, że zgoda była
    ważna (art. 7 ust. 1 RODO).
 5. Dane o zdrowiu: nigdy nie są publiczne, nie służą reklamie ani marketingowi, nie są sprzedawane, nie trafiają
@@ -93,14 +94,14 @@ po co, na jakiej podstawie, komu je przekazujemy, jak długo je przechowujemy i 
 | Współpraca z Trenerem | Dane treningowe; Dane o zdrowiu tylko po Zgodzie na wgląd Trenera | umowa; dla Danych o zdrowiu — wyraźna zgoda | do cofnięcia Zaproszenia; Notatki Trenera — do Usunięcia Konta Zawodnika |
 | Profil publiczny i Komentarze | pola zaznaczone przez Ciebie, Komentarze | umowa (art. 6 ust. 1 lit. b) | do wyłączenia Profilu, usunięcia Komentarza lub Konta |
 | Integracje | tokeny, identyfikatory, pobrane dane | umowa; dla Danych o zdrowiu — wyraźna zgoda | do odłączenia Integracji; Dane ze Stravy — najwyżej 7 dni (§ 10) |
-| Moderacja i obowiązki z DSA | Zgłoszenia, decyzje, Uzasadnienia, Odwołania | obowiązek prawny (art. 6 ust. 1 lit. c w zw. z art. 16–17 DSA), prawnie uzasadniony interes (lit. f) — bezpieczeństwo społeczności | [DO DECYZJI: propozycja 3 lata od zamknięcia sprawy] |
-| Reklamacje i korespondencja | treść, dane kontaktowe | umowa, obowiązek prawny (lit. b, c) | do przedawnienia roszczeń; korespondencja bez roszczeń — [DO DECYZJI: propozycja 12 miesięcy] |
-| Realizacja Twoich praw z RODO | treść żądania, odpowiedź | obowiązek prawny (lit. c) | [DO DECYZJI: propozycja 5 lat] |
-| Dowody zgód i akceptacji Dokumentów | wersja, data, kanał, skrót treści | obowiązek prawny (art. 7 ust. 1 RODO, lit. c), prawnie uzasadniony interes (lit. f) | przez czas Konta i do przedawnienia roszczeń po jego usunięciu — [DO DECYZJI: propozycja 6 lat], w postaci pseudonimizowanej |
-| E-maile systemowe | e-mail, treść wiadomości | umowa (lit. b) | logi wysyłki [DO DECYZJI: propozycja 30 dni] |
-| Bezpieczeństwo, zapobieganie nadużyciom, logi | Dane techniczne | prawnie uzasadniony interes (lit. f) | [DO DECYZJI: propozycja do 90 dni] |
+| Moderacja i obowiązki z DSA | Zgłoszenia, decyzje, Uzasadnienia, Odwołania | obowiązek prawny (art. 6 ust. 1 lit. c w zw. z art. 16–17 DSA), prawnie uzasadniony interes (lit. f) — bezpieczeństwo społeczności | 3 lata od zamknięcia sprawy |
+| Reklamacje i korespondencja | treść, dane kontaktowe | umowa, obowiązek prawny (lit. b, c) | do przedawnienia roszczeń; korespondencja bez roszczeń — 12 miesięcy |
+| Realizacja Twoich praw z RODO | treść żądania, odpowiedź | obowiązek prawny (lit. c) | 5 lat |
+| Dowody zgód i akceptacji Dokumentów | wersja, data, kanał, skrót treści | obowiązek prawny (art. 7 ust. 1 RODO, lit. c), prawnie uzasadniony interes (lit. f) | przez czas Konta i do przedawnienia roszczeń po jego usunięciu — 6 lat, w postaci pseudonimizowanej |
+| E-maile systemowe | e-mail, treść wiadomości | umowa (lit. b) | logi wysyłki 30 dni |
+| Bezpieczeństwo, zapobieganie nadużyciom, logi | Dane techniczne | prawnie uzasadniony interes (lit. f) | do 90 dni |
 | Powiadomienia push | token urządzenia | umowa (lit. b); możesz je wyłączyć w telefonie | do wylogowania lub wyłączenia powiadomień |
-| Opinie Testerów w Becie zamkniętej | odpowiedzi w ankietach, zgłoszone błędy | prawnie uzasadniony interes (lit. f) — rozwój Serwisu | do końca Bety zamkniętej + [DO DECYZJI: propozycja 6 miesięcy] |
+| Opinie Testerów w Becie zamkniętej | odpowiedzi w ankietach, zgłoszone błędy | prawnie uzasadniony interes (lit. f) — rozwój Serwisu | do końca Bety zamkniętej + 6 miesięcy |
 | Statystyki odwiedzin Strony (Vercel Web Analytics) | adres odwiedzonej strony bez parametrów i bez identyfikatorów Twoich wpisów, strona odsyłająca, kraj, typ urządzenia, przeglądarka i system; bez cookies i bez identyfikatora zapisywanego na urządzeniu | prawnie uzasadniony interes (lit. f) — wiedza, które strony są używane i skąd przychodzą odwiedzający | dane zagregowane, przez okres przechowywania w Vercel dla naszego planu — [DO UZUPEŁNIENIA: okres z dokumentacji Vercel] |
 | Dochodzenie i obrona roszczeń | dane potrzebne w sprawie | prawnie uzasadniony interes (lit. f) | do przedawnienia roszczeń |
 | Wpisy z nazwiskami zawodników | imię, nazwisko, wynik, klub | prawnie uzasadniony interes (lit. f) — informowanie o sporcie | dopóki Wpis jest opublikowany; [DO DECYZJI: maksymalny okres] |
@@ -149,8 +150,8 @@ Usługodawca nie prowadzi newslettera ani marketingu e-mailowego. Jeśli go uruc
    starty i wyniki, rekordy, buty. Danych o zdrowiu i Danych ze Stravy nie da się upublicznić.
 2. Komentarze są publiczne i widoczne dla wszystkich odwiedzających Stronę, razem z Twoją nazwą wyświetlaną.
 3. Trasy GPS ujawniają miejsca, w których bywasz. Dlatego Serwis pozwala ustawić Strefy prywatności, w których
-   trasa jest ukryta we wszystkich widokach poza Twoim. [DO DECYZJI: domyślna Strefa prywatności wokół początku i końca każdej trasy — propozycja: tak, promień 200 m].
-4. [DO DECYZJI: czy Profile publiczne są indeksowane przez wyszukiwarki — propozycja: nie (noindex) domyślnie].
+   trasa jest ukryta we wszystkich widokach poza Twoim. Domyślnie każda trasa ma Strefę prywatności o promieniu 200 m wokół początku i końca.
+4. Profile publiczne domyślnie nie są indeksowane przez wyszukiwarki (noindex).
 
 ## § 10. Import plików i Integracje
 
@@ -166,8 +167,8 @@ Usługodawca nie prowadzi newslettera ani marketingu e-mailowego. Jeśli go uruc
    Zmiany i usunięcia w Stravie uwzględniamy w 48 godzin, a po odłączeniu usuwamy dane najpóźniej w 30 dni.
    Strava jest odrębnym administratorem danych w swojej usłudze.
 5. **Open Food Facts** — wyszukiwanie produktów korzysta z otwartej bazy Open Food Facts.
-   [DO DECYZJI: Serwis pobiera bazę lub odpytuje ją przez własny serwer, tak aby Open Food Facts nie otrzymywało Twojego adresu IP i zapytań — propozycja: tak].
-6. **Mapy** — do wyświetlania tras używamy podkładu mapowego [DO DECYZJI: dostawca map — propozycja: własny hosting plików PMTiles, wtedy żadna firma zewnętrzna nie widzi, jaki obszar oglądasz]. Dane mapy © autorzy
+   Serwis odpytuje ją przez własny serwer, dzięki czemu Open Food Facts nie otrzymuje Twojego adresu IP i zapytań.
+6. **Mapy** — do wyświetlania tras używamy podkładu mapowego z plików PMTiles na własnym hostingu, dzięki czemu żadna firma zewnętrzna nie widzi, jaki obszar oglądasz. Dane mapy © autorzy
    OpenStreetMap (ODbL).
 
 ## § 11. Komu przekazujemy dane
@@ -270,6 +271,6 @@ ciała ani deficytu kalorycznego.
 ## § 19. Zmiany Polityki
 
 1. O istotnych zmianach (nowy cel, nowa kategoria danych, nowy podmiot przetwarzający lub odbiorca, zmiana
-   administratora) informujemy e-mailem i w Serwisie co najmniej [DO DECYZJI: liczba dni, propozycja 14] dni przed
+   administratora) informujemy e-mailem i w Serwisie co najmniej 14 dni przed
    ich wprowadzeniem. Jeśli zmiana wymaga zgody, poprosimy o nią osobno.
 2. Archiwalne wersje Polityki są dostępne pod stałymi adresami na Stronie.
