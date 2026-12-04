@@ -83,7 +83,7 @@ export const plPlany = {
     moreHeading: "Zobacz też",
     morePace: "Tempo pod cel na {distance}",
     moreTable: "Tabela tempa i czasów mety: {distance}",
-    moreGoals: "Zobacz też: inne plany, cele czasowe i tabela tempa",
+    moreGoals: "Zobacz też",
     morePaceCalc: "Kalkulator tempa",
     moreCatalog: "Katalog jednostek treningowych",
     restHeading: "Dzień wolny to część planu",
@@ -224,7 +224,6 @@ export const plPlany = {
     explainText: "Plan liczy generator Wydolni według stałych reguł (fazy liczone wstecz od startu, rosnąca objętość, lżejszy tydzień co czwarty). Nie liczy go AI. Nie zapisujemy tego, co wpisujesz — plik powstaje w Twojej przeglądarce.",
   },
   hub: {
-    variantsHeading: "Warianty planów: krótsze, dłuższe, mniej lub więcej dni",
     title: "Plany treningowe: 5 km, 10 km, półmaraton, maraton",
     description: "Przykładowe plany treningowe na 5 km, 10 km, półmaraton i maraton oraz darmowy plan na cel do kalendarza. Bez konta.",
     h1: "Plany treningowe",

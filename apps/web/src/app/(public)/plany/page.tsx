@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BASE_PLAN_PAGES, PLAN_VARIANTS } from "@wydolni/core/plan-page";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { planText } from "@/lib/plan-text";
+import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { Card } from "@/components/ui/Card";
@@ -89,7 +90,7 @@ export default function PlanyHubPage() {
         </ul>
       </section>
       <details className="rounded-card border border-line bg-surface">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-md font-semibold text-ink">{t("plany.hub.variantsHeading")}</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-md font-semibold text-ink">{tc("planVariants.hubHeading")}</summary>
         <ul className="flex flex-col px-4 pb-2">
           {variants.map((v) => (
             <li key={v.path}>

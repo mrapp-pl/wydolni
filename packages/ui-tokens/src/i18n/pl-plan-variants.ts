@@ -1,6 +1,7 @@
 // Texts of the /plany variant pages (plan length / days per week). Server-only: kept out of the client bundle (#860).
 // The example week itself comes from the core generator; same wording rules as `pl-plany.ts`.
 export const plPlanVariants = {
+  hubHeading: "Warianty planów: krótsze, dłuższe, mniej lub więcej dni",
   "5-km-8-tygodni": {
     title: "Plan na 5 km w 8 tygodni: przykładowy tydzień",
     description: "Plan treningowy na 5 km w 8 tygodni, cztery dni biegowe w tygodniu. Jak wygląda przykładowy tydzień. Darmowy generator planu, bez konta.",

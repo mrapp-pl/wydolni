@@ -5,6 +5,7 @@ import { addDays, isoWeekday } from "./calendar";
 import type { Level } from "./catalog";
 import { type GeneratedDay, type RaceKind, generateBlock } from "./generator";
 import { paceTableBySlug } from "./pace-table";
+import { PLAN_VARIANT_BASE } from "./plan-variant-slugs";
 import { RACE_TARGETS } from "./race-targets";
 
 export interface PlanPageSpec {
@@ -22,20 +23,25 @@ export interface PlanPageSpec {
 }
 
 /** Strony planów: rodzaje startu, dla których generator ma przykład. */
-export const PLAN_PAGES: readonly PlanPageSpec[] = [
+const BASE_SPECS: readonly PlanPageSpec[] = [
   { slug: "5-km", kind: "5k", distanceKm: 5, weeks: 10, baseWeeklyKm: 15, level: "A", daysPerWeek: 4 },
   { slug: "10-km", kind: "10k", distanceKm: 10, weeks: 12, baseWeeklyKm: 25, level: "B", daysPerWeek: 4 },
   { slug: "polmaraton", kind: "hm", distanceKm: 21.0975, weeks: 14, baseWeeklyKm: 30, level: "B", daysPerWeek: 5 },
   { slug: "maraton", kind: "marathon", distanceKm: 42.195, weeks: 16, baseWeeklyKm: 35, level: "B", daysPerWeek: 5 },
   // Variants by plan length and running days per week (self-canonical pages for specific queries).
-  { slug: "5-km-8-tygodni", kind: "5k", distanceKm: 5, weeks: 8, baseWeeklyKm: 20, level: "A", daysPerWeek: 4, variantOf: "5-km" },
-  { slug: "10-km-8-tygodni", kind: "10k", distanceKm: 10, weeks: 8, baseWeeklyKm: 25, level: "B", daysPerWeek: 4, variantOf: "10-km" },
-  { slug: "10-km-5-dni", kind: "10k", distanceKm: 10, weeks: 12, baseWeeklyKm: 30, level: "B", daysPerWeek: 5, variantOf: "10-km" },
-  { slug: "polmaraton-10-tygodni", kind: "hm", distanceKm: 21.0975, weeks: 10, baseWeeklyKm: 30, level: "B", daysPerWeek: 4, variantOf: "polmaraton" },
-  { slug: "polmaraton-16-tygodni", kind: "hm", distanceKm: 21.0975, weeks: 16, baseWeeklyKm: 25, level: "A", daysPerWeek: 4, variantOf: "polmaraton" },
-  { slug: "maraton-20-tygodni", kind: "marathon", distanceKm: 42.195, weeks: 20, baseWeeklyKm: 35, level: "B", daysPerWeek: 5, variantOf: "maraton" },
-  { slug: "maraton-4-dni", kind: "marathon", distanceKm: 42.195, weeks: 18, baseWeeklyKm: 30, level: "B", daysPerWeek: 4, variantOf: "maraton" },
+  { slug: "5-km-8-tygodni", kind: "5k", distanceKm: 5, weeks: 8, baseWeeklyKm: 20, level: "A", daysPerWeek: 4 },
+  { slug: "10-km-8-tygodni", kind: "10k", distanceKm: 10, weeks: 8, baseWeeklyKm: 25, level: "B", daysPerWeek: 4 },
+  { slug: "10-km-5-dni", kind: "10k", distanceKm: 10, weeks: 12, baseWeeklyKm: 30, level: "B", daysPerWeek: 5 },
+  { slug: "polmaraton-10-tygodni", kind: "hm", distanceKm: 21.0975, weeks: 10, baseWeeklyKm: 30, level: "B", daysPerWeek: 4 },
+  { slug: "polmaraton-16-tygodni", kind: "hm", distanceKm: 21.0975, weeks: 16, baseWeeklyKm: 25, level: "A", daysPerWeek: 4 },
+  { slug: "maraton-20-tygodni", kind: "marathon", distanceKm: 42.195, weeks: 20, baseWeeklyKm: 35, level: "B", daysPerWeek: 5 },
+  { slug: "maraton-4-dni", kind: "marathon", distanceKm: 42.195, weeks: 18, baseWeeklyKm: 30, level: "B", daysPerWeek: 4 },
 ];
+
+export const PLAN_PAGES: readonly PlanPageSpec[] = BASE_SPECS.map((p) => {
+  const variantOf = PLAN_VARIANT_BASE[p.slug];
+  return variantOf ? { ...p, variantOf } : p;
+});
 
 /** Base plan pages (one per distance); variants link back to them. */
 export const BASE_PLAN_PAGES: readonly PlanPageSpec[] = PLAN_PAGES.filter((p) => !p.variantOf);
