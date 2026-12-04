@@ -68,3 +68,22 @@ describe("CalcLayout — wynik dla czytnika ekranu", () => {
     expect(live.querySelector("input")).toBeNull();
   });
 });
+
+describe("CalcField — klawiatura (#883)", () => {
+  it("domyślnie Dalej, a ostatnie pole ma Gotowe", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() =>
+      root?.render(
+        <>
+          <CalcField label="A" value="1" onChange={() => {}} error="x" valid />
+          <CalcField label="B" value="2" onChange={() => {}} error="x" valid last />
+        </>,
+      ),
+    );
+    const [a, b] = Array.from(host.querySelectorAll("input"));
+    expect(a?.getAttribute("enterkeyhint")).toBe("next");
+    expect(b?.getAttribute("enterkeyhint")).toBe("done");
+  });
+});
