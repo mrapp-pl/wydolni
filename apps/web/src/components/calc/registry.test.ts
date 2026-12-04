@@ -13,6 +13,10 @@ describe("related calculators", () => {
     for (const r of related) expect(ids.has(r)).toBe(true);
   });
 
+  it("the result prediction page links to the two-effort exponent calculator (cross-check)", () => {
+    expect(CALCULATORS.find((c) => c.id === "predict")?.related).toContain("personalExponent");
+  });
+
   it("slugi są unikalne", () => {
     expect(new Set(CALCULATORS.map((c) => c.slug)).size).toBe(CALCULATORS.length);
   });

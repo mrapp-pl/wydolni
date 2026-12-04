@@ -30,7 +30,8 @@ describe("/starty/majowka", () => {
   it("empty season: message, submit button and noindex", async () => {
     const html = await render();
     expect(html).toContain("Dodaj start");
-    expect(html).not.toContain("<ol");
+    expect(html).not.toMatch(/<ol class="[^"]*max-w-prose/); // the race list (breadcrumbs are an <ol> too)
+    expect(html).toContain("aria-current=\"page\"");
     expect((await generateMetadata()).robots).toEqual({ index: false, follow: true });
   });
 

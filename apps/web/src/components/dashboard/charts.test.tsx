@@ -24,7 +24,7 @@ describe("Columns — dotyk", () => {
     const { host, done } = await mount();
     const status = host.querySelector('[role="status"]');
     expect(status?.textContent).toBe("");
-    const items = host.querySelectorAll("ul")[0]!.querySelectorAll("li");
+    const items = host.querySelectorAll("ul")[0]!.querySelectorAll("button");
     await act(async () => items[0]!.click());
     expect(status?.textContent).toBe("pon.: 5 km");
     await act(async () => items[1]!.click());
@@ -37,7 +37,7 @@ describe("Columns — dotyk", () => {
   it("dotknięcie poza wykresem i Escape zamykają wybór", async () => {
     const { host, done } = await mount();
     const status = host.querySelector('[role="status"]');
-    const first = host.querySelectorAll("ul")[0]!.querySelectorAll("li")[0]!;
+    const first = host.querySelectorAll("ul")[0]!.querySelectorAll("button")[0]!;
     await act(async () => first.click());
     await act(async () => { document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
     expect(status?.textContent).toBe("");
@@ -47,14 +47,16 @@ describe("Columns — dotyk", () => {
     await done();
   });
 
-  it("Enter i Spacja na kolumnie przełączają wybór jak kliknięcie", async () => {
+  it("każda kolumna to przycisk z nazwą i stanem aria-pressed", async () => {
     const { host, done } = await mount();
-    const status = host.querySelector('[role="status"]');
-    const first = host.querySelectorAll("ul")[0]!.querySelectorAll("li")[0]!;
-    await act(async () => { first.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
-    expect(status?.textContent).toBe("pon.: 5 km");
-    await act(async () => { first.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true })); });
-    expect(status?.textContent).toBe("");
+    const buttons = host.querySelectorAll("ul")[0]!.querySelectorAll("button");
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]!.getAttribute("type")).toBe("button");
+    expect(buttons[0]!.getAttribute("aria-label")).toBe("pon.: 5 km");
+    expect(buttons[0]!.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => buttons[0]!.click());
+    expect(buttons[0]!.getAttribute("aria-pressed")).toBe("true");
+    expect(buttons[1]!.getAttribute("aria-pressed")).toBe("false");
     await done();
   });
 });
