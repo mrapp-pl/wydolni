@@ -330,3 +330,14 @@ Decisions added:
 42. **Secondary pages are in scope of the templates.** `/dla-klubow`, `/pomoz`, `/roadmapa`, `/zmiany`, `/bieganie`, `/odznaka` get breadcrumbs and the §5.2 summary-first pattern (#952); legal pages keep their wording.
 
 Queue order for the next runs: unblock the budget (#921) → merge order of §18 → #948 (after its conditions) → #941 next batch → #924 → #845 → #809 remainder → #925 → #951 → #952 → #926 and #953 (QA) → #548.
+
+## 20. Review round (2026-12-04, evening)
+
+**Direction checks given (comments on the PRs):** #956 (secondary pages on templates) accepted; #957 (`ListLink`, shared `Disclosure`) accepted with one condition (missing "before" column of the height table, decision 38); #959 (blog post on the article template) accepted. Nothing merged by the Lead; `main` still waits for the bundle budget (#921).
+
+Decisions added:
+43. **Long chronological pages show the latest first.** `/zmiany` (3.7k px at 390 px) shows ~10 latest entries, older ones by month under `Disclosure`; print opens all (decision 24). Tracked as a new `ux` issue; it does not block #956.
+44. **Data pages stay outside the article template.** `/starty/[slug]` and `/trasy` keep their own layout but share the page chrome: breadcrumb, key facts first in one card, long text under `Disclosure`. Tracked as a new `ux` issue (Content lane).
+45. **A missing baseline is a condition, not a blocker.** When a PR author has no "before" build, the PR may merge after the table is added from a `main` build (`VISUAL_MEASURE`, #958); the Lead does not accept "after only" as final.
+
+Queue order for the next runs: #921 (owner) → §18 merge order → #956, #957, #959 → #944, #941 → #809 remainder → #924 → #951 → `/zmiany` and data-page issues → #925 → #926 and #953 → #548.
