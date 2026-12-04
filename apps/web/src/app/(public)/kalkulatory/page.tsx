@@ -4,6 +4,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { CityPagesLinks, PaceTablesLinks, QuickStartCards, TempoTargetsLinks } from "@/components/calc/CalcIndex";
 import { CalcHub } from "@/components/calc/CalcHub";
 import { CALCULATORS } from "@/components/calc/registry";
+import { itemListJsonLd } from "@wydolni/core";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { TOOLS } from "@/lib/tools";
 import { JanuaryBlock } from "@/components/calc/JanuaryBlock";
@@ -33,15 +34,9 @@ export default function CalculatorsPage() {
       description: t("calc.index.lead"),
       url: absoluteUrl("/kalkulatory"),
       inLanguage: "pl-PL",
-      mainEntity: {
-        "@type": "ItemList",
-        itemListElement: CALCULATORS.map((c, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          name: t(`calc.calculators.${c.id}.name`),
-          url: absoluteUrl(`/kalkulatory/${c.slug}`),
-        })),
-      },
+      mainEntity: itemListJsonLd(
+        CALCULATORS.map((c) => ({ name: t(`calc.calculators.${c.id}.name`), url: absoluteUrl(`/kalkulatory/${c.slug}`) })),
+      ),
     },
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },

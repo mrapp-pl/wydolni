@@ -47,7 +47,7 @@ export function renderMarkdown(body: string): string {
   return marked.parse(body.replace(/^\s*#\s+[^\n]*\n/, ""), { async: false });
 }
 
-/** Data dnia `YYYY-MM-DD` → RFC 822 dla RSS (północ czasu Warszawy przybliżona jako 00:00 UTC+1). */
+/** Calendar day `YYYY-MM-DD` → RFC 822 for RSS, at 12:00 UTC so the day is the same in UTC and Warsaw, winter and summer. */
 export function rssDate(isoDate: string): string {
-  return new Date(`${isoDate}T00:00:00+01:00`).toUTCString();
+  return new Date(`${isoDate}T12:00:00Z`).toUTCString();
 }
