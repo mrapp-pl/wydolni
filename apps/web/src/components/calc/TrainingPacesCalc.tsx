@@ -20,6 +20,7 @@ import {
 } from "./fields";
 import { formatPaceRange } from "./format";
 import { ShareResult, useLinkState } from "./share";
+import { trainingPacesExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultList, ResultTable } from "./results";
 
 type Source = "race" | "test30";
@@ -148,7 +149,7 @@ export function TrainingPacesCalc() {
             </a>
           </>
         ) : (
-          <ResultEmpty text={t("calc.calculators.trainingPaces.empty")} />
+          <ResultEmpty text={t("calc.calculators.trainingPaces.empty")} example={{ id: "trainingPaces", value: trainingPacesExample() }} />
         )
       }
     />
