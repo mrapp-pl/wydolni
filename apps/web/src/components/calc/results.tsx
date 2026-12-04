@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { calcExample, type FeaturedExampleId } from "@wydolni/core/calc-examples";
+import type { FeaturedExampleId } from "@wydolni/core/calc-examples";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { BigNumber } from "@/components/ui/BigNumber";
 import { Icon } from "@/components/ui/Icon";
@@ -96,8 +96,8 @@ export function ResultTable({ columns, rows, caption, label }: { columns: Column
 }
 
 /** Pusty stan wyniku: jedno zdanie, bez przykładowych liczb. */
-export function ResultEmpty({ text, example }: { text: string; example?: { id: FeaturedExampleId } }) {
-  const value = example ? calcExample(example.id) : null;
+export function ResultEmpty({ text, example }: { text: string; example?: { id: FeaturedExampleId; value: string | null } }) {
+  const value = example?.value ?? null;
   return (
     <div className="flex flex-1 flex-col items-start justify-center gap-3 py-4 md:items-center md:text-center">
       <Icon name="calculators" size={22} className="text-muted" />

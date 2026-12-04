@@ -5,6 +5,7 @@ import { formatDecimal, kmEffort, parseDecimal } from "@wydolni/core/calculators
 import { formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, clockValue, DistanceField, distanceKm, TimeField, type DistanceValue } from "./fields";
+import { kmEffortExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultList } from "./results";
 
 /** Metry przewyższenia w górę: 0 lub więcej, do 20 000 (pusty tekst = brak wartości). */
@@ -57,7 +58,7 @@ export function KmEffortCalc() {
             ) : null}
           </div>
         ) : (
-          <ResultEmpty text={t(`${base}.empty`)} example={{ id: "kmEffort" }} />
+          <ResultEmpty text={t(`${base}.empty`)} example={{ id: "kmEffort", value: kmEffortExample() }} />
         )
       }
     />
