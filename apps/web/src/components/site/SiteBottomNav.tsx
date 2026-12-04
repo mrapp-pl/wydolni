@@ -14,10 +14,10 @@ export function SiteBottomNav() {
       tabs={siteNav.slice(0, TAB_COUNT).map((item) => ({ href: item.href, label: t(item.label), icon: item.icon }))}
       sheet={[
         ...siteNav.slice(TAB_COUNT).map((item) => ({ href: item.href, label: t(item.label) })),
-        ...footerMoreNav.map((item) => ({ href: item.href, label: t(item.label), secondary: true })),
-        { href: "/logowanie", label: t("auth.login.submit") },
-        { href: "/app", label: t("nav.openApp") },
-        ...footerAboutNav.filter((item) => SHEET_ABOUT.has(item.href)).map((item) => ({ href: item.href, label: t(item.label), secondary: true })),
+        ...footerMoreNav.map((item) => ({ href: item.href, label: t(item.label) })),
+        ...footerAboutNav.filter((item) => SHEET_ABOUT.has(item.href)).map((item) => ({ href: item.href, label: t(item.label) })),
+        { href: "/logowanie", label: t("auth.login.submit"), account: true },
+        { href: "/app", label: t("nav.openApp"), account: true },
       ]}
     />
   );

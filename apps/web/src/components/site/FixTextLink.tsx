@@ -23,7 +23,7 @@ export function FixTextLink({
       href={fixTextUrl(path, title)}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink ${className}`.trim()}
+      className={`inline-flex min-h-11 items-center text-sm text-muted hover:text-ink hover:underline ${className}`.trim()}
     >
       {label}
       <span className="sr-only"> {newTab}</span>

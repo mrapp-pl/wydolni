@@ -17,7 +17,7 @@ export function ContentFixLink({ label, reportLabel, newTab, editLabel }: { labe
       <div className="flex flex-wrap items-center gap-x-4 print:hidden">
         <FixTextLink path={pathname} title={pathname} label={label} newTab={newTab} className="print:hidden" />
         {editUrl ? (
-          <a href={editUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink print:hidden">
+          <a href={editUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink hover:underline print:hidden">
             {editLabel}
             <span className="sr-only"> {newTab}</span>
           </a>
@@ -31,13 +31,13 @@ export function ContentFixLink({ label, reportLabel, newTab, editLabel }: { labe
         href={pageReportUrl(pathname, pathname)}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink print:hidden"
+        className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink hover:underline print:hidden"
       >
         {reportLabel}
         <span className="sr-only"> {newTab}</span>
       </a>
       {editUrl ? (
-        <a href={editUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink print:hidden">
+        <a href={editUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink hover:underline print:hidden">
           {editLabel}
           <span className="sr-only"> {newTab}</span>
         </a>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { ContentFixLink } from "./ContentFixLink";
 import { FeedbackLinks } from "./FeedbackLinks";
 import { FooterGroup } from "./FooterGroup";
 import { legalNav } from "@/lib/legal-links";
@@ -62,6 +63,7 @@ export function SiteFooter() {
             </FooterGroup>
           </div>
         </div>
+        <ContentFixLink label={t("site.feedback.fixText")} reportLabel={t("site.feedback.reportPage")} newTab={t("site.feedback.newTab")} editLabel={t("site.feedback.editOnGithub")} />
         <div className="flex flex-col gap-1 wide:gap-2">
           <p className="max-w-prose text-sm text-muted">{t("site.footer.note")}</p>
           <p className="text-sm text-muted">
