@@ -9,7 +9,7 @@ import {
   type RaceDistanceId,
 } from "@wydolni/core/calculators";
 import { formatDuration } from "@wydolni/core/time";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { clockValue, SelectField, TimeField } from "./fields";
 import { formatTimeRange } from "./format";
 import { ResultEmpty, ResultTable } from "./results";

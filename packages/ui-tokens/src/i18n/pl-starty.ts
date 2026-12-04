@@ -25,6 +25,16 @@ export const plStarty = {
   printTitle: "Starty biegowe — lista",
   addAccount: "Zgłoszenie wymaga darmowego konta GitHub i jest publiczne.",
   addHint: "Brakuje startu? Zgłoś go — podaj nazwę, miasto, datę i link do strony organizatora. Nie przepisujemy danych z cudzych kalendarzy.",
+  filter: {
+    label: "Szukaj startu",
+    placeholder: "Nazwa lub miasto",
+    distanceGroup: "Dystans",
+    distanceAny: "Wszystkie",
+    distance: "{km} km",
+    count: "Pokazano: {shown} z {total}",
+    empty: "Brak startów dla tych filtrów.",
+    clear: "Wyczyść filtry",
+  },
   shortlist: {
     toggle: "Moje starty",
     toggleFor: "Moje starty: {name}",
@@ -86,6 +96,13 @@ export const plStarty = {
     shareFailed: "Nie udało się skopiować. Zaznacz adres strony i skopiuj go ręcznie.",
     bagLink: "Co spakować na ten start: torba startowa",
     similarTitle: "Podobne starty",
+    tools: {
+      title: "Zaplanuj tempo na ten start",
+      intro: "Darmowe narzędzia dla dystansu: {distance}.",
+      goalLink: "Tempo i międzyczasy na przykładowy cel: {goal}",
+      tableLink: "Tabela tempa i czasów mety: {distance}",
+      cutoffLink: "Limit czasu: ile trzeba biec, żeby się zmieścić",
+    },
     similarItem: "{name} — {city}, {date}",
   },
   newYear: {

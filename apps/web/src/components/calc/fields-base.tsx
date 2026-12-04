@@ -62,10 +62,12 @@ type TextFieldProps = {
   valid: boolean;
   placeholder?: string;
   inputMode?: "decimal" | "numeric" | "text";
+  /** Ostatnie pole formularza: klawisz Enter na telefonie pokazuje „Gotowe” zamiast „Dalej”. */
+  last?: boolean;
 };
 
 /** Pole liczbowe/czasowe: błąd dopiero, gdy coś wpisano (pusty stan bez czerwieni). */
-export function CalcField({ label, value, onChange, hint, error, valid, placeholder, inputMode = "text" }: TextFieldProps) {
+export function CalcField({ label, value, onChange, hint, error, valid, placeholder, inputMode = "text", last }: TextFieldProps) {
   // Błąd (role=alert) dopiero po opuszczeniu pola — w trakcie pisania „1:4” czytnik nie przerywa po każdym znaku.
   const [touched, setTouched] = useState(false);
   return (
@@ -78,6 +80,7 @@ export function CalcField({ label, value, onChange, hint, error, valid, placehol
       onChange={(event) => onChange(event.target.value)}
       onBlur={() => setTouched(true)}
       inputMode={inputMode}
+      enterKeyHint={last ? "done" : "next"}
       autoComplete="off"
       spellCheck={false}
       numeric

@@ -14,7 +14,8 @@ art. 14 DSA. Szczegółowe zasady społeczności są w Regulaminie społecznośc
 
 ## § 1. Postanowienia ogólne
 
-1. Serwis prowadzi **mrAPP s.c.** [DO UZUPEŁNIENIA: pełna nazwa spółki cywilnej, imiona i nazwiska wspólników, adres siedziby, NIP, REGON] (dalej: **Usługodawca**).
+1. Serwis prowadzi **MACIEJ MARZEC RAFAŁ BANIK „mrAPP” SPÓŁKA CYWILNA** (w skrócie: mrAPP s.c.) — spółka cywilna, której wspólnikami są Maciej Marzec i Rafał Banik, z siedzibą w Rudzie Śląskiej, ul. gen. Hallera 46, 41-709 Ruda Śląska, NIP 6412578697, REGON 545605675 (dalej: **Usługodawca**).
+   Wspólnicy są wpisani do Centralnej Ewidencji i Informacji o Działalności Gospodarczej (CEIDG); spółka cywilna nie podlega wpisowi do rejestru przedsiębiorców KRS.
 2. Kontakt z Usługodawcą: kontakt@mrapp.pl (**Punkt kontaktowy**). Ten sam adres służy
    do Reklamacji, spraw dotyczących danych osobowych, Zgłoszeń, Odwołań oraz kontaktu z organami państw członkowskich UE,
    Komisją Europejską i Europejską Radą ds. Usług Cyfrowych (art. 11 i 12 DSA). Korespondencję prowadzimy po polsku
@@ -157,7 +158,7 @@ Terminy pisane wielką literą znaczą:
    1. funkcje mogą się zmieniać, być niedostępne lub działać z błędami;
    2. Usługodawca może poprosić Testera o opinie; udział w ankietach jest dobrowolny;
    3. jeśli zmiana techniczna wymaga usunięcia lub przeniesienia danych Testerów, Usługodawca uprzedza
-      o tym e-mailem co najmniej [DO DECYZJI: liczba dni, propozycja 14] dni wcześniej i umożliwia Eksport danych.
+      o tym e-mailem co najmniej 14 dni wcześniej i umożliwia Eksport danych.
 3. Prawa Testera dotyczące danych osobowych, Zgód zdrowotnych, Eksportu danych i Usunięcia Konta są takie same jak
    po publicznym starcie.
 4. Z chwilą publicznego startu Konta Testerów działają dalej na zasadach Regulaminu obowiązującego w dniu startu.
@@ -280,13 +281,13 @@ Terminy pisane wielką literą znaczą:
 ## § 16. Dostępność i zmiany Serwisu
 
 1. Usługodawca dąży do ciągłej dostępności Serwisu, ale może go czasowo wyłączyć z powodu prac technicznych,
-   aktualizacji lub zagrożenia bezpieczeństwa; o planowanych przerwach dłuższych niż [DO DECYZJI: liczba godzin, propozycja 4] godziny informujemy z wyprzedzeniem w Serwisie.
+   aktualizacji lub zagrożenia bezpieczeństwa; o planowanych przerwach dłuższych niż 4 godziny informujemy z wyprzedzeniem w Serwisie.
 2. Usługodawca dostarcza aktualizacje potrzebne do zachowania zgodności usługi z umową i bezpieczeństwa.
 3. Usługodawca może zmieniać funkcje Serwisu z uzasadnionych przyczyn (rozwój produktu, zmiana przepisów, zmiana
    warunków dostawców Integracji, bezpieczeństwo). Jeśli zmiana istotnie i negatywnie wpływa na dostęp do usługi
-   lub korzystanie z niej, informujemy o niej z wyprzedzeniem co najmniej [DO DECYZJI: liczba dni, propozycja 14] dni,
+   lub korzystanie z niej, informujemy o niej z wyprzedzeniem co najmniej 14 dni,
    a Konsument może wypowiedzieć umowę ze skutkiem natychmiastowym i pobrać Eksport danych.
-4. O zakończeniu świadczenia usług w całości informujemy co najmniej [DO DECYZJI: liczba dni, propozycja 60] dni
+4. O zakończeniu świadczenia usług w całości informujemy co najmniej 60 dni
    wcześniej i umożliwiamy Eksport danych do dnia zakończenia.
 
 ## § 17. Reklamacje
@@ -307,8 +308,8 @@ Terminy pisane wielką literą znaczą:
 2. Skutki Usunięcia Konta:
    1. natychmiast: wylogowanie na wszystkich urządzeniach, wyłączenie Profilu publicznego, ukrycie Komentarzy,
       cofnięcie Zaproszeń, odłączenie Integracji;
-   2. w ciągu [DO DECYZJI: liczba dni, propozycja 7] dni: trwałe usunięcie danych z bazy i plików, w tym
-      Komentarzy [DO DECYZJI: Komentarze usuwane czy anonimizowane jako „Użytkownik usunięty” — propozycja: usuwane];
+   2. w ciągu 7 dni: trwałe usunięcie danych z bazy i plików, w tym
+      Komentarzy (nie anonimizujemy ich, tylko usuwamy);
    3. z kopii zapasowych: po ich rotacji, najpóźniej po [DO UZUPEŁNIENIA: okres rotacji kopii zapasowych];
    4. zachowujemy w postaci pseudonimizowanej tylko dowody akceptacji Dokumentów i wyrażenia lub wycofania zgód
       oraz dane potrzebne do rozpatrzenia toczących się Reklamacji, Zgłoszeń i Odwołań — na okres wskazany
@@ -317,10 +318,10 @@ Terminy pisane wielką literą znaczą:
    1. ze skutkiem natychmiastowym — przy rażącym naruszeniu Regulaminu (np. treści nielegalne, przejęcie cudzego
       Konta, ataki na Serwis) albo powtarzających się naruszeniach mimo ostrzeżeń, jako Środek moderacyjny
       z Uzasadnieniem i prawem do Odwołania;
-   2. z zachowaniem [DO DECYZJI: liczba dni, propozycja 30] dni wypowiedzenia — z innych ważnych przyczyn
+   2. z zachowaniem 30 dni wypowiedzenia — z innych ważnych przyczyn
       (zakończenie świadczenia usług, zmiana przepisów uniemożliwiająca świadczenie usługi).
-4. Konto nieaktywne przez [DO DECYZJI: propozycja 24 miesiące] usuwamy po uprzedzeniu e-mailem co najmniej
-   [DO DECYZJI: propozycja 30] dni wcześniej. Zalogowanie się przed tym terminem zatrzymuje usunięcie.
+4. Konto nieaktywne przez 24 miesiące usuwamy po uprzedzeniu e-mailem co najmniej
+   30 dni wcześniej. Zalogowanie się przed tym terminem zatrzymuje usunięcie.
 
 ## § 19. Dane osobowe
 
@@ -332,7 +333,7 @@ Zasady przetwarzania danych osobowych, w tym Danych o zdrowiu, opisuje Polityka 
    zmiana funkcji Serwisu, zmiana warunków dostawców Integracji lub podmiotów przetwarzających, bezpieczeństwo,
    przeciwdziałanie nadużyciom, publiczny start Serwisu po Becie zamkniętej, zmiana Usługodawcy w wyniku
    przeniesienia działalności.
-2. O zmianie informujemy e-mailem i w Serwisie co najmniej **[DO DECYZJI: liczba dni, propozycja 14] dni** przed jej
+2. O zmianie informujemy e-mailem i w Serwisie co najmniej **14 dni** przed jej
    wejściem w życie, z wyróżnieniem zmienionych postanowień. Termin liczymy w dniach kalendarzowych, bez dnia
    zawiadomienia.
 3. Krótszy termin stosujemy tylko, gdy wymaga tego prawo lub decyzja organu, bezpieczeństwo albo gdy zmiana jest

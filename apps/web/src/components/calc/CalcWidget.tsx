@@ -12,6 +12,7 @@ import type { CalcId } from "./registry";
 
 // Każdy kalkulator w osobnym kawałku kodu: strona ładuje tylko ten, który pokazuje (SSR zostaje, więc wynik jest w HTML).
 const CadenceCalc = dynamic(() => import("./CadenceCalc").then((m) => m.CadenceCalc));
+const BeepTestCalc = dynamic(() => import("./BeepTestCalc").then((m) => m.BeepTestCalc));
 const CarboCalc = dynamic(() => import("./CarboCalc").then((m) => m.CarboCalc));
 const CooperCalc = dynamic(() => import("./CooperCalc").then((m) => m.CooperCalc));
 const CutoffCalc = dynamic(() => import("./CutoffCalc").then((m) => m.CutoffCalc));
@@ -262,6 +263,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <HillRepeatsCalc />;
     case "ladderSession":
       return <LadderSessionCalc />;
+    case "beepTest":
+      return <BeepTestCalc />;
     case "efficiencyFactor":
       return <EfficiencyFactorCalc />;
     case "paceFade":

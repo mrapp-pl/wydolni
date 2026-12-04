@@ -16,6 +16,7 @@ import { readRaceCatalog } from "@/lib/race-catalog-files";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { formatDayLong, formatMonthYear } from "@/lib/format-day";
+import { RaceFilter } from "@/components/race/RaceFilter";
 import { MyRaces } from "@/components/race/MyRaces";
 import { RaceStarButton } from "@/components/race/RaceStarButton";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
@@ -125,15 +126,16 @@ export default async function RacesCatalogPage() {
             baseUrl={absoluteUrl("")}
             messages={pickMessages(["starty.shortlist"])}
           />
+          <RaceFilter races={races.map((r) => ({ id: r.id, name: r.name, city: r.city, distancesKm: r.distancesKm }))} messages={pickMessages(["starty.filter"])} />
           <div className="flex max-w-prose flex-col gap-6 print:hidden">
             {months.map((g) => (
-              <section key={g.month} aria-labelledby={`m-${g.month}`} className="flex flex-col gap-3">
+              <section key={g.month} data-race-month={g.month} aria-labelledby={`m-${g.month}`} className="flex flex-col gap-3">
                 <h2 id={`m-${g.month}`} className="text-md font-semibold capitalize text-muted">
                   {formatMonthYear(g.month)}
                 </h2>
                 <ol className="flex flex-col gap-3">
                   {g.races.map((r) => (
-                    <li key={r.id}>
+                    <li key={r.id} data-race-id={r.id}>
                       <Card as="div" className={CARD_LINKED}>
                         <h3 className="text-lg font-semibold text-ink [overflow-wrap:anywhere]">
                           <Link href={`/starty/${r.id}`} className={CARD_LINK}>

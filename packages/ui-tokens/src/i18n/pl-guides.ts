@@ -1244,6 +1244,47 @@ export const plGuides = {
       a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
     },
   },
+  snowIce: {
+    name: "Bieganie po śniegu i lodzie: tempo, buty i bezpieczna trasa",
+    title: "Bieganie po śniegu i lodzie: praktyczny poradnik",
+    description:
+      "Jak biegać zimą, gdy jest śnieg i lód: luźniejsze tempo, buty z lepszą przyczepnością, wybór trasy i krótszy krok. Praktyczne wskazówki i linki do kalkulatorów.",
+    lead: "Śnieg i lód zmieniają bieganie bardziej niż sam mróz: wolniejsze tempo, krótszy krok i większa uwaga na podłoże. Poniżej praktyczne wskazówki, jak biegać zimą wygodnie i bez zbędnego ryzyka poślizgu.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani dietetyczna. Jeśli masz wątpliwości co do zdrowia lub bezpieczeństwa biegania zimą, zapytaj lekarza lub trenera. Nie zastępuje komunikatów o pogodzie ani zasad obowiązujących na trasie.",
+    paceTitle: "Tempo i wysiłek",
+    paceBody:
+      "Na śniegu i lodzie tempo spada nawet przy tym samym wysiłku, bo odbicie jest słabsze, a mięśnie stabilizujące pracują intensywniej. Biegnij raczej na odczucie niż na zegarek: spokojna rozmowa w biegu to dobra wskazówka, że wysiłek jest właściwy. Zimowy trening z wolniejszym tempem nadal jest wartościowym treningiem.",
+    shoesTitle: "Buty i przyczepność",
+    shoesBody:
+      "Przy świeżym lub ubitym śniegu pomagają buty z głębszym bieżnikiem, a na śliskich odcinkach nakładki z kolcami lub małymi śrubami na podeszwę. Sprawdź, czy dobrze trzymają się buta, i zdejmij je przed wejściem na suchy asfalt lub płytki. Dobrze dobrane skarpety i suche stopy ułatwiają dłuższy bieg.",
+    routeTitle: "Wybór trasy",
+    routeBody:
+      "Wybieraj trasy, na których śnieg jest ubity lub odśnieżony: ścieżki w parkach, leśne drogi i miejsca często uczęszczane. Unikaj stromych zbiegów i schodów, a lód na mostach i w cieniu traktuj ostrożnie. Przy długich biegach lepsza jest pętla blisko domu niż jedna długa trasa, z której trudno wrócić.",
+    safetyTitle: "Krok i bezpieczeństwo",
+    safetyBody:
+      "Na śliskim podłożu skróć krok, lądując bliżej pod sobą, i utrzymuj lekko ugięte kolana. Zwolnij na zakrętach i zbiegach, a ręce trzymaj swobodnie, bo ułatwiają równowagę. Zimą szybciej robi się ciemno, więc zadbaj o odblaski i oświetlenie, a znajomym przekaż, dokąd biegniesz.",
+    afterTitle: "Po treningu",
+    afterBody:
+      "Po powrocie zmień mokre ubranie na suche i wyjmij wkładki z butów, żeby wyschły. Gdy warunki są bardzo trudne, na przykład przy marznącym deszczu lub gołoledzi, rozsądną alternatywą bywa bieżnia lub trening siłowy w domu zamiast biegu na zewnątrz.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "To praktyka opisywana w poradnikach dla biegaczy i zdrowy rozsądek, nie norma ani zalecenie medyczne. Warunki bywają różne, więc zawsze dostosuj bieg do pogody, swojego doświadczenia i własnego samopoczucia.",
+    toolsTitle: "Przydatne narzędzia",
+    toolOutfit: "Kalkulator: co założyć na bieg",
+    toolDaylight: "Kalkulator: światło dzienne",
+    toolWinter: "Poradnik: ubiór na bieganie zimą",
+    toolDark: "Poradnik: bieganie po zmroku",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy można biegać po śniegu?",
+      a1: "Tak, wiele osób biega zimą po śniegu. Zwolnij, skróć krok i wybieraj ubite lub odśnieżone trasy; przy gołoledzi rozważ bieżnię.",
+      q2: "Jakie buty na śnieg i lód?",
+      a2: "Pomagają buty z głębszym bieżnikiem, a na śliskich odcinkach nakładki z kolcami. Sprawdź, czy dobrze trzymają się buta, i zdejmij je na suchej nawierzchni.",
+      q3: "Czy po śniegu biega się wolniej?",
+      a3: "Zwykle tak, bo odbicie jest słabsze, a podłoże mniej stabilne. Biegnij na odczucie, a nie na zegarek.",
+    },
+  },
   dayTime: {
     name: "Bieganie rano czy wieczorem: jak wybrać porę dnia",
     title: "Bieganie rano czy wieczorem: jak wybrać porę",

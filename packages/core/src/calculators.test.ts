@@ -89,6 +89,13 @@ describe("parseDecimal", () => {
 });
 
 describe("parseClock", () => {
+  it("rejects absurd and non-finite durations (cap at 100 h)", () => {
+    expect(parseClock(`${"9".repeat(400)}:00`)).toBeNull();
+    expect(parseClock("99999999:00")).toBeNull();
+    expect(parseClock("100:00:00")).toBe(360000);
+    expect(parseClock("100:00:01")).toBeNull();
+    expect(parseClock("999999")).toBeNull();
+  });
   it("mm:ss i g:mm:ss", () => {
     expect(parseClock("49:30")).toBe(2970);
     expect(parseClock("1:45:00")).toBe(6300);

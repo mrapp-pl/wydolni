@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personalExponent } from "./personal-exponent";
+import { effortCrossCheck, personalExponent } from "./personal-exponent";
 
 // 5 km w 25:00 i 10 km liczone z k, żeby wynik był znany z góry
 const t = (k: number) => 1500 * Math.pow(2, k);
@@ -41,5 +41,39 @@ describe("personalExponent", () => {
     expect(personalExponent({ km: 0, seconds: 1500 }, { km: 10, seconds: 3200 })).toBeNull();
     expect(personalExponent({ km: 5, seconds: NaN }, { km: 10, seconds: 3200 })).toBeNull();
     expect(personalExponent({ km: 5, seconds: 1500 }, { km: 10, seconds: -1 })).toBeNull();
+  });
+});
+
+describe("effortCrossCheck", () => {
+  it("agrees closely when both results follow the standard exponent", () => {
+    const r = effortCrossCheck({ km: 5, seconds: 1500 }, { km: 10, seconds: t(1.06) })!;
+    expect(r.agreement).toBe("close");
+    expect(r.spreadPct).toBeCloseTo(0, 6);
+    expect(r.exponent).toBeCloseTo(1.06, 9);
+    for (const row of r.rows) expect(row.personalSeconds).toBeCloseTo(row.fromASeconds, 6);
+  });
+  it("reports a wide spread for strongly disagreeing efforts", () => {
+    const r = effortCrossCheck({ km: 5, seconds: 1500 }, { km: 10, seconds: t(1.15) })!;
+    expect(r.agreement).toBe("wide");
+    expect(r.spreadPct).toBeGreaterThan(5);
+    const m = r.rows.find((x) => x.id === "marathon")!;
+    expect(m.fromBSeconds).toBeGreaterThan(m.fromASeconds);
+  });
+  it("is moderate between the thresholds", () => {
+    const r = effortCrossCheck({ km: 5, seconds: 1500 }, { km: 10, seconds: t(1.06) * 1.03 })!;
+    expect(r.agreement).toBe("moderate");
+  });
+  it("falls back to the standard exponent for equal distances", () => {
+    const r = effortCrossCheck({ km: 10, seconds: 3000 }, { km: 10, seconds: 3100 })!;
+    expect(r.exponent).toBeNull();
+    expect(r.rows.every((x) => x.personalSeconds === null)).toBe(true);
+    expect(r.agreement).toBe("moderate");
+  });
+  it("is order-independent in spread and rejects invalid input", () => {
+    const a = effortCrossCheck({ km: 5, seconds: 1500 }, { km: 10, seconds: 3300 })!;
+    const b = effortCrossCheck({ km: 10, seconds: 3300 }, { km: 5, seconds: 1500 })!;
+    expect(a.spreadPct).toBeCloseTo(b.spreadPct, 9);
+    expect(effortCrossCheck({ km: 0, seconds: 1500 }, { km: 10, seconds: 3300 })).toBeNull();
+    expect(effortCrossCheck({ km: 5, seconds: Infinity }, { km: 10, seconds: 3300 })).toBeNull();
   });
 });

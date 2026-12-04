@@ -53,6 +53,7 @@ export const TOOL_NEXT: Record<string, readonly NextId[]> = {
   "poranek-startu": ["firstRace", "pacePlan", "glossary"],
   "tydzien-startu": ["firstRace", "pacePlan", "glossary"],
   "swiatlo-dnia": ["calculators", "plan", "glossary"],
+  "hyrox-planer": ["pacePlan", "nextPace", "glossary"],
   "bieg-co-godzine": ["nextPace", "calculators", "glossary"],
 };
 

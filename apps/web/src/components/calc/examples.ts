@@ -17,6 +17,7 @@ import { hillRepeats } from "@wydolni/core/hill-repeats";
 import { ladderSession } from "@wydolni/core/ladder-session";
 import { paceGap } from "@wydolni/core/pace-gap";
 import { paceAtPercent } from "@wydolni/core/percent-pace";
+import { beepTestResult } from "@wydolni/core/beep-test";
 import { efficiencyFactor } from "@wydolni/core/efficiency-factor";
 import { paceFade } from "@wydolni/core/pace-fade";
 import { stopsPace } from "@wydolni/core/stops-pace";
@@ -254,6 +255,8 @@ export function calcExample(id: CalcId): string {
     }
     case "percentPace":
       return tc("calc.calculators.percentPace.example", { pace: formatPace(paceAtPercent(300, 85)!.paceSPerKm) });
+    case "beepTest":
+      return tc("calc.calculators.beepTest.example", { shuttles: String(beepTestResult(7, 5)!.totalShuttles), distance: String(beepTestResult(7, 5)!.distanceM) });
     case "efficiencyFactor":
       return tc("calc.calculators.efficiencyFactor.example", { ef: formatDecimal(efficiencyFactor(360, 150)!, 2) });
     case "paceFade": {

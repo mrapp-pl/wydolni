@@ -1,0 +1,167 @@
+// Teksty kalkulatorów używane przez komponenty KLIENCKIE (bez importu całego słownika, zob. calc-lite.ts).
+// Jedno źródło: pl-calc.ts składa je do słownika `pl`.
+
+export const plCalcCommon = {
+  advanced: "Więcej opcji",
+  crumbsLabel: "Okruszki",
+  peekShow: "Pokaż wynik",
+  nextPlan: "Plan treningowy pod ten cel",
+  nextPlanLead: "Darmowy plan do kalendarza, bez konta.",
+  column: "Kolumna",
+  share: "Udostępnij wynik",
+  shareCopied: "Link skopiowany",
+  previewOpen: "Otwórz kalkulator z tym wynikiem",
+  previewLead: "Przenosimy Cię do kalkulatora. Jeśli się nie udało, użyj przycisku.",
+  recommend: "Poleć bez wyniku",
+  recommendText: "Policzyłem to w kalkulatorze Wydolni — sprawdź swoje (darmowe, bez konta)",
+  shareFailed: "Nie udało się skopiować linku. Skopiuj adres z paska przeglądarki.",
+  downloadCard: "Pobierz kartę (PNG)",
+  shareText: "Mój wynik w kalkulatorze Wydolni",
+  shareVia: { whatsapp: "WhatsApp", sms: "SMS", email: "E-mail" },
+  related: "Powiązane kalkulatory",
+  clear: "Wyczyść pola",
+  cleared: "Pola wyczyszczone",
+  unit: "Jednostki",
+  km: "km",
+  mi: "mile",
+  perKm: "/km",
+  perMi: "/mi",
+  kmh: "km/h",
+  mph: "mph",
+  ms: "m/s",
+  bpm: "ud./min",
+  distance: "Dystans",
+  distanceOther: "Inny dystans",
+  customKm: "Dystans (km)",
+  customMi: "Dystans (mile)",
+  customHint: "Np. 7,5",
+  time: "Czas",
+  timeHint: "Np. 49:30 albo 1:45:00. Sama liczba to minuty.",
+  timePlaceholder: "np. 49:30",
+  pacePlaceholder: "np. 4:30",
+  details: "Jak to liczymy, przykład i źródła",
+  paceKm: "Tempo (min/km)",
+  paceMi: "Tempo (min/mi)",
+  paceHint: "Np. 4:30",
+  result: "Wynik",
+  method: "Jak to liczymy",
+  methodMore: "Jak to liczymy: szczegóły",
+  sources: "Źródła",
+  example: "Przykład",
+  caveats: "Na co uważać",
+  checked: "Wzory i przykłady sprawdzone testami 2 listopada 2026.",
+  disclaimer: "Wyniki to szacunki. Nie zastępują porady lekarza, dietetyka ani trenera.",
+  privacy: "Liczymy na Twoim urządzeniu. Niczego nie wysyłamy i nie zapisujemy.",
+  allCalculators: "Wszystkie kalkulatory",
+  otherCalculators: "Inne kalkulatory",
+  open: "Otwórz",
+  home: "Strona główna",
+  zone: "Strefa",
+  pace: "Tempo",
+  use: "Do czego",
+  perKmShort: "na km",
+  errors: {
+    time: "Wpisz czas jako mm:ss albo g:mm:ss (sekundy i minuty do 59).",
+    pace: "Wpisz tempo jako m:ss, np. 4:30.",
+    distance: "Wpisz dystans większy od zera, np. 7,5.",
+    number: "Wpisz liczbę większą od zera.",
+    hr: "Wpisz tętno od 80 do 230 ud./min.",
+    age: "Wpisz wiek od 10 do 100 lat.",
+    meters: "Wpisz liczbę metrów, np. 120.",
+  },
+} as const;
+
+export const plCalcDistances = {
+  "1000m": "1000 m",
+  "1500m": "1500 m",
+  mile: "1 mila",
+  "3k": "3000 m",
+  "5k": "5 km",
+  "10k": "10 km",
+  "15k": "15 km",
+  hm: "Półmaraton",
+  "30k": "30 km",
+  marathon: "Maraton",
+  "50k": "50 km",
+  "100k": "100 km",
+} as const;
+
+export const plCalcFeatured = {
+  pace: { benefit: "Znasz dwie wartości — policz trzecią.", example: "10 km w 50:00", unit: "/km" },
+  predict: { benefit: "Z wyniku na jednym dystansie na inny.", example: "10 km w 50:00 → półmaraton", unit: "" },
+  trainingPaces: { benefit: "Tempa spokojnych biegów z Twojego wyniku.", example: "10 km w 50:00 → spokojny bieg", unit: "/km" },
+  kmEffort: { benefit: "Porównaj trasy o różnym profilu.", example: "30 km i 1200 m w górę", unit: "km-effort" },
+  gels: { benefit: "Ile węglowodanów na godzinę na trasie.", example: "start na ok. 3:30", unit: "g/h" },
+} as const;
+
+export const plCalcPace = {
+  name: "Tempo, czas i dystans",
+  title: "Kalkulator tempa biegu: tempo, czas i dystans",
+  description:
+    "Policz tempo z czasu i dystansu, czas z tempa albo dystans z czasu. Kilometry i mile, prędkość w km/h i mph, międzyczasy co kilometr lub milę.",
+  solveFor: "Co liczysz?",
+  solve: { pace: "Tempo", time: "Czas", distance: "Dystans" },
+  speed: "Prędkość",
+  otherUnit: "Tempo w drugiej jednostce",
+  lap: "Okrążenie {m} m",
+  splits: "Międzyczasy przy równym tempie",
+  splitsStep: "Międzyczas co",
+  splitsStrategy: "Strategia",
+  strategyEven: "Równe tempo",
+  strategyNegative: "Negative split {percent}%",
+  print: "Drukuj opaskę tempa",
+  bandTitle: "Opaska tempa: {distance} w {time}",
+  splitStep1: "1 {unit}",
+  splitStep5: "5 {unit}",
+  splitsTooMany: "Za dużo wierszy — wybierz dłuższy odcinek.",
+  empty: "Wpisz dwie wartości, a policzymy trzecią.",
+} as const;
+
+export const plCalcPredict = {
+  name: "Prognoza wyniku",
+  title: "Prognoza wyniku: 5 km, 10 km, półmaraton, maraton",
+  description:
+    "Z jednego wyniku policz prognozy na inne dystanse dwiema metodami: wzorem Riegela i wzorem Danielsa–Gilberta. Pokazujemy przedział, a nie jedną liczbę.",
+  fromResult: "Twój wynik",
+  index: "Indeks formy",
+  indexHint: "Szacowany VO₂max z wyniku wg wzoru Danielsa–Gilberta (ml/kg/min). Do porównań, nie zastępuje badania.",
+  range: "Prognoza",
+  riegel: "Riegel",
+  formula: "Wzór D–G",
+  outOfRange: "Wynik spoza zakresu 1,5 km – maraton daje mniej pewne prognozy.",
+  empty: "Wybierz dystans i wpisz wynik, a pokażemy prognozy na inne dystanse.",
+  cross: {
+    summary: "Dodaj drugi wynik i porównaj prognozy",
+    distance: "Drugi wynik: dystans",
+    time: "Drugi wynik: czas",
+    title: "Sprawdzenie na dwóch wynikach",
+    colFirst: "Z pierwszego",
+    colSecond: "Z drugiego",
+    colPersonal: "Własny wykł.",
+    spread: "Rozbieżność prognoz: {value}%",
+    close: "wyniki się zgadzają.",
+    moderate: "traktuj prognozę jako przedział.",
+    wide: "oszacowanie mało pewne.",
+    noPersonal: "Bez własnego wykładnika (dystanse zbyt bliskie): standardowy Riegel 1,06.",
+  },
+} as const;
+
+export const plCalcExampleLabel = "Przykład";
+
+export const plEmbed = {
+  paceTitle: "Kalkulator tempa",
+  predictTitle: "Prognoza wyniku",
+  fromResult: "Mój wynik z dystansu",
+  distance: "Dystans",
+  footer: "Policzone w Wydolni",
+} as const;
+
+// Teksty pola formularza (components/ui/Field.tsx), wspólne dla wszystkich ekranów.
+export const plFieldCommon = { optional: "opcjonalnie", required: "wymagane" } as const;
+
+export const plFieldPassword = {
+  passwordReveal: "Pokaż hasło",
+  passwordConceal: "Ukryj hasło",
+  passwordShow: "Pokaż",
+  passwordHide: "Ukryj",
+} as const;

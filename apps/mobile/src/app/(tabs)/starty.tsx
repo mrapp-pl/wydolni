@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { useRouter } from "expo-router";
-import { daysBetween, isIsoDate, todayLocal } from "@wydolni/core/calendar";
+import { daysBetween, todayLocal } from "@wydolni/core/calendar";
+import { parseRaceDate } from "@wydolni/core/race-week";
 import { checkRaceSpacing } from "@wydolni/core/generator";
 import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
 import { pacingPlan, proposeZonesFromRace, resultVsPrediction } from "@wydolni/core/race-plan";
@@ -47,23 +48,24 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
   async function save() {
     if (saving) return;
     setSubmitted(true);
-    if (name.trim() === "" || !isIsoDate(date)) return;
+    const raceDate = parseRaceDate(date);
+    if (name.trim() === "" || raceDate === null) return;
     setSaving(true);
     setFailed(false);
     try {
-      await create();
+      await create(raceDate);
     } catch {
       setFailed(true);
       setSaving(false);
     }
   }
-  async function create() {
+  async function create(raceDate: string) {
     const km = DISTANCES[dist];
     const basis = athleteBasis(athlete.zonesRow);
     const prediction = predictionFor({ distance_m: km * 1000, pacing_plan: null }, basis, history);
     await repos.races.add({
       name,
-      raceDate: date,
+      raceDate,
       distanceKm: km,
       priority,
       pacing: { ...(prediction ? { prediction: prediction.range } : {}), ...(basis ? { basis } : {}) },
@@ -77,13 +79,13 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
       <Field label={t("races.form.name")} marker="required" value={name} onChangeText={setName} error={submitted && name.trim() === "" ? t("races.form.nameError") : undefined} />
       <Field
         label={t("races.form.date")}
-        hint="RRRR-MM-DD"
+        hint="np. 18.04.2027 albo 2027-04-18"
         numeric
         keyboardType={DIGITS_WITH_PUNCTUATION}
         autoCorrect={false}
         value={date}
         onChangeText={setDate}
-        error={submitted && !isIsoDate(date) ? t("races.form.dateError") : undefined}
+        error={submitted && parseRaceDate(date) === null ? t("races.form.dateError") : undefined}
       />
       <Segmented
         label={t("races.form.distance")}

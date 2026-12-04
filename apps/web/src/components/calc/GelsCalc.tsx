@@ -1,5 +1,6 @@
 "use client";
 
+import { Disclosure } from "@/components/ui/Disclosure";
 import { useState } from "react";
 import { formatDistance } from "@wydolni/core/calculators";
 import { GEL_DEFAULTS, GEL_PRESETS, gelPlan } from "@wydolni/core/nutrition";
@@ -49,24 +50,28 @@ export function GelsCalc() {
           </div>
           <DistanceField value={distance} onChange={setDistance} />
           <TimeField label={t("calc.calculators.gels.expected")} value={time} onChange={setTime} />
-          <CalcField
-            label={t("calc.calculators.gels.carbsPerHour")}
-            hint={t("calc.calculators.gels.carbsHint")}
-            value={perHour}
-            onChange={setPerHour}
-            error={t("calc.common.errors.number")}
-            valid={carbsPerHourG !== null}
-            inputMode="numeric"
-          />
-          <CalcField
-            label={t("calc.calculators.gels.gelCarbs")}
-            hint={t("calc.calculators.gels.gelHint")}
-            value={gelCarbs}
-            onChange={setGelCarbs}
-            error={t("calc.common.errors.number")}
-            valid={gelCarbsG !== null}
-            inputMode="numeric"
-          />
+          <Disclosure summary={t("calc.common.advanced")}>
+            <div className="flex flex-col gap-4">
+              <CalcField
+                label={t("calc.calculators.gels.carbsPerHour")}
+                hint={t("calc.calculators.gels.carbsHint")}
+                value={perHour}
+                onChange={setPerHour}
+                error={t("calc.common.errors.number")}
+                valid={carbsPerHourG !== null}
+                inputMode="numeric"
+              />
+              <CalcField
+                label={t("calc.calculators.gels.gelCarbs")}
+                hint={t("calc.calculators.gels.gelHint")}
+                value={gelCarbs}
+                onChange={setGelCarbs}
+                error={t("calc.common.errors.number")}
+                valid={gelCarbsG !== null}
+                inputMode="numeric"
+              />
+            </div>
+          </Disclosure>
         </>
       }
       result={

@@ -26,7 +26,8 @@ export const MAX_MANUAL_DURATION_S = 48 * 3600;
  * Minuty i sekundy ≥ 60 ("4:75") oraz czas powyżej 48 h to błąd.
  */
 export function parseManualDuration(input: string): { seconds: number } | { error: "invalid" | "tooLong" } {
-  const seconds = parseClock(input);
+  // wider cap than the default 100 h so over-long input reports "tooLong"; non-finite stays "invalid"
+  const seconds = parseClock(input, Number.MAX_SAFE_INTEGER);
   if (seconds === null) return { error: "invalid" };
   return seconds > MAX_MANUAL_DURATION_S ? { error: "tooLong" } : { seconds };
 }

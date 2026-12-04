@@ -59,7 +59,7 @@ export const CALC_STATE_SPECS: Record<CalcStateId, Record<string, FieldSpec>> = 
     step: oneOf(["1", "5"]),
     negative: oneOf(["0", "2", "4"]),
   },
-  predict: { unit: UNIT, distance: distance("10k"), distanceCustom: decimal(), time: clock() },
+  predict: { unit: UNIT, distance: distance("10k"), distanceCustom: decimal(), time: clock(), distance2: distance("5k"), distance2Custom: decimal(), time2: clock() },
   marathon: { unit: UNIT, distance: distance("10k"), distanceCustom: decimal(), time: clock() },
   trainingPaces: {
     unit: UNIT,

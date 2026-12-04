@@ -97,9 +97,9 @@ jak moderujemy, jak uzasadniamy decyzje i jak się od nich odwołać (art. 14, 1
    4. Uzasadnienie dla autora treści (§ 8) i informacja dla zgłaszającego;
    5. wykonanie decyzji i zapis w rejestrze spraw.
 4. **Terminy.** Rozpatrujemy Zgłoszenia bez zbędnej zwłoki, starannie i obiektywnie: zwykle w ciągu
-   [DO DECYZJI: propozycja 7] dni, a Zgłoszenia gróźb, treści wobec dzieci i danych osobowych — niezwłocznie,
+   7 dni, a Zgłoszenia gróźb, treści wobec dzieci i danych osobowych — niezwłocznie,
    w miarę możliwości w ciągu 24 godzin. Komentarze wstrzymane przez filtr sprawdzamy w ciągu
-   [DO DECYZJI: propozycja 72 godzin].
+   72 godzin.
 5. **Kryteria.** Bierzemy pod uwagę treść i kontekst, prawa i interesy wszystkich stron, w tym wolność wypowiedzi
    (art. 14 ust. 4 DSA), oraz wcześniejsze naruszenia autora.
 6. **Gdy treść jest nielegalna tylko w niektórych państwach**, możemy ograniczyć dostęp do niej tylko w tych
@@ -114,7 +114,7 @@ jak moderujemy, jak uzasadniamy decyzje i jak się od nich odwołać (art. 14, 1
    4. ostrzeżenie;
    5. czasowe ograniczenie możliwości komentowania — na [DO DECYZJI: propozycja 7 albo 30] dni;
    6. wyłączenie Profilu publicznego;
-   7. czasowe zawieszenie Konta — na [DO DECYZJI: maksymalny okres, propozycja 30 dni];
+   7. czasowe zawieszenie Konta — na okres do 30 dni;
    8. wypowiedzenie umowy i usunięcie Konta (§ 18 ust. 3 pkt 1 Regulaminu).
 2. Środki z pkt 7 i 8 stosujemy przy poważnych lub powtarzających się naruszeniach.
 3. **Ochrona przed nadużyciami** (wzorem art. 23 DSA). Po uprzednim ostrzeżeniu możemy na rozsądny czas:
@@ -143,7 +143,7 @@ jak moderujemy, jak uzasadniamy decyzje i jak się od nich odwołać (art. 14, 1
    autor treści i zgłaszający, w ciągu **6 miesięcy** od otrzymania decyzji.
 2. Odwołanie składa się odpowiedzią na e-mail z decyzją, przyciskiem „Odwołaj się” w Serwisie albo na Punkt
    kontaktowy. Wystarczy wskazać decyzję i napisać, dlaczego jest błędna.
-3. Odwołanie rozpatruje inna osoba niż ta, która podjęła decyzję, jeśli to możliwe, w ciągu [DO DECYZJI: propozycja 14] dni. Decyzję zmieniamy, jeśli Odwołanie wykaże, że treść nie była nielegalna ani nie naruszała zasad albo że
+3. Odwołanie rozpatruje inna osoba niż ta, która podjęła decyzję, jeśli to możliwe, w ciągu 14 dni. Decyzję zmieniamy, jeśli Odwołanie wykaże, że treść nie była nielegalna ani nie naruszała zasad albo że
    Środek był nieproporcjonalny.
 4. Odpowiedź na Odwołanie wysyłamy e-mailem z uzasadnieniem (wzór: Załącznik B).
 5. Niezależnie od Odwołania możesz dochodzić swoich praw przed sądem, złożyć skargę do Prezesa Urzędu Komunikacji
