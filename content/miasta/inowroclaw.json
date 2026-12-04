@@ -1,0 +1,31 @@
+{
+  "slug": "inowroclaw",
+  "name": "Inowrocław",
+  "locative": "Inowrocławiu",
+  "intro": "Inowrocław słynie z uzdrowiska, a zieleń uzdrowiskowa to dla biegaczy wygodne, w większości płaskie otoczenie. Miasto leży na równinie, więc łatwo tu o równe tempo.",
+  "places": [
+    {
+      "name": "Park Solankowy",
+      "note": "Uzdrowiskowy park z tężniami — spokojne, utwardzone alejki na krótkie pętle."
+    },
+    {
+      "name": "Park Zdrojowy",
+      "note": "Zielony teren uzdrowiska — płaskie dróżki dobre na rozbieganie."
+    },
+    {
+      "name": "Okolice tężni",
+      "note": "Spacerowe alejki przy tężniach; bywa tu tłoczno, więc lepiej biegać wcześnie rano."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Inowrocław — oficjalny serwis miasta",
+      "url": "https://www.inowroclaw.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

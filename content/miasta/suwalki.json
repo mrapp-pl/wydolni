@@ -1,0 +1,31 @@
+{
+  "slug": "suwalki",
+  "name": "Suwałki",
+  "locative": "Suwałkach",
+  "intro": "Suwałki to jedno z najchłodniejszych miast w kraju, otoczone jeziorami i lasami Suwalszczyzny. Biegaczom sprzyjają tu pagórkowate okolice i tereny zielone tuż przy zabudowie.",
+  "places": [
+    {
+      "name": "Zalew Arkadia",
+      "note": "Zbiornik w mieście z alejkami wokół — dobry na spokojne pętle."
+    },
+    {
+      "name": "Park Konstytucji 3 Maja",
+      "note": "Miejski park blisko centrum, wygodny na krótkie rozbieganie."
+    },
+    {
+      "name": "Okolice Hańczy i lasów miejskich",
+      "note": "Leśne drogi na obrzeżach miasta — miękkie podłoże i lekkie wzniesienia."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Suwałki — oficjalny serwis miasta",
+      "url": "https://www.um.suwalki.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}

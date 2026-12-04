@@ -1,0 +1,31 @@
+{
+  "slug": "gniezno",
+  "name": "Gniezno",
+  "locative": "Gnieźnie",
+  "intro": "Gniezno leży wśród jezior i wzgórz, więc obok płaskich ścieżek nad wodą są też podbiegi. To dobre miasto na zróżnicowane wybieganie.",
+  "places": [
+    {
+      "name": "Jezioro Jelonek",
+      "note": "Jezioro blisko centrum z alejkami wokół — dobre na spokojne pętle."
+    },
+    {
+      "name": "Jezioro Winiary",
+      "note": "Zbiornik w granicach miasta z terenami rekreacyjnymi, odpowiedni na dłuższe wybieganie."
+    },
+    {
+      "name": "Wzgórze Lecha",
+      "note": "Zielone wzniesienie przy starym mieście — dobre miejsce na krótkie podbiegi."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Gniezno — oficjalny serwis miasta",
+      "url": "https://www.gniezno.eu/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}
