@@ -5,6 +5,7 @@ import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { GLOSSARY_SUGGEST_URL } from "@/lib/feedback-links";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlossaryList } from "@/components/site/GlossaryList";
 import { FreeNote } from "@/components/site/FreeNote";
@@ -16,6 +17,10 @@ const DESCRIPTION = t("calc.glossary.description");
 export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: PATH });
 
 export default function GlossaryPage() {
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("calc.glossary.name"), path: PATH },
+  ];
   const graph = [
     {
       "@type": "DefinedTermSet",
@@ -31,14 +36,12 @@ export default function GlossaryPage() {
       })),
     },
     itemListJsonLd(GLOSSARY.map((g) => ({ name: g.term, url: absoluteUrl(`${PATH}/${glossarySlug(g.term)}`) }))),
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("calc.glossary.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
 
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
       <PageHeader title={t("calc.glossary.name")} lead={t("calc.glossary.lead")} />
       <FreeNote />
       <GlossaryList
