@@ -7,7 +7,6 @@ import { CalcSuggestLink } from "@/components/site/CalcSuggestLink";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
 import { ContentCard } from "@/components/ui/ContentCard";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { GoalTile, type GoalTone } from "@/components/ui/GoalTile";
 import { HubHeader } from "@/components/ui/HubHeader";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { OpenOnHash } from "@/components/ui/OpenOnHash";
@@ -67,11 +66,11 @@ import { FreeNote } from "@/components/site/FreeNote";
 import { groupGuides, GROUP_VISIBLE, START_HERE_SLUGS, type GuideGroupId } from "./groups";
 
 const GROUP_ICON: Record<GuideGroupId, IconName> = { start: "run", race: "races", training: "trends", gear: "shoes", conditions: "flame", routes: "goals", other: "blog" };
-const GROUP_TONE: Record<GuideGroupId, GoalTone> = { start: "accent", race: "move", training: "body", gear: "food", conditions: "rest", routes: "move", other: "accent" };
 
 const PATH = "/poradniki";
 const TITLE = tc("guides.hub.title");
 const DESCRIPTION = tc("guides.hub.description");
+const searchPlaceholder = tc("guides.hub.searchPlaceholder");
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -186,6 +185,7 @@ export default function GuidesHubPage() {
         search={
           <SearchField
             label={tc("guides.hub.searchLabel")}
+            placeholder={searchPlaceholder}
             containerId="guides-list"
             countTemplate={tc("guides.hub.searchCount")}
             emptyText={tc("guides.hub.searchEmpty")}
@@ -206,28 +206,6 @@ export default function GuidesHubPage() {
           ))}
         </CardGrid>
       </section>
-      <section data-search-hide aria-labelledby="guides-topics" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id="guides-topics" className={H2_CLASS}>
-            {tc("guides.hub.topicsTitle")}
-          </h2>
-          <p className="text-md text-muted">{tc("guides.hub.topicsLead")}</p>
-        </div>
-        <CardGrid aria-label={tc("guides.hub.topicsNav")}>
-          {groups.map((group) => (
-            <CardGridItem key={group.id}>
-              <GoalTile
-                href={`#${group.id}`}
-                name={tc(group.labelKey)}
-                hint={tc(`guides.hub.groupHints.${group.id}`)}
-                count={tc("guides.hub.guidesCount").replace("{n}", String(group.items.length))}
-                icon={<Icon name={GROUP_ICON[group.id]} size={22} />}
-                tone={GROUP_TONE[group.id]}
-              />
-            </CardGridItem>
-          ))}
-        </CardGrid>
-      </section>
       <div id="guides-list" className="flex flex-col gap-3">
         <h2 data-search-hide className={H2_CLASS}>
           {tc("guides.hub.allTitle")}
@@ -238,9 +216,17 @@ export default function GuidesHubPage() {
             const rest = group.items.slice(GROUP_VISIBLE);
             return (
               <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="flex scroll-mt-4 flex-col gap-2">
-                <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
-                  {tc(group.labelKey)}
-                </h3>
+                <div className="flex items-start gap-3">
+                  <span aria-hidden="true" className="mt-0.5 text-accent">
+                    <Icon name={GROUP_ICON[group.id]} size={22} />
+                  </span>
+                  <div className="flex flex-col">
+                    <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
+                      {tc(group.labelKey)}
+                    </h3>
+                    <p className="text-sm text-muted">{tc(`guides.hub.groupHints.${group.id}`)}</p>
+                  </div>
+                </div>
                 <Disclosure summary={tc("guides.hub.showGroup").replace("{count}", String(group.items.length))}>
                   <div className="flex flex-col gap-3">
                     <CardGrid>{shown.map(card)}</CardGrid>
