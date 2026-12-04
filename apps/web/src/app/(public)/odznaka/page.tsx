@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -21,15 +22,17 @@ export const metadata: Metadata = {
 const VARIANTS: readonly BadgeVariant[] = ["light", "dark"];
 
 export default function BadgePage() {
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("badge.name"), path: PATH },
+  ];
   const site = siteUrl();
   const graph = [
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("badge.name"), path: PATH },
-    ]),
+    breadcrumbJsonLd(crumbs),
   ];
   return (
     <>
+      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={t("badge.name")} lead={t("badge.lead")} />
       <div className="flex max-w-prose flex-col gap-4">
         {VARIANTS.map((v) => {

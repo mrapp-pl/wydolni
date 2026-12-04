@@ -1,0 +1,31 @@
+{
+  "slug": "elk",
+  "name": "Ełk",
+  "locative": "Ełku",
+  "intro": "Ełk leży nad dużym jeziorem w sercu Mazur, a ścieżki dookoła niego są płaskie i łatwe do rozplanowania. Zimą po opadach część nawierzchni bywa śliska, więc sprawdź ją przed dłuższym biegiem.",
+  "places": [
+    {
+      "name": "Bulwary nad Jeziorem Ełckim",
+      "note": "Płaska ścieżka wzdłuż brzegu; dobra na rozbieganie i równe tempo przy wodzie."
+    },
+    {
+      "name": "Plaża miejska i okolice jeziora",
+      "note": "Teren rekreacyjny przy wodzie z alejkami — wygodne miejsce na krótką pętlę."
+    },
+    {
+      "name": "Parki i skwery przy starówce",
+      "note": "Zieleń w pobliżu centrum, odpowiednia na szybkie rozbieganie po pracy."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ełk — oficjalny serwis miasta",
+      "url": "https://www.elk.pl/"
+    },
+    {
+      "label": "parkrun Polska — lista tras i godzin",
+      "url": "https://www.parkrun.pl/"
+    }
+  ],
+  "verifiedAt": null
+}
