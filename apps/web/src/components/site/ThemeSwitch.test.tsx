@@ -8,10 +8,11 @@ describe("ThemeSwitch", () => {
   const html = renderToStaticMarkup(<ThemeSwitch labels={{ label: "Motyw", system: "Systemowy", light: "Jasny", dark: "Ciemny" }} />);
 
   it("is a labelled radio group with three options and the system one checked on the server", () => {
-    expect(html).toContain('role="radiogroup"');
-    expect(html).toContain('aria-label="Motyw"');
-    expect(html.match(/role="radio"/g)).toHaveLength(3);
-    expect(html).toMatch(/aria-checked="true"[^>]*>Systemowy/);
+    expect(html).toContain("<fieldset");
+    expect(html).toContain(">Motyw</legend>");
+    expect(html.match(/type="radio"/g)).toHaveLength(3);
+    expect(html).toMatch(/value="system"[^>]*checked|checked=""[^>]*value="system"/);
+    expect(html.match(/checked=""/g)).toHaveLength(1);
   });
 
   it("is hidden in print and keeps 44 px touch targets", () => {
@@ -20,6 +21,6 @@ describe("ThemeSwitch", () => {
   });
 
   it("appears in the public footer", () => {
-    expect(renderToStaticMarkup(<SiteFooter />)).toContain('role="radiogroup"');
+    expect(renderToStaticMarkup(<SiteFooter />)).toContain('type="radio"');
   });
 });

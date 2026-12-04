@@ -34,7 +34,7 @@ describe("SiteBottomNav", () => {
   });
 
   it("ends the sheet with the theme switch", () => {
-    expect(html).toContain('role="radiogroup"');
-    expect(html.indexOf('role="radiogroup"')).toBeGreaterThan(html.indexOf('href="/app"'));
+    expect(html).toContain('type="radio"');
+    expect(html.indexOf('type="radio"')).toBeGreaterThan(html.indexOf('href="/app"'));
   });
 });
