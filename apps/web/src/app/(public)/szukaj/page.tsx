@@ -48,15 +48,31 @@ export function buildSearchEntries(): SearchEntry[] {
   ];
 }
 
+/** Hand-picked entry points shown when the query is empty or has no hits (only those that exist in the index). */
+export const POPULAR_HREFS = [
+  "/kalkulatory/tempo-czas-dystans",
+  "/kalkulatory/prognoza-wyniku",
+  "/kalkulatory/prognoza-maratonu",
+  "/narzedzia/tabliczka-tempa",
+  "/plany/10-km",
+] as const;
+
+export function pickPopular(entries: readonly SearchEntry[]): SearchEntry[] {
+  return POPULAR_HREFS.flatMap((href) => entries.filter((e) => e.href === href));
+}
+
 export default function SearchPage() {
+  const entries = buildSearchEntries();
   return (
     <>
       <PageHeader title={t("site.search.title")} lead={t("site.search.lead")} />
       <SiteSearch
-        entries={buildSearchEntries()}
+        entries={entries}
+        popular={pickPopular(entries)}
         labels={{
           label: t("site.search.label"),
           empty: t("site.search.empty"),
+          popular: t("site.search.popular"),
           truncated: t("site.search.truncated"),
           count: {
             one: tp("site.search.count", 1, { count: "{count}" }),

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { SEARCH_MAX_RESULTS, searchEntries, type SearchEntry, type SearchKind } from "@wydolni/core/site-search";
 import { Card } from "@/components/ui/Card";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
@@ -12,6 +12,7 @@ type PluralForms = { one: string; few: string; many: string; other: string };
 export interface SiteSearchLabels {
   label: string;
   empty: string;
+  popular: string;
   truncated: string;
   /** Plural forms with a `{count}` placeholder. */
   count: PluralForms;
@@ -28,7 +29,7 @@ const readInitialQuery = () => (new URLSearchParams(window.location.search).get(
  * Static site search over entries built at render time. No network calls; the first query can come from `?q=`
  * (the plain form on the 404 page submits there). The result count is announced through a polite live region.
  */
-export function SiteSearch({ entries, labels }: { entries: readonly SearchEntry[]; labels: SiteSearchLabels }) {
+export function SiteSearch({ entries, labels, popular = [] }: { entries: readonly SearchEntry[]; labels: SiteSearchLabels; popular?: readonly SearchEntry[] }) {
   // `typed` overrides the initial `?q=` value as soon as the visitor edits the field.
   const [typed, setTyped] = useState<string | null>(null);
   const initial = useSyncExternalStore(subscribeNever, readInitialQuery, () => "");
@@ -37,6 +38,19 @@ export function SiteSearch({ entries, labels }: { entries: readonly SearchEntry[
   const inputId = useId();
   const results = useMemo(() => searchEntries(entries, query), [entries, query]);
   const searching = query.trim() !== "";
+
+  // Keep `?q=` in the address bar in sync (replaceState: no extra history entries), debounced while typing.
+  useEffect(() => {
+    if (typed === null) return;
+    const id = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      const q = typed.trim();
+      if (q) url.searchParams.set("q", q);
+      else url.searchParams.delete("q");
+      window.history.replaceState(window.history.state, "", url);
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [typed]);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
@@ -73,6 +87,22 @@ export function SiteSearch({ entries, labels }: { entries: readonly SearchEntry[
             </li>
           ))}
         </ul>
+      ) : null}
+      {results.length === 0 && popular.length > 0 ? (
+        <section aria-labelledby={`${inputId}-popular`} className="max-w-prose">
+          <h2 id={`${inputId}-popular`} className="text-lg font-semibold text-ink">
+            {labels.popular}
+          </h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {popular.map((p) => (
+              <li key={p.href}>
+                <Link href={p.href} className="inline-flex min-h-11 items-center text-md text-accent underline">
+                  {p.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       {results.length >= SEARCH_MAX_RESULTS ? <p className="text-sm text-muted">{labels.truncated}</p> : null}
     </div>

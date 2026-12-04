@@ -230,6 +230,7 @@ export const pl = {
       lead: "Kalkulatory, narzędzia, poradniki, plany, miasta i hasła słownika — wpisz nazwę lub słowo.",
       label: "Czego szukasz?",
       submit: "Szukaj",
+      popular: "Popularne na Wydolni",
       empty: "Nic nie znaleziono. Spróbuj krótszego słowa albo wejdź na listę kalkulatorów.",
       count: { one: "{count} wynik", few: "{count} wyniki", many: "{count} wyników", other: "{count} wyniku" },
       truncated: "Pokazujemy tylko pierwsze wyniki — zawęź zapytanie.",

@@ -7,7 +7,7 @@ import { searchEntries } from "@wydolni/core/site-search";
 import { CALCULATORS } from "@/components/calc/registry";
 import { TOOLS } from "@/lib/tools";
 import { NotFoundSearch } from "@/components/site/NotFoundSearch";
-import Page, { buildSearchEntries, metadata } from "./page";
+import Page, { POPULAR_HREFS, buildSearchEntries, metadata, pickPopular } from "./page";
 
 describe("/szukaj", () => {
   const entries = buildSearchEntries();
@@ -61,6 +61,13 @@ describe("/szukaj", () => {
   it("passes plural count templates that keep the {count} placeholder", () => {
     const html = renderToStaticMarkup(<Page />);
     expect(html).not.toContain("{count}"); // only rendered after a query is typed
+  });
+
+  it("empty query shows the popular links, all of which exist in the index", () => {
+    expect(pickPopular(entries).map((e) => e.href)).toEqual([...POPULAR_HREFS]);
+    const html = renderToStaticMarkup(<Page />);
+    expect(html).toContain("Popularne na Wydolni");
+    expect(html).toContain('href="/kalkulatory/tempo-czas-dystans"');
   });
 
   it("404 box is a GET form to /szukaj", () => {
