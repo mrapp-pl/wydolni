@@ -90,7 +90,7 @@ export default function PlanyHubPage() {
         </ul>
       </section>
       <details className="rounded-card border border-line bg-surface">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-md font-semibold text-ink">{tc("planVariants.hubHeading")}</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-md font-semibold text-ink">{tc("plans.variants.hubHeading")}</summary>
         <ul className="flex flex-col px-4 pb-2">
           {variants.map((v) => (
             <li key={v.path}>

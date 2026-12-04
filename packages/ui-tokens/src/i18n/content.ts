@@ -4,10 +4,9 @@
 
 import { plCalcContent } from "./pl-calc-content";
 import { plGuides } from "./pl-guides";
-import { plPlanVariants } from "./pl-plan-variants";
 import { plPlans } from "./pl-plans";
 
-export const serverContent = { calc: plCalcContent, guides: plGuides, plans: plPlans, planVariants: plPlanVariants } as const;
+export const serverContent = { calc: plCalcContent, guides: plGuides, plans: plPlans } as const;
 
 type Join<K extends string, P extends string> = P extends "" ? K : `${P}.${K}`;
 type Keys<T, P extends string = ""> = {
