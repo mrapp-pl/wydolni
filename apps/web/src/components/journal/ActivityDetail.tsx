@@ -11,7 +11,9 @@ import { Button } from "@/components/ui/Button";
 import { useSave } from "@/components/ui/useSave";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { HubHeader } from "@/components/ui/HubHeader";
 import { Icon } from "@/components/ui/Icon";
+import { H1_CLASS } from "@/components/ui/layout";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { getStore } from "@/lib/data";
@@ -174,7 +176,7 @@ export function ActivityDetail({ id }: { id: string }) {
     return (
       <>
         {back}
-        <h1 className="text-xl font-bold text-ink sm:text-xxl">{t("journal.detail.notFoundTitle")}</h1>
+        <h1 className={H1_CLASS}>{t("journal.detail.notFoundTitle")}</h1>
         <Card>
           <EmptyState icon="journal" text={t("journal.detail.notFound")} />
         </Card>
@@ -231,12 +233,10 @@ export function ActivityDetail({ id }: { id: string }) {
   return (
     <>
       {back}
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-bold text-ink sm:text-xxl">{activityTitle(a)}</h1>
-        <p className="text-md text-muted">
-          {longDate(a.local_date, a.started_at)} · {sportLabel(a.sport)} · {t(`journal.source.${a.source}` as MessageKey)}
-        </p>
-      </header>
+      <HubHeader
+        title={activityTitle(a)}
+        lead={`${longDate(a.local_date, a.started_at)} · ${sportLabel(a.sport)} · ${t(`journal.source.${a.source}` as MessageKey)}`}
+      />
 
       <SmallWinCard repo={repo} activityId={a.id} />
       <RecordShareCard repo={repo} activityId={a.id} />
