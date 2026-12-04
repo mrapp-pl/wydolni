@@ -8,6 +8,7 @@ import { goalToIcs, GOAL_ICS_MIN_WEEKS, parseBaseKm, parseGoalDistanceParam, typ
 import { startCountdown } from "@wydolni/core/start-countdown";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { StickyAction } from "@/components/ui/StickyAction";
 import { Field } from "@/components/ui/Field";
 import { fieldClass } from "./fields";
 
@@ -141,9 +142,9 @@ export function GoalPlanTool() {
         <p id="goal-consent-hint" className="text-sm text-muted">{t("plany.goal.consentHint")}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit">{t("plany.goal.submit")}</Button>
-      </div>
+      <StickyAction>
+        <Button type="submit" className="w-full wide:w-auto">{t("plany.goal.submit")}</Button>
+      </StickyAction>
 
       <div role="status" aria-live="polite" className="flex flex-col gap-2">
         {issue ? (

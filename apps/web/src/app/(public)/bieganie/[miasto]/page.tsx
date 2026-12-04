@@ -6,6 +6,7 @@ import { getCityPage, readCityPages } from "@/lib/city-catalog-files";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
+import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -87,7 +88,7 @@ export default async function CityPage({ params }: Props) {
               {p.features && (
                 <ul aria-label={t("bieganie.featuresLabel")} className="mt-1 flex flex-wrap gap-2">
                   {p.features.map((f) => (
-                    <li key={f} className="rounded-full border border-line px-2 py-0.5 text-sm text-muted">{t(`bieganie.feature.${f}`)}</li>
+                    <li key={f}><Badge tone="outline" className="font-normal">{t(`bieganie.feature.${f}`)}</Badge></li>
                   ))}
                 </ul>
               )}

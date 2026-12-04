@@ -69,6 +69,11 @@
     scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 
+  /* A pinned form action (StickyAction, ~4 rem) sits above that bar: keep the focused field clear of both. */
+  html:has([data-sticky-action]) {
+    scroll-padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+  }
+
   body {
     min-width: var(--layout-min-width);
     background: var(--bg);
