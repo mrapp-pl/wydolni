@@ -51,7 +51,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     date: "2026-11-29",
     status: "draft",
     effectiveFrom: null,
-    sha256: "9fec22f501036eb137687ed38ad81b42e504d88434182e88a932b7282ebe7b0a",
+    sha256: "9cd439eb487d066a2d1520c3138177f352efad48b89e7b6bb95c871ee2f152d1",
     requiresAcceptance: false,
   },
   {
