@@ -14,6 +14,7 @@ import { ResolutionBanner } from "@/components/site/ResolutionBanner";
 import { HeroSentence } from "@/components/site/HeroSentence";
 import { ReturningCard } from "@/components/site/ReturningCard";
 import { H1_CLASS } from "@/components/ui/layout";
+import { CARD_SURFACE } from "@/components/ui/Card";
 
 export const metadata: Metadata = {
   ...pageMetadata({ title: t("site.meta.title"), description: t("site.meta.description"), path: "/" }),
@@ -71,7 +72,7 @@ export default function Home() {
             <li key={item.href}>
               <Link
                 href={item.href}
-                className="flex h-full flex-col gap-1 rounded-card border border-line bg-surface p-4 hover:border-muted"
+                className={`${CARD_SURFACE} flex h-full flex-col gap-1 p-4 hover:border-muted`}
               >
                 <h3 className="font-semibold text-ink">{t(item.title)}</h3>
                 <p className="text-md text-muted">{t(item.lead)}</p>

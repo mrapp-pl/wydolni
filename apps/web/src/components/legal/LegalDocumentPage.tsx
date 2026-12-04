@@ -10,6 +10,7 @@ import { siteUrl } from "@/lib/blog";
 import { loadLegalDocument } from "@/lib/legal";
 import { formatLegalDate, legalLeadKey, legalNav, legalTitleKey } from "@/lib/legal-links";
 import { H1_CLASS } from "@/components/ui/layout";
+import { CARD_SURFACE } from "@/components/ui/Card";
 
 // Tabele Dokumentów (zgody, retencja, cookies) przewijają się w swoim pudełku; luki szkicu wyróżnione.
 const legalProse = [
@@ -73,7 +74,7 @@ export function LegalDocumentPage({ id }: { id: LegalDocumentId }) {
       ) : null}
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
-        <details className="group rounded-card border border-line bg-surface px-4 py-2 lg:hidden">
+        <details className={`${CARD_SURFACE} group px-4 py-2 lg:hidden`}>
           <summary className="flex min-h-10 pointer-coarse:min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-md font-semibold text-ink">
             {t("legal.page.toc")}
             <Icon name="chevronRight" size={18} className="shrink-0 text-muted transition-transform group-open:rotate-90" />

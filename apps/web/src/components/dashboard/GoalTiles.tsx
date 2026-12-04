@@ -6,6 +6,7 @@ import type { GatedPurpose } from "@/components/legal/ConsentGate";
 import { Icon } from "@/components/ui/Icon";
 import { DomainIcon, Ring } from "./charts";
 import type { TileModel } from "./model";
+import { CARD_SURFACE } from "@/components/ui/Card";
 
 /** Kafel celu: ikona obszaru + nazwa, duża liczba, jedna linia kontekstu i pierścień postępu (gdy jest cel). */
 function Tile({ tile }: { tile: TileModel }) {
@@ -14,7 +15,7 @@ function Tile({ tile }: { tile: TileModel }) {
     <li className="min-w-0">
       <Link
         href={tile.href}
-        className="flex h-full min-w-0 flex-col gap-2 rounded-card border border-line bg-surface p-3 transition-colors hover:border-muted sm:p-4"
+        className={`${CARD_SURFACE} flex h-full min-w-0 flex-col gap-2 p-3 transition-colors hover:border-muted sm:p-4`}
       >
         <span className="flex min-w-0 items-center gap-2">
           <DomainIcon domain={tile.domain} icon={tile.icon} />
