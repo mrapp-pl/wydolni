@@ -438,6 +438,13 @@ export const plCalcContent = {
       caveats:
         "To rachunek na liczbach: nie uwzględnia podbiegów, upału ani zmęczenia, a procent z planu bywa liczony inaczej (np. od tętna). Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
     },
+    beepTest: {
+      example: "Poziom 7, odcinek 5 to razem {shuttles} odcinków, czyli {distance} m.",
+      method:
+        "Liczba odcinków to suma odcinków ukończonych poziomów plus numer odcinka na ostatnim poziomie. Dystans to liczba odcinków razy 20 m. Prędkość zaczyna się od 8,5 km/h i rośnie o 0,5 km/h na poziom; tempo to 3600 podzielone przez prędkość.",
+      caveats:
+        "Liczymy tylko prędkość i dystans według standardowego protokołu 20 m; wersje testu bywają różne, więc sprawdź, jaką ma Twoja szkoła czy klub. Nie interpretujemy wyniku i nie szacujemy kondycji ani zdrowia. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
+    },
     efficiencyFactor: {
       example: "Tempo 6:00/km przy średnim tętnie 150 daje współczynnik ok. {ef} m/min na uderzenie serca.",
       method:
@@ -1004,6 +1011,14 @@ export const plCalcContent = {
       a1: "Prędkość równa 85% prędkości maratońskiej, więc tempo wolniejsze: przy 5:00/km to około 5:53/km. Procent liczymy od prędkości, nie od czasu na kilometr.",
       q2: "Jakie tempo odniesienia wpisać?",
       a2: "To, do którego odnosi się plan: najczęściej tempo startowe na maraton, półmaraton lub 10 km albo tempo z kalkulatora tempa treningowego.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    beepTest: {
+      q1: "Co to jest beep test?",
+      a1: "Bieg wahadłowy na 20 m w rytm sygnałów dźwiękowych. Co poziom sygnały są częstsze, więc trzeba biec szybciej. Wynik to numer poziomu i odcinka, na którym kończysz.",
+      q2: "Jak policzyć dystans z wyniku?",
+      a2: "Dodaj odcinki wszystkich ukończonych poziomów i odcinki z ostatniego poziomu, a sumę pomnóż przez 20 m. Poziom 7, odcinek 5 to 56 odcinków, czyli 1120 m.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },

@@ -54,6 +54,7 @@ const BY_CALCULATOR: Readonly<Record<string, readonly RelatedRef[]>> = {
   intensitySplit: [guide("jak-biegac-szybciej"), guide("jak-wolno-biegac"), term("tempo-rozmowne")],
   tempoSession: [guide("bieg-tempowy-co-to-jest"), guide("jak-biegac-szybciej"), term("bieg-tempowy")],
   intervalSession: [guide("interwaly-biegowe"), guide("fartlek-co-to-jest"), term("interwaly")],
+  beepTest: [guide("proba-czasowa-5-km"), term("beep-test"), term("cooper-test")],
   cooper: [guide("proba-czasowa-5-km"), term("cooper-test"), term("time-trial-proba-czasowa")],
   fitnessIndex: [guide("proba-czasowa-5-km"), term("time-trial-proba-czasowa")],
   trackLaps: [guide("bieznia-lekkoatletyczna"), guide("gdzie-biegac-nawierzchnie"), guide("jak-zmierzyc-trase-biegowa")],
