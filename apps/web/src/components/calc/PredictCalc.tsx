@@ -1,5 +1,6 @@
 "use client";
 
+import { Disclosure } from "@/components/ui/Disclosure";
 import { useState } from "react";
 import { encodeCalcState } from "@wydolni/core/calc-state";
 import {
@@ -50,7 +51,9 @@ export function PredictCalc() {
     <CalcLayout
       inputs={
         <>
-          <UnitSwitch value={unit} onChange={setUnit} />
+          <Disclosure summary={t("calc.common.advanced")}>
+            <UnitSwitch value={unit} onChange={setUnit} />
+          </Disclosure>
           <DistanceField label={t("calc.calculators.predict.fromResult")} value={distance} onChange={setDistance} unit={unit} />
           <TimeField value={time} onChange={setTime} />
         </>

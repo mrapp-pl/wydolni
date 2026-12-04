@@ -339,7 +339,7 @@ export function AdvancedOptions({ children }: { children: ReactNode }) {
           <Icon name="chevronRight" size={16} color={c.muted} />
         </View>
         <AppText variant="label" tone="muted">
-          {t("calc.mobile.advanced")}
+          {t("calc.common.advanced")}
         </AppText>
       </Pressable>
       {open ? <View style={{ gap: space.md }}>{children}</View> : null}

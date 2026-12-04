@@ -9,6 +9,6 @@ describe("calculator empty-state example copy", () => {
     expect(t("calc.hub.featured.trainingPaces.example")).not.toBe("");
     expect(t("calc.hub.featured.gels.example")).not.toBe("");
     expect(t("calc.hub.exampleLabel")).toBe("Przykład");
-    expect(t("calc.mobile.advanced")).toBe("Więcej opcji");
+    expect(t("calc.common.advanced")).toBe("Więcej opcji");
   });
 });

@@ -271,6 +271,7 @@ export const plCalc = {
     pacePlan: "Tempo pod cel: od 5 km po maraton",
   },
   common: {
+    advanced: "Więcej opcji",
     crumbsLabel: "Okruszki",
     peekShow: "Pokaż wynik",
     nextPlan: "Plan treningowy pod ten cel",
@@ -341,7 +342,6 @@ export const plCalc = {
   // Pola czasu i tempa w aplikacji mobilnej: na Androidzie nie ma dwukropka na klawiaturze liczbowej,
   // więc kropka/przecinek działa jak dwukropek (apps/mobile/src/components/calc/parts.tsx → normalizeClock).
   mobile: {
-    advanced: "Więcej opcji",
     timeHint: "Np. 49:30 albo 1:45:00 (albo 49.30, 1.45.00). Sama liczba to minuty.",
     paceHint: "Np. 4:30 albo 4.30",
     share: {
