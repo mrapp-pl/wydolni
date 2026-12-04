@@ -10,6 +10,8 @@ vi.mock("@wydolni/core/changelog.data", () => ({
 
 import { CALC_SUGGEST_URL, RACE_SUGGEST_URL } from "@/lib/feedback-links";
 import { CONTRIBUTING_PR_URL, PR_PATHS } from "@/lib/help-paths";
+import { missingCities } from "@wydolni/core/content-gaps";
+import { readCityPages } from "@/lib/city-catalog-files";
 import Page from "./page";
 
 const entry = (over: Record<string, unknown>) => ({
@@ -49,9 +51,11 @@ describe("/pomoz — „Wdrożone z waszych pomysłów”", () => {
 
   it("lists 6 paths plus the pull-request card (5 rows and the guide), each opening in a new tab with the sr-only text, including calculator and race", () => {
     const html = renderToStaticMarkup(<Page />);
-    // 12 help/PR links + up to 10 missing-city links + the city recipe link
-    expect(html.match(/target="_blank"/g)).toHaveLength(23);
-    expect(html.match(/otwiera się w nowej karcie/g)).toHaveLength(23);
+    // 12 help/PR links + one per missing city (capped by core) + the city recipe link when any city is missing
+    const missing = missingCities(readCityPages().map((c) => c.slug)).length;
+    const expected = 12 + missing + (missing > 0 ? 1 : 0);
+    expect(html.match(/target="_blank"/g)).toHaveLength(expected);
+    expect(html.match(/otwiera się w nowej karcie/g)).toHaveLength(expected);
     expect(html).toContain(`href="${CALC_SUGGEST_URL}"`);
     expect(html).toContain(`href="${RACE_SUGGEST_URL}"`);
   });
