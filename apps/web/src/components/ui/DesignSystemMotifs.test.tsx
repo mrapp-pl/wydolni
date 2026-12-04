@@ -11,9 +11,9 @@ describe("BigNumber", () => {
     const hero = renderToStaticMarkup(<BigNumber value="5:00" unit="/km" size="hero" />);
     expect(hero).toContain("tabular-nums");
     expect(hero).toContain("text-muted");
-    expect(hero).toContain("wide:text-[72px]");
+    expect(hero).toContain("wide:text-[4.5rem]");
     expect(renderToStaticMarkup(<BigNumber value="12" size="tile" />)).not.toContain("text-muted");
-    expect(renderToStaticMarkup(<BigNumber value="12" />)).toContain("text-[32px]");
+    expect(renderToStaticMarkup(<BigNumber value="12" />)).toContain("text-[2rem]");
   });
 });
 
