@@ -1,6 +1,8 @@
 // Static site search: diacritics-insensitive matching over a prebuilt list of pages.
 // Pure; the web app builds the entries from its registries (calculators, tools, guides, glossary terms, plans, city pages).
 
+import { normalizeSearchText } from "./search-text";
+
 export type SearchKind = "calculator" | "tool" | "guide" | "term" | "plan" | "city" | "race" | "unit";
 
 export interface SearchEntry {
@@ -11,16 +13,7 @@ export interface SearchEntry {
   kind: SearchKind;
 }
 
-/** Lowercase, strip diacritics (also Polish ł) and collapse whitespace. */
-export function normalizeSearchText(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/ł/g, "l")
-    .normalize("NFD")
-    .replace(/\p{M}+/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+export { normalizeSearchText };
 
 export const SEARCH_MAX_RESULTS = 30;
 
