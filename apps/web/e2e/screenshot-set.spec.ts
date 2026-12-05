@@ -17,6 +17,15 @@ const SCREENS: { id: string; path: string; menu?: boolean }[] = [
   { id: "hub-starty", path: "/starty" },
   { id: "hub-slownik", path: "/slownik" },
   { id: "app-kalkulatory", path: "/app/kalkulatory" },
+  // Panel (local mode, no login): the daily-app screens named in #1130.
+  { id: "app-pulpit", path: "/app" },
+  { id: "app-plan", path: "/app/plan" },
+  { id: "app-dziennik", path: "/app/dziennik" },
+  { id: "app-zywienie", path: "/app/zywienie" },
+  { id: "app-trendy", path: "/app/trendy" },
+  { id: "app-rok", path: "/app/rok" },
+  { id: "app-profil", path: "/app/profil" },
+  { id: "app-wiecej", path: "/app/wiecej" },
   { id: "guide-sample", path: "/poradniki/jak-zaczac-biegac" },
   { id: "calculator-sample", path: "/kalkulatory/tempo-czas-dystans" },
   { id: "hub-tempo", path: "/tempo" },
@@ -70,6 +79,13 @@ for (const v of VARIANTS) {
           }
         });
       }
+      // Bottom-nav labels must stay inside their own cell (at 320 px "Aktywności" used to touch "Żywienie").
+      const crowded = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("nav[class*='bottom-0'] ul[class*='grid-cols-'] > li > a, nav[class*='bottom-0'] ul[class*='grid-cols-'] > li > details > summary")]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1)
+          .map((el) => el.textContent?.trim() ?? ""),
+      );
+      if (crowded.length) problems.push(`${s.path} @${v.width}: bottom-nav labels wider than their cell: ${crowded.join(", ")}`);
       await page.screenshot({ path: join(OUT, `${s.id}--${v.id}.png`), fullPage: !s.menu });
       if (s.id === "home") {
         // stopka osobno (dół strony)
