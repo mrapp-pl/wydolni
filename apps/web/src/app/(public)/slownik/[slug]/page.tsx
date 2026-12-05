@@ -67,7 +67,7 @@ export default async function GlossaryTermPage({ params }: PageProps<"/slownik/[
       <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
       <PageHeader title={entry.term} lead={t("calc.glossary.termLead")} />
       <FreeNote />
-      <InShort id="definition">{entry.definition}</InShort>
+      <InShort>{entry.definition}</InShort>
       <NextStepCard href={entry.href} label={`${t("calc.glossary.open")} ${entry.linkLabel}`} />
       {related.length > 0 ? (
         <section aria-labelledby="gloss-read-more" className="flex flex-col gap-3">
