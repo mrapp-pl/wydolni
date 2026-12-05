@@ -1,0 +1,93 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { weekDates } from "@wydolni/core/calendar";
+import { localDay } from "@wydolni/core/local-day";
+import { mealTotals } from "@wydolni/core/meals";
+import { type WeeklyNutritionSummary, type NutritionWeekDay, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
+import { resolveNutritionDay } from "@wydolni/data/nutrition-day";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { Card } from "@/components/ui/Card";
+import { fmt } from "./format";
+import type { DayData, Repos } from "./model";
+import { SectionTitle } from "./ui";
+
+type Props = { data: DayData; repos: Repos; health: boolean };
+
+/** Week summary: numbers only (from @wydolni/core), neutral wording; hidden under 3 logged days. */
+export function WeekSummaryCard({ data, repos, health }: Props) {
+  const [summary, setSummary] = useState<{ week: string; value: WeeklyNutritionSummary | null } | null>(null);
+  const weekKey = weekDates(data.day)[0] ?? data.day;
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const dates = weekDates(data.day);
+      const [from, to] = [dates[0] ?? data.day, dates[6] ?? data.day];
+      const [mealsByDay, activities, goal] = await Promise.all([
+        Promise.all(dates.map((d) => repos.nutrition.mealsForDay(d))),
+        repos.nutrition.activitiesBetween(from, to),
+        health && data.goalFrom !== null ? activeGoalEnergy(repos.store, localDay()) : Promise.resolve(null),
+      ]);
+      let weightKg: number | null = null;
+      const days: NutritionWeekDay[] = dates.map((date, i) => {
+        const meals = mealsByDay[i] ?? [];
+        const resolved = resolveNutritionDay({
+          day: date,
+          settings: data.settings,
+          profile: data.profile,
+          nutritionDay: data.week?.nutritionDays.find((d) => d.day === date) ?? null,
+          planDays: data.planDays === null ? null : (data.week?.planDays ?? data.planDays),
+          activities,
+          wellness: data.wellness,
+          goalKcalChange: goalChangeOn(goal, date),
+          goalFrom: goal?.from ?? null,
+          week: data.week,
+        });
+        if (meals.length > 0 && resolved.weightKg !== null) weightKg = resolved.weightKg;
+        const eaten = mealTotals(meals);
+        return {
+          date,
+          logged: meals.length > 0,
+          eatenKcal: eaten.kcal,
+          eatenProteinG: eaten.proteinG,
+          eatenCarbsG: eaten.carbsG,
+          targetKcal: resolved.target?.kcal ?? null,
+          hard: resolved.kind === "quality" || resolved.kind === "long" || resolved.kind === "race",
+          carbsMinG: resolved.target?.macros.carbsRangeG.min ?? null,
+        };
+      });
+      if (!cancelled) setSummary({ week: from, value: weeklyNutritionSummary(days, weightKg) });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [repos, data, health]);
+
+  const s = summary && summary.week === weekKey ? summary.value : null;
+  if (!s) return null;
+
+  const diff = s.avgDiffKcal === null ? null : Math.round(s.avgDiffKcal);
+  const lines = [
+    s.avgTargetKcal !== null
+      ? t("nutrition.weekSummary.avgKcal", { kcal: fmt(s.avgKcal, 0), target: fmt(s.avgTargetKcal, 0) })
+      : t("nutrition.weekSummary.avgKcalNoTarget", { kcal: fmt(s.avgKcal, 0) }),
+    diff === null ? null : Math.abs(diff) < 50 ? t("nutrition.weekSummary.diffOn") : diff > 0 ? t("nutrition.weekSummary.diffOver", { kcal: fmt(diff, 0) }) : t("nutrition.weekSummary.diffUnder", { kcal: fmt(-diff, 0) }),
+    s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
+    s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
+  ].filter((l): l is string => l !== null);
+
+  return (
+    <Card className="flex flex-col gap-2" aria-labelledby="week-summary-title">
+      <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
+      <p className="text-xl font-semibold text-ink">{t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}</p>
+      <ul className="flex flex-col gap-1 text-sm text-ink">
+        {lines.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>
+    </Card>
+  );
+}

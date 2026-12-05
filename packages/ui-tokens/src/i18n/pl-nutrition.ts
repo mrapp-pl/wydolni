@@ -319,6 +319,18 @@ export const plNutrition = {
       preWorkout: "przed akcentem",
     },
   },
+  weekSummary: {
+    title: "Ten tydzień",
+    logged: "{logged} z {total} dni zapisanych",
+    avgKcal: "Średnio {kcal} kcal dziennie (cel {target} kcal)",
+    avgKcalNoTarget: "Średnio {kcal} kcal dziennie",
+    diffOver: "O {kcal} kcal powyżej celu",
+    diffUnder: "O {kcal} kcal poniżej celu",
+    diffOn: "W okolicach celu",
+    protein: "Białko średnio {value} g/kg",
+    hardDays: "Dni akcentów z minimum węglowodanów: {met} z {total}",
+    note: "Liczymy tylko dni, w których coś zapisano.",
+  },
   water: {
     title: "Woda",
     progress: "{ml} z {target} ml",
