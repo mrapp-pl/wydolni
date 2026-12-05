@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { KM_PER_MILE } from "./calculators";
 import { formatDuration } from "./time";
-import { nearestPaceIndex, walkingPaceTable, MILE_PACE_TABLE_RANGE_SEC, milePaceRows, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, ULTRA_SPLIT_PACES_SEC, ultraSplitRows, intervalTimes, paceTableBySlug, paceTableRows , tableToTsv, paceTableTsv, distanceInTimeTsv, milePaceTsv, PACE_PAGES, pacePageSlug, pacePageBySlug, pacePageData, raceTargetsNearPace, adjacentPacePages } from "./pace-table";
+import { nearestPaceIndex, walkingPaceTable, MILE_PACE_TABLE_RANGE_SEC, milePaceRows, milePaceReverseRows, MILE_PACE_REVERSE_RANGE_SEC, DISTANCE_IN_TIME_MINUTES, distanceInTimeRows, distanceInTimeSlug, TRACK_PACE_TABLE_DISTANCES_M, trackSplitsTable, INTERVAL_DISTANCES_M, PACE_TABLE_DISTANCES, ULTRA_SPLIT_PACES_SEC, ultraSplitRows, intervalTimes, paceTableBySlug, paceTableRows , tableToTsv, paceTableTsv, distanceInTimeTsv, milePaceTsv, PACE_PAGES, pacePageSlug, pacePageBySlug, pacePageData, raceTargetsNearPace, adjacentPacePages } from "./pace-table";
 
 describe("pace table", () => {
   it("ma unikalne adresy i znajduje dystans po adresie", () => {
@@ -424,5 +425,38 @@ describe("adjacentPacePages", () => {
     expect(adjacentPacePages(PACE_PAGES[0]!).prev).toBeNull();
     expect(adjacentPacePages(PACE_PAGES[PACE_PAGES.length - 1]!).next).toBeNull();
     expect(adjacentPacePages(123)).toEqual({ prev: null, next: null });
+  });
+});
+
+describe("milePaceReverseRows (min/mile → min/km)", () => {
+  const rows = milePaceReverseRows();
+
+  it("covers 5:00–15:00 per mile in 15 s steps", () => {
+    const { min, max, step } = MILE_PACE_REVERSE_RANGE_SEC;
+    expect(rows).toHaveLength((max - min) / step + 1);
+    expect(rows[0]?.pacePerMile).toBe("5:00");
+    expect(rows.at(-1)?.pacePerMile).toBe("15:00");
+  });
+
+  it("sample rows: 8:00/mi → 4:58/km, 10:00/mi → 6:13/km", () => {
+    expect(rows.find((r) => r.pacePerMile === "8:00")?.pacePerKm).toBe("4:58");
+    expect(rows.find((r) => r.pacePerMile === "10:00")?.pacePerKm).toBe("6:13");
+  });
+
+  it("round-trips with the forward table within 1 s and never prints x:60", () => {
+    for (const r of rows) {
+      const [m, s] = r.pacePerKm.split(":").map(Number) as [number, number];
+      const back = Math.round((m * 60 + s) * KM_PER_MILE);
+      expect(Math.abs(back - r.paceSecPerMile)).toBeLessThanOrEqual(1);
+      expect(r.pacePerKm).not.toMatch(/:60$/);
+      expect(r.pacePerMile).not.toMatch(/:60$/);
+    }
+  });
+
+  it("finish times come from the core distances", () => {
+    const r = rows.find((x) => x.pacePerMile === "8:00")!;
+    expect(r.speedKmh).toBe(12.1);
+    expect(r.time5k).toBe("24:51");
+    expect(r.time10k).toBe("49:43");
   });
 });

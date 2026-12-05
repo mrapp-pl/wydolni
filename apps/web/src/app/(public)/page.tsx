@@ -87,8 +87,8 @@ export default function Home() {
           {t("site.hubs.title")}
         </h2>
         <CardGrid twoUpOnPhone>
-          {HOME_HUBS.map((hub) => (
-            <CardGridItem key={hub.href}>
+          {HOME_HUBS.map((hub, i) => (
+            <CardGridItem key={hub.href} fillRow={HOME_HUBS.length % 2 === 1 && i === HOME_HUBS.length - 1}>
               <ContentCard href={hub.href} title={t(hub.title)} description={t(hub.lead)} icon={<Icon name={hub.icon} size={20} />} compactOnPhone />
             </CardGridItem>
           ))}

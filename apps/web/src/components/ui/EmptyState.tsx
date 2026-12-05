@@ -14,9 +14,11 @@ type EmptyStateProps = {
    */
   variant?: "compact" | "page";
   title?: string;
+  /** Result of a user action (filter, search) that changes in place: announce it politely (`role="status"`). */
+  live?: boolean;
 };
 
-export function EmptyState({ icon, text, action, variant = "compact", title }: EmptyStateProps) {
+export function EmptyState({ icon, text, action, variant = "compact", title, live = false }: EmptyStateProps) {
   if (variant === "page" && title) {
     return (
       <div className="relative isolate flex flex-col items-center gap-3 overflow-hidden px-4 py-10 text-center">
@@ -31,7 +33,7 @@ export function EmptyState({ icon, text, action, variant = "compact", title }: E
     );
   }
   return (
-    <div className="flex flex-col items-center gap-3 px-4 py-6 text-center">
+    <div role={live ? "status" : undefined} className="flex flex-col items-center gap-3 px-4 py-6 text-center">
       <Icon name={icon} size={24} className="text-muted" />
       <p className="max-w-prose text-sm text-muted">{text}</p>
       {action}

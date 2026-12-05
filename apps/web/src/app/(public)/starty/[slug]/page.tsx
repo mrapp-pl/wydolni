@@ -117,22 +117,11 @@ export default async function RacePage({ params }: Props) {
             <dd className="font-semibold">{race.distancesKm.map(raceDistanceLabel).join(", ")}</dd>
           </div>
         </dl>
-        <p className="mt-4 text-sm text-muted">
-          {t("starty.checked", { date: formatDayLong(race.checkedAt) })}
-          {isStaleRace(race, today) ? <> · {t("starty.stale")}</> : null}
-        </p>
-        <p className="mt-1 text-sm text-muted">{t("starty.detail.verify")}</p>
-        <p className="mt-3 text-sm">
+        <p className="mt-4 text-sm">
           <ExternalLink href={race.sourceUrl} className={INLINE_LINK}>
             {t("starty.source")}
           </ExternalLink>
         </p>
-        <p className="mt-1 text-sm">
-          <ExternalLink href={raceCorrectionUrl(race, t("starty.detail.reportTitle", { name: "{name}" }))} className={INLINE_LINK}>
-            {t("starty.detail.reportChange")}
-          </ExternalLink>
-        </p>
-        <p className="text-sm text-muted">{t("starty.detail.reportChangeHint")}</p>
       </Card>
       <div className="flex max-w-prose flex-col gap-3 sm:flex-row sm:items-start">
         {planHref ? <ButtonLink href={planHref}>{t("starty.detail.makePlan")}</ButtonLink> : null}
@@ -217,6 +206,19 @@ export default async function RacePage({ params }: Props) {
           })}
         </section>
       ) : null}
+      <Disclosure summary={t("starty.detail.verifyTitle")}>
+        <p className="text-sm text-muted">
+          {t("starty.checked", { date: formatDayLong(race.checkedAt) })}
+          {isStaleRace(race, today) ? <> · {t("starty.stale")}</> : null}
+        </p>
+        <p className="mt-1 text-sm text-muted">{t("starty.detail.verify")}</p>
+        <p className="mt-3 text-sm">
+          <ExternalLink href={raceCorrectionUrl(race, t("starty.detail.reportTitle", { name: "{name}" }))} className={INLINE_LINK}>
+            {t("starty.detail.reportChange")}
+          </ExternalLink>
+        </p>
+        <p className="text-sm text-muted">{t("starty.detail.reportChangeHint")}</p>
+      </Disclosure>
       {bagHref ? (
         <p className="text-sm">
           <Link href={bagHref} className="inline-flex min-h-10 items-center font-semibold text-accent underline underline-offset-2 pointer-coarse:min-h-11">

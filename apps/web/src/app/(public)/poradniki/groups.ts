@@ -39,6 +39,7 @@ const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
     "zapisy-na-bieg-krok-po-kroku",
     "nie-dostalem-numeru",
     "jaki-czas-zadeklarowac-na-starcie",
+    "dystanse-biegowe",
     "fale-startowe-na-biegu",
     "kategorie-wiekowe-w-biegach",
     "dojazd-i-nocleg-przed-startem",
