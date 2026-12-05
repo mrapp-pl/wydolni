@@ -72,7 +72,7 @@ function TabBar({ pathname }: { pathname: string | null }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={[
-                "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.8125rem]",
+                "flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[0.75rem] min-[360px]:text-[0.8125rem]",
                 TAB_PRESSED,
                 active ? "font-semibold text-accent" : "font-medium text-muted",
               ].join(" ")}

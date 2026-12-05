@@ -9,6 +9,8 @@ export interface MacroBar {
   value: number;
   /** Daily target; omit (or 0) when there is none — the row then shows the bare value. */
   target?: number;
+  /** Replaces the formatted target in the text (e.g. a range "250–300"); `target` still drives the bar. */
+  targetText?: string;
   unit: string;
 }
 
@@ -34,7 +36,7 @@ export function MacroBars({
     <ul className="flex flex-col gap-3" aria-label={ariaLabel}>
       {bars.map((bar) => {
         const p = progressOf(bar.value, bar.target ?? 0);
-        const text = `${formatValue(bar.value)}${bar.target ? ` / ${formatValue(bar.target)}` : ""} ${bar.unit}`;
+        const text = `${formatValue(bar.value)}${bar.target ? ` / ${bar.targetText ?? formatValue(bar.target)}` : ""} ${bar.unit}`;
         return (
           <li key={bar.key} className="flex flex-col gap-1">
             <div className="flex items-baseline justify-between gap-2">
