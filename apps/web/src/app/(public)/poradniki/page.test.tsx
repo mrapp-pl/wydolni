@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { tc } from "@wydolni/ui-tokens/i18n/content";
 import sitemap from "@/app/sitemap";
 import Page, { GUIDES, metadata } from "./page";
 import { groupGuides, GROUP_VISIBLE, START_HERE_SLUGS } from "./groups";
@@ -58,6 +59,17 @@ describe("/poradniki", () => {
     for (const slug of START_HERE_SLUGS) expect(GUIDES.map((g) => g.slug)).toContain(slug);
     const section = html.slice(html.indexOf('id="guides-race"'), html.indexOf('id="guides-training"'));
     expect(section.replace(/<[^>]+>|<!-- -->/g, "")).toMatch(/Pokaż poradniki \(\d+\)/);
+  });
+
+  it("karty „Zacznij tutaj” mają własne jednozdaniowe korzyści zamiast opisu SEO", () => {
+    const section = html.slice(html.indexOf('id="guides-start-here"'), html.indexOf('id="guides-list"')).replace(/\u00a0/g, " ");
+    for (const slug of START_HERE_SLUGS) {
+      const benefit = tc(`guides.hub.startHereBenefits.${slug}`);
+      expect(benefit).not.toBe(`guides.hub.startHereBenefits.${slug}`);
+      expect(benefit.length).toBeLessThanOrEqual(60);
+      expect(section).toContain(benefit);
+      expect(section).not.toContain(GUIDES.find((g) => g.slug === slug)?.description ?? "?");
+    }
   });
 
   it("zwija każdy dział i nadmiarowe poradniki działu, nadal w HTML", () => {
