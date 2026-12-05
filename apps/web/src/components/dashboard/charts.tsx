@@ -2,22 +2,17 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Domain } from "@wydolni/ui-tokens";
+import { DOMAIN_FILL, DOMAIN_STROKE, DOMAIN_STROKE_TRACK, DOMAIN_TRACK } from "@/components/ui/domain-tone";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
 // Znaki pulpitu: pierścień postępu, kolumny tygodnia, ikona obszaru. Kolor obszaru niosą tylko znaki —
 // liczby i podpisy są w `ink`/`muted` (kolor nigdy nie jest jedynym nośnikiem: obok zawsze ikona i nazwa).
 // Klasy wypisane wprost, bo Tailwind nie widzi nazw sklejanych w locie.
 
-const FILL: Record<Domain, string> = { move: "bg-move", food: "bg-food", body: "bg-body", rest: "bg-rest" };
-// Tor = ten sam kolor w 22% (widoczny na białej karcie i na ciemnej; tokeny `…Soft` są na tła, nie na tory).
-const TRACK: Record<Domain, string> = { move: "bg-move/22", food: "bg-food/22", body: "bg-body/22", rest: "bg-rest/22" };
-const STROKE: Record<Domain, string> = { move: "stroke-move", food: "stroke-food", body: "stroke-body", rest: "stroke-rest" };
-const STROKE_TRACK: Record<Domain, string> = {
-  move: "stroke-move/22",
-  food: "stroke-food/22",
-  body: "stroke-body/22",
-  rest: "stroke-rest/22",
-};
+const FILL = DOMAIN_FILL;
+const TRACK = DOMAIN_TRACK;
+const STROKE = DOMAIN_STROKE;
+const STROKE_TRACK = DOMAIN_STROKE_TRACK;
 
 const clamp01 = (value: number) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
 
