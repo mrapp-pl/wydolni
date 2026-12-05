@@ -66,3 +66,28 @@ describe("tekst i zawijanie", () => {
     expect(folded.replace(/\r\n /g, "")).toBe(line);
   });
 });
+
+describe("control character sanitising", () => {
+  const find = (ics: string, prefix: string) => unfold(ics).find((l) => l.startsWith(prefix));
+  const build = (e: Partial<Parameters<typeof buildICalendar>[0][number]>) =>
+    buildICalendar([{ uid: "x", summary: "S", date: "2027-03-28", ...e }], { now });
+
+  it("escapes a lone CR in text instead of passing it through", () => {
+    expect(escapeText("a\rb")).toBe("a\\nb");
+    expect(escapeText("a\r\nb")).toBe("a\\nb");
+    expect(escapeText("a\nb")).toBe("a\\nb");
+  });
+  it("strips other control characters from text", () => {
+    expect(escapeText("a\u0000b\u0007c\td")).toBe("abcd");
+  });
+  it("leaves no stray CR or control character inside any line", () => {
+    const ics = build({ summary: "Bieg\rX-INJECT:1", description: "d\u0001e", location: "l\r\nm" });
+    for (const line of ics.split("\r\n")) expect(line).not.toMatch(/[\u0000-\u001F\u007F]/);
+  });
+  it("sanitises uid and url", () => {
+    const ics = build({ uid: "a\nb\rBEGIN:VEVENT", url: "https://wydolni.app/x\r\nATTENDEE:evil" });
+    expect(find(ics, "UID:")).toBe("UID:abBEGIN:VEVENT@wydolni.app");
+    expect(find(ics, "URL:")).toBe("URL:https://wydolni.app/xATTENDEE:evil");
+    expect(unfold(ics).filter((l) => l.startsWith("ATTENDEE"))).toHaveLength(0);
+  });
+});
