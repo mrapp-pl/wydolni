@@ -1,6 +1,7 @@
 import { formatPolishDate } from "@wydolni/agents/date";
 import type { Post } from "@wydolni/agents/content";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { InShort } from "@/components/article/InShort";
 import { OutlineAside, OutlineDisclosure } from "@/components/article/Outline";
 import { H1_CLASS, PAGE_STACK } from "@/components/ui/layout";
 import { PostBody } from "./PostBody";
@@ -28,10 +29,7 @@ export function PostView({ post, headingLevel = 1 }: PostViewProps) {
             {t("blog.post.byline", { author: frontmatter.author })}
           </p>
         </header>
-        <section aria-label={t("site.article.inShort")} className="flex max-w-prose flex-col gap-1 rounded-card bg-accent-soft p-4">
-          <p className="text-sm font-semibold text-accent">{t("site.article.inShort")}</p>
-          <p className="text-md text-ink">{frontmatter.summary}</p>
-        </section>
+        <InShort>{frontmatter.summary}</InShort>
         <OutlineDisclosure label={t("site.article.outline")} />
         <div id="article-body" className="max-w-prose">
           <PostBody body={body} />

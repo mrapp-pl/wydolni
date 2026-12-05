@@ -1,6 +1,7 @@
 // Teksty strony „Starty biegowe” (/starty) — wspólny katalog startów (#166).
 export const plStarty = {
   name: "Starty biegowe",
+  crumbsLabel: "Okruszki",
   title: "Starty biegowe — wspólny katalog zawodów",
   lead: "Wspólny katalog zawodów biegowych tworzony przez biegaczy. Każdy start ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
   nextTitle: "Na razie przygotuj się do pierwszego startu",

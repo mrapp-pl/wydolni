@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatDecimal } from "@wydolni/core/calculators";
+import { formatDecimal, formatInt } from "@wydolni/core/calculators";
 import { kmToSteps, stepsToKm, STEPS_RANGE } from "@wydolni/core/steps-distance";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, numberValue, Segmented } from "./fields";
@@ -58,7 +58,7 @@ export function StepsDistanceCalc() {
             <ResultList items={[{ label: t(`${base}.resultMiles`), value: formatDecimal(km / 1.609344, 2), unit: t(`${base}.unitMiles`) }]} />
           </div>
         ) : steps !== null ? (
-          <ResultHero label={t(`${base}.resultSteps`)} value={steps.toLocaleString("pl-PL")} unit={t(`${base}.unitSteps`)} />
+          <ResultHero label={t(`${base}.resultSteps`)} value={formatInt(steps)} unit={t(`${base}.unitSteps`)} />
         ) : (
           <ResultEmpty text={t(`${base}.empty`)} />
         )

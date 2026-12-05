@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { formatKm } from "@wydolni/core/plan-week";
 import type { ComplianceStatus } from "@wydolni/core/week-recap";
 import { planDayKm } from "@wydolni/data/plan";
@@ -119,6 +120,9 @@ export function RunWeekCard({ data, today }: { data: DashboardData; today: strin
       {hasDots ? <ComplianceDots statuses={recap.statuses} /> : null}
       {numbers.plannedKm > 0 ? <ColumnsLegend domain="move" done={t("dashboard.week.legendDone")} planned={t("dashboard.week.legendPlanned")} /> : null}
       {recap.compliancePct !== null ? <p className="text-xs text-muted">{t("dashboard.week.legend")}</p> : null}
+      <Link href="/app/tydzien" className="-my-2 flex min-h-10 pointer-coarse:min-h-11 w-fit items-center gap-1 text-sm font-medium text-accent hover:underline">
+        {t("dashboard.week.title")}&nbsp;<span aria-hidden="true">→</span>
+      </Link>
       <HiddenTable
         caption={t("dashboard.week.title")}
         head={[t("dashboard.week.colDay"), t("dashboard.week.colPlanned"), t("dashboard.week.colDone"), t("dashboard.week.colCompliance")]}

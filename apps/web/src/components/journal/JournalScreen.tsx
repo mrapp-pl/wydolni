@@ -21,6 +21,7 @@ import { wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
 import { LoadCard } from "./LoadCard";
 import { ManualForm } from "./ManualForm";
+import { ConsistencyCard } from "./ConsistencyCard";
 import { useActivities } from "./useJournal";
 import { Loading } from "@/components/plan/ui";
 
@@ -137,6 +138,7 @@ export function JournalScreen() {
       ) : (
         <>
         <ImportCard repo={repo} onImported={reload} />
+        <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
         {weeks.map((week) => (
           <Card key={week.weekStart} className="offscreen-skip flex flex-col gap-2" aria-labelledby={`week-${week.weekStart}`}>

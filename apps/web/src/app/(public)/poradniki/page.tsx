@@ -72,7 +72,6 @@ import { metadata as mFirstMarathon } from "./pierwszy-maraton/page";
 import { metadata as mTravel } from "./dojazd-i-nocleg-przed-startem/page";
 import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
 import { metadata as mCommute } from "./bieganie-do-pracy-poradnik/page";
-import { FreeNote } from "@/components/site/FreeNote";
 import { groupGuides, GROUP_VISIBLE, START_HERE_SLUGS, type GuideGroupId } from "./groups";
 
 const GROUP_ICON: Record<GuideGroupId, IconName> = { start: "run", race: "races", training: "trends", gear: "shoes", conditions: "flame", routes: "goals", other: "blog" };
@@ -215,7 +214,6 @@ export default function GuidesHubPage() {
           />
         }
       />
-      <FreeNote />
       <OpenOnHash />
       <section data-search-hide aria-labelledby="guides-start-here" className="flex flex-col gap-3">
         <h2 id="guides-start-here" className={H2_CLASS}>
