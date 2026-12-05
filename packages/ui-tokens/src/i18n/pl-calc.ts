@@ -332,7 +332,7 @@ export const plCalc = {
     exampleNote: "Przykład: {distance} w {goal}. Wpisz własny dystans i cel, a przeliczymy tabliczkę.",
     announce: "Tabliczka tempa gotowa: {distance}, czas docelowy {goal}.",
     print: "Drukuj tabliczkę",
-    printStrip: "Drukuj pasek na nadgarstek",
+    printStrip: "Drukuj pasek",
     colKm: "km",
     colTime: "Czas",
     half: "półmetek",

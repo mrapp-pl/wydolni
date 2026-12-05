@@ -215,57 +215,28 @@ input,
   }
 }
 
-/* Pasek na nadgarstek (`.pace-strip`): na ekranie ukryty; w druku tylko gdy `<html data-print="strip">`
-   (ustawia go przycisk „Drukuj pasek na nadgarstek”). Stała szerokość 50 mm, czarny tekst na białym w każdym motywie. */
-.pace-strip {
-  display: none;
-}
+/* Pasek na nadgarstek: ten sam `.pace-band`, ale w druku z `<html data-print="strip">` (ustawia go przycisk
+   „Drukuj pasek”) zostaje kolumna km i pierwszy scenariusz (plan), stała szerokość 50 mm, czarny tekst na białym. */
 @media print {
   html[data-print="strip"] .pace-band {
+    width: 50mm;
+    font-size: 10pt;
+    line-height: 1.25;
+  }
+  html[data-print="strip"] .pace-band :is(th, td):nth-child(n + 3),
+  html[data-print="strip"] .pace-band ul,
+  html[data-print="strip"] .pace-band > p:last-child {
     display: none;
   }
-  html[data-print="strip"] .pace-strip {
-    display: block;
-    visibility: visible;
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 50mm;
-    background: #fff;
-    color: #000;
-    font-size: 11pt;
-    line-height: 1.25;
-    break-inside: avoid;
-  }
-  html[data-print="strip"] .pace-strip * {
-    visibility: visible;
-    color: #000 !important;
-    background: transparent !important;
-  }
-  .pace-strip-title {
-    font-weight: 700;
-    margin: 0 0 2mm;
-    font-size: 10pt;
-  }
-  .pace-strip table {
-    width: 100%;
+  html[data-print="strip"] .pace-band table {
     border-collapse: collapse;
     border: 0.3mm solid #000;
   }
-  .pace-strip th,
-  .pace-strip td {
+  html[data-print="strip"] .pace-band :is(th, td) {
     padding: 0.8mm 1.5mm;
     border-bottom: 0.2mm dashed #000;
-    text-align: left;
-    font-variant-numeric: tabular-nums;
-  }
-  .pace-strip td {
-    text-align: right;
-    font-weight: 700;
-  }
-  .pace-strip thead th {
-    font-size: 8pt;
-    border-bottom: 0.3mm solid #000;
+    font-size: 10pt;
+    white-space: nowrap;
   }
 }
 

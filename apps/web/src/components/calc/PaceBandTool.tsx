@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { raceDistanceKm, paceBandScenarios, comparePaceBands, PACE_BAND_STEPS_KM, paceBandStepFor, type PaceBandStepKm, type RaceDistanceId } from "@wydolni/core/calculators";
@@ -11,7 +11,6 @@ import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
 import { PaceBandImageButton, type PaceBandImageTexts } from "./PaceBandImageButton";
 import { PaceBandTable } from "./PaceBandTable";
-import { PaceBandStrip } from "./PaceBandStrip";
 import { PaceBandCompareTable, formatGap } from "./PaceBandCompareTable";
 import { CalcField, LiveAnnounce, SelectField, clockValue } from "./fields";
 
@@ -55,17 +54,11 @@ export function PaceBandTool({ imageTexts }: { imageTexts?: PaceBandImageTexts }
     window.history.replaceState(null, "", `?${next.toString()}`);
   };
 
-  // The strip print mode is an attribute on <html> only while the print dialog is open.
-  useEffect(() => {
-    const clear = () => document.documentElement.removeAttribute("data-print");
-    window.addEventListener("afterprint", clear);
-    return () => {
-      window.removeEventListener("afterprint", clear);
-      clear();
-    };
-  }, []);
+  // Strip print mode: attribute on <html> only while the print dialog is open.
   const printStrip = () => {
-    document.documentElement.setAttribute("data-print", "strip");
+    const { dataset } = document.documentElement;
+    dataset.print = "strip";
+    window.addEventListener("afterprint", () => delete dataset.print, { once: true });
     window.print();
   };
 
@@ -165,10 +158,6 @@ export function PaceBandTool({ imageTexts }: { imageTexts?: PaceBandImageTexts }
           <PrintFooter path="/narzedzia/tabliczka-tempa" />
         </div>
       )}
-
-      {scenarios[0] ? (
-        <PaceBandStrip scenario={scenarios[0]} heading={`${t(`calc.distances.${distance}`)}, ${formatDuration(goalSeconds ?? 0)}`} />
-      ) : null}
 
       {scenarios.length > 0 ? (
         <div className="flex flex-wrap gap-3 print:hidden">
