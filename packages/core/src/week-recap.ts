@@ -204,7 +204,12 @@ export function streakSummary(activeDates: readonly string[], today: string): St
   return { ...streak, kind };
 }
 
+/** A weekly average rests on at least this many measured days; below it there is no number and no conclusion. */
+export const MIN_DAYS_FOR_AVERAGE = 3;
+
 export interface RecoveryAverages {
+  /** measured days behind the weekly averages (the smallest count among the shown metrics); null when none is shown */
+  basedOnDays: number | null;
   rhr: number | null;
   rhrBaseline: number | null;
   hrv: number | null;
@@ -219,21 +224,29 @@ export function weekRecovery(
 ): RecoveryAverages {
   const weekEnd = addDays(weekStart, 6);
   const baseFrom = addDays(weekStart, -28);
+  const known = (values: (number | null | undefined)[]) => values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
   const avg = (values: (number | null | undefined)[]) => {
-    const known = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-    return known.length ? known.reduce((s, v) => s + v, 0) / known.length : null;
+    const xs = known(values);
+    return xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : null;
   };
+  // Missing days are not "bad days": the weekly average uses measured days only and needs at least MIN_DAYS_FOR_AVERAGE of them.
+  const weekAvg = (values: (number | null | undefined)[]) => (known(values).length >= MIN_DAYS_FOR_AVERAGE ? avg(values) : null);
+  const weekDays = (values: (number | null | undefined)[]) => (known(values).length >= MIN_DAYS_FOR_AVERAGE ? known(values).length : null);
   const inWeek = rows.filter((r) => r.day >= weekStart && r.day <= weekEnd);
   const base = rows.filter((r) => r.day >= baseFrom && r.day < weekStart);
   // Norma potrzebuje kilku pomiarów, inaczej porównanie jest szumem.
   const baseline = (values: (number | null | undefined)[]) =>
     values.filter((v) => typeof v === "number").length >= 5 ? avg(values) : null;
   const r = (n: number | null, d = 0) => (n === null ? null : Math.round(n * 10 ** d) / 10 ** d);
-  const sleep = avg(inWeek.map((x) => x.sleep_minutes));
+  const sleep = weekAvg(inWeek.map((x) => x.sleep_minutes));
+  const counts = [inWeek.map((x) => x.resting_hr), inWeek.map((x) => x.hrv_ms), inWeek.map((x) => x.sleep_minutes)]
+    .map(weekDays)
+    .filter((n): n is number => n !== null);
   return {
-    rhr: r(avg(inWeek.map((x) => x.resting_hr))),
+    basedOnDays: counts.length ? Math.min(...counts) : null,
+    rhr: r(weekAvg(inWeek.map((x) => x.resting_hr))),
     rhrBaseline: r(baseline(base.map((x) => x.resting_hr))),
-    hrv: r(avg(inWeek.map((x) => x.hrv_ms))),
+    hrv: r(weekAvg(inWeek.map((x) => x.hrv_ms))),
     hrvBaseline: r(baseline(base.map((x) => x.hrv_ms))),
     sleepH: sleep === null ? null : round1(sleep / 60),
   };

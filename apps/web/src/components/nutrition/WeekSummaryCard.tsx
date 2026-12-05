@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { weekDates } from "@wydolni/core/calendar";
 import { localDay } from "@wydolni/core/local-day";
 import { mealTotals } from "@wydolni/core/meals";
-import { type WeeklyNutritionSummary, type NutritionWeekDay, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import { MIN_LOGGED_DAYS_FOR_SUMMARY, type WeeklyNutritionSummary, type NutritionWeekDay, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
 import { resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -17,7 +17,7 @@ type Props = { data: DayData; repos: Repos; health: boolean };
 
 /** Week summary: numbers only (from @wydolni/core), neutral wording; hidden under 3 logged days. */
 export function WeekSummaryCard({ data, repos, health }: Props) {
-  const [summary, setSummary] = useState<{ week: string; value: WeeklyNutritionSummary | null } | null>(null);
+  const [summary, setSummary] = useState<{ week: string; value: WeeklyNutritionSummary | null; logged: number; total: number } | null>(null);
   const weekKey = weekDates(data.day)[0] ?? data.day;
 
   useEffect(() => {
@@ -58,14 +58,24 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
           carbsMinG: resolved.target?.macros.carbsRangeG.min ?? null,
         };
       });
-      if (!cancelled) setSummary({ week: from, value: weeklyNutritionSummary(days, weightKg) });
+      if (!cancelled) setSummary({ week: from, value: weeklyNutritionSummary(days, weightKg), logged: days.filter((d) => d.logged).length, total: days.length });
     })();
     return () => {
       cancelled = true;
     };
   }, [repos, data, health]);
 
-  const s = summary && summary.week === weekKey ? summary.value : null;
+  const current = summary && summary.week === weekKey ? summary : null;
+  const s = current?.value ?? null;
+  // 1–2 logged days: say so neutrally instead of drawing conclusions (an empty day is "not logged", not a failure).
+  if (!s && current && current.logged > 0) {
+    return (
+      <Card className="flex flex-col gap-2" aria-labelledby="week-summary-title">
+        <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
+        <p className="text-sm text-ink">{t("nutrition.weekSummary.notEnough", { logged: current.logged, total: current.total, min: MIN_LOGGED_DAYS_FOR_SUMMARY })}</p>
+      </Card>
+    );
+  }
   if (!s) return null;
 
   const diff = s.avgDiffKcal === null ? null : Math.round(s.avgDiffKcal);

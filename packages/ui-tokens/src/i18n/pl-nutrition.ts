@@ -333,6 +333,7 @@ export const plNutrition = {
     protein: "Białko średnio {value} g/kg",
     hardDays: "Dni akcentów z minimum węglowodanów: {met} z {total}",
     note: "Liczymy tylko dni, w których coś zapisano.",
+    notEnough: "Za mało danych na podsumowanie: zapisano {logged} z {total} dni. Podsumowanie pojawi się od {min} zapisanych dni.",
   },
   water: {
     title: "Woda",

@@ -70,6 +70,7 @@ export function LastWeekCard({ view }: { view: LastWeekView }) {
           : null,
         recovery.sleepH !== null ? t("dashboard.lastWeek.sleep", { value: fmt(recovery.sleepH) }) : null,
         weightChangeKg !== null ? t("dashboard.lastWeek.weight", { delta: signed(weightChangeKg) }) : null,
+        recovery.basedOnDays !== null ? t("dashboard.lastWeek.recoveryBasis", { days: recovery.basedOnDays }) : null,
       ].filter((x): x is string => x !== null)
     : [];
 

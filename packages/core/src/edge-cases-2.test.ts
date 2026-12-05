@@ -304,9 +304,9 @@ describe("week-recap — brzegi", () => {
   });
 
   it("weekRecovery: brak danych daje same null, bez NaN", () => {
-    expect(weekRecovery([], "2026-10-19")).toEqual({ rhr: null, rhrBaseline: null, hrv: null, hrvBaseline: null, sleepH: null });
+    expect(weekRecovery([], "2026-10-19")).toEqual({ basedOnDays: null, rhr: null, rhrBaseline: null, hrv: null, hrvBaseline: null, sleepH: null });
     const r = weekRecovery([{ day: "2026-10-20", resting_hr: Number.NaN, hrv_ms: null, sleep_minutes: Number.POSITIVE_INFINITY }], "2026-10-19");
-    expect(r).toEqual({ rhr: null, rhrBaseline: null, hrv: null, hrvBaseline: null, sleepH: null });
+    expect(r).toEqual({ basedOnDays: null, rhr: null, rhrBaseline: null, hrv: null, hrvBaseline: null, sleepH: null });
   });
 
   it("weekRecovery: norma wymaga ≥ 5 pomiarów; sen 0 to prawdziwy pomiar", () => {
@@ -314,7 +314,7 @@ describe("week-recap — brzegi", () => {
     expect(weekRecovery(base, "2026-10-19").rhrBaseline).toBeNull();
     const five = Array.from({ length: 5 }, (_, i) => ({ day: `2026-10-0${i + 1}`, resting_hr: 50 }));
     expect(weekRecovery(five, "2026-10-19").rhrBaseline).toBe(50);
-    expect(weekRecovery([{ day: "2026-10-19", sleep_minutes: 0 }], "2026-10-19").sleepH).toBe(0);
+    expect(weekRecovery(["2026-10-19", "2026-10-20", "2026-10-21"].map((day) => ({ day, sleep_minutes: 0 })), "2026-10-19").sleepH).toBe(0);
   });
 });
 
