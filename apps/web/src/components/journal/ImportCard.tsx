@@ -30,21 +30,25 @@ async function parseFitOnServer(file: File): Promise<ParsedActivity> {
   return body;
 }
 
+async function parseFile(file: File): Promise<ParsedActivity> {
+  const { detectActivityFile, parseActivityFile } = await import("@wydolni/core/activity-import");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return detectActivityFile(file.name, bytes) === "fit" ? parseFitOnServer(file) : parseActivityFile(file.name, bytes);
+}
+
 /**
- * Plik → model aktywności → zapis. GPX i TCX parsuje przeglądarka, FIT serwer. Nowy trening dostaje od razu
- * parę ostatnio używaną w tym sporcie (zmiana w wyniku importu albo w szczegółach treningu).
+ * Plik (albo dwa pliki jednego treningu — `merge`) → model aktywności → zapis. GPX i TCX parsuje przeglądarka,
+ * FIT serwer. Nowy trening dostaje od razu parę ostatnio używaną w tym sporcie (zmiana w wyniku importu albo
+ * w szczegółach treningu).
  */
-async function importFile(repo: ActivitiesRepo, file: File, shoes: Shoe[] | null): Promise<Result> {
+async function importFiles(repo: ActivitiesRepo, files: File[], shoes: Shoe[] | null, merge: boolean): Promise<Result> {
   try {
-    const [{ detectActivityFile, parseActivityFile }, { prepareImport }] = await Promise.all([
-      import("@wydolni/core/activity-import"),
+    const [{ prepareImport }, { mergeActivities }] = await Promise.all([
       import("@wydolni/core/activity-model"),
+      import("@wydolni/core/activity-merge"),
     ]);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const parsed =
-      detectActivityFile(file.name, bytes) === "fit"
-        ? await parseFitOnServer(file)
-        : parseActivityFile(file.name, bytes);
+    const parts = await Promise.all(files.map(parseFile));
+    const parsed = merge ? mergeActivities(parts[0]!, parts[1]!) : parts[0]!;
     const result = await repo.importActivity(prepareImport(parsed));
     if (result.status === "duplicate") return { kind: "duplicate", id: result.activity.id, date: shortDate(result.activity.local_date) };
     const added = result.activity;
@@ -65,6 +69,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
   const [failed, setFailed] = useState(false);
   const [results, setResults] = useState<Result[]>([]);
   const [shoes, setShoes] = useState<Shoe[] | null>(null);
+  const [merge, setMerge] = useState(false);
 
   // Wyłączony na czas importu przycisk gubi fokus; po zakończeniu wracamy na niego.
   const wasBusy = useRef(false);
@@ -84,7 +89,8 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     try {
       const pairs = await loadShoesForJournal(getStore());
       setShoes(pairs);
-      for (const file of list) out.push(await importFile(repo, file, pairs));
+      if (merge && list.length === 2) out.push(await importFiles(repo, list, pairs, true));
+      else for (const file of list) out.push(await importFiles(repo, [file], pairs, false));
     } catch {
       setFailed(true);
     } finally {
@@ -150,6 +156,10 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
           }}
         />
       </div>
+      <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
+        <input type="checkbox" checked={merge} onChange={(event) => setMerge(event.currentTarget.checked)} className="size-5 accent-accent" />
+        {t("journal.import.merge")}
+      </label>
       <p className="text-sm text-muted">
         {t("journal.import.hint")} {t("journal.sync")}
       </p>
