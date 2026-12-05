@@ -431,3 +431,20 @@ Decisions added:
 No new issues this round: seven `ux` + `ready` issues are open (#972, #971, #926, #925, #809, #547 and #1017), which is above what the lanes absorbed in the last runs; the limit now is the bundle-budget decision (#921, `owner-decision`), not the size of the queue.
 
 Order is unchanged from §24: #1050 → #925 → #971 and #972 → #809 → #926 matrix run after those land.
+
+## 26. Review round (2026-12-05, midday)
+
+**Input:** no `OWNER` comments on board #9 since §25. Merged since: #1050 (one pinned bar at a time), #1074 (own one-line benefit on the "Start here" guide cards, part of #966), #1076 (mobile calculator: back-to-goal link and neighbouring tools). Open `ux` PRs: #1071 (shared segmented switch and `InShort`) and #922 (second theme-switch placement, `owner-decision`).
+
+**Direction checks:**
+- #1071: accepted in direction. It replaces four hand-rolled switches with one component and moves `InShort` to the design system, which is what §7 asks for, and adds no decoration or URL. Two conditions before merge: the author adds before/after height and the 320 px check named by Visual-test (decision 60 covers the missing screenshots), and the bundle-budget step goes green. It is held only by the budget (`/narzedzia/tabliczka-tempa` at 372/372 KB); #921 (`owner-decision`) is the unblocker.
+- #1074 and #1076: accepted after the fact. #1076 reuses the goal grouping of #776 instead of a new list, and #1074 is the "one benefit per card" rule of §8.
+- #922: still a duplicate of #915 (decisions 37, 49). Recommendation unchanged: close it.
+
+Decisions added:
+61. **While the bundle budget is at its limit, UX PRs do not add client JS.** Prefer server components, CSS and removal of duplicated code; a PR that is net-negative in client bytes (like #1071 should be, once the four switches are gone) is the preferred way to regain headroom. A PR that needs more must say how many bytes and wait for #921.
+62. **Panel work resumes in the declared order only after the budget decision.** #925 (panel home) and #971/#972 add client screens; they start when #921 is merged, or as server-rendered changes that do not grow the interactive bundle.
+
+No new issues this round: seven `ux` + `ready` issues are open (#972, #971, #926, #925, #809, #547 and #1017), more than the lanes absorbed in recent runs. The limit is the budget decision, not the queue.
+
+Order is unchanged from §25: #921 (owner) → #1071 → #925 → #971 and #972 → #809 → #926 matrix run after those land.

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { Redirect, Stack, useLocalSearchParams } from "expo-router";
-import { Pressable } from "react-native";
+import { Link, Redirect, Stack, useLocalSearchParams } from "expo-router";
+import { Pressable, View } from "react-native";
 import { calcMethodUrl, MOBILE_CALC_SLUGS } from "@wydolni/core/site";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { openExternal } from "@/lib/openExternal";
@@ -15,7 +15,7 @@ import { PaceCalc } from "@/components/calc/PaceCalc";
 import { PbGapCalc } from "@/components/calc/PbGapCalc";
 import { PredictCalc } from "@/components/calc/PredictCalc";
 import { readFavourites, recordRecent, toggleFavouriteCalc } from "@/components/calc/recent";
-import { isMobileCalcId, type MobileCalcId } from "@/components/calc/registry";
+import { isMobileCalcId, MOBILE_CALC_GOAL, mobileCalcNeighbours, type MobileCalcId } from "@/components/calc/registry";
 import { RunWalkPaceCalc } from "@/components/calc/RunWalkPaceCalc";
 import { ShoeCostCalc } from "@/components/calc/ShoeCostCalc";
 import { SpeedCalc } from "@/components/calc/SpeedCalc";
@@ -30,6 +30,7 @@ import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { SITE_URL } from "@/lib/legal";
 import { useAppTheme } from "@/theme";
+import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 
 const CALC_COMPONENTS: Record<MobileCalcId, ComponentType> = {
   pace: PaceCalc,
@@ -86,7 +87,34 @@ export default function CalculatorScreen() {
           ),
         }}
       />
+      <Link href="/wiecej/kalkulatory" asChild>
+        <Pressable accessibilityRole="link" style={{ minHeight: layout.touch, flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start" }}>
+          <View style={{ transform: [{ rotate: "180deg" }] }}>
+            <Icon name="chevronRight" size={18} color={c.muted} />
+          </View>
+          <AppText variant="label" tone="muted">
+            {t("calc.hub.backToGoal", { goal: t(`calc.hub.goals.${MOBILE_CALC_GOAL[id]}.name`) })}
+          </AppText>
+        </Pressable>
+      </Link>
       <Calc />
+      <View style={{ gap: space.sm }}>
+        <AppText variant="label" tone="muted" accessibilityRole="header">
+          {t("calc.hub.neighboursLabel")}
+        </AppText>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {mobileCalcNeighbours(id).map((next) => (
+            <Link key={next} href={{ pathname: "/wiecej/kalkulator/[id]", params: { id: next } }} asChild>
+              <Pressable
+                accessibilityRole="link"
+                style={({ pressed }) => ({ minHeight: layout.touch, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: borderWidth.hairline, borderColor: c.line, backgroundColor: pressed ? c.zebra : c.surface })}
+              >
+                <AppText variant="caption">{t(`calc.calculators.${next}.name`)}</AppText>
+              </Pressable>
+            </Link>
+          ))}
+        </View>
+      </View>
       <TextLink label={t("calc.common.method")} onPress={() => void openExternal(calcMethodUrl(MOBILE_CALC_SLUGS[id], SITE_URL))} />
       <AppText variant="caption" tone="muted">
         {t("calc.common.privacy")} {t("calc.common.disclaimer")}

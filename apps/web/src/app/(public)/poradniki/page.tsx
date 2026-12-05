@@ -56,6 +56,8 @@ import { metadata as mPacers } from "./zajac-na-zawodach/page";
 import { metadata as mDistances } from "./dystanse-biegowe/page";
 import { metadata as mTimeTrial } from "./proba-czasowa-5-km/page";
 import { metadata as mEasyPace } from "./jak-wolno-biegac/page";
+import { metadata as mSeason } from "./plan-sezonu-biegowego/page";
+import { metadata as mTalkTest } from "./tempo-konwersacyjne-test-mowienia/page";
 import { metadata as mTempoRun } from "./bieg-tempowy-co-to-jest/page";
 import { metadata as mSurfaces } from "./gdzie-biegac-nawierzchnie/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
@@ -115,6 +117,8 @@ export const GUIDES = [
   { slug: "zajac-na-zawodach", title: text(mPacers.title), description: text(mPacers.description) },
   { slug: "proba-czasowa-5-km", title: text(mTimeTrial.title), description: text(mTimeTrial.description) },
   { slug: "jak-wolno-biegac", title: text(mEasyPace.title), description: text(mEasyPace.description) },
+  { slug: "plan-sezonu-biegowego", title: text(mSeason.title), description: text(mSeason.description) },
+  { slug: "tempo-konwersacyjne-test-mowienia", title: text(mTalkTest.title), description: text(mTalkTest.description) },
   { slug: "bieg-tempowy-co-to-jest", title: text(mTempoRun.title), description: text(mTempoRun.description) },
   { slug: "gdzie-biegac-nawierzchnie", title: text(mSurfaces.title), description: text(mSurfaces.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
@@ -212,7 +216,7 @@ export default function GuidesHubPage() {
         <CardGrid>
           {startHere.map((g) => (
             <CardGridItem key={g.slug}>
-              <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={g.description} meta={groupLabelOf.get(g.slug)} />
+              <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={tc(`guides.hub.startHereBenefits.${g.slug as (typeof START_HERE_SLUGS)[number]}`)} meta={groupLabelOf.get(g.slug)} />
             </CardGridItem>
           ))}
         </CardGrid>
