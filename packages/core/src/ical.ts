@@ -47,7 +47,17 @@ const VTIMEZONE = [
 
 /** Tekst wartości wg RFC 5545 § 3.3.11: \\ ; , i nowe linie. */
 export function escapeText(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return stripControl(value.replace(/\r\n?|\n/g, "\n"), true)
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\n/g, "\\n");
+}
+
+/** Usuwa znaki sterujące (CR, LF, TAB itd.); `keepLf` zostawia \n do późniejszego zapisu jako "\\n". */
+function stripControl(value: string, keepLf = false): string {
+  // eslint-disable-next-line no-control-regex
+  return value.replace(keepLf ? /[\u0000-\u0009\u000B-\u001F\u007F]/g : /[\u0000-\u001F\u007F]/g, "");
 }
 
 const utf8Length = (cp: number) => (cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4);
@@ -93,7 +103,7 @@ export function buildICalendar(events: readonly ICalEvent[], options: { now: Dat
   const stamp = utcStamp(options.now);
   for (const e of events) {
     const start = e.startTime ? parseClockTime(e.startTime) : null;
-    lines.push("BEGIN:VEVENT", `UID:${e.uid}@${ICAL_DOMAIN}`, `DTSTAMP:${stamp}`);
+    lines.push("BEGIN:VEVENT", `UID:${stripControl(e.uid)}@${ICAL_DOMAIN}`, `DTSTAMP:${stamp}`);
     if (start !== null) {
       const duration = e.durationMin && e.durationMin > 0 ? Math.round(e.durationMin) : 60;
       lines.push(`DTSTART;TZID=${TZID}:${localDateTime(e.date, start)}`, `DTEND;TZID=${TZID}:${localDateTime(e.date, start + duration)}`);
@@ -104,7 +114,7 @@ export function buildICalendar(events: readonly ICalEvent[], options: { now: Dat
     lines.push(`SUMMARY:${escapeText(e.summary)}`);
     if (e.description) lines.push(`DESCRIPTION:${escapeText(e.description)}`);
     if (e.location) lines.push(`LOCATION:${escapeText(e.location)}`);
-    if (e.url) lines.push(`URL:${e.url}`);
+    if (e.url) { const url = stripControl(e.url); if (url) lines.push(`URL:${url}`); };
     lines.push("TRANSP:" + (start !== null ? "OPAQUE" : "TRANSPARENT"), "END:VEVENT");
   }
   lines.push("END:VCALENDAR");

@@ -117,7 +117,7 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
   { term: "Tempo docelowe (goal pace)", definition: "Średnie tempo, które trzeba utrzymać na całym dystansie, żeby zmieścić się w zaplanowanym czasie mety. Wylicza się je z czasu celu i dystansu.", href: "/kalkulatory/tempo-czas-dystans", linkLabel: "Kalkulator tempa" },
   { term: "Tempo maratońskie", definition: "Tempo, w jakim zawodnik planuje przebiec cały maraton.", href: "/kalkulatory/czas-maratonu-z-tempa", linkLabel: "Czas maratonu z tempa" },
   { term: "Tempo progowe", aliases: ["threshold", "lactate threshold"], definition: "Tempo „komfortowo trudne”, które da się utrzymać około godziny w zawodach; według Danielsa tempo T.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
-  { term: "Tempo rozmowne", aliases: ["conversational pace", "easy pace"], definition: "Tempo, w którym można swobodnie mówić pełnymi zdaniami; potocznie opisuje spokojny bieg. To przybliżony opis odczucia, a nie dokładna wartość — dla każdego wypada przy innym tempie na kilometr.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
+  { term: "Tempo rozmowne", aliases: ["conversational pace", "easy pace", "talk test", "test mówienia", "tempo konwersacyjne"], definition: "Tempo, w którym można swobodnie mówić pełnymi zdaniami; potocznie opisuje spokojny bieg. To przybliżony opis odczucia, a nie dokładna wartość — dla każdego wypada przy innym tempie na kilometr.", href: "/kalkulatory/tempa-treningowe", linkLabel: "Tempa treningowe" },
   { term: "Tempo średnie i chwilowe", aliases: ["average pace", "current pace", "instant pace", "tempo bieżące"], definition: "Tempo średnie to czas podzielony przez dotychczasowy dystans, a chwilowe pokazuje bieg w ostatnich sekundach i na zegarku często „skacze” przez sygnał GPS. Do planowania mety lepiej opierać się na tempie średnim.", href: "/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", linkLabel: "Dlaczego zegarek pokazuje więcej km" },
   { term: "Tempo wyścigowe", definition: "Tempo, które zawodnik planuje utrzymać na danym starcie; wynika z czasu docelowego i dystansu. Dla tego samego człowieka jest inne na 5 km, a inne na maratonie.", href: "/tempo", linkLabel: "Tempo pod cel" },
   { term: "Tętno spoczynkowe", aliases: ["rhr", "resting heart rate"], definition: "Tętno mierzone w całkowitym spoczynku, najlepiej rano po przebudzeniu.", href: "/kalkulatory/strefy-tetna", linkLabel: "Strefy tętna" },
@@ -210,6 +210,7 @@ export function findTerms(terms: readonly GlossaryTerm[], query: string): Glossa
 export type GlossaryRelated = { href: string; label: string };
 export const GLOSSARY_RELATED: Readonly<Record<string, readonly GlossaryRelated[]>> = {
   "Atest trasy": [{ href: "/poradniki/dlaczego-zegarek-pokazuje-wiecej-km", label: "Poradnik: dlaczego zegarek pokazuje więcej kilometrów" }],
+  "Bieg ciągły": [{ href: "/poradniki/tempo-konwersacyjne-test-mowienia", label: "Poradnik: tempo konwersacyjne i test mówienia" }],
   "Bieg górski": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }, { href: "/poradniki/bieganie-pod-gore", label: "Poradnik: bieganie pod górę" }],
   "Bieg tempowy": [{ href: "/poradniki/bieg-tempowy-co-to-jest", label: "Poradnik: bieg tempowy — co to jest" }, { href: "/poradniki/jak-czytac-tempo", label: "Poradnik: jak czytać tempo" }],
   "Bieżnia lekkoatletyczna": [{ href: "/poradniki/bieznia-lekkoatletyczna", label: "Poradnik: bieżnia lekkoatletyczna" }],
@@ -237,7 +238,7 @@ export const GLOSSARY_RELATED: Readonly<Record<string, readonly GlossaryRelated[
   "Tempo docelowe (goal pace)": [{ href: "/poradniki/jaki-czas-zadeklarowac-na-starcie", label: "Poradnik: jaki czas zadeklarować na starcie" }],
   "Tempo średnie i chwilowe": [{ href: "/poradniki/jak-czytac-tempo", label: "Poradnik: jak czytać tempo" }],
   "Time trial (próba czasowa)": [{ href: "/poradniki/proba-czasowa-5-km", label: "Poradnik: próba czasowa na 5 km" }],
-  "Tempo rozmowne": [{ href: "/poradniki/jak-wolno-biegac", label: "Poradnik: jak wolno biegać" }],
+  "Tempo rozmowne": [{ href: "/poradniki/tempo-konwersacyjne-test-mowienia", label: "Poradnik: tempo konwersacyjne i test mówienia" }, { href: "/poradniki/jak-wolno-biegac", label: "Poradnik: jak wolno biegać" }],
   "Trail": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }],
   "Trasa pętlowa": [{ href: "/poradniki/jak-zmierzyc-trase-biegowa", label: "Poradnik: jak zmierzyć trasę biegową" }],
   "Ultramaraton": [{ href: "/poradniki/trasa-biegu-gorskiego", label: "Poradnik: trasa biegu górskiego" }],
