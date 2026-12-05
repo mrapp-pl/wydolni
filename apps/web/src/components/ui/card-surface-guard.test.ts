@@ -22,3 +22,13 @@ describe("card surface", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("danger panel", () => {
+  it("destructive confirmation boxes use DangerPanel, not a hand-rolled red surface", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<(?:div|form)[^>]*className="[^"]*rounded-(?:card|control) border border-bad bg-bad-soft/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});
