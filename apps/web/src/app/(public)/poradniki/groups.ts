@@ -20,6 +20,7 @@ export const GUIDE_GROUPS: { id: GuideGroupId; labelKey: ContentKey }[] = [
 const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
   start: [
     "jak-zaczac-biegac",
+    "rodzaje-biegow",
     "bieg-noworoczny",
     "jak-czytac-tempo",
     "dziennik-biegowy",
@@ -66,8 +67,8 @@ const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
     "wzor-riegela",
     "bieganie-pod-gore",
   ],
-  gear: ["jak-wybrac-buty-biegowe", "koszt-butow-na-kilometr", "jaki-zegarek-do-biegania", "dlaczego-zegarek-pokazuje-wiecej-km"],
-  conditions: ["bieganie-w-upale", "ubior-na-bieganie-zima", "bieganie-w-deszczu", "bieganie-pod-wiatr", "bieganie-po-zmroku", "bieganie-ze-sluchawkami", "bieganie-rano-czy-wieczorem", "bieganie-po-sniegu-i-lodzie"],
+  gear: ["jak-wybrac-buty-biegowe", "plecak-i-kamizelka-biegowa", "koszt-butow-na-kilometr", "jaki-zegarek-do-biegania", "dlaczego-zegarek-pokazuje-wiecej-km"],
+  conditions: ["bieganie-w-upale", "ubior-na-bieganie-zima", "bieganie-w-deszczu", "bieganie-pod-wiatr", "bieganie-po-zmroku", "bieganie-ze-sluchawkami", "bieganie-na-urlopie", "bieganie-rano-czy-wieczorem", "bieganie-po-sniegu-i-lodzie"],
   routes: ["bieganie-na-bieznii", "bieznia-lekkoatletyczna", "jak-zmierzyc-trase-biegowa", "profil-wysokosciowy-trasy", "trasa-biegu-gorskiego"],
 };
 

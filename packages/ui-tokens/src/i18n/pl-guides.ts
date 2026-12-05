@@ -1426,6 +1426,134 @@ export const plGuides = {
       a3: "Taka, która Ci pasuje. Do spokojnych biegów wybieraj wolniejsze utwory, a rytm kroków możesz porównać z metronomem biegowym.",
     },
   },
+  vest: {
+    name: "Plecak i kamizelka biegowa: jak wybrać i dopasować",
+    title: "Plecak i kamizelka biegowa: jak wybrać",
+    description:
+      "Kamizelka, plecak czy pas biegowy? Jak wybrać pod długość biegu i wożone rzeczy, dopasować do ciała i przymierzyć z obciążeniem, zanim pojedziesz w teren.",
+    lead: "Na krótkich biegach wystarczą kieszenie, ale przy dłuższych wypadach w teren przydaje się coś, co zabierze telefon, kurtkę i drobiazgi. Poniżej porównanie kamizelki, plecaka i pasa oraz wskazówki, jak sprawdzić dopasowanie w domu.",
+    disclaimer:
+      "To informacja ogólna o sprzęcie, nie porada medyczna. Zestaw na dłuższą trasę dobierz do własnych potrzeb i do wymagań organizatora lub opisu trasy.",
+    kindsTitle: "Kamizelka, plecak, pas: czym się różnią",
+    kindsBody:
+      "Kamizelka biegowa przylega do tułowia i ma kieszenie z przodu, więc rzeczy są pod ręką i prawie się nie kołyszą. Plecak biegowy jest zwykle większy i bardziej do tyłu, co sprawdza się przy dłuższych wyprawach. Pas biegowy mieści tylko drobiazgi, takie jak telefon, klucz i żel, i dobrze pasuje do krótszych tras.",
+    chooseTitle: "Dobór do długości biegu i bagażu",
+    chooseBody:
+      "Zacznij od listy: co naprawdę zabierasz na typowy bieg. Jeśli to telefon i klucze, wystarczy pas albo kieszeń. Gdy dochodzą kurtka, czołówka i zapas na dłuższy wypad, rozejrzyj się za kamizelką lub małym plecakiem. Nie kupuj z zapasem: pusta przestrzeń zachęca do pakowania rzeczy, których nie potrzebujesz.",
+    fitTitle: "Dopasowanie i rozmiar",
+    fitBody:
+      "Kamizelki dobiera się według obwodu klatki piersiowej i długości tułowia, więc zmierz się miarką i sprawdź tabelę rozmiarów producenta. Dobrze dopasowana nie krępuje oddechu, nie obija się i nie ociera pod pachami ani na ramionach. Paski piersiowe i boczne regulują ułożenie; sprawdź, czy da się je dociągnąć bez wywierania nieprzyjemnego nacisku.",
+    loadTitle: "Gdzie co schować",
+    loadBody:
+      "Rzeczy ciężkie trzymaj blisko ciała i wysoko na plecach, a te, po które sięgasz w biegu, w kieszeniach z przodu. Zapakuj zestaw tak, żeby nic nie brzęczało i nie przesuwało się, a miękkie rzeczy, jak kurtka, wypełniały wolne miejsca. Ułóż zawartość zawsze w tym samym porządku, żeby bez zastanowienia wiedzieć, gdzie co jest.",
+    tryTitle: "Przymiarka z obciążeniem",
+    tryBody:
+      "Przed zakupem i przed zawodami przymierz kamizelkę z tym, co zwykle zabierasz, i zrób krótki trucht lub marsz po schodach. Sprawdź, czy nic nie obija się i nie ociera, a dopasowanie nie zmienia się po paru minutach. Dopiero potem zabieraj ją na dłuższy bieg w teren.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolTrail: "Kalkulator biegu górskiego",
+    toolBag: "Torba startowa: lista rzeczy",
+    toolShoes: "Poradnik: jak wybrać buty biegowe",
+    toolRoute: "Poradnik: trasa biegu górskiego",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czym kamizelka różni się od plecaka biegowego?",
+      a1: "Kamizelka przylega do tułowia i ma kieszenie z przodu, a plecak jest zwykle większy i niesie rzeczy z tyłu. Kamizelka mniej się kołysze, plecak mieści więcej.",
+      q2: "Czy do biegania potrzebuję kamizelki?",
+      a2: "Nie zawsze. Na krótkich trasach wystarczą kieszenie lub pas. Kamizelka przydaje się, gdy zabierasz więcej niż telefon i klucze, na przykład na dłuższych trasach w terenie.",
+      q3: "Jak sprawdzić, czy kamizelka dobrze leży?",
+      a3: "Zapakuj ją tak, jak zwykle, i zrób krótki trucht. Dobrze dopasowana nie obija się, nie ociera i nie utrudnia oddychania. Rozmiar dobierz według tabeli producenta.",
+    },
+  },
+  runTypes: {
+    name: "Rodzaje biegów: uliczny, trail, przełaj, OCR i inne",
+    title: "Rodzaje biegów: przegląd i różnice",
+    description:
+      "Rodzaje biegów: uliczny, trail, przełajowy, OCR, na orientację, parkrun, na bieżni i sztafeta. Czym są, po czym się biegnie i która strona pomoże zacząć.",
+    lead: "Bieganie to nie tylko asfalt. Poniżej krótki przegląd najpopularniejszych rodzajów biegów: czym są, po czym zwykle się biegnie i która strona Wydolni pomoże Ci się do nich przygotować.",
+    disclaimer:
+      "To ogólny przegląd pojęć, nie porada medyczna. Zasady konkretnych biegów podaje regulamin organizatora.",
+    roadTitle: "Bieg uliczny",
+    roadBody:
+      "Bieg uliczny odbywa się po utwardzonej nawierzchni, zwykle asfalcie, na dystansach od 5 km do maratonu. To najczęstszy punkt startu dla początkujących. Przeliczysz tempo i czas na naszych kalkulatorach, a pojęcie znajdziesz w słowniku.",
+    trailTitle: "Trail, czyli bieg w terenie",
+    trailBody:
+      "Trail to bieg po ścieżkach leśnych, polnych i górskich, z podbiegami i zbiegami oraz zmienną nawierzchnią. Tempo bywa wolniejsze niż na asfalcie, więc zamiast kilometrowego tempa liczy się wysiłek i przewyższenie. Pomoże kalkulator biegu górskiego.",
+    crossTitle: "Bieg przełajowy",
+    crossBody:
+      "Bieg przełajowy odbywa się w terenie otwartym, na trawie, w parku lub w lesie, zwykle na pętli i na krótszych dystansach. Nawierzchnia jest miękka i nierówna, a trasa często ma pagórki.",
+    ocrTitle: "Bieg z przeszkodami (OCR)",
+    ocrBody:
+      "W biegu z przeszkodami, nazywanym też OCR, trasę przerywają przeszkody: ściany, liny, błoto, taszczenie obciążeń. Liczy się nie tylko bieg, ale i siła oraz technika; zasady i oznaczenia podaje organizator.",
+    orienteeringTitle: "Bieg na orientację",
+    orienteeringBody:
+      "W biegu na orientację korzystasz z mapy i kompasu, żeby odnaleźć punkty kontrolne w dowolnej kolejności lub w ustalonej. O wyniku decyduje nie tylko szybkość nóg, ale też wybór drogi i umiejętność czytania mapy.",
+    parkrunTitle: "Parkrun",
+    parkrunBody:
+      "Parkrun to cotygodniowy, bezpłatny bieg na 5 km organizowany przez wolontariuszy w parkach. Atmosfera jest luźna i otwarta dla wszystkich, a tempo dowolne. Dobry sposób, żeby przekonać się, jak wyglądają biegi masowe.",
+    trackTitle: "Bieg na bieżni",
+    trackBody:
+      "Bieg na bieżni lekkoatletycznej odbywa się na stadionie, na tartanie, po owalu z wyznaczonymi torami. To miejsce do treningów interwałowych i prób czasowych, bo dystans jest dokładnie znany i nawierzchnia równa.",
+    relayTitle: "Sztafeta",
+    relayBody:
+      "W sztafecie drużyna dzieli dystans na odcinki, a zawodnicy przekazują sobie pałeczkę lub zmieniają się w punkcie zmian. Liczy się plan zmian i dobór odcinków do możliwości uczestników.",
+    toolsTitle: "Przydatne strony",
+    toolDistances: "Poradnik: dystanse biegowe",
+    toolParkrun: "Poradnik: pierwszy parkrun",
+    toolTrack: "Poradnik: bieżnia lekkoatletyczna",
+    toolRelay: "Poradnik: jak zorganizować sztafetę",
+    toolTrail: "Kalkulator biegu górskiego",
+    toolRoad: "Słownik: bieg uliczny",
+    toolCross: "Słownik: bieg przełajowy",
+    toolOrient: "Słownik: bieg na orientację",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Jaki rodzaj biegu wybrać na początek?",
+      a1: "Najłatwiej zacząć od biegu ulicznego lub parkrunu: nawierzchnia jest znana, a dystans krótki. Inne rodzaje biegów warto poznawać, gdy bieganie zacznie Cię naprawdę ciekawić.",
+      q2: "Czym trail różni się od biegu ulicznego?",
+      a2: "Trail biegnie się po ścieżkach i w terenie, z podbiegami i zbiegami, więc tempo bywa wolniejsze. W biegu ulicznym nawierzchnia jest równa, a dystans łatwo porównać.",
+      q3: "Czy w parkrunie trzeba biec szybko?",
+      a3: "Nie. Parkrun jest dla każdego, także dla spacerujących. Tempo wybierasz sam, a czas to tylko informacja dla Ciebie.",
+    },
+  },
+  travel: {
+    name: "Bieganie na urlopie i w podróży: jak to zaplanować",
+    title: "Bieganie na urlopie i w podróży: poradnik",
+    description:
+      "Jak biegać na urlopie lub w delegacji: zaplanuj trasę, spakuj minimum, wybierz porę dnia, miej plan B na bieżnię i zachowaj elastyczność w planie treningowym.",
+    lead: "Wyjazd nie musi przerywać treningu. Z kilkoma przygotowaniami możesz pobiegać w nieznanym mieście bez stresu: poniżej plan trasy, minimalny zestaw, pora dnia, bieżnia w hotelu jako plan B i elastyczne podejście do planu treningowego.",
+    disclaimer:
+      "To informacja ogólna o organizacji treningu w podróży, nie porada medyczna. Na nieznanych trasach stosuj się do lokalnych przepisów i oznaczeń.",
+    planTitle: "Zaplanuj trasę z wyprzedzeniem",
+    planBody:
+      "Przed wyjazdem sprawdź na mapie parki, promenady i ścieżki w okolicy noclegu i wybierz jedną lub dwie pętle. Pętla zaczynająca się i kończąca przy hotelu nie pozwoli Ci się zgubić. Pomoc znajdziesz w spisie miast na Wydolni.",
+    kitTitle: "Minimalny zestaw",
+    kitBody:
+      "Zabierz jeden komplet ubrań na bieg, który wysuszysz w nocy, buty, które już znasz, i telefon z zapisaną trasą. Dobry zestaw nie zajmuje miejsca w bagażu, a lista z torby startowej pomoże niczego nie zapomnieć.",
+    timingTitle: "Pora dnia",
+    timingBody:
+      "Na wyjeździe najłatwiej biegać rano, zanim ruszy plan dnia. W nieznanym miejscu sprawdź godzinę zachodu słońca, żeby nie zostać po ciemku, i zaplanuj bieg tak, żeby zdążyć przed zmierzchem.",
+    treadmillTitle: "Plan B: bieżnia",
+    treadmillBody:
+      "Gdy pogoda lub okolica nie sprzyjają, siłownia hotelowa z bieżnią uratuje trening. Ustaw prędkość z kalkulatora tempa, a spis bieżni lekkoatletycznych pomoże znaleźć stadion w pobliżu.",
+    flexTitle: "Elastyczność w planie",
+    flexBody:
+      "Na urlopie plan może się zmienić. Skróć bieg albo zamień go na spokojny marsz, jeśli dzień jest pełen atrakcji, i wróć do planu po powrocie, bez nadrabiania zaległości. Najważniejsze, żeby zwiedzanie i bieganie sobie nie przeszkadzały.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolCities: "Bieganie w miastach: trasy i miejsca",
+    toolTracks: "Bieżnie lekkoatletyczne w Polsce",
+    toolMeasure: "Poradnik: jak zmierzyć trasę biegową",
+    toolBag: "Torba startowa: lista rzeczy",
+    toolDaylight: "Światło dnia: wschód i zachód słońca",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Jak biegać w nieznanym mieście?",
+      a1: "Zaplanuj pętlę przy noclegu na mapie i zapisz ją w telefonie. Biegnij w dzień, trzymaj się ścieżek i oznaczeń oraz miej przy sobie telefon.",
+      q2: "Co spakować na bieg w podróży?",
+      a2: "Jeden komplet ubrań na bieg, znane buty i telefon. Resztę dobierz do pogody; pomoże lista z torby startowej.",
+      q3: "Co zrobić, gdy nie da się wyjść na zewnątrz?",
+      a3: "Skorzystaj z bieżni w hotelowej siłowni lub skróć bieg. Jeden krótszy trening nie psuje planu, a po powrocie wrócisz do zwykłego rytmu.",
+    },
+  },
   snowIce: {
     name: "Bieganie po śniegu i lodzie: tempo, buty i bezpieczna trasa",
     title: "Bieganie po śniegu i lodzie: praktyczny poradnik",

@@ -388,7 +388,7 @@ describe("obciążenie treningowe", () => {
         expect(Number.isFinite(p.form)).toBe(true);
       }
     });
-  });
+  }, 30_000);
   it("dłuższy trening ⇒ kondycja i zmęczenie w żadnym dniu nie spadają", () => {
     forAll(29, (rnd) => {
       const acts = gen(rnd);

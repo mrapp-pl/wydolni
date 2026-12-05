@@ -7,7 +7,7 @@ import { RunWalkDayFallback } from "@/components/calc/ToolFallbacks";
 import { RunWalkTimer } from "@/components/calc/RunWalkTimer";
 import { toolFaq, faqJsonLd } from "@/components/calc/faq";
 import { ToolFaq } from "@/components/calc/ToolFaq";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { TOOL_SPACE, ToolSpace } from "@/components/calc/ToolSpace";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -23,7 +23,7 @@ export function generateMetadata(): Metadata {
     description,
     // Parametry (?d=…&t=…) nie mnożą indeksu: canonical zawsze na adres bazowy.
     alternates: { canonical: url },
-    openGraph: { title, description, url, locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+    openGraph: { title, description, url, locale: "pl_PL", type: "website" },
   };
 }
 

@@ -1,16 +1,9 @@
 // Udostępnienie obrazu PNG z przeglądarki: arkusz udostępniania systemu, a gdy go nie ma — pobranie pliku.
 // Nic nie wychodzi z urządzenia bez świadomego kliknięcia użytkownika. Wspólne dla kart „Twój rok” i „Mój tydzień”.
 
-export type ShareOutcome = "shared" | "downloaded" | "cancelled" | "failed";
+import { downloadBlob } from "@/lib/download";
 
-function saveFile(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+export type ShareOutcome = "shared" | "downloaded" | "cancelled" | "failed";
 
 /** `download` = true pomija arkusz udostępniania. „failed” oznacza, że udostępnienie się nie udało, ale plik pobrano. */
 export async function shareImageFile(blob: Blob, filename: string, title: string, download: boolean): Promise<ShareOutcome> {
@@ -22,10 +15,10 @@ export async function shareImageFile(blob: Blob, filename: string, title: string
     } catch (e) {
       // anulowanie udostępniania — bez komunikatu; inny błąd — pobranie pliku jako zapas
       if (e instanceof DOMException && e.name === "AbortError") return "cancelled";
-      saveFile(blob, filename);
+      downloadBlob(blob, filename);
       return "failed";
     }
   }
-  saveFile(blob, filename);
+  downloadBlob(blob, filename);
   return "downloaded";
 }

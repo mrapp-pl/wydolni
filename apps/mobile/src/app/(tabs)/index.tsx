@@ -9,7 +9,9 @@ import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
-import { Badge, Row, Stat } from "@/components/plan/ui";
+import { Badge } from "@/components/ui/Badge";
+import { Row } from "@/components/ui/Row";
+import { Stat } from "@/components/ui/Stat";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
@@ -142,10 +144,10 @@ export default function TodayScreen() {
       <Card>
         <AppText variant="title">{t("plan.today.week")}</AppText>
         <Row>
-          <Stat label={t("plan.week.plannedKm")} value={`${formatKm(n.plannedKm)} km`} />
-          <Stat label={t("plan.week.doneKm")} value={`${formatKm(n.doneKm)} km`} />
-          <Stat label={t("plan.week.sessions")} value={t("plan.week.sessionsValue", { done: n.doneSessions, total: n.sessions })} />
-          <Stat label={t("plan.week.quality")} value={String(n.quality)} />
+          <Stat grid label={t("plan.week.plannedKm")} value={`${formatKm(n.plannedKm)} km`} />
+          <Stat grid label={t("plan.week.doneKm")} value={`${formatKm(n.doneKm)} km`} />
+          <Stat grid label={t("plan.week.sessions")} value={t("plan.week.sessionsValue", { done: n.doneSessions, total: n.sessions })} />
+          <Stat grid label={t("plan.week.quality")} value={String(n.quality)} />
         </Row>
         {weekHasData ? (
           <>

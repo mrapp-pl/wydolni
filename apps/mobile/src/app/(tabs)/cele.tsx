@@ -26,7 +26,8 @@ import { useConsents } from "@/components/legal/useConsents";
 import { Bar, Chips, fmt, Note } from "@/components/nutrition/parts";
 import { useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal } from "@/components/plan/format";
-import { Row, Stat } from "@/components/plan/ui";
+import { Row } from "@/components/ui/Row";
+import { Stat } from "@/components/ui/Stat";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
@@ -114,8 +115,8 @@ function WeightForm({ goals, today, onDone }: { goals: GoalsData; today: string;
       <Issues issues={issues} />
       {preview?.target && !blocked ? (
         <Row>
-          <Stat label={t("goals.weight.dailyKcal")} value={`${fmt(preview.target.kcal, 0)} kcal`} />
-          {preview.forecast?.planned.date ? <Stat label={t("goals.weight.forecastPlanned")} value={dateLong(preview.forecast.planned.date, today)} /> : null}
+          <Stat grid label={t("goals.weight.dailyKcal")} value={`${fmt(preview.target.kcal, 0)} kcal`} />
+          {preview.forecast?.planned.date ? <Stat grid label={t("goals.weight.forecastPlanned")} value={dateLong(preview.forecast.planned.date, today)} /> : null}
         </Row>
       ) : null}
       {error ? <Note text={error} tone="bad" /> : null}
@@ -170,8 +171,8 @@ function WeightCard({ goals, today, reload }: { goals: GoalsData; today: string;
         </AppText>
       </Row>
       <Row>
-        <Stat label={t("goals.weight.current")} value={plan.currentKg !== null ? `${fmt(plan.currentKg, 1)} kg` : "—"} />
-        <Stat label={t("goals.today.goal")} value={`${fmt(row.target_value, 1)} kg`} />
+        <Stat grid label={t("goals.weight.current")} value={plan.currentKg !== null ? `${fmt(plan.currentKg, 1)} kg` : "—"} />
+        <Stat grid label={t("goals.today.goal")} value={`${fmt(row.target_value, 1)} kg`} />
       </Row>
       {plan.progress ? (
         <>
@@ -182,8 +183,8 @@ function WeightCard({ goals, today, reload }: { goals: GoalsData; today: string;
         </>
       ) : null}
       <Row>
-        {plan.target ? <Stat label={t("goals.weight.dailyKcal")} value={`${fmt(plan.target.kcal, 0)} kcal`} /> : null}
-        {tdee.tdee !== null ? <Stat label={t("goals.weight.tdee")} value={`${fmt(tdee.tdee, 0)} kcal`} /> : null}
+        {plan.target ? <Stat grid label={t("goals.weight.dailyKcal")} value={`${fmt(plan.target.kcal, 0)} kcal`} /> : null}
+        {tdee.tdee !== null ? <Stat grid label={t("goals.weight.tdee")} value={`${fmt(tdee.tdee, 0)} kcal`} /> : null}
       </Row>
       <AppText variant="caption" tone="muted">
         {t(`goals.weight.source.${tdee.source}` as MessageKey)}
