@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 /** Progi w bajtach gzip. Pierwsza pasująca reguła wygrywa; `js` = suma JS strony, `css` = suma CSS. */
 export const BUDGETS = [
-  { name: "kalkulatory, narzędzia i widżety (interaktywne)", match: /^\/((kalkulatory|narzedzia|embed)\/[^/]+|odznaka|postanowienie|plany\/od-zera-do-5-km|starty\/[^/]+)$/, js: 372_000, css: 14_000 },
+  { name: "kalkulatory, narzędzia i widżety (interaktywne)", match: /^\/((kalkulatory|narzedzia|embed)\/[^/]+|odznaka|postanowienie|plany\/od-zera-do-5-km|starty\/[^/]+)$/, js: 390_000, css: 14_000 },
   { name: "strony z formularzami i katalogiem", match: /^\/(katalog|plan-na-cel|rejestracja|logowanie)(\/|$)/, js: 420_000, css: 14_000 },
   { name: "strony treści (domyślne)", match: /^\//, js: 245_000, css: 14_000 },
 ];

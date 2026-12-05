@@ -234,7 +234,7 @@ export function RaceHubScreen({ id }: { id: string }) {
           keyboardType={DIGITS_WITH_PUNCTUATION}
           autoCorrect={false}
           maxLength={5}
-          placeholder="9:00"
+          placeholder={t("races.hub.startTimePlaceholder")}
           value={time ?? pacing.startTime ?? ""}
           onChangeText={setTime}
           error={time !== null && time.trim() !== "" && normalizeClockTime(time) === null ? t("races.hub.startTimeError") : undefined}

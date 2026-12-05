@@ -84,3 +84,46 @@ describe("ImportCard announcements", () => {
     expect(polite.childElementCount).toBe(0);
   });
 });
+
+describe("ImportCard batch import", () => {
+  beforeEach(() => {
+    loadShoes = async () => [];
+  });
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("summarises several files, skips duplicates, lists unreadable ones and undoes the batch", async () => {
+    const removed: string[] = [];
+    let n = 0;
+    const batchRepo = {
+      importActivity: async () => {
+        n++;
+        return n === 1 ? { status: "added", activity: { id: "a1" } } : { status: "duplicate", activity: { id: "a1" } };
+      },
+      remove: async (id: string) => void removed.push(id),
+    } as unknown as ActivitiesRepo;
+    const gpx = (time: string) =>
+      `<gpx version="1.1"><trk><trkseg><trkpt lat="52.0" lon="21.0"><time>${time}</time></trkpt><trkpt lat="52.001" lon="21.0"><time>2026-12-01T08:05:00Z</time></trkpt></trkseg></trk></gpx>`;
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => createRoot(host).render(<ImportCard repo={batchRepo} onImported={() => {}} />));
+    const input = host.querySelector('[data-testid="journal-file-input"]') as HTMLInputElement;
+    const files = [new File([gpx("2026-12-01T08:00:00Z")], "a.gpx"), new File([gpx("2026-12-01T08:00:00Z")], "b.gpx"), new File(["nope"], "c.gpx")];
+    Object.defineProperty(input, "files", { value: files, configurable: true });
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    for (let i = 0; i < 40 && !host.textContent?.includes("Zaimportowano:"); i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+    }
+    expect(host.textContent).toContain("Zaimportowano: 1 · duplikaty: 1 · nie do odczytu: 1");
+    expect(host.textContent).toContain("c.gpx");
+    const undo = Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Cofnij import") as HTMLButtonElement;
+    await act(async () => undo.click());
+    expect(removed).toEqual(["a1"]);
+    expect(host.textContent).toContain("Cofnięto import");
+  });
+});

@@ -11,6 +11,8 @@ import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { getStore } from "@/lib/data";
 import { ShoeSelect } from "./controls";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { expandInputs, type ImportFailure, type ImportInput } from "./batch-import";
 import { activityTitle, shortDate } from "./format";
 
 type Result =
@@ -19,21 +21,63 @@ type Result =
   | { kind: "error"; message: string };
 
 /** FIT dekoduje serwer (licencja Garmin FIT SDK — patrz api/activities/parse); plik nie jest tam zapisywany. */
-async function parseFitOnServer(file: File): Promise<ParsedActivity> {
-  const res = await fetch(`/api/activities/parse?name=${encodeURIComponent(file.name)}`, {
+async function parseFitOnServer(input: ImportInput): Promise<ParsedActivity> {
+  const res = await fetch(`/api/activities/parse?name=${encodeURIComponent(input.name.split("/").pop() ?? input.name)}`, {
     method: "POST",
     headers: { "Content-Type": "application/octet-stream" },
-    body: file,
+    body: new Blob([input.bytes as BlobPart]),
   });
   const body = (await res.json()) as ParsedActivity | { error: ActivityParseErrorCode };
   if ("error" in body) throw new ActivityParseError(body.error);
   return body;
 }
 
-async function parseFile(file: File): Promise<ParsedActivity> {
+async function parseFile(input: ImportInput): Promise<ParsedActivity> {
   const { detectActivityFile, parseActivityFile } = await import("@wydolni/core/activity-import");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  return detectActivityFile(file.name, bytes) === "fit" ? parseFitOnServer(file) : parseActivityFile(file.name, bytes);
+  return detectActivityFile(input.name, input.bytes) === "fit" ? parseFitOnServer(input) : parseActivityFile(input.name, input.bytes);
+}
+
+function readBuffer(file: File): Promise<ArrayBuffer> {
+  if (typeof file.arrayBuffer === "function") return file.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+async function readInputs(files: File[]): Promise<ImportInput[]> {
+  return Promise.all(files.map(async (file) => ({ name: file.name, bytes: new Uint8Array(await readBuffer(file)) })));
+}
+
+const errorCode = (error: unknown): string => (error instanceof ActivityParseError ? error.code : "UNKNOWN");
+const isZipName = (name: string): boolean => /\.zip$/i.test(name);
+
+/** Summary of a multi-file import: what was added (kept for undo), how many were duplicates, which files failed. */
+interface Batch {
+  added: string[];
+  duplicates: number;
+  unreadable: ImportFailure[];
+  undone: number | null;
+}
+
+/** A batch (several files or an archive): per-file progress, duplicates skipped, nothing saved twice. */
+async function importBatch(repo: ActivitiesRepo, inputs: ImportInput[], failures: ImportFailure[], onProgress: (done: number, total: number) => void): Promise<Batch> {
+  const { prepareImport } = await import("@wydolni/core/activity-model");
+  const batch: Batch = { added: [], duplicates: 0, unreadable: [...failures], undone: null };
+  onProgress(0, inputs.length);
+  for (const [index, input] of inputs.entries()) {
+    try {
+      const result = await repo.importActivity(prepareImport(await parseFile(input)));
+      if (result.status === "added") batch.added.push(result.activity.id);
+      else batch.duplicates++;
+    } catch (error) {
+      batch.unreadable.push({ name: input.name, code: errorCode(error) });
+    }
+    onProgress(index + 1, inputs.length);
+  }
+  return batch;
 }
 
 /**
@@ -41,7 +85,7 @@ async function parseFile(file: File): Promise<ParsedActivity> {
  * FIT serwer. Nowy trening dostaje od razu parę ostatnio używaną w tym sporcie (zmiana w wyniku importu albo
  * w szczegółach treningu).
  */
-async function importFiles(repo: ActivitiesRepo, files: File[], shoes: Shoe[] | null, merge: boolean): Promise<Result> {
+async function importFiles(repo: ActivitiesRepo, files: ImportInput[], shoes: Shoe[] | null, merge: boolean): Promise<Result> {
   try {
     const [{ prepareImport }, { mergeActivities }] = await Promise.all([
       import("@wydolni/core/activity-model"),
@@ -56,8 +100,7 @@ async function importFiles(repo: ActivitiesRepo, files: File[], shoes: Shoe[] | 
     if (shoeId) await repo.update(added.id, { shoe_id: shoeId });
     return { kind: "added", id: added.id, title: activityTitle(added), shoeId };
   } catch (error) {
-    const code = error instanceof ActivityParseError ? error.code : "UNKNOWN";
-    return { kind: "error", message: t(`journal.import.errors.${code}` as MessageKey) };
+    return { kind: "error", message: t(`journal.import.errors.${errorCode(error)}` as MessageKey) };
   }
 }
 
@@ -70,6 +113,8 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
   const [results, setResults] = useState<Result[]>([]);
   const [shoes, setShoes] = useState<Shoe[] | null>(null);
   const [merge, setMerge] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [batch, setBatch] = useState<Batch | null>(null);
 
   // Wyłączony na czas importu przycisk gubi fokus; po zakończeniu wracamy na niego.
   const wasBusy = useRef(false);
@@ -84,20 +129,46 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     if (busy) return;
     setBusy(true);
     setResults([]);
+    setBatch(null);
+    setProgress(null);
     setFailed(false);
     const out: Result[] = [];
+    let changed = false;
     try {
       const pairs = await loadShoesForJournal(getStore());
       setShoes(pairs);
-      if (merge && list.length === 2) out.push(await importFiles(repo, list, pairs, true));
-      else for (const file of list) out.push(await importFiles(repo, [file], pairs, false));
+      const inputs = await readInputs(list);
+      const hasZip = inputs.some((i) => isZipName(i.name));
+      if (inputs.length === 1 && !hasZip) out.push(await importFiles(repo, inputs, pairs, false));
+      else if (merge && inputs.length === 2 && !hasZip) out.push(await importFiles(repo, inputs, pairs, true));
+      else {
+        const expanded = await expandInputs(inputs);
+        const done = await importBatch(repo, expanded.files, expanded.failures, (d, total) => setProgress({ done: d, total }));
+        setBatch(done);
+        changed = done.added.length > 0;
+      }
     } catch {
       setFailed(true);
     } finally {
       setResults(out);
+      setProgress(null);
       setBusy(false);
     }
-    if (out.some((r) => r.kind === "added")) onImported();
+    if (changed || out.some((r) => r.kind === "added")) onImported();
+  }
+
+  async function undoBatch() {
+    if (!batch || batch.undone !== null || busy) return;
+    setBusy(true);
+    try {
+      for (const id of batch.added) await repo.remove(id);
+      setBatch({ ...batch, undone: batch.added.length });
+      onImported();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function changeShoe(index: number, id: string, shoeId: string | null) {
@@ -143,7 +214,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
         <input
           ref={input}
           type="file"
-          accept=".fit,.gpx,.tcx,application/gpx+xml,application/vnd.garmin.tcx+xml,application/vnd.ant.fit"
+          accept=".fit,.gpx,.tcx,.zip,application/zip,application/gpx+xml,application/vnd.garmin.tcx+xml,application/vnd.ant.fit"
           multiple
           className="sr-only"
           tabIndex={-1}
@@ -161,11 +232,26 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
         {t("journal.import.merge")}
       </label>
       <p className="text-sm text-muted">
-        {t("journal.import.hint")} {t("journal.sync")}
+        {t("journal.import.hint")} {t("journal.import.hintBatch")} {t("journal.sync")}
       </p>
       {/* Postęp i udane wpisy: uprzejmy komunikat. Błędy są osobno (role="alert"), nigdy wewnątrz regionu aria-live. */}
       <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
-        {busy ? <p className="text-sm text-muted">{t("journal.import.reading")}</p> : null}
+        {busy ? (
+          <p className="text-sm text-muted">
+            {progress ? t("journal.import.batch.progress", { done: String(progress.done), total: String(progress.total) }) : t("journal.import.reading")}
+          </p>
+        ) : null}
+        {batch && !busy ? (
+          <p className="rounded-control bg-ok-soft px-3 py-2 text-sm text-ink">
+            {batch.undone !== null
+              ? t("journal.import.batch.undone", { count: String(batch.undone) })
+              : t("journal.import.batch.summary", {
+                  imported: String(batch.added.length),
+                  duplicates: String(batch.duplicates),
+                  unreadable: String(batch.unreadable.length),
+                })}
+          </p>
+        ) : null}
         {results.map((r, i) =>
           r.kind === "error" ? null : (
             <div
@@ -192,6 +278,26 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
           ),
         )}
       </div>
+      {batch && !busy && batch.undone === null && batch.added.length > 0 ? (
+        <div>
+          <Button variant="secondary" size="sm" onClick={() => void undoBatch()}>
+            {t("journal.import.batch.undo")}
+          </Button>
+        </div>
+      ) : null}
+      {batch && batch.unreadable.length > 0 ? (
+        <Disclosure summary={t("journal.import.batch.failures", { count: String(batch.unreadable.length) })}>
+          <ul className="flex flex-col gap-2 text-sm">
+            {batch.unreadable.map((f, i) => (
+              <li key={i}>
+                <span className="break-all font-semibold">{f.name.split("/").pop()}</span>
+                {" — "}
+                {t(`journal.import.errors.${f.code}` as MessageKey)}
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      ) : null}
       <div className="flex flex-col gap-2 empty:hidden">
         {failed ? (
           <p role="alert" className="text-sm text-bad">
