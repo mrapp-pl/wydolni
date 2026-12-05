@@ -84,7 +84,7 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
         {t("plan.profile.levelHint")}
       </AppText>
       <Button label={t("plan.profile.save")} onPress={save} />
-      {saved ? <AppText tone="ok">{t("plan.profile.saved")}</AppText> : null}
+      {saved ? <AppText tone="ok" accessibilityLiveRegion="polite">{t("plan.profile.saved")}</AppText> : null}
     </Card>
   );
 }
@@ -192,7 +192,7 @@ function Zones({ current, today, onSaved }: { current: ZonesRow | null; today: s
         </View>
       ) : null}
       <Button label={t("plan.profile.saveZones")} onPress={save} />
-      {saved ? <AppText tone="ok">{t("plan.profile.zonesSaved")}</AppText> : null}
+      {saved ? <AppText tone="ok" accessibilityLiveRegion="polite">{t("plan.profile.zonesSaved")}</AppText> : null}
     </Card>
   );
 }
