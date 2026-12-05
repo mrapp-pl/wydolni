@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { plTrackBuilder as x } from "./texts";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { TrackFileBuilder } from "@/components/site/TrackFileBuilder";
@@ -8,8 +9,8 @@ import { INLINE_LINK } from "@/components/ui/card-link";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 const PATH = "/pomoz/dodaj-bieznie";
-const TITLE = t("help.trackBuilder.title");
-const DESCRIPTION = t("help.trackBuilder.description");
+const TITLE = x.title;
+const DESCRIPTION = x.description;
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -24,27 +25,27 @@ export default function TrackFileBuilderPage() {
     breadcrumbJsonLd([
       { name: t("calc.common.home"), path: "/" },
       { name: t("help.name"), path: "/pomoz" },
-      { name: t("help.trackBuilder.name"), path: PATH },
+      { name: x.name, path: PATH },
     ]),
   ];
   return (
     <>
-      <PageHeader title={t("help.trackBuilder.name")} lead={t("help.trackBuilder.lead")} />
+      <PageHeader title={x.name} lead={x.lead} />
       <section aria-labelledby="rules-title" className="flex max-w-prose flex-col gap-2">
         <h2 id="rules-title" className="text-lg font-semibold text-ink">
-          {t("help.trackBuilder.rulesTitle")}
+          {x.rulesTitle}
         </h2>
         <ul className="list-disc pl-5 text-md text-ink">
-          <li>{t("help.trackBuilder.rules.r1")}</li>
-          <li>{t("help.trackBuilder.rules.r2")}</li>
-          <li>{t("help.trackBuilder.rules.r3")}</li>
-          <li>{t("help.trackBuilder.rules.r4")}</li>
+          <li>{x.rules.r1}</li>
+          <li>{x.rules.r2}</li>
+          <li>{x.rules.r3}</li>
+          <li>{x.rules.r4}</li>
         </ul>
       </section>
-      <TrackFileBuilder messages={pickMessages(["help.trackBuilder", "common.required", "common.newTab", "common.fixFields"])} />
+      <TrackFileBuilder messages={{ ...pickMessages(["common.required", "common.newTab", "common.fixFields"]), help: { trackBuilder: x } }} />
       <p className="max-w-prose text-md">
         <Link href="/pomoz" className={INLINE_LINK}>
-          {t("help.trackBuilder.back")}
+          {x.back}
         </Link>
       </p>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />

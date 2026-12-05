@@ -37,7 +37,7 @@ function SelectField({ label, marker, choose, value, error, options, onChange }:
 
 /** Form → `content/bieznie/<city>/<id>.json`, validated by the core track validator. Runs fully in the browser. */
 export function TrackFileBuilder({ messages }: { messages: ScopedMessages }) {
-  const t = createScopedT(messages);
+  const t = createScopedT(messages) as unknown as (key: string, params?: Record<string, string | number>) => string; // `help.trackBuilder.*` live outside the global dictionary (bundle budget)
   const tp = createScopedTp(messages);
   const [form, setForm] = useState<TrackFormInput>(EMPTY_TRACK_FORM);
   const [result, setResult] = useState<TrackFileResult | null>(null);

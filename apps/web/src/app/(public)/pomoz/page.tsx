@@ -14,6 +14,7 @@ import { formatDayLong } from "@/lib/format-day";
 import { readCityPages } from "@/lib/city-catalog-files";
 import { editOnGithubUrl } from "@/lib/content-source";
 import { CITY_RECIPE_URL, CONTRIBUTING_PR_URL, HELP_PATHS, newCityFileUrl, PR_PATHS } from "@/lib/help-paths";
+import { plTrackBuilder } from "./dodaj-bieznie/texts";
 
 const PATH = "/pomoz";
 const TITLE = t("help.title");
@@ -226,7 +227,7 @@ export default function HelpPage() {
       </p>
       <p className="max-w-prose text-md text-ink">
         <Link href="/pomoz/dodaj-bieznie" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
-          {t("help.trackBuilder.link")}
+          {plTrackBuilder.link}
         </Link>
       </p>
       <p className="max-w-prose text-md text-ink">

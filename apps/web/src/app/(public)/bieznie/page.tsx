@@ -14,6 +14,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { readCityPages } from "@/lib/city-catalog-files";
 import { readTracks } from "@/lib/track-files";
+import { plTrackBuilder } from "../pomoz/dodaj-bieznie/texts";
 
 const PATH = "/bieznie";
 const TITLE = x.title;
@@ -85,7 +86,7 @@ export default function TracksPage() {
       </p>
       <p className="max-w-prose text-sm">
         <Link href="/pomoz/dodaj-bieznie" className="text-accent underline underline-offset-2">
-          {t("help.trackBuilder.link")}
+          {plTrackBuilder.link}
         </Link>
       </p>
       <script
