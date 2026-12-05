@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { DayQuality } from "@wydolni/core/meal-score";
 import { addDays, localDay } from "@wydolni/core/local-day";
+import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { type DayKind, type DayTargetResult, type Nutrients, type Per100g, mealTotals, parseRecipeIngredients, recipePerServing, recipeTotals } from "@wydolni/core/meals";
 import { type WeightTrend, personalThresholds, recoveryForDay, weightTrend } from "@wydolni/core/wellness";
 import type { RecoveryAssessment } from "@wydolni/core/recovery";
@@ -38,6 +39,8 @@ export interface DayData {
   recent: Food[];
   /** ostatnio zapisane pory posiłków (14 dni przed dniem) — podpowiedź „jak ostatnio” */
   lastMeals: LastMeal[];
+  /** usual portions per food, learned from the user's own logged meals */
+  portions: PersonalPortion[];
   waterMl: number;
   /** stored water for the 7 days ending on `day` */
   waterRows: { day: string; ml: number }[];
@@ -76,7 +79,7 @@ export type Repos = ReturnType<typeof useRepos>;
 
 /** `health` — zgoda na Dane o zdrowiu; bez niej waga i regeneracja nie są czytane (cel z „Danych do wyliczeń”). */
 async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayData> {
-  const [meals, foods, recipes, templates, favorites, recent, lastMeals, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] =
+  const [meals, foods, recipes, templates, favorites, recent, lastMeals, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] =
     await Promise.all([
       repos.nutrition.mealsForDay(day),
       repos.nutrition.ownFoods(),
@@ -85,6 +88,7 @@ async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayD
       repos.nutrition.favoriteFoodIds(),
       repos.nutrition.recentFoods(),
       repos.nutrition.lastMeals(day),
+      repos.nutrition.usualPortions(),
       repos.nutrition.waterFor(day),
       repos.nutrition.getSettings(),
       repos.nutrition.profileBody(),
@@ -111,6 +115,7 @@ async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayD
     favorites,
     recent,
     lastMeals,
+    portions,
     waterMl,
     waterRows,
     trainingDates: (stripActivities ?? []).map((a) => a.local_date),

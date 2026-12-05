@@ -5,6 +5,7 @@ import { warsawHour } from "@wydolni/core/activity-model";
 import { mealTypeForHour, scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
 import { MEAL_TYPES, parseTemplateItems, type Food, type MealType } from "@wydolni/data/nutrition";
+import { portionGramsFor, rangeFor } from "@wydolni/core/personal-portions";
 import { foodEntry, offToFoodInput } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
@@ -14,7 +15,7 @@ import { useAiStatus } from "@/lib/ai-status";
 import { AiMealPanel } from "./AiMealPanel";
 import { AmountFields, entryNutrients, errorText, Preview, useAmount } from "./entry";
 import { FoodPicker } from "./FoodPicker";
-import { checkNumber, fmt, type NumberCheck } from "./format";
+import { checkNumber, fmt, toField, type NumberCheck } from "./format";
 import { type DayData, type Repos, foodLabel, recipeServing } from "./model";
 import { OffAttribution } from "./OffSearch";
 import { Kcal, Notice, RemoveIcon, Segmented, Select, SmallButton } from "./ui";
@@ -47,6 +48,7 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
 
   const food = picked?.kind === "food" ? picked.food : null;
   const amount = useAmount(food);
+  const usualRange = food ? rangeFor(data.portions, food.id, "g") : undefined;
   const servings = checkNumber(servingsText, 0.1, 50, true);
   const offGrams = checkNumber(offGramsText, 1, 5000, true);
   const recipe = data.recipes.find((r) => r.id === recipeId) ?? null;
@@ -188,6 +190,11 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
             {picked.kind === "food" ? (
               <>
                 <AmountFields food={picked.food} amount={amount} showErrors={submitted} />
+                {usualRange ? (
+                  <p className="text-sm text-muted">
+                    {t("nutrition.add.usualPortion", { low: usualRange.low, high: usualRange.high })}
+                  </p>
+                ) : null}
                 {amount.entry ? <Preview n={entryNutrients(amount.entry)} grams={amount.unit === "g" ? null : amount.entry.grams} /> : null}
               </>
             ) : (
@@ -211,6 +218,12 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
             repos={repos}
             onPickFood={(f) => {
               setPicked({ kind: "food", food: f });
+              // The user's own usual amount (needs enough logged meals); otherwise the default as before.
+              const usual = portionGramsFor(data.portions, f.id, "g", 0);
+              if (usual.personal) {
+                amount.setUnit("g");
+                amount.setAmountText(toField(usual.grams));
+              }
               setStatus(null);
             }}
             onPickOff={(f) => {

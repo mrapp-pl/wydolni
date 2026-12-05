@@ -133,6 +133,7 @@ export const plNutrition = {
       quick: "Szybkie kcal",
     },
     searchLabel: "Szukaj produktu",
+    usualPortion: "Twoja zwykła porcja: ok. {low}–{high} g (z Twoich zapisanych posiłków).",
     searchHint: "Twoje produkty i produkty podstawowe (owoce, warzywa, kasze, mięso…) od razu; produkty w opakowaniach znajdziesz w Open Food Facts (nazwa albo kod kreskowy).",
     genericResults: "Produkty podstawowe i dania",
     dishBadge: "Danie",

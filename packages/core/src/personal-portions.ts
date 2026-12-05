@@ -99,3 +99,22 @@ export function rangeFor(
   const p = portions.find((x) => x.foodId === foodId && x.unit === unit);
   return p ? { low: p.low, high: p.high } : undefined;
 }
+
+/** The meal fields needed to learn portions (a subset of a logged meal row). */
+export interface PortionMealRow {
+  food_id: string | null;
+  grams: number | null;
+}
+
+/**
+ * Turns already-logged meals into portion events (unit "g": the whole amount eaten, whatever unit it was typed in).
+ * Rows without a food or a positive weight are skipped. A logged amount is a confirmed amount, so the estimate is the same value.
+ */
+export function portionEventsFromMeals(rows: readonly PortionMealRow[]): PortionEvent[] {
+  const out: PortionEvent[] = [];
+  for (const r of rows) {
+    if (!r.food_id || r.grams === null || !Number.isFinite(r.grams) || r.grams <= 0) continue;
+    out.push({ foodId: r.food_id, unit: "g", estimatedGrams: r.grams, confirmedGrams: r.grams });
+  }
+  return out;
+}

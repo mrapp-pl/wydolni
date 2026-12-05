@@ -6,6 +6,7 @@
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import type { AmountUnit } from "@wydolni/core/meals";
+import { personalPortions, portionEventsFromMeals, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { addWater as addWaterMl } from "@wydolni/core/water";
 import { Constants, type Enums, type Json, type Tables } from "@wydolni/db";
 import { localCollection, type BaseRow, type CollectionOptions } from "./collection";
@@ -327,6 +328,11 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
 
     mealsForDay(day: string) {
       return meals.list((m) => mine(m) && m.day === day);
+    },
+
+    /** The user's usual portions per food, learned from their own logged meals (no new data stored). */
+    async usualPortions(): Promise<PersonalPortion[]> {
+      return personalPortions(portionEventsFromMeals(await meals.list(mine)));
     },
 
     addMeal(input: MealInput) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personalPortions, portionGramsFor, rangeFor, type PortionEvent } from "./personal-portions";
+import { personalPortions, portionEventsFromMeals, portionGramsFor, rangeFor, type PortionEvent } from "./personal-portions";
 
 const ev = (confirmedGrams: number, foodId = "rice", unit = "g"): PortionEvent => ({
   foodId,
@@ -60,5 +60,26 @@ describe("personalPortions", () => {
     const copy = events.map((e) => ({ ...e }));
     personalPortions(events);
     expect(events).toEqual(copy);
+  });
+});
+
+describe("portionEventsFromMeals", () => {
+  it("keeps meals with a food and a positive weight, as grams events", () => {
+    const events = portionEventsFromMeals([
+      { food_id: "rice", grams: 150 },
+      { food_id: null, grams: 100 },
+      { food_id: "rice", grams: null },
+      { food_id: "rice", grams: 0 },
+      { food_id: "oats", grams: 60 },
+    ]);
+    expect(events.map((e) => [e.foodId, e.unit, e.confirmedGrams])).toEqual([
+      ["rice", "g", 150],
+      ["oats", "g", 60],
+    ]);
+  });
+
+  it("feeds personalPortions: three logged amounts give a usual portion", () => {
+    const p = personalPortions(portionEventsFromMeals([{ food_id: "rice", grams: 140 }, { food_id: "rice", grams: 160 }, { food_id: "rice", grams: 150 }]));
+    expect(p[0]).toMatchObject({ foodId: "rice", grams: 150, low: 145, high: 155 });
   });
 });
