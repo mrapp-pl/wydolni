@@ -27,6 +27,7 @@ const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
     "grupa-biegowa-dla-poczatkujacych",
     "bieganie-z-kims-o-innym-tempie",
     "bieganie-z-psem",
+    "jak-sie-zmotywowac-do-biegania",
   ],
   race: [
     "jaki-dystans-na-pierwszy-start",
