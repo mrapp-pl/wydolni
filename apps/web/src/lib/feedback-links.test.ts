@@ -47,6 +47,14 @@ describe("feedbackLinks", () => {
   describe("ideaUrlForPhrase", () => {
     const text = { title: "Pomysł: kalkulator — {phrase}", problem: "Szukam: „{phrase}”" };
 
+    it("wstawia frazę dosłownie, bez rozwijania wzorców $& $' $` i $$", () => {
+      for (const phrase of ["a$&b", "a$'b", "a$`b", "a$$b"]) {
+        const url = new URL(ideaUrlForPhrase(phrase, text));
+        expect(url.searchParams.get("title"), phrase).toBe(`Pomysł: kalkulator — ${phrase}`);
+        expect(url.searchParams.get("problem"), phrase).toBe(`Szukam: „${phrase}”`);
+      }
+    });
+
     it("koduje frazę i wstawia ją do tytułu i opisu szablonu „Pomysł”", () => {
       const url = new URL(ideaUrlForPhrase("żele & woda=100%", text));
       expect(url.origin + url.pathname).toBe("https://github.com/mrapp-pl/wydolni/issues/new");
@@ -148,6 +156,10 @@ describe("raceCorrectionUrl", () => {
     expect(url.searchParams.get("title")).toBe("Poprawka startu: Półmaraton Łódź");
     expect(url.searchParams.get("start")).toBe("https://www.wydolni.pl/starty/polmaraton-lodz-2027");
     expect([...url.searchParams.keys()].sort()).toEqual(["start", "template", "title"]);
+  });
+  it("wstawia nazwę dosłownie, także ze wzorcami $& i $$", () => {
+    const url = new URL(raceCorrectionUrl({ id: "x-2027", name: "Bieg $& za $$" }, title));
+    expect(url.searchParams.get("title")).toBe("Poprawka startu: Bieg $& za $$");
   });
   it("przycina tytuł do 120 znaków i pomija niepoprawny identyfikator", () => {
     const url = new URL(raceCorrectionUrl({ id: "../x?y", name: "A".repeat(300) }, title));
