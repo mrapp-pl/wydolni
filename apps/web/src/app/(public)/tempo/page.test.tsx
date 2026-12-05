@@ -17,6 +17,13 @@ describe("/tempo hub", () => {
     expect(list?.itemListElement?.[0]?.url).toBe(`https://www.wydolni.pl/tempo/${RACE_TARGETS[0]!.slug}`);
   });
 
+  it("writes every speed with one decimal so the column aligns, and does not repeat the group name as a visible caption", () => {
+    const speeds = [...html.matchAll(/<td class="py-2 pr-3 tabular-nums text-ink">(\d+(?:,\d+)?)<\/td>/g)].map((m) => m[1]!);
+    expect(speeds.length).toBeGreaterThan(0);
+    for (const v of speeds) expect(v).toMatch(/^\d+,\d$/);
+    expect(html).not.toMatch(/<caption class="[^"]*text-ink/);
+  });
+
   it("groups the pace tables by distance in disclosures, only the first one open", () => {
     expect(html.match(/<details[^>]* open/g)).toHaveLength(1);
   });

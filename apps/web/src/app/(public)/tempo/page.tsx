@@ -9,6 +9,7 @@ import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
 import { ContentCard } from "@/components/ui/ContentCard";
+import { formatDecimal } from "@wydolni/core/calculators";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { HubHeader } from "@/components/ui/HubHeader";
@@ -37,7 +38,8 @@ function PaceTable({ name, rows }: { name: string; rows: readonly TempoHubRow[] 
   return (
     <ScrollRegion label={name}>
       <table className="w-full text-md">
-        <caption className="pb-2 text-left text-sm font-semibold text-ink">{name}</caption>
+        {/* Visually hidden: the surrounding disclosure already shows the same name. */}
+        <caption className="sr-only">{name}</caption>
         <thead>
           <tr className="border-b border-line text-left text-sm text-muted">
             <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colTarget")}</th>
@@ -53,7 +55,7 @@ function PaceTable({ name, rows }: { name: string; rows: readonly TempoHubRow[] 
               <td className="py-2 pr-3 tabular-nums text-ink">
                 {r.pace} {tc("calc.tempoHub.paceUnit")}
               </td>
-              <td className="py-2 pr-3 tabular-nums text-ink">{String(r.speedKmh).replace(".", ",")}</td>
+              <td className="py-2 pr-3 tabular-nums text-ink">{formatDecimal(r.speedKmh, 1)}</td>
               <td className="py-2">
                 {r.slug ? (
                   <Link href={`/tempo/${r.slug}`} className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
