@@ -31,3 +31,14 @@ export function rangeParts(low: number, high: number, minSpread = 0.03): { text:
   if (mid === 0 || (hi - lo) / Math.abs(mid) < minSpread) return { text: [fmt(mid)], single: true };
   return { text: [fmt(lo), fmt(hi)], single: false };
 }
+
+/**
+ * One step of a portion control (grams): moves by `step` (default 10 g) and snaps to the step grid, so a value
+ * typed as 137 g goes to 140 g (up) or 130 g (down) instead of 147/127. Clamped to `[min, max]`; non-finite input → `min`.
+ */
+export function stepPortion(grams: number, direction: 1 | -1, opts: { step?: number; min?: number; max?: number } = {}): number {
+  const { step = 10, min = 0, max = 2000 } = opts;
+  if (!Number.isFinite(grams)) return min;
+  const next = direction === 1 ? (Math.floor(grams / step) + 1) * step : (Math.ceil(grams / step) - 1) * step;
+  return Math.min(max, Math.max(min, next));
+}

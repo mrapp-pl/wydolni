@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { weekView } from "./week-view";
+
+describe("weekView", () => {
+  const base = { date: "2026-12-03", today: "2026-12-03" };
+
+  it("returns seven days Monday to Sunday and flags today", () => {
+    const v = weekView({ ...base, planned: [], done: [] });
+    expect(v.days.map((d) => d.date)).toEqual([
+      "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06",
+    ]);
+    expect(v.days.filter((d) => d.isToday).map((d) => d.date)).toEqual(["2026-12-03"]);
+    expect(v.empty).toBe(true);
+  });
+
+  it("sums planned and done per day and for the week", () => {
+    const v = weekView({
+      ...base,
+      planned: [{ date: "2026-12-01", km: 8 }, { date: "2026-12-01", km: 2 }, { date: "2026-12-05", km: 12 }],
+      done: [{ date: "2026-12-01", km: 10.04 }, { date: "2026-12-02", km: 5 }],
+    });
+    expect(v.days[1]).toMatchObject({ plannedKm: 10, doneKm: 10, missed: false });
+    expect(v.days[2]).toMatchObject({ plannedKm: 0, doneKm: 5 });
+    expect(v.plannedKm).toBe(22);
+    expect(v.doneKm).toBe(15);
+    expect(v.empty).toBe(false);
+  });
+
+  it("marks only past planned days with no run as missed", () => {
+    const v = weekView({ ...base, planned: [{ date: "2026-12-02", km: 6 }, { date: "2026-12-03", km: 6 }, { date: "2026-12-04", km: 6 }], done: [] });
+    expect(v.days.filter((d) => d.missed).map((d) => d.date)).toEqual(["2026-12-02"]);
+  });
+
+  it("ignores invalid or non-positive distances and days outside the week", () => {
+    const v = weekView({ ...base, planned: [{ date: "2026-12-01", km: NaN }, { date: "2026-12-14", km: 9 }], done: [{ date: "2026-12-01", km: -3 }] });
+    expect(v.empty).toBe(true);
+  });
+});
