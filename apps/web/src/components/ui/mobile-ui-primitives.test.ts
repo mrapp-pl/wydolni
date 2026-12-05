@@ -12,7 +12,7 @@ function files(dir: string): string[] {
 }
 
 describe("mobile UI primitives live in components/ui (one place, like the web)", () => {
-  it.each(["Badge", "Segmented", "Row", "Notice", "Stat", "StepFlow", "QuickLogRow"])("%s exists in components/ui", (name) => {
+  it.each(["Badge", "Segmented", "Row", "Notice", "Stat", "StepFlow", "QuickLogRow", "ProgressMeter", "PortionStepper"])("%s exists in components/ui", (name) => {
     expect(existsSync(join(root, `components/ui/${name}.tsx`))).toBe(true);
   });
 
@@ -49,5 +49,25 @@ describe("mobile UI primitives live in components/ui (one place, like the web)",
     expect(src).toMatch(/accessibilityRole="button"/);
     expect(src).toMatch(/minHeight: layout\.touch/);
     expect(src).toMatch(/\{a\.label\}/);
+  });
+
+  it("ProgressMeter needs no SVG library and says the state in words, with a text alternative", () => {
+    const src = readFileSync(join(root, "components/ui/ProgressMeter.tsx"), "utf8");
+    expect(src).not.toMatch(/from "react-native-svg"/);
+    expect(src).toMatch(/accessibilityRole="progressbar"/);
+    expect(src).toMatch(/accessibilityLabel=\{word \? `\$\{label\}, \$\{word\}` : label\}/);
+    expect(src).toMatch(/<Icon name=/);
+    expect(src).toMatch(/\{word\}/);
+    expect(src).toMatch(/progressOf/);
+  });
+
+  it("PortionStepper steps through core, has touch-size buttons and an adjustable value for screen readers", () => {
+    const src = readFileSync(join(root, "components/ui/PortionStepper.tsx"), "utf8");
+    expect(src).toMatch(/stepPortion/);
+    expect(src).toMatch(/width: layout\.touch/);
+    expect(src).toMatch(/height: layout\.touch/);
+    expect(src).toMatch(/accessibilityRole="adjustable"/);
+    expect(src).toMatch(/onAccessibilityAction/);
+    expect(src).not.toMatch(/from "@react-native-community\/slider"/);
   });
 });
