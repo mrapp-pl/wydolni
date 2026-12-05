@@ -57,3 +57,7 @@ export const CITY_RECIPE_URL = `${REPO_URL}/blob/main/content/miasta/README.md`;
  */
 export const newRaceFileUrl = (filename: string, json: string): string =>
   `${REPO_URL}/new/main/content/starty?filename=${encodeURIComponent(filename)}&value=${encodeURIComponent(json)}`;
+
+/** GitHub "create new file" page for a recurring run with the JSON prefilled. Opens in the user's browser; nothing is sent from the app. */
+export const newRecurringFileUrl = (filename: string, json: string): string =>
+  `${REPO_URL}/new/main/content/cykliczne?filename=${encodeURIComponent(filename)}&value=${encodeURIComponent(json)}`;

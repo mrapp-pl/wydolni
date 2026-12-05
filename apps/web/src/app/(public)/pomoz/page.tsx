@@ -220,6 +220,11 @@ export default function HelpPage() {
         </Link>
       </p>
       <p className="max-w-prose text-md text-ink">
+        <Link href="/pomoz/dodaj-bieg-cykliczny" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+          {t("help.recurringBuilder.link")}
+        </Link>
+      </p>
+      <p className="max-w-prose text-md text-ink">
         <Link href="/pomoz/dodaj-miasto" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
           {t("help.cityBuilder.link")}
         </Link>
