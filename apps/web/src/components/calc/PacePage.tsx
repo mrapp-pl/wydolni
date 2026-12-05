@@ -9,6 +9,10 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, C
 import { Card } from "@/components/ui/Card";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { H2_CLASS, PAGE_STACK } from "@/components/ui/layout";
+import { InShort } from "@/components/article/InShort";
+import { NextStepCard } from "@/components/article/NextStepCard";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
@@ -79,10 +83,13 @@ export function PacePage({ paceSecPerKm }: { paceSecPerKm: number }) {
   ];
   const pill = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
 
+  const [nextLink, ...moreLinks] = links;
+
   return (
-    <>
+    <div className={PAGE_STACK}>
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
-      <PageHeader title={title} lead={k("lead")} />
+      <PageHeader title={title} />
+      <InShort>{k("lead")}</InShort>
       <FreeNote />
       <Card>
         <ScrollRegion label={k("caption")}>
@@ -114,18 +121,18 @@ export function PacePage({ paceSecPerKm }: { paceSecPerKm: number }) {
         />
       </div>
       <p className="max-w-prose text-xs text-muted">{k("disclaimer")}</p>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{k("faqTitle")}</h2>
+      <section className="flex max-w-prose flex-col gap-3">
+        <h2 className={H2_CLASS}>{k("faqTitle")}</h2>
         {faq.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="max-w-prose text-md text-ink">{f.a}</p>
-          </div>
+          <Disclosure key={f.q} summary={f.q}>
+            {f.a}
+          </Disclosure>
         ))}
       </section>
+      {nextLink ? <NextStepCard href={nextLink.href} label={nextLink.label} /> : null}
       {goals.length > 0 ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{k("linkGoalsTitle")}</h2>
+          <h2 className={H2_CLASS}>{k("linkGoalsTitle")}</h2>
           <ul className="flex flex-wrap gap-2">
             {goals.map((g) => (
               <li key={g.slug}>
@@ -135,31 +142,33 @@ export function PacePage({ paceSecPerKm }: { paceSecPerKm: number }) {
           </ul>
         </section>
       ) : null}
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
-        <ul className="flex flex-wrap gap-2">
-          {links.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className={pill}>{l.label}</Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="max-w-prose">
+        <Disclosure summary={tc("calc.paceTable.linksTitle")}>
+          <ul className="flex flex-wrap gap-2">
+            {moreLinks.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className={pill}>{l.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      </div>
       <nav aria-label={k("neighbourNav")} className="flex flex-wrap gap-2">
         {prev !== null ? <Link href={pathOf(prev)} className={pill}>{tc("calc.paceTable.pacePage.prevPace", { pace: pacePageData(prev)?.pace ?? "" })}</Link> : null}
         {next !== null ? <Link href={pathOf(next)} className={pill}>{tc("calc.paceTable.pacePage.nextPace", { pace: pacePageData(next)?.pace ?? "" })}</Link> : null}
       </nav>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{k("otherPaces")}</h2>
-        <ul className="flex flex-wrap gap-2">
-          {PACE_PAGES.filter((p) => p !== paceSecPerKm).map((p) => (
-            <li key={p}>
-              <Link href={pathOf(p)} className={pill}>{tc("calc.paceTable.pacePage.linkPaceName", { pace: pacePageData(p)?.pace ?? "" })}</Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="max-w-prose">
+        <Disclosure summary={`${k("otherPaces")} (${PACE_PAGES.length - 1})`}>
+          <ul className="flex flex-wrap gap-2">
+            {PACE_PAGES.filter((p) => p !== paceSecPerKm).map((p) => (
+              <li key={p}>
+                <Link href={pathOf(p)} className={pill}>{tc("calc.paceTable.pacePage.linkPaceName", { pace: pacePageData(p)?.pace ?? "" })}</Link>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      </div>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </>
+    </div>
   );
 }

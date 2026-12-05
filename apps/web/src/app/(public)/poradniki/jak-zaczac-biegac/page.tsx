@@ -46,6 +46,7 @@ const TOOLS = [
   ["/postanowienie", "toolResolution"],
   ["/kalkulatory/wyzwanie-miesieczne", "toolMonth"],
   ["/narzedzia/marszobieg", "toolRunWalk"],
+  ["/poradniki/jak-sie-zmotywowac-do-biegania", "toolMotivation"],
   ["/poradniki/jak-wolno-biegac", "toolEasyPace"],
   ["/poradniki/jak-oddychac-podczas-biegania", "toolBreathing"],
   ["/poradniki/pierwszy-start-na-5-km", "toolFirst5k"],

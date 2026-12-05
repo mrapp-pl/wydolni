@@ -17,6 +17,7 @@ export const GUIDE_LABELS: Readonly<Record<string, () => string>> = {
   "etykieta-biegacza": g("runningEtiquette"),
   "bieganie-z-psem": g("dogRun"),
   "bieganie-po-sniegu-i-lodzie": g("snowIce"),
+  "jak-sie-zmotywowac-do-biegania": g("motivation"),
   "bieganie-rano-czy-wieczorem": g("dayTime"),
   "jak-zaczac-biegac": g("startRunning"),
   "jaki-czas-zadeklarowac-na-starcie": g("declaredTime"),

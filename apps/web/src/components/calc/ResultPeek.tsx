@@ -5,6 +5,9 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { BigNumber } from "@/components/ui/BigNumber";
 import { ABOVE_BOTTOM_NAV } from "@/components/ui/layout";
 
+/** Set on `<body>` while the bar is visible; `StickyAction` reads it (UX decision 35). */
+export const PEEK_ATTR = "data-peek-bar";
+
 type Peek = { label: string; value: string };
 
 // The headline number of `ResultHero` is the first BigNumber at hero (40 px) or card (32 px) size inside the tool.
@@ -72,7 +75,15 @@ function ResultPeekBar({ root }: { root: RefObject<HTMLDivElement | null> }) {
     hero?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   };
 
-  return peek && below && !typing ? (
+  const visible = Boolean(peek && below && !typing);
+  // Decision 35: one pinned bar at a time. While this bar is up, `StickyAction` falls back to its in-flow position.
+  useEffect(() => {
+    if (!visible) return;
+    document.body.setAttribute(PEEK_ATTR, "");
+    return () => document.body.removeAttribute(PEEK_ATTR);
+  }, [visible]);
+
+  return visible && peek ? (
         <div className={`fixed inset-x-0 ${ABOVE_BOTTOM_NAV} z-10 flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2 wide:hidden print:hidden`}>
           <p aria-hidden="true" className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate text-xs text-muted">{peek.label}</span>
