@@ -238,6 +238,9 @@ export const pl = {
       kindRace: "Start",
       kindUnit: "Jednostka",
       notFoundLabel: "Poszukaj na stronie",
+      report: "Zgłoś pomysł na stronę (zgłoszenie jest publiczne)",
+      reportTitle: "Pomysł: brak strony — {phrase}",
+      reportProblem: "Szukałem(-am) na stronie frazy „{phrase}” i nic nie znalazłem(-am).",
     },
     notFound: {
       title: "Nie ma takiej strony",

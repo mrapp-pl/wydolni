@@ -12,6 +12,9 @@ const labels: SiteSearchLabels = {
   empty: "No results",
   popular: "Popular",
   truncated: "Truncated",
+  report: "Suggest a page",
+  reportTitle: "Idea: {phrase}",
+  reportProblem: "Looked for “{phrase}”",
   count: { one: "{count} result", few: "{count} results", many: "{count} results", other: "{count} results" },
   kinds: { calculator: "Calculator", tool: "Tool", guide: "Guide", term: "Term", plan: "Plan", city: "City", race: "Race", unit: "Unit" },
 };
@@ -59,5 +62,32 @@ describe("SiteSearch live region (#1112)", () => {
     expect(live()).toBe("");
     await act(async () => vi.advanceTimersByTime(ANNOUNCE_DELAY_MS));
     expect(live()).toBe("No results");
+  });
+});
+
+describe("SiteSearch empty-result idea link (#1102)", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  async function search(q: string) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => createRoot(host).render(<SiteSearch entries={entries} labels={labels} />));
+    await act(async () => setValue(host.querySelector("input") as HTMLInputElement, q));
+    return host.querySelector<HTMLAnchorElement>('a[href^="https://github.com/"]');
+  }
+
+  it("is hidden while there are results", async () => {
+    expect(await search("pace")).toBeNull();
+  });
+
+  it("carries the phrase literally (`$&`, emoji) and caps it at 80 characters", async () => {
+    const a = await search("zzz$&🏃" + "x".repeat(100));
+    const url = new URL(a?.href ?? "");
+    const title = url.searchParams.get("title") ?? "";
+    expect(title.startsWith("Idea: zzz$&🏃x")).toBe(true);
+    expect([...title.replace("Idea: ", "")]).toHaveLength(80);
+    expect(url.searchParams.get("template")).toBe("pomysl.yml");
   });
 });

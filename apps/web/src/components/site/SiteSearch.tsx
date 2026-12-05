@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { SEARCH_MAX_RESULTS, searchEntries, type SearchEntry, type SearchKind } from "@wydolni/core/site-search";
+import { ideaUrlForPhrase } from "@/lib/feedback-links";
+import { ExternalLink } from "@/components/ui/ExternalLink";
 import { Card } from "@/components/ui/Card";
 import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
@@ -15,6 +17,10 @@ export interface SiteSearchLabels {
   empty: string;
   popular: string;
   truncated: string;
+  /** Link text, prefilled issue title and body (`{phrase}` is replaced with the query) shown when nothing was found. */
+  report: string;
+  reportTitle: string;
+  reportProblem: string;
   /** Plural forms with a `{count}` placeholder. */
   count: PluralForms;
   kinds: Record<SearchKind, string>;
@@ -103,6 +109,16 @@ export function SiteSearch({ entries, labels, popular = [] }: { entries: readonl
             </li>
           ))}
         </ul>
+      ) : null}
+      {searching && results.length === 0 ? (
+        <p className="max-w-prose text-md text-ink">
+          <ExternalLink
+            href={ideaUrlForPhrase(query, { title: labels.reportTitle, problem: labels.reportProblem })}
+            className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2"
+          >
+            {labels.report}
+          </ExternalLink>
+        </p>
       ) : null}
       {results.length === 0 && popular.length > 0 ? (
         <section aria-labelledby={`${inputId}-popular`} className="max-w-prose">

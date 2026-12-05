@@ -90,6 +90,9 @@ export default async function SearchPage() {
           empty: t("site.search.empty"),
           popular: t("site.search.popular"),
           truncated: t("site.search.truncated"),
+          report: t("site.search.report"),
+          reportTitle: t("site.search.reportTitle"),
+          reportProblem: t("site.search.reportProblem"),
           count: {
             one: tp("site.search.count", 1, { count: "{count}" }),
             few: tp("site.search.count", 2, { count: "{count}" }),
