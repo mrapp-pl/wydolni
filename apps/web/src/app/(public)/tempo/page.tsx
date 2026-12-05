@@ -185,11 +185,16 @@ export default function TempoHubPage() {
         <h2 id="tempo-faq" className={H2_CLASS}>
           {tc("calc.tempoHub.faqTitle")}
         </h2>
-        {faq.map((f) => (
-          <Disclosure key={f.q} summary={f.q}>
-            <p className="max-w-prose">{f.a}</p>
-          </Disclosure>
-        ))}
+        {/* One closed row instead of four; the answers stay in the HTML (and in the FAQPage JSON-LD). */}
+        <Disclosure summary={tc("calc.tempoHub.faqToggle")}>
+          <div className="flex flex-col gap-3">
+            {faq.map((f) => (
+              <Disclosure key={f.q} summary={f.q}>
+                <p className="max-w-prose">{f.a}</p>
+              </Disclosure>
+            ))}
+          </div>
+        </Disclosure>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </div>

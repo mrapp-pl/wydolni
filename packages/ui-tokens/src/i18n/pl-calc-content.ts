@@ -1402,6 +1402,7 @@ export const plCalcContent = {
     searchEmpty: "Brak wierszy pasujących do wyszukiwania.",
     cardsTitle: "Strony celów z międzyczasami",
     cardsToggle: "Wszystkie strony celów",
+    faqToggle: "Pokaż pytania i odpowiedzi (4)",
     cardsLead: "Dla tych celów przygotowaliśmy tabele międzyczasów (co kilometr na 5 i 10 km, co 5 km na dłuższych dystansach) i wariant z negative splitem.",
     faqTitle: "Najczęstsze pytania",
     disclaimer: "Tabele są informacją orientacyjną: wynik zależy od trasy, pogody i formy. Nie zastępują planu treningowego ani porady lekarza lub trenera.",
