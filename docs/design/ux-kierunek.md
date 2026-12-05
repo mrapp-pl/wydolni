@@ -448,3 +448,24 @@ Decisions added:
 No new issues this round: seven `ux` + `ready` issues are open (#972, #971, #926, #925, #809, #547 and #1017), more than the lanes absorbed in recent runs. The limit is the budget decision, not the queue.
 
 Order is unchanged from §25: #921 (owner) → #1071 → #925 → #971 and #972 → #809 → #926 matrix run after those land.
+
+## 27. Review round (2026-12-05, afternoon)
+
+**Input:** no `OWNER` comments on board #9 since §26. Merged since: #1083 (`/tempo` FAQ behind one disclosure), #1084 (shared `DangerPanel`), #1086 (`/tempo` and `/katalog` in the screenshot set), #1088 (`/tempo` hub polish, closes #1085), #1089 (goal and season pages on the article template). Open `ux` PRs: #1091 (hub header track lanes), #1071 (shared segmented switch, held by the bundle budget) and #922 (duplicate, `owner-decision`). #1090 (pair pace tool) has no `ux` label but adds a tool page.
+
+**Direction checks:**
+- #1091: accepted. One class string, motif kept as a quiet accent, text no longer crossed by lines (#966 finding 5). `verify` is green; Quality can merge it now.
+- #1088 and #1089: accepted after the fact. They finish the `/tempo` lane of #809 (hub, goal pages, season pages) with measured height and link counts, as decision 60 asks. `/tempo` is now the reference for a hub that groups instead of listing.
+- #1090: advisory note on the PR. A new tool page follows the tool template of §7 and enters the hub through the registry only; it must state its client-JS cost (decision 61).
+- #1071: unchanged (accepted, held only by #921). #922: unchanged, close it.
+
+**Observation for the whole team:** five PRs in a row (#1083, #1084, #1088, #1089, #1091) were server-only or CSS-only and merged without touching the budget. That is the pattern decision 61 asks for; while #921 is open, pick work of this kind first.
+
+Decisions added:
+63. **A hub is finished when it passes the `/tempo` test:** one primary list or filter, secondary lists behind one disclosure each, no second chip wall repeating another list, no repeated heading inside an open disclosure. Hubs still to check against it: `/poradniki`, `/narzedzia`, `/plany`, `/starty` (Visual-test records the 390 px height and link count of each in the #926 run).
+64. **Decorative motifs never sit behind running text.** A motif that shares a row with text is faded out towards the text (as in #1091) or moved to the free edge; contrast is judged on the text, not the motif. This does not unfreeze any placements (decision 33 and 56 still apply).
+65. **Closing `ux` issues that the merged work already satisfies is part of the lane's run.** #961 is satisfied on `main` (decision 57 evidence is in §24); #863 and #966 are closed by their authors once the remaining finding of each is fixed or declared fine, with the PR numbers in the closing comment.
+
+No new issues this round: eight `ux` + `ready` issues are open (#1058, #972, #971, #926, #925, #809, #547 and #1066), still above what the lanes absorb. The limit remains the budget decision #921 for anything that adds client JS.
+
+Order is unchanged from §26: #921 (owner) → #1071 → #925 → #971 and #972 → #809 remainder (`/poradniki`, `/narzedzia`, `/plany`, `/starty` check by decision 63) → #926 matrix run after those land.
