@@ -67,7 +67,7 @@ const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
     "bieganie-pod-gore",
   ],
   gear: ["jak-wybrac-buty-biegowe", "koszt-butow-na-kilometr", "jaki-zegarek-do-biegania", "dlaczego-zegarek-pokazuje-wiecej-km"],
-  conditions: ["bieganie-w-upale", "ubior-na-bieganie-zima", "bieganie-w-deszczu", "bieganie-pod-wiatr", "bieganie-po-zmroku", "bieganie-rano-czy-wieczorem", "bieganie-po-sniegu-i-lodzie"],
+  conditions: ["bieganie-w-upale", "ubior-na-bieganie-zima", "bieganie-w-deszczu", "bieganie-pod-wiatr", "bieganie-po-zmroku", "bieganie-ze-sluchawkami", "bieganie-rano-czy-wieczorem", "bieganie-po-sniegu-i-lodzie"],
   routes: ["bieganie-na-bieznii", "bieznia-lekkoatletyczna", "jak-zmierzyc-trase-biegowa", "profil-wysokosciowy-trasy", "trasa-biegu-gorskiego"],
 };
 

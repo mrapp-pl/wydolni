@@ -1387,6 +1387,45 @@ export const plGuides = {
       a3: "Wróć do krótkiego, spokojnego biegu zamiast nadrabiać zaległości. Plan powrotu po przerwie znajdziesz w planach treningowych.",
     },
   },
+  headphones: {
+    name: "Bieganie ze słuchawkami i muzyką: bezpiecznie i wygodnie",
+    title: "Bieganie ze słuchawkami i muzyką: poradnik",
+    description:
+      "Muzyka podczas biegania: jak zachować czujność na trasie, ustawić głośność, dobrać słuchawki, sprawdzić regulamin zawodów i ułożyć playlistę pod tempo.",
+    lead: "Muzyka lub podcast potrafią umilić trening, ale na trasie dzielisz drogę z rowerami, samochodami i innymi biegaczami. Poniżej praktyczne wskazówki, jak słuchać i jednocześnie dobrze słyszeć otoczenie.",
+    disclaimer:
+      "To informacja ogólna o organizacji treningu, nie porada medyczna. Przepisy ruchu drogowego i regulaminy zawodów mają pierwszeństwo przed tymi wskazówkami; w razie wątpliwości co do słuchu zapytaj lekarza.",
+    awarenessTitle: "Słyszeć otoczenie",
+    awarenessBody:
+      "Na ulicach, ścieżkach rowerowych i przy przejściach ważne są dźwięki: dzwonek roweru, sygnał auta, wołanie innego biegacza. Na takich odcinkach zdejmij jedną słuchawkę, ściszaj lub wyłącz muzykę. Muzyka na pełnej głośności lepiej pasuje do bieżni mechanicznej, pustej pętli w parku czy biegu w domu.",
+    volumeTitle: "Głośność i przerwy",
+    volumeBody:
+      "Ustaw taką głośność, przy której nadal usłyszysz rozmowę obok i kroki za sobą. Telefon i zegarek zwykle mają ostrzeżenia o głośności, więc warto je włączyć. Po biegu daj uszom chwilę ciszy zamiast od razu zakładać słuchawki na resztę dnia.",
+    fitTitle: "Dopasowanie i rodzaj słuchawek",
+    fitBody:
+      "Przy bieganiu liczy się to, żeby słuchawki nie wypadały i nie obijały się: dobierz odpowiednie nakładki lub zaczep za ucho, a kabel przypnij pod koszulką. Modele otwarte, które zostawiają ucho wolne, pozwalają lepiej słyszeć otoczenie, a douszne mocniej odcinają od hałasu. Zimą i w deszczu sprawdź, czy słuchawki są odporne na wilgoć.",
+    raceTitle: "Słuchawki na zawodach",
+    raceBody:
+      "Regulaminy biegów różnie podchodzą do słuchawek: część imprez ich zakazuje, część dopuszcza je z zaleceniem ostrożności, a niektóre zalecają jedną słuchawkę. Na trasach otwartych dla ruchu i ze starterami komunikaty organizatora są ważne, więc przed startem przeczytaj regulamin i odprawę.",
+    rhythmTitle: "Playlista pod tempo",
+    rhythmBody:
+      "Rytm utworów może pomagać utrzymać równy krok. Metronom biegowy pokaże, ile uderzeń na minutę odpowiada Twojemu tempu, a w spokojnych biegach lepiej sprawdzają się wolniejsze utwory niż te nakręcające do ścigania. Pamiętaj, że w spokojnym treningu liczy się przede wszystkim wysiłek, nie liczba bitów.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolMetronome: "Metronom biegowy: rytm kroków",
+    toolDark: "Bieganie po zmroku",
+    toolEtiquette: "Etykieta biegacza",
+    toolPaces: "Tempa treningowe: spokojne bieganie",
+    toolEasyPace: "Poradnik: jak wolno biegać",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy można biegać ze słuchawkami?",
+      a1: "Tak, ale zachowaj czujność. Na drogach i ścieżkach współdzielonych ściszaj muzykę albo użyj jednej słuchawki, żeby słyszeć rowery i samochody.",
+      q2: "Czy na zawodach wolno biegać ze słuchawkami?",
+      a2: "To zależy od regulaminu. Część biegów zakazuje słuchawek, część je dopuszcza; sprawdź zapisy organizatora przed startem.",
+      q3: "Jaka muzyka jest dobra do biegania?",
+      a3: "Taka, która Ci pasuje. Do spokojnych biegów wybieraj wolniejsze utwory, a rytm kroków możesz porównać z metronomem biegowym.",
+    },
+  },
   snowIce: {
     name: "Bieganie po śniegu i lodzie: tempo, buty i bezpieczna trasa",
     title: "Bieganie po śniegu i lodzie: praktyczny poradnik",
