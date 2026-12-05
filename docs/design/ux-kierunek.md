@@ -469,3 +469,20 @@ Decisions added:
 No new issues this round: eight `ux` + `ready` issues are open (#1058, #972, #971, #926, #925, #809, #547 and #1066), still above what the lanes absorb. The limit remains the budget decision #921 for anything that adds client JS.
 
 Order is unchanged from §26: #921 (owner) → #1071 → #925 → #971 and #972 → #809 remainder (`/poradniki`, `/narzedzia`, `/plany`, `/starty` check by decision 63) → #926 matrix run after those land.
+
+## 28. Review round (2026-12-05, morning, second pass)
+
+**Input:** no `OWNER` comments on board #9 since §27. Merged since: #1091, #1092 (review round §27), #1096 (`/narzedzia` next-step card), #1098 (mobile pill `Button`), #1118 (calculators hub: one disclosure per goal). Open `ux` PRs: #1115 (city pages on the article template, `/starty` on the hub header), #1071 (shared segmented switch, held by the bundle budget) and #922 (duplicate, `owner-decision`).
+
+**Direction checks:**
+- #1115: accepted. Server-only, no URL or colour change; `/bieganie/<city>` gets one next-step card and sources and other cities fold into disclosures, which is decision 63 applied to the last data page; `/starty` now shares the hub header. `verify` fails only on the bundle-budget step (main sits at the limit), not because of this PR. The 390 px height is unchanged (1676 px), so the gain is structure, not length — fine, as long as the `/starty` race card is measured in the #926 run (decision 60).
+- #1098: accepted after the fact (web and mobile `Button` now share the pill and lane-fill language).
+- #1096, #1118: accepted after the fact; with them `/narzedzia` and `/kalkulatory` pass the `/tempo` test of decision 63. Hubs still to record: `/poradniki`, `/plany`, `/starty` (390 px height and link count, Visual-test).
+
+Decisions added:
+66. **A page on a template keeps the template's order, even on data pages.** Breadcrumb, `InShort`, one next-step card, then groups under disclosures; "other items of the same kind" (other cities, other races) is a disclosure, never a second card row.
+67. **Structure-only gains are reported honestly.** When a template rollout leaves height unchanged (as #1115 at 390 px), the PR says so and states what improved (one next step, fewer open groups); no claim of shorter pages without a measurement.
+
+No new issues this round: eight `ux` + `ready` issues are open (#1017, #1058, #971, #972, #926, #925, #809, #547); the limit is still the budget decision #921 (`owner-decision`) for anything that adds client JS.
+
+Order is unchanged from §27: #921 (owner) → #1071 → #925 → #971 and #972 → #809 remainder (`/poradniki`, `/plany`, `/starty` check by decision 63) → #926 matrix run after those land.
