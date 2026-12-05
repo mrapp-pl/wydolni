@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CALCULATORS, type CalcId } from "@/components/calc/registry";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { CalcSuggestLink } from "@/components/site/CalcSuggestLink";
 import { FreeNote } from "@/components/site/FreeNote";
 import { Card } from "@/components/ui/Card";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: absoluteUrl(PATH) },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: absoluteUrl(PATH), locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: absoluteUrl(PATH), locale: "pl_PL", type: "website" },
 };
 
 /** Kalkulatory górskie w kolejności „od trasy do tempa”; nazwy i adresy z rejestru, opisy z tekstów huba. */

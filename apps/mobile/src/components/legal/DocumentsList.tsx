@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { LEGAL_DOCUMENTS } from "@wydolni/core/legal-documents";
 import { borderWidth, layout, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
-import { Badge } from "@/components/plan/ui";
+import { Badge } from "@/components/ui/Badge";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";

@@ -4,7 +4,7 @@ import { countAllData, deleteAllData, LOCAL_COLLECTIONS, type DataModule } from 
 import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
-import { Row } from "@/components/plan/ui";
+import { Row } from "@/components/ui/Row";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
