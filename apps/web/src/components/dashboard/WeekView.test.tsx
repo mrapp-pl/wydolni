@@ -10,7 +10,7 @@ describe("WeekView day rows", () => {
 
   it("covers planned only, missed, done only and rest", () => {
     expect(dayAriaLabel(day({ plannedKm: 6 }))).toBe("środa 2 grudnia, zaplanowano 6 km");
-    expect(dayAriaLabel(day({ plannedKm: 6, missed: true }))).toBe("środa 2 grudnia, zaplanowano 6 km, nie wykonano");
+    expect(dayAriaLabel(day({ plannedKm: 6, missed: true }))).toBe("środa 2 grudnia, zaplanowano 6 km, opuszczony");
     expect(dayAriaLabel(day({ doneKm: 5 }))).toBe("środa 2 grudnia, wykonano 5 km");
     expect(dayAriaLabel(day())).toBe("środa 2 grudnia, wolne");
   });

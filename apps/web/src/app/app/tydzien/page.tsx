@@ -3,11 +3,11 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { WeekView } from "@/components/dashboard/WeekView";
 import { PanelPage } from "@/components/panel/PanelPage";
 
-export const metadata: Metadata = { title: t("dashboard.weekView.title") };
+export const metadata: Metadata = { title: t("dashboard.week.title") };
 
 export default function WeekPage() {
   return (
-    <PanelPage title={t("dashboard.weekView.title")} back={{ href: "/app", label: t("dashboard.title") }}>
+    <PanelPage title={t("dashboard.week.title")} back={{ href: "/app", label: t("dashboard.title") }}>
       <WeekView />
     </PanelPage>
   );

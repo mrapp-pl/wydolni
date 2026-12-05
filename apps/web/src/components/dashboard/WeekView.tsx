@@ -15,19 +15,13 @@ import { loadDashboard } from "./model";
 
 /** Full text for one day row, read by screen readers instead of the visual cells. */
 export function dayAriaLabel(day: WeekViewDay): string {
-  const label = `${weekdayLong(day.date)} ${dayMonth(day.date)}`;
-  const args = { day: label, planned: formatKm(day.plannedKm), done: formatKm(day.doneKm) };
-  const text =
-    day.plannedKm > 0 && day.doneKm > 0
-      ? t("dashboard.weekView.labelBoth", args)
-      : day.missed
-        ? t("dashboard.weekView.labelMissed", args)
-        : day.plannedKm > 0
-          ? t("dashboard.weekView.labelPlanned", args)
-          : day.doneKm > 0
-            ? t("dashboard.weekView.labelDone", args)
-            : t("dashboard.weekView.labelRest", args);
-  return day.isToday ? t("dashboard.weekView.todayLabel", { label: text }) : text;
+  const parts = [`${weekdayLong(day.date)} ${dayMonth(day.date)}`];
+  if (day.plannedKm > 0) parts.push(t("dashboard.weekView.planned", { km: formatKm(day.plannedKm) }));
+  if (day.doneKm > 0) parts.push(t("dashboard.weekView.done", { km: formatKm(day.doneKm) }));
+  else if (day.missed) parts.push(t("dashboard.week.status.missed"));
+  if (day.plannedKm === 0 && day.doneKm === 0) parts.push(t("dashboard.week.status.none"));
+  if (day.isToday) parts.push(t("dashboard.weekView.today"));
+  return parts.join(", ");
 }
 
 /** A day with a run opens the journal; any other day opens the plan. */
@@ -52,12 +46,12 @@ function DayRow({ day }: { day: WeekViewDay }) {
         <span className="flex flex-col gap-0.5 text-sm" aria-hidden="true">
           {day.plannedKm > 0 ? (
             <span className={day.missed ? "text-bad" : "text-ink"}>
-              {day.missed ? t("dashboard.weekView.missed") : t("dashboard.weekView.planned", { km: formatKm(day.plannedKm) })}
+              {day.missed ? t("dashboard.week.status.missed") : t("dashboard.weekView.planned", { km: formatKm(day.plannedKm) })}
             </span>
           ) : null}
           {day.doneKm > 0 ? <span className="font-semibold text-ink">{t("dashboard.weekView.done", { km: formatKm(day.doneKm) })}</span> : null}
-          {day.plannedKm === 0 && day.doneKm === 0 ? <span className="text-muted">{t("dashboard.weekView.rest")}</span> : null}
-          {day.isToday ? <span className="text-xs font-medium text-accent">{t("dashboard.weekView.todayBadge")}</span> : null}
+          {day.plannedKm === 0 && day.doneKm === 0 ? <span className="text-muted">{t("dashboard.week.status.none")}</span> : null}
+          {day.isToday ? <span className="text-xs font-medium text-accent">{t("dashboard.weekView.today")}</span> : null}
         </span>
       </Link>
     </li>
@@ -82,7 +76,7 @@ export function WeekView() {
         <EmptyState
           icon="plan"
           text={t("dashboard.weekView.emptyText")}
-          action={<ButtonLink href="/app/plan">{t("dashboard.weekView.emptyAction")}</ButtonLink>}
+          action={<ButtonLink href="/app/plan">{t("dashboard.today.makePlan")}</ButtonLink>}
         />
       </Card>
     );
@@ -92,10 +86,10 @@ export function WeekView() {
     <div className="flex flex-col gap-3">
       <p className="text-sm font-semibold text-ink">
         {view.plannedKm > 0
-          ? t("dashboard.weekView.total", { done: formatKm(view.doneKm), planned: formatKm(view.plannedKm) })
-          : t("dashboard.weekView.totalNoPlan", { done: formatKm(view.doneKm) })}
+          ? t("dashboard.week.summary", { done: formatKm(view.doneKm), planned: formatKm(view.plannedKm) })
+          : t("dashboard.week.summaryNoPlan", { done: formatKm(view.doneKm) })}
       </p>
-      <ul aria-label={t("dashboard.weekView.list")} className="grid grid-cols-1 gap-2 md:grid-cols-7">
+      <ul aria-label={t("dashboard.week.title")} className="grid grid-cols-1 gap-2 md:grid-cols-7">
         {view.days.map((day) => (
           <DayRow key={day.date} day={day} />
         ))}
