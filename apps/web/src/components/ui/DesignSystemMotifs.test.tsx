@@ -89,4 +89,10 @@ describe("HubHeader decor and page EmptyState", () => {
     expect(html).toContain("<svg");
     expect(renderToStaticMarkup(<EmptyState icon="journal" text="Opis" />)).not.toContain("<h2");
   });
+
+  it("compact EmptyState announces itself only when `live` (filter results), never by default", async () => {
+    const { EmptyState } = await import("./EmptyState");
+    expect(renderToStaticMarkup(<EmptyState icon="search" text="Brak wyników" live />)).toContain('role="status"');
+    expect(renderToStaticMarkup(<EmptyState icon="search" text="Brak wyników" />)).not.toContain("role=");
+  });
 });
