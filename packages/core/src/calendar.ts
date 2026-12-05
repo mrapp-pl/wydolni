@@ -20,7 +20,7 @@ export function isIsoDate(value: string): boolean {
 function toUtc(date: string): Date {
   const m = DATE_RE.exec(date);
   const d = new Date(0);
-  if (m) d.setUTCFullYear(+m[1], +m[2] - 1, +m[3]);
+  if (m) d.setUTCFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   if (!m || fromUtc(d) !== date) throw new Error(`Niepoprawna data: ${date}`);
   return d;
 }
