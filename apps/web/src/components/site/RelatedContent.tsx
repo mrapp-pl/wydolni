@@ -26,6 +26,8 @@ export const GUIDE_LABELS: Readonly<Record<string, () => string>> = {
   "bieganie-na-bieznii": g("treadmill"),
   "proba-czasowa-5-km": g("timeTrial"),
   "jak-wolno-biegac": g("easyPace"),
+  "tempo-konwersacyjne-test-mowienia": g("talkTest"),
+  "plan-sezonu-biegowego": g("seasonPlan"),
   "bieg-tempowy-co-to-jest": g("tempoRun"),
   "jak-czytac-plan-treningowy": g("readPlan"),
   "gdzie-biegac-nawierzchnie": g("surfaces"),

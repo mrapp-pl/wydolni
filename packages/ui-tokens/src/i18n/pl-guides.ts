@@ -1245,6 +1245,98 @@ export const plGuides = {
       a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
     },
   },
+  talkTest: {
+    name: "Tempo konwersacyjne i test mówienia: jak ocenić spokojny bieg",
+    title: "Tempo konwersacyjne: test mówienia w bieganiu",
+    description:
+      "Czym jest tempo konwersacyjne i test mówienia: jak sprawdzić po odczuciach, czy biegniesz spokojnie, kiedy test zawodzi i jak go łączyć z tempem.",
+    lead: "Test mówienia to prosty sposób oceny wysiłku po odczuciach: jeśli podczas biegu możesz swobodnie mówić pełnymi zdaniami, tempo jest spokojne. Poniżej, jak go stosować i czego od niego nie oczekiwać.",
+    disclaimer:
+      "To informacja ogólna o odczuciu wysiłku, nie porada medyczna ani dietetyczna. Test mówienia nie zastępuje badań ani rady lekarza lub trenera. Jeśli masz wątpliwości co do zdrowia, zapytaj specjalistę.",
+    whatTitle: "Na czym polega test mówienia",
+    whatBody:
+      "W trakcie spokojnego biegu spróbuj powiedzieć na głos kilka zdań, na przykład opowiedzieć, jak minął dzień. Jeśli to się udaje bez łapania powietrza między słowami, biegniesz w tempie konwersacyjnym, zwanym też rozmownym. Jeśli mówisz tylko pojedynczymi słowami, tempo jest wyraźnie szybsze. To opis odczucia, a nie dokładny pomiar.",
+    howTitle: "Jak go zastosować w praktyce",
+    howBody:
+      "Na spokojnych biegach co jakiś czas sprawdź, czy dałbyś radę prowadzić rozmowę. Jeśli nie, zwolnij albo wstaw krótki odcinek marszu. Dobrze działa to w parze z biegiem w grupie: gdy ktoś obok nie może odpowiedzieć, tempo jest za szybkie dla całej ekipy. Kalkulator temp treningowych pokaże orientacyjny zakres na kilometr do porównania z odczuciem.",
+    limitsTitle: "Granice tego testu",
+    limitsBody:
+      "Każdy mówi inaczej i inaczej oddycha, a odczucie zmienia się z pogodą, zmęczeniem i trasą. Test nie wskazuje konkretnego tempa ani żadnej wartości ważnej dla zdrowia, więc nie traktuj go jako wyniku. W upale albo pod górę to samo tempo wymaga większego wysiłku, dlatego przy gorszych warunkach liczy się odczucie, a nie liczby na zegarku.",
+    whenTitle: "Kiedy warto z niego korzystać",
+    whenBody:
+      "Najbardziej przydaje się na rozbieganiach, długich wybieganiach i w pierwszych tygodniach biegania, gdy trudno ocenić własne tempo. Przy odcinkach szybkich i interwałach nie ma sensu go stosować, bo ich celem jest właśnie wyższy wysiłek. Jeśli po spokojnym biegu często czujesz się wyczerpany, spróbuj biec jeszcze wolniej lub przeplatać bieg marszem.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Test mówienia to powszechnie opisywana w poradnikach dla biegaczy praktyczna wskazówka o odczuciu wysiłku, a nie wynik badań ani zalecenie medyczne. Traktuj go jako pomoc w wyborze spokojnego tempa i dopasuj do siebie.",
+    toolsTitle: "Przydatne narzędzia",
+    toolPaces: "Kalkulator temp treningowych",
+    toolEasyPace: "Poradnik: jak wolno biegać",
+    toolRunWalk: "Narzędzie: marszobieg",
+    toolBreathing: "Poradnik: jak oddychać podczas biegania",
+    toolGlossary: "Hasło słownika: tempo rozmowne",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Co to jest tempo konwersacyjne?",
+      a1: "To tempo, przy którym możesz swobodnie mówić pełnymi zdaniami. Potocznie nazywa się je też rozmownym i kojarzy ze spokojnym biegiem.",
+      q2: "Czy test mówienia wystarczy do wyznaczenia tempa treningowego?",
+      a2: "Nie, to tylko wskazówka oparta na odczuciu. Dla każdego wypada przy innym tempie na kilometr, a zakres orientacyjny możesz sprawdzić w kalkulatorze temp treningowych.",
+      q3: "Co zrobić, gdy nie mogę mówić podczas spokojnego biegu?",
+      a3: "Zwolnij albo przeplataj bieg marszem. Jeśli problem się powtarza lub budzi Twoje wątpliwości zdrowotne, zapytaj trenera lub lekarza.",
+    },
+  },
+  seasonPlan: {
+    name: "Plan sezonu biegowego: jak rozplanować starty w roku",
+    title: "Plan sezonu biegowego: jak rozplanować starty",
+    description:
+      "Jak rozplanować sezon biegowy: jeden start główny, starty kontrolne, odstępy między biegami i lżejsze tygodnie. Przykład z kalendarzem startów.",
+    lead: "Dobry sezon to nie jak najwięcej startów, tylko kilka dobrze rozłożonych. Poniżej prosty schemat: jeden bieg główny, starty kontrolne i lżejsze tygodnie wokół każdego z nich.",
+    disclaimer:
+      "To informacja ogólna o planowaniu, nie porada medyczna ani dietetyczna. Obciążenia dopasuj do własnej formy, a przy wątpliwościach zdrowotnych zapytaj lekarza lub trenera.",
+    mainTitle: "Wybierz jeden start główny",
+    mainBody:
+      "Zacznij od startu, na którym zależy Ci najbardziej: to Twój bieg A. Pod niego układasz resztę roku. W aplikacji bieg A dostaje pełny taper: dwa tygodnie przed startem biegasz {taper1}% i {taper2}% zwykłej objętości, a w tygodniu startu {taper3}%. Dwa starty A powinny dzielić co najmniej {minWeeks} tygodni.",
+    tuneupTitle: "Dodaj starty kontrolne",
+    tuneupBody:
+      "Starty B i C służą do sprawdzenia formy i oswojenia się z atmosferą zawodów, a nie do bicia rekordów. Bieg B dostaje tylko lekkie odciążenie przed startem i jeden lżejszy tydzień po nim, a bieg C traktujesz jak trening w tle. Dzięki temu nie tracisz rytmu przygotowań.",
+    gapsTitle: "Zadbaj o odstępy",
+    gapsBody:
+      "Po starcie A plan przewiduje dwa lżejsze tygodnie, po starcie B jeden. Szczegóły dojścia do siebie opisuje poradnik o regeneracji po zawodach, a długość taperu poradnik o taperingu. Przy dwóch startach A bliżej niż {minWeeks} tygodni aplikacja ostrzega, że odstęp jest krótki.",
+    backgroundTitle: "Rozpisz sezon w kalendarzu",
+    backgroundBody:
+      "Wpisz wybrane biegi do kalendarza biegowego, oznacz priorytety A, B i C i sprawdź, w których tygodniach plan się zmienia. Terminy imprez znajdziesz w katalogu startów, a planer wydarzenia pomoże rozpisać dzień zawodów.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Liczby w tym poradniku pochodzą z reguł zaszytych w aplikacji, a nie z badań ani zaleceń medycznych. To uproszczony schemat: dopasuj go do siebie i swojego trenera.",
+    exampleTitle: "Przykład: dwa starty w jednej wiośnie",
+    exampleBody:
+      "Start kontrolny B odbywa się {b}, a start główny A {a}. Tak zmienia się objętość planowana w kolejnych tygodniach (100% to zwykły tydzień):",
+    exampleRow: "Tydzień od {week}: {percent}% objętości — {reason}",
+    reason: {
+      taperA: "taper przed startem A",
+      raceWeekA: "tydzień startu A",
+      recoveryA: "lżejszy tydzień po starcie A",
+      taperB: "tydzień przed startem B",
+      raceWeekB: "tydzień startu B",
+      recoveryB: "lżejszy tydzień po starcie B",
+      raceWeekC: "tydzień startu C",
+    },
+    toolsTitle: "Przydatne narzędzia",
+    toolCalendar: "Kalendarz biegowy na cały rok",
+    toolPlanner: "Planer wydarzenia",
+    toolRaces: "Katalog startów",
+    toolTaper: "Poradnik: tapering przed maratonem",
+    toolRecovery: "Poradnik: regeneracja po zawodach",
+    toolWeeks: "Poradnik: ile tygodni przygotowań",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile startów w sezonie to rozsądna liczba?",
+      a1: "Nie ma jednej liczby. Zacznij od jednego startu głównego i kilku kontrolnych, a dwa starty A rozdziel o co najmniej {minWeeks} tygodni.",
+      q2: "Czym różni się start A od B i C?",
+      a2: "Start A to cel sezonu z pełnym taperem, B to start kontrolny z lekkim odciążeniem, a C traktujesz jak trening w tle.",
+      q3: "Gdzie sprawdzić, jak starty zmienią mój plan?",
+      a3: "W kalendarzu biegowym: dodaj starty z priorytetami, a zobaczysz tygodnie z mniejszą objętością.",
+    },
+  },
   motivation: {
     name: "Jak się zmotywować do biegania: 5 prostych kroków",
     title: "Jak się zmotywować do biegania: poradnik",
@@ -2599,6 +2691,7 @@ export const plGuides = {
     },
   },
   easyPace: {
+    toolTalkTest: "Poradnik: tempo konwersacyjne i test mówienia",
     toolBreathing: "Poradnik: jak oddychać podczas biegania",
     name: "Jak wolno biegać: tempo rozmowne i spokojne biegi",
     title: "Jak wolno biegać: tempo rozmowne i spokojne biegi",

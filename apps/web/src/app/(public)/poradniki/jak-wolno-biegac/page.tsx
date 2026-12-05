@@ -12,7 +12,7 @@ import { relatedForGuide } from "@wydolni/core/related-content";
 const PATH = "/poradniki/jak-wolno-biegac";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
 export const PUBLISHED = "2026-12-03";
-export const MODIFIED = "2026-12-03";
+export const MODIFIED = "2026-12-05";
 
 export const SECTIONS = ["talk", "effort", "share", "runwalk"] as const;
 
@@ -51,6 +51,7 @@ const TOOLS: readonly (readonly [string, string])[] = [
   ["/poradniki/jak-zaczac-biegac", "toolStart"],
   ["/poradniki/jak-oddychac-podczas-biegania", "toolBreathing"],
   ["/poradniki/jak-czytac-plan-treningowy", "toolPlan"],
+  ["/poradniki/tempo-konwersacyjne-test-mowienia", "toolTalkTest"],
   ["/slownik/tempo-rozmowne", "toolGlossary"],
 ];
 
