@@ -28,6 +28,9 @@ async function load(id: RaceSeasonId) {
   return raceSeasonRaces(readRaceCatalog(), id, localDay());
 }
 
+/** The sibling season linked from each hub (spring and autumn holidays, December pair). */
+const OTHER_SEASON: Record<RaceSeasonId, RaceSeasonId> = { majowka: "11-listopada", "11-listopada": "majowka", mikolajki: "sylwester", sylwester: "mikolajki" };
+
 const pathOf = (id: RaceSeasonId) => `/starty/${id}`;
 
 export async function seasonMetadata(id: RaceSeasonId): Promise<Metadata> {
@@ -40,7 +43,7 @@ export async function seasonMetadata(id: RaceSeasonId): Promise<Metadata> {
 export async function SeasonRacesPage({ id }: { id: RaceSeasonId }) {
   const ics = pickMessages(["starty.detail"]);
   const { year, races } = await load(id);
-  const other: RaceSeasonId = id === "majowka" ? "11-listopada" : "majowka";
+  const other = OTHER_SEASON[id];
   const crumbs = [
     { name: t("calc.common.home"), path: "/" },
     { name: t("starty.name"), path: "/starty" },

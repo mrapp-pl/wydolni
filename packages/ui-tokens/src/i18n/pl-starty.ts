@@ -134,6 +134,22 @@ export const plStarty = {
       breadcrumb: "Biegi 11 listopada",
       other: "Biegi na majówkę",
     },
+    mikolajki: {
+      name: "Biegi mikołajkowe {year}",
+      title: "Biegi mikołajkowe {year} — starty 4–8 grudnia",
+      lead: "Starty biegowe z katalogu, które odbywają się między 4 a 8 grudnia {year}, w okolicach Mikołajek. Każdy ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
+      empty: "Nie mamy jeszcze w katalogu żadnego startu na 4–8 grudnia {year} ze świeżo sprawdzoną datą. Znasz taki bieg? Zgłoś go.",
+      breadcrumb: "Biegi mikołajkowe",
+      other: "Biegi sylwestrowe",
+    },
+    sylwester: {
+      name: "Biegi sylwestrowe {year}",
+      title: "Biegi sylwestrowe {year} — starty 28–31 grudnia",
+      lead: "Starty biegowe z katalogu, które odbywają się między 28 a 31 grudnia {year}, na zakończenie roku. Każdy ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
+      empty: "Nie mamy jeszcze w katalogu żadnego startu na 28–31 grudnia {year} ze świeżo sprawdzoną datą. Znasz taki bieg? Zgłoś go.",
+      breadcrumb: "Biegi sylwestrowe",
+      other: "Biegi mikołajkowe",
+    },
   },
   recurring: {
     name: "Biegi cykliczne",

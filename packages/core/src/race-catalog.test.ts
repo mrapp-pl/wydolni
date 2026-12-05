@@ -284,6 +284,14 @@ describe("raceSeasonWindow / raceSeasonRaces", () => {
     expect(raceSeasonWindow("11-listopada", "2027-11-12").year).toBe(2028);
   });
 
+  it("December hubs: Mikołajki window and Sylwester window roll over after their last day", () => {
+    expect(raceSeasonWindow("mikolajki", "2026-12-05")).toEqual({ from: "2026-12-04", to: "2026-12-08", year: 2026 });
+    expect(raceSeasonWindow("mikolajki", "2026-12-09").year).toBe(2027);
+    expect(raceSeasonWindow("sylwester", "2026-12-31")).toEqual({ from: "2026-12-28", to: "2026-12-31", year: 2026 });
+    // The day after the window ends is already next year: the hub points at the coming New Year's Eve.
+    expect(raceSeasonWindow("sylwester", "2027-01-01")).toEqual({ from: "2027-12-28", to: "2027-12-31", year: 2027 });
+  });
+
   it("filters by the window (inclusive) and drops stale data", () => {
     const races = [mk("a", "2027-05-01"), mk("b", "2027-05-03"), mk("out", "2027-05-04"), mk("old", "2027-05-02", "2026-12-01")];
     const r = raceSeasonRaces(races, "majowka", "2027-04-10");
