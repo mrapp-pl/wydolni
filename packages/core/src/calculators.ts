@@ -52,6 +52,14 @@ export function formatDecimal(value: number, digits = 1): string {
   return clean.replace(".", ",");
 }
 
+/** Liczba całkowita na ekran: zawsze z grupowaniem tysięcy (twarda spacja), np. 6667 → "6 667". */
+export function formatInt(value: number): string {
+  if (!Number.isFinite(value)) return "–";
+  const rounded = Math.round(value);
+  const digits = String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
+  return rounded < 0 ? `\u2212${digits}` : digits;
+}
+
 /** Dystans do wyświetlenia: maks. `digits` miejsc po przecinku, bez zer na końcu ("21,1", "5", "7,46"). */
 export function formatDistance(value: number, digits = 2): string {
   const text = formatDecimal(value, digits);
