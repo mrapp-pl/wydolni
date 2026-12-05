@@ -9,6 +9,8 @@ stan prac żyje w trackerze (GitHub Issues), nie tutaj.
 2. Przed projektowaniem modułu sprawdź decyzje w `docs/decisions/` i — jeśli masz dostęp — bazę wiedzy w repozytorium wewnętrznym `mrapp-pl/wydolni-wewnetrzne` (prywatne).
 3. Przy sprawach prawnych (dane zdrowotne, treści, integracje) sprawdź analizę prawną w repozytorium wewnętrznym `mrapp-pl/wydolni-wewnetrzne` (prywatne); w razie wątpliwości `owner-decision`.
 4. Agent zespołu w chmurze (zadania cykliczne): przeczytaj `agents/ZASADY.md` i plik swojej roli w `agents/`.
+   **Kierunek od 5.12.2026: zgłoszenie #1130** — funkcje aplikacji (żywienie, analizy, integracje, UX panelu i telefonu),
+   zamrożenie nowych kalkulatorów, poradników i stron SEO; ma pierwszeństwo przed poleceniami rutyn.
    Zespół scala sam tylko zmiany niskiego ryzyka po zielonym CI (decyzja właściciela z 29.11.2026);
    wszystko z listy „do właściciela” w `agents/ZASADY.md` i z sekcji „Zawsze decyzja właściciela” niżej — nie.
 
