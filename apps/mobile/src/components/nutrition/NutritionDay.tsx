@@ -34,6 +34,7 @@ import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
+import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal } from "./AddMeal";
 import { ExportCard, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
@@ -48,6 +49,8 @@ interface Loaded {
   recent: Food[];
   favorites: Set<string>;
   templates: MealTemplate[];
+  /** usual portions per food, learned from the user's own logged meals */
+  portions: PersonalPortion[];
   waterMl: number;
   waterRows: { day: string; ml: number }[];
   trainingDates: string[];
@@ -175,12 +178,13 @@ export function NutritionDay() {
     void (async () => {
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.
       const health = await repos.consents.isGranted("health_data");
-      const [meals, foods, recent, favorites, templates, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] = await Promise.all([
+      const [meals, foods, recent, favorites, templates, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] = await Promise.all([
         repos.nutrition.mealsForDay(day),
         repos.nutrition.ownFoods(),
         repos.nutrition.recentFoods(),
         repos.nutrition.favoriteFoodIds(),
         repos.nutrition.ownTemplates(),
+        repos.nutrition.usualPortions(),
         repos.nutrition.waterFor(day),
         repos.nutrition.getSettings(),
         repos.nutrition.profileBody(),
@@ -195,7 +199,7 @@ export function NutritionDay() {
       ]);
       const goalKcalChange = goalChangeOn(goal, day);
       const goalFrom = goal?.from ?? null;
-      if (!cancelled) setData({ day, meals, foods, recent, favorites, templates, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week });
+      if (!cancelled) setData({ day, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week });
     })();
     return () => {
       cancelled = true;

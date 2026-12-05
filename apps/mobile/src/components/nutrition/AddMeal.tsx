@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { type AmountUnit, amountUnits, mealTypeForHour, scaleFood } from "@wydolni/core/meals";
+import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { isBarcode, type OffFood } from "@wydolni/core/off";
 import { filterFoods, MEAL_TYPES, parseTemplateItems, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import type { GenericFood } from "@wydolni/core/generic-foods";
@@ -28,6 +29,7 @@ export interface AddMealData {
   recent: Food[];
   favorites: Set<string>;
   templates: MealTemplate[];
+  portions: PersonalPortion[];
 }
 
 const label = (f: { name: string; brand: string | null }) => (f.brand ? `${f.name} (${f.brand})` : f.name);
@@ -86,6 +88,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   const ownNames = new Set(data.foods.map((f) => f.name));
   const generic = q.length >= 2 && !isBarcode(q) ? searchGenericFoods(q, ownNames) : [];
   const favorites = data.foods.filter((f) => data.favorites.has(f.id));
+  const usualRange = picked?.kind === "food" ? rangeFor(data.portions, picked.food.id, "g") : undefined;
   const a = readNumber(amount, 0.1, 5000);
   const entry = picked?.kind === "food" && a !== null && !Number.isNaN(a) ? foodEntry(picked.food, a, unit) : null;
   const offPreview =
@@ -98,7 +101,12 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     const u: AmountUnit = units.includes("piece") ? "piece" : units.includes("serving") ? "serving" : "g";
     setPicked({ kind: "food", food });
     setUnit(u);
-    setAmount(u === "g" ? "100" : "1");
+    // The user's own usual amount (needs enough logged meals); otherwise the default as before.
+    const usual = portionGramsFor(data.portions, food.id, "g", 0);
+    if (usual.personal) {
+      setUnit("g");
+      setAmount(String(usual.grams));
+    } else setAmount(u === "g" ? "100" : "1");
     setTried(false);
     setStatus(null);
   }
@@ -215,6 +223,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
             onChangeText={setAmount}
             error={bad(amount, 0.1, 5000, true)}
           />
+          {usualRange ? <Note text={t("nutrition.add.usualPortion", { low: usualRange.low, high: usualRange.high })} /> : null}
           {entry || offPreview ? (
             <AppText variant="number">
               {entry
