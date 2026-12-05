@@ -33,6 +33,8 @@ export const plNutrition = {
     eaten: "Zjedzone",
     left: "Zostało",
     over: "Ponad cel",
+    ringLabel: "Kalorie: {eaten} z {target} kcal",
+    ringMet: "na celu",
     tdee: "Zapotrzebowanie {value} kcal",
     deficit: "deficyt {value} kcal",
     surplus: "nadwyżka {value} kcal",
@@ -58,6 +60,7 @@ export const plNutrition = {
     carbs: "Węglowodany",
     fat: "Tłuszcz",
     progress: "{eaten} z {target} g",
+    groupLabel: "Makroskładniki",
     referenceNote: "Białko, tłuszcz i węglowodany liczymy od masy {kg} kg (BMI 25), nie od całej masy ciała.",
   },
   meals: {

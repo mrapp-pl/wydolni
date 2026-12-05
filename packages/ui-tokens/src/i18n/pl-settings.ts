@@ -59,4 +59,23 @@ export const plSettings = {
     light: "Jasny",
     dark: "Ciemny",
   },
+  connections: {
+    title: "Połączenia",
+    lead: "Skąd bierzemy dane i dokąd je eksportujesz. Nic nie synchronizuje się samo — wszystko robisz ręcznie, na swoim urządzeniu.",
+    link: "Połączenia i import",
+    linkLead: "Pliki z zegarka, kalendarz, eksporty",
+    statusAvailable: "Dostępne",
+    statusSoon: "Wkrótce",
+    statusOff: "Niedostępne",
+    sync: "Bez synchronizacji — ręcznie",
+    rows: {
+      files: { title: "Pliki z zegarka (GPX, TCX, FIT)", text: "Wczytaj trening z pliku. Plik jest czytany w tym urządzeniu.", action: "Importuj w Dzienniku" },
+      garmin: { title: "Paczka z Garmin Connect (ZIP)", text: "Cała historia z eksportu konta Garmin jednym plikiem." },
+      health: { title: "Apple Health i Health Connect", text: "Kroki, sen i tętno spoczynkowe z telefonu. Zgodę na odczyt dasz osobno, a dane zdrowotne zostają tylko u Ciebie." },
+      strava: { title: "Strava", text: "Na razie nie łączymy się ze Stravą." },
+      races: { title: "Starty do kalendarza (.ics)", text: "Zapisz starty na liście „Moje starty”, a pobierzesz je jednym plikiem do kalendarza.", action: "Otwórz listę startów" },
+      backup: { title: "Kopia wszystkich danych (JSON)", text: "Pobierz wszystko, co jest zapisane w tym urządzeniu.", action: "Otwórz Ustawienia" },
+      nutrition: { title: "Dziennik żywienia (CSV)", text: "Posiłki do arkusza kalkulacyjnego.", action: "Otwórz Żywienie" },
+    },
+  },
 } as const;
