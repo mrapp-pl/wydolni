@@ -56,13 +56,13 @@ describe("samplePlan", () => {
 describe("planSeeAlso", () => {
   it("gives up to 6 goal pages of the plan's own distance, fastest first, with no duplicates", () => {
     for (const slug of PUBLISHED_PLAN_SLUGS) {
-      const kind = getPlanPage(slug)!.kind;
+      const spec = getPlanPage(slug)!;
       const { goalSlugs } = planSeeAlso(slug);
       expect(goalSlugs.length).toBeGreaterThan(0);
       expect(goalSlugs.length).toBeLessThanOrEqual(PLAN_SEE_ALSO_MAX_GOALS);
       expect(new Set(goalSlugs).size).toBe(goalSlugs.length);
       const secs = goalSlugs.map((g) => raceTargetBySlug(g)!.targetSeconds);
-      for (const g of goalSlugs) expect(raceTargetBySlug(g)?.distance).toBe(kind);
+      for (const g of goalSlugs) expect(raceTargetBySlug(g)?.distanceKm).toBeCloseTo(spec.distanceKm, 2);
       expect(secs).toEqual([...secs].sort((a, b) => a - b));
     }
   });
@@ -111,13 +111,32 @@ describe("plan variants", () => {
     for (const p of PLAN_PAGES) {
       const { relatedPlanSlugs } = planSeeAlso(p.slug);
       expect(relatedPlanSlugs, p.slug).not.toContain(p.slug);
-      for (const r of relatedPlanSlugs) expect(getPlanPage(r)?.kind, p.slug).toBe(p.kind);
+      for (const r of relatedPlanSlugs) {
+        if (p.slug === "15-km") continue; // no sibling plans: points at the nearest distances (see below)
+        expect(getPlanPage(r)?.distanceKm, p.slug).toBeCloseTo(p.distanceKm, 2);
+      }
     }
     expect(planSeeAlso("10-km").relatedPlanSlugs).toEqual(["10-km-8-tygodni", "10-km-5-dni"]);
     expect(planSeeAlso("10-km-5-dni").relatedPlanSlugs).toEqual(["10-km", "10-km-8-tygodni"]);
+    expect(planSeeAlso("15-km").relatedPlanSlugs).toEqual(["10-km", "polmaraton"]);
+    expect(planSeeAlso("15-km").goalSlugs.every((g) => g.startsWith("15-km-"))).toBe(true);
   });
 
   it("each variant offers goal pages of its own distance", () => {
     for (const v of variants) expect(planSeeAlso(v.slug).goalSlugs.length, v.slug).toBeGreaterThan(0);
+  });
+});
+
+describe("15 km plan page", () => {
+  const spec = getPlanPage("15-km")!;
+  const plan = samplePlan(spec);
+
+  it("uses the existing generator: 12 weeks, 4 run days, volume rises to a peak and the example week is not a rest week", () => {
+    expect(spec).toMatchObject({ distanceKm: 15, weeks: 12, daysPerWeek: 4 });
+    expect(plan.weeks).toBe(12);
+    expect(plan.peakWeekKm).toBeGreaterThan(spec.baseWeeklyKm);
+    expect(plan.days.length).toBe(4);
+    expect(plan.restWeekdays.length).toBe(3);
+    expect(plan.longestRunKm).toBeLessThanOrEqual(18);
   });
 });

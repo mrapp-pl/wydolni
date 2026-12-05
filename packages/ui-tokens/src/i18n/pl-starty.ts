@@ -77,6 +77,7 @@ export const plStarty = {
     makePlan: "Zrób plan do tego startu",
     fileName: "start-{id}",
     reportChange: "Termin się zmienił? Zgłoś poprawkę",
+    verifyTitle: "Źródło i sprawdzenie danych",
     course: {
       title: "Trasa",
       timeLimit: "Limit czasu",

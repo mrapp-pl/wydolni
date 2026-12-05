@@ -45,7 +45,7 @@ describe("race targets", () => {
     expect(pace("polmaraton-2-15")).toBe("6:24");
     expect(pace("maraton-3-45")).toBe("5:20");
     expect(pace("maraton-4-30")).toBe("6:24");
-    expect(RACE_TARGETS).toHaveLength(144);
+    expect(RACE_TARGETS).toHaveLength(152);
   });
 
   it("batch of 13 extra targets: pace, distance and unique slugs", () => {
@@ -395,5 +395,31 @@ describe("new maraton goals", () => {
     expect(plan.averagePace).not.toMatch(/:60$/);
     expect(plan.even.at(-1)?.elapsedSeconds).toBeCloseTo(target!.targetSeconds, 6);
     for (const r of [...plan.even, ...plan.negative]) expect(Number.isFinite(r.elapsedSeconds)).toBe(true);
+  });
+});
+
+describe("ultra targets (50 km, 100 km)", () => {
+  const ultra = RACE_TARGETS.filter((r) => r.distance === "50k" || r.distance === "100k");
+
+  it("has 3 targets on 50 km and 5 on 100 km, found by slug", () => {
+    expect(ultra.filter((r) => r.distance === "50k")).toHaveLength(3);
+    expect(ultra.filter((r) => r.distance === "100k")).toHaveLength(5);
+    expect(raceTargetBySlug("100-km-12-h")?.targetSeconds).toBe(12 * 3600);
+  });
+
+  it("pace × distance equals the target and the tables step every 10 km", () => {
+    for (const r of ultra) {
+      const p = raceTargetPlan(r);
+      expect(p.averagePaceSeconds * r.distanceKm).toBeCloseTo(r.targetSeconds, 6);
+      expect(r.stepKm).toBe(10);
+      expect(p.even).toHaveLength(r.distanceKm / 10);
+      expect(p.even.at(-1)).toMatchObject({ distanceKm: r.distanceKm, isFinish: true, elapsedSeconds: r.targetSeconds });
+      for (const row of [...p.even, ...p.negative]) expect(row.pace).not.toMatch(/:60$/);
+    }
+  });
+
+  it("average paces: 50 km in 6 h = 7:12, 100 km in 24 h = 14:24", () => {
+    expect(raceTargetPlan(raceTargetBySlug("50-km-6-h")!).averagePace).toBe("7:12");
+    expect(raceTargetPlan(raceTargetBySlug("100-km-24-h")!).averagePace).toBe("14:24");
   });
 });

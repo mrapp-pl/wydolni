@@ -64,4 +64,5 @@ export const GUIDE_MODIFIED: Readonly<Record<string, string>> = {
   "jak-wolno-biegac": "2026-12-03",
   "proba-czasowa-5-km": "2026-12-03",
   "zapisy-na-bieg-krok-po-kroku": "2026-12-02",
+  "dystanse-biegowe": "2026-12-05",
 };

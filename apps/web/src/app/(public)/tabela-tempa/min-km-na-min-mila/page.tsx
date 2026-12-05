@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MILE_PACE_TABLE_SLUG, milePaceRows, milePaceTsv } from "@wydolni/core/pace-table";
+import { MILE_PACE_REVERSE_SLUG, MILE_PACE_TABLE_SLUG, milePaceRows, milePaceTsv } from "@wydolni/core/pace-table";
 import { formatDecimal } from "@wydolni/core/calculators";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
@@ -38,6 +38,7 @@ export default function MileTablePage() {
     a: tc(`calc.paceTable.mileTable.faq${n}a` as "calc.paceTable.mileTable.faq1a"),
   }));
   const links = [
+    { href: `/tabela-tempa/${MILE_PACE_REVERSE_SLUG}`, label: tc("calc.paceTable.mileTable.linkReverse") },
     { href: calcPath("milesKm"), label: tc("calc.paceTable.mileTable.linkCalc") },
     { href: calcPath("speed"), label: tc("calc.paceTable.linkPace") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },

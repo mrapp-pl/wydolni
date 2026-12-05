@@ -70,6 +70,7 @@ export const GUIDE_LABELS: Readonly<Record<string, () => string>> = {
   "pierwszy-parkrun": g("parkrun"),
   "sztafeta-jak-zorganizowac": g("relayGuide"),
   "zajac-na-zawodach": g("pacers"),
+  "dystanse-biegowe": g("distancesGuide"),
   "zapisy-na-bieg-krok-po-kroku": g("raceSignup"),
 };
 

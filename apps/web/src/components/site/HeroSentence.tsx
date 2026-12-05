@@ -2,7 +2,8 @@
 
 import { useId, useState } from "react";
 import { HERO_SENTENCE_DEFAULT, heroSentence } from "@wydolni/core/hero-sentence";
-import { formatDuration, formatPace, parseDuration } from "@wydolni/core/time";
+import { parseClock, parseDecimal } from "@wydolni/core/calculators";
+import { formatDuration, formatPace } from "@wydolni/core/time";
 import { Card } from "@/components/ui/Card";
 import { ResultHero } from "@/components/ui/ResultHero";
 import { RouteLine } from "@/components/ui/RouteLine";
@@ -19,11 +20,6 @@ export interface HeroSentenceTexts {
   invalidTime: string;
 }
 
-function parseKm(input: string): number | null {
-  const n = Number(input.trim().replace(",", "."));
-  return Number.isFinite(n) ? n : null;
-}
-
 const INPUT =
   "min-h-10 w-full rounded-control border border-line-strong bg-surface px-3 text-md text-ink font-numeric focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11";
 
@@ -36,8 +32,8 @@ export function HeroSentence({ texts }: { texts: HeroSentenceTexts }) {
   const [distance, setDistance] = useState(String(HERO_SENTENCE_DEFAULT.distanceKm));
   const [time, setTime] = useState(formatDuration(HERO_SENTENCE_DEFAULT.timeSeconds));
 
-  const km = parseKm(distance);
-  const seconds = parseDuration(time);
+  const km = parseDecimal(distance);
+  const seconds = parseClock(time);
   const result = km !== null && seconds !== null ? heroSentence(km, seconds) : null;
 
   return (

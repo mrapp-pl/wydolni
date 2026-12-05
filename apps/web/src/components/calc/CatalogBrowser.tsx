@@ -9,6 +9,7 @@ import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
 import { ContentCard } from "@/components/ui/ContentCard";
 import { CARD_SURFACE } from "@/components/ui/Card";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { H2_CLASS } from "@/components/ui/layout";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "./fields";
@@ -85,7 +86,7 @@ export function CatalogBrowser() {
       {!filtered ? <FeaturedUnits /> : null}
 
       {units.length === 0 ? (
-        <p className="py-8 text-center text-md text-muted">{t("calc.catalog.empty")}</p>
+        <EmptyState icon="search" text={t("calc.catalog.empty")} live />
       ) : (
         filtered ? (
           <UnitList units={units} />
