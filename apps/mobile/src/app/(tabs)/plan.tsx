@@ -7,6 +7,7 @@ import { catalogCodeFromId, phaseFromDb, planDayKm, type PlanDayRow } from "@wyd
 import { raceKm, type RaceRow } from "@wydolni/data/races";
 import { space } from "@wydolni/ui-tokens";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { type Athlete, loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
@@ -19,6 +20,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
@@ -135,6 +137,7 @@ function Generator({ athlete, races, today, onSaved }: { athlete: Athlete; races
 
 export default function PlanScreen() {
   const { c } = useAppTheme();
+  const [icsNote, setIcsNote] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<string | null>(null);
   const { data, today, failed, reload } = useLocalData(async (day) => {
     const dates = weekDates(anchor ?? day);
@@ -199,6 +202,23 @@ export default function PlanScreen() {
         ) : (
           <AppText tone="muted">{t("plan.week.empty")}</AppText>
         )}
+        <Button
+          label={t("plan.week.ics.share")}
+          variant="secondary"
+          onPress={async () => {
+            const result = await sharePlanWeekIcs(data.days, { from: dates[0]!, to: dates[6]! });
+            setIcsNote(
+              result.kind === "empty"
+                ? t("plan.week.ics.empty")
+                : result.kind === "unavailable"
+                  ? t("plan.week.ics.unavailable")
+                  : result.kind === "error"
+                    ? t("plan.week.ics.error")
+                    : null,
+            );
+          }}
+        />
+        {icsNote ? <ErrorText>{icsNote}</ErrorText> : null}
       </Card>
       {dates.map((date) => {
         const rows = data.days.filter((d) => d.day === date);

@@ -63,6 +63,13 @@ export const plPlan = {
     copyFailed: "Nie udało się skopiować. Zaznacz tekst i skopiuj ręcznie.",
   },
   week: {
+    ics: {
+      share: "Dodaj tydzień do kalendarza",
+      shareTitle: "Plan tygodnia w kalendarzu (.ics)",
+      empty: "W tym tygodniu nie ma zaplanowanych treningów do dodania.",
+      unavailable: "Udostępnianie plików nie jest dostępne na tym urządzeniu.",
+      error: "Nie udało się przygotować pliku kalendarza. Spróbuj ponownie.",
+    },
     range: "{from} – {to}",
     numbers: "Tydzień w liczbach",
     plannedKm: "Plan",
