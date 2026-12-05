@@ -2,6 +2,7 @@
 
 import { setTheme, useTheme } from "@/lib/use-theme";
 import type { ThemeChoice } from "@/lib/theme";
+import { SEGMENT_TRACK, segmentClass } from "@/components/ui/SegmentedRadio";
 
 export type ThemeSwitchLabels = { title: string; group: string; system: string; light: string; dark: string };
 
@@ -23,15 +24,9 @@ export function ThemeSwitch({ labels }: { labels: ThemeSwitchLabels }) {
       <span aria-hidden="true" className="text-sm text-muted">
         {labels.title}
       </span>
-      <div className="inline-flex gap-0.5 rounded-card bg-lane p-0.5">
+      <div className={`${SEGMENT_TRACK} inline-flex gap-0.5`}>
         {options.map((o) => (
-          <label
-            key={o.value}
-            className={[
-              "flex min-h-8 cursor-pointer items-center rounded-pill px-3 text-sm transition-colors pointer-coarse:min-h-11 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
-              theme === o.value ? "bg-ink font-semibold text-bg" : "font-medium text-muted hover:text-ink",
-            ].join(" ")}
-          >
+          <label key={o.value} className={`flex cursor-pointer items-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${segmentClass(theme === o.value)}`}>
             <input type="radio" name="site-theme" value={o.value} checked={theme === o.value} onChange={() => setTheme(o.value)} className="sr-only" />
             {o.label}
           </label>

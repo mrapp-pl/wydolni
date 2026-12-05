@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type KeyboardEvent } from "react";
+import { SEGMENT_TRACK, segmentClass } from "@/components/ui/SegmentedRadio";
 import { segmentedTarget } from "./segmented-keys";
 
 /** Przełącznik kilku opcji (radio) jako przyciski. */
@@ -33,7 +34,7 @@ export function Segmented<T extends string>({
   }
 
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className="inline-flex flex-wrap gap-0.5 self-start rounded-card bg-lane p-0.5">
+    <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className={`inline-flex flex-wrap gap-0.5 self-start ${SEGMENT_TRACK}`}>
       {options.map((o, i) => {
         const active = o.value === value;
         return (
@@ -47,11 +48,7 @@ export function Segmented<T extends string>({
             aria-checked={active}
             tabIndex={i === stop ? 0 : -1}
             onClick={() => onChange(o.value)}
-            className={[
-              "min-h-8 rounded-pill px-3 text-sm transition-colors pointer-coarse:min-h-11",
-              size === "sm" ? "min-w-8" : "",
-              active ? "bg-ink font-semibold text-bg" : "font-medium text-muted hover:text-ink",
-            ].join(" ")}
+            className={[segmentClass(active), size === "sm" ? "min-w-8" : ""].join(" ")}
           >
             {o.label}
           </button>
