@@ -83,6 +83,11 @@ export default function TracksPage() {
           {x.add}
         </Link>
       </p>
+      <p className="max-w-prose text-sm">
+        <Link href="/pomoz/dodaj-bieznie" className="text-accent underline underline-offset-2">
+          {t("help.trackBuilder.link")}
+        </Link>
+      </p>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLdHtml(graph)}

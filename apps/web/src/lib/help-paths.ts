@@ -61,3 +61,7 @@ export const newRaceFileUrl = (filename: string, json: string): string =>
 /** GitHub "create new file" page for a recurring run with the JSON prefilled. Opens in the user's browser; nothing is sent from the app. */
 export const newRecurringFileUrl = (filename: string, json: string): string =>
   `${REPO_URL}/new/main/content/cykliczne?filename=${encodeURIComponent(filename)}&value=${encodeURIComponent(json)}`;
+
+/** GitHub "create new file" page for a running track (`content/bieznie/<city>/<id>.json`) with the JSON prefilled. Nothing is sent from the app. */
+export const newTrackFileUrl = (citySlug: string, filename: string, json: string): string =>
+  `${REPO_URL}/new/main/content/bieznie/${encodeURIComponent(citySlug)}?filename=${encodeURIComponent(filename)}&value=${encodeURIComponent(json)}`;
