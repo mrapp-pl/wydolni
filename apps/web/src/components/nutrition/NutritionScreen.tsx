@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { isDay } from "@wydolni/core/local-day";
@@ -10,6 +9,7 @@ import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
+import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { DateNav } from "./DateNav";
 import { DayTargetCard } from "./DayTargetCard";
@@ -31,6 +31,14 @@ import { CARD_SURFACE } from "@/components/ui/Card";
  * Dwie osobne zgody art. 9: dziennik żywienia (posiłki, woda, ulubione, szablony, dane do wyliczeń, eksport) za
  * `nutrition_data`, karta „Waga i regeneracja” za `health_data` — bez zgody karta pokazuje bramkę i nic nie zapisuje.
  */
+const quickActions: readonly QuickLogAction[] = [
+  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: "#meals" },
+  { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="plus" size={18} />, href: "#water" },
+  { key: "weight", label: t("nutrition.quickLog.weight"), icon: <Icon name="scale" size={18} />, href: "#wellness" },
+  { key: "feeling", label: t("nutrition.quickLog.feeling"), icon: <Icon name="moon" size={18} />, href: "#wellness" },
+  { key: "calendar", label: t("nutrition.quickLog.calendar"), icon: <Icon name="plan" size={18} />, href: "/app/zywienie/kalendarz" },
+];
+
 export function NutritionScreen() {
   const today = useToday();
   const fromLink = useSearchParams().get("day");
@@ -56,10 +64,7 @@ export function NutritionScreen() {
 
   return (
     <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={setPicked} />} backToMore>
-      <Link href="/app/zywienie/kalendarz" className="-mt-2 inline-flex min-h-10 w-fit items-center gap-1 text-sm font-semibold text-accent hover:underline pointer-coarse:min-h-11">
-        <Icon name="plan" size={18} />
-        {t("nutrition.calendar.open")}
-      </Link>
+      <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
 
       <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col gap-4">

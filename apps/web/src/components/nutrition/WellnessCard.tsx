@@ -75,7 +75,7 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
   ].filter(Boolean);
 
   return (
-    <Card className="flex flex-col gap-4" aria-labelledby="wellness-title">
+    <Card id="wellness" className="scroll-mt-20 flex flex-col gap-4" aria-labelledby="wellness-title">
       <div className="flex flex-col gap-1">
         <SectionTitle id="wellness-title">{t("nutrition.wellness.title")}</SectionTitle>
       </div>

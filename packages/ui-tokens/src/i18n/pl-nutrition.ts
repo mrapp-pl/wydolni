@@ -11,6 +11,7 @@ export const plNutrition = {
   kcal: "{value} kcal",
   grams: "{value} g",
   macroLine: "B {protein} g · W {carbs} g · T {fat} g",
+  quickLog: { label: "Szybkie dodawanie", meal: "Posiłek", water: "Woda", weight: "Waga", feeling: "Samopoczucie", calendar: "Kalendarz" },
   calendar: {
     title: "Kalendarz żywienia",
     open: "Kalendarz",
