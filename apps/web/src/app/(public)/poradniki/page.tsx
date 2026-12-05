@@ -52,6 +52,7 @@ import { metadata as mWatch } from "./dlaczego-zegarek-pokazuje-wiecej-km/page";
 import { metadata as m20 } from "./jak-czytac-tempo/page";
 import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacers } from "./zajac-na-zawodach/page";
+import { metadata as mDistances } from "./dystanse-biegowe/page";
 import { metadata as mTimeTrial } from "./proba-czasowa-5-km/page";
 import { metadata as mEasyPace } from "./jak-wolno-biegac/page";
 import { metadata as mTempoRun } from "./bieg-tempowy-co-to-jest/page";
@@ -109,6 +110,7 @@ export const GUIDES = [
   { slug: "pierwszy-maraton", title: text(mFirstMarathon.title), description: text(mFirstMarathon.description) },
   { slug: "dojazd-i-nocleg-przed-startem", title: text(mTravel.title), description: text(mTravel.description) },
   { slug: "jak-czytac-plan-treningowy", title: text(mReadPlan.title), description: text(mReadPlan.description) },
+  { slug: "dystanse-biegowe", title: text(mDistances.title), description: text(mDistances.description) },
   { slug: "zajac-na-zawodach", title: text(mPacers.title), description: text(mPacers.description) },
   { slug: "proba-czasowa-5-km", title: text(mTimeTrial.title), description: text(mTimeTrial.description) },
   { slug: "jak-wolno-biegac", title: text(mEasyPace.title), description: text(mEasyPace.description) },
