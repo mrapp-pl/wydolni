@@ -45,6 +45,7 @@ export function FirstRunCard({
     <Button
       variant="ghost"
       size="sm"
+      className="min-h-11"
       onClick={() => {
         try {
           window.localStorage.setItem(FIRST_RUN_DISMISS_KEY, "1");
@@ -99,7 +100,7 @@ export function FirstRunCard({
       hint={t(`dashboard.firstRun.${choice}Next`)}
       actions={
         <>
-          <Button variant="ghost" size="sm" onClick={() => setChoice(null)}>
+          <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setChoice(null)}>
             {t("dashboard.firstRun.back")}
           </Button>
           <ButtonLink href={HREF[choice]}>
