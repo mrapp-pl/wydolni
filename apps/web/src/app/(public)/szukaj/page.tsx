@@ -93,6 +93,7 @@ export default async function SearchPage() {
           report: t("site.search.report"),
           reportTitle: t("site.search.reportTitle"),
           reportProblem: t("site.search.reportProblem"),
+          newTab: t("common.newTab"),
           count: {
             one: tp("site.search.count", 1, { count: "{count}" }),
             few: tp("site.search.count", 2, { count: "{count}" }),

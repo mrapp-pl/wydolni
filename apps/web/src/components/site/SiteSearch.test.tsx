@@ -15,6 +15,7 @@ const labels: SiteSearchLabels = {
   report: "Suggest a page",
   reportTitle: "Idea: {phrase}",
   reportProblem: "Looked for “{phrase}”",
+  newTab: "(new tab)",
   count: { one: "{count} result", few: "{count} results", many: "{count} results", other: "{count} results" },
   kinds: { calculator: "Calculator", tool: "Tool", guide: "Guide", term: "Term", plan: "Plan", city: "City", race: "Race", unit: "Unit" },
 };

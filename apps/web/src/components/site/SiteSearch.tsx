@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { SEARCH_MAX_RESULTS, searchEntries, type SearchEntry, type SearchKind } from "@wydolni/core/site-search";
 import { ideaUrlForPhrase } from "@/lib/feedback-links";
-import { ExternalLink } from "@/components/ui/ExternalLink";
 import { Card } from "@/components/ui/Card";
 import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
@@ -21,6 +20,8 @@ export interface SiteSearchLabels {
   report: string;
   reportTitle: string;
   reportProblem: string;
+  /** Screen-reader hint that the link opens in a new tab (passed in: the translator must stay out of this bundle). */
+  newTab: string;
   /** Plural forms with a `{count}` placeholder. */
   count: PluralForms;
   kinds: Record<SearchKind, string>;
@@ -112,12 +113,15 @@ export function SiteSearch({ entries, labels, popular = [] }: { entries: readonl
       ) : null}
       {searching && results.length === 0 ? (
         <p className="max-w-prose text-md text-ink">
-          <ExternalLink
+          <a
             href={ideaUrlForPhrase(query, { title: labels.reportTitle, problem: labels.reportProblem })}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2"
           >
             {labels.report}
-          </ExternalLink>
+            <span className="sr-only"> {labels.newTab}</span>
+          </a>
         </p>
       ) : null}
       {results.length === 0 && popular.length > 0 ? (
