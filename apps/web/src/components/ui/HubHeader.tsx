@@ -24,7 +24,7 @@ type HubHeaderProps = {
 export function HubHeader({ title, lead, meta, action, search, motif, decor }: HubHeaderProps) {
   return (
     <header className={`flex flex-col gap-3 ${decor ? "relative isolate" : ""}`}>
-      {decor ? <TrackLanes lanes={4} className="absolute inset-y-0 right-0 -z-10 h-full w-3/5 max-w-md print:hidden" /> : null}
+      {decor ? <TrackLanes lanes={4} className="absolute inset-y-0 right-0 -z-10 h-full w-2/5 max-w-md opacity-70 [mask-image:linear-gradient(to_right,transparent,black_55%)] wide:w-3/5 wide:opacity-100 print:hidden" /> : null}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className={H1_CLASS}>{title}</h1>
@@ -32,7 +32,7 @@ export function HubHeader({ title, lead, meta, action, search, motif, decor }: H
         </div>
         {action}
       </div>
-      {motif === undefined ? null : <RouteLine seed={motif} className="max-w-sm" />}
+      {motif === undefined ? null : <RouteLine seed={motif} className="mt-1 max-w-sm" />}
       {search}
     </header>
   );

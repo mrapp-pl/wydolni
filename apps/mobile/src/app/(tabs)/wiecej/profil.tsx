@@ -10,7 +10,9 @@ import { space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, parseIntOrNull, parseTime } from "@/components/plan/format";
-import { Badge, Row, Segmented } from "@/components/plan/ui";
+import { Badge } from "@/components/ui/Badge";
+import { Row } from "@/components/ui/Row";
+import { Segmented } from "@/components/ui/Segmented";
 import { AppSwitch } from "@/components/ui/AppSwitch";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -84,7 +86,7 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
         {t("plan.profile.levelHint")}
       </AppText>
       <Button label={t("plan.profile.save")} onPress={save} />
-      {saved ? <AppText tone="ok">{t("plan.profile.saved")}</AppText> : null}
+      {saved ? <AppText tone="ok" accessibilityLiveRegion="polite">{t("plan.profile.saved")}</AppText> : null}
     </Card>
   );
 }
@@ -192,7 +194,7 @@ function Zones({ current, today, onSaved }: { current: ZonesRow | null; today: s
         </View>
       ) : null}
       <Button label={t("plan.profile.saveZones")} onPress={save} />
-      {saved ? <AppText tone="ok">{t("plan.profile.zonesSaved")}</AppText> : null}
+      {saved ? <AppText tone="ok" accessibilityLiveRegion="polite">{t("plan.profile.zonesSaved")}</AppText> : null}
     </Card>
   );
 }

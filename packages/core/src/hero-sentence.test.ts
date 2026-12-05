@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HERO_SENTENCE_DEFAULT, heroSentence } from "./hero-sentence";
+import { parseClock, parseDecimal } from "./calculators";
 import { formatDuration, formatPace } from "./time";
 
 describe("heroSentence", () => {
@@ -19,5 +20,24 @@ describe("heroSentence", () => {
   });
   it("has no marathon prediction for a marathon-length run", () => {
     expect(heroSentence(42.195, 4 * 3600)?.marathonSeconds ?? null).toBeNull();
+  });
+  it("rejects paces outside 2:00-30:00 per km", () => {
+    expect(heroSentence(10, 60)).toBeNull(); // 0:06 /km
+    expect(heroSentence(10, 1199)).toBeNull(); // just under 2:00 /km
+    expect(heroSentence(10, 1200)).not.toBeNull();
+    expect(heroSentence(10, 18000)).not.toBeNull(); // 30:00 /km
+    expect(heroSentence(10, 18001)).toBeNull();
+  });
+  it("hero inputs parsed like the other calculators: a bare number is minutes, junk is rejected", () => {
+    const pace = (km: string, time: string) => {
+      const d = parseDecimal(km);
+      const t = parseClock(time);
+      return d !== null && t !== null ? heroSentence(d, t) : null;
+    };
+    expect(formatPace(pace("10", "50")!.paceSecPerKm)).toBe("5:00");
+    expect(formatPace(pace("10,5", "52,5")!.paceSecPerKm)).toBe("5:00");
+    expect(pace("10", "1:00")).toBeNull();
+    expect(pace("1e1", "50:00")).toBeNull();
+    expect(pace("0x10", "50:00")).toBeNull();
   });
 });

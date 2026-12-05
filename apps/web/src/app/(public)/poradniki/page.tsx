@@ -29,6 +29,10 @@ import { metadata as m17 } from "./nie-dostalem-numeru/page";
 import { metadata as m18 } from "./bieganie-na-bieznii/page";
 import { metadata as m16 } from "./grupa-biegowa-dla-poczatkujacych/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
+import { metadata as mVest } from "./plecak-i-kamizelka-biegowa/page";
+import { metadata as mRunTypes } from "./rodzaje-biegow/page";
+import { metadata as mHoliday } from "./bieganie-na-urlopie/page";
+import { metadata as mHeadphones } from "./bieganie-ze-sluchawkami/page";
 import { metadata as mRain } from "./bieganie-w-deszczu/page";
 import { metadata as mWarm } from "./rozgrzewka-przed-biegiem/page";
 import { metadata as mClub } from "./jak-wybrac-klub-biegowy/page";
@@ -40,6 +44,7 @@ import { metadata as m14 } from "./bieganie-po-zmroku/page";
 import { metadata as m15 } from "./bieganie-z-psem/page";
 import { metadata as mDayTime } from "./bieganie-rano-czy-wieczorem/page";
 import { metadata as mSnowIce } from "./bieganie-po-sniegu-i-lodzie/page";
+import { metadata as mMotivation } from "./jak-sie-zmotywowac-do-biegania/page";
 import { metadata as m19 } from "./bieznia-lekkoatletyczna/page";
 import { metadata as mWind } from "./bieganie-pod-wiatr/page";
 import { metadata as mHill } from "./bieganie-pod-gore/page";
@@ -52,8 +57,11 @@ import { metadata as mWatch } from "./dlaczego-zegarek-pokazuje-wiecej-km/page";
 import { metadata as m20 } from "./jak-czytac-tempo/page";
 import { metadata as mLog } from "./dziennik-biegowy/page";
 import { metadata as mPacers } from "./zajac-na-zawodach/page";
+import { metadata as mDistances } from "./dystanse-biegowe/page";
 import { metadata as mTimeTrial } from "./proba-czasowa-5-km/page";
 import { metadata as mEasyPace } from "./jak-wolno-biegac/page";
+import { metadata as mSeason } from "./plan-sezonu-biegowego/page";
+import { metadata as mTalkTest } from "./tempo-konwersacyjne-test-mowienia/page";
 import { metadata as mTempoRun } from "./bieg-tempowy-co-to-jest/page";
 import { metadata as mSurfaces } from "./gdzie-biegac-nawierzchnie/page";
 import { metadata as mPacing } from "./jak-rozlozyc-tempo-na-dystansie/page";
@@ -64,7 +72,6 @@ import { metadata as mFirstMarathon } from "./pierwszy-maraton/page";
 import { metadata as mTravel } from "./dojazd-i-nocleg-przed-startem/page";
 import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
 import { metadata as mCommute } from "./bieganie-do-pracy-poradnik/page";
-import { FreeNote } from "@/components/site/FreeNote";
 import { groupGuides, GROUP_VISIBLE, START_HERE_SLUGS, type GuideGroupId } from "./groups";
 
 const GROUP_ICON: Record<GuideGroupId, IconName> = { start: "run", race: "races", training: "trends", gear: "shoes", conditions: "flame", routes: "goals", other: "blog" };
@@ -109,14 +116,21 @@ export const GUIDES = [
   { slug: "pierwszy-maraton", title: text(mFirstMarathon.title), description: text(mFirstMarathon.description) },
   { slug: "dojazd-i-nocleg-przed-startem", title: text(mTravel.title), description: text(mTravel.description) },
   { slug: "jak-czytac-plan-treningowy", title: text(mReadPlan.title), description: text(mReadPlan.description) },
+  { slug: "dystanse-biegowe", title: text(mDistances.title), description: text(mDistances.description) },
   { slug: "zajac-na-zawodach", title: text(mPacers.title), description: text(mPacers.description) },
   { slug: "proba-czasowa-5-km", title: text(mTimeTrial.title), description: text(mTimeTrial.description) },
   { slug: "jak-wolno-biegac", title: text(mEasyPace.title), description: text(mEasyPace.description) },
+  { slug: "plan-sezonu-biegowego", title: text(mSeason.title), description: text(mSeason.description) },
+  { slug: "tempo-konwersacyjne-test-mowienia", title: text(mTalkTest.title), description: text(mTalkTest.description) },
   { slug: "bieg-tempowy-co-to-jest", title: text(mTempoRun.title), description: text(mTempoRun.description) },
   { slug: "gdzie-biegac-nawierzchnie", title: text(mSurfaces.title), description: text(mSurfaces.description) },
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "sztafeta-jak-zorganizowac", title: text(mRelay.title), description: text(mRelay.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
+  { slug: "plecak-i-kamizelka-biegowa", title: text(mVest.title), description: text(mVest.description) },
+  { slug: "rodzaje-biegow", title: text(mRunTypes.title), description: text(mRunTypes.description) },
+  { slug: "bieganie-na-urlopie", title: text(mHoliday.title), description: text(mHoliday.description) },
+  { slug: "bieganie-ze-sluchawkami", title: text(mHeadphones.title), description: text(mHeadphones.description) },
   { slug: "bieganie-w-deszczu", title: text(mRain.title), description: text(mRain.description) },
   { slug: "rozgrzewka-przed-biegiem", title: text(mWarm.title), description: text(mWarm.description) },
   { slug: "jak-wybrac-klub-biegowy", title: text(mClub.title), description: text(mClub.description) },
@@ -135,6 +149,7 @@ export const GUIDES = [
   { slug: "bieganie-z-psem", title: text(m15.title), description: text(m15.description) },
   { slug: "bieganie-rano-czy-wieczorem", title: text(mDayTime.title), description: text(mDayTime.description) },
   { slug: "bieganie-po-sniegu-i-lodzie", title: text(mSnowIce.title), description: text(mSnowIce.description) },
+  { slug: "jak-sie-zmotywowac-do-biegania", title: text(mMotivation.title), description: text(mMotivation.description) },
   { slug: "bieganie-pod-wiatr", title: text(mWind.title), description: text(mWind.description) },
   { slug: "bieganie-pod-gore", title: text(mHill.title), description: text(mHill.description) },
   { slug: "profil-wysokosciowy-trasy", title: text(mElevation.title), description: text(mElevation.description) },
@@ -199,7 +214,6 @@ export default function GuidesHubPage() {
           />
         }
       />
-      <FreeNote />
       <OpenOnHash />
       <section data-search-hide aria-labelledby="guides-start-here" className="flex flex-col gap-3">
         <h2 id="guides-start-here" className={H2_CLASS}>
@@ -208,7 +222,7 @@ export default function GuidesHubPage() {
         <CardGrid>
           {startHere.map((g) => (
             <CardGridItem key={g.slug}>
-              <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={g.description} meta={groupLabelOf.get(g.slug)} />
+              <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={tc(`guides.hub.startHereBenefits.${g.slug as (typeof START_HERE_SLUGS)[number]}`)} meta={groupLabelOf.get(g.slug)} />
             </CardGridItem>
           ))}
         </CardGrid>
@@ -222,20 +236,21 @@ export default function GuidesHubPage() {
             const shown = group.items.slice(0, GROUP_VISIBLE);
             const rest = group.items.slice(GROUP_VISIBLE);
             return (
-              <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="flex scroll-mt-4 flex-col gap-2">
-                <div className="flex items-start gap-3">
-                  <span aria-hidden="true" className="mt-0.5 text-accent">
-                    <Icon name={GROUP_ICON[group.id]} size={22} />
-                  </span>
-                  <div className="flex flex-col">
-                    <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
-                      {tc(group.labelKey)}
-                    </h3>
-                    <p className="text-sm text-muted">{tc(`guides.hub.groupHints.${group.id}`)}</p>
-                  </div>
-                </div>
-                <Disclosure summary={tc("guides.hub.showGroup").replace("{count}", String(group.items.length))}>
+              <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="scroll-mt-4">
+                <Disclosure
+                  summary={
+                    <span className="flex items-center gap-3">
+                      <span aria-hidden="true" className="text-accent">
+                        <Icon name={GROUP_ICON[group.id]} size={22} />
+                      </span>
+                      <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
+                        {tc(group.labelKey)} <span className="font-normal text-muted">({group.items.length})</span>
+                      </h3>
+                    </span>
+                  }
+                >
                   <div className="flex flex-col gap-3">
+                    <p className="text-sm text-muted">{tc(`guides.hub.groupHints.${group.id}`)}</p>
                     <CardGrid>{shown.map(card)}</CardGrid>
                     {rest.length > 0 ? (
                       <Disclosure summary={tc("guides.hub.showRest").replace("{count}", String(rest.length))}>

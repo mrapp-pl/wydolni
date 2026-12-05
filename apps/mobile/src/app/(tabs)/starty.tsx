@@ -12,7 +12,10 @@ import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { type Athlete, type History, athleteBasis, calibrationOf, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
 import { dayLabel, parseTime } from "@/components/plan/format";
-import { Badge, Notice, Row, Segmented } from "@/components/plan/ui";
+import { Badge } from "@/components/ui/Badge";
+import { Notice } from "@/components/ui/Notice";
+import { Row } from "@/components/ui/Row";
+import { Segmented } from "@/components/ui/Segmented";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
@@ -79,7 +82,7 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
       <Field label={t("races.form.name")} marker="required" value={name} onChangeText={setName} error={submitted && name.trim() === "" ? t("races.form.nameError") : undefined} />
       <Field
         label={t("races.form.date")}
-        hint="np. 18.04.2027 albo 2027-04-18"
+        hint={t("races.form.dateHint")}
         numeric
         keyboardType={DIGITS_WITH_PUNCTUATION}
         autoCorrect={false}

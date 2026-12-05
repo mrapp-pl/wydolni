@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { GENERIC_FOODS, GENERIC_FOODS_SOURCE, type GenericFood } from "@wydolni/core/generic-foods";
+import { GENERIC_FOODS_SOURCE, type GenericFood } from "@wydolni/core/generic-foods";
+import { SEARCHABLE_FOODS } from "@wydolni/core/polish-dishes";
 import { isBarcode, type OffFood } from "@wydolni/core/off";
 import { filterFoods, rankFoods, type Food } from "@wydolni/data/nutrition";
 import { genericToFoodInput } from "@wydolni/data/nutrition-day";
@@ -90,7 +91,7 @@ export function FoodPicker({ data, repos, onPickFood, onPickOff, onFavoriteChang
   const own = q ? filterFoods(data.foods, q).slice(0, MAX_OWN) : [];
   // Produkt podstawowy, który użytkownik już ma jako własny (ta sama nazwa), pokazujemy tylko raz — jako własny.
   const ownNames = new Set(data.foods.map((f) => f.name));
-  const generic = q.length >= 2 && !isBarcode(q) ? rankFoods(GENERIC_FOODS, q, MAX_GENERIC).filter((f) => !ownNames.has(f.name)) : [];
+  const generic = q.length >= 2 && !isBarcode(q) ? rankFoods(SEARCHABLE_FOODS, q, MAX_GENERIC).filter((f) => !ownNames.has(f.name)) : [];
   const favorites = data.foods.filter((f) => data.favorites.has(f.id));
   const barcode = isBarcode(q);
 

@@ -8,12 +8,12 @@ import { GuideNote } from "@/components/site/GuideNote";
 import { relatedLinks } from "@/components/site/RelatedContent";
 import { UpdatedOn } from "@/components/site/UpdatedOn";
 import { Breadcrumbs, type Crumb } from "@/components/ui/Breadcrumbs";
-import { Card } from "@/components/ui/Card";
-import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 import { ContentCard } from "@/components/ui/ContentCard";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { H2_CLASS, LIST_STACK, PAGE_STACK } from "@/components/ui/layout";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { InShort } from "./InShort";
+import { NextStepCard } from "./NextStepCard";
 import { OutlineAside, OutlineDisclosure } from "./Outline";
 
 export type ArticleLink = { href: string; label: string };
@@ -64,12 +64,7 @@ export function ArticleLayout({ title, path, lead, modified, disclaimer, childre
         <Breadcrumbs crumbs={articleCrumbs(title, path, hub)} label={t("site.article.crumbsLabel")} />
         <PageHeader title={title} />
         <UpdatedOn date={modified} />
-        <section aria-labelledby="in-short" className="flex max-w-prose flex-col gap-1 rounded-card bg-accent-soft p-4">
-          <h2 id="in-short" className="text-sm font-semibold text-accent">
-            {t("site.article.inShort")}
-          </h2>
-          <p className="text-md text-ink">{lead}</p>
-        </section>
+        <InShort>{lead}</InShort>
         <FreeNote />
         {disclaimer ? <GuideNote>{disclaimer}</GuideNote> : null}
         <OutlineDisclosure label={t("site.article.outline")} />
@@ -86,16 +81,7 @@ export function ArticleLayout({ title, path, lead, modified, disclaimer, childre
             ))}
           </section>
         ) : null}
-        {next ? (
-          <Card as="div" className={`${CARD_LINKED} flex max-w-prose flex-col gap-1`}>
-            <h2 className="text-sm font-semibold text-accent">{t("site.article.nextStep")}</h2>
-            <p className="text-md font-semibold text-ink">
-              <Link href={next.href} className={CARD_LINK}>
-                {next.label} →
-              </Link>
-            </p>
-          </Card>
-        ) : null}
+        {next ? <NextStepCard href={next.href} label={next.label} /> : null}
         {relatedCards.length > 0 ? (
           <section className="flex flex-col gap-3">
             <h2 className={H2_CLASS}>{tc("calc.related.title")}</h2>

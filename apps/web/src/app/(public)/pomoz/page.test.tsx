@@ -10,7 +10,10 @@ vi.mock("@wydolni/core/changelog.data", () => ({
 
 import { CALC_SUGGEST_URL, RACE_SUGGEST_URL } from "@/lib/feedback-links";
 import { CONTRIBUTING_PR_URL, PR_PATHS } from "@/lib/help-paths";
-import { missingCities } from "@wydolni/core/content-gaps";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { contentPaths } from "@wydolni/agents/repo";
+import { missingCities, unverifiedCities } from "@wydolni/core/content-gaps";
 import { readCityPages } from "@/lib/city-catalog-files";
 import Page from "./page";
 
@@ -53,7 +56,8 @@ describe("/pomoz — „Wdrożone z waszych pomysłów”", () => {
     const html = renderToStaticMarkup(<Page />);
     // 12 help/PR links + one per missing city (capped by core) + the city recipe link when any city is missing
     const missing = missingCities(readCityPages().map((c) => c.slug)).length;
-    const expected = 12 + missing + (missing > 0 ? 1 : 0);
+    const toCheck = unverifiedCities(readCityPages()).length;
+    const expected = 12 + missing + (missing > 0 ? 1 : 0) + toCheck + (toCheck > 0 ? 1 : 0);
     expect(html.match(/target="_blank"/g)).toHaveLength(expected);
     expect(html.match(/otwiera się w nowej karcie/g)).toHaveLength(expected);
     expect(html).toContain(`href="${CALC_SUGGEST_URL}"`);
@@ -78,5 +82,19 @@ describe("/pomoz — city wishlist", () => {
     expect(links.length).toBeGreaterThan(0);
     expect(links.length).toBeLessThanOrEqual(10);
     expect(html).toContain("content/miasta/README.md");
+  });
+});
+
+describe("/pomoz — pages awaiting a check", () => {
+  const html = renderToStaticMarkup(<Page />);
+  const expected = unverifiedCities(readCityPages());
+
+  it("lists at most 10 unverified city pages in priority order, each linking to an existing file in this repository", () => {
+    expect(expected.length).toBeGreaterThan(0);
+    const links = [...html.matchAll(/href="https:\/\/github\.com\/mrapp-pl\/wydolni\/edit\/main\/content\/miasta\/([a-z0-9-]+)\.json"/g)].map((m) => m[1]!);
+    expect(links).toEqual(expected.map((c) => c.slug));
+    expect(links.length).toBeLessThanOrEqual(10);
+    for (const slug of links) expect(existsSync(join(contentPaths().root, "miasta", `${slug}.json`)), slug).toBe(true);
+    expect(html).toContain("Strony do sprawdzenia");
   });
 });

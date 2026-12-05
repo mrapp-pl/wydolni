@@ -1,0 +1,101 @@
+// Personal portion sizes learned from the user's own corrections (pure logic, no storage).
+// A "correction" is an event where an estimated portion was confirmed with a real weight.
+
+export interface PortionEvent {
+  foodId: string;
+  /** Portion unit, e.g. "g", "slice", "piece". */
+  unit: string;
+  estimatedGrams: number;
+  confirmedGrams: number;
+}
+
+export interface PersonalPortion {
+  foodId: string;
+  unit: string;
+  /** Median of the confirmed grams after outlier trimming, whole grams. */
+  grams: number;
+  /** Lower and upper quartile of the trimmed confirmed grams, whole grams (for range display). */
+  low: number;
+  high: number;
+  /** Number of valid events used (after trimming). */
+  count: number;
+}
+
+/** Minimum number of valid events before a personal value replaces the default. */
+export const MIN_PORTION_EVENTS = 3;
+
+const isValid = (e: PortionEvent): boolean =>
+  Number.isFinite(e.confirmedGrams) && e.confirmedGrams > 0 && e.foodId !== "" && e.unit !== "";
+
+/** Quantile of an ascending-sorted, non-empty array (linear interpolation). */
+function quantile(sorted: readonly number[], q: number): number {
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  const a = sorted[lo] ?? 0;
+  const b = sorted[hi] ?? a;
+  return a + (b - a) * (pos - lo);
+}
+
+/** Drops values far from the median: beyond 3 scaled MADs, but never closer than 25 % of the median. */
+function trimOutliers(sorted: readonly number[]): number[] {
+  const med = quantile(sorted, 0.5);
+  const deviations = sorted.map((x) => Math.abs(x - med)).sort((a, b) => a - b);
+  const mad = quantile(deviations, 0.5);
+  const limit = Math.max(3 * 1.4826 * mad, 0.25 * med);
+  return sorted.filter((x) => Math.abs(x - med) <= limit);
+}
+
+/**
+ * Per food/unit personal portions. Groups with fewer than `minEvents` valid events are left out,
+ * so callers fall back to their default. Output order is deterministic (foodId, then unit).
+ */
+export function personalPortions(
+  events: readonly PortionEvent[],
+  minEvents: number = MIN_PORTION_EVENTS,
+): PersonalPortion[] {
+  const groups = new Map<string, { foodId: string; unit: string; values: number[] }>();
+  for (const e of events) {
+    if (!isValid(e)) continue;
+    const key = `${e.foodId}\u0000${e.unit}`;
+    const g = groups.get(key) ?? { foodId: e.foodId, unit: e.unit, values: [] };
+    g.values.push(e.confirmedGrams);
+    groups.set(key, g);
+  }
+  const out: PersonalPortion[] = [];
+  for (const g of groups.values()) {
+    if (g.values.length < minEvents) continue;
+    const kept = trimOutliers(g.values.sort((a, b) => a - b));
+    if (kept.length < minEvents) continue;
+    out.push({
+      foodId: g.foodId,
+      unit: g.unit,
+      grams: Math.round(quantile(kept, 0.5)),
+      low: Math.round(quantile(kept, 0.25)),
+      high: Math.round(quantile(kept, 0.75)),
+      count: kept.length,
+    });
+  }
+  return out.sort((a, b) => (a.foodId < b.foodId ? -1 : a.foodId > b.foodId ? 1 : a.unit < b.unit ? -1 : a.unit > b.unit ? 1 : 0));
+}
+
+/** Personal grams for a food/unit, or `defaultGrams` while there is not enough data. */
+export function portionGramsFor(
+  portions: readonly PersonalPortion[],
+  foodId: string,
+  unit: string,
+  defaultGrams: number,
+): { grams: number; personal: boolean } {
+  const p = portions.find((x) => x.foodId === foodId && x.unit === unit);
+  return p ? { grams: p.grams, personal: true } : { grams: defaultGrams, personal: false };
+}
+
+/** Low/high grams for the range display, or undefined while there is not enough data. */
+export function rangeFor(
+  portions: readonly PersonalPortion[],
+  foodId: string,
+  unit: string,
+): { low: number; high: number } | undefined {
+  const p = portions.find((x) => x.foodId === foodId && x.unit === unit);
+  return p ? { low: p.low, high: p.high } : undefined;
+}

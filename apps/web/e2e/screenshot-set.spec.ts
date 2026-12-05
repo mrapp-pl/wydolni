@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
-// Zestaw zrzutów kluczowych ekranów (jasny, ciemny, telefon 390 px) dla zespołu UX i przeglądu PR-ów.
+// Zestaw zrzutów kluczowych ekranów (jasny, ciemny, telefon 390 i 320 px) dla zespołu UX i przeglądu PR-ów.
 // Opt-in, żeby nie wydłużać CI:  VISUAL_SET=1 pnpm --filter @wydolni/web e2e screenshot-set
 // Zrzuty trafiają do apps/web/test-results/visual-set/<ekran>--<wariant>.png (katalog ignorowany przez git);
 // do PR-a dołącza się je ręcznie (przed/po). Przy okazji test sprawdza poziome przewijanie (320 i 390 px).
@@ -17,14 +17,28 @@ const SCREENS: { id: string; path: string; menu?: boolean }[] = [
   { id: "hub-starty", path: "/starty" },
   { id: "hub-slownik", path: "/slownik" },
   { id: "app-kalkulatory", path: "/app/kalkulatory" },
+  // Panel (local mode, no login): the daily-app screens named in #1130.
+  { id: "app-pulpit", path: "/app" },
+  { id: "app-plan", path: "/app/plan" },
+  { id: "app-dziennik", path: "/app/dziennik" },
+  { id: "app-zywienie", path: "/app/zywienie" },
+  { id: "app-trendy", path: "/app/trendy" },
+  { id: "app-rok", path: "/app/rok" },
+  { id: "app-profil", path: "/app/profil" },
+  { id: "app-wiecej", path: "/app/wiecej" },
   { id: "guide-sample", path: "/poradniki/jak-zaczac-biegac" },
   { id: "calculator-sample", path: "/kalkulatory/tempo-czas-dystans" },
+  { id: "hub-tempo", path: "/tempo" },
+  { id: "hub-katalog", path: "/katalog" },
 ];
 const VARIANTS = [
   { id: "light", scheme: "light" as const, width: 1280, height: 800 },
   { id: "dark", scheme: "dark" as const, width: 1280, height: 800 },
   { id: "390", scheme: "light" as const, width: 390, height: 844 },
   { id: "390-dark", scheme: "dark" as const, width: 390, height: 844 },
+  // Narrowest supported phone: bottom-nav labels, forms and chips break here first.
+  { id: "320", scheme: "light" as const, width: 320, height: 700 },
+  { id: "320-dark", scheme: "dark" as const, width: 320, height: 700 },
 ];
 const OUT = join(process.cwd(), "test-results", "visual-set");
 
@@ -55,13 +69,23 @@ for (const v of VARIANTS) {
       if (overflow > 1) problems.push(`${s.path} @${v.width}: poziome przewijanie +${overflow}px`);
       // Full-page shots: pin the fixed bottom nav to the page end so it does not float mid-page and hide content.
       if (!s.menu) {
+        // Covers the public bottom nav and the panel (/app) bottom nav: any nav fixed to the viewport bottom.
         await page.evaluate(() => {
-          const nav = document.querySelector<HTMLElement>("nav[aria-label*='Menu strony na telefonie']");
-          if (!nav || getComputedStyle(nav).display === "none") return;
-          const h = nav.getBoundingClientRect().height;
-          nav.style.cssText += `;position:absolute !important;bottom:auto !important;top:${document.documentElement.scrollHeight - h}px !important`;
+          for (const nav of document.querySelectorAll<HTMLElement>("nav")) {
+            const cs = getComputedStyle(nav);
+            if (cs.display === "none" || cs.position !== "fixed" || cs.bottom !== "0px") continue;
+            const h = nav.getBoundingClientRect().height;
+            nav.style.cssText += `;position:absolute !important;bottom:auto !important;top:${document.documentElement.scrollHeight - h}px !important`;
+          }
         });
       }
+      // Bottom-nav labels must stay inside their own cell (at 320 px "Aktywności" used to touch "Żywienie").
+      const crowded = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("nav[class*='bottom-0'] ul[class*='grid-cols-'] > li > a, nav[class*='bottom-0'] ul[class*='grid-cols-'] > li > details > summary")]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1)
+          .map((el) => el.textContent?.trim() ?? ""),
+      );
+      if (crowded.length) problems.push(`${s.path} @${v.width}: bottom-nav labels wider than their cell: ${crowded.join(", ")}`);
       await page.screenshot({ path: join(OUT, `${s.id}--${v.id}.png`), fullPage: !s.menu });
       if (s.id === "home") {
         // stopka osobno (dół strony)

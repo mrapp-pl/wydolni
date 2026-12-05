@@ -8,16 +8,21 @@ const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** Czy tekst to poprawna data dnia "YYYY-MM-DD". */
 export function isIsoDate(value: string): boolean {
-  const m = DATE_RE.exec(value);
-  if (!m) return false;
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+  try {
+    toUtc(value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
+// Ścisłe: nieistniejący dzień (np. 2027-02-31) rzuca. setUTCFullYear, bo Date.UTC mapuje lata 0–99 na 19xx.
 function toUtc(date: string): Date {
   const m = DATE_RE.exec(date);
-  if (!m) throw new Error(`Niepoprawna data: ${date}`);
-  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const d = new Date(0);
+  if (m) d.setUTCFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (!m || fromUtc(d) !== date) throw new Error(`Niepoprawna data: ${date}`);
+  return d;
 }
 
 function fromUtc(d: Date): string {

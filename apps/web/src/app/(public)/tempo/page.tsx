@@ -9,6 +9,7 @@ import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
 import { ContentCard } from "@/components/ui/ContentCard";
+import { formatDecimal } from "@wydolni/core/calculators";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { HubHeader } from "@/components/ui/HubHeader";
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
   openGraph: { title, description, url: absoluteUrl("/tempo"), locale: "pl_PL", type: "website", images: [OG_IMAGE] },
 };
 
+const searchPlaceholder = tc("calc.tempoHub.searchPlaceholder");
 const hub = (field: string) => `calc.tempoHub.${field}` as ContentKey;
 const targetName = (slug: string) => tc(`calc.targets.items.${slug}.name` as ContentKey);
 
@@ -37,7 +39,8 @@ function PaceTable({ name, rows }: { name: string; rows: readonly TempoHubRow[] 
   return (
     <ScrollRegion label={name}>
       <table className="w-full text-md">
-        <caption className="pb-2 text-left text-sm font-semibold text-ink">{name}</caption>
+        {/* Visually hidden: the surrounding disclosure already shows the same name. */}
+        <caption className="sr-only">{name}</caption>
         <thead>
           <tr className="border-b border-line text-left text-sm text-muted">
             <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colTarget")}</th>
@@ -53,7 +56,7 @@ function PaceTable({ name, rows }: { name: string; rows: readonly TempoHubRow[] 
               <td className="py-2 pr-3 tabular-nums text-ink">
                 {r.pace} {tc("calc.tempoHub.paceUnit")}
               </td>
-              <td className="py-2 pr-3 tabular-nums text-ink">{String(r.speedKmh).replace(".", ",")}</td>
+              <td className="py-2 pr-3 tabular-nums text-ink">{formatDecimal(r.speedKmh, 1)}</td>
               <td className="py-2">
                 {r.slug ? (
                   <Link href={`/tempo/${r.slug}`} className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
@@ -74,6 +77,7 @@ export default function TempoHubPage() {
   const sections = TEMPO_HUB_DISTANCES.map((def) => ({
     def,
     name: tc(hub(`distances.${def.key}.name`)),
+    lead: tc(hub(`distances.${def.key}.lead`)),
     rows: tempoHubRows(def),
   }));
   const calcLinks = [
@@ -126,12 +130,14 @@ export default function TempoHubPage() {
             containerId="tempo-tables"
             countTemplate={tc("calc.tempoHub.searchCount")}
             emptyText={tc("calc.tempoHub.searchEmpty")}
+            placeholder={searchPlaceholder}
           />
         }
       />
       <div id="tempo-tables" className={PAGE_STACK}>
-        {sections.map(({ def, name, rows }, index) => (
+        {sections.map(({ def, name, lead, rows }, index) => (
           <Disclosure key={def.key} summary={name} defaultOpen={index === 0}>
+            <p className="pb-3 text-sm text-muted">{lead}</p>
             <div data-search-section>
               <PaceTable name={name} rows={rows.slice(0, VISIBLE_ROWS)} />
             </div>
@@ -154,12 +160,21 @@ export default function TempoHubPage() {
           <p className="text-sm text-muted">{tc("calc.tempoHub.nextLead")}</p>
         </div>
         <CardGrid aria-label={tc("calc.tempoHub.linksTitle")}>
-          {calcLinks.map((l) => (
+          {calcLinks.slice(0, 3).map((l) => (
             <CardGridItem key={l.href}>
               <ContentCard href={l.href} title={l.label} variant="row" />
             </CardGridItem>
           ))}
         </CardGrid>
+        <ul className="flex flex-wrap gap-2">
+          {calcLinks.slice(3).map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
       <section aria-labelledby="tempo-goals" className="flex flex-col gap-3">
         <h2 id="tempo-goals" className={H2_CLASS}>
@@ -178,16 +193,21 @@ export default function TempoHubPage() {
           </ul>
         </Disclosure>
       </section>
-      <PaceTablesLinks />
+      <PaceTablesLinks collapsed />
       <section aria-labelledby="tempo-faq" className="flex flex-col gap-3">
         <h2 id="tempo-faq" className={H2_CLASS}>
           {tc("calc.tempoHub.faqTitle")}
         </h2>
-        {faq.map((f) => (
-          <Disclosure key={f.q} summary={f.q}>
-            <p className="max-w-prose">{f.a}</p>
-          </Disclosure>
-        ))}
+        {/* One closed row instead of four; the answers stay in the HTML (and in the FAQPage JSON-LD). */}
+        <Disclosure summary={tc("calc.tempoHub.faqToggle")}>
+          <div className="flex flex-col gap-3">
+            {faq.map((f) => (
+              <Disclosure key={f.q} summary={f.q}>
+                <p className="max-w-prose">{f.a}</p>
+              </Disclosure>
+            ))}
+          </div>
+        </Disclosure>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </div>

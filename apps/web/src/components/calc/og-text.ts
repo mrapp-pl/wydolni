@@ -1,6 +1,8 @@
 // Pure text helpers for link-preview images. The built-in next/og font has no Polish glyphs,
 // so everything drawn is folded to ASCII and truncated to fit the card.
 
+import { pluralPl } from "@wydolni/core/text";
+
 const LETTER_FIX: Record<string, string> = { "ł": "l", "Ł": "L" };
 
 /** Folds Polish diacritics (and other accents) to ASCII; drops anything still non-ASCII. */
@@ -36,13 +38,13 @@ export function calcOgLines(name: string, description: string): CalcOgLines {
 /** Headline (city name) and a line with the number of places listed on the page; ASCII-only. */
 export function cityOgLines(name: string, placeCount: number): CalcOgLines {
   const n = placeCount;
-  const noun = n === 1 ? "miejsce" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "miejsca" : "miejsc";
+  const noun = pluralPl(n, "miejsce", "miejsca", "miejsc");
   return { headline: truncateWords(asciiFold(name), 24), sub: `${n} ${noun} do biegania - trasy, parki, parkrun` };
 }
 
 /** Polish plural of "tydzień": 1 tydzień, 2-4 tygodnie, 5+ tygodni. */
 function weeksNoun(n: number): string {
-  return n === 1 ? "tydzien" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "tygodnie" : "tygodni";
+  return pluralPl(n, "tydzien", "tygodnie", "tygodni");
 }
 
 /** Headline (plan name) and a line with the goal distance and the plan length; ASCII-only. */

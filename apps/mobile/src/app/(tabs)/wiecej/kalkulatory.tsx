@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { calcExample } from "@wydolni/core/calc-examples";
 import { filterBySearch } from "@wydolni/core/list-filter";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { readFavourites, readRecent } from "@/components/calc/recent";
 import {
   MOBILE_CALCULATORS,
@@ -168,7 +168,7 @@ export default function CalculatorsScreen() {
                     <View style={{ flex: 1, gap: space.xs }}>
                       <AppText variant="label">{t(`calc.hub.goals.${goal}.name`)}</AppText>
                       <AppText variant="caption" tone="muted">
-                        {`${t(`calc.hub.goals.${goal}.hint`)} · ${t("calc.hub.countLabel").replace("{n}", String(ids.length))}`}
+                        {`${t(`calc.hub.goals.${goal}.hint`)} · ${tp("calc.hub.countLabel", ids.length)}`}
                       </AppText>
                     </View>
                     <Icon name="chevronRight" size={18} color={c.muted} />

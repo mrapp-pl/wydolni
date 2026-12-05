@@ -20,6 +20,7 @@ export const GUIDE_GROUPS: { id: GuideGroupId; labelKey: ContentKey }[] = [
 const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
   start: [
     "jak-zaczac-biegac",
+    "rodzaje-biegow",
     "bieg-noworoczny",
     "jak-czytac-tempo",
     "dziennik-biegowy",
@@ -27,6 +28,7 @@ const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
     "grupa-biegowa-dla-poczatkujacych",
     "bieganie-z-kims-o-innym-tempie",
     "bieganie-z-psem",
+    "jak-sie-zmotywowac-do-biegania",
   ],
   race: [
     "jaki-dystans-na-pierwszy-start",
@@ -39,6 +41,7 @@ const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
     "zapisy-na-bieg-krok-po-kroku",
     "nie-dostalem-numeru",
     "jaki-czas-zadeklarowac-na-starcie",
+    "dystanse-biegowe",
     "fale-startowe-na-biegu",
     "kategorie-wiekowe-w-biegach",
     "dojazd-i-nocleg-przed-startem",
@@ -56,14 +59,16 @@ const ORDER: Record<Exclude<GuideGroupId, "other">, string[]> = {
     "fartlek-co-to-jest",
     "jak-biegac-szybciej",
     "jak-oddychac-podczas-biegania",
+    "tempo-konwersacyjne-test-mowienia",
     "dlugie-wybieganie",
     "jak-rozlozyc-tempo-na-dystansie",
     "tapering-przed-maratonem",
+    "plan-sezonu-biegowego",
     "wzor-riegela",
     "bieganie-pod-gore",
   ],
-  gear: ["jak-wybrac-buty-biegowe", "koszt-butow-na-kilometr", "jaki-zegarek-do-biegania", "dlaczego-zegarek-pokazuje-wiecej-km"],
-  conditions: ["bieganie-w-upale", "ubior-na-bieganie-zima", "bieganie-w-deszczu", "bieganie-pod-wiatr", "bieganie-po-zmroku", "bieganie-rano-czy-wieczorem", "bieganie-po-sniegu-i-lodzie"],
+  gear: ["jak-wybrac-buty-biegowe", "plecak-i-kamizelka-biegowa", "koszt-butow-na-kilometr", "jaki-zegarek-do-biegania", "dlaczego-zegarek-pokazuje-wiecej-km"],
+  conditions: ["bieganie-w-upale", "ubior-na-bieganie-zima", "bieganie-w-deszczu", "bieganie-pod-wiatr", "bieganie-po-zmroku", "bieganie-ze-sluchawkami", "bieganie-na-urlopie", "bieganie-rano-czy-wieczorem", "bieganie-po-sniegu-i-lodzie"],
   routes: ["bieganie-na-bieznii", "bieznia-lekkoatletyczna", "jak-zmierzyc-trase-biegowa", "profil-wysokosciowy-trasy", "trasa-biegu-gorskiego"],
 };
 

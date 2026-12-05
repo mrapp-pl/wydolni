@@ -1,7 +1,7 @@
 // Strony „tabela tempa” (/tabela-tempa/<dystans>): tempo (min/km) → czas mety na 5 km, 10 km, półmaratonie i maratonie.
 // Liczy wyłącznie kod (solvePaceTimeDistance); tekst strony tylko to wyświetla.
 
-import { KM_PER_MILE, formatDecimal, formatDistance, paceInUnit, solvePaceTimeDistance, speedPaceTable } from "./calculators";
+import { KM_PER_MILE, formatDecimal, formatDistance, paceInUnit, paceToPerKm, solvePaceTimeDistance, speedPaceTable } from "./calculators";
 import { DISTANCE_KM } from "./paces";
 import { formatDuration, formatPace } from "./time";
 import { round1, round2 } from "./round";
@@ -261,6 +261,43 @@ export function milePaceRows(): MilePaceRow[] {
   }));
 }
 
+// --- Reverse table min/mile → min/km (/tabela-tempa/min-mila-na-min-km) -------------------------
+
+export const MILE_PACE_REVERSE_SLUG = "min-mila-na-min-km";
+/** Paces in the table: 5:00–15:00 min/mile in 15 s steps. */
+export const MILE_PACE_REVERSE_RANGE_SEC = { min: 300, max: 900, step: 15 } as const;
+
+export interface MilePaceReverseRow {
+  paceSecPerMile: number;
+  /** "8:00" (min/mile) */
+  pacePerMile: string;
+  /** "4:58" (min/km) */
+  pacePerKm: string;
+  speedKmh: number;
+  time5k: string;
+  time10k: string;
+  timeHalf: string;
+}
+
+/** Mile pace → km pace, km/h and 5 km / 10 km / half-marathon times, for `MILE_PACE_REVERSE_RANGE_SEC`. */
+export function milePaceReverseRows(): MilePaceReverseRow[] {
+  const { min, max, step } = MILE_PACE_REVERSE_RANGE_SEC;
+  const rows: MilePaceReverseRow[] = [];
+  for (let sec = min; sec <= max; sec += step) {
+    const perKm = paceToPerKm(sec, "mi");
+    rows.push({
+      paceSecPerMile: sec,
+      pacePerMile: formatPace(sec),
+      pacePerKm: formatPace(perKm),
+      speedKmh: round1(3600 / perKm),
+      time5k: formatDuration(perKm * DISTANCE_KM["5k"]),
+      time10k: formatDuration(perKm * DISTANCE_KM["10k"]),
+      timeHalf: formatDuration(perKm * DISTANCE_KM.hm),
+    });
+  }
+  return rows;
+}
+
 // --- Plain-text copy of the tables (tab-separated, pastes into notes, chats and spreadsheets) ---
 
 /** Header row plus data rows as TSV with `\n` line ends and no trailing newline. */
@@ -284,10 +321,15 @@ export function milePaceTsv(headers: readonly [string, string, string, string]):
 }
 
 
+/** `/tabela-tempa/min-mila-na-min-km`: min/mile, min/km, km/h, 5 km, 10 km, half marathon. */
+export function milePaceReverseTsv(headers: readonly [string, string, string, string, string, string]): string {
+  return tableToTsv(headers, milePaceReverseRows().map((r) => [r.pacePerMile, r.pacePerKm, formatDecimal(r.speedKmh, 1), r.time5k, r.time10k, r.timeHalf]));
+}
+
 // --- Pace pages (/tabela-tempa/tempo-<m>-<ss>): one pace -> speed and finish times ---------------------
 
 const PACE_PAGE_DEFS = [
-  mmss(3, 30), mmss(3, 40), mmss(3, 45), mmss(3, 50), mmss(3, 55), mmss(4), mmss(4, 5), mmss(4, 10), mmss(4, 15), mmss(4, 20), mmss(4, 25), mmss(4, 30), mmss(4, 35), mmss(4, 40), mmss(4, 45), mmss(4, 50), mmss(4, 55), mmss(5), mmss(5, 5), mmss(5, 10), mmss(5, 15), mmss(5, 20), mmss(5, 25), mmss(5, 30), mmss(5, 35), mmss(5, 40), mmss(5, 45), mmss(5, 50), mmss(5, 55), mmss(6), mmss(6, 5), mmss(6, 10), mmss(6, 15), mmss(6, 20), mmss(6, 25), mmss(6, 30), mmss(6, 35), mmss(6, 40), mmss(6, 45), mmss(6, 50), mmss(7), mmss(7, 15), mmss(7, 20), mmss(7, 30), mmss(7, 45), mmss(8), mmss(8, 30), mmss(9), mmss(9, 30), mmss(10), mmss(11),
+  mmss(3, 30), mmss(3, 40), mmss(3, 45), mmss(3, 50), mmss(3, 55), mmss(4), mmss(4, 5), mmss(4, 10), mmss(4, 15), mmss(4, 20), mmss(4, 25), mmss(4, 30), mmss(4, 35), mmss(4, 40), mmss(4, 45), mmss(4, 50), mmss(4, 55), mmss(5), mmss(5, 5), mmss(5, 10), mmss(5, 15), mmss(5, 20), mmss(5, 25), mmss(5, 30), mmss(5, 35), mmss(5, 40), mmss(5, 45), mmss(5, 50), mmss(5, 55), mmss(6), mmss(6, 5), mmss(6, 10), mmss(6, 15), mmss(6, 20), mmss(6, 25), mmss(6, 30), mmss(6, 35), mmss(6, 40), mmss(6, 45), mmss(6, 50), mmss(7), mmss(7, 5), mmss(7, 10), mmss(7, 15), mmss(7, 20), mmss(7, 25), mmss(7, 30), mmss(7, 35), mmss(7, 40), mmss(7, 45), mmss(7, 50), mmss(8), mmss(8, 15), mmss(8, 30), mmss(8, 45), mmss(9), mmss(9, 30), mmss(10), mmss(11),
 ] as const;
 
 /** Paces (s/km) that have their own page. */

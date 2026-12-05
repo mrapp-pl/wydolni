@@ -38,25 +38,6 @@ export function TextAreaField({ label, className, ...props }: TextAreaFieldProps
   );
 }
 
-type DangerButtonProps = ComponentProps<"button"> & { solid?: boolean };
-
-/** Przycisk akcji nieodwracalnej (usuwanie) — wspólny Button nie ma wariantu „niebezpieczny”. */
-export function DangerButton({ solid, className, type = "button", ...props }: DangerButtonProps) {
-  return (
-    <button
-      type={type}
-      className={[
-        "inline-flex min-h-10 pointer-coarse:min-h-11 w-fit items-center justify-center gap-2 rounded-control px-4 text-md font-semibold whitespace-nowrap transition-colors",
-        solid ? "bg-bad text-on-accent hover:bg-[color-mix(in_srgb,var(--bad),black_12%)]" : "text-bad hover:bg-bad-soft",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      {...props}
-    />
-  );
-}
-
 const CATEGORY_ORDER: UnitCategory[] = ["E", "D", "P", "V", "S", "K", "G"];
 
 /** Opcje jednostek z katalogu, pogrupowane kategoriami (kod — nazwa). */

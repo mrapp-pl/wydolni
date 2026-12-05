@@ -4,6 +4,7 @@ import { useState } from "react";
 import { estimateHrmax } from "@wydolni/core/calculators";
 import { karvonenZones, resolveHrZones } from "@wydolni/core/zones";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { CalcField, CalcLayout, numberValue, Segmented } from "./fields";
 import { formatHrRange } from "./format";
 import { ResultEmpty, ResultHero, ResultNote, ResultTable } from "./results";
@@ -100,12 +101,14 @@ export function HrZonesCalc() {
             </>
           ) : null}
           {mode === "lthr" || mode === "lab" ? (
-            <HrField
-              label={t("calc.calculators.hrZones.hrmaxOptional")}
-              hint={t("calc.calculators.hrZones.hrmaxFillHint")}
-              value={hrmax}
-              onChange={setHrmax}
-            />
+            <Disclosure summary={t("calc.common.advanced")}>
+              <HrField
+                label={t("calc.calculators.hrZones.hrmaxOptional")}
+                hint={t("calc.calculators.hrZones.hrmaxFillHint")}
+                value={hrmax}
+                onChange={setHrmax}
+              />
+            </Disclosure>
           ) : null}
         </>
       }

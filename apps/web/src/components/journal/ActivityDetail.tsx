@@ -8,6 +8,7 @@ import { activityToGpx, canExportGpx } from "@wydolni/core/activity-gpx-export";
 import type { ActivityRow, ActivityStreamRow } from "@wydolni/data/activities";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
+import { DangerPanel } from "@/components/ui/DangerPanel";
 import { useSave } from "@/components/ui/useSave";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -24,7 +25,7 @@ import { RecordShareCard } from "./RecordShareCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { BestEffortsCard } from "./BestEffortsCard";
 import { ActivityChart } from "./ActivityChart";
-import { CatalogUnitOptions, DangerButton, SelectField, ShoeSelect, TextAreaField } from "./controls";
+import { CatalogUnitOptions, SelectField, ShoeSelect, TextAreaField } from "./controls";
 import {
   activityTitle,
   durationText,
@@ -409,14 +410,14 @@ export function ActivityDetail({ id }: { id: string }) {
 
       <div className="flex flex-col gap-3">
         {confirmDelete ? (
-          <div className="flex flex-col gap-3 rounded-card border border-bad bg-bad-soft p-4" role="alertdialog" aria-labelledby="delete-q">
+          <DangerPanel role="alertdialog" aria-labelledby="delete-q">
             <p id="delete-q" className="text-md text-ink">
               {t("journal.detail.deleteConfirm")}
             </p>
             <div className="flex flex-wrap gap-3">
-              <DangerButton solid onClick={() => void remove()}>
+              <Button variant="dangerSolid" onClick={() => void remove()}>
                 {t("journal.detail.deleteYes")}
-              </DangerButton>
+              </Button>
               <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
                 {t("journal.detail.deleteNo")}
               </Button>
@@ -426,9 +427,9 @@ export function ActivityDetail({ id }: { id: string }) {
                 {t("journal.detail.deleteError")}
               </p>
             ) : null}
-          </div>
+          </DangerPanel>
         ) : (
-          <DangerButton onClick={() => setConfirmDelete(true)}>{t("journal.detail.delete")}</DangerButton>
+          <Button variant="danger" className="self-start" onClick={() => setConfirmDelete(true)}>{t("journal.detail.delete")}</Button>
         )}
       </div>
     </>

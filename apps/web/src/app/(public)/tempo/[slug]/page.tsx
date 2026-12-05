@@ -18,6 +18,10 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MOD
 import { Card } from "@/components/ui/Card";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { H2_CLASS, PAGE_STACK } from "@/components/ui/layout";
+import { InShort } from "@/components/article/InShort";
+import { NextStepCard } from "@/components/article/NextStepCard";
 import { FreeNote } from "@/components/site/FreeNote";
 import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
 
@@ -108,11 +112,18 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
   }));
   const prediction = target.distance === "marathon" ? "marathon" : "predict";
   const paceCalc = target.distance === "5k" ? "fiveTarget" : target.distance === "10k" ? "tenTarget" : null;
+  const ultra = target.distance === "50k" || target.distance === "100k";
   const calcLinks = [
     { href: "/tempo", label: tc("calc.targets.homeCrumb") },
     { href: calcPath(prediction), label: t(`calc.tabs.${prediction}`) },
     ...(paceCalc ? [{ href: calcPath(paceCalc), label: t(`calc.tabs.${paceCalc}`) }] : []),
     { href: calcPath("pace"), label: t("calc.tabs.pace") },
+    ...(ultra
+      ? [
+          { href: `/tabela-tempa/${target.distanceKm}-km`, label: tc("calc.targets.linkUltraTable", { km: target.distanceKm }) },
+          { href: "/poradniki/pierwszy-bieg-na-50-km", label: tc("calc.targets.linkUltraGuide") },
+        ]
+      : []),
   ];
 
   const crumbs = [
@@ -143,10 +154,15 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
     breadcrumbJsonLd(crumbs),
   ];
 
+  const [nextLink, ...moreLinks] = calcLinks.filter((l) => l.href !== "/tempo");
+  const others = RACE_TARGETS.filter((r) => r.slug !== target.slug);
+  const pill = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+
   return (
-    <>
+    <div className={PAGE_STACK}>
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
-      <PageHeader title={title} lead={lead} />
+      <PageHeader title={title} />
+      <InShort>{lead}</InShort>
       <FreeNote />
       <Card>
         <p className="text-sm text-muted">{tc("calc.targets.avgPace")}</p>
@@ -160,55 +176,59 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
       <Card>
         <SplitTable caption={tc("calc.targets.tableNegative")} rows={plan.negative} table="negative" pageUrl={absoluteUrl(path)} />
       </Card>
-      <PaceShareButton
-        intro={paceTargetShareIntro(name, plan.averagePace)}
-        url={absoluteUrl(path)}
-        labels={{
-          button: tc("calc.targets.shareButton"),
-          hint: tc("calc.targets.shareHint"),
-          copied: tc("calc.targets.shareCopied"),
-          failed: tc("calc.targets.shareFailed"),
-        }}
-      />
-      <PrintButton label={tc("calc.targets.print")} />
+      <div className="flex flex-col gap-3 print:hidden">
+        <PaceShareButton
+          intro={paceTargetShareIntro(name, plan.averagePace)}
+          url={absoluteUrl(path)}
+          labels={{
+            button: tc("calc.targets.shareButton"),
+            hint: tc("calc.targets.shareHint"),
+            copied: tc("calc.targets.shareCopied"),
+            failed: tc("calc.targets.shareFailed"),
+          }}
+        />
+        <PrintButton label={tc("calc.targets.print")} />
+      </div>
       <RaceTargetPrintSheet title={title} stepKm={target.stepKm} averagePace={plan.averagePace} even={plan.even} negative={plan.negative} />
       <p className="max-w-prose text-xs text-muted">{tc("calc.targets.disclaimer")}</p>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.targets.faqTitle")}</h2>
+      <section className="flex max-w-prose flex-col gap-3">
+        <h2 className={H2_CLASS}>{tc("calc.targets.faqTitle")}</h2>
         {faq.map((f) => (
-          <div key={f.q}>
-            <h3 className="text-md font-semibold text-ink">{f.q}</h3>
-            <p className="max-w-prose text-md text-ink">{f.a}</p>
-          </div>
+          <Disclosure key={f.q} summary={f.q}>
+            {f.a}
+          </Disclosure>
         ))}
       </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.targets.linksTitle")}</h2>
-        <p className="text-sm text-muted">{tc("calc.targets.ctaLead")}</p>
-        <ul className="flex flex-wrap gap-2">
-          {calcLinks.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
-                {l.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.targets.others")}</h2>
-        <ul className="flex flex-wrap gap-2">
-          {RACE_TARGETS.filter((r) => r.slug !== target.slug).map((r) => (
-            <li key={r.slug}>
-              <Link href={`/tempo/${r.slug}`} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
-                {tc(key(r.slug, "name"))}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {nextLink ? <NextStepCard href={nextLink.href} label={nextLink.label} /> : null}
+      <div className="max-w-prose">
+        <Disclosure summary={tc("calc.targets.linksTitle")}>
+          <p className="mb-3 text-sm text-muted">{tc("calc.targets.ctaLead")}</p>
+          <ul className="flex flex-wrap gap-2">
+            {moreLinks.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className={pill}>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      </div>
+      <div className="max-w-prose">
+        <Disclosure summary={`${tc("calc.targets.others")} (${others.length})`}>
+          <ul className="flex flex-wrap gap-2">
+            {others.map((r) => (
+              <li key={r.slug}>
+                <Link href={`/tempo/${r.slug}`} className={pill}>
+                  {tc(key(r.slug, "name"))}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      </div>
       <RelatedContent refs={relatedForDistanceKm(target.distanceKm)} exclude={calcLinks.map((l) => l.href)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </>
+    </div>
   );
 }

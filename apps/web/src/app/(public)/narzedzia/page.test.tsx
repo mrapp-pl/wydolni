@@ -26,8 +26,8 @@ describe("/narzedzia", () => {
     for (const key of ["Before", "During", "After", "Group"]) {
       expect(html).toContain(t(`calc.index.toolsGroup${key}` as never));
     }
-    // moments title, featured title, "all" title + one per group
-    expect(html.match(/<h2/g)).toHaveLength(7);
+    // moments title, featured title, "all" title + one per group + the "next step" card
+    expect(html.match(/<h2/g)).toHaveLength(8);
   });
 
   it("does not repeat the on-device boilerplate on cards (it lives in the header once)", () => {

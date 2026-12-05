@@ -4,6 +4,7 @@ import { TEXTAREA_CLASS } from "@/components/ui/layout";
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { candidateLabel, MEAL_LIMITS, type MealCandidate, type MealResponse } from "@wydolni/assistant/meal";
 import { genericFood, GENERIC_FOODS_SOURCE } from "@wydolni/core/generic-foods";
+import { splitPlate } from "@wydolni/core/plate-split";
 import { scaleFood, sumNutrients, type Nutrients } from "@wydolni/core/meals";
 import type { Food, MealType } from "@wydolni/data/nutrition";
 import { foodEntry, genericToFoodInput, offToFoodInput } from "@wydolni/data/nutrition-day";
@@ -52,6 +53,9 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
   const [rows, setRows] = useState<Row[]>([]);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [plateText, setPlateText] = useState("");
+  const [tareText, setTareText] = useState("");
+  const [plateNote, setPlateNote] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -109,7 +113,29 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
     );
   }
 
+  // Waga talerza: kod dzieli jedną zważoną wartość na zaznaczone produkty wg proporcji z rozpoznania.
+  function applyPlate() {
+    const total = checkNumber(plateText, 1, 5000, true).value;
+    const tare = tareText.trim() ? (checkNumber(tareText, 0, 5000, true).value ?? 0) : 0;
+    const picked = (result?.proposal.items ?? []).map((item, i) => ({ item, i })).filter(({ i }) => rows[i]?.include);
+    if (!total || picked.length === 0) {
+      setPlateNote({ tone: "warn", text: t("nutrition.ai.plate.invalid") });
+      return;
+    }
+    const split = splitPlate(total, picked.map(({ item, i }) => ({ foodId: String(i), proportion: item.grams })), { tareGrams: tare });
+    if (split.warning) {
+      setPlateNote({ tone: "warn", text: t("nutrition.ai.plate.invalid") });
+      return;
+    }
+    const byIndex = new Map(split.items.map((part) => [Number(part.foodId), part.grams]));
+    setRows((current) => current.map((r, j) => (byIndex.has(j) ? { ...r, gramsText: String(byIndex.get(j)) } : r)));
+    setPlateNote({ tone: "ok", text: tp("nutrition.ai.plate.applied", picked.length, { grams: split.netGrams, count: picked.length }) });
+  }
+
   function reset() {
+    setPlateText("");
+    setTareText("");
+    setPlateNote(null);
     for (const photo of photos) URL.revokeObjectURL(photo.previewUrl);
     setPhotos([]);
     setDescription("");
@@ -261,6 +287,35 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
           </ul>
         ) : null}
 
+        {items.length > 1 ? (
+          <div className="flex flex-col gap-2 rounded-control border border-line p-3">
+            <p className="text-sm text-muted">{t("nutrition.ai.plate.hint")}</p>
+            <div className="flex flex-wrap items-end gap-3">
+              {([
+                ["plate", plateText, setPlateText],
+                ["tare", tareText, setTareText],
+              ] as const).map(([key, value, set]) => (
+                <label key={key} className="flex flex-col gap-1 text-sm font-medium text-ink">
+                  {t(key === "plate" ? "nutrition.ai.plate.label" : "nutrition.ai.plate.tare")}
+                  <input
+                    inputMode="numeric"
+                    value={value}
+                    onChange={(event) => set(event.target.value)}
+                    className="min-h-10 w-28 rounded-control border border-line bg-surface px-2 text-right font-numeric text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11"
+                  />
+                </label>
+              ))}
+              <Button variant="secondary" onClick={applyPlate}>
+                {t("nutrition.ai.plate.apply")}
+              </Button>
+            </div>
+            {plateNote ? (
+              <p role={plateNote.tone === "ok" ? "status" : "alert"} className={plateNote.tone === "ok" ? "text-sm text-ok" : "text-sm text-bad"}>
+                {plateNote.text}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <p className="text-sm text-muted">{t("nutrition.ai.estimateNote")}</p>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-numeric text-md font-semibold text-ink">

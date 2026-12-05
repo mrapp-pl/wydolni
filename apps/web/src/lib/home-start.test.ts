@@ -31,3 +31,10 @@ describe("HOME_START_LINKS", () => {
     }
   });
 });
+
+describe("HOME_START_LINKS hierarchy", () => {
+  it("pierwsza karta to kalkulator tempa, każda ma ikonę", () => {
+    expect(HOME_START_LINKS[0]?.href).toBe("/kalkulatory/tempo-czas-dystans");
+    for (const l of HOME_START_LINKS) expect(l.icon.length).toBeGreaterThan(0);
+  });
+});

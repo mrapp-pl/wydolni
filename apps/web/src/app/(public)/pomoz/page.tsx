@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { userDrivenChanges } from "@wydolni/core/changelog";
-import { missingCities } from "@wydolni/core/content-gaps";
+import { missingCities, unverifiedCities } from "@wydolni/core/content-gaps";
 import { CHANGELOG } from "@wydolni/core/changelog.data";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
@@ -12,6 +12,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDayLong } from "@/lib/format-day";
 import { readCityPages } from "@/lib/city-catalog-files";
+import { editOnGithubUrl } from "@/lib/content-source";
 import { CITY_RECIPE_URL, CONTRIBUTING_PR_URL, HELP_PATHS, newCityFileUrl, PR_PATHS } from "@/lib/help-paths";
 
 const PATH = "/pomoz";
@@ -31,7 +32,12 @@ export default function HelpPage() {
     { name: t("help.name"), path: PATH },
   ];
   const shipped = userDrivenChanges(CHANGELOG, 10);
-  const missing = missingCities(readCityPages().map((c) => c.slug));
+  const cityPages = readCityPages();
+  const missing = missingCities(cityPages.map((c) => c.slug));
+  const toCheck = unverifiedCities(cityPages).flatMap((c) => {
+    const href = editOnGithubUrl(`/bieganie/${c.slug}`);
+    return href ? [{ slug: c.slug, name: c.name, href }] : [];
+  });
   const graph = [
     {
       "@type": "WebPage",
@@ -145,6 +151,43 @@ export default function HelpPage() {
           </Disclosure>
         </div>
       ) : null}
+      {toCheck.length > 0 ? (
+        <div className="max-w-prose">
+          <Disclosure summary={t("help.unverified.title")}>
+            <div className="flex flex-col gap-3">
+              <p className="text-md text-ink">{t("help.unverified.lead")}</p>
+              <Card as="div">
+                <ul className="flex flex-col">
+                  {toCheck.map((c) => (
+                    <li key={c.slug}>
+                      <a
+                        href={c.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2"
+                      >
+                        {t("help.unverified.item", { name: c.name })}
+                        <span className="sr-only"> {t("help.newTab")}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2">
+                  <a
+                    href={CITY_RECIPE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2"
+                  >
+                    {t("help.missing.recipe")}
+                    <span className="sr-only"> {t("help.newTab")}</span>
+                  </a>
+                </p>
+              </Card>
+            </div>
+          </Disclosure>
+        </div>
+      ) : null}
       {shipped.length > 0 ? (
         <div className="max-w-prose">
           <Disclosure summary={t("help.shipped.title")}>
@@ -174,6 +217,11 @@ export default function HelpPage() {
       <p className="max-w-prose text-md text-ink">
         <Link href="/pomoz/dodaj-start" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
           {t("help.builder.link")}
+        </Link>
+      </p>
+      <p className="max-w-prose text-md text-ink">
+        <Link href="/pomoz/dodaj-bieg-cykliczny" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
+          {t("help.recurringBuilder.link")}
         </Link>
       </p>
       <p className="max-w-prose text-md text-ink">

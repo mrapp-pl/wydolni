@@ -8,7 +8,6 @@ import { GLOSSARY_SUGGEST_URL } from "@/lib/feedback-links";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlossaryList } from "@/components/site/GlossaryList";
-import { FreeNote } from "@/components/site/FreeNote";
 
 const PATH = "/slownik";
 const TITLE = t("calc.glossary.title");
@@ -43,7 +42,6 @@ export default function GlossaryPage() {
     <>
       <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
       <PageHeader title={t("calc.glossary.name")} lead={t("calc.glossary.lead")} />
-      <FreeNote />
       <GlossaryList
         terms={GLOSSARY}
         labels={{

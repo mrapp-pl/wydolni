@@ -28,9 +28,10 @@ describe("shoeReplacementForecast (przegląd #964)", () => {
       expect(shoeReplacementForecast({ ...ok, today }), today).toBeNull();
     }
   });
-  it("nieistniejąca data kalendarzowa nie daje śmieci (null albo poprawna data)", () => {
-    const f = shoeReplacementForecast({ ...ok, today: "2026-13-45" });
-    if (f !== null) expect(f.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  it("nieistniejąca data kalendarzowa → null", () => {
+    for (const today of ["2026-13-45", "2027-02-31", "2027-02-29"]) {
+      expect(shoeReplacementForecast({ ...ok, today }), today).toBeNull();
+    }
   });
   it("bardzo mały kilometraż tygodniowy: prognoza powyżej 10 lat → null (#1125)", () => {
     expect(shoeReplacementForecast({ ...ok, currentKm: 100, weeklyKm: 0.5 })).toBeNull();

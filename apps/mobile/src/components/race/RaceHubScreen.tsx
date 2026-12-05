@@ -20,7 +20,10 @@ import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, useLocalData } from "@/components/plan/data";
 import { dayLabel } from "@/components/plan/format";
-import { Badge, Notice, Row, Stat } from "@/components/plan/ui";
+import { Badge } from "@/components/ui/Badge";
+import { Notice } from "@/components/ui/Notice";
+import { Row } from "@/components/ui/Row";
+import { Stat } from "@/components/ui/Stat";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
@@ -82,6 +85,8 @@ export function RaceHubScreen({ id }: { id: string }) {
   const [icsMessage, setIcsMessage] = useState<string | null>(null);
   const [own, setOwn] = useState({ name: "", carbs: "", caffeine: "" });
   const [ownError, setOwnError] = useState(false);
+  const [ownSaving, setOwnSaving] = useState(false);
+  const [ownSaveFailed, setOwnSaveFailed] = useState(false);
   if (!data || !today) {
     return (
       <Screen>
@@ -171,12 +176,22 @@ export function RaceHubScreen({ id }: { id: string }) {
   }
 
   async function addOwn() {
+    if (ownSaving) return;
     const input = { name: own.name, kind: "gel" as const, carbsG: num(own.carbs) ?? NaN, caffeineMg: own.caffeine.trim() === "" ? 0 : (num(own.caffeine) ?? NaN) };
     if (!isValidFuelInput(input)) {
       setOwnError(true);
       return;
     }
-    await fuelRepo.add(input);
+    setOwnSaving(true);
+    setOwnSaveFailed(false);
+    try {
+      await fuelRepo.add(input);
+    } catch {
+      setOwnSaveFailed(true);
+      setOwnSaving(false);
+      return;
+    }
+    setOwnSaving(false);
     setOwn({ name: "", carbs: "", caffeine: "" });
     setOwnError(false);
     reload();
@@ -219,7 +234,7 @@ export function RaceHubScreen({ id }: { id: string }) {
           keyboardType={DIGITS_WITH_PUNCTUATION}
           autoCorrect={false}
           maxLength={5}
-          placeholder="9:00"
+          placeholder={t("races.hub.startTimePlaceholder")}
           value={time ?? pacing.startTime ?? ""}
           onChangeText={setTime}
           error={time !== null && time.trim() !== "" && normalizeClockTime(time) === null ? t("races.hub.startTimeError") : undefined}
@@ -293,8 +308,8 @@ export function RaceHubScreen({ id }: { id: string }) {
         {s.profile ? (
           <>
             <Row>
-              <Stat label={t("races.course.gain")} value={`${s.profile.gainM} m`} />
-              <Stat label={t("races.course.loss")} value={`${s.profile.lossM} m`} />
+              <Stat grid label={t("races.course.gain")} value={`${s.profile.gainM} m`} />
+              <Stat grid label={t("races.course.loss")} value={`${s.profile.lossM} m`} />
             </Row>
             <AppText variant="caption" tone="muted">
               {t("races.course.scaled", { km: formatKm(km, 2) })}
@@ -464,7 +479,8 @@ export function RaceHubScreen({ id }: { id: string }) {
         <Field label={t("races.fuel.own.carbs")} numeric keyboardType="decimal-pad" value={own.carbs} onChangeText={(v) => setOwn((o) => ({ ...o, carbs: v }))} />
         <Field label={t("races.fuel.own.caffeine")} numeric keyboardType="number-pad" value={own.caffeine} onChangeText={(v) => setOwn((o) => ({ ...o, caffeine: v }))} />
         {ownError ? <ErrorText variant="body">{t("races.fuel.own.error")}</ErrorText> : null}
-        <Button label={t("races.fuel.own.save")} variant="secondary" onPress={addOwn} />
+        {ownSaveFailed ? <ErrorText variant="body">{t("common.saveError")}</ErrorText> : null}
+        <Button label={t("races.fuel.own.save")} variant="secondary" onPress={addOwn} disabled={ownSaving} />
       </Card>
 
       <Card>

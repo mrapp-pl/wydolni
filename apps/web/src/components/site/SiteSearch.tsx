@@ -23,12 +23,15 @@ export interface SiteSearchLabels {
 const pluralRules = new Intl.PluralRules("pl");
 const countText = (forms: PluralForms, n: number) => forms[pluralRules.select(n) as keyof PluralForms].replace("{count}", String(n));
 
+/** Pause in typing before the result count is announced to assistive technology. */
+export const ANNOUNCE_DELAY_MS = 500;
+
 const subscribeNever = () => () => {};
 const readInitialQuery = () => (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 100);
 
 /**
  * Static site search over entries built at render time. No network calls; the first query can come from `?q=`
- * (the plain form on the 404 page submits there). The result count is announced through a polite live region.
+ * (the plain form on the 404 page submits there). The result count is announced through a polite live region, debounced while typing.
  */
 export function SiteSearch({ entries, labels, popular = [] }: { entries: readonly SearchEntry[]; labels: SiteSearchLabels; popular?: readonly SearchEntry[] }) {
   // `typed` overrides the initial `?q=` value as soon as the visitor edits the field.
@@ -39,6 +42,15 @@ export function SiteSearch({ entries, labels, popular = [] }: { entries: readonl
   const inputId = useId();
   const results = useMemo(() => searchEntries(entries, query), [entries, query]);
   const searching = query.trim() !== "";
+  const message = searching ? (results.length === 0 ? labels.empty : countText(labels.count, results.length)) : "";
+
+  // The visible count updates on every keystroke; the live region only follows after a pause in typing,
+  // so screen-reader users do not hear a queue of announcements while they type.
+  const [announced, setAnnounced] = useState("");
+  useEffect(() => {
+    const id = window.setTimeout(() => setAnnounced(message), ANNOUNCE_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [message]);
 
   // Keep `?q=` in the address bar in sync (replaceState: no extra history entries), debounced while typing.
   useEffect(() => {
@@ -69,8 +81,11 @@ export function SiteSearch({ entries, labels, popular = [] }: { entries: readonl
           className={SEARCH_INPUT_CLASS}
         />
       </div>
-      <p role="status" aria-live="polite" className={searching ? "text-sm text-muted" : "sr-only"}>
-        {searching ? (results.length === 0 ? labels.empty : countText(labels.count, results.length)) : ""}
+      <p aria-hidden="true" className={searching ? "text-sm text-muted" : "sr-only"}>
+        {message}
+      </p>
+      <p role="status" aria-live="polite" className="sr-only">
+        {announced}
       </p>
       {results.length > 0 ? (
         <ul className="flex max-w-prose flex-col gap-3">

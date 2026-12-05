@@ -13,6 +13,13 @@ export const plGuides = {
     glossary: "słownik biegacza",
     jump: "Przejdź do działu",
     startHere: "Zacznij tutaj",
+    // Jedno krótkie zdanie korzyści na kartę „Zacznij tutaj” (zamiast opisu SEO, który powtarza tytuł).
+    startHereBenefits: {
+      "jak-zaczac-biegac": "Pierwsze tygodnie krok po kroku, bez przeciążenia.",
+      "jaki-dystans-na-pierwszy-start": "Dobierz dystans do swojej formy i czasu.",
+      "jak-wybrac-buty-biegowe": "Co sprawdzić w sklepie, zanim kupisz.",
+      "jak-czytac-tempo": "Zrozum min/km i dobierz tempo do siebie.",
+    },
     searchLabel: "Szukaj poradnika",
     searchPlaceholder: "np. pierwszy start, buty, upał",
     searchCount: "Znaleziono poradników: {count}",
@@ -328,6 +335,7 @@ export const plGuides = {
   },
   startRunning: {
     toolBreathing: "Poradnik: jak oddychać podczas biegania",
+    toolMotivation: "Poradnik: jak się zmotywować do biegania",
     name: "Jak zacząć biegać od zera",
     title: "Zacznij biegać od stycznia: plan od zera",
     description:
@@ -1244,6 +1252,308 @@ export const plGuides = {
       a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
     },
   },
+  talkTest: {
+    name: "Tempo konwersacyjne i test mówienia: jak ocenić spokojny bieg",
+    title: "Tempo konwersacyjne: test mówienia w bieganiu",
+    description:
+      "Czym jest tempo konwersacyjne i test mówienia: jak sprawdzić po odczuciach, czy biegniesz spokojnie, kiedy test zawodzi i jak go łączyć z tempem.",
+    lead: "Test mówienia to prosty sposób oceny wysiłku po odczuciach: jeśli podczas biegu możesz swobodnie mówić pełnymi zdaniami, tempo jest spokojne. Poniżej, jak go stosować i czego od niego nie oczekiwać.",
+    disclaimer:
+      "To informacja ogólna o odczuciu wysiłku, nie porada medyczna ani dietetyczna. Test mówienia nie zastępuje badań ani rady lekarza lub trenera. Jeśli masz wątpliwości co do zdrowia, zapytaj specjalistę.",
+    whatTitle: "Na czym polega test mówienia",
+    whatBody:
+      "W trakcie spokojnego biegu spróbuj powiedzieć na głos kilka zdań, na przykład opowiedzieć, jak minął dzień. Jeśli to się udaje bez łapania powietrza między słowami, biegniesz w tempie konwersacyjnym, zwanym też rozmownym. Jeśli mówisz tylko pojedynczymi słowami, tempo jest wyraźnie szybsze. To opis odczucia, a nie dokładny pomiar.",
+    howTitle: "Jak go zastosować w praktyce",
+    howBody:
+      "Na spokojnych biegach co jakiś czas sprawdź, czy dałbyś radę prowadzić rozmowę. Jeśli nie, zwolnij albo wstaw krótki odcinek marszu. Dobrze działa to w parze z biegiem w grupie: gdy ktoś obok nie może odpowiedzieć, tempo jest za szybkie dla całej ekipy. Kalkulator temp treningowych pokaże orientacyjny zakres na kilometr do porównania z odczuciem.",
+    limitsTitle: "Granice tego testu",
+    limitsBody:
+      "Każdy mówi inaczej i inaczej oddycha, a odczucie zmienia się z pogodą, zmęczeniem i trasą. Test nie wskazuje konkretnego tempa ani żadnej wartości ważnej dla zdrowia, więc nie traktuj go jako wyniku. W upale albo pod górę to samo tempo wymaga większego wysiłku, dlatego przy gorszych warunkach liczy się odczucie, a nie liczby na zegarku.",
+    whenTitle: "Kiedy warto z niego korzystać",
+    whenBody:
+      "Najbardziej przydaje się na rozbieganiach, długich wybieganiach i w pierwszych tygodniach biegania, gdy trudno ocenić własne tempo. Przy odcinkach szybkich i interwałach nie ma sensu go stosować, bo ich celem jest właśnie wyższy wysiłek. Jeśli po spokojnym biegu często czujesz się wyczerpany, spróbuj biec jeszcze wolniej lub przeplatać bieg marszem.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Test mówienia to powszechnie opisywana w poradnikach dla biegaczy praktyczna wskazówka o odczuciu wysiłku, a nie wynik badań ani zalecenie medyczne. Traktuj go jako pomoc w wyborze spokojnego tempa i dopasuj do siebie.",
+    toolsTitle: "Przydatne narzędzia",
+    toolPaces: "Kalkulator temp treningowych",
+    toolEasyPace: "Poradnik: jak wolno biegać",
+    toolRunWalk: "Narzędzie: marszobieg",
+    toolBreathing: "Poradnik: jak oddychać podczas biegania",
+    toolGlossary: "Hasło słownika: tempo rozmowne",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Co to jest tempo konwersacyjne?",
+      a1: "To tempo, przy którym możesz swobodnie mówić pełnymi zdaniami. Potocznie nazywa się je też rozmownym i kojarzy ze spokojnym biegiem.",
+      q2: "Czy test mówienia wystarczy do wyznaczenia tempa treningowego?",
+      a2: "Nie, to tylko wskazówka oparta na odczuciu. Dla każdego wypada przy innym tempie na kilometr, a zakres orientacyjny możesz sprawdzić w kalkulatorze temp treningowych.",
+      q3: "Co zrobić, gdy nie mogę mówić podczas spokojnego biegu?",
+      a3: "Zwolnij albo przeplataj bieg marszem. Jeśli problem się powtarza lub budzi Twoje wątpliwości zdrowotne, zapytaj trenera lub lekarza.",
+    },
+  },
+  seasonPlan: {
+    name: "Plan sezonu biegowego: jak rozplanować starty w roku",
+    title: "Plan sezonu biegowego: jak rozplanować starty",
+    description:
+      "Jak rozplanować sezon biegowy: jeden start główny, starty kontrolne, odstępy między biegami i lżejsze tygodnie. Przykład z kalendarzem startów.",
+    lead: "Dobry sezon to nie jak najwięcej startów, tylko kilka dobrze rozłożonych. Poniżej prosty schemat: jeden bieg główny, starty kontrolne i lżejsze tygodnie wokół każdego z nich.",
+    disclaimer:
+      "To informacja ogólna o planowaniu, nie porada medyczna ani dietetyczna. Obciążenia dopasuj do własnej formy, a przy wątpliwościach zdrowotnych zapytaj lekarza lub trenera.",
+    mainTitle: "Wybierz jeden start główny",
+    mainBody:
+      "Zacznij od startu, na którym zależy Ci najbardziej: to Twój bieg A. Pod niego układasz resztę roku. W aplikacji bieg A dostaje pełny taper: dwa tygodnie przed startem biegasz {taper1}% i {taper2}% zwykłej objętości, a w tygodniu startu {taper3}%. Dwa starty A powinny dzielić co najmniej {minWeeks} tygodni.",
+    tuneupTitle: "Dodaj starty kontrolne",
+    tuneupBody:
+      "Starty B i C służą do sprawdzenia formy i oswojenia się z atmosferą zawodów, a nie do bicia rekordów. Bieg B dostaje tylko lekkie odciążenie przed startem i jeden lżejszy tydzień po nim, a bieg C traktujesz jak trening w tle. Dzięki temu nie tracisz rytmu przygotowań.",
+    gapsTitle: "Zadbaj o odstępy",
+    gapsBody:
+      "Po starcie A plan przewiduje dwa lżejsze tygodnie, po starcie B jeden. Szczegóły dojścia do siebie opisuje poradnik o regeneracji po zawodach, a długość taperu poradnik o taperingu. Przy dwóch startach A bliżej niż {minWeeks} tygodni aplikacja ostrzega, że odstęp jest krótki.",
+    backgroundTitle: "Rozpisz sezon w kalendarzu",
+    backgroundBody:
+      "Wpisz wybrane biegi do kalendarza biegowego, oznacz priorytety A, B i C i sprawdź, w których tygodniach plan się zmienia. Terminy imprez znajdziesz w katalogu startów, a planer wydarzenia pomoże rozpisać dzień zawodów.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "Liczby w tym poradniku pochodzą z reguł zaszytych w aplikacji, a nie z badań ani zaleceń medycznych. To uproszczony schemat: dopasuj go do siebie i swojego trenera.",
+    exampleTitle: "Przykład: dwa starty w jednej wiośnie",
+    exampleBody:
+      "Start kontrolny B odbywa się {b}, a start główny A {a}. Tak zmienia się objętość planowana w kolejnych tygodniach (100% to zwykły tydzień):",
+    exampleRow: "Tydzień od {week}: {percent}% objętości — {reason}",
+    reason: {
+      taperA: "taper przed startem A",
+      raceWeekA: "tydzień startu A",
+      recoveryA: "lżejszy tydzień po starcie A",
+      taperB: "tydzień przed startem B",
+      raceWeekB: "tydzień startu B",
+      recoveryB: "lżejszy tydzień po starcie B",
+      raceWeekC: "tydzień startu C",
+    },
+    toolsTitle: "Przydatne narzędzia",
+    toolCalendar: "Kalendarz biegowy na cały rok",
+    toolPlanner: "Planer wydarzenia",
+    toolRaces: "Katalog startów",
+    toolTaper: "Poradnik: tapering przed maratonem",
+    toolRecovery: "Poradnik: regeneracja po zawodach",
+    toolWeeks: "Poradnik: ile tygodni przygotowań",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile startów w sezonie to rozsądna liczba?",
+      a1: "Nie ma jednej liczby. Zacznij od jednego startu głównego i kilku kontrolnych, a dwa starty A rozdziel o co najmniej {minWeeks} tygodni.",
+      q2: "Czym różni się start A od B i C?",
+      a2: "Start A to cel sezonu z pełnym taperem, B to start kontrolny z lekkim odciążeniem, a C traktujesz jak trening w tle.",
+      q3: "Gdzie sprawdzić, jak starty zmienią mój plan?",
+      a3: "W kalendarzu biegowym: dodaj starty z priorytetami, a zobaczysz tygodnie z mniejszą objętością.",
+    },
+  },
+  motivation: {
+    name: "Jak się zmotywować do biegania: 5 prostych kroków",
+    title: "Jak się zmotywować do biegania: poradnik",
+    description:
+      "Jak się zmotywować do biegania, gdy brakuje chęci: mała zasada na start, stałe terminy, spokojne tempo, pierwszy cel i plan na gorszy tydzień.",
+    lead: "Motywacja przychodzi zwykle po pierwszych biegach, a nie przed nimi. Poniżej kilka praktycznych sposobów, jak zacząć i nie odpuścić po tygodniu: bez wielkich postanowień, za to z małymi krokami.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani dietetyczna. Jeśli masz wątpliwości co do zdrowia lub tego, czy możesz zacząć biegać, zapytaj lekarza lub trenera.",
+    ruleTitle: "Zacznij od małej zasady",
+    ruleBody:
+      "Ustal regułę tak małą, że trudno ją odrzucić: na przykład ubierz buty i wyjdź na dziesięć minut. Jeśli po drodze masz ochotę biec dalej, świetnie; jeśli nie, zadanie i tak jest zaliczone. Najtrudniejsze jest wyjście z domu, a nie sam bieg, więc to właśnie je warto ułatwić.",
+    scheduleTitle: "Wpisz bieganie do kalendarza",
+    scheduleBody:
+      "Stałe dni i godziny działają lepiej niż „pobiegam, jak znajdę czas”. Wybierz dwa lub trzy terminy w tygodniu, przygotuj ubranie dzień wcześniej i zapisz bieg w kalendarzu jak każde inne spotkanie. Umówienie się ze znajomym lub dołączenie do grupy dodatkowo pomaga się nie wycofać.",
+    easyTitle: "Biegaj wolno, w razie potrzeby marszobiegiem",
+    easyBody:
+      "Najczęstszy powód porzucenia biegania to zbyt szybki start i poczucie zmęczenia po każdym treningu. Biegnij w tempie, przy którym da się rozmawiać, a gdy trzeba, przeplataj bieg marszem. Krótsze, przyjemne treningi budują nawyk skuteczniej niż jeden wyczerpujący.",
+    goalTitle: "Wyznacz pierwszy cel",
+    goalBody:
+      "Konkretny, bliski cel porządkuje treningi: pierwsze pięć kilometrów, czterotygodniowe wyzwanie albo zapisany bieg za kilka miesięcy. Zapisuj biegi i zaznaczaj postępy, bo widoczna seria sama zachęca do kolejnego wyjścia. Cel dobieraj do własnych możliwości, a nie do cudzych wyników.",
+    slumpTitle: "Plan na gorszy tydzień",
+    slumpBody:
+      "Przerwy się zdarzają i nie przekreślają wysiłku. Zamiast nadrabiać zaległości, wróć do małej zasady i krótkiego, spokojnego biegu. Jeśli przerwa była dłuższa albo wynikała z kontuzji czy choroby, wróć ostrożnie i w razie wątpliwości skonsultuj się z lekarzem lub trenerem.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "To praktyki opisywane w poradnikach dla początkujących biegaczy i zdrowy rozsądek, a nie wyniki badań ani zalecenia medyczne. Każdy ma inne tempo wchodzenia w nawyk, więc dopasuj wskazówki do siebie.",
+    toolsTitle: "Przydatne narzędzia",
+    toolPlan: "Plan: od zera do 5 km",
+    toolChallenge: "Wyzwanie 4 tygodnie",
+    toolResolution: "Postanowienie biegowe",
+    toolBadge: "Odznaka biegacza",
+    toolRunWalk: "Narzędzie: marszobieg",
+    toolStart: "Poradnik: jak zacząć biegać od zera",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Jak zmotywować się do biegania, gdy się nie chce?",
+      a1: "Obniż poprzeczkę: obiecaj sobie tylko dziesięć minut na zewnątrz. Zwykle po wyjściu łatwiej biec dalej, a jeśli nie, zadanie i tak jest zaliczone.",
+      q2: "Ile razy w tygodniu biegać na początku?",
+      a2: "Dla wielu osób dobrym startem są dwa lub trzy krótkie treningi w tygodniu ze spokojnym tempem. Dopasuj to do swojej formy i w razie wątpliwości zapytaj trenera lub lekarza.",
+      q3: "Co zrobić po przerwie w bieganiu?",
+      a3: "Wróć do krótkiego, spokojnego biegu zamiast nadrabiać zaległości. Plan powrotu po przerwie znajdziesz w planach treningowych.",
+    },
+  },
+  headphones: {
+    name: "Bieganie ze słuchawkami i muzyką: bezpiecznie i wygodnie",
+    title: "Bieganie ze słuchawkami i muzyką: poradnik",
+    description:
+      "Muzyka podczas biegania: jak zachować czujność na trasie, ustawić głośność, dobrać słuchawki, sprawdzić regulamin zawodów i ułożyć playlistę pod tempo.",
+    lead: "Muzyka lub podcast potrafią umilić trening, ale na trasie dzielisz drogę z rowerami, samochodami i innymi biegaczami. Poniżej praktyczne wskazówki, jak słuchać i jednocześnie dobrze słyszeć otoczenie.",
+    disclaimer:
+      "To informacja ogólna o organizacji treningu, nie porada medyczna. Przepisy ruchu drogowego i regulaminy zawodów mają pierwszeństwo przed tymi wskazówkami; w razie wątpliwości co do słuchu zapytaj lekarza.",
+    awarenessTitle: "Słyszeć otoczenie",
+    awarenessBody:
+      "Na ulicach, ścieżkach rowerowych i przy przejściach ważne są dźwięki: dzwonek roweru, sygnał auta, wołanie innego biegacza. Na takich odcinkach zdejmij jedną słuchawkę, ściszaj lub wyłącz muzykę. Muzyka na pełnej głośności lepiej pasuje do bieżni mechanicznej, pustej pętli w parku czy biegu w domu.",
+    volumeTitle: "Głośność i przerwy",
+    volumeBody:
+      "Ustaw taką głośność, przy której nadal usłyszysz rozmowę obok i kroki za sobą. Telefon i zegarek zwykle mają ostrzeżenia o głośności, więc warto je włączyć. Po biegu daj uszom chwilę ciszy zamiast od razu zakładać słuchawki na resztę dnia.",
+    fitTitle: "Dopasowanie i rodzaj słuchawek",
+    fitBody:
+      "Przy bieganiu liczy się to, żeby słuchawki nie wypadały i nie obijały się: dobierz odpowiednie nakładki lub zaczep za ucho, a kabel przypnij pod koszulką. Modele otwarte, które zostawiają ucho wolne, pozwalają lepiej słyszeć otoczenie, a douszne mocniej odcinają od hałasu. Zimą i w deszczu sprawdź, czy słuchawki są odporne na wilgoć.",
+    raceTitle: "Słuchawki na zawodach",
+    raceBody:
+      "Regulaminy biegów różnie podchodzą do słuchawek: część imprez ich zakazuje, część dopuszcza je z zaleceniem ostrożności, a niektóre zalecają jedną słuchawkę. Na trasach otwartych dla ruchu i ze starterami komunikaty organizatora są ważne, więc przed startem przeczytaj regulamin i odprawę.",
+    rhythmTitle: "Playlista pod tempo",
+    rhythmBody:
+      "Rytm utworów może pomagać utrzymać równy krok. Metronom biegowy pokaże, ile uderzeń na minutę odpowiada Twojemu tempu, a w spokojnych biegach lepiej sprawdzają się wolniejsze utwory niż te nakręcające do ścigania. Pamiętaj, że w spokojnym treningu liczy się przede wszystkim wysiłek, nie liczba bitów.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolMetronome: "Metronom biegowy: rytm kroków",
+    toolDark: "Bieganie po zmroku",
+    toolEtiquette: "Etykieta biegacza",
+    toolPaces: "Tempa treningowe: spokojne bieganie",
+    toolEasyPace: "Poradnik: jak wolno biegać",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czy można biegać ze słuchawkami?",
+      a1: "Tak, ale zachowaj czujność. Na drogach i ścieżkach współdzielonych ściszaj muzykę albo użyj jednej słuchawki, żeby słyszeć rowery i samochody.",
+      q2: "Czy na zawodach wolno biegać ze słuchawkami?",
+      a2: "To zależy od regulaminu. Część biegów zakazuje słuchawek, część je dopuszcza; sprawdź zapisy organizatora przed startem.",
+      q3: "Jaka muzyka jest dobra do biegania?",
+      a3: "Taka, która Ci pasuje. Do spokojnych biegów wybieraj wolniejsze utwory, a rytm kroków możesz porównać z metronomem biegowym.",
+    },
+  },
+  vest: {
+    name: "Plecak i kamizelka biegowa: jak wybrać i dopasować",
+    title: "Plecak i kamizelka biegowa: jak wybrać",
+    description:
+      "Kamizelka, plecak czy pas biegowy? Jak wybrać pod długość biegu i wożone rzeczy, dopasować do ciała i przymierzyć z obciążeniem, zanim pojedziesz w teren.",
+    lead: "Na krótkich biegach wystarczą kieszenie, ale przy dłuższych wypadach w teren przydaje się coś, co zabierze telefon, kurtkę i drobiazgi. Poniżej porównanie kamizelki, plecaka i pasa oraz wskazówki, jak sprawdzić dopasowanie w domu.",
+    disclaimer:
+      "To informacja ogólna o sprzęcie, nie porada medyczna. Zestaw na dłuższą trasę dobierz do własnych potrzeb i do wymagań organizatora lub opisu trasy.",
+    kindsTitle: "Kamizelka, plecak, pas: czym się różnią",
+    kindsBody:
+      "Kamizelka biegowa przylega do tułowia i ma kieszenie z przodu, więc rzeczy są pod ręką i prawie się nie kołyszą. Plecak biegowy jest zwykle większy i bardziej do tyłu, co sprawdza się przy dłuższych wyprawach. Pas biegowy mieści tylko drobiazgi, takie jak telefon, klucz i żel, i dobrze pasuje do krótszych tras.",
+    chooseTitle: "Dobór do długości biegu i bagażu",
+    chooseBody:
+      "Zacznij od listy: co naprawdę zabierasz na typowy bieg. Jeśli to telefon i klucze, wystarczy pas albo kieszeń. Gdy dochodzą kurtka, czołówka i zapas na dłuższy wypad, rozejrzyj się za kamizelką lub małym plecakiem. Nie kupuj z zapasem: pusta przestrzeń zachęca do pakowania rzeczy, których nie potrzebujesz.",
+    fitTitle: "Dopasowanie i rozmiar",
+    fitBody:
+      "Kamizelki dobiera się według obwodu klatki piersiowej i długości tułowia, więc zmierz się miarką i sprawdź tabelę rozmiarów producenta. Dobrze dopasowana nie krępuje oddechu, nie obija się i nie ociera pod pachami ani na ramionach. Paski piersiowe i boczne regulują ułożenie; sprawdź, czy da się je dociągnąć bez wywierania nieprzyjemnego nacisku.",
+    loadTitle: "Gdzie co schować",
+    loadBody:
+      "Rzeczy ciężkie trzymaj blisko ciała i wysoko na plecach, a te, po które sięgasz w biegu, w kieszeniach z przodu. Zapakuj zestaw tak, żeby nic nie brzęczało i nie przesuwało się, a miękkie rzeczy, jak kurtka, wypełniały wolne miejsca. Ułóż zawartość zawsze w tym samym porządku, żeby bez zastanowienia wiedzieć, gdzie co jest.",
+    tryTitle: "Przymiarka z obciążeniem",
+    tryBody:
+      "Przed zakupem i przed zawodami przymierz kamizelkę z tym, co zwykle zabierasz, i zrób krótki trucht lub marsz po schodach. Sprawdź, czy nic nie obija się i nie ociera, a dopasowanie nie zmienia się po paru minutach. Dopiero potem zabieraj ją na dłuższy bieg w teren.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolTrail: "Kalkulator biegu górskiego",
+    toolBag: "Torba startowa: lista rzeczy",
+    toolShoes: "Poradnik: jak wybrać buty biegowe",
+    toolRoute: "Poradnik: trasa biegu górskiego",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Czym kamizelka różni się od plecaka biegowego?",
+      a1: "Kamizelka przylega do tułowia i ma kieszenie z przodu, a plecak jest zwykle większy i niesie rzeczy z tyłu. Kamizelka mniej się kołysze, plecak mieści więcej.",
+      q2: "Czy do biegania potrzebuję kamizelki?",
+      a2: "Nie zawsze. Na krótkich trasach wystarczą kieszenie lub pas. Kamizelka przydaje się, gdy zabierasz więcej niż telefon i klucze, na przykład na dłuższych trasach w terenie.",
+      q3: "Jak sprawdzić, czy kamizelka dobrze leży?",
+      a3: "Zapakuj ją tak, jak zwykle, i zrób krótki trucht. Dobrze dopasowana nie obija się, nie ociera i nie utrudnia oddychania. Rozmiar dobierz według tabeli producenta.",
+    },
+  },
+  runTypes: {
+    name: "Rodzaje biegów: uliczny, trail, przełaj, OCR i inne",
+    title: "Rodzaje biegów: przegląd i różnice",
+    description:
+      "Rodzaje biegów: uliczny, trail, przełajowy, OCR, na orientację, parkrun, na bieżni i sztafeta. Czym są, po czym się biegnie i która strona pomoże zacząć.",
+    lead: "Bieganie to nie tylko asfalt. Poniżej krótki przegląd najpopularniejszych rodzajów biegów: czym są, po czym zwykle się biegnie i która strona Wydolni pomoże Ci się do nich przygotować.",
+    disclaimer:
+      "To ogólny przegląd pojęć, nie porada medyczna. Zasady konkretnych biegów podaje regulamin organizatora.",
+    roadTitle: "Bieg uliczny",
+    roadBody:
+      "Bieg uliczny odbywa się po utwardzonej nawierzchni, zwykle asfalcie, na dystansach od 5 km do maratonu. To najczęstszy punkt startu dla początkujących. Przeliczysz tempo i czas na naszych kalkulatorach, a pojęcie znajdziesz w słowniku.",
+    trailTitle: "Trail, czyli bieg w terenie",
+    trailBody:
+      "Trail to bieg po ścieżkach leśnych, polnych i górskich, z podbiegami i zbiegami oraz zmienną nawierzchnią. Tempo bywa wolniejsze niż na asfalcie, więc zamiast kilometrowego tempa liczy się wysiłek i przewyższenie. Pomoże kalkulator biegu górskiego.",
+    crossTitle: "Bieg przełajowy",
+    crossBody:
+      "Bieg przełajowy odbywa się w terenie otwartym, na trawie, w parku lub w lesie, zwykle na pętli i na krótszych dystansach. Nawierzchnia jest miękka i nierówna, a trasa często ma pagórki.",
+    ocrTitle: "Bieg z przeszkodami (OCR)",
+    ocrBody:
+      "W biegu z przeszkodami, nazywanym też OCR, trasę przerywają przeszkody: ściany, liny, błoto, taszczenie obciążeń. Liczy się nie tylko bieg, ale i siła oraz technika; zasady i oznaczenia podaje organizator.",
+    orienteeringTitle: "Bieg na orientację",
+    orienteeringBody:
+      "W biegu na orientację korzystasz z mapy i kompasu, żeby odnaleźć punkty kontrolne w dowolnej kolejności lub w ustalonej. O wyniku decyduje nie tylko szybkość nóg, ale też wybór drogi i umiejętność czytania mapy.",
+    parkrunTitle: "Parkrun",
+    parkrunBody:
+      "Parkrun to cotygodniowy, bezpłatny bieg na 5 km organizowany przez wolontariuszy w parkach. Atmosfera jest luźna i otwarta dla wszystkich, a tempo dowolne. Dobry sposób, żeby przekonać się, jak wyglądają biegi masowe.",
+    trackTitle: "Bieg na bieżni",
+    trackBody:
+      "Bieg na bieżni lekkoatletycznej odbywa się na stadionie, na tartanie, po owalu z wyznaczonymi torami. To miejsce do treningów interwałowych i prób czasowych, bo dystans jest dokładnie znany i nawierzchnia równa.",
+    relayTitle: "Sztafeta",
+    relayBody:
+      "W sztafecie drużyna dzieli dystans na odcinki, a zawodnicy przekazują sobie pałeczkę lub zmieniają się w punkcie zmian. Liczy się plan zmian i dobór odcinków do możliwości uczestników.",
+    toolsTitle: "Przydatne strony",
+    toolDistances: "Poradnik: dystanse biegowe",
+    toolParkrun: "Poradnik: pierwszy parkrun",
+    toolTrack: "Poradnik: bieżnia lekkoatletyczna",
+    toolRelay: "Poradnik: jak zorganizować sztafetę",
+    toolTrail: "Kalkulator biegu górskiego",
+    toolRoad: "Słownik: bieg uliczny",
+    toolCross: "Słownik: bieg przełajowy",
+    toolOrient: "Słownik: bieg na orientację",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Jaki rodzaj biegu wybrać na początek?",
+      a1: "Najłatwiej zacząć od biegu ulicznego lub parkrunu: nawierzchnia jest znana, a dystans krótki. Inne rodzaje biegów warto poznawać, gdy bieganie zacznie Cię naprawdę ciekawić.",
+      q2: "Czym trail różni się od biegu ulicznego?",
+      a2: "Trail biegnie się po ścieżkach i w terenie, z podbiegami i zbiegami, więc tempo bywa wolniejsze. W biegu ulicznym nawierzchnia jest równa, a dystans łatwo porównać.",
+      q3: "Czy w parkrunie trzeba biec szybko?",
+      a3: "Nie. Parkrun jest dla każdego, także dla spacerujących. Tempo wybierasz sam, a czas to tylko informacja dla Ciebie.",
+    },
+  },
+  travel: {
+    name: "Bieganie na urlopie i w podróży: jak to zaplanować",
+    title: "Bieganie na urlopie i w podróży: poradnik",
+    description:
+      "Jak biegać na urlopie lub w delegacji: zaplanuj trasę, spakuj minimum, wybierz porę dnia, miej plan B na bieżnię i zachowaj elastyczność w planie treningowym.",
+    lead: "Wyjazd nie musi przerywać treningu. Z kilkoma przygotowaniami możesz pobiegać w nieznanym mieście bez stresu: poniżej plan trasy, minimalny zestaw, pora dnia, bieżnia w hotelu jako plan B i elastyczne podejście do planu treningowego.",
+    disclaimer:
+      "To informacja ogólna o organizacji treningu w podróży, nie porada medyczna. Na nieznanych trasach stosuj się do lokalnych przepisów i oznaczeń.",
+    planTitle: "Zaplanuj trasę z wyprzedzeniem",
+    planBody:
+      "Przed wyjazdem sprawdź na mapie parki, promenady i ścieżki w okolicy noclegu i wybierz jedną lub dwie pętle. Pętla zaczynająca się i kończąca przy hotelu nie pozwoli Ci się zgubić. Pomoc znajdziesz w spisie miast na Wydolni.",
+    kitTitle: "Minimalny zestaw",
+    kitBody:
+      "Zabierz jeden komplet ubrań na bieg, który wysuszysz w nocy, buty, które już znasz, i telefon z zapisaną trasą. Dobry zestaw nie zajmuje miejsca w bagażu, a lista z torby startowej pomoże niczego nie zapomnieć.",
+    timingTitle: "Pora dnia",
+    timingBody:
+      "Na wyjeździe najłatwiej biegać rano, zanim ruszy plan dnia. W nieznanym miejscu sprawdź godzinę zachodu słońca, żeby nie zostać po ciemku, i zaplanuj bieg tak, żeby zdążyć przed zmierzchem.",
+    treadmillTitle: "Plan B: bieżnia",
+    treadmillBody:
+      "Gdy pogoda lub okolica nie sprzyjają, siłownia hotelowa z bieżnią uratuje trening. Ustaw prędkość z kalkulatora tempa, a spis bieżni lekkoatletycznych pomoże znaleźć stadion w pobliżu.",
+    flexTitle: "Elastyczność w planie",
+    flexBody:
+      "Na urlopie plan może się zmienić. Skróć bieg albo zamień go na spokojny marsz, jeśli dzień jest pełen atrakcji, i wróć do planu po powrocie, bez nadrabiania zaległości. Najważniejsze, żeby zwiedzanie i bieganie sobie nie przeszkadzały.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolCities: "Bieganie w miastach: trasy i miejsca",
+    toolTracks: "Bieżnie lekkoatletyczne w Polsce",
+    toolMeasure: "Poradnik: jak zmierzyć trasę biegową",
+    toolBag: "Torba startowa: lista rzeczy",
+    toolDaylight: "Światło dnia: wschód i zachód słońca",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Jak biegać w nieznanym mieście?",
+      a1: "Zaplanuj pętlę przy noclegu na mapie i zapisz ją w telefonie. Biegnij w dzień, trzymaj się ścieżek i oznaczeń oraz miej przy sobie telefon.",
+      q2: "Co spakować na bieg w podróży?",
+      a2: "Jeden komplet ubrań na bieg, znane buty i telefon. Resztę dobierz do pogody; pomoże lista z torby startowej.",
+      q3: "Co zrobić, gdy nie da się wyjść na zewnątrz?",
+      a3: "Skorzystaj z bieżni w hotelowej siłowni lub skróć bieg. Jeden krótszy trening nie psuje planu, a po powrocie wrócisz do zwykłego rytmu.",
+    },
+  },
   snowIce: {
     name: "Bieganie po śniegu i lodzie: tempo, buty i bezpieczna trasa",
     title: "Bieganie po śniegu i lodzie: praktyczny poradnik",
@@ -2029,6 +2339,7 @@ export const plGuides = {
     colDays: "Dni biegowe w tygodniu",
     distance5k: "5 km",
     distance10k: "10 km",
+    distance15k: "15 km",
     distanceHm: "Półmaraton",
     distanceMarathon: "Maraton",
     tableNote:
@@ -2554,6 +2865,7 @@ export const plGuides = {
     },
   },
   easyPace: {
+    toolTalkTest: "Poradnik: tempo konwersacyjne i test mówienia",
     toolBreathing: "Poradnik: jak oddychać podczas biegania",
     name: "Jak wolno biegać: tempo rozmowne i spokojne biegi",
     title: "Jak wolno biegać: tempo rozmowne i spokojne biegi",
@@ -2762,6 +3074,63 @@ export const plGuides = {
       a2: "Tak, marsz na podbiegach jest powszechną strategią; ważne, by mieścić się w limitach czasu z regulaminu.",
       q3: "Jak policzyć czas na 50 km?",
       a3: "Kalkulatorem prognozy z wynikami dłuższych dystansów albo tempa z marszobiegiem; to szacunek, a wynik zależy od trasy i dnia.",
+    },
+  },
+  distancesGuide: {
+    name: "Dystanse biegowe w liczbach",
+    title: "Dystanse biegowe: ile km ma półmaraton i maraton",
+    description:
+      "Ile kilometrów ma 5 km, 10 km, półmaraton, maraton i ultra? Tabela dystansów w km i milach, okrążenia bieżni 400 m oraz skąd wzięło się 42,195 km.",
+    lead: "Poniżej najpopularniejsze dystanse biegowe w kilometrach, milach i okrążeniach bieżni, a przy każdym skróty do tabeli tempa, celów czasowych i kalkulatorów.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani plan treningowy. Dokładną długość i pomiar trasy konkretnego biegu podaje organizator: zawsze sprawdź jego regulamin.",
+    tableTitle: "Dystanse w kilometrach, milach i okrążeniach bieżni",
+    tableIntro:
+      "Mile i okrążenia bieżni 400 m są przeliczone z kilometrów. Przy każdym dystansie znajdziesz skrót do tabeli tempa, a pod tabelą cele czasowe i plany.",
+    colDistance: "Dystans",
+    colKm: "Kilometry",
+    colMiles: "Mile",
+    colLaps: "Okrążenia bieżni 400 m",
+    colPaceTable: "Tabela tempa",
+    rowMile: "Mila",
+    row5k: "5 km",
+    row10k: "10 km",
+    row10mi: "10 mil",
+    rowHm: "Półmaraton",
+    rowMarathon: "Maraton",
+    row50k: "50 km (ultra)",
+    row100k: "100 km (ultra)",
+    paceTableLink: "Zobacz tabelę",
+    whyTitle: "Skąd 42,195 km w maratonie",
+    whyBody:
+      "Długość maratonu została ustalona na początku XX wieku: w 1908 roku trasa olimpijska w Londynie miała {metres} m, a w 1921 roku ten dystans zatwierdzono jako oficjalny. Półmaraton to jego połowa, czyli {halfKm} km.",
+    trackTitle: "Okrążenia bieżni 400 m",
+    trackBody:
+      "Standardowa bieżnia lekkoatletyczna ma 400 m, więc 5 km to {laps5} okrążeń, a 10 km to {laps10}. Na bieżni dystans liczy się tuż przy wewnętrznej krawędzi pierwszego toru, a na dalszych torach okrążenie jest dłuższe.",
+    measureTitle: "Dlaczego zegarek pokazuje inny dystans",
+    measureBody:
+      "Oficjalna trasa jest mierzona po najkrótszej możliwej linii, a Ty zwykle biegniesz zakrętami i wymijasz innych, więc zegarek często pokaże kilkadziesiąt do kilkuset metrów więcej. Różnice wynikają też z dokładności GPS.",
+    goalsTitle: "Od dystansu do planu",
+    goalsBody:
+      "Gdy wiesz już, ile to kilometrów, policz tempo na swój cel w tabeli tempa albo w kalkulatorach, a potem wybierz cel czasowy lub plan. To szacunek, a wynik zależy od trasy i dnia.",
+    toolsTitle: "Przydatne narzędzia i strony",
+    toolMiles: "Kilometry na mile",
+    toolMarathon: "Czas maratonu z tempa",
+    toolTables: "Tabele tempa",
+    toolGoals: "Cele czasowe i tempo",
+    toolPlans: "Plany treningowe",
+    toolTrack: "Bieżnia lekkoatletyczna",
+    toolSplits: "Jak rozłożyć tempo na dystansie",
+    toolGlossaryMarathon: "Słownik: maraton",
+    toolGlossaryHalf: "Słownik: półmaraton",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Ile kilometrów ma półmaraton?",
+      a1: "Półmaraton ma 21,0975 km, czyli połowę maratonu. W praktyce mówi się o nim „21 km”.",
+      q2: "Ile kilometrów ma maraton?",
+      a2: "Maraton ma 42,195 km, czyli 42 195 m. To około 26,2 mili.",
+      q3: "Ile okrążeń bieżni to 5 km?",
+      a3: "Na standardowej bieżni 400 m to 12,5 okrążenia, a 10 km to 25 okrążeń.",
     },
   },
 } as const;

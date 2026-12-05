@@ -1,7 +1,7 @@
 // Buty: przebieg = przebieg początkowy + suma aktywności z przypisanym butem; stan zużycia względem limitu.
 // Odległości w metrach (jak w bazie), progi w km. Buty zwykle wymienia się po 600–700 km.
 
-import { addDays } from "./calendar";
+import { addDays, isIsoDate } from "./calendar";
 import { getUnit } from "./catalog";
 
 export const SHOE_DEFAULTS = {
@@ -144,7 +144,7 @@ export function shoeReplacementForecast(input: {
   const { currentKm, weeklyKm, today } = input;
   const limitKm = input.limitKm ?? SHOE_DEFAULTS.limitKm;
   if (![currentKm, weeklyKm, limitKm].every(Number.isFinite)) return null;
-  if (currentKm < 0 || !(weeklyKm > 0) || !(limitKm > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return null;
+  if (currentKm < 0 || !(weeklyKm > 0) || !(limitKm > 0) || !isIsoDate(today)) return null;
   const remainingKm = Math.max(0, limitKm - currentKm);
   const weeks = remainingKm / weeklyKm;
   if (weeks > FORECAST_MAX_WEEKS) return null;

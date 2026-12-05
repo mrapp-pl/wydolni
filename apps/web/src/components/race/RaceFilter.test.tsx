@@ -44,7 +44,11 @@ describe("RaceFilter", () => {
   it("shows an empty state with a clear button that restores the list", () => {
     setup();
     type(document.querySelector("input")!, "zzz");
-    expect(document.querySelector('[role="status"]')!.textContent).toContain("Brak startów");
+    const status = document.querySelector('[role="status"]')!;
+    expect(status.textContent).toContain("Brak startów");
+    expect(status.className).toContain("sr-only");
+    // the visible empty state carries the same sentence and the clear action
+    expect(document.body.textContent!.match(/Brak startów/g)).toHaveLength(2);
     const clear = [...document.querySelectorAll("button")].find((b) => b.textContent === "Wyczyść filtry")!;
     act(() => clear.click());
     expect(document.querySelector<HTMLElement>('[data-race-id="b"]')!.hidden).toBe(false);

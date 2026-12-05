@@ -70,3 +70,26 @@ export function missingCities(existingSlugs: Iterable<string>, max: number = MIS
   const limit = Number.isFinite(max) ? Math.max(0, Math.floor(max)) : MISSING_CONTENT_MAX;
   return CITY_TARGETS.filter((c) => !have.has(c.slug)).slice(0, limit);
 }
+
+/** City page data needed to tell whether a manual check is still missing. */
+export interface CityVerification {
+  slug: string;
+  name: string;
+  /** Day of the last manual check (YYYY-MM-DD) or null when nobody has checked the page yet. */
+  verifiedAt: string | null;
+}
+
+/**
+ * City pages that nobody has checked yet (`verifiedAt === null`), in `CITY_TARGETS` priority order (cities outside the
+ * list follow in input order), at most `max`. Pure: the caller reads the files.
+ */
+export function unverifiedCities<T extends CityVerification>(cities: readonly T[], max: number = MISSING_CONTENT_MAX): T[] {
+  const limit = Number.isFinite(max) ? Math.max(0, Math.floor(max)) : MISSING_CONTENT_MAX;
+  const rank = new Map(CITY_TARGETS.map((c, i) => [c.slug, i] as const));
+  const pending = cities.filter((c) => c.verifiedAt === null);
+  const ordered = pending
+    .map((c, i) => ({ c, key: rank.get(c.slug) ?? CITY_TARGETS.length + i }))
+    .sort((a, b) => a.key - b.key)
+    .map((x) => x.c);
+  return ordered.slice(0, limit);
+}

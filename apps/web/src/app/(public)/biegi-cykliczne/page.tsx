@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { freshRecurringRuns, groupRecurringByWeekday } from "@wydolni/core/recurring-runs";
 import { localDay } from "@wydolni/core/local-day";
@@ -9,10 +10,12 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { INLINE_LINK } from "@/components/ui/card-link";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { FreeNote } from "@/components/site/FreeNote";
 import { RECURRING_SUGGEST_URL } from "@/lib/feedback-links";
 import { formatDayLong } from "@/lib/format-day";
+import { recurringAnchor, recurringItemListElements } from "@/lib/recurring-item-list";
 import { readRecurringRuns } from "@/lib/recurring-runs-files";
 
 const PATH = "/biegi-cykliczne";
@@ -43,7 +46,7 @@ export default async function RecurringRunsPage() {
     {
       "@type": "ItemList",
       name: t("starty.recurring.name"),
-      itemListElement: runs.map((r, i) => ({ "@type": "ListItem", position: i + 1, name: `${r.name} — ${r.city}`, url: absoluteUrl(PATH) })),
+      itemListElement: recurringItemListElements(runs, absoluteUrl(PATH)),
     },
   ];
 
@@ -71,7 +74,7 @@ export default async function RecurringRunsPage() {
               </h2>
               <ul className="flex flex-col gap-3">
                 {g.runs.map((r) => (
-                  <li key={r.id}>
+                  <li key={r.id} id={recurringAnchor(r.id)}>
                     <Card as="div">
                       <h3 className="text-md font-semibold text-ink">
                         {r.name} <span className="font-normal text-muted">· {r.city}</span>
@@ -95,6 +98,11 @@ export default async function RecurringRunsPage() {
           </ExternalLink>
         </div>
       )}
+      <p className="max-w-prose text-md">
+        <Link href="/pomoz/dodaj-bieg-cykliczny" className={INLINE_LINK}>
+          {t("help.recurringBuilder.link")}
+        </Link>
+      </p>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

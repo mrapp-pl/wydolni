@@ -6,9 +6,11 @@ import { DAY_KINDS, type DayKind, carbsTargetLabel, dayBalance } from "@wydolni/
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { MacroBars } from "@/components/ui/MacroBars";
+import { ProgressRing } from "@/components/ui/ProgressRing";
 import { checkNumber, fmt, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
-import { Kcal, Notice, ProgressBar, SectionTitle, Segmented } from "./ui";
+import { Kcal, Notice, SectionTitle, Segmented } from "./ui";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -20,20 +22,6 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "wa
     <div className="flex min-w-0 flex-col">
       <span className="text-xs font-medium text-muted">{label}</span>
       <Kcal value={value} className={["text-lg font-semibold sm:text-xl", tone === "warn" ? "text-warn" : "text-ink"].join(" ")} />
-    </div>
-  );
-}
-
-function MacroRow({ label, eaten, target, targetText, extra }: { label: string; eaten: number; target: number; targetText?: string; extra?: string }) {
-  const ratio = target > 0 ? eaten / target : 0;
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-sm font-medium text-ink">{label}</span>
-      <ProgressBar value={ratio} tone={ratio > 1.1 ? "warn" : "accent"} label={label} />
-      <span className="font-numeric text-xs text-muted">
-        {t("nutrition.macros.progress", { eaten: fmt(eaten, 0), target: targetText ?? fmt(target, 0) })}
-        {extra ? ` · ${extra}` : ""}
-      </span>
     </div>
   );
 }
@@ -80,20 +68,27 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
 
       {target && balance ? (
         <>
-          <div className="grid grid-cols-3 gap-3">
-            <Stat label={t("nutrition.target.goal")} value={fmt(target.kcal, 0)} />
-            <Stat label={t("nutrition.target.eaten")} value={fmt(eaten.kcal, 0)} />
-            {balance.remaining >= 0 ? (
-              <Stat label={t("nutrition.target.left")} value={fmt(balance.remaining, 0)} />
-            ) : (
-              <Stat label={t("nutrition.target.over")} value={fmt(-balance.remaining, 0)} tone="warn" />
-            )}
+          <div className="flex items-center gap-4">
+            <ProgressRing
+              domain="food"
+              value={eaten.kcal}
+              target={target.kcal}
+              size={120}
+              label={t("nutrition.target.ringLabel", { eaten: fmt(eaten.kcal, 0), target: fmt(target.kcal, 0) })}
+              stateLabel={{ met: t("nutrition.target.ringMet"), over: t("nutrition.target.over") }}
+            >
+              <span className="font-numeric text-xxl font-bold leading-none">{fmt(eaten.kcal, 0)}</span>
+              <span className="mt-0.5 text-xs font-medium text-muted">kcal</span>
+            </ProgressRing>
+            <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
+              <Stat label={t("nutrition.target.goal")} value={fmt(target.kcal, 0)} />
+              {balance.remaining >= 0 ? (
+                <Stat label={t("nutrition.target.left")} value={fmt(balance.remaining, 0)} />
+              ) : (
+                <Stat label={t("nutrition.target.over")} value={fmt(-balance.remaining, 0)} tone="warn" />
+              )}
+            </div>
           </div>
-          <ProgressBar
-            value={balance.ratio}
-            tone={balance.status === "over" ? "warn" : balance.status === "onTarget" ? "ok" : "accent"}
-            label={t("nutrition.target.eaten")}
-          />
           <p className="-mt-1 text-xs text-muted">
             {t("nutrition.target.tdee", { value: fmt(target.energy.tdee, 0) })} · {energyNote}
             {model.energySource === "goal" ? (
@@ -116,16 +111,22 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
             <p className="text-xs text-muted">{t("nutrition.macros.referenceNote", { kg: fmt(target.macros.referenceWeightKg, 1) })}</p>
           ) : null}
 
-          <div className="grid grid-cols-3 gap-x-4">
-            <MacroRow label={t("nutrition.macros.protein")} eaten={eaten.proteinG} target={target.macros.proteinG} />
-            <MacroRow
-              label={t("nutrition.macros.carbs")}
-              eaten={eaten.carbsG}
-              target={target.macros.carbsRangeG.min}
-              targetText={carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0))}
-            />
-            <MacroRow label={t("nutrition.macros.fat")} eaten={eaten.fatG} target={target.macros.fatG} />
-          </div>
+          <MacroBars
+            ariaLabel={t("nutrition.macros.groupLabel")}
+            overLabel={t("nutrition.target.over")}
+            bars={[
+              { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g" },
+              {
+                key: "carbs",
+                label: t("nutrition.macros.carbs"),
+                value: eaten.carbsG,
+                target: target.macros.carbsRangeG.min,
+                targetText: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)),
+                unit: "g",
+              },
+              { key: "fat", label: t("nutrition.macros.fat"), value: eaten.fatG, target: target.macros.fatG, unit: "g" },
+            ]}
+          />
         </>
       ) : (
         <Notice>{data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")}</Notice>

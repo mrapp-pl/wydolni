@@ -1,7 +1,7 @@
 // Lista kalkulatorów: adres strony, grupa i źródła. Teksty w packages/ui-tokens/src/i18n/pl-calc.ts
 // pod kluczem calc.calculators.<id>; liczenie wyłącznie przez @wydolni/core.
 
-export type CalcId = "pace" | "predict" | "marathon" | "marathonPace" | "halfPace" | "tenPace" | "fivePace" | "fiveTarget" | "tenTarget" | "halfTarget" | "marathonTarget" | "fifteenPace" | "twentyPace" | "thirtyPace" | "trainingPaces" | "fitnessIndex" | "hrZones" | "pbGap" | "cooper" | "runKcal" | "course" | "carbo" | "gels" | "speed" | "milesKm" | "cadence" | "segments" | "trackLaps" | "progression" | "annualGoal" | "midRace" | "treadmill" | "slopePace" | "kmEffort" | "verticalSpeed" | "taper" | "outfit" | "heat" | "cutoff" | "aidSplits" | "netTime" | "shortPace" | "naismith" | "shoeMileage" | "monthChallenge" | "daylight" | "handicap" | "wind" | "runWalkPace" | "multisport" | "stopsPace" | "watchPace" | "stepsDistance" | "paceGain" | "trackSplits" | "intervalSession" | "weeklyVolume" | "runCommute" | "personalExponent" | "shoeCost" | "intensitySplit" | "distanceGoal" | "altitudePace" | "raceBudget" | "loopLaps" | "mile1500" | "splitBalance" | "longRunShare" | "timeConvert" | "routeGrade" | "criticalSpeed" | "paceGap" | "ladderSession" | "tempoSession" | "kmSplits" | "yasso800" | "hillRepeats" | "paceFade" | "percentPace" | "trackLane" | "efficiencyFactor" | "beepTest";
+export type CalcId = "pace" | "predict" | "marathon" | "marathonPace" | "halfPace" | "tenPace" | "fivePace" | "fiveTarget" | "tenTarget" | "halfTarget" | "marathonTarget" | "fifteenPace" | "twentyPace" | "thirtyPace" | "trainingPaces" | "fitnessIndex" | "hrZones" | "pbGap" | "cooper" | "runKcal" | "course" | "carbo" | "gels" | "speed" | "milesKm" | "cadence" | "segments" | "trackLaps" | "progression" | "annualGoal" | "midRace" | "treadmill" | "slopePace" | "kmEffort" | "verticalSpeed" | "taper" | "outfit" | "heat" | "cutoff" | "aidSplits" | "netTime" | "shortPace" | "naismith" | "shoeMileage" | "monthChallenge" | "daylight" | "handicap" | "wind" | "runWalkPace" | "multisport" | "stopsPace" | "watchPace" | "stepsDistance" | "paceGain" | "trackSplits" | "intervalSession" | "weeklyVolume" | "runCommute" | "personalExponent" | "shoeCost" | "intensitySplit" | "distanceGoal" | "altitudePace" | "raceBudget" | "loopLaps" | "mile1500" | "splitBalance" | "longRunShare" | "timeConvert" | "routeGrade" | "criticalSpeed" | "paceGap" | "ladderSession" | "tempoSession" | "kmSplits" | "yasso800" | "hillRepeats" | "paceFade" | "timedRace" | "percentPace" | "trackLane" | "efficiencyFactor" | "beepTest";
 
 export type SourceId =
   | "riegel"
@@ -68,6 +68,7 @@ export const CALCULATORS: readonly CalcEntry[] = [
   { id: "criticalSpeed", slug: "predkosc-krytyczna", group: "training", sources: [], related: ["personalExponent", "trainingPaces", "predict"] },
   { id: "beepTest", slug: "beep-test", group: "training", sources: [], related: ["cooper", "hrZones", "trainingPaces"] },
   { id: "efficiencyFactor", slug: "wspolczynnik-efektywnosci", group: "training", sources: [], related: ["hrZones", "trainingPaces", "pace"] },
+  { id: "timedRace", slug: "bieg-na-czas", group: "training", sources: [], related: ["paceFade", "loopLaps", "pace"] },
   { id: "paceFade", slug: "zwalnianie-tempa", group: "training", sources: [], related: ["splitBalance", "paceGain", "pace"] },
   { id: "paceGap", slug: "sekundy-na-metry", group: "training", sources: [], related: ["handicap", "pace", "speed"] },
   { id: "tempoSession", slug: "rozpiska-biegu-tempowego", group: "training", sources: [], related: ["intervalSession", "trainingPaces", "percentPace"] },
@@ -77,7 +78,7 @@ export const CALCULATORS: readonly CalcEntry[] = [
   { id: "ladderSession", slug: "drabinka-odcinkow", group: "training", sources: [], related: ["intervalSession", "yasso800", "hillRepeats"] },
   { id: "kmSplits", slug: "analiza-kilometrow", group: "training", sources: [], related: ["splitBalance", "segments", "paceGain"] },
   { id: "hillRepeats", slug: "powtorzenia-podbiegow", group: "training", sources: ["minetti"], related: ["slopePace", "routeGrade", "ladderSession"] },
-  { id: "loopLaps", slug: "ile-petli", group: "training", sources: [], related: ["trackLaps", "pace", "distanceGoal"] },
+  { id: "loopLaps", slug: "ile-petli", group: "training", sources: [], related: ["trackLaps", "timedRace", "distanceGoal"] },
   { id: "splitBalance", slug: "pierwsza-i-druga-polowa", group: "training", sources: [], related: ["midRace", "paceGain", "paceFade"] },
   { id: "midRace", slug: "na-trasie", group: "training", sources: ["riegel"], related: ["predict", "marathon", "splitBalance"] },
   { id: "pbGap", slug: "ile-do-zyciowki", group: "training", sources: ["danielsGilbert"], related: ["predict", "paceGain", "personalExponent"] },

@@ -14,6 +14,22 @@ import {
 } from "./calendar";
 
 describe("calendar", () => {
+  it("niemożliwe daty rzucają błąd zamiast cicho się przesuwać", () => {
+    for (const bad of ["2027-02-31", "2026-04-31", "2027-02-29", "2026-13-01", "2026-00-10", "2026-01-00"]) {
+      expect(() => addDays(bad, 0), bad).toThrow("Niepoprawna data");
+      expect(() => daysBetween(bad, "2026-01-01"), bad).toThrow("Niepoprawna data");
+      expect(() => daysBetween("2026-01-01", bad), bad).toThrow("Niepoprawna data");
+      expect(() => isoWeekday(bad), bad).toThrow("Niepoprawna data");
+    }
+  });
+
+  it("poprawne daty działają jak dotąd, także 29 lutego i lata < 100", () => {
+    expect(addDays("2028-02-29", 0)).toBe("2028-02-29");
+    expect(addDays("2028-02-29", 1)).toBe("2028-03-01");
+    expect(addDays("0050-03-01", -1)).toBe("0050-02-28");
+    expect(daysBetween("0050-01-01", "0050-01-31")).toBe(30);
+  });
+
   it("dziś liczy w strefie Europe/Warsaw, nie w UTC", () => {
     // 23:30 UTC 2 listopada = 00:30 3 listopada w Warszawie (CET, UTC+1)
     expect(todayLocal(new Date(Date.UTC(2026, 10, 2, 23, 30)))).toBe("2026-11-03");

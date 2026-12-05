@@ -30,7 +30,7 @@ describe("/poradniki/jaki-dystans-na-pierwszy-start", () => {
   it("renders the table from core with a caption", () => {
     expect(html).toContain("<caption");
     expect(PLAN_PAGES.length).toBeGreaterThanOrEqual(4);
-    for (const p of PLAN_PAGES) {
+    for (const p of PLAN_PAGES.filter((x) => x.slug !== "15-km")) { // 15 km is not a first-race distance in this guide
       for (const pace of [300, 360, 420]) expect(html).toContain(`>${formatDuration(Math.round(p.distanceKm * pace))}<`);
       expect(html).toContain(`>${p.weeks}<`);
       expect(html).toContain(`href="/plany/${p.slug}"`);
