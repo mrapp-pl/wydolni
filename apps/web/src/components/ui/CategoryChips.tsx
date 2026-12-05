@@ -12,7 +12,7 @@ export function CategoryChips({ chips, label }: { chips: CategoryChip[]; label: 
           <li key={chip.id}>
             <a
               href={`#${chip.id}`}
-              className="inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm text-ink hover:border-accent pointer-coarse:min-h-11"
+              className="inline-flex min-h-10 items-center rounded-pill border border-line px-4 text-sm text-ink hover:border-accent pointer-coarse:min-h-11"
             >
               {chip.label}
               {chip.count !== undefined ? <span className="ml-1.5 text-muted">({chip.count})</span> : null}
