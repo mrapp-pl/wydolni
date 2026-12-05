@@ -20,6 +20,7 @@ import { paceAtPercent } from "@wydolni/core/percent-pace";
 import { beepTestResult } from "@wydolni/core/beep-test";
 import { efficiencyFactor } from "@wydolni/core/efficiency-factor";
 import { paceFade } from "@wydolni/core/pace-fade";
+import { catchUpPace } from "@wydolni/core/catch-up-pace";
 import { timedRaceDistance } from "@wydolni/core/timed-race";
 import { stopsPace } from "@wydolni/core/stops-pace";
 import { runWalkPace } from "@wydolni/core/run-walk-pace";
@@ -264,6 +265,8 @@ export function calcExample(id: CalcId): string {
       const r = timedRaceDistance(6 * 3600, 390, 6, 5)!;
       return tc("calc.calculators.timedRace.example", { km: formatDecimal(r.distanceKm, 1), pace: formatPace(r.averagePaceSPerKm) });
     }
+    case "catchUpPace":
+      return tc("calc.calculators.catchUpPace.example", { pace: formatPace(Math.round(catchUpPace(3000, 10, 1560, 5)!.requiredPaceSecPerKm!)) });
     case "paceFade": {
       const f = paceFade(300, 10, 10)!;
       return tc("calc.calculators.paceFade.example", { time: formatDuration(f.totalSeconds), lost: formatDuration(f.lostSeconds) });

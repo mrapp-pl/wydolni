@@ -459,6 +459,13 @@ export const plCalcContent = {
       caveats:
         "To uproszczony model równego zwalniania: w prawdziwym biegu na czas liczą się trasa, pogoda, pora dnia i przygotowanie, a tempo zwykle zmienia się nieregularnie. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
     },
+    catchUpPace: {
+      example: "Cel 50:00 na 10 km, a po 5 km masz 26:00: na reszcie trasy potrzebujesz tempa ok. {pace}/km.",
+      method:
+        "Czas, który zostaje do celu (czas docelowy minus czas od startu), dzielimy przez kilometry do mety. Porównujemy to z tempem z pierwotnego planu, czyli czasem docelowym podzielonym przez cały dystans. Za realne uznajemy przyspieszenie do 5% względem planu. Wyniki zaokrąglamy do pełnej sekundy.",
+      caveats:
+        "To rachunek na liczbach: nie uwzględnia podbiegów, upału, zmęczenia ani przystanków na punktach. Szybsze tempo na końcu zwykle kosztuje więcej niż wynika z samej arytmetyki. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
+    },
     paceFade: {
       example: "10 km od 5:00/km ze zwalnianiem o 10 s/km co 5 km to czas {time}, czyli {lost} straty wobec stałego tempa startowego.",
       method:
@@ -1042,6 +1049,14 @@ export const plCalcContent = {
       a1: "To zależy od tempa, zwalniania i postojów. Przy stałym tempie 6:00/km bez postojów to 60 km w 6 godzin, 120 km w 12 godzin i 240 km w 24 godziny; w praktyce wynik jest niższy, bo tempo spada, a postoje zabierają czas.",
       q2: "Jak ustawić zwalnianie i postoje?",
       a2: "Najlepiej z własnych dłuższych biegów: porównaj tempo początku i końca i zsumuj czas na postoje. To tylko założenia do planu, nie prognoza.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    catchUpPace: {
+      q1: "Ile muszę biec po wolnym starcie?",
+      a1: "Podziel czas, który zostaje do celu, przez kilometry do mety. Przy 10 km w 50:00 i 26:00 na 5. kilometrze to 4:48/km zamiast planowanych 5:00/km.",
+      q2: "Kiedy cel przestaje być realny?",
+      a2: "Gdy potrzebne tempo jest ponad 5% szybsze niż w planie, a do mety zostało dużo trasy. Wtedy lepiej ustawić nowy, bezpieczniejszy czas.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },

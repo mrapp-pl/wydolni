@@ -45,6 +45,7 @@ const CriticalSpeedCalc = dynamic(() => import("./CriticalSpeedCalc").then((m) =
 const PercentPaceCalc = dynamic(() => import("./PercentPaceCalc").then((m) => m.PercentPaceCalc));
 const TrackLaneCalc = dynamic(() => import("./TrackLaneCalc").then((m) => m.TrackLaneCalc));
 const TimedRaceCalc = dynamic(() => import("./TimedRaceCalc").then((m) => m.TimedRaceCalc));
+const CatchUpPaceCalc = dynamic(() => import("./CatchUpPaceCalc").then((m) => m.CatchUpPaceCalc));
 const PaceFadeCalc = dynamic(() => import("./PaceFadeCalc").then((m) => m.PaceFadeCalc));
 const KmSplitsCalc = dynamic(() => import("./KmSplitsCalc").then((m) => m.KmSplitsCalc));
 const EfficiencyFactorCalc = dynamic(() => import("./EfficiencyFactorCalc").then((m) => m.EfficiencyFactorCalc));
@@ -270,6 +271,8 @@ function CalcBody({ id }: { id: CalcId }) {
       return <EfficiencyFactorCalc />;
     case "timedRace":
       return <TimedRaceCalc />;
+    case "catchUpPace":
+      return <CatchUpPaceCalc />;
     case "paceFade":
       return <PaceFadeCalc />;
     case "paceGap":
