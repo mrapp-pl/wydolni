@@ -12,7 +12,7 @@ function files(dir: string): string[] {
 }
 
 describe("mobile UI primitives live in components/ui (one place, like the web)", () => {
-  it.each(["Badge", "Segmented", "Row", "Notice", "Stat"])("%s exists in components/ui", (name) => {
+  it.each(["Badge", "Segmented", "Row", "Notice", "Stat", "StepFlow", "QuickLogRow"])("%s exists in components/ui", (name) => {
     expect(existsSync(join(root, `components/ui/${name}.tsx`))).toBe(true);
   });
 
@@ -35,5 +35,19 @@ describe("mobile UI primitives live in components/ui (one place, like the web)",
     expect(src).toMatch(/accessibilityRole="radiogroup"/);
     expect(src).toMatch(/accessibilityRole="radio"/);
     expect(src).toMatch(/layout\.touch/);
+  });
+
+  it("StepFlow shows progress as text plus marks and exposes one heading", () => {
+    const src = readFileSync(join(root, "components/ui/StepFlow.tsx"), "utf8");
+    expect(src).toMatch(/accessibilityLabel=\{progressLabel\}/);
+    expect(src).toMatch(/\{current\} \/ \{total\}/);
+    expect(src).toMatch(/variant="heading"/);
+  });
+
+  it("QuickLogRow items are labelled buttons with touch-size height and a word beside the icon", () => {
+    const src = readFileSync(join(root, "components/ui/QuickLogRow.tsx"), "utf8");
+    expect(src).toMatch(/accessibilityRole="button"/);
+    expect(src).toMatch(/minHeight: layout\.touch/);
+    expect(src).toMatch(/\{a\.label\}/);
   });
 });
