@@ -24,7 +24,7 @@ import { RecordShareCard } from "./RecordShareCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { BestEffortsCard } from "./BestEffortsCard";
 import { ActivityChart } from "./ActivityChart";
-import { CatalogUnitOptions, DangerButton, SelectField, ShoeSelect, TextAreaField } from "./controls";
+import { CatalogUnitOptions, SelectField, ShoeSelect, TextAreaField } from "./controls";
 import {
   activityTitle,
   durationText,
@@ -414,9 +414,9 @@ export function ActivityDetail({ id }: { id: string }) {
               {t("journal.detail.deleteConfirm")}
             </p>
             <div className="flex flex-wrap gap-3">
-              <DangerButton solid onClick={() => void remove()}>
+              <Button variant="dangerSolid" onClick={() => void remove()}>
                 {t("journal.detail.deleteYes")}
-              </DangerButton>
+              </Button>
               <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
                 {t("journal.detail.deleteNo")}
               </Button>
@@ -428,7 +428,7 @@ export function ActivityDetail({ id }: { id: string }) {
             ) : null}
           </div>
         ) : (
-          <DangerButton onClick={() => setConfirmDelete(true)}>{t("journal.detail.delete")}</DangerButton>
+          <Button variant="danger" className="self-start" onClick={() => setConfirmDelete(true)}>{t("journal.detail.delete")}</Button>
         )}
       </div>
     </>

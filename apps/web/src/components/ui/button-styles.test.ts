@@ -17,7 +17,23 @@ describe("buttonClasses", () => {
 });
 
 describe("pressed state on touch", () => {
-  it.each(["primary", "secondary", "ghost", "danger"] as const)("%s has a coarse-pointer active style", (variant) => {
+  it.each(["primary", "secondary", "ghost", "danger", "dangerOutline", "dangerSolid"] as const)("%s has a coarse-pointer active style", (variant) => {
     expect(buttonClasses(variant, "md")).toContain("btn-press");
+  });
+});
+
+describe("destructive variants", () => {
+  it("are pills with the danger colour, never the brand accent", () => {
+    for (const v of ["danger", "dangerOutline", "dangerSolid"] as const) {
+      const cls = buttonClasses(v, "md");
+      expect(cls).toContain("rounded-pill");
+      expect(cls).toContain("pointer-coarse:min-h-11");
+      expect(cls).toMatch(/bad/);
+      expect(cls).not.toContain("bg-accent");
+    }
+  });
+  it("outline has a border, solid has a filled background", () => {
+    expect(buttonClasses("dangerOutline", "md")).toContain("border-bad");
+    expect(buttonClasses("dangerSolid", "md")).toContain("bg-bad");
   });
 });
