@@ -13,6 +13,13 @@ export const plGuides = {
     glossary: "słownik biegacza",
     jump: "Przejdź do działu",
     startHere: "Zacznij tutaj",
+    // Jedno krótkie zdanie korzyści na kartę „Zacznij tutaj” (zamiast opisu SEO, który powtarza tytuł).
+    startHereBenefits: {
+      "jak-zaczac-biegac": "Pierwsze tygodnie krok po kroku, bez przeciążenia.",
+      "jaki-dystans-na-pierwszy-start": "Dobierz dystans do swojej formy i czasu.",
+      "jak-wybrac-buty-biegowe": "Co sprawdzić w sklepie, zanim kupisz.",
+      "jak-czytac-tempo": "Zrozum min/km i dobierz tempo do siebie.",
+    },
     searchLabel: "Szukaj poradnika",
     searchPlaceholder: "np. pierwszy start, buty, upał",
     searchCount: "Znaleziono poradników: {count}",

@@ -212,7 +212,7 @@ export default function GuidesHubPage() {
         <CardGrid>
           {startHere.map((g) => (
             <CardGridItem key={g.slug}>
-              <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={g.description} meta={groupLabelOf.get(g.slug)} />
+              <ContentCard href={`${PATH}/${g.slug}`} title={g.title} description={tc(`guides.hub.startHereBenefits.${g.slug as (typeof START_HERE_SLUGS)[number]}`)} meta={groupLabelOf.get(g.slug)} />
             </CardGridItem>
           ))}
         </CardGrid>
