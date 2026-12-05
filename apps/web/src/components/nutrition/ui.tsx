@@ -5,6 +5,7 @@
 import { useId, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { localDay } from "@wydolni/core/local-day";
 import { Icon } from "@/components/ui/Icon";
+import { SegmentedField } from "@/components/ui/SegmentedRadio";
 
 const noop = () => () => {};
 
@@ -59,30 +60,7 @@ type SegmentedProps<T extends string> = {
 
 /** Wybór jednej z kilku opcji (przyciski radiowe w jednym rzędzie; zawijają się na wąskim ekranie). */
 export function Segmented<T extends string>({ label, options, value, onChange }: SegmentedProps<T>) {
-  const name = useId();
-  return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="mb-1 text-sm font-medium text-ink">{label}</legend>
-      <div className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-card bg-lane p-0.5">
-        {options.map((o) => {
-          const checked = o.value === value;
-          return (
-            <label
-              key={o.value}
-              className={[
-                "flex min-h-8 cursor-pointer items-center rounded-pill px-2.5 text-sm min-[400px]:px-3 pointer-coarse:min-h-11",
-                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
-                checked ? "bg-ink font-semibold text-bg" : "font-medium text-muted hover:text-ink",
-              ].join(" ")}
-            >
-              <input type="radio" name={name} value={o.value} checked={checked} onChange={() => onChange(o.value)} className="sr-only" />
-              {o.label}
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
+  return <SegmentedField label={label} options={options} value={value} onChange={onChange} />;
 }
 
 type Tone = "accent" | "ok" | "warn" | "bad" | "food" | "body" | "move";

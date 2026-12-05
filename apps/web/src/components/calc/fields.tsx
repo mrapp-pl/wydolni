@@ -12,6 +12,7 @@ import {
 } from "@wydolni/core/calculators";
 import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { Field } from "@/components/ui/Field";
+import { SegmentedField } from "@/components/ui/SegmentedRadio";
 import { fieldClass, SelectField, numberValue, CalcField, LiveAnnounce, type Option } from "./fields-base";
 
 export { fieldClass, SelectField, numberValue, CalcField, LiveAnnounce };
@@ -19,52 +20,9 @@ export { fieldClass, SelectField, numberValue, CalcField, LiveAnnounce };
 // Wspólne pola kalkulatorów. Wartości trzymamy jako tekst (to, co wpisał człowiek),
 // a liczby wyciągamy helperami z @wydolni/core — bez eval i bez własnego parsowania.
 
-/** Przełącznik kilku wariantów (radio). */
-export function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  hideLabel,
-}: {
-  label: string;
-  value: T;
-  options: Option<T>[];
-  onChange: (value: T) => void;
-  /** etykieta tylko dla czytników ekranu (gdy obok jest nagłówek) */
-  hideLabel?: boolean;
-}) {
-  const name = useId();
-  return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className={hideLabel ? "sr-only" : "mb-1 text-sm font-medium text-ink"}>{label}</legend>
-      {/* Ten sam wygląd co przełączniki planu i żywienia: wybrana opcja wypełniona tuszem, bez zieleni marki. */}
-      <div className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-card bg-lane p-0.5">
-        {options.map((option) => {
-          const checked = option.value === value;
-          return (
-            <label
-              key={option.value}
-              className={[
-                "flex min-h-8 cursor-pointer items-center rounded-pill px-3 text-sm pointer-coarse:min-h-11 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent",
-                checked ? "bg-ink font-semibold text-bg" : "font-medium text-muted hover:text-ink",
-              ].join(" ")}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={option.value}
-                checked={checked}
-                onChange={() => onChange(option.value)}
-                className="sr-only"
-              />
-              {option.label}
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
+/** Przełącznik kilku wariantów (radio) — wspólny `SegmentedField`. */
+export function Segmented<T extends string>(props: { label: string; value: T; options: Option<T>[]; onChange: (value: T) => void; hideLabel?: boolean }) {
+  return <SegmentedField {...props} />;
 }
 
 export function UnitSwitch({ value, onChange }: { value: DistanceUnit; onChange: (unit: DistanceUnit) => void }) {
