@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { GLOSSARY } from "@wydolni/core/glossary";
-import { GlossaryList, groupByLetter, openAllForPrint, type GlossaryListLabels } from "./GlossaryList";
+import { GlossaryList, groupByLetter, mergeSmallLetters, openAllForPrint, type GlossaryListLabels } from "./GlossaryList";
 
 describe("groupByLetter", () => {
   it("keeps every term exactly once and orders letters in Polish collation", () => {
@@ -26,17 +26,30 @@ const labels: GlossaryListLabels = {
   count: { one: "{count} term", few: "{count} terms", many: "{count} terms", other: "{count} terms" },
 };
 
+describe("mergeSmallLetters", () => {
+  it("merges neighbouring small letters into ranges and keeps every term", () => {
+    const ranges = mergeSmallLetters(groupByLetter(GLOSSARY));
+    expect(ranges.flatMap((r) => r.groups.flatMap((g) => g.items))).toHaveLength(GLOSSARY.length);
+    expect(ranges.length).toBeLessThan(groupByLetter(GLOSSARY).length);
+    for (const r of ranges) expect(r.count).toBeGreaterThanOrEqual(8);
+  });
+  it("labels a merged run as first–last", () => {
+    const g = ["A", "B", "C"].map((l) => ({ letter: l, items: [{ term: l }] })) as never;
+    expect(mergeSmallLetters(g, 2).map((r) => r.label)).toEqual(["A–C"]);
+  });
+});
+
 describe("GlossaryList disclosures", () => {
   const terms = [
     { term: "Cooper", definition: "d", href: "/a", linkLabel: "a" },
     { term: "Taper", definition: "d", href: "/b", linkLabel: "b" },
   ];
-  it("renders one disclosure per letter with only the first open", () => {
+  it("merges two tiny letters into one open range", () => {
     const html = renderToStaticMarkup(<GlossaryList terms={terms} labels={labels} />);
     const details = html.match(/<details[^>]*>/g) ?? [];
-    expect(details).toHaveLength(2);
+    expect(details).toHaveLength(1);
     expect(details[0]).toContain(" open");
-    expect(details[1]).not.toContain(" open");
+    expect(html).toContain("C–T");
   });
   it("keeps every term in the HTML even inside a closed group", () => {
     const html = renderToStaticMarkup(<GlossaryList terms={terms} labels={labels} />);
@@ -55,6 +68,6 @@ describe("openAllForPrint", () => {
   });
   it("marks every rendered group so the print hook can find it", () => {
     const html = renderToStaticMarkup(<GlossaryList terms={[{ term: "Cooper", definition: "d", href: "/a", linkLabel: "a" }, { term: "Taper", definition: "d", href: "/b", linkLabel: "b" }]} labels={labels} />);
-    expect(html.match(/<details[^>]*data-glossary-group/g)).toHaveLength(2);
+    expect(html.match(/<details[^>]*data-glossary-group/g)).toHaveLength(1);
   });
 });
