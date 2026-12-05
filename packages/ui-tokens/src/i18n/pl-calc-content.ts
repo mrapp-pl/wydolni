@@ -452,6 +452,13 @@ export const plCalcContent = {
       caveats:
         "Porównuj biegi o podobnym wysiłku, na podobnej trasie i w podobnej pogodzie: upał, zmęczenie, kawa czy podbiegi zmieniają tętno niezależnie od formy. To jeden z wielu wskaźników, nie diagnoza. Wpisujesz same liczby, bez danych osobowych i bez zapisywania. To nie jest porada treningowa ani medyczna.",
     },
+    timedRace: {
+      example: "6 godzin od tempa 6:30/km, ze zwalnianiem o 6 s/km co 5 km i 5% czasu na postoje, to około {km} km przy średnim tempie {pace} w ruchu.",
+      method:
+        "Czas w ruchu to czas biegu pomniejszony o procent postojów. Każdy kolejny kilometr jest wolniejszy o równą część zwolnienia (przy 10 s/km co 5 km o 2 s na kilometr), a dystans to liczba kilometrów, które mieszczą się w czasie w ruchu; ostatni, niepełny kilometr liczymy proporcjonalnie. Wyniki zaokrąglamy do 0,01 km i pełnej sekundy.",
+      caveats:
+        "To uproszczony model równego zwalniania: w prawdziwym biegu na czas liczą się trasa, pogoda, pora dnia i przygotowanie, a tempo zwykle zmienia się nieregularnie. Wpisujesz same liczby, bez danych osobowych. To nie jest porada treningowa ani medyczna.",
+    },
     paceFade: {
       example: "10 km od 5:00/km ze zwalnianiem o 10 s/km co 5 km to czas {time}, czyli {lost} straty wobec stałego tempa startowego.",
       method:
@@ -1027,6 +1034,14 @@ export const plCalcContent = {
       a1: "Prędkość w metrach na minutę podzielona przez średnie tętno. Im wyższy przy podobnym wysiłku, tym więcej prędkości na jedno uderzenie serca.",
       q2: "Jak porównywać biegi?",
       a2: "Wybierz dwa spokojne biegi o podobnej długości, na podobnej trasie i w podobnej pogodzie, i wpisz je jako pierwszy i drugi. Procent pokaże zmianę.",
+      q3: "Czy wysyłam komuś swoje dane?",
+      a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
+    },
+    timedRace: {
+      q1: "Ile kilometrów można przebiec w 6, 12 i 24 godziny?",
+      a1: "To zależy od tempa, zwalniania i postojów. Przy stałym tempie 6:00/km bez postojów to 60 km w 6 godzin, 120 km w 12 godzin i 240 km w 24 godziny; w praktyce wynik jest niższy, bo tempo spada, a postoje zabierają czas.",
+      q2: "Jak ustawić zwalnianie i postoje?",
+      a2: "Najlepiej z własnych dłuższych biegów: porównaj tempo początku i końca i zsumuj czas na postoje. To tylko założenia do planu, nie prognoza.",
       q3: "Czy wysyłam komuś swoje dane?",
       a3: "Nie. Liczymy na Twoim urządzeniu i niczego nie zapisujemy.",
     },
