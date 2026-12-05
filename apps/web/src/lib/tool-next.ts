@@ -55,6 +55,7 @@ export const TOOL_NEXT: Record<string, readonly NextId[]> = {
   "swiatlo-dnia": ["calculators", "plan", "glossary"],
   "hyrox-planer": ["pacePlan", "nextPace", "glossary"],
   "bieg-co-godzine": ["nextPace", "calculators", "glossary"],
+  "rozny-tempo-razem": ["clubs", "paceTables", "nextPace"],
 };
 
 /** Kroki dla ścieżki /narzedzia/<slug>; null dla samego /narzedzia (indeks ma własną listę). */

@@ -40,6 +40,7 @@ const FAQ: FaqItem[] = ([1, 2, 3] as const).map((n) => ({
 const TOOLS = [
   [calcPath("handicap"), "toolHandicap"],
   [calcPath("paceGap"), "toolGap"],
+  ["/narzedzia/rozny-tempo-razem", "toolPair"],
   ["/poradniki/jak-czytac-tempo", "toolPace"],
   ["/slownik/negative-split", "toolGlossary"],
 ] as const;

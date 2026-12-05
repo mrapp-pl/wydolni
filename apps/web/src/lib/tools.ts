@@ -8,7 +8,7 @@ export interface ToolLink {
   /** kiedy narzędzie się przydaje — grupowanie na /narzedzia */
   moment: ToolMoment;
   /** klucz tłumaczenia tytułu i leadu (calc.<key>.title / .lead) */
-  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare" | "metronome" | "raceMorning" | "raceWeek" | "spectator" | "turnaround" | "eventPlanner" | "daylightTable" | "backyard" | "hybrid";
+  key: "paceBand" | "intervalTimes" | "groupSession" | "paceGroups" | "startCard" | "negativeSplit" | "startBag" | "runWalkDay" | "intervalTimer" | "routePacing" | "relay" | "yearCalendar" | "outline" | "resultCompare" | "metronome" | "raceMorning" | "raceWeek" | "spectator" | "turnaround" | "eventPlanner" | "daylightTable" | "backyard" | "hybrid" | "pairGap";
 }
 
 export const TOOLS: readonly ToolLink[] = [
@@ -35,6 +35,7 @@ export const TOOLS: readonly ToolLink[] = [
   { slug: "swiatlo-dnia", moment: "before", key: "daylightTable" },
   { slug: "bieg-co-godzine", moment: "before", key: "backyard" },
   { slug: "hyrox-planer", moment: "before", key: "hybrid" },
+  { slug: "rozny-tempo-razem", moment: "group", key: "pairGap" },
 ];
 
 /** Kolejność grup na /narzedzia (klucz tłumaczenia: calc.index.toolsGroup.<moment>). */

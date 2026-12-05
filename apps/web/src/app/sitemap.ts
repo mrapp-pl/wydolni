@@ -57,6 +57,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/narzedzia/poranek-startu", 0.8),
     page("/narzedzia/tydzien-startu", 0.8),
     page("/narzedzia/porownanie-wynikow", 0.8),
+    page("/narzedzia/rozny-tempo-razem", 0.8),
     page("/narzedzia/sztafeta", 0.8),
     page("/narzedzia/trening-grupowy", 0.8),
     page("/narzedzia/konspekt-zajec", 0.8),

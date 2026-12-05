@@ -2522,6 +2522,7 @@ export const plGuides = {
     toolsTitle: "Przydatne narzędzia",
     toolHandicap: "Kalkulator: start z handicapem",
     toolGap: "Kalkulator: sekundy na metry",
+    toolPair: "Narzędzie: bieganie razem o różnym tempie",
     toolPace: "Poradnik: jak czytać tempo",
     toolGlossary: "Słownik: negative split",
     faqTitle: "Najczęstsze pytania",
