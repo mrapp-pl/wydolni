@@ -22,7 +22,6 @@ import { RaceFilter } from "@/components/race/RaceFilter";
 import { MyRaces } from "@/components/race/MyRaces";
 import { RaceStarButton } from "@/components/race/RaceStarButton";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
-import { FreeNote } from "@/components/site/FreeNote";
 import { CARD_LINK, CARD_LINKED, INLINE_LINK } from "@/components/ui/card-link";
 
 const PATH = "/starty";
@@ -63,7 +62,6 @@ export default async function RacesCatalogPage() {
     <div className={PAGE_STACK}>
       <Breadcrumbs crumbs={crumbs} label={t("starty.crumbsLabel")} />
       <HubHeader decor title={t("starty.name")} lead={t("starty.lead")} />
-      <FreeNote />
       {races.length === 0 ? (
         <EmptyState
           icon="races"
