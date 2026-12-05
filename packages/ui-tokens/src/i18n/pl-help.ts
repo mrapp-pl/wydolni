@@ -157,6 +157,11 @@ export const plHelp = {
     item: "Dodaj stronę: {name}",
     recipe: "Instrukcja: jak napisać stronę miasta",
   },
+  unverified: {
+    title: "Strony do sprawdzenia",
+    lead: "Te strony miast nikt jeszcze nie sprawdził z oficjalnymi źródłami. Otwórz plik, porównaj dane ze stroną organizatora lub miasta i, jeśli wszystko się zgadza, wpisz dzień sprawdzenia.",
+    item: "Sprawdź: {name}",
+  },
   newTab: "(otwiera się w nowej karcie, na GitHubie)",
   badgeLink: "Masz własną stronę? Dodaj odznakę „Wydolni”",
   privacy:
