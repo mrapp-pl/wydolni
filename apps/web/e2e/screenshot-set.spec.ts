@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
-// Zestaw zrzutów kluczowych ekranów (jasny, ciemny, telefon 390 px) dla zespołu UX i przeglądu PR-ów.
+// Zestaw zrzutów kluczowych ekranów (jasny, ciemny, telefon 390 i 320 px) dla zespołu UX i przeglądu PR-ów.
 // Opt-in, żeby nie wydłużać CI:  VISUAL_SET=1 pnpm --filter @wydolni/web e2e screenshot-set
 // Zrzuty trafiają do apps/web/test-results/visual-set/<ekran>--<wariant>.png (katalog ignorowany przez git);
 // do PR-a dołącza się je ręcznie (przed/po). Przy okazji test sprawdza poziome przewijanie (320 i 390 px).
@@ -27,6 +27,9 @@ const VARIANTS = [
   { id: "dark", scheme: "dark" as const, width: 1280, height: 800 },
   { id: "390", scheme: "light" as const, width: 390, height: 844 },
   { id: "390-dark", scheme: "dark" as const, width: 390, height: 844 },
+  // Narrowest supported phone: bottom-nav labels, forms and chips break here first.
+  { id: "320", scheme: "light" as const, width: 320, height: 700 },
+  { id: "320-dark", scheme: "dark" as const, width: 320, height: 700 },
 ];
 const OUT = join(process.cwd(), "test-results", "visual-set");
 
