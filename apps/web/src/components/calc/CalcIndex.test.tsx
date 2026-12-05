@@ -32,6 +32,14 @@ describe("linkowanie /tempo/*", () => {
     for (const d of PACE_TABLE_DISTANCES) expect(html).toContain(`href="/tabela-tempa/${d.slug}"`);
     expect(html).not.toMatch(/kliknij/i);
   });
+
+  it("pokazuje 6 pigułek od razu, resztę pod rozwinięciem (wszystkie linki zostają w HTML)", () => {
+    const html = renderToStaticMarkup(<PaceTablesLinks />);
+    const [visible] = html.split("<details");
+    expect((visible.match(/<a /g) ?? []).length).toBe(6);
+    expect(html.match(/<details/g)?.length).toBe(1);
+    expect(html).toContain(`Pokaż wszystkie (${PACE_TABLE_DISTANCES.length})`);
+  });
 });
 
 describe("CityPagesLinks (#1176)", () => {

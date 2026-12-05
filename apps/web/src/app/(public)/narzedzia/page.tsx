@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
+import { NextStepCard } from "@/components/article/NextStepCard";
 import { CalcSearch } from "@/components/calc/CalcSearch";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
 import { ContentCard } from "@/components/ui/ContentCard";
@@ -28,7 +29,6 @@ const TONE: Record<ToolMoment, GoalTone> = { before: "accent", during: "move", a
 const FEATURED_ICON: IconName[] = ["clock", "races", "run", "goals"];
 const ID_PREFIX = "moment-";
 const PATH = "/narzedzia";
-const LINK = "inline-flex min-h-10 items-center font-semibold text-accent underline underline-offset-2 pointer-coarse:min-h-11";
 
 export function generateMetadata(): Metadata {
   const title = t("calc.index.toolsTitle");
@@ -132,13 +132,9 @@ export default function ToolsIndexPage() {
           groups,
         }}
       />
-      <p className="max-w-prose text-md text-ink">
-        <Link href="/kalkulatory" className={LINK}>
-          {t("calc.index.toolsMoreCalc")}
-        </Link>
-      </p>
-      <p className="max-w-prose text-md text-ink">
-        <Link href="/dla-klubow" className={LINK}>
+      <NextStepCard href="/kalkulatory" label={t("calc.index.toolsMoreCalc")} />
+      <p className="max-w-prose text-sm text-muted">
+        <Link href="/dla-klubow" className="text-accent underline underline-offset-2">
           {t("calc.index.toolsMoreClubs")}
         </Link>
       </p>

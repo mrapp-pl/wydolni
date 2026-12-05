@@ -20,8 +20,18 @@ describe("/tempo/[slug] FAQ", () => {
     for (const e of faq.mainEntity!) {
       expect(e.name).not.toMatch(/[{}]/);
       expect(e.acceptedAnswer.text).not.toMatch(/[{}]/);
-      expect(decode(section)).toContain(`<h3 class="text-md font-semibold text-ink">${e.name}</h3>`);
-      expect(decode(section)).toContain(`<p class="max-w-prose text-md text-ink">${e.acceptedAnswer.text}</p>`);
+      expect(decode(section)).toContain(`<span>${e.name}</span>`);
+      expect(decode(section)).toContain(e.acceptedAnswer.text);
     }
+  });
+});
+
+describe("/tempo/[slug] article template", () => {
+  it("has an in-short box, one next-step card and keeps every goal link in the HTML", async () => {
+    const html = await render(RACE_TARGETS[0]!.slug);
+    expect(html).toContain('id="in-short"');
+    expect(html.match(/aria-labelledby/g)?.length ?? 0).toBeGreaterThan(0);
+    for (const r of RACE_TARGETS.slice(1)) expect(html).toContain(`href="/tempo/${r.slug}"`);
+    expect(html.indexOf("<details")).toBeGreaterThan(html.indexOf('id="in-short"'));
   });
 });

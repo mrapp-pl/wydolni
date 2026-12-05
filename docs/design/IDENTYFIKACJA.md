@@ -67,7 +67,7 @@ Każdy obszar życia ma kolor — na pulpicie od razu widać, co jest czym:
 ### Kontrolki (jak w Stravie; runda design-refine 2026-11-02)
 - Przyciski (pigułki, rozmiary `md` 40 px i `sm` 32 px): `primary` pełny `accent` + tekst 600 (jeden na ekran),
   `secondary` miękkie wypełnienie `lane` bez obrysu, `ghost` tekst w `ink`, `danger` tekst w `bad`
-  (usuwanie — nigdy zieleń marki). Mobile: do przeniesienia (na razie stary wygląd przycisków).
+  (usuwanie — nigdy zieleń marki). Mobile: ten sam kształt (pigułka, secondary = wypełnienie `lane`).
 - Przełączniki (segmented, typ dnia, wybór opcji, pasek kalkulatorów): pigułki na tle `lane`; wybrana opcja
   wypełniona `ink` z tekstem `bg`, bez zieleni.
 - Komunikaty: informacja neutralna (`zebra` + linia + ikona „i”); ok/warn/bad zawsze z ikoną.

@@ -7,6 +7,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { consentModeText as modeText, consentWithdrawEffect as withdrawEffect, consentWithdrawMessage } from "@wydolni/ui-tokens/i18n/consents";
 import { Loading, Notice, SectionTitle } from "@/components/plan/ui";
 import { Button } from "@/components/ui/Button";
+import { DangerPanel } from "@/components/ui/DangerPanel";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { formatLegalDate } from "@/lib/legal-links";
@@ -134,7 +135,7 @@ function ConsentRow({ state, onAccount, onGrant, onWithdraw, onDelete }: {
 
       {!state.granted && hasData ? (
         step === "delete" ? (
-          <div className="flex flex-col gap-3 rounded-control border border-bad bg-bad-soft p-4">
+          <DangerPanel>
             <p className="text-md text-ink">{modeText("deleteConfirm", onAccount)}</p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -153,7 +154,7 @@ function ConsentRow({ state, onAccount, onGrant, onWithdraw, onDelete }: {
                 {t("legal.settings.consents.cancel")}
               </Button>
             </div>
-          </div>
+          </DangerPanel>
         ) : (
           <Button
             variant="danger"

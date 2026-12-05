@@ -82,6 +82,8 @@ export function RaceHubScreen({ id }: { id: string }) {
   const [icsMessage, setIcsMessage] = useState<string | null>(null);
   const [own, setOwn] = useState({ name: "", carbs: "", caffeine: "" });
   const [ownError, setOwnError] = useState(false);
+  const [ownSaving, setOwnSaving] = useState(false);
+  const [ownSaveFailed, setOwnSaveFailed] = useState(false);
   if (!data || !today) {
     return (
       <Screen>
@@ -171,12 +173,22 @@ export function RaceHubScreen({ id }: { id: string }) {
   }
 
   async function addOwn() {
+    if (ownSaving) return;
     const input = { name: own.name, kind: "gel" as const, carbsG: num(own.carbs) ?? NaN, caffeineMg: own.caffeine.trim() === "" ? 0 : (num(own.caffeine) ?? NaN) };
     if (!isValidFuelInput(input)) {
       setOwnError(true);
       return;
     }
-    await fuelRepo.add(input);
+    setOwnSaving(true);
+    setOwnSaveFailed(false);
+    try {
+      await fuelRepo.add(input);
+    } catch {
+      setOwnSaveFailed(true);
+      setOwnSaving(false);
+      return;
+    }
+    setOwnSaving(false);
     setOwn({ name: "", carbs: "", caffeine: "" });
     setOwnError(false);
     reload();
@@ -464,7 +476,8 @@ export function RaceHubScreen({ id }: { id: string }) {
         <Field label={t("races.fuel.own.carbs")} numeric keyboardType="decimal-pad" value={own.carbs} onChangeText={(v) => setOwn((o) => ({ ...o, carbs: v }))} />
         <Field label={t("races.fuel.own.caffeine")} numeric keyboardType="number-pad" value={own.caffeine} onChangeText={(v) => setOwn((o) => ({ ...o, caffeine: v }))} />
         {ownError ? <ErrorText variant="body">{t("races.fuel.own.error")}</ErrorText> : null}
-        <Button label={t("races.fuel.own.save")} variant="secondary" onPress={addOwn} />
+        {ownSaveFailed ? <ErrorText variant="body">{t("common.saveError")}</ErrorText> : null}
+        <Button label={t("races.fuel.own.save")} variant="secondary" onPress={addOwn} disabled={ownSaving} />
       </Card>
 
       <Card>

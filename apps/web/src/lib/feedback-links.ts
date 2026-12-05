@@ -19,7 +19,7 @@ export function raceCorrectionUrl(race: { id: string; name: string }, title: str
   const id = /^[a-z0-9-]{1,80}$/.test(race.id) ? race.id : "";
   const url = new URL(ISSUES_NEW_URL);
   url.searchParams.set("template", "popraw-start.yml");
-  url.searchParams.set("title", title.replace("{name}", race.name).replace(/\s+/g, " ").slice(0, 120));
+  url.searchParams.set("title", title.replace("{name}", () => race.name).replace(/\s+/g, " ").slice(0, 120));
   if (id) url.searchParams.set("start", `https://www.wydolni.pl/starty/${id}`);
   return url.toString();
 }
@@ -62,8 +62,8 @@ export function ideaUrlForPhrase(phrase: string, text: { title: string; problem:
   if (!clean) return `${ISSUES_NEW_URL}?template=pomysl.yml`;
   const params = new URLSearchParams({
     template: "pomysl.yml",
-    title: text.title.replace("{phrase}", clean),
-    problem: text.problem.replace("{phrase}", clean),
+    title: text.title.replace("{phrase}", () => clean),
+    problem: text.problem.replace("{phrase}", () => clean),
   });
   return `${ISSUES_NEW_URL}?${params.toString()}`;
 }
