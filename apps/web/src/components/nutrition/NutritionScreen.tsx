@@ -18,6 +18,7 @@ import { QualityCard } from "./QualityCard";
 import { SettingsCard } from "./SettingsCard";
 import { useToday } from "./ui";
 import { WaterCard } from "./WaterCard";
+import { WeekSummaryCard } from "./WeekSummaryCard";
 import { WellnessCard } from "./WellnessCard";
 import { CARD_SURFACE } from "@/components/ui/Card";
 
@@ -65,6 +66,7 @@ export function NutritionScreen() {
           <ConsentGate purpose="nutrition_data" fallback={null}>
             <WaterCard data={data} model={model} repos={repos} onSaved={reload} />
             <QualityCard model={model} />
+            <WeekSummaryCard data={data} repos={repos} health={states ? states.health_data.granted : false} />
           </ConsentGate>
           <ConsentGate purpose="health_data">
             <WellnessCard key={`wellness-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
