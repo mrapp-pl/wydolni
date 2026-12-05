@@ -1,0 +1,53 @@
+import { View } from "react-native";
+import { radius, space, type Domain } from "@wydolni/ui-tokens";
+import { progressOf } from "@wydolni/core/progress";
+import { useAppTheme } from "@/theme";
+import { AppText } from "./AppText";
+
+export interface MacroBar {
+  key: string;
+  label: string;
+  value: number;
+  /** Cel dzienny; bez niego wiersz pokazuje samą wartość. */
+  target?: number;
+  unit: string;
+}
+
+/**
+ * Wiersze „nazwa — wartość / cel — pasek” (makroskładniki). Odpowiednik `MacroBars` z weba: liczba zawsze obok celu,
+ * pasek jest znakiem, nie komunikatem; przekroczenie ma słowo (`overLabel`), nie tylko kolor.
+ */
+export function MacroBars({ bars, domain = "food", overLabel }: { bars: readonly MacroBar[]; domain?: Domain; overLabel: string }) {
+  const { c } = useAppTheme();
+  const fill = c[domain];
+  return (
+    <View style={{ gap: space.md }}>
+      {bars.map((bar) => {
+        const p = progressOf(bar.value, bar.target ?? 0);
+        const text = `${Math.round(bar.value)}${bar.target ? ` / ${Math.round(bar.target)}` : ""} ${bar.unit}`;
+        return (
+          <View
+            key={bar.key}
+            accessible
+            accessibilityRole={bar.target ? "progressbar" : undefined}
+            accessibilityLabel={`${bar.label}: ${text}${p.state === "over" ? `, ${overLabel}` : ""}`}
+            style={{ gap: space.xs }}
+          >
+            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
+              <AppText variant="label">{bar.label}</AppText>
+              <AppText variant="caption" tone="muted">
+                {text}
+                {p.state === "over" ? ` · ${overLabel}` : ""}
+              </AppText>
+            </View>
+            {bar.target ? (
+              <View style={{ height: 8, borderRadius: radius.pill, overflow: "hidden", backgroundColor: c.lane }}>
+                <View style={{ width: `${Math.round(p.fraction * 100)}%`, height: 8, borderRadius: radius.pill, backgroundColor: fill }} />
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
