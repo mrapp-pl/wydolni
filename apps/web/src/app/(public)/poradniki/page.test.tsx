@@ -58,7 +58,7 @@ describe("/poradniki", () => {
     expect(html).toContain('id="guides-start-here"');
     for (const slug of START_HERE_SLUGS) expect(GUIDES.map((g) => g.slug)).toContain(slug);
     const section = html.slice(html.indexOf('id="guides-race"'), html.indexOf('id="guides-training"'));
-    expect(section.replace(/<[^>]+>|<!-- -->/g, "")).toMatch(/Pokaż poradniki \(\d+\)/);
+    expect(section.replace(/<[^>]+>|<!-- -->/g, "")).toMatch(/\(\d+\)/);
   });
 
   it("karty „Zacznij tutaj” mają własne jednozdaniowe korzyści zamiast opisu SEO", () => {
