@@ -24,6 +24,7 @@ import { TimeConvertCalc } from "@/components/calc/TimeConvertCalc";
 import { TreadmillSpeedCalc } from "@/components/calc/TreadmillSpeedCalc";
 import { TrainingPacesCalc } from "@/components/calc/TrainingPacesCalc";
 import { WindPaceCalc } from "@/components/calc/WindPaceCalc";
+import { CalcPeekFrame } from "@/components/calc/CalcPeek";
 import { AppText } from "@/components/ui/AppText";
 import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
@@ -69,56 +70,60 @@ export default function CalculatorScreen() {
   if (!isMobileCalcId(id)) return <Redirect href="/wiecej/kalkulatory" />;
   const Calc = CALC_COMPONENTS[id];
   return (
-    <Screen keyboardShouldPersistTaps="handled">
-      <Stack.Screen
-        options={{
-          title: t(`calc.calculators.${id}.name`),
-          headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={favourite ? t("calc.hub.favouriteRemove") : t("calc.hub.favouriteAdd")}
-              accessibilityState={{ selected: favourite }}
-              onPress={toggle}
-              hitSlop={8}
-              style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
-            >
-              <Icon name={favourite ? "starFilled" : "star"} size={22} color={favourite ? c.accent : c.muted} />
+    <CalcPeekFrame>
+      {(scroll) => (
+        <Screen keyboardShouldPersistTaps="handled" {...scroll}>
+          <Stack.Screen
+            options={{
+              title: t(`calc.calculators.${id}.name`),
+              headerRight: () => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={favourite ? t("calc.hub.favouriteRemove") : t("calc.hub.favouriteAdd")}
+                  accessibilityState={{ selected: favourite }}
+                  onPress={toggle}
+                  hitSlop={8}
+                  style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+                >
+                  <Icon name={favourite ? "starFilled" : "star"} size={22} color={favourite ? c.accent : c.muted} />
+                </Pressable>
+              ),
+            }}
+          />
+          <Link href="/wiecej/kalkulatory" asChild>
+            <Pressable accessibilityRole="link" style={{ minHeight: layout.touch, flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start" }}>
+              <View style={{ transform: [{ rotate: "180deg" }] }}>
+                <Icon name="chevronRight" size={18} color={c.muted} />
+              </View>
+              <AppText variant="label" tone="muted">
+                {t("calc.hub.backToGoal", { goal: t(`calc.hub.goals.${MOBILE_CALC_GOAL[id]}.name`) })}
+              </AppText>
             </Pressable>
-          ),
-        }}
-      />
-      <Link href="/wiecej/kalkulatory" asChild>
-        <Pressable accessibilityRole="link" style={{ minHeight: layout.touch, flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start" }}>
-          <View style={{ transform: [{ rotate: "180deg" }] }}>
-            <Icon name="chevronRight" size={18} color={c.muted} />
+          </Link>
+          <Calc />
+          <View style={{ gap: space.sm }}>
+            <AppText variant="label" tone="muted" accessibilityRole="header">
+              {t("calc.hub.neighboursLabel")}
+            </AppText>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+              {mobileCalcNeighbours(id).map((next) => (
+                <Link key={next} href={{ pathname: "/wiecej/kalkulator/[id]", params: { id: next } }} asChild>
+                  <Pressable
+                    accessibilityRole="link"
+                    style={({ pressed }) => ({ minHeight: layout.touch, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: borderWidth.hairline, borderColor: c.line, backgroundColor: pressed ? c.zebra : c.surface })}
+                  >
+                    <AppText variant="caption">{t(`calc.calculators.${next}.name`)}</AppText>
+                  </Pressable>
+                </Link>
+              ))}
+            </View>
           </View>
-          <AppText variant="label" tone="muted">
-            {t("calc.hub.backToGoal", { goal: t(`calc.hub.goals.${MOBILE_CALC_GOAL[id]}.name`) })}
+          <TextLink label={t("calc.common.method")} onPress={() => void openExternal(calcMethodUrl(MOBILE_CALC_SLUGS[id], SITE_URL))} />
+          <AppText variant="caption" tone="muted">
+            {t("calc.common.privacy")} {t("calc.common.disclaimer")}
           </AppText>
-        </Pressable>
-      </Link>
-      <Calc />
-      <View style={{ gap: space.sm }}>
-        <AppText variant="label" tone="muted" accessibilityRole="header">
-          {t("calc.hub.neighboursLabel")}
-        </AppText>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          {mobileCalcNeighbours(id).map((next) => (
-            <Link key={next} href={{ pathname: "/wiecej/kalkulator/[id]", params: { id: next } }} asChild>
-              <Pressable
-                accessibilityRole="link"
-                style={({ pressed }) => ({ minHeight: layout.touch, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: borderWidth.hairline, borderColor: c.line, backgroundColor: pressed ? c.zebra : c.surface })}
-              >
-                <AppText variant="caption">{t(`calc.calculators.${next}.name`)}</AppText>
-              </Pressable>
-            </Link>
-          ))}
-        </View>
-      </View>
-      <TextLink label={t("calc.common.method")} onPress={() => void openExternal(calcMethodUrl(MOBILE_CALC_SLUGS[id], SITE_URL))} />
-      <AppText variant="caption" tone="muted">
-        {t("calc.common.privacy")} {t("calc.common.disclaimer")}
-      </AppText>
-    </Screen>
+        </Screen>
+      )}
+    </CalcPeekFrame>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, View, type KeyboardTypeOptions } from "react-native";
 import {
   normalizeClock,
@@ -20,6 +20,7 @@ import { Field } from "@/components/ui/Field";
 import { BigNumber } from "@/components/ui/BigNumber";
 import { Icon } from "@/components/ui/Icon";
 import { useAppTheme } from "@/theme";
+import { useCalcPeekPublish } from "./CalcPeek";
 
 // Wspólne elementy kalkulatorów w aplikacji. Ten sam podział co na web (apps/web/src/components/calc):
 // tekst wpisany przez człowieka → helpery @wydolni/core → wynik. Bez własnych obliczeń.
@@ -248,8 +249,15 @@ export { formatSignedDuration } from "@wydolni/core/time";
 // --- wynik ---------------------------------------------------------------------
 
 export function ResultHero({ label, value, unit, note }: { label: string; value: string; unit?: string; note?: string }) {
+  const publish = useCalcPeekPublish();
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  // Tells the screen's result peek bar what the headline number is; cleared when the result disappears.
+  useEffect(() => {
+    publish?.({ label, value, unit }, ref.current);
+    return () => publish?.(null, null);
+  }, [publish, label, value, unit]);
   return (
-    <View style={{ gap: space.xs }}>
+    <View ref={ref} collapsable={false} style={{ gap: space.xs }}>
       <AppText variant="caption" tone="muted">
         {label}
       </AppText>
