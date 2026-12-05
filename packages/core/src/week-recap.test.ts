@@ -78,9 +78,33 @@ describe("weekRecovery", () => {
       ...Array.from({ length: 6 }, (_, i) => ({ day: `2026-10-${20 + i}`, resting_hr: 48, hrv_ms: 70, sleep_minutes: 420 })),
       { day: "2026-11-09", resting_hr: 52, hrv_ms: 60, sleep_minutes: 390 },
       { day: "2026-11-10", resting_hr: 54, hrv_ms: 58, sleep_minutes: 400 },
+      { day: "2026-11-11", resting_hr: 52, hrv_ms: 59, sleep_minutes: 410 },
     ];
-    expect(weekRecovery(rows, "2026-11-09")).toEqual({ rhr: 53, rhrBaseline: 48, hrv: 59, hrvBaseline: 70, sleepH: 6.6 });
-    expect(weekRecovery(rows.slice(-2), "2026-11-09")).toMatchObject({ rhrBaseline: null, hrvBaseline: null });
+    expect(weekRecovery(rows, "2026-11-09")).toEqual({ basedOnDays: 3, rhr: 53, rhrBaseline: 48, hrv: 59, hrvBaseline: 70, sleepH: 6.7 });
+    expect(weekRecovery(rows.slice(-3), "2026-11-09")).toMatchObject({ rhrBaseline: null, hrvBaseline: null });
+  });
+
+  it("under 3 measured days there is no weekly average and no conclusion (missing days are not bad days)", () => {
+    const two = [
+      { day: "2026-11-09", resting_hr: 60, hrv_ms: 40, sleep_minutes: 300 },
+      { day: "2026-11-10", resting_hr: 62, hrv_ms: 42, sleep_minutes: 310 },
+    ];
+    expect(weekRecovery(two, "2026-11-09")).toEqual({ basedOnDays: null, rhr: null, rhrBaseline: null, hrv: null, hrvBaseline: null, sleepH: null });
+  });
+
+  it("each metric needs its own 3 days; the day count is the smallest shown", () => {
+    const rows = [
+      { day: "2026-11-09", resting_hr: 50, sleep_minutes: 420 },
+      { day: "2026-11-10", resting_hr: 51, sleep_minutes: 420, hrv_ms: 60 },
+      { day: "2026-11-11", resting_hr: 52, sleep_minutes: 420 },
+      { day: "2026-11-12", resting_hr: 53, sleep_minutes: 420 },
+      { day: "2026-11-13", sleep_minutes: 420 },
+    ];
+    const r = weekRecovery(rows, "2026-11-09");
+    expect(r.hrv).toBeNull();
+    expect(r.rhr).toBe(52);
+    expect(r.sleepH).toBe(7);
+    expect(r.basedOnDays).toBe(4);
   });
 });
 

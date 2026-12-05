@@ -209,6 +209,7 @@ export const plDashboard = {
     hrv: "HRV {value} ms (norma {base})",
     hrvNoBase: "HRV {value} ms",
     sleep: "sen {value} h",
+    recoveryBasis: "średnie z min. {days} dni z pomiarem",
     weight: "waga {delta} kg",
     hint: {
       low: "Mniej niż połowa planu — jeśli to przez zmęczenie albo chorobę, w tym tygodniu nie nadrabiaj, tylko wróć do planu.",
