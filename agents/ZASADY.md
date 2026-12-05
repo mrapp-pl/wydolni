@@ -27,6 +27,15 @@ that part and work on the priorities below. Full text and lanes: issue **#1130**
 - **Gates unchanged:** a new table or column is a migration (`owner-decision`); diet, weight, sleep, HR and HRV are
   health data; AI stays fail-closed (build and test with `AI_PROVIDER=fake`); a new dependency, external address or
   subprocessor is an `owner-decision`. "The model picks, code computes" — every number comes from `packages/core`.
+- **Pre-approved health-data work (owner's decision, 5.12.2026).** Quality may merge, after green `verify` and review,
+  a PR that only **shows or analyses the signed-in user's own, already-logged data** (nutrition, weight, sleep, steps,
+  resting HR, HRV, training load) — calendars, summaries, trends, readiness and observations computed in
+  `packages/core`, pure import-mapping logic — **if all of these hold:** no new table or column (no migration), no new
+  kind of data collected, no change to consents, nothing visible to other users or the public, no AI call, no new
+  export destination, dependency or external address. Wording is training guidance, never diagnosis or treatment
+  ("consider an easy day", not "you are ill"); a "rest" suggestion never rests on a single signal. Do **not** label
+  such PRs `owner-decision`. Everything outside these conditions stays an `owner-decision`, including native health
+  packages (HealthKit / Health Connect), Garmin or Strava API access, turning AI on and anything in `supabase/`.
 
 ## Kierunek produktu
 - **Wydolni jest i zostanie darmowe.** Żadnych płatnych planów, reklam, sprzedaży danych ani „premium”.
@@ -44,7 +53,8 @@ Agent przygotowuje zmianę, a recenzent scala ją po **zielonym CI** (lint, typy
 - dokumentacja w `docs/` (bez `docs/legal/`); plany i szkice (promocja, social, SEO, research) w repozytorium wewnętrznym `mrapp-pl/wydolni-wewnetrzne` (prywatne).
 
 ## Co idzie do właściciela (zgłoszenie z etykietą `owner-decision`, bez realizacji)
-- dane zdrowotne (tętno, HRV, sen, waga, dieta) i wszystko, co dotyka zgód lub RODO (szczególna kategoria danych);
+- dane zdrowotne (tętno, HRV, sen, waga, dieta) i wszystko, co dotyka zgód lub RODO (szczególna kategoria danych) —
+  z wyjątkiem pracy zatwierdzonej z góry w sekcji „Pre-approved health-data work” wyżej;
 - **każdy PR z plikiem w `supabase/migrations/`** — scalenie do `main` nakłada migrację na produkcję;
 - usuwanie danych użytkowników i migracje niszczące albo zmieniające dane;
 - wydatki, nowi dostawcy lub podprocesorzy, zmiany na kontach zewnętrznych (Vercel, Supabase, GitHub, sklepy);
