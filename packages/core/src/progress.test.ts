@@ -29,3 +29,20 @@ describe("rangeParts", () => {
     expect(rangeParts(0, 0)).toEqual({ text: ["0"], single: true });
   });
 });
+
+import { stepPortion } from "./progress";
+
+describe("stepPortion", () => {
+  it("moves by 10 g and snaps to the grid", () => {
+    expect(stepPortion(100, 1)).toBe(110);
+    expect(stepPortion(100, -1)).toBe(90);
+    expect(stepPortion(137, 1)).toBe(140);
+    expect(stepPortion(137, -1)).toBe(130);
+  });
+  it("clamps and survives bad input", () => {
+    expect(stepPortion(5, -1)).toBe(0);
+    expect(stepPortion(1995, 1)).toBe(2000);
+    expect(stepPortion(Number.NaN, 1)).toBe(0);
+    expect(stepPortion(50, 1, { step: 25, max: 60 })).toBe(60);
+  });
+});
