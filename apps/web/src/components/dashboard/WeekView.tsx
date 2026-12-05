@@ -13,14 +13,16 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { loadDashboard } from "./model";
 
+const kmText = (key: "dashboard.week.legendPlanned" | "dashboard.week.legendDone", km: number) => `${t(key)} ${formatKm(km)} km`;
+
 /** Full text for one day row, read by screen readers instead of the visual cells. */
 export function dayAriaLabel(day: WeekViewDay): string {
   const parts = [`${weekdayLong(day.date)} ${dayMonth(day.date)}`];
-  if (day.plannedKm > 0) parts.push(t("dashboard.weekView.planned", { km: formatKm(day.plannedKm) }));
-  if (day.doneKm > 0) parts.push(t("dashboard.weekView.done", { km: formatKm(day.doneKm) }));
+  if (day.plannedKm > 0) parts.push(kmText("dashboard.week.legendPlanned", day.plannedKm));
+  if (day.doneKm > 0) parts.push(kmText("dashboard.week.legendDone", day.doneKm));
   else if (day.missed) parts.push(t("dashboard.week.status.missed"));
   if (day.plannedKm === 0 && day.doneKm === 0) parts.push(t("dashboard.week.status.none"));
-  if (day.isToday) parts.push(t("dashboard.weekView.today"));
+  if (day.isToday) parts.push(t("dashboard.tiles.race.today"));
   return parts.join(", ");
 }
 
@@ -46,12 +48,12 @@ function DayRow({ day }: { day: WeekViewDay }) {
         <span className="flex flex-col gap-0.5 text-sm" aria-hidden="true">
           {day.plannedKm > 0 ? (
             <span className={day.missed ? "text-bad" : "text-ink"}>
-              {day.missed ? t("dashboard.week.status.missed") : t("dashboard.weekView.planned", { km: formatKm(day.plannedKm) })}
+              {day.missed ? t("dashboard.week.status.missed") : kmText("dashboard.week.legendPlanned", day.plannedKm)}
             </span>
           ) : null}
-          {day.doneKm > 0 ? <span className="font-semibold text-ink">{t("dashboard.weekView.done", { km: formatKm(day.doneKm) })}</span> : null}
+          {day.doneKm > 0 ? <span className="font-semibold text-ink">{kmText("dashboard.week.legendDone", day.doneKm)}</span> : null}
           {day.plannedKm === 0 && day.doneKm === 0 ? <span className="text-muted">{t("dashboard.week.status.none")}</span> : null}
-          {day.isToday ? <span className="text-xs font-medium text-accent">{t("dashboard.weekView.today")}</span> : null}
+          {day.isToday ? <span className="text-xs font-medium text-accent">{t("dashboard.tiles.race.today")}</span> : null}
         </span>
       </Link>
     </li>
@@ -75,7 +77,7 @@ export function WeekView() {
       <Card>
         <EmptyState
           icon="plan"
-          text={t("dashboard.weekView.emptyText")}
+          text={t("dashboard.today.noPlan")}
           action={<ButtonLink href="/app/plan">{t("dashboard.today.makePlan")}</ButtonLink>}
         />
       </Card>

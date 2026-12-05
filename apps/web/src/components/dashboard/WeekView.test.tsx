@@ -5,13 +5,13 @@ const day = (over = {}) => ({ date: "2026-12-02", plannedKm: 0, doneKm: 0, isTod
 
 describe("WeekView day rows", () => {
   it("reads the full sentence with plan and result", () => {
-    expect(dayAriaLabel(day({ plannedKm: 8, doneKm: 8.4 }))).toBe("środa 2 grudnia, zaplanowano 8 km, wykonano 8,4 km");
+    expect(dayAriaLabel(day({ plannedKm: 8, doneKm: 8.4 }))).toBe("środa 2 grudnia, plan 8 km, zrobione 8,4 km");
   });
 
   it("covers planned only, missed, done only and rest", () => {
-    expect(dayAriaLabel(day({ plannedKm: 6 }))).toBe("środa 2 grudnia, zaplanowano 6 km");
-    expect(dayAriaLabel(day({ plannedKm: 6, missed: true }))).toBe("środa 2 grudnia, zaplanowano 6 km, opuszczony");
-    expect(dayAriaLabel(day({ doneKm: 5 }))).toBe("środa 2 grudnia, wykonano 5 km");
+    expect(dayAriaLabel(day({ plannedKm: 6 }))).toBe("środa 2 grudnia, plan 6 km");
+    expect(dayAriaLabel(day({ plannedKm: 6, missed: true }))).toBe("środa 2 grudnia, plan 6 km, opuszczony");
+    expect(dayAriaLabel(day({ doneKm: 5 }))).toBe("środa 2 grudnia, zrobione 5 km");
     expect(dayAriaLabel(day())).toBe("środa 2 grudnia, wolne");
   });
 

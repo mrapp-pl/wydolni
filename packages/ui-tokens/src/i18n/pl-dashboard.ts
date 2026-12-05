@@ -103,13 +103,6 @@ export const plDashboard = {
     eaten: "zjedzone",
     target: "cel",
   },
-  weekView: {
-    today: "dziś",
-    planned: "zaplanowano {km} km",
-    done: "wykonano {km} km",
-    emptyText: "W tym tygodniu nie ma jeszcze treningów ani planu.",
-    open: "Zobacz tydzień",
-  },
   week: {
     title: "Tydzień",
     summary: "{done} z {planned} km",
