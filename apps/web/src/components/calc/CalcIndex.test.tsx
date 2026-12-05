@@ -42,6 +42,16 @@ describe("linkowanie /tempo/*", () => {
   });
 });
 
+describe("PaceTablesLinks collapsed", () => {
+  it("shows no chips up front, but keeps every link in one disclosure", () => {
+    const html = renderToStaticMarkup(<PaceTablesLinks collapsed />);
+    const [visible] = html.split("<details");
+    expect((visible.match(/<a /g) ?? []).length).toBe(0);
+    expect(html.match(/<details/g)?.length).toBe(1);
+    for (const d of PACE_TABLE_DISTANCES) expect(html).toContain(`href="/tabela-tempa/${d.slug}"`);
+  });
+});
+
 describe("CityPagesLinks (#1176)", () => {
   it("linkuje każdą stronę miasta z /bieganie/<miasto>", () => {
     const html = renderToStaticMarkup(<CityPagesLinks />);
