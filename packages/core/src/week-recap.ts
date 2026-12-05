@@ -105,6 +105,45 @@ export function weekStreak(activeDates: readonly string[], today: string): numbe
   return streak;
 }
 
+export interface WeekConsistency {
+  /** bieżąca seria tygodni z treningiem (jak `weekStreak`; trwający pusty tydzień jej nie przerywa) */
+  current: number;
+  /** najdłuższa seria tygodni z treningiem w całej historii */
+  longest: number;
+  /** tygodnie z treningiem w ostatnich 12 tygodniach (z bieżącym) */
+  last12: number;
+  /** poprzedni, pełny tydzień był bez treningu, ale wcześniej bieganie było */
+  missedLastWeek: boolean;
+  /** karta ma sens dopiero po co najmniej 2 tygodniach od pierwszego treningu (z bieżącym) */
+  enough: boolean;
+}
+
+/** Regularność tygodniowa (pn–nd): tygodnie, nie dni — brak presji biegania mimo kontuzji. Tylko lokalne daty. */
+export function weekConsistency(activeDates: readonly string[], today: string): WeekConsistency {
+  const currentWeek = startOfWeek(today);
+  const weeks = new Set(activeDates.filter((d) => d <= today).map((d) => startOfWeek(d)));
+  const sorted = [...weeks].sort();
+  const first = sorted[0];
+  let longest = 0;
+  let run = 0;
+  let prev: string | null = null;
+  for (const w of sorted) {
+    run = prev !== null && addDays(prev, 7) === w ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    prev = w;
+  }
+  const previousWeek = addDays(currentWeek, -7);
+  let last12 = 0;
+  for (let i = 0; i < 12; i++) if (weeks.has(addDays(currentWeek, -7 * i))) last12++;
+  return {
+    current: weekStreak(activeDates.filter((d) => d <= today), today),
+    longest,
+    last12,
+    missedLastWeek: first !== undefined && first < previousWeek && !weeks.has(previousWeek),
+    enough: first !== undefined && first <= previousWeek,
+  };
+}
+
 export interface ForgivingStreak {
   /** tygodnie z treningiem w bieżącej serii (tygodnie uratowane tarczą nie są liczone) */
   weeks: number;

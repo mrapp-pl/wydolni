@@ -1,6 +1,7 @@
 import { addDays } from "./calendar";
 import { describe, expect, it } from "vitest";
-import { complianceOf, isRecapWindow, weekRecap, weightChangeKg, weekRecovery, weekStreak, forgivingStreak, streakSummary, type RecapDay } from "./week-recap";
+import { complianceOf, isRecapWindow, weekRecap, weightChangeKg, weekRecovery, weekStreak, forgivingStreak,
+  weekConsistency, streakSummary, type RecapDay } from "./week-recap";
 
 const plan = (distanceKm: number, durationS = 0, skipped = false) => ({ distanceKm, durationS, skipped });
 const done = (distanceKm: number, durationS = 0) => ({ distanceKm, durationS });
@@ -192,5 +193,36 @@ describe("streakSummary", () => {
   });
   it("aktywność z przyszłości nie liczy się jako przeszłość", () => {
     expect(streakSummary(["2027-01-05"], today).kind).toBe("none");
+  });
+});
+
+describe("weekConsistency", () => {
+  const today = "2026-12-09"; // środa; tydzień od 2026-12-07
+  it("brak danych albo tylko bieżący tydzień: za mało", () => {
+    expect(weekConsistency([], today)).toEqual({ current: 0, longest: 0, last12: 0, missedLastWeek: false, enough: false });
+    expect(weekConsistency(["2026-12-08"], today).enough).toBe(false);
+  });
+  it("seria bieżąca i najdłuższa", () => {
+    const dates = ["2026-10-06", "2026-10-13", "2026-10-20", "2026-10-27", "2026-12-01", "2026-12-08"];
+    expect(weekConsistency(dates, today)).toMatchObject({ current: 2, longest: 4, last12: 6, enough: true, missedLastWeek: false });
+  });
+  it("pusty poprzedni tydzień: neutralna flaga, seria bieżąca 0 lub trwa od bieżącego", () => {
+    const r = weekConsistency(["2026-11-20", "2026-12-08"], today);
+    expect(r.missedLastWeek).toBe(true);
+    expect(r.current).toBe(1);
+    expect(r.longest).toBe(1);
+  });
+  it("pusty bieżący tydzień nie przerywa serii", () => {
+    expect(weekConsistency(["2026-11-24", "2026-12-01"], today)).toMatchObject({ current: 2, missedLastWeek: false });
+  });
+  it("zmiana czasu (koniec marca i października) nie psuje liczenia tygodni", () => {
+    expect(weekConsistency(["2026-03-17", "2026-03-24", "2026-03-31"], "2026-04-02")).toMatchObject({ current: 3, longest: 3 });
+    expect(weekConsistency(["2026-10-20", "2026-10-27", "2026-11-03"], "2026-11-04")).toMatchObject({ current: 3, longest: 3 });
+  });
+  it("przełom roku: 29.12 i 5.01 to kolejne tygodnie", () => {
+    expect(weekConsistency(["2026-12-29", "2027-01-05"], "2027-01-06")).toMatchObject({ current: 2, longest: 2, last12: 2 });
+  });
+  it("daty z przyszłości są ignorowane", () => {
+    expect(weekConsistency(["2027-02-01"], today)).toMatchObject({ longest: 0, enough: false });
   });
 });

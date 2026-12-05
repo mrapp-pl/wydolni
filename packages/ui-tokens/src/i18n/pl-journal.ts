@@ -148,6 +148,17 @@ export const plJournal = {
     watt: "W",
     meter: "m",
   },
+  consistency: {
+    title: "Regularność",
+    lead: "Liczymy tygodnie (pon–nd), w których był choć jeden bieg. Tydzień przerwy to nie porażka.",
+    current: "Obecna seria",
+    longest: "Najdłuższa seria",
+    last12: "Ostatnie 12 tygodni",
+    weeks: { one: "{count} tydzień", few: "{count} tygodnie", many: "{count} tygodni", other: "{count} tygodnia" },
+    last12Value: "{count} z 12",
+    running: "Seria trwa — tydzień po tygodniu.",
+    missed: "Ostatni tydzień bez biegu. Zdarza się — wróć, kiedy poczujesz, że to dobry moment.",
+  },
   load: {
     title: "Forma i zmęczenie",
     lead: "Z czasu treningu i Twojej oceny wysiłku (RPE 1–10). Ostatnie 12 tygodni.",
