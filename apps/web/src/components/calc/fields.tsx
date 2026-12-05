@@ -12,7 +12,7 @@ import {
 } from "@wydolni/core/calculators";
 import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { Field } from "@/components/ui/Field";
-import { SegmentedField } from "@/components/ui/SegmentedRadio";
+import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 import { fieldClass, SelectField, numberValue, CalcField, LiveAnnounce, type Option } from "./fields-base";
 
 export { fieldClass, SelectField, numberValue, CalcField, LiveAnnounce };
@@ -20,10 +20,8 @@ export { fieldClass, SelectField, numberValue, CalcField, LiveAnnounce };
 // Wspólne pola kalkulatorów. Wartości trzymamy jako tekst (to, co wpisał człowiek),
 // a liczby wyciągamy helperami z @wydolni/core — bez eval i bez własnego parsowania.
 
-/** Przełącznik kilku wariantów (radio) — wspólny `SegmentedField`. */
-export function Segmented<T extends string>(props: { label: string; value: T; options: Option<T>[]; onChange: (value: T) => void; hideLabel?: boolean }) {
-  return <SegmentedField {...props} />;
-}
+/** Przełącznik kilku wariantów (radio) — wspólny `SegmentedRadio`. */
+export const Segmented = SegmentedRadio;
 
 export function UnitSwitch({ value, onChange }: { value: DistanceUnit; onChange: (unit: DistanceUnit) => void }) {
   return (

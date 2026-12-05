@@ -5,7 +5,7 @@
 import { useId, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { localDay } from "@wydolni/core/local-day";
 import { Icon } from "@/components/ui/Icon";
-import { SegmentedField } from "@/components/ui/SegmentedRadio";
+import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 
 const noop = () => () => {};
 
@@ -51,17 +51,7 @@ export function Select({ label, hint, error, className, children, ...props }: Se
   );
 }
 
-type SegmentedProps<T extends string> = {
-  label: string;
-  options: readonly { value: T; label: string }[];
-  value: T | null;
-  onChange: (value: T) => void;
-};
-
-/** Wybór jednej z kilku opcji (przyciski radiowe w jednym rzędzie; zawijają się na wąskim ekranie). */
-export function Segmented<T extends string>({ label, options, value, onChange }: SegmentedProps<T>) {
-  return <SegmentedField label={label} options={options} value={value} onChange={onChange} />;
-}
+export const Segmented = SegmentedRadio;
 
 type Tone = "accent" | "ok" | "warn" | "bad" | "food" | "body" | "move";
 

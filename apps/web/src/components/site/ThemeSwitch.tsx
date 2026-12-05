@@ -2,7 +2,7 @@
 
 import { setTheme, useTheme } from "@/lib/use-theme";
 import type { ThemeChoice } from "@/lib/theme";
-import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
+import { SEGMENT_TRACK, segmentClass } from "@/components/ui/SegmentedRadio";
 
 export type ThemeSwitchLabels = { title: string; group: string; system: string; light: string; dark: string };
 
@@ -24,7 +24,14 @@ export function ThemeSwitch({ labels }: { labels: ThemeSwitchLabels }) {
       <span aria-hidden="true" className="text-sm text-muted">
         {labels.title}
       </span>
-      <SegmentedRadio name="site-theme" value={theme} options={options} onChange={setTheme} />
+      <div className={`${SEGMENT_TRACK} inline-flex gap-0.5`}>
+        {options.map((o) => (
+          <label key={o.value} className={`flex cursor-pointer items-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${segmentClass(theme === o.value)}`}>
+            <input type="radio" name="site-theme" value={o.value} checked={theme === o.value} onChange={() => setTheme(o.value)} className="sr-only" />
+            {o.label}
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }

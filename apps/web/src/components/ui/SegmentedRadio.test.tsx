@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { SEGMENT_TRACK, SegmentedField, SegmentedRadio, segmentClass } from "./SegmentedRadio";
+import { SEGMENT_TRACK, SegmentedRadio, segmentClass } from "./SegmentedRadio";
 
 const OPTIONS = [
   { value: "a", label: "Alfa" },
@@ -11,7 +11,7 @@ const OPTIONS = [
 
 describe("SegmentedRadio", () => {
   it("renders native radios with the selected one checked and filled with ink", () => {
-    const html = renderToStaticMarkup(<SegmentedRadio value="b" options={OPTIONS} onChange={() => {}} name="g" />);
+    const html = renderToStaticMarkup(<SegmentedRadio label="G" value="b" options={OPTIONS} onChange={() => {}} name="g" />);
     expect(html.match(/type="radio"/g)).toHaveLength(2);
     expect(html).toContain('name="g"');
     expect(html.match(/checked=""/g)).toHaveLength(1);
@@ -20,21 +20,21 @@ describe("SegmentedRadio", () => {
   });
 
   it("accepts no selection (null) without marking anything", () => {
-    const html = renderToStaticMarkup(<SegmentedRadio value={null} options={OPTIONS} onChange={() => {}} />);
+    const html = renderToStaticMarkup(<SegmentedRadio label="G" value={null} options={OPTIONS} onChange={() => {}} />);
     expect(html).not.toContain("checked");
     expect(html).not.toContain("bg-ink");
   });
 
   it("keeps 44 px touch height and a visible focus ring on the label", () => {
     expect(segmentClass(false)).toContain("pointer-coarse:min-h-11");
-    expect(renderToStaticMarkup(<SegmentedRadio value="a" options={OPTIONS} onChange={() => {}} />)).toContain("has-focus-visible:outline-accent");
+    expect(renderToStaticMarkup(<SegmentedRadio label="G" value="a" options={OPTIONS} onChange={() => {}} />)).toContain("has-focus-visible:outline-accent");
   });
 });
 
-describe("SegmentedField", () => {
+describe("SegmentedRadio label", () => {
   it("wraps the group in a fieldset with a visible or screen-reader-only legend", () => {
-    const visible = renderToStaticMarkup(<SegmentedField label="Typ" value="a" options={OPTIONS} onChange={() => {}} />);
-    const hidden = renderToStaticMarkup(<SegmentedField label="Typ" hideLabel value="a" options={OPTIONS} onChange={() => {}} />);
+    const visible = renderToStaticMarkup(<SegmentedRadio label="Typ" value="a" options={OPTIONS} onChange={() => {}} />);
+    const hidden = renderToStaticMarkup(<SegmentedRadio label="Typ" hideLabel value="a" options={OPTIONS} onChange={() => {}} />);
     expect(visible).toContain("<fieldset");
     expect(visible).toContain("<legend");
     expect(visible).not.toContain("sr-only\">Typ");
