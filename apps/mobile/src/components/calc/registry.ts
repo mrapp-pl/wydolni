@@ -61,3 +61,14 @@ export const MOBILE_CALC_GOAL: Record<MobileCalcId, MobileCalcGoal> = {
 
 /** Featured tools with a computed example (`calcExample` in core); all of them exist in the app. */
 export const MOBILE_FEATURED = ["pace", "predict", "trainingPaces", "gels"] as const satisfies readonly MobileCalcId[];
+
+/**
+ * Next steps under a tool: up to `limit` other tools from the same goal, starting right after `id` in the goal's order
+ * (so neighbours differ from tool to tool instead of always being the first three).
+ */
+export function mobileCalcNeighbours(id: MobileCalcId, limit = 3): MobileCalcId[] {
+  const goal = MOBILE_CALC_GOAL[id];
+  const ids = MOBILE_CALCULATORS.filter((calc) => MOBILE_CALC_GOAL[calc.id] === goal).map((calc) => calc.id);
+  const at = ids.indexOf(id);
+  return [...ids.slice(at + 1), ...ids.slice(0, at)].slice(0, limit);
+}
