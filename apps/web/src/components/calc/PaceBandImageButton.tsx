@@ -4,7 +4,6 @@ import { useState } from "react";
 import type { PaceScenario } from "@wydolni/core/calculators";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
-import { downloadBlob } from "@/lib/download";
 import { PACE_BAND_IMAGE, drawPaceBandImage, paceBandImageRows } from "./paceBandImage";
 
 /** "Download as image": renders the plan scenario to a canvas PNG sized for a phone lock screen. Works offline, no dependency. */
@@ -40,7 +39,12 @@ export function PaceBandImageButton({ scenario, fileName, heading, texts }: { sc
         setStatus(texts.error);
         return;
       }
-      downloadBlob(blob, fileName);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       setStatus(texts.done.replace("{file}", () => fileName));
     }, "image/png");
   }
