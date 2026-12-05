@@ -70,4 +70,14 @@ describe("mobile UI primitives live in components/ui (one place, like the web)",
     expect(src).toMatch(/onAccessibilityAction/);
     expect(src).not.toMatch(/from "@react-native-community\/slider"/);
   });
+  it("calculator result peek: ResultHero publishes the number, the screen shows a touch-size bar and keeps it out of the a11y tree", () => {
+    const peek = readFileSync(join(root, "components/calc/CalcPeek.tsx"), "utf8");
+    expect(peek).toMatch(/measureInWindow/);
+    expect(peek).toMatch(/KeyboardAvoidingView/);
+    expect(peek).toMatch(/minHeight: layout\.touch/);
+    expect(peek).toMatch(/no-hide-descendants/);
+    expect(peek).toMatch(/t\("calc\.common\.peekShow"\)/);
+    expect(readFileSync(join(root, "components/calc/parts.tsx"), "utf8")).toMatch(/useCalcPeekPublish/);
+    expect(readFileSync(join(root, "app/(tabs)/wiecej/kalkulator/[id].tsx"), "utf8")).toMatch(/<CalcPeekFrame>/);
+  });
 });
