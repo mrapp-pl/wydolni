@@ -3,7 +3,10 @@ import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { dayMonth } from "@/components/plan/format";
 import { SectionTitle } from "@/components/plan/ui";
+import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ADD_WORKOUT_HASH } from "./links";
 
 /** „Najlepsze odcinki roku”: najszybszy bieg z dziennika na 1 km / 5 km / 10 km / półmaratonie / maratonie (bez Stravy). */
 export function YearRecordsCard({ records }: { records: PersonalRecords }) {
@@ -11,7 +14,15 @@ export function YearRecordsCard({ records }: { records: PersonalRecords }) {
     <Card className="flex flex-col gap-3">
       <SectionTitle>{t("journal.year.bests.title")}</SectionTitle>
       {records.distances.length === 0 ? (
-        <p className="max-w-prose text-md text-muted">{t("journal.year.bests.empty")}</p>
+        <EmptyState
+          icon="journal"
+          text={t("journal.year.bests.empty")}
+          action={
+            <ButtonLink href={`/app/dziennik${ADD_WORKOUT_HASH}`} variant="secondary" size="sm">
+              {t("journal.year.emptyAction")}
+            </ButtonLink>
+          }
+        />
       ) : (
         <dl className="flex flex-col divide-y divide-line">
           {records.distances.map((r) => {
