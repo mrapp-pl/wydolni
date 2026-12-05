@@ -5,10 +5,9 @@ import { describe, expect, it } from "vitest";
 const pub = resolve(__dirname, "../../app/(public)");
 const guides = readdirSync(join(pub, "poradniki")).filter((d) => statSync(join(pub, "poradniki", d)).isDirectory());
 
-// Decision 74: hubs (/poradniki, /slownik, ...) are for choosing and carry no FreeNote;
-// /starty is dropped in the PR that moves it to the hub header (#1115).
+// Decision 74: hubs (/poradniki, /slownik, /starty, ...) are for choosing and carry no FreeNote.
 describe("FreeNote na stronach wejściowych z wyszukiwarki (#1155)", () => {
-  const pages = ["starty/page.tsx", ...guides.map((g) => `poradniki/${g}/page.tsx`)];
+  const pages = [...guides.map((g) => `poradniki/${g}/page.tsx`)];
 
   it("jest co najmniej jeden poradnik", () => {
     expect(guides.length).toBeGreaterThan(5);
@@ -20,4 +19,8 @@ describe("FreeNote na stronach wejściowych z wyszukiwarki (#1155)", () => {
       expect(readFileSync(join(pub, p), "utf8")).toMatch(/<FreeNote \/>|<ArticleLayout\b/);
     });
   }
+
+  it("/starty (hub) nie renderuje FreeNote", () => {
+    expect(readFileSync(join(pub, "starty/page.tsx"), "utf8")).not.toMatch(/FreeNote/);
+  });
 });
