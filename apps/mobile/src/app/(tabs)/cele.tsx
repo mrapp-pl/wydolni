@@ -31,6 +31,7 @@ import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -318,6 +319,8 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
   const [adding, setAdding] = useState(false);
   const [kind, setKind] = useState<HabitKind>("steps");
   const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const defaultName = (k: HabitKind) =>
     k === "custom" ? "" : t(`goals.habits.defaultName.${k}`, { target: HABIT_DEFAULTS[k] === null ? "" : fmt(HABIT_DEFAULTS[k]!, 1) });
 
@@ -371,13 +374,24 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
         <View style={{ gap: space.md }}>
           <Chips label={t("goals.habits.kind")} value={kind} options={HABIT_KINDS.map((k) => ({ value: k, label: t(`goals.habits.kinds.${k}`) }))} onChange={setKind} />
           <Field label={t("goals.habits.name")} value={name} placeholder={defaultName(kind)} onChangeText={setName} maxLength={80} />
+          {saveFailed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
           <Row>
             <Button
               label={t("goals.habits.add")}
               variant="secondary"
-              disabled={(name.trim() || defaultName(kind)).length === 0}
+              disabled={saving || (name.trim() || defaultName(kind)).length === 0}
               onPress={async () => {
-                await goalRepos.habits.add({ name: name.trim() || defaultName(kind), kind });
+                if (saving) return;
+                setSaving(true);
+                setSaveFailed(false);
+                try {
+                  await goalRepos.habits.add({ name: name.trim() || defaultName(kind), kind });
+                } catch {
+                  setSaveFailed(true);
+                  setSaving(false);
+                  return;
+                }
+                setSaving(false);
                 setAdding(false);
                 setName("");
                 reload();

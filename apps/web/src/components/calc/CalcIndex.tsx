@@ -194,6 +194,22 @@ export function CityPagesLinks() {
   );
 }
 
+const PACE_TABLES_VISIBLE = 6;
+
+function PillList({ items }: { items: readonly { slug: string }[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {items.map((d) => (
+        <li key={d.slug}>
+          <Link href={`/tabela-tempa/${d.slug}`} className={pill}>
+            {tc(`calc.paceTable.items.${d.slug}.name` as ContentKey)}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** „Tabele tempa”: linki do /tabela-tempa/<dystans> (tempo → czas mety) z huba /tempo i z /kalkulatory. */
 export function PaceTablesLinks() {
   return (
@@ -202,15 +218,12 @@ export function PaceTablesLinks() {
         {tc("calc.paceTable.sectionTitle")}
       </h2>
       <p className="text-sm text-muted">{tc("calc.paceTable.sectionLead")}</p>
-      <ul className="flex flex-wrap gap-2">
-        {PACE_TABLE_DISTANCES.map((d) => (
-          <li key={d.slug}>
-            <Link href={`/tabela-tempa/${d.slug}`} className={pill}>
-              {tc(`calc.paceTable.items.${d.slug}.name` as ContentKey)}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <PillList items={PACE_TABLE_DISTANCES.slice(0, PACE_TABLES_VISIBLE)} />
+      {PACE_TABLE_DISTANCES.length > PACE_TABLES_VISIBLE ? (
+        <Disclosure summary={t("calc.hub.showAll").replace("{n}", String(PACE_TABLE_DISTANCES.length))}>
+          <PillList items={PACE_TABLE_DISTANCES.slice(PACE_TABLES_VISIBLE)} />
+        </Disclosure>
+      ) : null}
     </section>
   );
 }

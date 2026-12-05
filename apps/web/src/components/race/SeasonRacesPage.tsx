@@ -13,6 +13,7 @@ import { buttonClasses } from "@/components/ui/button-styles";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { InShort } from "@/components/article/InShort";
 import { RACE_SUGGEST_URL } from "@/lib/feedback-links";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
 import { formatDayLong } from "@/lib/format-day";
@@ -57,7 +58,8 @@ export async function SeasonRacesPage({ id }: { id: RaceSeasonId }) {
   return (
     <>
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
-      <PageHeader title={t(`starty.season.${id}.name`, { year })} lead={t(`starty.season.${id}.lead`, { year })} />
+      <PageHeader title={t(`starty.season.${id}.name`, { year })} />
+      <InShort>{t(`starty.season.${id}.lead`, { year })}</InShort>
       <FreeNote />
       {races.length === 0 ? (
         <EmptyState

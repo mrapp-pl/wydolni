@@ -15,6 +15,7 @@ import {
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Loading, Notice, SectionTitle } from "@/components/plan/ui";
 import { Button } from "@/components/ui/Button";
+import { DangerPanel } from "@/components/ui/DangerPanel";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useAccount } from "@/lib/account";
@@ -160,8 +161,9 @@ export function DataSection({ onDeleted }: { onDeleted: () => void }) {
             {t("settings.data.delete.action")}
           </Button>
         ) : (
-          <form
-            className="flex flex-col gap-4 rounded-control border border-bad bg-bad-soft p-4"
+          <DangerPanel
+            as="form"
+            className="gap-4"
             onSubmit={(e) => {
               e.preventDefault();
               void remove();
@@ -194,7 +196,7 @@ export function DataSection({ onDeleted }: { onDeleted: () => void }) {
                 {t("settings.data.delete.cancel")}
               </Button>
             </div>
-          </form>
+          </DangerPanel>
         )}
         {notice("delete")}
       </div>

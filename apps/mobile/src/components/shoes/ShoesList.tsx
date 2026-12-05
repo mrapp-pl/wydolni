@@ -30,6 +30,8 @@ export function ShoesList() {
   const [role, setRole] = useState<ShoeRole>("daily");
   const [initial, setInitial] = useState("0");
   const [tried, setTried] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,9 +72,19 @@ export function ShoesList() {
   const initialKm = readNumber(initial, 0, 5000);
 
   async function add() {
+    if (saving) return;
     setTried(true);
     if (!brand.trim() || !model.trim() || initialKm === null || Number.isNaN(initialKm)) return;
-    await repo.add({ brand, model, role, initial_distance_m: Math.round(initialKm * 1000), limit_distance_m: DEFAULT_SHOE_LIMIT_M });
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      await repo.add({ brand, model, role, initial_distance_m: Math.round(initialKm * 1000), limit_distance_m: DEFAULT_SHOE_LIMIT_M });
+    } catch {
+      setSaveFailed(true);
+      setSaving(false);
+      return;
+    }
+    setSaving(false);
     setBrand("");
     setModel("");
     setInitial("0");
@@ -140,7 +152,8 @@ export function ShoesList() {
             hint={t("shoes.add.initialHint")}
             error={tried && (initialKm === null || Number.isNaN(initialKm)) ? t("shoes.errors.number") : undefined}
           />
-          <Button label={t("shoes.add.submit")} onPress={() => void add()} />
+          {saveFailed ? <ErrorText variant="body">{t("common.saveError")}</ErrorText> : null}
+          <Button label={t("shoes.add.submit")} onPress={() => void add()} disabled={saving} />
           <Button label={t("shoes.cancel")} variant="secondary" onPress={() => setAdding(false)} />
         </Card>
       ) : items.list.length > 0 ? (

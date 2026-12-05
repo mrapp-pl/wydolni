@@ -45,7 +45,7 @@ export function PaceBandImageButton({ scenario, fileName, heading, texts }: { sc
       a.download = fileName;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus(texts.done.replace("{file}", fileName));
+      setStatus(texts.done.replace("{file}", () => fileName));
     }, "image/png");
   }
 
