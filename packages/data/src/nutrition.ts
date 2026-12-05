@@ -552,6 +552,22 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       };
     },
 
+    /** Posiłki z zakresu [from, to] (kalendarz żywienia). */
+    mealsBetween(from: string, to: string) {
+      return meals.list((m) => mine(m) && m.day >= from && m.day <= to);
+    },
+
+    /** Ręczne typy dni z zakresu [from, to]. */
+    nutritionDaysBetween(from: string, to: string) {
+      return days.list((d) => mine(d) && d.day >= from && d.day <= to);
+    },
+
+    /** Wpisy planu z zakresu [from, to] albo null, gdy planu jeszcze nie ma w magazynie. */
+    async planDaysBetween(from: string, to: string): Promise<Tables<"plan_days">[] | null> {
+      const plan = await optionalCollection<Tables<"plan_days">>(store, "plan_days", options);
+      return plan ? plan.list((p) => mine(p) && p.day >= from && p.day <= to) : null;
+    },
+
     /** Aktywności z dziennika z danego dnia albo null, gdy dziennika jeszcze nie ma w magazynie. */
     async activitiesFor(day: string): Promise<Tables<"activities">[] | null> {
       const activities = await optionalCollection<Tables<"activities">>(store, "activities", options);

@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { isDay } from "@wydolni/core/local-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { ConsentGate } from "@/components/legal/ConsentGate";
@@ -29,8 +32,9 @@ import { CARD_SURFACE } from "@/components/ui/Card";
  */
 export function NutritionScreen() {
   const today = useToday();
+  const fromLink = useSearchParams().get("day");
   const [picked, setPicked] = useState<string | null>(null);
-  const day = picked ?? today;
+  const day = picked ?? (fromLink && isDay(fromLink) ? fromLink : today);
   const repos = useRepos();
   const { states } = useConsents();
   const { data, reload } = useDayData(repos, day, states ? states.health_data.granted : null);
@@ -51,6 +55,10 @@ export function NutritionScreen() {
 
   return (
     <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={setPicked} />} backToMore>
+      <Link href="/app/zywienie/kalendarz" className="-mt-2 inline-flex min-h-10 w-fit items-center gap-1 text-sm font-semibold text-accent hover:underline pointer-coarse:min-h-11">
+        <Icon name="plan" size={18} />
+        {t("nutrition.calendar.open")}
+      </Link>
 
       <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col gap-4">
