@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { freshRecurringRuns, groupRecurringByWeekday } from "@wydolni/core/recurring-runs";
 import { localDay } from "@wydolni/core/local-day";
@@ -9,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { INLINE_LINK } from "@/components/ui/card-link";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { FreeNote } from "@/components/site/FreeNote";
 import { RECURRING_SUGGEST_URL } from "@/lib/feedback-links";
@@ -95,6 +97,11 @@ export default async function RecurringRunsPage() {
           </ExternalLink>
         </div>
       )}
+      <p className="max-w-prose text-md">
+        <Link href="/pomoz/dodaj-bieg-cykliczny" className={INLINE_LINK}>
+          {t("help.recurringBuilder.link")}
+        </Link>
+      </p>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
