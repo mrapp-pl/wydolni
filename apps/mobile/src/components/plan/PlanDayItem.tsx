@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/Button";
 import { useAppTheme } from "@/theme";
 import { type Athlete, repos } from "./data";
 import { unitPaceText } from "./format";
-import { Badge, Row } from "./ui";
+import { Badge } from "@/components/ui/Badge";
+import { Row } from "@/components/ui/Row";
 
 export const isRaceDay = (row: PlanDayRow) => row.race_id !== null && row.catalog_unit_id === null;
 

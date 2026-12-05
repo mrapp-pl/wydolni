@@ -29,6 +29,9 @@ import { metadata as m17 } from "./nie-dostalem-numeru/page";
 import { metadata as m18 } from "./bieganie-na-bieznii/page";
 import { metadata as m16 } from "./grupa-biegowa-dla-poczatkujacych/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
+import { metadata as mVest } from "./plecak-i-kamizelka-biegowa/page";
+import { metadata as mRunTypes } from "./rodzaje-biegow/page";
+import { metadata as mHoliday } from "./bieganie-na-urlopie/page";
 import { metadata as mHeadphones } from "./bieganie-ze-sluchawkami/page";
 import { metadata as mRain } from "./bieganie-w-deszczu/page";
 import { metadata as mWarm } from "./rozgrzewka-przed-biegiem/page";
@@ -125,6 +128,9 @@ export const GUIDES = [
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "sztafeta-jak-zorganizowac", title: text(mRelay.title), description: text(mRelay.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
+  { slug: "plecak-i-kamizelka-biegowa", title: text(mVest.title), description: text(mVest.description) },
+  { slug: "rodzaje-biegow", title: text(mRunTypes.title), description: text(mRunTypes.description) },
+  { slug: "bieganie-na-urlopie", title: text(mHoliday.title), description: text(mHoliday.description) },
   { slug: "bieganie-ze-sluchawkami", title: text(mHeadphones.title), description: text(mHeadphones.description) },
   { slug: "bieganie-w-deszczu", title: text(mRain.title), description: text(mRain.description) },
   { slug: "rozgrzewka-przed-biegiem", title: text(mWarm.title), description: text(mWarm.description) },
@@ -232,20 +238,21 @@ export default function GuidesHubPage() {
             const shown = group.items.slice(0, GROUP_VISIBLE);
             const rest = group.items.slice(GROUP_VISIBLE);
             return (
-              <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="flex scroll-mt-4 flex-col gap-2">
-                <div className="flex items-start gap-3">
-                  <span aria-hidden="true" className="mt-0.5 text-accent">
-                    <Icon name={GROUP_ICON[group.id]} size={22} />
-                  </span>
-                  <div className="flex flex-col">
-                    <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
-                      {tc(group.labelKey)}
-                    </h3>
-                    <p className="text-sm text-muted">{tc(`guides.hub.groupHints.${group.id}`)}</p>
-                  </div>
-                </div>
-                <Disclosure summary={tc("guides.hub.showGroup").replace("{count}", String(group.items.length))}>
+              <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="scroll-mt-4">
+                <Disclosure
+                  summary={
+                    <span className="flex items-center gap-3">
+                      <span aria-hidden="true" className="text-accent">
+                        <Icon name={GROUP_ICON[group.id]} size={22} />
+                      </span>
+                      <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
+                        {tc(group.labelKey)} <span className="font-normal text-muted">({group.items.length})</span>
+                      </h3>
+                    </span>
+                  }
+                >
                   <div className="flex flex-col gap-3">
+                    <p className="text-sm text-muted">{tc(`guides.hub.groupHints.${group.id}`)}</p>
                     <CardGrid>{shown.map(card)}</CardGrid>
                     {rest.length > 0 ? (
                       <Disclosure summary={tc("guides.hub.showRest").replace("{count}", String(rest.length))}>

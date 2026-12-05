@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CADENCE_RANGE, cadenceFromStep, cadenceTable, formatDecimal, stepLengthM, stepsOnDistances, stepsPerKm } from "@wydolni/core/calculators";
+import { CADENCE_RANGE, cadenceFromStep, cadenceTable, formatDecimal, formatInt, stepLengthM, stepsOnDistances, stepsPerKm } from "@wydolni/core/calculators";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, numberValue, PaceField, paceValue, Segmented } from "./fields";
 import { ResultEmpty, ResultHero, ResultList, ResultTable } from "./results";
@@ -78,7 +78,7 @@ export function CadenceCalc() {
               columns={[{ label: t("calc.calculators.cadence.colDistance") }, { label: t("calc.calculators.cadence.colSteps"), numeric: true }]}
               rows={stepsOnDistances(usedStep).map((r) => [
                 t(`calc.calculators.cadence.distance.${r.id}`),
-                Math.round(r.steps).toLocaleString("pl-PL"),
+                formatInt(r.steps),
               ])}
             />
           )}

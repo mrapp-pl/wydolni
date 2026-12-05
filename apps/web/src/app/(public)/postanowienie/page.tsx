@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { ResolutionTool } from "@/components/calc/ResolutionTool";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
+import { NextStepCard } from "@/components/article/NextStepCard";
 import { Card } from "@/components/ui/Card";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { ListLink } from "@/components/ui/ListLink";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -42,28 +44,17 @@ export default function ResolutionPage() {
           <ResolutionTool messages={pickMessages(["plany.resolution"])} />
         </Suspense>
       </Card>
-      <section aria-labelledby="resolution-more" className="flex flex-col gap-2">
-        <h2 id="resolution-more" className="text-md font-semibold text-ink">
-          {t("plany.resolution.moreTitle")}
-        </h2>
-        <ul className="flex flex-wrap gap-2">
+      <NextStepCard href="/kalkulatory/wyzwanie-miesieczne" label={t("plany.resolution.moreMonth")} />
+      <Disclosure summary={t("plany.resolution.moreTitle")}>
+        <ul className="flex flex-col gap-3">
           <li>
-            <Link href="/poradniki/jak-zaczac-biegac" className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
-              {t("plany.resolution.moreGuide")}
-            </Link>
+            <ListLink href="/poradniki/jak-zaczac-biegac">{t("plany.resolution.moreGuide")}</ListLink>
           </li>
           <li>
-            <Link href="/kalkulatory/wyzwanie-miesieczne" className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
-              {t("plany.resolution.moreMonth")}
-            </Link>
-          </li>
-          <li>
-            <Link href="/starty/noworoczne" className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
-              {t("plany.resolution.moreNewYearRaces")}
-            </Link>
+            <ListLink href="/starty/noworoczne">{t("plany.resolution.moreNewYearRaces")}</ListLink>
           </li>
         </ul>
-      </section>
+      </Disclosure>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
