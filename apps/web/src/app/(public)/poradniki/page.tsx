@@ -238,20 +238,21 @@ export default function GuidesHubPage() {
             const shown = group.items.slice(0, GROUP_VISIBLE);
             const rest = group.items.slice(GROUP_VISIBLE);
             return (
-              <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="flex scroll-mt-4 flex-col gap-2">
-                <div className="flex items-start gap-3">
-                  <span aria-hidden="true" className="mt-0.5 text-accent">
-                    <Icon name={GROUP_ICON[group.id]} size={22} />
-                  </span>
-                  <div className="flex flex-col">
-                    <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
-                      {tc(group.labelKey)}
-                    </h3>
-                    <p className="text-sm text-muted">{tc(`guides.hub.groupHints.${group.id}`)}</p>
-                  </div>
-                </div>
-                <Disclosure summary={tc("guides.hub.showGroup").replace("{count}", String(group.items.length))}>
+              <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="scroll-mt-4">
+                <Disclosure
+                  summary={
+                    <span className="flex items-center gap-3">
+                      <span aria-hidden="true" className="text-accent">
+                        <Icon name={GROUP_ICON[group.id]} size={22} />
+                      </span>
+                      <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
+                        {tc(group.labelKey)} <span className="font-normal text-muted">({group.items.length})</span>
+                      </h3>
+                    </span>
+                  }
+                >
                   <div className="flex flex-col gap-3">
+                    <p className="text-sm text-muted">{tc(`guides.hub.groupHints.${group.id}`)}</p>
                     <CardGrid>{shown.map(card)}</CardGrid>
                     {rest.length > 0 ? (
                       <Disclosure summary={tc("guides.hub.showRest").replace("{count}", String(rest.length))}>

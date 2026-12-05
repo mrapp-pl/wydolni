@@ -211,7 +211,21 @@ function PillList({ items }: { items: readonly { slug: string }[] }) {
 }
 
 /** „Tabele tempa”: linki do /tabela-tempa/<dystans> (tempo → czas mety) z huba /tempo i z /kalkulatory. */
-export function PaceTablesLinks() {
+export function PaceTablesLinks({ collapsed = false }: { collapsed?: boolean } = {}) {
+  if (collapsed) {
+    // One closed row instead of a chip wall; every link stays in the HTML.
+    return (
+      <section aria-labelledby="pace-tables" className="flex flex-col gap-2">
+        <h2 id="pace-tables" className="text-md font-semibold text-ink">
+          {tc("calc.paceTable.sectionTitle")}
+        </h2>
+        <Disclosure summary={t("calc.hub.showAll").replace("{n}", String(PACE_TABLE_DISTANCES.length))}>
+          <p className="pb-3 text-sm text-muted">{tc("calc.paceTable.sectionLead")}</p>
+          <PillList items={PACE_TABLE_DISTANCES} />
+        </Disclosure>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby="pace-tables" className="flex flex-col gap-2">
       <h2 id="pace-tables" className="text-md font-semibold text-ink">
