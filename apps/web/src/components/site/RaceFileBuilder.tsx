@@ -14,6 +14,7 @@ import {
 } from "@wydolni/core/race-file-builder";
 import { createScopedT, createScopedTp, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
 import { Button } from "@/components/ui/Button";
+import { downloadBlob } from "@/lib/download";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { newRaceFileUrl } from "@/lib/help-paths";
@@ -53,7 +54,6 @@ export function RaceFileBuilder({ messages }: { messages: ScopedMessages }) {
       el?.focus({ preventScroll: true });
     }
   }, [attempts]);
-  const downloadRef = useRef<HTMLAnchorElement>(null);
 
   const set = <K extends keyof RaceFormInput>(key: K, value: RaceFormInput[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -66,16 +66,7 @@ export function RaceFileBuilder({ messages }: { messages: ScopedMessages }) {
     setResult(r);
     if (!r.ok) attempt();
   };
-  const download = (r: { filename: string; json: string }) => {
-    const url = URL.createObjectURL(new Blob([r.json], { type: "application/json" }));
-    const a = downloadRef.current;
-    if (a) {
-      a.href = url;
-      a.download = r.filename;
-      a.click();
-    }
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const download = (r: { filename: string; json: string }) => downloadBlob(new Blob([r.json], { type: "application/json" }), r.filename);
 
   return (
     <div className="flex max-w-prose flex-col gap-6">
@@ -147,7 +138,6 @@ export function RaceFileBuilder({ messages }: { messages: ScopedMessages }) {
             <Button type="button" variant="secondary" className="min-h-11" onClick={() => download(result)}>
               {t("help.builder.download")}
             </Button>
-            <a ref={downloadRef} className="hidden" aria-hidden="true" tabIndex={-1} />
           </div>
           <p className="text-md text-ink">
             <a href={newRaceFileUrl(result.filename, result.json)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
