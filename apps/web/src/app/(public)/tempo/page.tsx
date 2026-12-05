@@ -74,6 +74,7 @@ export default function TempoHubPage() {
   const sections = TEMPO_HUB_DISTANCES.map((def) => ({
     def,
     name: tc(hub(`distances.${def.key}.name`)),
+    lead: tc(hub(`distances.${def.key}.lead`)),
     rows: tempoHubRows(def),
   }));
   const calcLinks = [
@@ -130,8 +131,9 @@ export default function TempoHubPage() {
         }
       />
       <div id="tempo-tables" className={PAGE_STACK}>
-        {sections.map(({ def, name, rows }, index) => (
+        {sections.map(({ def, name, lead, rows }, index) => (
           <Disclosure key={def.key} summary={name} defaultOpen={index === 0}>
+            <p className="pb-3 text-sm text-muted">{lead}</p>
             <div data-search-section>
               <PaceTable name={name} rows={rows.slice(0, VISIBLE_ROWS)} />
             </div>

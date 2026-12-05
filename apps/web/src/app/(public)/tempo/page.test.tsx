@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RACE_TARGETS, TEMPO_HUB_DISTANCES, tempoHubRows } from "@wydolni/core/race-targets";
+import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import TempoHubPage from "./page";
 
 describe("/tempo hub", () => {
@@ -32,6 +33,13 @@ describe("/tempo hub", () => {
     const total = TEMPO_HUB_DISTANCES.reduce((n, d) => n + tempoHubRows(d).length, 0);
     expect(html.match(/data-search-text="/g)).toHaveLength(total);
     expect(html).toContain('id="tempo-tables"');
+  });
+
+  it("gives every distance group a one-line lead-in", () => {
+    for (const d of TEMPO_HUB_DISTANCES) {
+      expect(tc(`calc.tempoHub.distances.${d.key}.lead` as ContentKey).length).toBeGreaterThan(20);
+    }
+    expect(html.match(/<p class="pb-3 text-sm text-muted">Cele od /g)).toHaveLength(TEMPO_HUB_DISTANCES.length);
   });
 
   it("has a visible breadcrumb trail and keeps FAQ answers in the HTML under disclosures", () => {

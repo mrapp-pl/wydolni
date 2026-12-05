@@ -72,7 +72,7 @@ export interface ParsedActivity {
   device: Partial<ActivityTotals>;
 }
 
-export type ActivityParseErrorCode = "EMPTY" | "NOT_GPX" | "NOT_TCX" | "NOT_FIT" | "NOT_ACTIVITY" | "NO_TIME" | "CORRUPT" | "UNSUPPORTED" | "ARCHIVE" | "TOO_BIG" | "FIT_SERVER_ONLY" | "RATE_LIMITED";
+export type ActivityParseErrorCode = "EMPTY" | "NOT_GPX" | "NOT_TCX" | "NOT_FIT" | "NOT_ACTIVITY" | "NO_TIME" | "CORRUPT" | "UNSUPPORTED" | "ARCHIVE" | "TOO_BIG" | "FIT_SERVER_ONLY" | "RATE_LIMITED" | "MERGE_OVERLAP" | "MERGE_DAY" | "MERGE_SPORT";
 
 /** Błąd importu z kodem — UI tłumaczy kod na tekst (pl-journal). */
 export class ActivityParseError extends Error {

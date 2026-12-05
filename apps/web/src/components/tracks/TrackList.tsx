@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { filterTracks, trackCities, type Track } from "@wydolni/core/track-directory";
 import { Card } from "@/components/ui/Card";
+import { FilterChip } from "@/components/ui/FilterChip";
 
 /** Track list with a city filter (buttons with aria-pressed — reachable by keyboard). `cityNames` maps slug → display name. */
 /** Ready-made Polish texts (from the server page), so this client component does not pull the global dictionary. */
@@ -30,8 +31,6 @@ export function TrackList({ tracks, cityNames, labels }: { tracks: readonly Trac
   const cities = trackCities(tracks);
   const shown = filterTracks(tracks, city);
   const label = (slug: string) => cityNames[slug] ?? slug;
-  const chip = (active: boolean) =>
-    `min-h-11 rounded-full border px-4 text-sm font-medium ${active ? "border-accent bg-accent text-on-accent" : "border-line text-ink"}`;
   return (
     <section aria-labelledby="tracks-heading" className="flex flex-col gap-3">
       <h2 id="tracks-heading" className="text-md font-semibold text-ink">
@@ -39,13 +38,13 @@ export function TrackList({ tracks, cityNames, labels }: { tracks: readonly Trac
       </h2>
       {cities.length > 1 && (
         <div role="group" aria-label={labels.filterLabel} className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={city === null} className={chip(city === null)} onClick={() => setCity(null)}>
+          <FilterChip pressed={city === null} onClick={() => setCity(null)}>
             {labels.filterAll}
-          </button>
+          </FilterChip>
           {cities.map((c) => (
-            <button key={c} type="button" aria-pressed={city === c} className={chip(city === c)} onClick={() => setCity(c)}>
+            <FilterChip key={c} pressed={city === c} onClick={() => setCity(c)}>
               {label(c)}
-            </button>
+            </FilterChip>
           ))}
         </div>
       )}

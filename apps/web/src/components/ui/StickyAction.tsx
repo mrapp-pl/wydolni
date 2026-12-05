@@ -8,7 +8,7 @@ import { ABOVE_BOTTOM_NAV } from "./layout";
  */
 export function StickyAction({ children }: { children: ReactNode }) {
   return (
-    <div data-sticky-action className={`sticky ${ABOVE_BOTTOM_NAV} z-10 rounded-control border border-line bg-surface/95 p-2 shadow-sm backdrop-blur-sm wide:static wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none wide:backdrop-blur-none`}>
+    <div data-sticky-action className={`sticky [body[data-peek-bar]_&]:static ${ABOVE_BOTTOM_NAV} z-10 rounded-control border border-line bg-surface/95 p-2 shadow-sm backdrop-blur-sm wide:static wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none wide:backdrop-blur-none`}>
       {children}
     </div>
   );

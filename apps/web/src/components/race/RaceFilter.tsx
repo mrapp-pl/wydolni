@@ -6,6 +6,7 @@ import { filterRaceIds, RACE_DISTANCE_FILTERS, type RaceDistanceFilterKm } from 
 import { createScopedT, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterChip } from "@/components/ui/FilterChip";
 
 type FilterRace = Pick<CatalogRace, "id" | "name" | "city" | "distancesKm">;
 
@@ -56,13 +57,13 @@ export function RaceFilter({ races, messages }: { races: readonly FilterRace[]; 
         />
       </div>
       <div role="group" aria-label={t("starty.filter.distanceGroup")} className="flex flex-wrap gap-2">
-        <Button variant={km === null ? "primary" : "secondary"} aria-pressed={km === null} onClick={() => setKm(null)}>
+        <FilterChip pressed={km === null} onClick={() => setKm(null)}>
           {t("starty.filter.distanceAny")}
-        </Button>
+        </FilterChip>
         {RACE_DISTANCE_FILTERS.map((f) => (
-          <Button key={f.km} variant={km === f.km ? "primary" : "secondary"} aria-pressed={km === f.km} onClick={() => setKm(km === f.km ? null : f.km)}>
+          <FilterChip key={f.km} pressed={km === f.km} onClick={() => setKm(km === f.km ? null : f.km)}>
             {t("starty.filter.distance", { km: String(f.km) })}
-          </Button>
+          </FilterChip>
         ))}
       </div>
       <p role="status" aria-live="polite" className={noMatch ? "sr-only" : "min-h-5 text-sm text-muted"}>

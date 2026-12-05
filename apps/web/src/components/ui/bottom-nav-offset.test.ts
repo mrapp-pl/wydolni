@@ -32,4 +32,14 @@ describe("bottom navigation offset", () => {
       expect(source).not.toContain("bottom-[calc(3.5rem");
     }
   });
+
+  it("keeps the cookie banner above every pinned bar (z-30 over z-10) on the same offset", () => {
+    const z = (file: string) => Number(/ z-(\d+) /.exec(read(file))?.[1]);
+    const banner = read("legal/CookieBanner.tsx");
+    expect(banner).toContain("ABOVE_BOTTOM_NAV");
+    for (const file of ["calc/ResultPeek.tsx", "ui/StickyAction.tsx"]) {
+      expect(z("legal/CookieBanner.tsx")).toBeGreaterThan(z(file));
+    }
+    expect(banner).not.toContain("bottom-[calc(3.5rem");
+  });
 });

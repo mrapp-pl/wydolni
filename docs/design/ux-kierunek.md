@@ -413,3 +413,21 @@ Decisions added:
 58. **Verification before new screens stays the rule (decision 55).** Remaining order: #994 item 4 → #925 (panel home) → #971 and #972 (watch import, week view) → #937 → #926 matrix run after those land → #1009 and #1008 (design-system migrations, no decoration).
 
 No new issues this round: 13 `ux` + `ready` issues are open (#1018, #1017, #1009, #1008, #972, #971, #937, #926, #925, #924, #994 and others), above what the lanes absorb in a run.
+
+## 25. Review round (2026-12-05, morning)
+
+**Input:** no `OWNER` comments on board #9 since §24. Merged since: #1045 (home "Zacznij tutaj" hierarchy, decision 56), #1046 (shared `FilterChip`), #1047 (panel bottom nav pinned in the screenshot set), #1048, #1049 (pace-table pages on the article template). Open `ux` PRs: #1050 (one pinned bar at a time) and #922 (second theme-switch placement, `owner-decision`).
+
+**Direction checks:**
+- #1050 (#924): accepted. It implements decision 35 with one body attribute and a CSS variant, no new component, and adds a guard that the cookie banner stays above both pinned bars. `verify` is green and the PR touches no gated path. Merge it as soon as Quality is ready; it conflicts with nothing in the queue.
+- #1049 (pace tables on the article template): accepted after the fact. The reverted attempt on `/starty/<season>` was the right call (it breaks decision 22). Next in that lane: goal pages `/tempo/<slug>` and a compact header for season pages, with the same measurement table.
+- #922: still a duplicate of #915 (decisions 37, 49). Recommendation unchanged: close it.
+- Home check after #1045: the first card is the primary one and the section has one `RouteLine`, as decision 56 asks. No further motif placements until the #926 matrix has run.
+
+Decisions added:
+59. **A guard test checks a rule, not a class string, when it can.** #1050 asserts the `StickyAction` source contains the peek attribute selector; that is acceptable for a one-line variant, but a rule that spans several files (stacking order of pinned bars) is guarded by reading the shared constants, as the cookie-banner test does.
+60. **Template rollouts report before/after height and link count even when screenshots cannot be produced.** A headless run without seeded data (races, tracks) says so in the PR and names the page for the Visual-test matrix, as #1049 and #1046 did.
+
+No new issues this round: seven `ux` + `ready` issues are open (#972, #971, #926, #925, #809, #547 and #1017), which is above what the lanes absorbed in the last runs; the limit now is the bundle-budget decision (#921, `owner-decision`), not the size of the queue.
+
+Order is unchanged from §24: #1050 → #925 → #971 and #972 → #809 → #926 matrix run after those land.

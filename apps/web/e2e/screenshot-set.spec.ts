@@ -55,11 +55,14 @@ for (const v of VARIANTS) {
       if (overflow > 1) problems.push(`${s.path} @${v.width}: poziome przewijanie +${overflow}px`);
       // Full-page shots: pin the fixed bottom nav to the page end so it does not float mid-page and hide content.
       if (!s.menu) {
+        // Covers the public bottom nav and the panel (/app) bottom nav: any nav fixed to the viewport bottom.
         await page.evaluate(() => {
-          const nav = document.querySelector<HTMLElement>("nav[aria-label*='Menu strony na telefonie']");
-          if (!nav || getComputedStyle(nav).display === "none") return;
-          const h = nav.getBoundingClientRect().height;
-          nav.style.cssText += `;position:absolute !important;bottom:auto !important;top:${document.documentElement.scrollHeight - h}px !important`;
+          for (const nav of document.querySelectorAll<HTMLElement>("nav")) {
+            const cs = getComputedStyle(nav);
+            if (cs.display === "none" || cs.position !== "fixed" || cs.bottom !== "0px") continue;
+            const h = nav.getBoundingClientRect().height;
+            nav.style.cssText += `;position:absolute !important;bottom:auto !important;top:${document.documentElement.scrollHeight - h}px !important`;
+          }
         });
       }
       await page.screenshot({ path: join(OUT, `${s.id}--${v.id}.png`), fullPage: !s.menu });
