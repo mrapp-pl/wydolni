@@ -20,7 +20,9 @@ describe("FreeNote na stronach wejściowych z wyszukiwarki (#1155)", () => {
     });
   }
 
-  it("/starty (hub) nie renderuje FreeNote", () => {
-    expect(readFileSync(join(pub, "starty/page.tsx"), "utf8")).not.toMatch(/FreeNote/);
-  });
+  for (const hub of ["starty", "poradniki", "slownik", "tempo", "kalkulatory", "narzedzia", "tabela-tempa", "trasy", "plany"]) {
+    it(`/${hub} (hub) nie renderuje FreeNote`, () => {
+      expect(readFileSync(join(pub, hub, "page.tsx"), "utf8")).not.toMatch(/FreeNote/);
+    });
+  }
 });

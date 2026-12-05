@@ -9,7 +9,6 @@ import { ContentCard } from "@/components/ui/ContentCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { HubHeader } from "@/components/ui/HubHeader";
 import { H2_CLASS, PAGE_STACK } from "@/components/ui/layout";
-import { FreeNote } from "@/components/site/FreeNote";
 import { readRouteCatalog } from "@/lib/route-catalog-files";
 
 const PATH = "/trasy";
@@ -47,7 +46,6 @@ export default function RoutesCatalogPage() {
     <div className={PAGE_STACK}>
       <Breadcrumbs crumbs={crumbs} label={t("trasy.crumbsLabel")} />
       <HubHeader title={t("trasy.name")} lead={t("trasy.lead")} />
-      <FreeNote />
       {routes.length === 0 ? (
         <>
           <EmptyState icon="races" text={t("trasy.empty")} />

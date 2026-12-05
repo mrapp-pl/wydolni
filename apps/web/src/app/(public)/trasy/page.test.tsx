@@ -11,8 +11,8 @@ import RoutesPage, { generateMetadata } from "./page";
 describe("/trasy empty state", () => {
   const html = renderToStaticMarkup(<RoutesPage />);
 
-  it("renders without data, with the free note and the empty-state text", () => {
-    expect(html).toContain(t("site.freeNote"));
+  it("renders without data, with the empty-state text and no free note (hub)", () => {
+    expect(html).not.toContain(t("site.freeNote"));
     expect(html).toContain(t("trasy.empty"));
   });
 

@@ -10,7 +10,6 @@ import { Card } from "@/components/ui/Card";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { FreeNote } from "@/components/site/FreeNote";
 
 /** Poradniki linkowane z huba planów (adres, klucz tekstu). */
 const GUIDE_LINKS = [
@@ -59,7 +58,6 @@ export default function PlanyHubPage() {
   return (
     <>
       <PageHeader decor title={t("plany.hub.h1")} lead={t("plany.hub.lead")} />
-      <FreeNote />
       <section aria-labelledby="plany-start" className="flex flex-col gap-3">
         <h2 id="plany-start" className="text-lg font-semibold text-ink">{t("plany.hub.startHere")}</h2>
         <ul className="grid gap-3 sm:grid-cols-2">
