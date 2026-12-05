@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ComponentProps } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   countAllData,
@@ -34,24 +34,6 @@ function byModule(counts: Counts): { module: DataModule; count: number }[] {
 
 /** Słowo potwierdzenia: bez względu na wielkość liter i spacje na brzegach. */
 const confirmed = (value: string) => value.trim().toLocaleUpperCase("pl") === t("settings.data.delete.confirmWord");
-
-/** Przycisk akcji nieodwracalnej: pełny (potwierdzenie) albo obrysowany (otwarcie potwierdzenia). Tekst może się zawijać. */
-function DangerButton({ outline, className, type = "button", ...props }: ComponentProps<"button"> & { outline?: boolean }) {
-  return (
-    <button
-      type={type}
-      className={[
-        "inline-flex min-h-10 pointer-coarse:min-h-11 items-center justify-center gap-2 rounded-control px-4 py-2 text-md font-semibold transition-colors",
-        outline ? "border border-bad bg-surface text-bad hover:bg-bad-soft" : "bg-bad text-on-accent hover:bg-[color-mix(in_srgb,var(--bad),black_12%)]",
-        "disabled:pointer-events-none disabled:border-transparent disabled:bg-lane disabled:text-muted",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      {...props}
-    />
-  );
-}
 
 type Message = { area: "export" | "delete"; tone: "ok" | "warn"; text: string } | null;
 
@@ -167,8 +149,8 @@ export function DataSection({ onDeleted }: { onDeleted: () => void }) {
         <h3 className="text-md font-semibold text-ink">{t("settings.data.delete.title")}</h3>
         <p className="max-w-prose text-md text-muted">{t("settings.data.delete.lead")}</p>
         {!confirming ? (
-          <DangerButton
-            outline
+          <Button
+            variant="dangerOutline"
             className="self-start"
             onClick={() => {
               setConfirming(true);
@@ -176,7 +158,7 @@ export function DataSection({ onDeleted }: { onDeleted: () => void }) {
             }}
           >
             {t("settings.data.delete.action")}
-          </DangerButton>
+          </Button>
         ) : (
           <form
             className="flex flex-col gap-4 rounded-control border border-bad bg-bad-soft p-4"
@@ -196,9 +178,9 @@ export function DataSection({ onDeleted }: { onDeleted: () => void }) {
               error={word.trim() !== "" && !confirmed(word) && word.trim().length >= 4 ? t("settings.data.delete.confirmError") : undefined}
             />
             <div className="flex flex-wrap gap-2">
-              <DangerButton type="submit" disabled={!confirmed(word) || busy}>
+              <Button variant="dangerSolid" type="submit" disabled={!confirmed(word) || busy}>
                 {t("settings.data.delete.confirmAction")}
-              </DangerButton>
+              </Button>
               <Button variant="secondary" onClick={download}>
                 {t("settings.data.delete.alertExportFirst")}
               </Button>

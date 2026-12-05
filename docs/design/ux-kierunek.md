@@ -396,3 +396,20 @@ Decisions added:
 55. **Next work is verification, not new screens.** With the budget blocker removed, the order is: rebase #981 → #994 items 1 and 4 and #966 (layout bundle) → #951 and #924 (tool screens on phone) → #925 (panel home) → #971 and #972 (watch import, week view) → #926 matrix run after those land → #809 remainder.
 
 No new issues this round: 12 `ux` + `ready` issues are open, so the queue is still above what the lanes can absorb.
+
+## 24. Review round (2026-12-05, night)
+
+**Input:** no owner (`OWNER`) comments on board #9 since §23. Merged since: #981, #1027, #1031, #1034, #1037, #1040. The only open `ux` PR is #922 (second theme-switch placement, `owner-decision`); it stays a duplicate of #915 and should be closed, not merged (decisions 37, 49). The Visual-test run of 2026-12-05 01:04 UTC on current `main` passed on all screens (home, menu, six hubs, calculators in app and public, guide, footer; light/dark/390/390-dark; no horizontal scroll at 320/390), so the QA condition of decision 33 is met.
+
+**Direction checks and answers to open questions:**
+- #1040 (HRmax under the advanced disclosure, web and phone): accepted; HRmax is a rarely changed input, so it fits decision 51.
+- #1031 (no orphan home tile): accepted (decision 53).
+- #961 (data pages): acceptance is met on `main` (breadcrumbs from one constant feeding JSON-LD, key facts first, guard test in #1037). It can be closed.
+- Home "Zacznij tutaj" (#994 item 4, Visual-test observation): four identical text cards have low hierarchy. Answer: **differentiate by hierarchy, not decoration** (decision 56).
+
+Decisions added:
+56. **Home "Zacznij tutaj" gets hierarchy, not ornament.** The first card is the primary one (filled variant, the sentence-calculator entry); the other cards are secondary, each with its existing section icon from the design system. One `RouteLine` is allowed in the section header only (decision 13: one per header), never on each card. The freeze of decision 33 is lifted for this single placement because the QA matrix is green; all other new motif placements remain frozen. Height at 390 px must not grow by more than ~40 px (measurement table in the PR).
+57. **Closing a `ux` issue needs its acceptance verified on `main`, not only a merged PR.** The lane lead states the evidence (PR number or test) in the closing comment.
+58. **Verification before new screens stays the rule (decision 55).** Remaining order: #994 item 4 → #925 (panel home) → #971 and #972 (watch import, week view) → #937 → #926 matrix run after those land → #1009 and #1008 (design-system migrations, no decoration).
+
+No new issues this round: 13 `ux` + `ready` issues are open (#1018, #1017, #1009, #1008, #972, #971, #937, #926, #925, #924, #994 and others), above what the lanes absorb in a run.
