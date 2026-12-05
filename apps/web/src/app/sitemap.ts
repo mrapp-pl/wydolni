@@ -102,6 +102,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...GLOSSARY.map((g) => page(`/slownik/${glossarySlug(g.term)}`, 0.5)),
     page("/pomoz", 0.5),
     page("/pomoz/dodaj-start", 0.4),
+    page("/pomoz/dodaj-bieg-cykliczny", 0.4),
     page("/pomoz/dodaj-miasto", 0.4),
     page("/dla-klubow", 0.6),
     page("/dla-klubow/plakat", 0.4),
