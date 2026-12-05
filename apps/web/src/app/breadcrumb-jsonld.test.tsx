@@ -4,7 +4,7 @@ import sitemap from "./sitemap";
 
 // Every SEO page in these sections must carry a BreadcrumbList whose URLs are real sitemap pages.
 // Dynamic and async routes are rendered too: params are taken from the concrete sitemap URL.
-const SECTIONS = ["/poradniki", "/tabela-tempa", "/tempo", "/plany", "/slownik"];
+const SECTIONS = ["/poradniki", "/tabela-tempa", "/tempo", "/plany", "/slownik", "/starty", "/trasy"];
 const globbed = import.meta.glob<{ default: (p?: unknown) => unknown }>("./**/page.tsx");
 const allPages = Object.fromEntries(Object.entries(globbed).filter(([k]) => k.startsWith("./(public)/")));
 
