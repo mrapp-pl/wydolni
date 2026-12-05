@@ -22,3 +22,13 @@ describe("/plany/[slug] — see also block", () => {
     expect(block).not.toMatch(/\{\w+\}|undefined|NaN/);
   });
 });
+
+describe("/plany/[slug] — print", () => {
+  it.each(generateStaticParams().map((p) => [p.slug] as const))("%s: has a print button, a print-only URL footer, and hides the call to action in print", async (slug) => {
+    const html = renderToStaticMarkup(await PlanPage({ params: Promise.resolve({ slug }) }));
+    expect(html).toContain(">Drukuj plan<");
+    expect(html).toContain("print:hidden");
+    expect(html).toMatch(new RegExp(`<p class="hidden text-sm print:block">[^<]*wydolni\\.pl/plany/${slug}`));
+    expect(html).toMatch(/<section class="[^"]*print:hidden[^"]*"><h2[^>]*>Plan pod Twoją datę/);
+  });
+});

@@ -69,6 +69,7 @@ export const plPlany = {
     colKm: "Km",
     colNote: "Opis",
     faqTitle: "Najczęstsze pytania",
+    print: "Drukuj plan",
     factWeeks: "Długość planu",
     factWeeksValue: { one: "{count} tydzień", few: "{count} tygodnie", many: "{count} tygodni", other: "{count} tygodnia" },
     factDays: "Dni biegowe w tygodniu",

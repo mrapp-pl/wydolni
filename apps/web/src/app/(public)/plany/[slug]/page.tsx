@@ -14,7 +14,9 @@ import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { ButtonLink } from "@/components/ui/Button";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { Card } from "@/components/ui/Card";
+import { PrintButton } from "@/components/ui/PrintButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { PrintFooter } from "@/components/site/PrintFooter";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -134,6 +136,9 @@ export default async function PlanPage({ params }: Props) {
         <p className="max-w-prose text-sm text-muted">
           {t("plany.common.exampleLead", { week: plan.exampleWeek, weeks: plan.weeks, km: km(plan.volumeKm) })}
         </p>
+        <div>
+          <PrintButton label={t("plany.common.print")} />
+        </div>
         <ScrollRegion label={t("plany.common.exampleHeading")}>
           <table className="w-full text-md">
             <caption className="sr-only">{t("plany.common.exampleHeading")}</caption>
@@ -178,7 +183,7 @@ export default async function PlanPage({ params }: Props) {
         <p className="max-w-prose text-md text-ink">{t("plany.common.howText")}</p>
       </Card>
 
-      <Card className="flex flex-col items-start gap-3">
+      <Card className="flex flex-col items-start gap-3 print:hidden">
         <h2 className="text-md font-semibold text-ink">{t("plany.common.ctaHeading")}</h2>
         <p className="max-w-prose text-md text-ink">{t("plany.common.ctaText")}</p>
         <ButtonLink href="/app/plan">{t("plany.common.ctaButton")}</ButtonLink>
@@ -190,6 +195,8 @@ export default async function PlanPage({ params }: Props) {
       </Card>
 
       <HealthDisclaimer kind="general" />
+
+      <PrintFooter path={pathOf(slug)} />
 
       <section aria-labelledby="plan-see-also" className="flex flex-col gap-2 print:hidden">
         <h2 id="plan-see-also" className="text-lg font-semibold text-ink">{t("plany.common.moreGoals")}</h2>
