@@ -52,7 +52,7 @@ const coach: NavItem = { href: "/app/trener", label: "nav.coach", icon: "coach" 
 export const moreTab: NavItem = { href: "/app/wiecej", label: "nav.more", icon: "more" };
 
 export interface PanelNavigation {
-  /** Dolny pasek na telefonie: Dziś · Jedzenie · Dziennik + „Więcej” (te same cele co w aplikacji; Kalendarz dojdzie jako czwarta pozycja). */
+  /** Dolny pasek na telefonie: Dziś · Jedzenie · Dziennik + „Więcej” (tryb biegacza: także Plan, do czasu Kalendarza — decyzja 77). */
   tabs: NavItem[];
   /** Zawartość „Więcej” (wszystko poza paskiem). */
   more: NavItem[];
@@ -94,8 +94,9 @@ function baseNav(type: UserType): PanelNavigation {
   const training: NavGroup = { label: "nav.groupTraining", items: [plan, activities, races, shoes] };
   if (type === "runner") {
     return {
-      tabs: [dashboard, nutrition, activities],
-      more: [plan, goals, races, shoes, trends, calculators, profile, settings],
+      // Decyzja 77: biegacz zachowuje Plan na pasku, dopóki nie dojdzie Kalendarz (wtedy zajmie to miejsce).
+      tabs: [dashboard, plan, nutrition, activities],
+      more: [goals, races, shoes, trends, calculators, profile, settings],
       groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [goals, nutrition, trends] }, tools],
     };
   }
