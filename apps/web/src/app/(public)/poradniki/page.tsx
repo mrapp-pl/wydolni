@@ -40,6 +40,7 @@ import { metadata as m14 } from "./bieganie-po-zmroku/page";
 import { metadata as m15 } from "./bieganie-z-psem/page";
 import { metadata as mDayTime } from "./bieganie-rano-czy-wieczorem/page";
 import { metadata as mSnowIce } from "./bieganie-po-sniegu-i-lodzie/page";
+import { metadata as mMotivation } from "./jak-sie-zmotywowac-do-biegania/page";
 import { metadata as m19 } from "./bieznia-lekkoatletyczna/page";
 import { metadata as mWind } from "./bieganie-pod-wiatr/page";
 import { metadata as mHill } from "./bieganie-pod-gore/page";
@@ -137,6 +138,7 @@ export const GUIDES = [
   { slug: "bieganie-z-psem", title: text(m15.title), description: text(m15.description) },
   { slug: "bieganie-rano-czy-wieczorem", title: text(mDayTime.title), description: text(mDayTime.description) },
   { slug: "bieganie-po-sniegu-i-lodzie", title: text(mSnowIce.title), description: text(mSnowIce.description) },
+  { slug: "jak-sie-zmotywowac-do-biegania", title: text(mMotivation.title), description: text(mMotivation.description) },
   { slug: "bieganie-pod-wiatr", title: text(mWind.title), description: text(mWind.description) },
   { slug: "bieganie-pod-gore", title: text(mHill.title), description: text(mHill.description) },
   { slug: "profil-wysokosciowy-trasy", title: text(mElevation.title), description: text(mElevation.description) },

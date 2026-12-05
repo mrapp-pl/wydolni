@@ -328,6 +328,7 @@ export const plGuides = {
   },
   startRunning: {
     toolBreathing: "Poradnik: jak oddychać podczas biegania",
+    toolMotivation: "Poradnik: jak się zmotywować do biegania",
     name: "Jak zacząć biegać od zera",
     title: "Zacznij biegać od stycznia: plan od zera",
     description:
@@ -1242,6 +1243,49 @@ export const plGuides = {
       a2: "Lepiej tego unikać. Psy gorzej oddają ciepło niż ludzie, a rozgrzany asfalt parzy łapy. W ciepłe dni biegaj z psem rano lub wieczorem, na krótszych dystansach i z wodą; ile upału znosi Twój pies, powie weterynarz.",
       q3: "Czy mogę wystartować w biegu z psem?",
       a3: "Tylko jeśli regulamin biegu to dopuszcza; wiele imprez nie przyjmuje psów, a niektóre mają osobne kategorie. Sprawdź regulamin na stronie organizatora, zanim się zapiszesz.",
+    },
+  },
+  motivation: {
+    name: "Jak się zmotywować do biegania: 5 prostych kroków",
+    title: "Jak się zmotywować do biegania: poradnik",
+    description:
+      "Jak się zmotywować do biegania, gdy brakuje chęci: mała zasada na start, stałe terminy, spokojne tempo, pierwszy cel i plan na gorszy tydzień.",
+    lead: "Motywacja przychodzi zwykle po pierwszych biegach, a nie przed nimi. Poniżej kilka praktycznych sposobów, jak zacząć i nie odpuścić po tygodniu: bez wielkich postanowień, za to z małymi krokami.",
+    disclaimer:
+      "To informacja ogólna, nie porada medyczna ani dietetyczna. Jeśli masz wątpliwości co do zdrowia lub tego, czy możesz zacząć biegać, zapytaj lekarza lub trenera.",
+    ruleTitle: "Zacznij od małej zasady",
+    ruleBody:
+      "Ustal regułę tak małą, że trudno ją odrzucić: na przykład ubierz buty i wyjdź na dziesięć minut. Jeśli po drodze masz ochotę biec dalej, świetnie; jeśli nie, zadanie i tak jest zaliczone. Najtrudniejsze jest wyjście z domu, a nie sam bieg, więc to właśnie je warto ułatwić.",
+    scheduleTitle: "Wpisz bieganie do kalendarza",
+    scheduleBody:
+      "Stałe dni i godziny działają lepiej niż „pobiegam, jak znajdę czas”. Wybierz dwa lub trzy terminy w tygodniu, przygotuj ubranie dzień wcześniej i zapisz bieg w kalendarzu jak każde inne spotkanie. Umówienie się ze znajomym lub dołączenie do grupy dodatkowo pomaga się nie wycofać.",
+    easyTitle: "Biegaj wolno, w razie potrzeby marszobiegiem",
+    easyBody:
+      "Najczęstszy powód porzucenia biegania to zbyt szybki start i poczucie zmęczenia po każdym treningu. Biegnij w tempie, przy którym da się rozmawiać, a gdy trzeba, przeplataj bieg marszem. Krótsze, przyjemne treningi budują nawyk skuteczniej niż jeden wyczerpujący.",
+    goalTitle: "Wyznacz pierwszy cel",
+    goalBody:
+      "Konkretny, bliski cel porządkuje treningi: pierwsze pięć kilometrów, czterotygodniowe wyzwanie albo zapisany bieg za kilka miesięcy. Zapisuj biegi i zaznaczaj postępy, bo widoczna seria sama zachęca do kolejnego wyjścia. Cel dobieraj do własnych możliwości, a nie do cudzych wyników.",
+    slumpTitle: "Plan na gorszy tydzień",
+    slumpBody:
+      "Przerwy się zdarzają i nie przekreślają wysiłku. Zamiast nadrabiać zaległości, wróć do małej zasady i krótkiego, spokojnego biegu. Jeśli przerwa była dłuższa albo wynikała z kontuzji czy choroby, wróć ostrożnie i w razie wątpliwości skonsultuj się z lekarzem lub trenerem.",
+    sourcesTitle: "Skąd to się bierze",
+    sourcesBody:
+      "To praktyki opisywane w poradnikach dla początkujących biegaczy i zdrowy rozsądek, a nie wyniki badań ani zalecenia medyczne. Każdy ma inne tempo wchodzenia w nawyk, więc dopasuj wskazówki do siebie.",
+    toolsTitle: "Przydatne narzędzia",
+    toolPlan: "Plan: od zera do 5 km",
+    toolChallenge: "Wyzwanie 4 tygodnie",
+    toolResolution: "Postanowienie biegowe",
+    toolBadge: "Odznaka biegacza",
+    toolRunWalk: "Narzędzie: marszobieg",
+    toolStart: "Poradnik: jak zacząć biegać od zera",
+    faqTitle: "Najczęstsze pytania",
+    faq: {
+      q1: "Jak zmotywować się do biegania, gdy się nie chce?",
+      a1: "Obniż poprzeczkę: obiecaj sobie tylko dziesięć minut na zewnątrz. Zwykle po wyjściu łatwiej biec dalej, a jeśli nie, zadanie i tak jest zaliczone.",
+      q2: "Ile razy w tygodniu biegać na początku?",
+      a2: "Dla wielu osób dobrym startem są dwa lub trzy krótkie treningi w tygodniu ze spokojnym tempem. Dopasuj to do swojej formy i w razie wątpliwości zapytaj trenera lub lekarza.",
+      q3: "Co zrobić po przerwie w bieganiu?",
+      a3: "Wróć do krótkiego, spokojnego biegu zamiast nadrabiać zaległości. Plan powrotu po przerwie znajdziesz w planach treningowych.",
     },
   },
   snowIce: {
