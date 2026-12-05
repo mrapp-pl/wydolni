@@ -8,9 +8,10 @@ import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
 const items: { href: Href; label: MessageKey; icon: IconName }[] = [
+  { href: "/plan", label: "nav.plan", icon: "plan" },
+  { href: "/cele", label: "nav.goals", icon: "goals" },
   { href: "/starty", label: "nav.races", icon: "races" },
   { href: "/trendy", label: "nav.trends", icon: "trends" },
-  { href: "/wiecej/zywienie", label: "nav.nutrition", icon: "nutrition" },
   { href: "/wiecej/buty", label: "nav.shoes", icon: "shoes" },
   { href: "/wiecej/kalkulatory", label: "nav.calculators", icon: "calculators" },
   { href: "/wiecej/katalog", label: "nav.catalog", icon: "catalog" },

@@ -52,7 +52,7 @@ const coach: NavItem = { href: "/app/trener", label: "nav.coach", icon: "coach" 
 export const moreTab: NavItem = { href: "/app/wiecej", label: "nav.more", icon: "more" };
 
 export interface PanelNavigation {
-  /** Dolny pasek na telefonie: cztery pozycje + „Więcej”. */
+  /** Dolny pasek na telefonie: Dziś · Jedzenie · Dziennik + „Więcej” (tryb biegacza: także Plan, do czasu Kalendarza — decyzja 77). */
   tabs: NavItem[];
   /** Zawartość „Więcej” (wszystko poza paskiem). */
   more: NavItem[];
@@ -62,7 +62,7 @@ export interface PanelNavigation {
 
 /**
  * Menu panelu zależy od trybu z profilu (decyzja właściciela 2026-11-09): plan, starty i buty widzi tylko
- * ktoś, kto biega; „lifestyle” ma na pierwszym planie jedzenie i cele. Pulpit jest zawsze pierwszy.
+ * ktoś, kto biega; „lifestyle” ma na pierwszym planie jedzenie i cele. Pulpit jest zawsze pierwszy; dolny pasek jest wspólny dla wszystkich trybów i dla aplikacji mobilnej (ux-kierunek §4, decyzja 69).
  * Adresy ukrytych modułów nadal działają (np. zakładka w przeglądarce) — menu ich tylko nie pokazuje.
  */
 export function panelNav(type: UserType, options: { assistant?: boolean } = {}): PanelNavigation {
@@ -81,8 +81,8 @@ function baseNav(type: UserType): PanelNavigation {
   const tools: NavGroup = { label: "nav.groupTools", items: [calculators, profile, settings] };
   if (type === "lifestyle") {
     return {
-      tabs: [dashboard, nutrition, activities, goals],
-      more: [trends, calculators, profile, settings],
+      tabs: [dashboard, nutrition, activities],
+      more: [goals, trends, calculators, profile, settings],
       groups: [
         { label: null, items: [dashboard] },
         { label: "nav.groupHealth", items: [nutrition, goals, trends] },
@@ -94,14 +94,15 @@ function baseNav(type: UserType): PanelNavigation {
   const training: NavGroup = { label: "nav.groupTraining", items: [plan, activities, races, shoes] };
   if (type === "runner") {
     return {
-      tabs: [dashboard, plan, activities, goals],
-      more: [races, shoes, nutrition, trends, calculators, profile, settings],
+      // Decyzja 77: biegacz zachowuje Plan na pasku, dopóki nie dojdzie Kalendarz (wtedy zajmie to miejsce).
+      tabs: [dashboard, plan, nutrition, activities],
+      more: [goals, races, shoes, trends, calculators, profile, settings],
       groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [goals, nutrition, trends] }, tools],
     };
   }
   return {
-    tabs: [dashboard, plan, activities, nutrition],
-    more: [goals, races, trends, shoes, calculators, profile, settings],
+    tabs: [dashboard, nutrition, activities],
+    more: [plan, goals, races, trends, shoes, calculators, profile, settings],
     groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [nutrition, goals, trends] }, tools],
   };
 }

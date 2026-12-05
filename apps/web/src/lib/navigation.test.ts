@@ -6,11 +6,18 @@ import { footerAboutNav, footerMoreNav, isActive, moreGroups, moreTab, navDescri
 const types: UserType[] = ["runner", "lifestyle", "both"];
 
 describe("panelNav", () => {
-  it.each(types)("%s: pulpit jest pierwszy, a pasek ma cztery pozycje", (type) => {
+  it.each(types)("%s: pulpit jest pierwszy w pasku i w menu", (type) => {
     const nav = panelNav(type);
-    expect(nav.tabs).toHaveLength(4);
     expect(nav.tabs[0]?.href).toBe("/app");
     expect(nav.groups[0]?.items[0]?.href).toBe("/app");
+  });
+
+  it.each(["lifestyle", "both"] as const)("%s: pasek to Dziś, Jedzenie, Dziennik", (type) => {
+    expect(panelNav(type).tabs.map((i) => i.href)).toEqual(["/app", "/app/zywienie", "/app/dziennik"]);
+  });
+
+  it("runner (decyzja 77): Plan zostaje na pasku do czasu Kalendarza", () => {
+    expect(panelNav("runner").tabs.map((i) => i.href)).toEqual(["/app", "/app/plan", "/app/zywienie", "/app/dziennik"]);
   });
 
   it.each(types)("%s: pasek + „Więcej” nie dublują pozycji", (type) => {
@@ -123,21 +130,20 @@ describe("footer links", () => {
 });
 
 describe("showsBackToMore (#1057)", () => {
-  const screens = ["/app/starty", "/app/kalkulatory", "/app/buty", "/app/trendy", "/app/profil", "/app/ustawienia"];
+  const screens = ["/app/cele", "/app/starty", "/app/kalkulatory", "/app/buty", "/app/trendy", "/app/profil", "/app/ustawienia"];
 
   it("tryb biegacza: ekrany z „Więcej” mają link powrotny", () => {
     const { more } = panelNav("runner");
     for (const path of screens) expect(showsBackToMore(path, more), path).toBe(true);
   });
 
-  it("Żywienie jako dolna zakładka (lifestyle, oba) nie ma linku; w trybie biegacza ma", () => {
-    expect(showsBackToMore("/app/zywienie", panelNav("lifestyle").more)).toBe(false);
-    expect(showsBackToMore("/app/zywienie", panelNav("both").more)).toBe(false);
-    expect(showsBackToMore("/app/zywienie", panelNav("runner").more)).toBe(true);
+  it("Żywienie jest dolną zakładką w każdym trybie, więc nie ma linku powrotnego", () => {
+    for (const type of types) expect(showsBackToMore("/app/zywienie", panelNav(type).more), type).toBe(false);
   });
 
-  it("pulpit i zakładki dolnego paska nie mają linku", () => {
+  it("pulpit, Plan biegacza i zakładki dolnego paska nie mają linku", () => {
     expect(showsBackToMore("/app", panelNav("runner").more)).toBe(false);
     expect(showsBackToMore("/app/plan", panelNav("runner").more)).toBe(false);
+    expect(showsBackToMore("/app/dziennik", panelNav("runner").more)).toBe(false);
   });
 });

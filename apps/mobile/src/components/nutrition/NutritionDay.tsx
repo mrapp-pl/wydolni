@@ -39,7 +39,7 @@ import { ExportCard, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
 import { Bar, Chips, Note, dayLabel, fmt, readNumber } from "./parts";
 
-// Bramka zgody żywieniowej (art. 9) jest na ekranie `wiecej/zywienie`. TODO(F2-2): stopka → HealthDisclaimer kind="nutrition".
+// Bramka zgody żywieniowej (art. 9) jest na ekranie `(tabs)/zywienie`. TODO(F2-2): stopka → HealthDisclaimer kind="nutrition".
 
 interface Loaded {
   day: string;
