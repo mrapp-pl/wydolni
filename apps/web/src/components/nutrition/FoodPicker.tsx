@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { GENERIC_FOODS_SOURCE, type GenericFood } from "@wydolni/core/generic-foods";
-import { SEARCHABLE_FOODS } from "@wydolni/core/polish-dishes";
 import { isBarcode, type OffFood } from "@wydolni/core/off";
-import { filterFoods, rankFoods, type Food } from "@wydolni/data/nutrition";
-import { genericToFoodInput } from "@wydolni/data/nutrition-day";
+import { filterFoods, type Food } from "@wydolni/data/nutrition";
+import { genericToFoodInput, isDishFood, searchGenericFoods } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { ExternalLink } from "@/components/ui/ExternalLink";
@@ -24,7 +23,6 @@ type Props = {
 };
 
 const MAX_OWN = 20;
-const MAX_GENERIC = 6;
 
 /** Produkty podstawowe (USDA): wybór zapisuje produkt jako własny (bez duplikatów), z wagą sztuki. */
 function GenericList({ foods, onPick }: { foods: GenericFood[]; onPick: (f: GenericFood) => void }) {
@@ -38,7 +36,7 @@ function GenericList({ foods, onPick }: { foods: GenericFood[]; onPick: (f: Gene
             aria-label={t("nutrition.add.pickFood", { name: f.name })}
             className="flex min-h-10 w-full min-w-0 flex-col items-start rounded-control px-1 py-2 text-left hover:bg-lane pointer-coarse:min-h-11"
           >
-            <span className="w-full truncate text-md text-ink">{f.name}</span>
+            <span className="w-full truncate text-md text-ink">{isDishFood(f) ? `${f.name} · ${t("nutrition.add.dishBadge")}` : f.name}</span>
             <span className="font-numeric text-sm text-muted">{t("nutrition.off.per100", { kcal: fmt(f.kcal, 0) })}</span>
           </button>
         </li>
@@ -91,7 +89,7 @@ export function FoodPicker({ data, repos, onPickFood, onPickOff, onFavoriteChang
   const own = q ? filterFoods(data.foods, q).slice(0, MAX_OWN) : [];
   // Produkt podstawowy, który użytkownik już ma jako własny (ta sama nazwa), pokazujemy tylko raz — jako własny.
   const ownNames = new Set(data.foods.map((f) => f.name));
-  const generic = q.length >= 2 && !isBarcode(q) ? rankFoods(SEARCHABLE_FOODS, q, MAX_GENERIC).filter((f) => !ownNames.has(f.name)) : [];
+  const generic = q.length >= 2 && !isBarcode(q) ? searchGenericFoods(q, ownNames) : [];
   const favorites = data.foods.filter((f) => data.favorites.has(f.id));
   const barcode = isBarcode(q);
 

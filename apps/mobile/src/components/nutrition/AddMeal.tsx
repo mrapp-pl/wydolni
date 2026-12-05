@@ -7,7 +7,8 @@ import { warsawHour } from "@wydolni/core/activity-model";
 import { type AmountUnit, amountUnits, mealTypeForHour, scaleFood } from "@wydolni/core/meals";
 import { isBarcode, type OffFood } from "@wydolni/core/off";
 import { filterFoods, MEAL_TYPES, parseTemplateItems, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
-import { foodEntry, offToFoodInput } from "@wydolni/data/nutrition-day";
+import type { GenericFood } from "@wydolni/core/generic-foods";
+import { foodEntry, genericToFoodInput, isDishFood, offToFoodInput, searchGenericFoods } from "@wydolni/data/nutrition-day";
 import { borderWidth, layout, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
@@ -82,6 +83,8 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
 
   const q = query.trim();
   const own = q ? filterFoods(data.foods, q).slice(0, 15) : [];
+  const ownNames = new Set(data.foods.map((f) => f.name));
+  const generic = q.length >= 2 && !isBarcode(q) ? searchGenericFoods(q, ownNames) : [];
   const favorites = data.foods.filter((f) => data.favorites.has(f.id));
   const a = readNumber(amount, 0.1, 5000);
   const entry = picked?.kind === "food" && a !== null && !Number.isNaN(a) ? foodEntry(picked.food, a, unit) : null;
@@ -112,6 +115,12 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
         text: res.kind === "rateLimited" ? t("nutrition.off.rateLimited") : res.kind === "unavailable" ? t("nutrition.barcode.needsServer") : t("nutrition.off.error"),
       });
     }
+  }
+
+  async function pickGeneric(food: GenericFood) {
+    const saved = await repo.findOrAddFood(genericToFoodInput(food));
+    pickFood(saved);
+    onSaved();
   }
 
   async function toggle(food: Food) {
@@ -277,6 +286,28 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
               )}
             </View>
           )}
+
+          {generic.length > 0 ? (
+            <View>
+              <AppText variant="caption" tone="muted">
+                {t("nutrition.add.genericResults")}
+              </AppText>
+              {generic.map((f) => (
+                <Pressable
+                  key={f.code}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("nutrition.add.pickFood", { name: f.name })}
+                  onPress={() => void pickGeneric(f)}
+                  style={{ minHeight: layout.touch, paddingVertical: space.sm, justifyContent: "center" }}
+                >
+                  <AppText numberOfLines={1}>{isDishFood(f) ? `${f.name} · ${t("nutrition.add.dishBadge")}` : f.name}</AppText>
+                  <AppText variant="caption" tone="muted">
+                    {t("nutrition.off.per100", { kcal: fmt(f.kcal, 0) })}
+                  </AppText>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
 
           {off.kind === "message" ? <Note text={off.text} tone="warn" /> : null}
           {off.kind === "done" ? (

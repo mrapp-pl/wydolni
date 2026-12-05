@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isStravaRow } from "./assistant-context";
 import { createNutritionRepo } from "./nutrition";
-import { dayQualityOf, mealGroups, scoreMeals } from "./nutrition-day";
+import { dayQualityOf, genericToFoodInput, isDishFood, mealGroups, scoreMeals, searchGenericFoods } from "./nutrition-day";
 import { memoryStore } from "./store";
 
 
@@ -50,5 +50,27 @@ describe("isStravaRow", () => {
     expect(isStravaRow({ source: "user" })).toBe(false);
     expect(isStravaRow({ source: "Strava" })).toBe(false);
     expect(isStravaRow({})).toBe(false);
+  });
+});
+
+describe("searchGenericFoods", () => {
+  it("finds Polish dishes with kcal computed from their ingredients", () => {
+    const hits = searchGenericFoods("pierogi ruskie", new Set());
+    const dish = hits.find((f) => isDishFood(f));
+    expect(dish?.name).toBe("Pierogi ruskie");
+    expect(dish!.kcal).toBeGreaterThan(100);
+    expect(genericToFoodInput(dish!).piece_g).toBe(dish!.pieceG);
+  });
+
+  it("still returns generic foods and hides names the user already owns", () => {
+    const hits = searchGenericFoods("jajko", new Set());
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.some((f) => !isDishFood(f))).toBe(true);
+    const own = new Set(hits.map((f) => f.name));
+    expect(searchGenericFoods("jajko", own)).toEqual([]);
+  });
+
+  it("returns nothing for an empty query", () => {
+    expect(searchGenericFoods("", new Set())).toEqual([]);
   });
 });

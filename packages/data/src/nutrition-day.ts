@@ -3,6 +3,7 @@
 // żeby wszędzie cel liczył się tak samo.
 
 import { weekDates } from "@wydolni/core/calendar";
+import { SEARCHABLE_FOODS } from "@wydolni/core/polish-dishes";
 import { type DayQuality, type MealScore, dayQuality, dayScore, isBeforeQualityMeal, mealScore } from "@wydolni/core/meal-score";
 import {
   type AmountUnit,
@@ -38,6 +39,7 @@ import {
   type NutritionSettings,
   type NutritionWeek,
   type ProfileBody,
+  rankFoods,
   settingsWithProfile,
 } from "./nutrition";
 import { planDayEntry } from "./plan";
@@ -259,6 +261,19 @@ export function foodEntry(food: Food, amount: number, unit: AmountUnit): Omit<Me
 }
 
 /** Produkt podstawowy (USDA) → własny produkt na 100 g; waga sztuki z USDA, gdy jest. */
+export const MAX_GENERIC_RESULTS = 6;
+
+/** Dishes (built from generic ingredients) carry the `danie-` code prefix. */
+export const isDishFood = (g: Pick<GenericFood, "code">): boolean => g.code.startsWith("danie-");
+
+/**
+ * Generic foods and Polish dishes for a meal-log search (web and mobile share it). Items the user already has
+ * as their own food (same name) are left out so they show once, as their own.
+ */
+export function searchGenericFoods(query: string, ownNames: ReadonlySet<string>, limit = MAX_GENERIC_RESULTS): GenericFood[] {
+  return rankFoods(SEARCHABLE_FOODS, query, limit).filter((f) => !ownNames.has(f.name));
+}
+
 export function genericToFoodInput(g: GenericFood): FoodInput {
   return {
     name: g.name,
