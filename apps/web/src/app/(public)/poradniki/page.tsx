@@ -29,6 +29,7 @@ import { metadata as m17 } from "./nie-dostalem-numeru/page";
 import { metadata as m18 } from "./bieganie-na-bieznii/page";
 import { metadata as m16 } from "./grupa-biegowa-dla-poczatkujacych/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
+import { metadata as mHeadphones } from "./bieganie-ze-sluchawkami/page";
 import { metadata as mRain } from "./bieganie-w-deszczu/page";
 import { metadata as mWarm } from "./rozgrzewka-przed-biegiem/page";
 import { metadata as mClub } from "./jak-wybrac-klub-biegowy/page";
@@ -124,6 +125,7 @@ export const GUIDES = [
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "sztafeta-jak-zorganizowac", title: text(mRelay.title), description: text(mRelay.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
+  { slug: "bieganie-ze-sluchawkami", title: text(mHeadphones.title), description: text(mHeadphones.description) },
   { slug: "bieganie-w-deszczu", title: text(mRain.title), description: text(mRain.description) },
   { slug: "rozgrzewka-przed-biegiem", title: text(mWarm.title), description: text(mWarm.description) },
   { slug: "jak-wybrac-klub-biegowy", title: text(mClub.title), description: text(mClub.description) },
