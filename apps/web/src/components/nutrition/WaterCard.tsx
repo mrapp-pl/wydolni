@@ -22,7 +22,7 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
   }
 
   return (
-    <Card className="flex flex-col gap-3" aria-labelledby="water-title">
+    <Card id="water" className="scroll-mt-20 flex flex-col gap-3" aria-labelledby="water-title">
       <SectionTitle id="water-title">{t("nutrition.water.title")}</SectionTitle>
       <div className="flex flex-col gap-2">
         <p className="text-xl font-semibold whitespace-nowrap text-ink" aria-live="polite">

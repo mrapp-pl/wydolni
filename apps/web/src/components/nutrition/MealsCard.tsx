@@ -167,7 +167,7 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
   }
 
   return (
-    <Card className="flex flex-col gap-4" aria-labelledby="meals-title">
+    <Card id="meals" className="scroll-mt-20 flex flex-col gap-4" aria-labelledby="meals-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SectionTitle id="meals-title">{t("nutrition.meals.title")}</SectionTitle>
         <div className="flex flex-wrap gap-2">
