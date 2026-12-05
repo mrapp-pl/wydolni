@@ -19,6 +19,8 @@ const SCREENS: { id: string; path: string; menu?: boolean }[] = [
   { id: "app-kalkulatory", path: "/app/kalkulatory" },
   { id: "guide-sample", path: "/poradniki/jak-zaczac-biegac" },
   { id: "calculator-sample", path: "/kalkulatory/tempo-czas-dystans" },
+  { id: "hub-tempo", path: "/tempo" },
+  { id: "hub-katalog", path: "/katalog" },
 ];
 const VARIANTS = [
   { id: "light", scheme: "light" as const, width: 1280, height: 800 },
