@@ -5,6 +5,7 @@ import { addDays } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
+import { weightTrendCard } from "@wydolni/core/weight-trend-card";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, trendInsights } from "@wydolni/core/trends";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useConsents } from "@/components/legal/useConsents";
@@ -18,10 +19,13 @@ import { Icon } from "@/components/ui/Icon";
 import { goalRepos, HISTORY_DAYS } from "./model";
 import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
+import { WeightTrendCard } from "./WeightTrendCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
 async function load(today: string) {
-  return goalRepos().trends.load(addDays(today, -HISTORY_DAYS), today, today);
+  const r = goalRepos();
+  const [trends, goal] = await Promise.all([r.trends.load(addDays(today, -HISTORY_DAYS), today, today), r.goals.activeOf("weight")]);
+  return { ...trends, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 const unit = (key: "kg" | "kcal" | "steps" | "h" | "bpm" | "ms" | "pts") => t(`goals.trends.unit.${key}`);
@@ -36,6 +40,7 @@ export function TrendsScreen() {
   const days = consentScopedDays(data.days, grantedFrom(states));
   const formula = energyPicture(days, data.body, today).tdee.formula;
   const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
+  const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
   // TDEE tygodniowe na dni tygodnia (tylko wynik z Twoich danych — wzór nie jest „trendem”).
@@ -205,6 +210,8 @@ export function TrendsScreen() {
         )}
         <p className="text-sm text-muted">{t("goals.trends.insightsNote")}</p>
       </Card>
+
+      <WeightTrendCard model={weightCard} today={today} />
 
       <div className="grid gap-4 wide:grid-cols-2">
         {charts.map((c) => (
