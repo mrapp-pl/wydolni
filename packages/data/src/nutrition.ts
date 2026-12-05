@@ -421,6 +421,12 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       return (await water.list((w) => mine(w) && w.day === day))[0]?.ml ?? 0;
     },
 
+    /** Stored water values for days in [from, to] (days without a row are absent). */
+    async waterBetween(from: string, to: string): Promise<{ day: string; ml: number }[]> {
+      const rows = await water.list((w) => mine(w) && w.day >= from && w.day <= to);
+      return rows.map((w) => ({ day: w.day, ml: w.ml }));
+    },
+
     /** Dodaje (albo odejmuje) wodę w danym dniu; zwraca nowy stan w ml (0…10 000). */
     async addWater(day: string, deltaMl: number): Promise<number> {
       const current = (await water.list((w) => mine(w) && w.day === day))[0];

@@ -3,16 +3,79 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { DAY_QUALITY, type DayQuality } from "@wydolni/core/meal-score";
-import { WATER, waterProgress, waterRange } from "@wydolni/core/water";
-import { space } from "@wydolni/ui-tokens";
+import { WATER, waterProgress, waterRange, waterStrip } from "@wydolni/core/water";
+import { radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { shareMonthlyXlsx } from "./exportXlsx";
-import { Bar, Note, fmt } from "./parts";
+import { useAppTheme } from "@/theme";
+import { Bar, Note, dayShort, fmt } from "./parts";
 
-export function WaterCard({ ml, targetMl, perKg, weightKg, onAdd }: { ml: number; targetMl: number; perKg: number; weightKg: number | null; onAdd: (delta: number) => void }) {
+type StripProps = { day: string; rows: { day: string; ml: number }[]; trainingDates: string[]; targetMl: number };
+
+/** 7 days of water against the target: missing days are gaps (not zero), a dot marks a training day. */
+function WaterStrip({ day, rows, trainingDates, targetMl }: StripProps) {
+  const { c } = useAppTheme();
+  const days = waterStrip({ endDate: day, water: rows, trainingDates, targetMl });
+  return (
+    <View style={{ gap: space.xs }}>
+      <AppText variant="label">{t("nutrition.water.strip.title")}</AppText>
+      <View style={{ flexDirection: "row", gap: space.xs }} accessibilityRole="list">
+        {days.map((d) => {
+          const pct = d.ratio === null ? 0 : Math.max(0, Math.min(1, d.ratio)) * 100;
+          const label = t("nutrition.water.strip.dayLabel", {
+            day: dayShort(d.date),
+            value: d.ml === null ? t("nutrition.water.strip.none") : `${fmt(d.ml, 0)} ml`,
+            training: d.training ? `, ${t("nutrition.water.strip.training")}` : "",
+          });
+          return (
+            <View key={d.date} accessible accessibilityLabel={label} style={{ flex: 1, alignItems: "center", gap: space.xs }}>
+              <View
+                style={{
+                  height: 56,
+                  width: "100%",
+                  justifyContent: "flex-end",
+                  overflow: "hidden",
+                  borderRadius: radius.control,
+                  backgroundColor: c.lane,
+                  borderWidth: d.isToday ? 2 : 0,
+                  borderColor: c.body,
+                }}
+              >
+                {d.ml !== null ? <View style={{ height: `${Math.max(pct, d.ml > 0 ? 6 : 0)}%`, backgroundColor: c.body }} /> : null}
+              </View>
+              <AppText variant="caption" tone="muted">
+                {dayShort(d.date)}
+              </AppText>
+              <View style={{ width: 6, height: 6, borderRadius: radius.pill, backgroundColor: d.training ? c.move : "transparent" }} />
+            </View>
+          );
+        })}
+      </View>
+      <AppText variant="caption" tone="muted">
+        {t("nutrition.water.strip.legend")}
+      </AppText>
+    </View>
+  );
+}
+
+export function WaterCard({
+  ml,
+  targetMl,
+  perKg,
+  weightKg,
+  onAdd,
+  strip,
+}: {
+  ml: number;
+  targetMl: number;
+  perKg: number;
+  weightKg: number | null;
+  onAdd: (delta: number) => void;
+  strip: Omit<StripProps, "targetMl">;
+}) {
   const p = waterProgress(ml, targetMl);
   const range = weightKg !== null ? waterRange(weightKg) : null;
   return (
@@ -32,6 +95,7 @@ export function WaterCard({ ml, targetMl, perKg, weightKg, onAdd }: { ml: number
         ))}
         <Button label={t("nutrition.water.undo")} variant="ghost" disabled={ml <= 0} accessibilityLabel={t("nutrition.water.undoLabel")} onPress={() => onAdd(-WATER.glassMl)} />
       </View>
+      <WaterStrip {...strip} targetMl={targetMl} />
       <AppText variant="caption" tone="muted">
         {range ? t("nutrition.water.goalHint", { perKg: fmt(perKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
       </AppText>

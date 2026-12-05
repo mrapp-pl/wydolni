@@ -37,6 +37,16 @@ export function dayLabel(day: string): string {
   }
 }
 
+/** Short weekday only ("pon."), for dense strips. */
+export function dayShort(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  try {
+    return new Intl.DateTimeFormat("pl-PL", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, d!)));
+  } catch {
+    return day;
+  }
+}
+
 type Option<T extends string> = { value: T; label: string };
 
 /** Wybór jednej opcji (przyciski-chipsy, zawijane). */

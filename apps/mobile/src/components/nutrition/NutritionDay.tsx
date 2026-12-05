@@ -49,6 +49,8 @@ interface Loaded {
   favorites: Set<string>;
   templates: MealTemplate[];
   waterMl: number;
+  waterRows: { day: string; ml: number }[];
+  trainingDates: string[];
   settings: NutritionSettings | null;
   /** rok urodzenia i wzrost z profilu — mają pierwszeństwo przed wpisem lokalnym */
   profile: ProfileBody | null;
@@ -173,7 +175,7 @@ export function NutritionDay() {
     void (async () => {
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.
       const health = await repos.consents.isGranted("health_data");
-      const [meals, foods, recent, favorites, templates, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week] = await Promise.all([
+      const [meals, foods, recent, favorites, templates, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] = await Promise.all([
         repos.nutrition.mealsForDay(day),
         repos.nutrition.ownFoods(),
         repos.nutrition.recentFoods(),
@@ -188,10 +190,12 @@ export function NutritionDay() {
         health ? repos.wellness.range(addDays(day, -35), day) : Promise.resolve([]),
         health ? activeGoalEnergy(store, localDay()) : Promise.resolve(null),
         repos.nutrition.weekFor(day),
+        repos.nutrition.waterBetween(addDays(day, -6), day),
+        repos.nutrition.activitiesBetween(addDays(day, -6), day),
       ]);
       const goalKcalChange = goalChangeOn(goal, day);
       const goalFrom = goal?.from ?? null;
-      if (!cancelled) setData({ day, meals, foods, recent, favorites, templates, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week });
+      if (!cancelled) setData({ day, meals, foods, recent, favorites, templates, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week });
     })();
     return () => {
       cancelled = true;
@@ -305,6 +309,7 @@ export function NutritionDay() {
         targetMl={resolved.waterTargetMl}
         perKg={resolved.waterMlPerKg}
         weightKg={resolved.weightKg}
+        strip={{ day, rows: data.waterRows, trainingDates: data.trainingDates }}
         onAdd={(delta) => void repos.nutrition.addWater(day, delta).then(reload)}
       />
 

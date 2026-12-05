@@ -39,6 +39,10 @@ export interface DayData {
   /** ostatnio zapisane pory posiłków (14 dni przed dniem) — podpowiedź „jak ostatnio” */
   lastMeals: LastMeal[];
   waterMl: number;
+  /** stored water for the 7 days ending on `day` */
+  waterRows: { day: string; ml: number }[];
+  /** dates with a logged workout in the same 7 days */
+  trainingDates: string[];
   /** wpis lokalny „Dane do wyliczeń” (rok i wzrost tylko jako zapas, gdy profil ich nie ma) */
   settings: NutritionSettings | null;
   /** rok urodzenia i wzrost z profilu (null = brak profilu) */
@@ -72,7 +76,7 @@ export type Repos = ReturnType<typeof useRepos>;
 
 /** `health` — zgoda na Dane o zdrowiu; bez niej waga i regeneracja nie są czytane (cel z „Danych do wyliczeń”). */
 async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayData> {
-  const [meals, foods, recipes, templates, favorites, recent, lastMeals, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week] =
+  const [meals, foods, recipes, templates, favorites, recent, lastMeals, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] =
     await Promise.all([
       repos.nutrition.mealsForDay(day),
       repos.nutrition.ownFoods(),
@@ -92,6 +96,8 @@ async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayD
       // Cel wagowy to Dane o zdrowiu: bez zgody zdrowotnej cel dnia liczy się z ręcznego deficytu.
       health ? activeGoalEnergy(repos.store, localDay()) : Promise.resolve(null),
       repos.nutrition.weekFor(day),
+      repos.nutrition.waterBetween(addDays(day, -6), day),
+      repos.nutrition.activitiesBetween(addDays(day, -6), day),
     ]);
   const goalKcalChange = goalChangeOn(goal, day);
   const goalFrom = goal?.from ?? null;
@@ -106,6 +112,8 @@ async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayD
     recent,
     lastMeals,
     waterMl,
+    waterRows,
+    trainingDates: (stripActivities ?? []).map((a) => a.local_date),
     settings,
     profile,
     nutritionDay,
