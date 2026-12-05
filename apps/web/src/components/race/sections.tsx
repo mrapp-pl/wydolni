@@ -20,6 +20,7 @@ import { shoeName, type Shoe } from "@wydolni/data/shoes";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { dayItemText } from "./day-text";
 import { ButtonLink } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/Card";
 import { getStore } from "@/lib/data";
 import { dayLabel } from "@/components/plan/format";
@@ -168,12 +169,15 @@ export function ShoesCard({
     <Card className="flex flex-col gap-3">
       <SectionTitle>{t("races.hub.shoes.title")}</SectionTitle>
       {active.length === 0 ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-md text-muted">{t("races.hub.shoes.empty")}</p>
-          <ButtonLink href="/app/buty" variant="ghost">
-            {t("races.hub.shoes.openShoes")}
-          </ButtonLink>
-        </div>
+        <EmptyState
+          icon="shoes"
+          text={t("races.hub.shoes.empty")}
+          action={
+            <ButtonLink href="/app/buty" variant="secondary" size="sm">
+              {t("races.hub.shoes.openShoes")}
+            </ButtonLink>
+          }
+        />
       ) : (
         <>
           <Select
