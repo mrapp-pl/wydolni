@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { Notice, Row } from "@/components/plan/ui";
+import { Notice } from "@/components/ui/Notice";
+import { Row } from "@/components/ui/Row";
 import { AppSwitch } from "@/components/ui/AppSwitch";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";

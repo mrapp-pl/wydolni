@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beatIntervalMs, clampMetronomeBpm, metronomeBpmFromDraft, metronomeBpmFromParam, metronomeTable, METRONOME_BPM } from "./metronome";
+import { beatIntervalMs, metronomeBeatsToQueue, METRONOME_HIDDEN_HORIZON_S, METRONOME_LOOKAHEAD_S, clampMetronomeBpm, metronomeBpmFromDraft, metronomeBpmFromParam, metronomeTable, METRONOME_BPM } from "./metronome";
 
 describe("beatIntervalMs", () => {
   it("covers the range ends and the default", () => {
@@ -59,5 +59,35 @@ describe("metronomeBpmFromDraft", () => {
     for (const text of ["", "1", "16", "149", "201", "1600", "17.5", "abc", "-170"]) {
       expect(metronomeBpmFromDraft(text)).toBeNull();
     }
+  });
+});
+
+describe("metronomeBeatsToQueue", () => {
+  const interval = 60 / 170;
+
+  it("queues only the beats inside the short horizon while visible", () => {
+    const r = metronomeBeatsToQueue(10, 10, interval, METRONOME_LOOKAHEAD_S);
+    expect(r.beats).toEqual([10]);
+    expect(r.nextAt).toBeCloseTo(10 + interval, 9);
+  });
+
+  it("queues minutes of beats at once while hidden", () => {
+    const r = metronomeBeatsToQueue(10, 10, interval, METRONOME_HIDDEN_HORIZON_S);
+    expect(r.beats.length).toBe(Math.ceil(METRONOME_HIDDEN_HORIZON_S / interval));
+    expect(r.beats[1]! - r.beats[0]!).toBeCloseTo(interval, 9);
+    expect(r.nextAt).toBeGreaterThanOrEqual(10 + METRONOME_HIDDEN_HORIZON_S);
+  });
+
+  it("continues from nextAt without repeating or skipping a beat", () => {
+    const a = metronomeBeatsToQueue(0, 0, interval, 1);
+    const b = metronomeBeatsToQueue(a.nextAt, 1, interval, 1);
+    const all = [...a.beats, ...b.beats];
+    all.forEach((t, i) => expect(t).toBeCloseTo(i * interval, 9));
+  });
+
+  it("queues nothing when the next beat is beyond the horizon, or for an invalid interval", () => {
+    expect(metronomeBeatsToQueue(5, 0, interval, 1)).toEqual({ beats: [], nextAt: 5 });
+    expect(metronomeBeatsToQueue(0, 0, 0, 1).beats).toEqual([]);
+    expect(metronomeBeatsToQueue(0, 0, Number.NaN, 1).beats).toEqual([]);
   });
 });

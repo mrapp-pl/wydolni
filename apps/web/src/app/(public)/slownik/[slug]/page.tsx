@@ -5,8 +5,8 @@ import { GLOSSARY, glossaryBySlug, glossaryMetaDescription, glossaryNeighbours, 
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { Card } from "@/components/ui/Card";
-import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
+import { InShort } from "@/components/article/InShort";
+import { NextStepCard } from "@/components/article/NextStepCard";
 import { ContentCard } from "@/components/ui/ContentCard";
 import { LIST_STACK } from "@/components/ui/layout";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -67,18 +67,8 @@ export default async function GlossaryTermPage({ params }: PageProps<"/slownik/[
       <Breadcrumbs crumbs={crumbs} label={t("calc.common.crumbsLabel")} />
       <PageHeader title={entry.term} lead={t("calc.glossary.termLead")} />
       <FreeNote />
-      <section aria-labelledby="definition" className="flex max-w-prose flex-col gap-1 rounded-card bg-accent-soft p-4">
-        <h2 id="definition" className="text-sm font-semibold text-accent">{t("site.article.inShort")}</h2>
-        <p className="text-md text-ink">{entry.definition}</p>
-      </section>
-      <Card as="div" className={`${CARD_LINKED} flex max-w-prose flex-col gap-1`}>
-        <h2 className="text-sm font-semibold text-accent">{t("site.article.nextStep")}</h2>
-        <p className="text-md font-semibold text-ink">
-          <Link href={entry.href} className={CARD_LINK}>
-            {t("calc.glossary.open")} {entry.linkLabel} →
-          </Link>
-        </p>
-      </Card>
+      <InShort>{entry.definition}</InShort>
+      <NextStepCard href={entry.href} label={`${t("calc.glossary.open")} ${entry.linkLabel}`} />
       {related.length > 0 ? (
         <section aria-labelledby="gloss-read-more" className="flex flex-col gap-3">
           <h2 id="gloss-read-more" className="text-lg font-semibold text-ink">{t("calc.glossary.readMore")}</h2>
