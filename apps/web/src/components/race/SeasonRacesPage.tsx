@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { raceDistanceLabel, raceSeasonRaces, type RaceSeasonId } from "@wydolni/core/race-catalog";
+import { raceDistanceLabel, raceSeasonRaces, RACE_SEASONS, type RaceSeasonId } from "@wydolni/core/race-catalog";
 import { localDay } from "@wydolni/core/local-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, pageMetadata } from "@/components/calc/seo";
@@ -40,7 +40,6 @@ export async function seasonMetadata(id: RaceSeasonId): Promise<Metadata> {
 export async function SeasonRacesPage({ id }: { id: RaceSeasonId }) {
   const ics = pickMessages(["starty.detail"]);
   const { year, races } = await load(id);
-  const other: RaceSeasonId = id === "majowka" ? "11-listopada" : "majowka";
   const crumbs = [
     { name: t("calc.common.home"), path: "/" },
     { name: t("starty.name"), path: "/starty" },
@@ -108,11 +107,13 @@ export async function SeasonRacesPage({ id }: { id: RaceSeasonId }) {
             {t("starty.newYear.allRaces")}
           </Link>
         </li>
-        <li>
-          <Link href={pathOf(other)} className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">
-            {t(`starty.season.${other}.other`)}
-          </Link>
-        </li>
+        {RACE_SEASONS.filter((s) => s.id !== id).map((s) => (
+          <li key={s.id}>
+            <Link href={pathOf(s.id)} className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">
+              {t(`starty.season.${s.id}.breadcrumb`)}
+            </Link>
+          </li>
+        ))}
         <li>
           <Link href="/starty/noworoczne" className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">
             {t("starty.newYear.breadcrumb")}

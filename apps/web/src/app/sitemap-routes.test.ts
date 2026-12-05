@@ -31,13 +31,15 @@ const NOT_IN_SITEMAP: Record<string, string> = {
   "/starty/noworoczne": "w sitemap tylko gdy są noworoczne starty (brak = noindex, patrz sitemap.ts)",
   "/starty/majowka": "w sitemap tylko gdy są starty sezonu (brak = noindex, patrz sitemap.ts)",
   "/starty/11-listopada": "w sitemap tylko gdy są starty sezonu (brak = noindex, patrz sitemap.ts)",
+  "/starty/mikolajkowe": "w sitemap tylko gdy są starty sezonu (brak = noindex, patrz sitemap.ts)",
+  "/starty/sylwestrowe": "w sitemap tylko gdy są starty sezonu (brak = noindex, patrz sitemap.ts)",
   "/bieznie": "w sitemap tylko gdy katalog bieżni ma wpisy (pusty = noindex, patrz sitemap.ts)",
   "/trasy": "w sitemap tylko gdy katalog tras ma wpisy (pusty = noindex, patrz sitemap.ts)",
   ...(getPublishedPosts().length === 0 ? { "/blog": "pusty blog = noindex i poza sitemap do pierwszego wpisu (patrz sitemap.ts)" } : {}),
 };
 
 /** Wyjątki zależne od danych: obecność w sitemap zależy od zawartości katalogu, więc nie jest błędem w żadną stronę. */
-const CONDITIONAL_EXCEPTIONS = new Set(["/starty", "/biegi-cykliczne", "/starty/noworoczne", "/starty/majowka", "/starty/11-listopada", "/trasy", "/bieznie"]);
+const CONDITIONAL_EXCEPTIONS = new Set(["/starty", "/biegi-cykliczne", "/starty/noworoczne", "/starty/majowka", "/starty/11-listopada", "/starty/mikolajkowe", "/starty/sylwestrowe", "/trasy", "/bieznie"]);
 
 function staticRoutes(dir = PUBLIC_DIR, prefix = ""): string[] {
   const out: string[] = [];

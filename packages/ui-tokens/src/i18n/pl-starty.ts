@@ -124,7 +124,6 @@ export const plStarty = {
       lead: "Starty biegowe z katalogu, które odbywają się między 1 a 3 maja {year}. Każdy ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
       empty: "Nie mamy jeszcze w katalogu żadnego startu na 1–3 maja {year} ze świeżo sprawdzoną datą. Znasz taki bieg? Zgłoś go.",
       breadcrumb: "Biegi na majówkę",
-      other: "Biegi 10–11 listopada",
     },
     "11-listopada": {
       name: "Biegi niepodległościowe {year}",
@@ -132,7 +131,20 @@ export const plStarty = {
       lead: "Starty biegowe z katalogu, które odbywają się 10 lub 11 listopada {year}. Każdy ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
       empty: "Nie mamy jeszcze w katalogu żadnego startu na 10–11 listopada {year} ze świeżo sprawdzoną datą. Znasz taki bieg? Zgłoś go.",
       breadcrumb: "Biegi 11 listopada",
-      other: "Biegi na majówkę",
+    },
+    mikolajkowe: {
+      name: "Biegi mikołajkowe {year}",
+      title: "Biegi mikołajkowe {year} — starty 5–7 grudnia",
+      lead: "Starty biegowe z katalogu, które odbywają się między 5 a 7 grudnia {year}. Każdy ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
+      empty: "Nie mamy jeszcze w katalogu żadnego startu na 5–7 grudnia {year} ze świeżo sprawdzoną datą. Znasz taki bieg? Zgłoś go.",
+      breadcrumb: "Biegi mikołajkowe",
+    },
+    sylwestrowe: {
+      name: "Biegi sylwestrowe {year}",
+      title: "Biegi sylwestrowe {year} — starty 26–31 grudnia",
+      lead: "Starty biegowe z katalogu, które odbywają się między 26 a 31 grudnia {year}. Każdy ma link do strony organizatora — tam sprawdź aktualną datę i zapisy.",
+      empty: "Nie mamy jeszcze w katalogu żadnego startu na 26–31 grudnia {year} ze świeżo sprawdzoną datą. Znasz taki bieg? Zgłoś go.",
+      breadcrumb: "Biegi sylwestrowe",
     },
   },
   recurring: {

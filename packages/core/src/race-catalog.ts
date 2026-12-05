@@ -315,6 +315,8 @@ export function newYearRaces(races: readonly CatalogRace[], today: string): { ye
 export const RACE_SEASONS = [
   { id: "majowka", from: "05-01", to: "05-03" },
   { id: "11-listopada", from: "11-10", to: "11-11" },
+  { id: "mikolajkowe", from: "12-05", to: "12-07" },
+  { id: "sylwestrowe", from: "12-26", to: "12-31" },
 ] as const;
 
 export type RaceSeasonId = (typeof RACE_SEASONS)[number]["id"];

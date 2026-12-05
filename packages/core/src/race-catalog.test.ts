@@ -284,6 +284,13 @@ describe("raceSeasonWindow / raceSeasonRaces", () => {
     expect(raceSeasonWindow("11-listopada", "2027-11-12").year).toBe(2028);
   });
 
+  it("December seasons roll over to the next year after their last day (year boundary)", () => {
+    expect(raceSeasonWindow("sylwestrowe", "2027-12-31")).toEqual({ from: "2027-12-26", to: "2027-12-31", year: 2027 });
+    expect(raceSeasonWindow("sylwestrowe", "2028-01-01")).toEqual({ from: "2028-12-26", to: "2028-12-31", year: 2028 });
+    expect(raceSeasonWindow("mikolajkowe", "2027-12-07").year).toBe(2027);
+    expect(raceSeasonWindow("mikolajkowe", "2027-12-08").year).toBe(2028);
+  });
+
   it("filters by the window (inclusive) and drops stale data", () => {
     const races = [mk("a", "2027-05-01"), mk("b", "2027-05-03"), mk("out", "2027-05-04"), mk("old", "2027-05-02", "2026-12-01")];
     const r = raceSeasonRaces(races, "majowka", "2027-04-10");
