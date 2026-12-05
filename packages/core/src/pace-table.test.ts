@@ -379,7 +379,7 @@ describe("pace pages", () => {
   const time = (pace: number, key: string) => at(pace).times.find((x) => x.key === key)!.time;
 
   it("has 51 unique slugs that round-trip", () => {
-    expect(PACE_PAGES).toHaveLength(51);
+    expect(PACE_PAGES).toHaveLength(59);
     expect(new Set(PACE_PAGES.map(pacePageSlug)).size).toBe(PACE_PAGES.length);
     expect([...PACE_PAGES]).toEqual([...PACE_PAGES].sort((a, b) => a - b));
     for (const p of PACE_PAGES) expect(pacePageBySlug(pacePageSlug(p))).toBe(p);

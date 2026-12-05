@@ -13,6 +13,7 @@ import {
 import { CITY_PLACE_FEATURES, type CityPlaceFeature } from "@wydolni/core/city-pages";
 import { createScopedT, createScopedTp, type ScopedMessages } from "@wydolni/ui-tokens/i18n/scoped-client";
 import { Button } from "@/components/ui/Button";
+import { downloadBlob } from "@/lib/download";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { newCityFileUrl } from "@/lib/help-paths";
@@ -30,7 +31,6 @@ export function CityFileBuilder({ messages }: { messages: ScopedMessages }) {
   const errorCount = Object.keys(errors).length;
   const ref = useRef<HTMLFormElement>(null);
   const [attempts, setAttempts] = useState(0);
-  const downloadRef = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     // Focus the first invalid field only after a submit attempt, not on every edit.
     if (attempts > 0) {
@@ -50,16 +50,7 @@ export function CityFileBuilder({ messages }: { messages: ScopedMessages }) {
     setResult(r);
     if (!r.ok) setAttempts((n) => n + 1);
   };
-  const download = (r: { filename: string; json: string }) => {
-    const url = URL.createObjectURL(new Blob([r.json], { type: "application/json" }));
-    const a = downloadRef.current;
-    if (a) {
-      a.href = url;
-      a.download = r.filename;
-      a.click();
-    }
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const download = (r: { filename: string; json: string }) => downloadBlob(new Blob([r.json], { type: "application/json" }), r.filename);
   const toggleFeature = (i: number, f: CityPlaceFeature, on: boolean) => {
     const place = form.places[i];
     if (!place) return;
@@ -146,7 +137,6 @@ export function CityFileBuilder({ messages }: { messages: ScopedMessages }) {
             <Button type="button" variant="secondary" className="min-h-11" onClick={() => download(result)}>
               {t("help.cityBuilder.download")}
             </Button>
-            <a ref={downloadRef} className="hidden" aria-hidden="true" tabIndex={-1} />
           </div>
           <p className="text-md text-ink">
             <a href={newCityFileUrl(result.slug, result.json)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
