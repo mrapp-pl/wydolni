@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyTemplate,
+  copyDay,
+  copyMeal,
+  copyYesterday,
+  parseMealTemplate,
+  rankFoods,
+  templateFromEntries,
+  type FoodLogEntry,
+} from "./food-log";
+
+function e(day: string, mealType: string, name: string, extra: Partial<FoodLogEntry> = {}): FoodLogEntry {
+  return { day, mealType, foodId: name, name, grams: 100, kcal: 100, ...extra };
+}
+
+describe("rankFoods", () => {
+  const today = "2026-12-05";
+  it("ranks frequency over a single recent entry", () => {
+    const entries = [
+      e("2026-12-01", "breakfast", "owsianka"),
+      e("2026-12-02", "breakfast", "owsianka"),
+      e("2026-12-03", "breakfast", "owsianka"),
+      e("2026-12-04", "breakfast", "pizza"),
+    ];
+    expect(rankFoods(entries, { today }).map((r) => r.name)).toEqual(["owsianka", "pizza"]);
+  });
+  it("lets recency beat frequency when the old entries are far back", () => {
+    const entries = [
+      e("2026-06-01", "lunch", "stare"),
+      e("2026-06-02", "lunch", "stare"),
+      e("2026-12-04", "lunch", "nowe"),
+    ];
+    expect(rankFoods(entries, { today })[0]!.name).toBe("nowe");
+  });
+  it("boosts the matching meal type, by hour or explicitly", () => {
+    const entries = [e("2026-12-04", "dinner", "makaron"), e("2026-12-04", "breakfast", "jajka")];
+    expect(rankFoods(entries, { today, hour: 8 })[0]!.name).toBe("jajka");
+    expect(rankFoods(entries, { today, hour: 18 })[0]!.name).toBe("makaron");
+    expect(rankFoods(entries, { today, mealType: "dinner", hour: 8 })[0]!.name).toBe("makaron");
+  });
+  it("breaks ties by last day, count, then name; stays stable", () => {
+    const entries = [e("2026-12-04", "snack", "b"), e("2026-12-04", "snack", "a"), e("2026-12-04", "snack", "c")];
+    const names = rankFoods(entries, { today }).map((r) => r.name);
+    expect(names).toEqual(["a", "b", "c"]);
+    expect(rankFoods([...entries].reverse(), { today }).map((r) => r.name)).toEqual(names);
+  });
+  it("groups name-only entries, reports median grams, respects limit and future dates", () => {
+    const entries = [
+      e("2026-12-04", "snack", "Jabłko", { foodId: null, grams: 150 }),
+      e("2026-12-03", "snack", "jabłko", { foodId: null, grams: 200 }),
+      e("2026-12-06", "snack", "banan", { grams: null }),
+    ];
+    const r = rankFoods(entries, { today, limit: 1 });
+    expect(r).toHaveLength(1);
+    const all = rankFoods(entries, { today });
+    expect(all.find((x) => x.name.toLowerCase() === "jabłko")).toMatchObject({ count: 2, typicalGrams: 175 });
+    expect(all.find((x) => x.name === "banan")!.typicalGrams).toBeNull();
+  });
+  it("handles empty input and skips blank names", () => {
+    expect(rankFoods([], { today })).toEqual([]);
+    expect(rankFoods([e("2026-12-04", "snack", "  ")], { today })).toEqual([]);
+  });
+});
+
+describe("copy", () => {
+  const entries = [
+    e("2026-12-04", "breakfast", "owsianka"),
+    e("2026-12-04", "breakfast", "banan"),
+    e("2026-12-04", "dinner", "ryż"),
+    e("2026-12-03", "dinner", "makaron"),
+  ];
+  it("copies a whole day onto another without sharing objects", () => {
+    const out = copyDay(entries, "2026-12-04", "2026-12-05");
+    expect(out).toHaveLength(3);
+    expect(out.every((x) => x.day === "2026-12-05")).toBe(true);
+    expect(out[0]).not.toBe(entries[0]);
+    expect(out[0]!.kcal).toBe(100);
+    expect(entries[0]!.day).toBe("2026-12-04");
+  });
+  it("returns an empty list for an empty day", () => {
+    expect(copyDay(entries, "2026-01-01", "2026-12-05")).toEqual([]);
+    expect(copyYesterday([], "2026-12-05")).toEqual([]);
+  });
+  it("copies yesterday across a month boundary", () => {
+    const out = copyYesterday([e("2026-11-30", "lunch", "zupa")], "2026-12-01");
+    expect(out).toEqual([expect.objectContaining({ day: "2026-12-01", name: "zupa" })]);
+  });
+  it("copies one meal type, optionally under another type", () => {
+    const same = copyMeal(entries, { day: "2026-12-04", mealType: "breakfast" }, { day: "2026-12-05" });
+    expect(same.map((x) => x.name)).toEqual(["owsianka", "banan"]);
+    const moved = copyMeal(entries, { day: "2026-12-04", mealType: "dinner" }, { day: "2026-12-05", mealType: "lunch" });
+    expect(moved).toEqual([expect.objectContaining({ name: "ryż", mealType: "lunch" })]);
+    expect(copyMeal(entries, { day: "2026-12-04", mealType: "snack" }, { day: "2026-12-05" })).toEqual([]);
+  });
+});
+
+describe("meal templates", () => {
+  it("builds a template from entries and applies it", () => {
+    const t = templateFromEntries(" Śniadanie ", "breakfast", [e("2026-12-04", "breakfast", "owsianka", { grams: 60, kcal: 220 })]);
+    expect(t.name).toBe("Śniadanie");
+    expect(t.items[0]).not.toHaveProperty("day");
+    const applied = applyTemplate(t, "2026-12-05");
+    expect(applied).toEqual([expect.objectContaining({ day: "2026-12-05", mealType: "breakfast", grams: 60, kcal: 220 })]);
+    expect(applyTemplate(t, "2026-12-05", "snack")[0]!.mealType).toBe("snack");
+    expect(applyTemplate({ ...t, mealType: null }, "2026-12-05")[0]!.mealType).toBe("snack");
+  });
+  it("round-trips through parseMealTemplate", () => {
+    const t = templateFromEntries("x", null, [e("2026-12-04", "lunch", "zupa", { proteinG: 5 })]);
+    const parsed = parseMealTemplate(JSON.parse(JSON.stringify(t)));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.template.items[0]!.proteinG).toBe(5);
+  });
+  it("rejects invalid templates without throwing", () => {
+    const good = { name: "a", mealType: "lunch", items: [{ name: "x", kcal: 10 }] };
+    expect(parseMealTemplate(good).ok).toBe(true);
+    for (const bad of [
+      null,
+      "x",
+      { ...good, name: " " },
+      { ...good, name: "n".repeat(81) },
+      { ...good, items: [] },
+      { ...good, items: "x" },
+      { ...good, mealType: 5 },
+      { ...good, items: [{ name: "x" }] },
+      { ...good, items: [{ name: "x", kcal: -1 }] },
+      { ...good, items: [{ name: "x", kcal: Number.NaN }] },
+      { ...good, items: [{ name: "x", kcal: 1, grams: "100" }] },
+      { ...good, items: [{ name: "x", kcal: 1, proteinG: -2 }] },
+      { ...good, items: [null] },
+      { ...good, items: Array.from({ length: 51 }, () => ({ name: "x", kcal: 1 })) },
+    ]) {
+      expect(parseMealTemplate(bad).ok).toBe(false);
+    }
+  });
+});
