@@ -2,6 +2,10 @@
 
 Najpierw przeczytaj [`ZASADY.md`](ZASADY.md) i `CLAUDE.md`.
 
+> **Wstrzymane od 5.12.2026 (decyzja właściciela, #1130).** Nie dodajemy nowych kalkulatorów, poradników, stron
+> ani fraz. Ta rola tylko naprawia błędy w istniejących stronach (zepsute linki, złe dane strukturalne, błędne liczby).
+> Reszta tego pliku jest historyczna, dopóki właściciel nie zdejmie wstrzymania.
+
 ## Cel
 Ruch z wyszukiwarek na polskie frazy biegowe i fitness, przede wszystkim na **darmowe kalkulatory** i katalog
 jednostek treningowych — to wejście do aplikacji.

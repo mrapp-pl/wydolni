@@ -82,7 +82,7 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
       <Field label={t("races.form.name")} marker="required" value={name} onChangeText={setName} error={submitted && name.trim() === "" ? t("races.form.nameError") : undefined} />
       <Field
         label={t("races.form.date")}
-        hint="np. 18.04.2027 albo 2027-04-18"
+        hint={t("races.form.dateHint")}
         numeric
         keyboardType={DIGITS_WITH_PUNCTUATION}
         autoCorrect={false}

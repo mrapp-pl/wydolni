@@ -14,7 +14,7 @@ export const plCalc = {
     favouriteNote: "Zapisujemy tylko na tym urządzeniu.",
     allTitle: "Wszystkie kalkulatory według celu",
     showAll: "Pokaż wszystkie ({n})",
-    countLabel: "{n} kalkulatorów",
+    countLabel: { one: "{count} kalkulator", few: "{count} kalkulatory", many: "{count} kalkulatorów", other: "{count} kalkulatora" },
     exampleLabel: plCalcExampleLabel,
     backToGoal: "Kalkulatory: {goal}",
     neighboursLabel: "Zobacz też",

@@ -10,7 +10,9 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { ExternalLink } from "@/components/ui/ExternalLink";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { HubHeader } from "@/components/ui/HubHeader";
+import { PAGE_STACK } from "@/components/ui/layout";
 import { RACE_SUGGEST_URL } from "@/lib/feedback-links";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
 import { PrintButton } from "@/components/ui/PrintButton";
@@ -51,16 +53,16 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RacesCatalogPage() {
   const { today, races, feeds } = await loadRaces();
   const months = groupRacesByMonth(races);
-  const graph = [
-    breadcrumbJsonLd([
-      { name: t("calc.common.home"), path: "/" },
-      { name: t("starty.name"), path: PATH },
-    ]),
+  const crumbs = [
+    { name: t("calc.common.home"), path: "/" },
+    { name: t("starty.name"), path: PATH },
   ];
+  const graph = [breadcrumbJsonLd(crumbs)];
 
   return (
-    <>
-      <PageHeader decor title={t("starty.name")} lead={t("starty.lead")} />
+    <div className={PAGE_STACK}>
+      <Breadcrumbs crumbs={crumbs} label={t("starty.crumbsLabel")} />
+      <HubHeader decor title={t("starty.name")} lead={t("starty.lead")} />
       <FreeNote />
       {races.length === 0 ? (
         <EmptyState
@@ -89,10 +91,12 @@ export default async function RacesCatalogPage() {
       ) : (
         <>
           <div className="flex flex-col items-start gap-2 print:hidden">
-            <PrintButton label={t("starty.print")} />
-            <a href="/starty/kalendarz.ics" download className={buttonClasses("secondary", "md")}>
-              {t("starty.allIcs")}
-            </a>
+            <div className="flex flex-wrap gap-2">
+              <PrintButton label={t("starty.print")} />
+              <a href="/starty/kalendarz.ics" download className={buttonClasses("secondary", "md")}>
+                {t("starty.allIcs")}
+              </a>
+            </div>
             <p className="max-w-prose text-sm text-muted">{t("starty.allIcsHint")}</p>
             {feeds.length > 0 ? (
               <details className="max-w-prose">
@@ -143,16 +147,13 @@ export default async function RacesCatalogPage() {
                           </Link>
                         </h3>
                         <p className="mt-0.5 text-sm text-muted [overflow-wrap:anywhere]">
-                          <time dateTime={r.date}>{formatDayLong(r.date)}</time> · {r.city}
+                          <time dateTime={r.date}>{formatDayLong(r.date)}</time> · {r.city} · {r.distancesKm.map(raceDistanceLabel).join(", ")}
                         </p>
-                        <p className="mt-2 text-md text-ink [overflow-wrap:anywhere]">
-                          {t("starty.distances")}: {r.distancesKm.map(raceDistanceLabel).join(", ")}
-                        </p>
-                        <p className="mt-2 text-sm text-muted">
-                          {t("starty.checked", { date: formatDayLong(r.checkedAt) })}
-                          {isStaleRace(r, today) ? <> · {t("starty.stale")}</> : null}
-                        </p>
-                        <p className="mt-2 text-sm">
+                        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                          <span>
+                            {t("starty.checked", { date: formatDayLong(r.checkedAt) })}
+                            {isStaleRace(r, today) ? <> · {t("starty.stale")}</> : null}
+                          </span>
                           <ExternalLink href={r.sourceUrl} className={`relative z-10 ${INLINE_LINK}`}>
                             {t("starty.source")}
                           </ExternalLink>
@@ -183,14 +184,16 @@ export default async function RacesCatalogPage() {
           </section>
         </>
       )}
-      <p className="max-w-prose text-sm text-muted">
-        {t("starty.addHint")}{" "}
-        <ExternalLink href={RACE_SUGGEST_URL} className="text-accent underline underline-offset-2">
-          {t("starty.add")}
-        </ExternalLink>{" "}
-        {t("starty.addAccount")}
-      </p>
+      {races.length > 0 ? (
+        <p className="max-w-prose text-sm text-muted">
+          {t("starty.addHint")}{" "}
+          <ExternalLink href={RACE_SUGGEST_URL} className="text-accent underline underline-offset-2">
+            {t("starty.add")}
+          </ExternalLink>{" "}
+          {t("starty.addAccount")}
+        </p>
+      ) : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
-    </>
+    </div>
   );
 }

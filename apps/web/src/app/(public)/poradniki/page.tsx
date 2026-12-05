@@ -72,7 +72,6 @@ import { metadata as mFirstMarathon } from "./pierwszy-maraton/page";
 import { metadata as mTravel } from "./dojazd-i-nocleg-przed-startem/page";
 import { metadata as mReadPlan } from "./jak-czytac-plan-treningowy/page";
 import { metadata as mCommute } from "./bieganie-do-pracy-poradnik/page";
-import { FreeNote } from "@/components/site/FreeNote";
 import { groupGuides, GROUP_VISIBLE, START_HERE_SLUGS, type GuideGroupId } from "./groups";
 
 const GROUP_ICON: Record<GuideGroupId, IconName> = { start: "run", race: "races", training: "trends", gear: "shoes", conditions: "flame", routes: "goals", other: "blog" };
@@ -215,7 +214,6 @@ export default function GuidesHubPage() {
           />
         }
       />
-      <FreeNote />
       <OpenOnHash />
       <section data-search-hide aria-labelledby="guides-start-here" className="flex flex-col gap-3">
         <h2 id="guides-start-here" className={H2_CLASS}>
@@ -238,20 +236,21 @@ export default function GuidesHubPage() {
             const shown = group.items.slice(0, GROUP_VISIBLE);
             const rest = group.items.slice(GROUP_VISIBLE);
             return (
-              <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="flex scroll-mt-4 flex-col gap-2">
-                <div className="flex items-start gap-3">
-                  <span aria-hidden="true" className="mt-0.5 text-accent">
-                    <Icon name={GROUP_ICON[group.id]} size={22} />
-                  </span>
-                  <div className="flex flex-col">
-                    <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
-                      {tc(group.labelKey)}
-                    </h3>
-                    <p className="text-sm text-muted">{tc(`guides.hub.groupHints.${group.id}`)}</p>
-                  </div>
-                </div>
-                <Disclosure summary={tc("guides.hub.showGroup").replace("{count}", String(group.items.length))}>
+              <section key={group.id} id={group.id} data-search-section aria-labelledby={`guides-${group.id}`} className="scroll-mt-4">
+                <Disclosure
+                  summary={
+                    <span className="flex items-center gap-3">
+                      <span aria-hidden="true" className="text-accent">
+                        <Icon name={GROUP_ICON[group.id]} size={22} />
+                      </span>
+                      <h3 id={`guides-${group.id}`} className="text-md font-semibold text-ink">
+                        {tc(group.labelKey)} <span className="font-normal text-muted">({group.items.length})</span>
+                      </h3>
+                    </span>
+                  }
+                >
                   <div className="flex flex-col gap-3">
+                    <p className="text-sm text-muted">{tc(`guides.hub.groupHints.${group.id}`)}</p>
                     <CardGrid>{shown.map(card)}</CardGrid>
                     {rest.length > 0 ? (
                       <Disclosure summary={tc("guides.hub.showRest").replace("{count}", String(rest.length))}>

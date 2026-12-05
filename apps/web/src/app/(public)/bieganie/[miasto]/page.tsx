@@ -7,9 +7,9 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { Badge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { ArticleLayout } from "@/components/article/ArticleLayout";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { H2_CLASS } from "@/components/ui/layout";
 
 type Props = { params: Promise<{ miasto: string }> };
 
@@ -80,60 +80,57 @@ export default async function CityPage({ params }: Props) {
   ];
   return (
     <>
-      <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
-      <PageHeader title={h1} lead={city.intro} />
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-md font-semibold text-ink">{t("bieganie.placesHeading")}</h2>
-        <ul className="flex flex-col gap-2">
-          {city.places.map((p) => (
-            <li key={p.name} className="max-w-prose text-md text-ink">
-              <strong>{p.name}.</strong> {p.note}
-              {p.features && (
-                <ul aria-label={t("bieganie.featuresLabel")} className="mt-1 flex flex-wrap gap-2">
-                  {p.features.map((f) => (
-                    <li key={f}><Badge tone="outline" className="font-normal">{t(`bieganie.feature.${f}`)}</Badge></li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="max-w-prose text-sm text-muted">{cityVerificationNote(city)}</p>
-      </Card>
-      <Card className="flex flex-col gap-2">
-        <h2 className="text-md font-semibold text-ink">{t("bieganie.sourcesHeading")}</h2>
-        <ul className="flex flex-col gap-1">
-          {city.sources.map((s) => (
-            <li key={s.url}>
-              <a href={s.url} rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">
-                {s.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <p className="max-w-prose text-sm text-muted">{t("bieganie.noDates")}</p>
-      </Card>
-      <Card className="flex flex-col gap-2">
-        <h2 className="text-md font-semibold text-ink">{t("bieganie.toolsHeading")}</h2>
-        <ul className="flex flex-col gap-1">
-          {tools.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">{l.label}</Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <Card className="flex flex-col gap-2">
-        <h2 className="text-md font-semibold text-ink">{t("bieganie.otherHeading")}</h2>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {readCityPages().filter((c) => c.slug !== city.slug).map((c) => (
-            <li key={c.slug}>
-              <Link href={pathOf(c.slug)} className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">{c.name}</Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <HealthDisclaimer kind="general" />
+      <ArticleLayout
+        title={h1}
+        path={pathOf(city.slug)}
+        lead={city.intro}
+        modified={city.verifiedAt ?? CONTENT_MODIFIED}
+        hub={{ name: t("bieganie.crumb"), path: "/bieganie" }}
+        links={tools}
+      >
+        <section aria-labelledby="city-places" className="flex flex-col gap-3">
+          <h2 id="city-places" className={H2_CLASS}>{t("bieganie.placesHeading")}</h2>
+          <ul className="flex flex-col gap-3">
+            {city.places.map((p) => (
+              <li key={p.name} className="max-w-prose text-md text-ink">
+                <strong>{p.name}.</strong> {p.note}
+                {p.features && (
+                  <ul aria-label={t("bieganie.featuresLabel")} className="mt-1 flex flex-wrap gap-2">
+                    {p.features.map((f) => (
+                      <li key={f}><Badge tone="outline" className="font-normal">{t(`bieganie.feature.${f}`)}</Badge></li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="max-w-prose text-sm text-muted">{cityVerificationNote(city)}</p>
+        </section>
+        <div className="flex max-w-prose flex-col gap-3">
+          <Disclosure summary={t("bieganie.sourcesHeading")}>
+            <ul className="flex flex-col">
+              {city.sources.map((s) => (
+                <li key={s.url}>
+                  <a href={s.url} rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-sm text-muted">{t("bieganie.noDates")}</p>
+          </Disclosure>
+          <Disclosure summary={t("bieganie.otherHeading")}>
+            <ul className="flex flex-wrap gap-x-4">
+              {readCityPages().filter((c) => c.slug !== city.slug).map((c) => (
+                <li key={c.slug}>
+                  <Link href={pathOf(c.slug)} className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">{c.name}</Link>
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
+        </div>
+        <HealthDisclaimer kind="general" />
+      </ArticleLayout>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
