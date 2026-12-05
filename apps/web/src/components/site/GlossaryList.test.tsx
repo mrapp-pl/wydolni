@@ -44,11 +44,11 @@ describe("GlossaryList disclosures", () => {
     { term: "Cooper", definition: "d", href: "/a", linkLabel: "a" },
     { term: "Taper", definition: "d", href: "/b", linkLabel: "b" },
   ];
-  it("merges two tiny letters into one open range", () => {
+  it("merges two tiny letters into one range, collapsed by default (#1172)", () => {
     const html = renderToStaticMarkup(<GlossaryList terms={terms} labels={labels} />);
     const details = html.match(/<details[^>]*>/g) ?? [];
     expect(details).toHaveLength(1);
-    expect(details[0]).toContain(" open");
+    expect(details[0]).not.toContain(" open");
     expect(html).toContain("C–T");
   });
   it("keeps every term in the HTML even inside a closed group", () => {
