@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { ChipLink } from "@/components/ui/ChipLink";
 import { Card } from "@/components/ui/Card";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 import { H2_CLASS } from "@/components/ui/layout";
@@ -19,7 +20,6 @@ export function RelatedCalculators({ slugs }: { slugs: readonly string[] | undef
   const own = resolveCalculators(slugs);
   const calcs = own.length > 0 ? own : resolveCalculators(DEFAULT_CALCULATOR_SLUGS);
   const [first, ...others] = calcs;
-  const chip = "inline-flex min-h-11 items-center rounded-pill border border-line px-4 font-semibold text-accent";
   return (
     <section aria-labelledby="co-dalej" className="flex flex-col gap-3">
       <h2 id="co-dalej" className={H2_CLASS}>
@@ -36,15 +36,11 @@ export function RelatedCalculators({ slugs }: { slugs: readonly string[] | undef
       <ul className="flex list-none flex-wrap gap-2 p-0">
         {others.map((c) => (
           <li key={c.id}>
-            <Link href={`/kalkulatory/${c.slug}`} className={chip}>
-              {t(`calc.calculators.${c.id}.title`)}
-            </Link>
+            <ChipLink href={`/kalkulatory/${c.slug}`}>{t(`calc.calculators.${c.id}.title`)}</ChipLink>
           </li>
         ))}
         <li>
-          <Link href="/plan-na-cel" className={chip}>
-            {t("blog.post.nextGoalPlan")}
-          </Link>
+          <ChipLink href="/plan-na-cel">{t("blog.post.nextGoalPlan")}</ChipLink>
         </li>
       </ul>
     </section>
