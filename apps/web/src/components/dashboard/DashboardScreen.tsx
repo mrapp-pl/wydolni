@@ -17,13 +17,28 @@ import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { useSave } from "@/components/ui/useSave";
 import { GoalTiles } from "./GoalTiles";
-import { BreakReturnCard, FEELING_HASH, MissedCard } from "@/components/plan/AdaptPanel";
+import {
+  BreakReturnCard,
+  FEELING_HASH,
+  MissedCard,
+} from "@/components/plan/AdaptPanel";
 import { ADD_WORKOUT_HASH } from "@/components/journal/links";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { FirstPlanCard } from "./FirstPlanCard";
+import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
+import { isFirstRun } from "./first-run";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
-import { buildTiles, foodToday, lastWeekView, lifestyle, loadDashboard, runs, scopedGoals, stepsWeek } from "./model";
+import {
+  buildTiles,
+  foodToday,
+  lastWeekView,
+  lifestyle,
+  loadDashboard,
+  runs,
+  scopedGoals,
+  stepsWeek,
+} from "./model";
 import { TodayCard } from "./TodayCard";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
 import { H1_CLASS } from "@/components/ui/layout";
@@ -31,7 +46,15 @@ import { H1_CLASS } from "@/components/ui/layout";
 const SCALE = ["1", "2", "3", "4", "5"] as const;
 
 /** Samopoczucie w dwóch wierszach (nastrój, energia) — jedno kliknięcie, bez opisu. */
-function MoodCard({ goals, today, onSaved }: { goals: GoalsData; today: string; onSaved: () => void }) {
+function MoodCard({
+  goals,
+  today,
+  onSaved,
+}: {
+  goals: GoalsData;
+  today: string;
+  onSaved: () => void;
+}) {
   const day = goals.data.days.find((d) => d.day === today);
   const options = SCALE.map((v) => ({ value: v, label: v }));
   const save = useSave();
@@ -42,10 +65,18 @@ function MoodCard({ goals, today, onSaved }: { goals: GoalsData; today: string; 
       {(["mood", "energy"] as const).map((field) => {
         const value = day?.[field];
         return (
-          <div key={field} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <div
+            key={field}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
+          >
             <span className="text-sm text-ink">
               <span className="font-medium">{t(`goals.mood.${field}`)}</span>
-              {typeof value === "number" ? <span className="text-muted"> · {t(`goals.mood.scale.s${value}` as "goals.mood.scale.s1")}</span> : null}
+              {typeof value === "number" ? (
+                <span className="text-muted">
+                  {" "}
+                  · {t(`goals.mood.scale.s${value}` as "goals.mood.scale.s1")}
+                </span>
+              ) : null}
             </span>
             <Segmented
               label={t(`goals.mood.${field}`)}
@@ -53,7 +84,9 @@ function MoodCard({ goals, today, onSaved }: { goals: GoalsData; today: string; 
               value={typeof value === "number" ? String(value) : ""}
               options={options}
               onChange={async (v) => {
-                const ok = await save.run(() => goalRepos().wellness.saveDay(today, { [field]: Number(v) }));
+                const ok = await save.run(() =>
+                  goalRepos().wellness.saveDay(today, { [field]: Number(v) }),
+                );
                 setSaved(ok);
                 if (ok) onSaved();
               }}
@@ -78,9 +111,19 @@ const noSubscription = () => () => {};
 
 /** Powitanie zależne od pory dnia; godzinę znamy dopiero w przeglądarce (prerender pokazuje neutralne). */
 function useGreeting(): string {
-  const hour = useSyncExternalStore(noSubscription, () => warsawHour(new Date()), () => null);
+  const hour = useSyncExternalStore(
+    noSubscription,
+    () => warsawHour(new Date()),
+    () => null,
+  );
   if (hour === null) return t("dashboard.title");
-  return t(hour < 11 ? "dashboard.greeting.morning" : hour < 18 ? "dashboard.greeting.day" : "dashboard.greeting.evening");
+  return t(
+    hour < 11
+      ? "dashboard.greeting.morning"
+      : hour < 18
+        ? "dashboard.greeting.day"
+        : "dashboard.greeting.evening",
+  );
 }
 
 /**
@@ -94,29 +137,55 @@ export function DashboardScreen() {
   const greeting = useGreeting();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
   const [breakShown, setBreakShown] = useState(false);
+  // Pominięcie pierwszego uruchomienia pamiętamy w przeglądarce (nie w bazie).
+  const [firstRunSkipped, setFirstRunSkipped] = useState(readFirstRunDismissed);
   // Jedzenie na dziś: ten sam model dnia co ekran „Żywienie” (tylko tryb lifestyle/oba i po zgodzie na dziennik żywienia).
   const nutritionRepos = useRepos();
-  const wantFood = Boolean(data && today && states && lifestyle(data.userType) && states.nutrition_data.granted);
-  const dayState = useDayData(nutritionRepos, wantFood ? today : null, states ? states.health_data.granted : null);
+  const wantFood = Boolean(
+    data &&
+    today &&
+    states &&
+    lifestyle(data.userType) &&
+    states.nutrition_data.granted,
+  );
+  const dayState = useDayData(
+    nutritionRepos,
+    wantFood ? today : null,
+    states ? states.health_data.granted : null,
+  );
 
-  if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today || !states)
+    return (
+      <Loading text={t("common.loading")} error={error} onRetry={reload} />
+    );
 
   const granted = grantedFrom(states);
   const type = data.userType;
   const goals = scopedGoals(data.goals, granted);
-  const food = dayState.data ? foodToday(dayState.data, computeDay(dayState.data)) : null;
+  const food = dayState.data
+    ? foodToday(dayState.data, computeDay(dayState.data))
+    : null;
   const tiles = buildTiles(data, today, granted, food?.kcal ?? null);
   const showRun = runs(type);
   const showLife = lifestyle(type);
   const missing: GatedPurpose[] = showLife
-    ? ([!granted.nutrition_data ? "nutrition_data" : null, !granted.health_data ? "health_data" : null].filter(Boolean) as GatedPurpose[])
+    ? ([
+        !granted.nutrition_data ? "nutrition_data" : null,
+        !granted.health_data ? "health_data" : null,
+      ].filter(Boolean) as GatedPurpose[])
     : [];
   const todays = data.days.filter((d) => d.day === today);
-  const executedToday = data.executed.find((e) => e.date === today)?.distanceKm ?? null;
-  const raceName = (id: string | null) => goals.races.find((r) => r.race.id === id)?.race.name;
+  const executedToday =
+    data.executed.find((e) => e.date === today)?.distanceKm ?? null;
+  const raceName = (id: string | null) =>
+    goals.races.find((r) => r.race.id === id)?.race.name;
   const steps = stepsWeek(goals, today);
   const showMood = showLife && Boolean(granted.health_data);
-  const lastWeek = showRun ? lastWeekView({ ...data, goals }, today, Boolean(granted.health_data)) : null;
+  const lastWeek = showRun
+    ? lastWeekView({ ...data, goals }, today, Boolean(granted.health_data))
+    : null;
+
+  const firstRun = !firstRunSkipped && isFirstRun(data, food?.kcal.eaten ?? 0);
 
   return (
     <>
@@ -134,59 +203,98 @@ export function DashboardScreen() {
               {t("dashboard.quick.meal")}
             </ButtonLink>
           ) : null}
-          <ButtonLink href={`/app/dziennik${ADD_WORKOUT_HASH}`} variant="secondary" size="sm">
+          <ButtonLink
+            href={`/app/dziennik${ADD_WORKOUT_HASH}`}
+            variant="secondary"
+            size="sm"
+          >
             <Icon name="plus" size={16} />
             {t("dashboard.quick.workout")}
           </ButtonLink>
           {showRun && data.hasUpcomingPlan ? (
-            <ButtonLink href={`/app/plan${FEELING_HASH}`} variant="secondary" size="sm">
+            <ButtonLink
+              href={`/app/plan${FEELING_HASH}`}
+              variant="secondary"
+              size="sm"
+            >
               {t("plan.adapt.open")}
             </ButtonLink>
           ) : null}
         </div>
       </header>
 
-      <GoalTiles tiles={tiles} missing={missing} />
-
-      {showRun ? <ReluctanceCard /> : null}
-
-      {showRun && !data.hasUpcomingPlan ? <FirstPlanCard /> : null}
-
-      {showRun ? <YearPromoCard today={today} /> : null}
-
-      {lastWeek ? <LastWeekCard view={lastWeek} /> : null}
-
-      {showRun && data.hasUpcomingPlan ? <BreakReturnCard today={today} onApplied={reload} onVisible={setBreakShown} /> : null}
-
-      {showRun && data.hasUpcomingPlan && !breakShown ? <MissedCard today={today} onApplied={reload} /> : null}
-
-      <div className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <TodayCard
-          rows={showRun ? todays : []}
-          athlete={data.athlete}
-          executedKm={executedToday}
-          raceName={raceName}
-          weekHasPlan={data.days.length > 0}
-          showWorkout={showRun}
-          food={food}
-          onAddWater={async (ml) => {
-            await nutritionRepos.nutrition.addWater(today, ml);
-            dayState.reload();
-            reload();
-          }}
-          onChanged={reload}
+      {firstRun ? (
+        <FirstRunCard
+          userType={type}
+          onDismiss={() => setFirstRunSkipped(true)}
         />
-        {showRun ? (
-          <RunWeekCard data={data} today={today} />
-        ) : granted.health_data ? (
-          <StepsWeekCard days={steps.days} target={steps.target} today={today} />
-        ) : null}
-      </div>
+      ) : null}
 
-      <div className={showMood ? "grid gap-4 wide:grid-cols-2" : "grid gap-4"}>
-        <HabitsToday habits={goals.habits} today={today} onChanged={reload} />
-        {showMood ? <MoodCard goals={goals} today={today} onSaved={reload} /> : null}
-      </div>
+      {firstRun ? null : (
+        <>
+          <GoalTiles tiles={tiles} missing={missing} />
+
+          {showRun ? <ReluctanceCard /> : null}
+
+          {showRun && !data.hasUpcomingPlan ? <FirstPlanCard /> : null}
+
+          {showRun ? <YearPromoCard today={today} /> : null}
+
+          {lastWeek ? <LastWeekCard view={lastWeek} /> : null}
+
+          {showRun && data.hasUpcomingPlan ? (
+            <BreakReturnCard
+              today={today}
+              onApplied={reload}
+              onVisible={setBreakShown}
+            />
+          ) : null}
+
+          {showRun && data.hasUpcomingPlan && !breakShown ? (
+            <MissedCard today={today} onApplied={reload} />
+          ) : null}
+
+          <div className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <TodayCard
+              rows={showRun ? todays : []}
+              athlete={data.athlete}
+              executedKm={executedToday}
+              raceName={raceName}
+              weekHasPlan={data.days.length > 0}
+              showWorkout={showRun}
+              food={food}
+              onAddWater={async (ml) => {
+                await nutritionRepos.nutrition.addWater(today, ml);
+                dayState.reload();
+                reload();
+              }}
+              onChanged={reload}
+            />
+            {showRun ? (
+              <RunWeekCard data={data} today={today} />
+            ) : granted.health_data ? (
+              <StepsWeekCard
+                days={steps.days}
+                target={steps.target}
+                today={today}
+              />
+            ) : null}
+          </div>
+
+          <div
+            className={showMood ? "grid gap-4 wide:grid-cols-2" : "grid gap-4"}
+          >
+            <HabitsToday
+              habits={goals.habits}
+              today={today}
+              onChanged={reload}
+            />
+            {showMood ? (
+              <MoodCard goals={goals} today={today} onSaved={reload} />
+            ) : null}
+          </div>
+        </>
+      )}
     </>
   );
 }
