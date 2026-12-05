@@ -27,6 +27,7 @@ export const metadata: Metadata = {
   openGraph: { title, description, url: absoluteUrl("/tempo"), locale: "pl_PL", type: "website", images: [OG_IMAGE] },
 };
 
+const searchPlaceholder = tc("calc.tempoHub.searchPlaceholder");
 const hub = (field: string) => `calc.tempoHub.${field}` as ContentKey;
 const targetName = (slug: string) => tc(`calc.targets.items.${slug}.name` as ContentKey);
 
@@ -129,6 +130,7 @@ export default function TempoHubPage() {
             containerId="tempo-tables"
             countTemplate={tc("calc.tempoHub.searchCount")}
             emptyText={tc("calc.tempoHub.searchEmpty")}
+            placeholder={searchPlaceholder}
           />
         }
       />
@@ -158,12 +160,21 @@ export default function TempoHubPage() {
           <p className="text-sm text-muted">{tc("calc.tempoHub.nextLead")}</p>
         </div>
         <CardGrid aria-label={tc("calc.tempoHub.linksTitle")}>
-          {calcLinks.map((l) => (
+          {calcLinks.slice(0, 3).map((l) => (
             <CardGridItem key={l.href}>
               <ContentCard href={l.href} title={l.label} variant="row" />
             </CardGridItem>
           ))}
         </CardGrid>
+        <ul className="flex flex-wrap gap-2">
+          {calcLinks.slice(3).map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
       <section aria-labelledby="tempo-goals" className="flex flex-col gap-3">
         <h2 id="tempo-goals" className={H2_CLASS}>
@@ -182,7 +193,7 @@ export default function TempoHubPage() {
           </ul>
         </Disclosure>
       </section>
-      <PaceTablesLinks />
+      <PaceTablesLinks collapsed />
       <section aria-labelledby="tempo-faq" className="flex flex-col gap-3">
         <h2 id="tempo-faq" className={H2_CLASS}>
           {tc("calc.tempoHub.faqTitle")}

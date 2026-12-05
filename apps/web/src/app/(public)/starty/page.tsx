@@ -183,13 +183,15 @@ export default async function RacesCatalogPage() {
           </section>
         </>
       )}
-      <p className="max-w-prose text-sm text-muted">
-        {t("starty.addHint")}{" "}
-        <ExternalLink href={RACE_SUGGEST_URL} className="text-accent underline underline-offset-2">
-          {t("starty.add")}
-        </ExternalLink>{" "}
-        {t("starty.addAccount")}
-      </p>
+      {races.length > 0 ? (
+        <p className="max-w-prose text-sm text-muted">
+          {t("starty.addHint")}{" "}
+          <ExternalLink href={RACE_SUGGEST_URL} className="text-accent underline underline-offset-2">
+            {t("starty.add")}
+          </ExternalLink>{" "}
+          {t("starty.addAccount")}
+        </p>
+      ) : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
