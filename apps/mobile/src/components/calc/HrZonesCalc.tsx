@@ -6,7 +6,7 @@ import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
-import { CalcInput, Chips, FieldPair, formatHrRange, numberValue, ResultEmpty, ResultHero, ResultNote, ResultRow } from "./parts";
+import { AdvancedOptions, CalcInput, Chips, FieldPair, formatHrRange, numberValue, ResultEmpty, ResultHero, ResultNote, ResultRow } from "./parts";
 
 // Wzór: apps/web/src/components/calc/HrZonesCalc.tsx (te same reguły i teksty).
 
@@ -101,12 +101,14 @@ export function HrZonesCalc() {
           </View>
         ) : null}
         {mode !== "hrmax" ? (
-          <HrInput
-            label={t("calc.calculators.hrZones.hrmaxOptional")}
-            hint={t("calc.calculators.hrZones.hrmaxFillHint")}
-            value={hrmax}
-            onChange={setHrmax}
-          />
+          <AdvancedOptions>
+            <HrInput
+              label={t("calc.calculators.hrZones.hrmaxOptional")}
+              hint={t("calc.calculators.hrZones.hrmaxFillHint")}
+              value={hrmax}
+              onChange={setHrmax}
+            />
+          </AdvancedOptions>
         ) : null}
       </Card>
 
