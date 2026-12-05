@@ -11,6 +11,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { StickyAction } from "@/components/ui/StickyAction";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { downloadBlob } from "@/lib/download";
 import { fieldClass } from "./fields";
 
 const DISTANCES = [
@@ -79,15 +80,7 @@ export function GoalPlanTool() {
     );
     if (!result.ok) return result.issue === "base_km" ? failBase(t("plany.goal.issues.base_km")) : setIssue(result.issue);
     setIssue(null);
-    const blob = new Blob([result.ics], { type: "text/calendar;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = t("plany.goal.fileName");
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(new Blob([result.ics], { type: "text/calendar;charset=utf-8" }), t("plany.goal.fileName"));
     setReady({ weeks: result.block.weeks.length, events: result.eventCount });
   };
 

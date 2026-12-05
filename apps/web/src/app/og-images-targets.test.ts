@@ -43,3 +43,24 @@ describe("per-guide Open Graph images", () => {
     expect(readFileSync(resolve(dir, guide, "page.tsx"), "utf8")).not.toContain("OG_IMAGE");
   });
 });
+
+describe("tool, plan and calculator pages with their own Open Graph image", () => {
+  const dirs = [
+    ...readdirSync(resolve(app, "narzedzia"), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => `narzedzia/${e.name}`),
+    "plany/od-zera-do-5-km",
+    "plany/powrot-po-przerwie",
+    "plany/marszobieg-z-wozkiem",
+    "kalkulatory/trail",
+    "kalkulatory/wyzwanie-4-tygodnie",
+  ];
+
+  it("covers every tool folder plus the listed plan and calculator pages", () => {
+    expect(dirs.length).toBeGreaterThanOrEqual(28);
+  });
+
+  it.each(dirs)("%s has an opengraph-image from its own title and the page does not add the generic image", (dir) => {
+    expect(readdirSync(resolve(app, dir))).toContain("opengraph-image.tsx");
+    expect(readFileSync(resolve(app, dir, "opengraph-image.tsx"), "utf8")).toContain("toolOgImage(String(");
+    expect(readFileSync(resolve(app, dir, "page.tsx"), "utf8")).not.toContain("OG_IMAGE");
+  });
+});

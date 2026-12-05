@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatInt,
   normalizeClock,
   parseClockPhone,
   parseNumberInRange,
@@ -1050,5 +1051,19 @@ describe("treadmillGoalTable rows used by the mobile treadmill calculator", () =
     }
     for (const r of rows) expect(r.kmh).toBeCloseTo(3600 / r.paceSecPerKm, 9);
     expect(rows.find((r) => r.distance === "10k" && r.timeSeconds === 3600)?.kmh).toBeCloseTo(10, 9);
+  });
+});
+
+describe("formatInt", () => {
+  it("groups thousands consistently with a non-breaking space", () => {
+    expect(formatInt(999)).toBe("999");
+    expect(formatInt(1000)).toBe("1 000");
+    expect(formatInt(6667)).toBe("6 667");
+    expect(formatInt(13333)).toBe("13 333");
+  });
+  it("rounds, handles negatives and non-finite values", () => {
+    expect(formatInt(6666.6)).toBe("6 667");
+    expect(formatInt(-1500)).toBe("−1 500");
+    expect(formatInt(Number.NaN)).toBe("–");
   });
 });

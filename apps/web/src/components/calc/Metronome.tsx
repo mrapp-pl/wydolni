@@ -2,17 +2,30 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { beatIntervalMs, clampMetronomeBpm, metronomeBpmFromDraft, metronomeBpmFromParam, METRONOME_BPM } from "@wydolni/core/metronome";
+import {
+  beatIntervalMs,
+  clampMetronomeBpm,
+  metronomeBeatsToQueue,
+  metronomeBpmFromDraft,
+  metronomeBpmFromParam,
+  METRONOME_BPM,
+  METRONOME_HIDDEN_HORIZON_S,
+  METRONOME_LOOKAHEAD_S,
+} from "@wydolni/core/metronome";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { useWakeLock } from "@/lib/wake-lock";
 import { fieldClass } from "./fields";
 
-/** Scheduling horizon: beats are queued on the audio clock this far ahead, so timer jitter does not move them. */
-const LOOKAHEAD_S = 0.12;
 const TICK_MS = 25;
 
-function click(ctx: AudioContext, at: number) {
+/** A queued click; kept so beats queued for a hidden page can be cancelled when it comes back. */
+interface QueuedClick {
+  at: number;
+  osc: OscillatorNode;
+}
+
+function click(ctx: AudioContext, at: number): QueuedClick {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.frequency.value = 1000;
@@ -21,6 +34,7 @@ function click(ctx: AudioContext, at: number) {
   osc.connect(gain).connect(ctx.destination);
   osc.start(at);
   osc.stop(at + 0.06);
+  return { at, osc };
 }
 
 /** Running metronome: cadence from `?bpm=`, beats scheduled on the Web Audio clock; no network calls. */
@@ -35,6 +49,7 @@ export function Metronome() {
   const ctxRef = useRef<AudioContext | null>(null);
   const bpmRef = useRef(bpm);
   const nextAt = useRef(0);
+  const queued = useRef<QueuedClick[]>([]);
   const wakeNote = useWakeLock(running);
 
   useEffect(() => {
@@ -51,14 +66,50 @@ export function Metronome() {
     const ctx = ctxRef.current;
     if (!ctx) return;
     nextAt.current = ctx.currentTime + 0.05;
-    const id = window.setInterval(() => {
+    queued.current = [];
+    // While the page is hidden browsers throttle timers, so beats are queued minutes ahead on the audio clock.
+    const tick = () => {
       const interval = (beatIntervalMs(bpmRef.current) ?? 60000 / METRONOME_BPM.default) / 1000;
-      while (nextAt.current < ctx.currentTime + LOOKAHEAD_S) {
-        click(ctx, nextAt.current);
-        nextAt.current += interval;
+      const horizon = document.visibilityState === "hidden" ? METRONOME_HIDDEN_HORIZON_S : METRONOME_LOOKAHEAD_S;
+      const now = ctx.currentTime;
+      const next = metronomeBeatsToQueue(nextAt.current, now, interval, horizon);
+      queued.current = queued.current.filter((c) => c.at + 0.1 > now);
+      for (const at of next.beats) queued.current.push(click(ctx, at));
+      nextAt.current = next.nextAt;
+    };
+    // Back in front: drop the beats queued for the hidden period and continue from the first dropped one (same phase, no doubling).
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const cutoff = ctx.currentTime + METRONOME_LOOKAHEAD_S;
+      const dropped = queued.current.filter((c) => c.at > cutoff);
+      if (dropped.length > 0) {
+        for (const c of dropped) {
+          try {
+            c.osc.stop();
+          } catch {
+            /* already stopped */
+          }
+        }
+        nextAt.current = Math.min(...dropped.map((c) => c.at));
+        queued.current = queued.current.filter((c) => c.at <= cutoff);
       }
-    }, TICK_MS);
-    return () => window.clearInterval(id);
+      tick();
+    };
+    tick();
+    const id = window.setInterval(tick, TICK_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+      for (const c of queued.current) {
+        try {
+          c.osc.stop();
+        } catch {
+          /* already stopped */
+        }
+      }
+      queued.current = [];
+    };
   }, [running]);
 
   useEffect(

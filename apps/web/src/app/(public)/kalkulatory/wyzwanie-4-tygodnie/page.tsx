@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CouchChallengeTool } from "@/components/calc/CouchChallengeTool";
 import { WeeklySlotsTool } from "@/components/calc/WeeklySlotsTool";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -18,7 +18,7 @@ export function generateMetadata(): Metadata {
     description,
     // Stan jest w hashu (#cz=…), więc canonical to zawsze adres bazowy.
     alternates: { canonical: url },
-    openGraph: { title, description, url, locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+    openGraph: { title, description, url, locale: "pl_PL", type: "website" },
   };
 }
 

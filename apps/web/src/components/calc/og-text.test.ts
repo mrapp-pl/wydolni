@@ -46,6 +46,14 @@ describe("og-text", () => {
       expect(`${headline}${sub}`).toMatch(/^[\x20-\x7e]+$/);
     }
   });
+  it("plural forms follow the Polish rules for 1, 2, 5, 12, 14, 22 and 112", () => {
+    const places: Record<number, string> = { 1: "miejsce", 2: "miejsca", 5: "miejsc", 12: "miejsc", 14: "miejsc", 22: "miejsca", 112: "miejsc" };
+    const weeks: Record<number, string> = { 1: "tydzien", 2: "tygodnie", 5: "tygodni", 12: "tygodni", 14: "tygodni", 22: "tygodnie", 112: "tygodni" };
+    for (const n of [1, 2, 5, 12, 14, 22, 112]) {
+      expect(cityOgLines("Lodz", n).sub).toMatch(new RegExp(`^${n} ${places[n]} `));
+      expect(planOgLines("Plan", "5 km", n).sub).toBe(`5 km - ${n} ${weeks[n]}`);
+    }
+  });
   it("plan lines: Polish plural of 'week', ASCII-only for every published plan", () => {
     expect(planOgLines("Plan", "5 km", 1).sub).toBe("5 km - 1 tydzien");
     expect(planOgLines("Plan", "5 km", 3).sub).toBe("5 km - 3 tygodnie");

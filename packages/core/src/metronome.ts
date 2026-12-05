@@ -43,3 +43,30 @@ export function metronomeTable(step = 10): MetronomeRow[] {
   }
   return rows;
 }
+
+/** How far ahead beats are queued on the audio clock while the page is in front, in seconds. */
+export const METRONOME_LOOKAHEAD_S = 0.12;
+/** The same while the page is hidden (screen locked, other tab): timers are throttled there, so queue minutes in one go. */
+export const METRONOME_HIDDEN_HORIZON_S = 150;
+
+export interface MetronomeSchedule {
+  /** Audio-clock times of the beats to start now, in order. */
+  beats: number[];
+  /** Time of the first beat that has not been queued yet. */
+  nextAt: number;
+}
+
+/**
+ * Pure scheduler step: beats from `nextAt` (step `intervalS`) that fall before `now + horizonS`.
+ * Returns nothing for an invalid interval, so a bad value can never loop forever.
+ */
+export function metronomeBeatsToQueue(nextAt: number, now: number, intervalS: number, horizonS: number): MetronomeSchedule {
+  const beats: number[] = [];
+  if (![nextAt, now, intervalS, horizonS].every(Number.isFinite) || intervalS <= 0) return { beats, nextAt };
+  let at = nextAt;
+  while (at < now + horizonS) {
+    beats.push(at);
+    at += intervalS;
+  }
+  return { beats, nextAt: at };
+}

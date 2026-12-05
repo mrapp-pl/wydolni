@@ -20,7 +20,10 @@ import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, useLocalData } from "@/components/plan/data";
 import { dayLabel } from "@/components/plan/format";
-import { Badge, Notice, Row, Stat } from "@/components/plan/ui";
+import { Badge } from "@/components/ui/Badge";
+import { Notice } from "@/components/ui/Notice";
+import { Row } from "@/components/ui/Row";
+import { Stat } from "@/components/ui/Stat";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
@@ -231,7 +234,7 @@ export function RaceHubScreen({ id }: { id: string }) {
           keyboardType={DIGITS_WITH_PUNCTUATION}
           autoCorrect={false}
           maxLength={5}
-          placeholder="9:00"
+          placeholder={t("races.hub.startTimePlaceholder")}
           value={time ?? pacing.startTime ?? ""}
           onChangeText={setTime}
           error={time !== null && time.trim() !== "" && normalizeClockTime(time) === null ? t("races.hub.startTimeError") : undefined}
@@ -305,8 +308,8 @@ export function RaceHubScreen({ id }: { id: string }) {
         {s.profile ? (
           <>
             <Row>
-              <Stat label={t("races.course.gain")} value={`${s.profile.gainM} m`} />
-              <Stat label={t("races.course.loss")} value={`${s.profile.lossM} m`} />
+              <Stat grid label={t("races.course.gain")} value={`${s.profile.gainM} m`} />
+              <Stat grid label={t("races.course.loss")} value={`${s.profile.lossM} m`} />
             </Row>
             <AppText variant="caption" tone="muted">
               {t("races.course.scaled", { km: formatKm(km, 2) })}

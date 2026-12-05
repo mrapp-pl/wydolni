@@ -130,8 +130,8 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
   return (
     <Card>
       <AppText variant="title">{t("journal.manual.title")}</AppText>
-      <Field label={t("journal.manual.date")} value={values.date} onChangeText={set("date")} error={errors.date} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder="RRRR-MM-DD" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => timeRef.current?.focus()} />
-      <Field label={t("journal.manual.time")} value={values.time} onChangeText={set("time")} error={errors.time} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder="gg:mm" inputRef={timeRef} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => titleRef.current?.focus()} />
+      <Field label={t("journal.manual.date")} value={values.date} onChangeText={set("date")} error={errors.date} hint={t("journal.manual.dateHint")} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder={t("journal.manual.datePlaceholder")} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => timeRef.current?.focus()} />
+      <Field label={t("journal.manual.time")} value={values.time} onChangeText={set("time")} error={errors.time} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder={t("journal.manual.timePlaceholder")} inputRef={timeRef} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => titleRef.current?.focus()} />
       <View style={{ gap: space.xs }}>
         <AppText variant="caption">{t("journal.manual.sport")}</AppText>
         <View accessibilityRole="radiogroup" accessibilityLabel={t("journal.manual.sport")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { formatDecimal, formatInt } from "@wydolni/core/calculators";
 import { tableToTsv } from "@wydolni/core/pace-table";
 import { STEPS_TABLE_DISTANCES, stepsPerDistanceTable } from "@wydolni/core/steps-distance";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 
 const columnLabel = (id: (typeof STEPS_TABLE_DISTANCES)[number]["id"]) => t(`calc.distances.${id}`);
 
-const fmt = (n: number) => n.toLocaleString("pl-PL");
+const plain = (n: number) => String(Math.round(n));
 
 export default function Page() {
   const k = (field: string) => tc(`calc.paceTable.stepsTable.${field}` as Parameters<typeof tc>[0]);
@@ -82,10 +83,10 @@ export default function Page() {
               {rows.map((r) => (
                 <tr key={r.stepM} className="border-b border-line last:border-0">
                   <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">
-                    {r.stepM.toLocaleString("pl-PL", { minimumFractionDigits: 1 })}
+                    {formatDecimal(r.stepM, 1)}
                   </th>
                   {r.steps.map((v, i) => (
-                    <td key={STEPS_TABLE_DISTANCES[i]!.id} className="py-2 pr-3 tabular-nums text-ink">{fmt(v)}</td>
+                    <td key={STEPS_TABLE_DISTANCES[i]!.id} className="py-2 pr-3 tabular-nums text-ink">{formatInt(v)}</td>
                   ))}
                 </tr>
               ))}
@@ -97,7 +98,7 @@ export default function Page() {
         <CopyCodeButton
           code={tableToTsv(
             [k("colStep"), ...STEPS_TABLE_DISTANCES.map((d) => columnLabel(d.id))],
-            rows.map((r) => [r.stepM.toLocaleString("pl-PL", { minimumFractionDigits: 1 }), ...r.steps.map((v) => fmt(v))]),
+            rows.map((r) => [formatDecimal(r.stepM, 1), ...r.steps.map(plain)]),
           )}
           label={tc("calc.paceTable.copy")}
           copied={tc("calc.paceTable.copied")}

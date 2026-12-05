@@ -5,7 +5,7 @@ import { CONSENT_DATA_MODULES, type ConsentState } from "@wydolni/data/consents"
 import { borderWidth, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { consentModeText, consentWithdrawEffect, consentWithdrawMessage } from "@wydolni/ui-tokens/i18n/consents";
-import { Row } from "@/components/plan/ui";
+import { Row } from "@/components/ui/Row";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";

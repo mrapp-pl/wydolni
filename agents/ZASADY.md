@@ -4,11 +4,35 @@ Decyzja właściciela (29.11.2026): Wydolni rozwija zespół agentów Claude dzi
 (zadania cykliczne na repozytorium `mrapp-pl/wydolni`). Ten plik obowiązuje każdego agenta zespołu **razem z
 `CLAUDE.md`**. Gdy coś jest sprzeczne, wygrywa ostrożniejsza zasada, a sprawa idzie do właściciela.
 
+## Product direction: app features first, content freeze (owner's decision, 5.12.2026)
+
+**This section takes precedence over every routine prompt, role file, the SEO plan and older issues.** Where a routine
+prompt tells you to add calculators, guides, SEO pages, race/city/track content or "one valuable page per run", ignore
+that part and work on the priorities below. Full text and lanes: issue **#1130** — read it at the start of every run.
+
+- **Content freeze.** Do not create new calculators or tools, guides, pace/time pages, city/race/track/route pages,
+  seasonal hubs, glossary terms, FAQ blocks, link-preview images, new SEO pages, keyword work or content issues.
+  Allowed: fixing bugs and wrong numbers in existing content, accessibility, keeping pages working.
+- **`on-hold`** marks paused issues and PRs: nobody takes, finishes, rebases or merges them. Quality closes any new
+  PR that breaks the freeze, with a comment pointing to #1130.
+- **Priorities, in order:** P1 nutrition calendar (`nutrition`) · P2 analyses and recommendations (`insights`) ·
+  P3 integrations (`integrations`: Apple Health, Health Connect, Garmin, calendar feed, watch) · P4 panel and mobile
+  UX (`ux`). The owner is the first real test user: a daily calendar of nutrition (photo logging, plate weight,
+  sensible estimates), training, weight and sleep.
+- **Lanes now:** Product keeps ≥ 15 `ready` issues across P1–P4 only. Developer A: `nutrition`, `insights`, `product`.
+  Developer B (formerly "SEO and community"): `integrations`, import/export, data sync; when empty, `nutrition`.
+  UI/UX team: the panel (`/app`) and the mobile app first — "UX Content pages" works on panel screens (calendar,
+  nutrition day, journal, trends), "UX Tools and phone" on mobile app flows (photo logging, Today, calendar); public
+  content pages only for bugs. The Visual tester adds the panel screens to the screenshot set.
+- **Gates unchanged:** a new table or column is a migration (`owner-decision`); diet, weight, sleep, HR and HRV are
+  health data; AI stays fail-closed (build and test with `AI_PROVIDER=fake`); a new dependency, external address or
+  subprocessor is an `owner-decision`. "The model picks, code computes" — every number comes from `packages/core`.
+
 ## Kierunek produktu
 - **Wydolni jest i zostanie darmowe.** Żadnych płatnych planów, reklam, sprzedaży danych ani „premium”.
   Nie proponuj ich nawet jako opcji.
 - Aplikację **współtworzą użytkownicy**: ich zgłoszenia, głosy i opinie mają pierwszeństwo przed naszymi pomysłami.
-- Rośniemy przez **darmową promocję** (społeczności, kluby, SEO, katalogi), nigdy przez płatne kampanie.
+- Rośniemy przez **darmową promocję** (społeczności, kluby, katalogi), nigdy przez płatne kampanie. Nowe treści SEO są wstrzymane (zob. sekcja wyżej, #1130).
 - Tempo: **stała praca, ale mniej i większych PR-ów** — zob. sekcja „Fewer, bigger PRs”.
 
 ## Co agent robi sam (niskie ryzyko)
@@ -111,7 +135,7 @@ Aktualny skład zespołu (zadania cykliczne w chmurze) i plik roli, który każd
 | Dyrektor | priorytety i koordynacja zespołu | [analityk](analityk.md) |
 | Produkt | ocena pomysłów i zgłoszeń użytkowników | [analityk](analityk.md) |
 | Nowe-funkcje | propozycje nowych funkcji jako zgłoszenia `idea` | [analityk](analityk.md) |
-| SEO | ruch z wyszukiwarek | [seo](seo.md) |
+| SEO | **wstrzymane od 5.12.2026** (#1130) — tylko naprawy błędów w istniejących stronach | [seo](seo.md) |
 | Social-media | plan w repozytorium wewnętrznym, bez publikacji | [promocja](promocja.md) |
 | Programiści A–E | realizacja zgłoszeń w swoim pasie (niżej) | [programista](programista.md) |
 | Jakość | przegląd i scalanie PR-ów po zielonym CI | [recenzent](recenzent.md) |
@@ -120,9 +144,9 @@ Aktualny skład zespołu (zadania cykliczne w chmurze) i plik roli, który każd
 
 **Pasy programistów** (żeby dwóch nie brało tego samego):
 - **A** — ogólne: wszystko `ready`, czego nie obejmują pozostałe pasy;
-- **B** — `seo`, `community`;
+- **B** — `integrations`, import/eksport, synchronizacja danych (do 5.12.2026: `seo`, `community` — wstrzymane, #1130);
 - **C** — `bug`, `ux`, `accessibility`;
-- **D** — `idea` po ocenie, `product`, kalkulatory;
+- **D** — `idea` po ocenie, `product`, `nutrition`, `insights` (nowych kalkulatorów nie robimy, #1130);
 - **E** — `infrastructure`, `porzadki`, testy.
 
 Gdy własny pas jest pusty, programista może wziąć zgłoszenie z pasa A.
@@ -134,7 +158,7 @@ Statystyki tempa pracy (PR-y dziennie) prowadzimy w repozytorium wewnętrznym `m
 Właściciel chce, żeby zespół pracował 24/7 bez przerw. Zadania w chmurze startują najczęściej co godzinę, więc **jeden przebieg = ok. 50 minut pracy**, a nie jedno zadanie:
 - Po skończeniu zadania od razu bierz następne ze swojego pasa (a gdy pas pusty — z ogólnej kolejki `ready`), najlepiej z tego samego tematu, i dołącz je do tej samej gałęzi i tego samego PR-a (najwyżej 2 PR-y na przebieg — sekcja „Fewer, bigger PRs”).
 - Pilnuj czasu od startu sesji (`date`). Po ok. 45 minutach nie zaczynaj nowego zadania; dokończ bieżące albo wypchnij gałąź i otwórz PR-szkic z listą „Zostało do zrobienia”. Zakończ przed upływem ok. 55 minut.
-- Działy planujące (Produkt, Nowe funkcje, SEO, Research) dbają, żeby w kolejce było zawsze co najmniej 2× tyle zadań `ready`, ilu jest programistów.
+- Działy planujące (Produkt, Nowe funkcje, Research) dbają, żeby w kolejce było zawsze co najmniej 2× tyle zadań `ready`, ilu jest programistów.
 
 ## Weryfikacja (propozycja do akceptacji właściciela, 2.12.2026 — zastępuje zasadę z 30.11.2026)
 
