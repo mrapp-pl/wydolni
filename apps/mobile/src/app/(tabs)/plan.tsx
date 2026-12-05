@@ -10,7 +10,10 @@ import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { type Athlete, loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
-import { Notice, Row, Segmented, Stat } from "@/components/plan/ui";
+import { Notice } from "@/components/ui/Notice";
+import { Row } from "@/components/ui/Row";
+import { Segmented } from "@/components/ui/Segmented";
+import { Stat } from "@/components/ui/Stat";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
@@ -179,10 +182,10 @@ export default function PlanScreen() {
       <Card>
         <AppText variant="title">{t("plan.week.numbers")}</AppText>
         <Row>
-          <Stat label={t("plan.week.plannedKm")} value={`${formatKm(n.plannedKm)} km`} />
-          <Stat label={t("plan.week.doneKm")} value={`${formatKm(n.doneKm)} km`} />
-          <Stat label={t("plan.week.sessions")} value={t("plan.week.sessionsValue", { done: n.doneSessions, total: n.sessions })} />
-          <Stat label={t("plan.week.long")} value={n.longKm > 0 ? `${formatKm(n.longKm)} km` : "—"} />
+          <Stat grid label={t("plan.week.plannedKm")} value={`${formatKm(n.plannedKm)} km`} />
+          <Stat grid label={t("plan.week.doneKm")} value={`${formatKm(n.doneKm)} km`} />
+          <Stat grid label={t("plan.week.sessions")} value={t("plan.week.sessionsValue", { done: n.doneSessions, total: n.sessions })} />
+          <Stat grid label={t("plan.week.long")} value={n.longKm > 0 ? `${formatKm(n.longKm)} km` : "—"} />
         </Row>
         {violations.length > 0 ? (
           <Notice>
