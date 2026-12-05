@@ -10,6 +10,8 @@ export * from "./catalog";
 export * from "./rules";
 export * from "./nutrition";
 export * from "./recovery";
+export * from "./readiness";
+export * from "./week-observations";
 export * from "./records";
 export * from "./record-share";
 export * from "./taper";
