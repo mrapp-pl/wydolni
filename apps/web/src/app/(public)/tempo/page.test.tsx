@@ -45,6 +45,9 @@ describe("/tempo hub", () => {
   it("has a visible breadcrumb trail and keeps FAQ answers in the HTML under disclosures", () => {
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('href="/kalkulatory"');
+    // The four questions sit behind one closed row, not four loose ones.
+    expect(html).toContain(tc("calc.tempoHub.faqToggle"));
+    for (const n of [1, 2, 3, 4]) expect(html).toContain(tc(`calc.tempoHub.faq${n}a` as ContentKey));
   });
 
   it("keeps every target page linked in the HTML", () => {
