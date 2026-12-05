@@ -52,6 +52,16 @@ describe("MacroBars", () => {
   });
 });
 
+describe("MacroBars targetText", () => {
+  it("prints the override text but keeps the bar on the numeric target", () => {
+    const html = renderToStaticMarkup(
+      <MacroBars ariaLabel="x" overLabel="ponad" bars={[{ key: "c", label: "Węglowodany", value: 100, target: 250, targetText: "250–300", unit: "g" }]} />,
+    );
+    expect(html).toContain("100 / 250–300 g");
+    expect(html).toContain('aria-valuemax="250"');
+  });
+});
+
 describe("RangeValue", () => {
   it("shows a range with the source and confidence", () => {
     const html = renderToStaticMarkup(<RangeValue low={420} high={560} unit="kcal" source="ze zdjęcia" confidence="pewność: średnia" />);
