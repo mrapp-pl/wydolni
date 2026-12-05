@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { OBSERVATION_RULES as R, weekObservations } from "./week-observations";
+import type { WeightTrend } from "./wellness";
+
+const base = { loggedDays: 5 };
+const rules = (i: Parameters<typeof weekObservations>[0]) => weekObservations(i).map((o) => o.rule);
+const weight = (changeKg: number | null, lossTooFast = false): WeightTrend => ({ points: [], average: null, changeKg, lossTooFast });
+
+describe("weekObservations", () => {
+  it("is silent on thin data", () => {
+    expect(weekObservations({ loggedDays: R.minLoggedDays - 1, acuteChronic: 2, runDays: 5 })).toEqual([]);
+    expect(weekObservations({ loggedDays: Number.NaN, acuteChronic: 2 })).toEqual([]);
+  });
+
+  it("is silent with nothing notable", () => {
+    expect(weekObservations(base)).toEqual([]);
+  });
+
+  it("volume: fires at ±30%, silent just inside, ignores tiny previous weeks", () => {
+    expect(rules({ ...base, volume: { km: 39, prevKm: 30 } })).toEqual(["VOLUME_UP"]);
+    expect(rules({ ...base, volume: { km: 38.9, prevKm: 30 } })).toEqual([]);
+    expect(rules({ ...base, volume: { km: 21, prevKm: 30 } })).toEqual(["VOLUME_DOWN"]);
+    expect(rules({ ...base, volume: { km: 21.1, prevKm: 30 } })).toEqual([]);
+    expect(rules({ ...base, volume: { km: 20, prevKm: 4 } })).toEqual([]);
+    expect(rules({ ...base, volume: { km: 20, prevKm: null } })).toEqual([]);
+    expect(weekObservations({ ...base, volume: { km: 39, prevKm: 30 } })[0]).toEqual({
+      rule: "VOLUME_UP", messageKey: "weekObs.VOLUME_UP", params: { pct: 30, km: 39, prevKm: 30 },
+    });
+  });
+
+  it("load: spike above 1.5, steady in 0.8-1.3, silent in between and below", () => {
+    expect(rules({ ...base, acuteChronic: 1.51 })).toEqual(["LOAD_SPIKE"]);
+    expect(rules({ ...base, acuteChronic: 1.5 })).toEqual([]);
+    expect(rules({ ...base, acuteChronic: 1.3 })).toEqual(["LOAD_STEADY"]);
+    expect(rules({ ...base, acuteChronic: 0.8 })).toEqual(["LOAD_STEADY"]);
+    expect(rules({ ...base, acuteChronic: 0.79 })).toEqual([]);
+    expect(rules({ ...base, acuteChronic: null })).toEqual([]);
+  });
+
+  it("consistency: from 3 runs", () => {
+    expect(rules({ ...base, runDays: 2 })).toEqual([]);
+    expect(rules({ ...base, runDays: 3 })).toEqual(["CONSISTENT"]);
+  });
+
+  it("nutrition: needs 3 logged days; under, over and on target at the band edges", () => {
+    const n = (avgKcal: number, loggedDays = 3) => ({ ...base, nutrition: { loggedDays, avgKcal, targetKcal: 2000 } });
+    expect(rules(n(1799))).toEqual(["NUTRITION_UNDER"]);
+    expect(rules(n(1800))).toEqual(["NUTRITION_ON_TARGET"]);
+    expect(rules(n(2200))).toEqual(["NUTRITION_ON_TARGET"]);
+    expect(rules(n(2201))).toEqual(["NUTRITION_OVER"]);
+    expect(rules(n(1500, 2))).toEqual([]);
+    expect(rules({ ...base, nutrition: { loggedDays: 5, avgKcal: 1500, targetKcal: 0 } })).toEqual([]);
+  });
+
+  it("weight: change from 0.5 kg, fast loss ranks above plain change", () => {
+    expect(rules({ ...base, weight: weight(-0.4) })).toEqual([]);
+    expect(rules({ ...base, weight: weight(0.5) })).toEqual(["WEIGHT_CHANGE"]);
+    expect(rules({ ...base, weight: weight(-0.8, true) })).toEqual(["WEIGHT_LOSS_FAST"]);
+    expect(rules({ ...base, weight: weight(null) })).toEqual([]);
+  });
+
+  it("ranks by priority and returns at most 3", () => {
+    const all = weekObservations({
+      ...base,
+      volume: { km: 50, prevKm: 30 },
+      acuteChronic: 1.6,
+      runDays: 4,
+      nutrition: { loggedDays: 4, avgKcal: 1500, targetKcal: 2000 },
+      weight: weight(-0.8, true),
+    });
+    expect(all.map((o) => o.rule)).toEqual(["LOAD_SPIKE", "WEIGHT_LOSS_FAST", "NUTRITION_UNDER"]);
+  });
+});

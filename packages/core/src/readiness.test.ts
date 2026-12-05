@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { addDays } from "./local-day";
+import { readiness } from "./readiness";
+import type { LoadStatus } from "./training-load";
+import type { WellnessRow } from "./wellness";
+
+const DAY = "2026-12-05";
+
+/** 28 days of a steady baseline (RHR 50, HRV 80, 8 h sleep) before DAY. */
+function baseline(): WellnessRow[] {
+  return Array.from({ length: 28 }, (_, i) => ({
+    day: addDays(DAY, -(i + 1)),
+    resting_hr: 50,
+    hrv_ms: 80,
+    sleep_minutes: 480,
+  }));
+}
+
+const load = (over: Partial<LoadStatus>): LoadStatus => ({
+  state: "balanced", fitness: 40, fatigue: 40, form: 0, formPct: 0, rampPct: 0, acuteChronic: 1, spike: false, ...over,
+});
+
+describe("readiness", () => {
+  it("returns null without a row for the day", () => {
+    expect(readiness(baseline(), DAY)).toBeNull();
+    expect(readiness([], DAY)).toBeNull();
+  });
+
+  it("good sleep and baseline HR -> normal, no reasons, ok confidence", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 50, hrv_ms: 80, sleep_minutes: 470 }];
+    expect(readiness(rows, DAY, load({}))).toEqual({ verdict: "normal", reasons: [], confidence: "ok" });
+  });
+
+  it("one flag stays normal but is listed", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 60, hrv_ms: 80, sleep_minutes: 470 }];
+    expect(readiness(rows, DAY)).toMatchObject({ verdict: "normal", reasons: ["RHR_HIGH"] });
+  });
+
+  it("two flags -> easy", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 60, hrv_ms: 50, sleep_minutes: 470 }];
+    expect(readiness(rows, DAY)).toMatchObject({ verdict: "easy", reasons: ["RHR_HIGH", "HRV_LOW"] });
+  });
+
+  it("three flags -> rest", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 60, hrv_ms: 50, sleep_minutes: 470, readiness: 3 }];
+    const r = readiness(rows, DAY);
+    expect(r?.verdict).toBe("rest");
+    expect(r?.reasons).toEqual(["RHR_HIGH", "HRV_LOW", "READINESS_LOW"]);
+  });
+
+  it("illness note alone -> rest", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 50, hrv_ms: 80, sleep_minutes: 470 }];
+    expect(readiness(rows, DAY, null, { illness: true })).toMatchObject({ verdict: "rest", reasons: ["ILLNESS"] });
+  });
+
+  it("load signals add up with recovery flags", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 60, hrv_ms: 80, sleep_minutes: 470 }];
+    const r = readiness(rows, DAY, load({ spike: true }));
+    expect(r).toMatchObject({ verdict: "easy", reasons: ["RHR_HIGH", "LOAD_SPIKE"] });
+    expect(readiness(rows, DAY, load({ spike: true, state: "overreaching" }))?.verdict).toBe("rest");
+  });
+
+  it("a load signal alone never gives rest; noData load is ignored", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 50, hrv_ms: 80, sleep_minutes: 470 }];
+    expect(readiness(rows, DAY, load({ spike: true }))?.verdict).toBe("normal");
+    expect(readiness(rows, DAY, load({ state: "noData", spike: true }))?.reasons).toEqual([]);
+  });
+
+  it("low confidence on a thin baseline or a single measured value", () => {
+    expect(readiness([{ day: DAY, resting_hr: 50, hrv_ms: 80 }], DAY)?.confidence).toBe("low");
+    const rows = [...baseline(), { day: DAY, resting_hr: 50 }];
+    expect(readiness(rows, DAY)?.confidence).toBe("low");
+  });
+});
