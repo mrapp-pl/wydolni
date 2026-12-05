@@ -29,6 +29,9 @@ import { metadata as m17 } from "./nie-dostalem-numeru/page";
 import { metadata as m18 } from "./bieganie-na-bieznii/page";
 import { metadata as m16 } from "./grupa-biegowa-dla-poczatkujacych/page";
 import { metadata as m13 } from "./jak-czytac-wyniki-zawodow/page";
+import { metadata as mVest } from "./plecak-i-kamizelka-biegowa/page";
+import { metadata as mRunTypes } from "./rodzaje-biegow/page";
+import { metadata as mHoliday } from "./bieganie-na-urlopie/page";
 import { metadata as mHeadphones } from "./bieganie-ze-sluchawkami/page";
 import { metadata as mRain } from "./bieganie-w-deszczu/page";
 import { metadata as mWarm } from "./rozgrzewka-przed-biegiem/page";
@@ -125,6 +128,9 @@ export const GUIDES = [
   { slug: "grupa-biegowa-dla-poczatkujacych", title: text(m16.title), description: text(m16.description) },
   { slug: "sztafeta-jak-zorganizowac", title: text(mRelay.title), description: text(mRelay.description) },
   { slug: "jak-czytac-wyniki-zawodow", title: text(m13.title), description: text(m13.description) },
+  { slug: "plecak-i-kamizelka-biegowa", title: text(mVest.title), description: text(mVest.description) },
+  { slug: "rodzaje-biegow", title: text(mRunTypes.title), description: text(mRunTypes.description) },
+  { slug: "bieganie-na-urlopie", title: text(mHoliday.title), description: text(mHoliday.description) },
   { slug: "bieganie-ze-sluchawkami", title: text(mHeadphones.title), description: text(mHeadphones.description) },
   { slug: "bieganie-w-deszczu", title: text(mRain.title), description: text(mRain.description) },
   { slug: "rozgrzewka-przed-biegiem", title: text(mWarm.title), description: text(mWarm.description) },
