@@ -27,9 +27,9 @@ function TabLabel({ color, children }: { color: ColorValue; children: string }) 
 }
 
 /**
- * Dolne zakładki: Dziś / Plan / Dziennik / Cele / Więcej (ta sama struktura co panel web). Starty zostają trasą
- * w zakładkach (`/starty`), ale bez przycisku na pasku — wchodzi się do nich z „Więcej”, z karty startu na Dziś
- * i z Planu (pasek mieści najwyżej 5 pozycji; lifestyle zagląda do Celów codziennie, starty planuje się rzadziej).
+ * Dolne zakładki: Dziś / Jedzenie / Dziennik / Więcej (te same cele co w panelu web, ux-kierunek §4). Kalendarz dojdzie
+ * jako czwarta pozycja razem z ekranem. Plan, Cele i Starty zostają trasami w zakładkach (adresy bez zmian), ale bez
+ * przycisku na pasku: wchodzi się do nich z kart na Dziś i z „Więcej”.
  */
 export default function TabsLayout() {
   const { c } = useAppTheme();
@@ -45,9 +45,10 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("nav.today"), tabBarIcon: tabIcon("today") }} />
-      <Tabs.Screen name="plan" options={{ title: t("nav.plan"), tabBarIcon: tabIcon("plan") }} />
+      <Tabs.Screen name="zywienie" options={{ title: t("nav.nutrition"), tabBarIcon: tabIcon("nutrition") }} />
       <Tabs.Screen name="dziennik" options={{ title: t("nav.journal"), tabBarIcon: tabIcon("journal") }} />
-      <Tabs.Screen name="cele" options={{ title: t("nav.goals"), tabBarIcon: tabIcon("goals") }} />
+      <Tabs.Screen name="plan" options={{ title: t("nav.plan"), tabBarIcon: tabIcon("plan"), href: null }} />
+      <Tabs.Screen name="cele" options={{ title: t("nav.goals"), tabBarIcon: tabIcon("goals"), href: null }} />
       <Tabs.Screen name="starty" options={{ title: t("nav.races"), tabBarIcon: tabIcon("races"), href: null }} />
       <Tabs.Screen
         name="wiecej"

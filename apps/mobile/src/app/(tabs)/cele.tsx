@@ -136,7 +136,7 @@ function WeightCard({ goals, today, reload }: { goals: GoalsData; today: string;
       <Card>
         <AppText variant="title">{t("goals.weight.title")}</AppText>
         <Note text={!hasWeight ? t("goals.weight.noWeight") : t("goals.weight.noBody")} />
-        <Button label={t("goals.openNutrition")} variant="secondary" onPress={() => router.navigate("/wiecej/zywienie")} />
+        <Button label={t("goals.openNutrition")} variant="secondary" onPress={() => router.navigate("/zywienie")} />
       </Card>
     );
   }
