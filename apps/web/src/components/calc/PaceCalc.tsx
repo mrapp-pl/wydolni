@@ -99,11 +99,17 @@ export function PaceCalc() {
                   value: formatPace(paceInUnit(result.paceSecPerKm, otherUnit)),
                   unit: otherUnit === "mi" ? t("calc.common.perMi") : t("calc.common.perKm"),
                 },
-                { label: t("calc.calculators.pace.speed"), value: formatDecimal(result.speedKmh, 1), unit: t("calc.common.kmh") },
-                { label: t("calc.calculators.pace.speed"), value: formatDecimal(result.speedMph, 2), unit: t("calc.common.mph") },
-                ...TRACK_LAPS_M.map((m) => ({ label: t("calc.calculators.pace.lap", { m }), value: formatDuration(lapTimeSeconds(result.paceSecPerKm, m) ?? Number.NaN) })),
               ]}
             />
+            <Disclosure summary={t("calc.calculators.pace.moreFigures")}>
+              <ResultList
+                items={[
+                  { label: t("calc.calculators.pace.speed"), value: formatDecimal(result.speedKmh, 1), unit: t("calc.common.kmh") },
+                  { label: t("calc.calculators.pace.speed"), value: formatDecimal(result.speedMph, 2), unit: t("calc.common.mph") },
+                  ...TRACK_LAPS_M.map((m) => ({ label: t("calc.calculators.pace.lap", { m }), value: formatDuration(lapTimeSeconds(result.paceSecPerKm, m) ?? Number.NaN) })),
+                ]}
+              />
+            </Disclosure>
             <div className="flex max-w-md flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-md font-semibold text-ink">{t("calc.calculators.pace.splits")}</h2>
