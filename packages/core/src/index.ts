@@ -37,3 +37,4 @@ export * from "./run-walk-pace";
 export * from "./multisport-pace";
 export * from "./wind-pace";
 export * from "./plate-split";
+export * from "./personal-portions";
