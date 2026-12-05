@@ -8,6 +8,7 @@ import { HOME_HUBS, HOME_PICKS } from "@/lib/home-hubs";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
 import { ContentCard } from "@/components/ui/ContentCard";
 import { Icon } from "@/components/ui/Icon";
+import { RouteLine } from "@/components/ui/RouteLine";
 import { InstallCard } from "@/components/pwa/InstallCard";
 import { installTexts } from "@/components/pwa/install-texts";
 import { ResolutionBanner } from "@/components/site/ResolutionBanner";
@@ -63,22 +64,40 @@ export default function Home() {
       <ReturningCard title={t("site.returning.title")} plan={t("site.returning.plan")} journal={t("site.returning.journal")} />
 
       <section aria-labelledby="start-here" className="flex flex-col gap-3 pb-8">
-        <h2 id="start-here" className="text-lg font-semibold text-ink">
-          {t("site.start.title")}
-        </h2>
+        <div className="flex items-center gap-4">
+          <h2 id="start-here" className="text-lg font-semibold text-ink">
+            {t("site.start.title")}
+          </h2>
+          <RouteLine seed={1} className="max-w-48 flex-1" />
+        </div>
         <p className="max-w-prose text-md text-muted">{t("site.start.lead")}</p>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {HOME_START_LINKS.map((item) => (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                className={`${CARD_SURFACE} flex h-full flex-col gap-1 p-4 hover:border-muted`}
-              >
-                <h3 className="font-semibold text-ink">{t(item.title)}</h3>
-                <p className="text-md text-muted">{t(item.lead)}</p>
-              </Link>
-            </li>
-          ))}
+          {HOME_START_LINKS.map((item, i) => {
+            const primary = i === 0;
+            return (
+              <li key={item.href} className={primary ? "sm:col-span-2 lg:col-span-1" : undefined}>
+                <Link
+                  href={item.href}
+                  className={`flex h-full items-start gap-3 p-4 ${
+                    primary
+                      ? "rounded-card border border-accent bg-accent text-on-accent hover:opacity-90"
+                      : `${CARD_SURFACE} hover:border-muted`
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-control ${primary ? "bg-on-accent/15" : "bg-accent-soft text-accent"}`}
+                  >
+                    <Icon name={item.icon} size={20} />
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <h3 className={`font-semibold ${primary ? "" : "text-ink"}`}>{t(item.title)}</h3>
+                    <p className={`text-md ${primary ? "" : "text-muted"}`}>{t(item.lead)}</p>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
