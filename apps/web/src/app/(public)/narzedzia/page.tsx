@@ -106,7 +106,7 @@ export default function ToolsIndexPage() {
           ))}
         </CardGrid>
       </section>
-      <h2 className="-mb-5 text-lg font-semibold text-ink">{t("calc.index.toolsAllTitle")}</h2>
+      <h2 className="text-lg font-semibold text-ink">{t("calc.index.toolsAllTitle")}</h2>
     </div>
   );
   return (
