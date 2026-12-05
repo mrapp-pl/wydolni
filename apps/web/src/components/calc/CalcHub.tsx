@@ -3,7 +3,7 @@ import { CalcSearch } from "./CalcSearch";
 import { FeaturedCalcs } from "./FeaturedCalcs";
 import { FavouriteCalcs } from "./FavouriteCalcs";
 import { RecentCalcs } from "./RecentCalcs";
-import { CALC_GOALS, GOAL_PREVIEW, goalOf } from "./goals";
+import { CALC_GOALS, goalOf } from "./goals";
 import { CALCULATORS } from "./registry";
 
 const GOAL_PREFIX = "goal-";
@@ -26,7 +26,7 @@ export function CalcHub({ basePath }: { basePath: string }) {
       <FavouriteCalcs items={items.map(({ id, slug, name }) => ({ id, slug, name }))} basePath={basePath} title={t("calc.hub.favouritesTitle")} />
       <RecentCalcs items={items.map(({ id, slug, name }) => ({ id, slug, name }))} basePath={basePath} title={t("calc.hub.recentTitle")} />
       <FeaturedCalcs basePath={basePath} />
-      <h2 className="-mb-1 text-lg font-semibold text-ink">{t("calc.hub.allTitle")}</h2>
+      <h2 className="mt-2 text-lg font-semibold text-ink">{t("calc.hub.allTitle")}</h2>
     </div>
   );
   return (
@@ -35,8 +35,6 @@ export function CalcHub({ basePath }: { basePath: string }) {
       beforeList={tiles}
       collapsible
       openFirst={false}
-      preview={GOAL_PREVIEW}
-      showAllLabel={t("calc.hub.showAll")}
       idPrefix={GOAL_PREFIX}
       items={items}
       labels={{

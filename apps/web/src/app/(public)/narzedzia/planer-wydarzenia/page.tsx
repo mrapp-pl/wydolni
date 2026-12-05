@@ -3,7 +3,7 @@ import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { EventPlannerTool } from "@/components/calc/EventPlannerTool";
 import { faqJsonLd } from "@/components/calc/faq";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: absoluteUrl(PATH) },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: absoluteUrl(PATH), locale: "pl_PL", type: "website", images: [OG_IMAGE] },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: absoluteUrl(PATH), locale: "pl_PL", type: "website" },
 };
 
 export default function EventPlannerPage() {

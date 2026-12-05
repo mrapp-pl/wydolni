@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 //   VISUAL_SET=1 pnpm --filter @wydolni/web e2e visual-measure
 // Prints a markdown table (paste into PR bodies and status sections): page height at 390 px,
 // links in <main>, links/buttons under 32 px high (fine pointer), horizontal overflow at 320 and 390 px.
-// Pages: the direction table in docs/design/ux-kierunek.md §15 + five featured calculators + two guides.
+// Pages: the direction table in docs/design/ux-kierunek-tresci-archiwum.md §15 + five featured calculators + two guides.
 // No new dependencies, nothing is written to the repo.
 const PAGES = [
   "/",

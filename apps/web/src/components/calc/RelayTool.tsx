@@ -14,7 +14,7 @@ import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
-import { CalcField, clockValue, numberValue, paceValue } from "./fields";
+import { CalcField, clockValue, fieldClass, numberValue, paceValue } from "./fields";
 import { ResultEmpty, ResultNote, ResultTable } from "./results";
 
 const HASH_KEY = "sz=";
@@ -197,7 +197,7 @@ export function RelayTool() {
                 id="relay-link"
                 readOnly
                 value={link}
-                className="min-h-10 w-full rounded-control border bg-surface px-3 text-md text-ink pointer-coarse:min-h-11"
+                className={`${fieldClass} w-full`}
                 onFocus={(e) => e.currentTarget.select()}
               />
               <CopyCodeButton code={link} label={t("calc.relay.copy")} copied={t("badge.copied")} failed={t("badge.copyFailed")} />

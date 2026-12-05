@@ -1,6 +1,6 @@
 # UX QA checklist for `ux` PRs
 
-Direction: `docs/design/ux-kierunek.md`. Run on a production build (`pnpm --filter @wydolni/web build`), not the dev server.
+Direction: `docs/design/ux-kierunek.md` (app-first); content-page measurements: `docs/design/ux-kierunek-tresci-archiwum.md`. Run on a production build (`pnpm --filter @wydolni/web build`), not the dev server.
 
 ## 1. Measurement table (decisions 20 and 38)
 
@@ -8,7 +8,7 @@ Direction: `docs/design/ux-kierunek.md`. Run on a production build (`pnpm --filt
 VISUAL_SET=1 pnpm --filter @wydolni/web e2e visual-measure
 ```
 
-Prints a markdown table for the pages of ux-kierunek.md section 15, two guides and the five featured calculators:
+Prints a markdown table for the pages of ux-kierunek-tresci-archiwum.md section 15, two guides and the five featured calculators:
 page height at 390 px and 320 px, links in `<main>` (DOM count, includes collapsed groups), links or buttons under 32 px high,
 horizontal overflow. Run it on `main` and on the PR branch and paste both tables (before/after) into the PR body.
 Opt-in, not part of default CI; the test fails on any non-200 page or any horizontal overflow at 320 or 390 px.
