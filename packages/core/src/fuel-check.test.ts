@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { fuelCheck, fuelTargetFromMacros, type FuelDayInput } from "./fuel-check";
+import { dayTarget } from "./meals";
+
+const target = { carbsMinG: 400, proteinG: 120 };
+const day = (extra: Partial<FuelDayInput>): FuelDayInput => ({
+  day: "2026-12-01",
+  kind: "quality",
+  logged: { kcal: 2800, carbsG: 420, proteinG: 130 },
+  target,
+  ...extra,
+});
+
+describe("fuelCheck", () => {
+  it("marks a hard day that meets targets ok", () => {
+    const w = fuelCheck([day({})]);
+    expect(w.days[0]).toMatchObject({ carbs: { status: "ok", gapG: 0 }, protein: { status: "ok" }, reasons: [] });
+    expect(w).toMatchObject({ assessed: 1, lowDays: 0, unknownDays: 0 });
+  });
+  it("reports an under-fuelled hard day with gaps and reason codes", () => {
+    const w = fuelCheck([day({ kind: "long", logged: { kcal: 1800, carbsG: 250, proteinG: 70 } })]);
+    expect(w.days[0]!.carbs).toMatchObject({ status: "low", gapG: 150 });
+    expect(w.days[0]!.protein).toMatchObject({ status: "low", gapG: 50 });
+    expect(w.days[0]!.reasons).toEqual(["carbs-low", "protein-low"]);
+    expect(w.lowDays).toBe(1);
+  });
+  it("treats 80% of target as ok and just below as low", () => {
+    expect(fuelCheck([day({ logged: { kcal: 2000, carbsG: 320, proteinG: 96 } })]).days[0]!.reasons).toEqual([]);
+    expect(fuelCheck([day({ logged: { kcal: 2000, carbsG: 319, proteinG: 96 } })]).days[0]!.reasons).toEqual(["carbs-low"]);
+  });
+  it("ignores rest and easy days and days without a kind", () => {
+    const w = fuelCheck([day({ kind: "rest" }), day({ kind: "easy" }), day({ kind: null })]);
+    expect(w.days).toEqual([]);
+  });
+  it("returns unknown, never low, for an unlogged day", () => {
+    for (const logged of [null, { kcal: 0, carbsG: 0, proteinG: 0 }]) {
+      const w = fuelCheck([day({ logged })]);
+      expect(w.days[0]).toMatchObject({ carbs: { status: "unknown" }, protein: { status: "unknown" }, reasons: ["not-logged"] });
+      expect(w).toMatchObject({ assessed: 0, lowDays: 0, unknownDays: 1 });
+    }
+  });
+  it("flags a logged day with no carb data as none, not low", () => {
+    const w = fuelCheck([day({ logged: { kcal: 900, carbsG: null, proteinG: 100 } })]);
+    expect(w.days[0]!.carbs.status).toBe("none");
+    expect(w.days[0]!.reasons).toEqual(["carbs-none"]);
+    expect(w.lowDays).toBe(0);
+  });
+  it("assesses race days and counts the week", () => {
+    const w = fuelCheck([
+      day({ day: "2026-12-01", kind: "quality" }),
+      day({ day: "2026-12-03", kind: "quality", logged: { kcal: 1500, carbsG: 150, proteinG: 100 } }),
+      day({ day: "2026-12-05", kind: "race", logged: null }),
+      day({ day: "2026-12-06", kind: "rest" }),
+    ]);
+    expect(w).toMatchObject({ assessed: 2, lowDays: 1, unknownDays: 1 });
+    expect(w.days.map((d) => d.kind)).toEqual(["quality", "quality", "race"]);
+  });
+  it("builds targets from dayTarget macros", () => {
+    const r = dayTarget({ body: { sex: "male", weightKg: 70, heightCm: 178, ageYears: 35 }, kind: "long", runKm: 20 });
+    const t = fuelTargetFromMacros(r.macros);
+    expect(t.carbsMinG).toBeCloseTo(6 * r.macros.referenceWeightKg);
+    expect(t.proteinG).toBe(r.macros.proteinG);
+  });
+});
