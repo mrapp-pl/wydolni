@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { fmt } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
 import { Notice, ProgressBar, SectionTitle } from "./ui";
+import { WaterStrip } from "./WaterStrip";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -51,6 +52,7 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
           {t("nutrition.water.undo")}
         </Button>
       </div>
+      <WaterStrip data={data} model={model} />
       <p className="text-xs text-muted">
         {range ? t("nutrition.water.goalHint", { perKg: fmt(model.waterMlPerKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
       </p>
