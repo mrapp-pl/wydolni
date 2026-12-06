@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { weekDates } from "@wydolni/core/calendar";
 import { MIN_LOGGED_DAYS_FOR_SUMMARY } from "@wydolni/core/nutrition-week";
-import type { FuelRow } from "@wydolni/core/fuel-check";
+import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
@@ -18,8 +18,7 @@ const fuelAmount = (n: { loggedG: number | null; targetG: number }) =>
   n.loggedG === null || n.loggedG <= 0 ? t("nutrition.weekSummary.fuel.none") : t("nutrition.weekSummary.fuel.amount", { logged: fmt(n.loggedG, 0), target: fmt(n.targetG, 0) });
 
 function FuelRows({ rows }: { rows: FuelRow[] }) {
-  const hints = new Set(rows.flatMap((r) => r.hints));
-  const hint = hints.size === 0 ? t("nutrition.weekSummary.fuel.allOk") : hints.size === 2 ? t("nutrition.weekSummary.fuel.hintBoth") : hints.has("carbs") ? t("nutrition.weekSummary.fuel.hintCarbs") : t("nutrition.weekSummary.fuel.hintProtein");
+  const hint = t(`nutrition.weekSummary.fuel.${fuelHintKey(rows)}`);
   return (
     <>
       <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.fuel.title")}</h3>

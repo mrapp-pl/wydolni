@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { addDays, weekDates } from "@wydolni/core/calendar";
+import { fuelHintKey } from "@wydolni/core/fuel-check";
 import { MIN_LOGGED_DAYS_FOR_SUMMARY } from "@wydolni/core/nutrition-week";
 import type { NutritionRepo } from "@wydolni/data/nutrition";
 import { type WeekSummaryInput, type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
@@ -13,7 +14,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { dayShort, fmt } from "./parts";
+import { dayLabel, dayShort, fmt } from "./parts";
 
 interface Props {
   /** the day shown on the screen; the card starts on its week (parent passes key={day} to reset) */
@@ -75,6 +76,25 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
           {lines.map((l) => (
             <AppText key={l}>{l}</AppText>
           ))}
+          {current.fuel.length > 0 ? (
+            <>
+              <AppText variant="label" accessibilityRole="header">
+                {t("nutrition.weekSummary.fuel.title")}
+              </AppText>
+              {current.fuel.map((r) => {
+                const amount = (n: { loggedG: number | null; targetG: number }) =>
+                  n.loggedG === null || n.loggedG <= 0 ? t("nutrition.weekSummary.fuel.none") : t("nutrition.weekSummary.fuel.amount", { logged: fmt(n.loggedG, 0), target: fmt(n.targetG, 0) });
+                return (
+                  <AppText key={r.day}>
+                    {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day), kind: t(`nutrition.dayKind.${r.kind}`).toLowerCase(), carbs: amount(r.carbs), protein: amount(r.protein) })}
+                  </AppText>
+                );
+              })}
+              <AppText variant="caption" tone="muted">
+                {t(`nutrition.weekSummary.fuel.${fuelHintKey(current.fuel)}`)}
+              </AppText>
+            </>
+          ) : null}
           {current.observations.map((o) => (
             <AppText key={o.rule} variant="caption">
               {t(`nutrition.weekSummary.obs.${o.rule}`, o.params)}

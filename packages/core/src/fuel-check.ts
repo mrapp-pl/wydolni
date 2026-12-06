@@ -137,3 +137,10 @@ export function fuelRows(week: FuelWeek): FuelRow[] {
   }
   return rows;
 }
+
+/** Which single hint line to show under the rows (i18n key suffix under `nutrition.weekSummary.fuel`). */
+export function fuelHintKey(rows: readonly FuelRow[]): "allOk" | "hintCarbs" | "hintProtein" | "hintBoth" {
+  const carbs = rows.some((r) => r.hints.includes("carbs"));
+  const protein = rows.some((r) => r.hints.includes("protein"));
+  return carbs && protein ? "hintBoth" : carbs ? "hintCarbs" : protein ? "hintProtein" : "allOk";
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fuelCheck, fuelRows, fuelTargetFromMacros, type FuelDayInput } from "./fuel-check";
+import { fuelCheck, fuelHintKey, fuelRows, fuelTargetFromMacros, type FuelDayInput } from "./fuel-check";
 import { dayTarget } from "./meals";
 
 const target = { carbsMinG: 400, proteinG: 120 };
@@ -82,5 +82,15 @@ describe("fuelRows", () => {
   it("is empty when nothing was logged on hard days or there are none", () => {
     expect(fuelRows(fuelCheck([day({ logged: null })]))).toEqual([]);
     expect(fuelRows(fuelCheck([day({ kind: "easy" })]))).toEqual([]);
+  });
+});
+
+describe("fuelHintKey", () => {
+  const rows = (logged: FuelDayInput["logged"]) => fuelRows(fuelCheck([day({ logged })]));
+  it("picks the hint by which nutrients need attention", () => {
+    expect(fuelHintKey(rows({ kcal: 2800, carbsG: 420, proteinG: 130 }))).toBe("allOk");
+    expect(fuelHintKey(rows({ kcal: 2000, carbsG: 200, proteinG: 130 }))).toBe("hintCarbs");
+    expect(fuelHintKey(rows({ kcal: 2000, carbsG: 420, proteinG: 50 }))).toBe("hintProtein");
+    expect(fuelHintKey(rows({ kcal: 1000, carbsG: 200, proteinG: 50 }))).toBe("hintBoth");
   });
 });
