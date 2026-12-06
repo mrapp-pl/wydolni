@@ -153,7 +153,6 @@ export const plLegal = {
     local: "Działasz bez konta: dane zostają tylko na tym urządzeniu.",
     account: "Jesteś zalogowany: zgodę zapisujemy na Twoim koncie, a dane modułu trafiają na konto.",
     enable: "Włącz moduł",
-    more: "Co obejmuje zgoda i gdzie są dane",
     checkRequired: "Zaznacz pole zgody, żeby włączyć moduł.",
     withdrawn: "Zgoda została wycofana, więc moduł nie zapisuje danych.",
     policy: "Polityka prywatności",

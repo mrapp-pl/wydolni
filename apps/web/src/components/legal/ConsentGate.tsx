@@ -59,18 +59,10 @@ export function ConsentGate({ purpose, fallback, children }: { purpose: GatePurp
         {t(`legal.gate.${purpose}.title`)}
       </h2>
       {withdrawn ? <Notice tone="info">{t("legal.gate.withdrawn")}</Notice> : null}
-      {/* Pełne objaśnienie pod rozwinięciem (układ, nie treść): sama treść zgody przy polu zostaje zawsze widoczna. */}
-      <details className="group text-md text-ink">
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-accent underline underline-offset-2 marker:hidden [&::-webkit-details-marker]:hidden">
-          {t("legal.gate.more")}
-        </summary>
-        <div className="flex flex-col gap-2 pb-2">
-          <p>{t(purpose === "ai_features" ? "legal.gate.ai_features.lead" : "legal.gate.lead")}</p>
-          <p className="text-sm text-muted">
-            {t(`legal.consents.${purpose}.covers`)} {t(onAccount ? "legal.gate.account" : "legal.gate.local")}
-          </p>
-        </div>
-      </details>
+      <p className="text-md text-ink">{t(purpose === "ai_features" ? "legal.gate.ai_features.lead" : "legal.gate.lead")}</p>
+      <p className="text-sm text-muted">
+        {t(`legal.consents.${purpose}.covers`)} {t(onAccount ? "legal.gate.account" : "legal.gate.local")}
+      </p>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
