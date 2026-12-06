@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { addMonths, startOfMonth } from "@wydolni/core/calendar";
 import { addDays } from "@wydolni/core/local-day";
-import { type NutritionCalendarCell, calendarWeekOf } from "@wydolni/core/nutrition-calendar";
+import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, kcalBarFraction } from "@wydolni/core/nutrition-calendar";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
@@ -72,6 +72,8 @@ export function NutritionCalendar() {
   const [view, setView] = useState<"week" | "month">("week");
   const [sheetDay, setSheetDay] = useState<string | null>(null);
   const focus = pickedDay ?? today;
+  const gridRef = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef<string | null>(null);
   const month = focus ? startOfMonth(focus) : null;
   const repos = useRepos();
   const { states } = useConsents();
@@ -99,6 +101,28 @@ export function NutritionCalendar() {
       ) : null}
     </nav>
   ) : null;
+  const GRID_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"];
+  const onGridKey = (e: KeyboardEvent<HTMLElement>, date: string) => {
+    if (!GRID_KEYS.includes(e.key)) return;
+    e.preventDefault();
+    const next = calendarGridMove(date, e.key as CalendarGridKey);
+    pendingFocus.current = next;
+    const target = gridRef.current?.querySelector<HTMLElement>(`[data-date="${next}"]`);
+    if (target) {
+      setPickedDay(next);
+      target.focus();
+      pendingFocus.current = null;
+    } else setPickedDay(next); // other month: the grid reloads, then the effect below focuses the cell
+  };
+  useEffect(() => {
+    const date = pendingFocus.current;
+    if (!date || !data) return;
+    const el = gridRef.current?.querySelector<HTMLElement>(`[data-date="${date}"]`);
+    if (el) {
+      el.focus();
+      pendingFocus.current = null;
+    }
+  }, [data, view]);
   const sheetCell = data && sheetDay ? (data.weeks.flat().find((c) => c.date === sheetDay) ?? null) : null;
 
   return (
@@ -155,7 +179,7 @@ export function NutritionCalendar() {
                   ))}
                 </ul>
               ) : (
-                <div role="grid" aria-label={monthLabel(data.month)} className="grid grid-cols-7 gap-1">
+                <div ref={gridRef} role="grid" aria-label={monthLabel(data.month)} className="grid grid-cols-7 gap-1">
                   {WEEKDAYS.map((d) => (
                     <div key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
                       {t(`nutrition.calendar.weekday.${d}`)}
@@ -166,11 +190,17 @@ export function NutritionCalendar() {
                       type="button"
                       key={c.date}
                       role="gridcell"
-                      onClick={() => setSheetDay(c.date)}
+                      data-date={c.date}
+                      tabIndex={c.date === focus ? 0 : -1}
+                      onKeyDown={(e) => onGridKey(e, c.date)}
+                      onClick={() => {
+                        setPickedDay(c.date);
+                        setSheetDay(c.date);
+                      }}
                       aria-label={cellLabel(c)}
                       aria-current={c.date === today ? "date" : undefined}
                       className={[
-                        "flex min-h-14 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong pointer-coarse:min-h-14",
+                        "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong pointer-coarse:min-h-14",
                         c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
                         c.inMonth ? "" : "opacity-40",
                         c.date === today ? "outline outline-2 outline-accent" : "",
@@ -179,6 +209,9 @@ export function NutritionCalendar() {
                       <span className="font-semibold">{Number(c.date.slice(8))}</span>
                       <span aria-hidden="true" className="tabular-nums">
                         {c.logged ? fmt(c.eatenKcal, 0) : ""}
+                      </span>
+                      <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-pill bg-line">
+                        <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.round(kcalBarFraction(c) * 100)}%` }} />
                       </span>
                       <span aria-hidden="true" className="h-3 leading-none text-move">
                         {c.training ? TRAINING_MARK[c.training] : ""}
