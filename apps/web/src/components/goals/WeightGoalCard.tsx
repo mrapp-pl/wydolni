@@ -23,7 +23,7 @@ type Props = { view: WeightGoalView | null; data: TrendData; week: GoalWeek | nu
 const DIRECTIONS: readonly WeightDirection[] = ["lose", "maintain", "gain"];
 
 /** Braki danych do liczenia z Twoich danych, jako jedno zdanie. */
-function missingText(tdee: AdaptiveTdee): string | null {
+export function missingText(tdee: AdaptiveTdee): string | null {
   const items = [
     tdee.missing.weighIns > 0 ? tp("goals.weight.missingWeighIns", tdee.missing.weighIns) : null,
     tdee.missing.intakeDays > 0 ? tp("goals.weight.missingIntake", tdee.missing.intakeDays) : null,

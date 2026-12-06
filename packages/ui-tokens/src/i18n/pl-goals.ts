@@ -197,6 +197,12 @@ export const plGoals = {
     kcal: "Kalorie",
     kcalLegend: "zjedzone",
     tdeeLegend: "zapotrzebowanie (z Twoich danych)",
+    tdeeCard: {
+      title: "Szacowane dzienne zapotrzebowanie",
+      value: "{value} kcal",
+      notEnough: "Jeszcze za mało danych, żeby to oszacować.",
+      note: "Liczone z ostatnich 28 dni: wagi i zapisanego jedzenia. To szacunek, nie pomiar; dni bez wpisów nie liczą się jako 0 kcal.",
+    },
     steps: "Kroki",
     sleep: "Sen",
     rhr: "Tętno spoczynkowe",
