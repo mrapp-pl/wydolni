@@ -9,6 +9,7 @@ import { daysBetween } from "@wydolni/core/calendar";
 import { courseProfile, parseCourseGpx } from "@wydolni/core/course";
 import { carbsTarget, type FuelProduct } from "@wydolni/core/fueling";
 import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
+import { raceGoalCards } from "@wydolni/core/race-goal-cards";
 import { normalizeClockTime, type RaceDayItem } from "@wydolni/core/race-day";
 import { biggestLosses, raceBlockSummary, raceStrategy, splitsVsPlan } from "@wydolni/core/race-hub";
 import { formatDuration, formatPace } from "@wydolni/core/time";
@@ -36,6 +37,7 @@ import { DIGITS_WITH_PUNCTUATION } from "@/components/ui/keyboard";
 import { Screen } from "@/components/ui/Screen";
 import { store } from "@/lib/data";
 import { shareRaceIcs } from "./exportRaceIcs";
+import { GoalCheckCard, ReadinessCard } from "./GoalCards";
 
 const races = createRacesRepo(store);
 const fuelRepo = createFuelRepo(store);
@@ -124,6 +126,15 @@ export function RaceHubScreen({ id }: { id: string }) {
     weightKg: fuel?.weightKg ?? hub.latestWeightKg,
   });
   const block = raceBlockSummary({ raceDate: race.race_date, today, days: hub.planDays, executedKm: hub.executedKm, previousRaceDate: hub.previousRaceDate });
+  const goalCards = raceGoalCards({
+    priority: race.priority,
+    finished,
+    goalS: race.goal_time_s ?? null,
+    distanceKm: km,
+    days,
+    today,
+    runs: hub.recentRuns,
+  });
   const target = s.targetS ? carbsTarget(s.targetS) : null;
   const byId = new Map(hub.products.map((p) => [p.id, p]));
   const selected = new Set(fuel?.productIds ?? []);
@@ -262,6 +273,9 @@ export function RaceHubScreen({ id }: { id: string }) {
         />
         {icsMessage ? <ErrorText>{icsMessage}</ErrorText> : null}
       </Card>
+
+      {goalCards.readiness && race.goal_time_s ? <ReadinessCard readiness={goalCards.readiness} goalS={race.goal_time_s} /> : null}
+      {goalCards.goalCheck && race.goal_time_s ? <GoalCheckCard check={goalCards.goalCheck} goalS={race.goal_time_s} /> : null}
 
       {finished || days <= 0 ? (
         <Card>
