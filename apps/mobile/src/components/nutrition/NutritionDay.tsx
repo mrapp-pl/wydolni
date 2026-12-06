@@ -39,6 +39,7 @@ import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal } from "./AddMeal";
 import { ExportCard, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
+import { WeekCard } from "./WeekCard";
 import { Bar, Chips, Note, dayLabel, fmt, readNumber } from "./parts";
 
 // Bramka zgody żywieniowej (art. 9) jest na ekranie `(tabs)/zywienie`. TODO(F2-2): stopka → HealthDisclaimer kind="nutrition".
@@ -207,7 +208,13 @@ export function NutritionDay() {
     };
   }, [repos, day, version]);
 
-  if (!data || data.day !== day) {
+  // Stable object so the week card reloads only when the screen data changes.
+  const weekInput = useMemo(
+    () => (data ? { settings: data.settings, profile: data.profile, planDays: data.planDays, wellness: data.wellness, week: data.week, goalFrom: data.goalFrom } : null),
+    [data],
+  );
+
+  if (!data || data.day !== day || !weekInput) {
     return (
       <Screen>
         <LoadingState />
@@ -318,6 +325,8 @@ export function NutritionDay() {
         strip={{ day, rows: data.waterRows, trainingDates: data.trainingDates }}
         onAdd={(delta) => void repos.nutrition.addWater(day, delta).then(reload)}
       />
+
+      <WeekCard key={day} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
 
       <ExportCard day={day} />
 

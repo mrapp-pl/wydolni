@@ -1,0 +1,96 @@
+// Week card on the phone nutrition tab: same numbers as the web card (@wydolni/core via loadWeekSummary).
+// Neutral wording; under the minimum of logged days it only says how many more are needed.
+
+import { useEffect, useState } from "react";
+import { View } from "react-native";
+import { addDays, weekDates } from "@wydolni/core/calendar";
+import { MIN_LOGGED_DAYS_FOR_SUMMARY } from "@wydolni/core/nutrition-week";
+import type { NutritionRepo } from "@wydolni/data/nutrition";
+import { type WeekSummaryInput, type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
+import type { KeyValueStore } from "@wydolni/data/store";
+import { space } from "@wydolni/ui-tokens";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { dayShort, fmt } from "./parts";
+
+interface Props {
+  /** the day shown on the screen; the card starts on its week (parent passes key={day} to reset) */
+  day: string;
+  nutrition: NutritionRepo;
+  store: KeyValueStore;
+  /** the data the screen already loaded (profile, settings, plan, wellness, week types) */
+  input: Omit<WeekSummaryInput, "day">;
+  health: boolean;
+}
+
+export function WeekCard({ day, nutrition, store, input, health }: Props) {
+  const [anchor, setAnchor] = useState(day);
+  const [result, setResult] = useState<WeekSummaryResult | null>(null);
+
+  const dates = weekDates(anchor);
+  const first = dates[0] ?? anchor;
+  const last = dates[6] ?? anchor;
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadWeekSummary(nutrition, store, { ...input, day: anchor }, health).then((r) => {
+      if (!cancelled) setResult(r);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [nutrition, store, input, anchor, health]);
+
+  const current = result && result.week === first ? result : null;
+  const s = current?.value ?? null;
+  const diff = s?.avgDiffKcal == null ? null : Math.round(s.avgDiffKcal);
+  const lines = s
+    ? [
+        s.avgTargetKcal !== null
+          ? t("nutrition.weekSummary.avgKcal", { kcal: fmt(s.avgKcal, 0), target: fmt(s.avgTargetKcal, 0) })
+          : t("nutrition.weekSummary.avgKcalNoTarget", { kcal: fmt(s.avgKcal, 0) }),
+        diff === null ? null : Math.abs(diff) < 50 ? t("nutrition.weekSummary.diffOn") : diff > 0 ? t("nutrition.weekSummary.diffOver", { kcal: fmt(diff, 0) }) : t("nutrition.weekSummary.diffUnder", { kcal: fmt(-diff, 0) }),
+        s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
+        s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
+      ].filter((l): l is string => l !== null)
+    : [];
+
+  return (
+    <Card>
+      <AppText variant="title" accessibilityRole="header">
+        {t("nutrition.weekSummary.title")}
+      </AppText>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <Button label="‹" variant="secondary" accessibilityLabel={t("nutrition.weekSummary.prev")} onPress={() => setAnchor(addDays(first, -7))} />
+        <AppText variant="label" style={{ flex: 1, textAlign: "center" }}>
+          {`${dayShort(first)} ${first.slice(8)}.${first.slice(5, 7)} – ${dayShort(last)} ${last.slice(8)}.${last.slice(5, 7)}`}
+        </AppText>
+        <Button label="›" variant="secondary" accessibilityLabel={t("nutrition.weekSummary.next")} onPress={() => setAnchor(addDays(first, 7))} />
+      </View>
+      {!current ? null : s ? (
+        <>
+          <AppText variant="number">{t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}</AppText>
+          {lines.map((l) => (
+            <AppText key={l}>{l}</AppText>
+          ))}
+          {current.observations.map((o) => (
+            <AppText key={o.rule} variant="caption">
+              {t(`nutrition.weekSummary.obs.${o.rule}`, o.params)}
+            </AppText>
+          ))}
+          <AppText variant="caption" tone="muted">
+            {t("nutrition.weekSummary.note")}
+          </AppText>
+        </>
+      ) : (
+        <AppText>
+          {current.logged > 0
+            ? t("nutrition.weekSummary.notEnough", { logged: current.logged, total: current.total, min: MIN_LOGGED_DAYS_FOR_SUMMARY })
+            : t("nutrition.weekSummary.logMore", { n: MIN_LOGGED_DAYS_FOR_SUMMARY })}
+        </AppText>
+      )}
+    </Card>
+  );
+}

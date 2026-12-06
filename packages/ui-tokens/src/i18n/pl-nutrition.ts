@@ -346,6 +346,9 @@ export const plNutrition = {
       WEIGHT_LOSS_FAST: "Waga spadła o {changeKg} kg w krótkim czasie",
       WEIGHT_CHANGE: "Zmiana wagi w tym okresie: {changeKg} kg",
     },
+    prev: "Poprzedni tydzień",
+    next: "Następny tydzień",
+    logMore: "Zapisz posiłki z co najmniej {n} dni tygodnia, żeby zobaczyć podsumowanie.",
     notEnough: "Za mało danych na podsumowanie: zapisano {logged} z {total} dni. Podsumowanie pojawi się od {min} zapisanych dni.",
   },
   water: {
