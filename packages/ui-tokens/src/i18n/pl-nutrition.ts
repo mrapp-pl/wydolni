@@ -160,6 +160,9 @@ export const plNutrition = {
     unfavorite: "Usuń z ulubionych: {name}",
     favoriteToggle: "Ulubione: {name}",
     amount: "Ilość",
+    portionSlider: "Porcja w gramach",
+    portionLess: "Mniej o 10 g",
+    portionMore: "Więcej o 10 g",
     unit: "Jednostka",
     units: {
       g: "gramy",
