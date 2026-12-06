@@ -28,4 +28,15 @@ describe("mobile auth forms: keyboard Go/Next (#586)", () => {
     }
     expect(read("app/rejestracja.tsx")).toContain("birthYearRef.current?.focus()");
   });
+
+  it("login validates an empty password and guards OAuth against errors and double taps (#931)", () => {
+    const text = read("app/logowanie.tsx");
+    expect(text).toContain('t("auth.login.errors.password")');
+    expect(text).toContain("error={passwordError}");
+    expect(text).toMatch(/passwordMissing = !magic && password\.length === 0/);
+    const oauth = text.slice(text.indexOf("async function oauth"), text.indexOf("if (account.status === \"disabled\")"));
+    expect(oauth).toMatch(/if \(!supabase \|\| busy\) return;/);
+    expect(oauth).toContain("catch {");
+    expect(oauth).toContain("setBusy(false)");
+  });
 });
