@@ -115,6 +115,7 @@ export const plNutrition = {
     copyAll: "Cały dzień",
     copySubmit: "Kopiuj",
     copied: "Skopiowano wpisy: {count}.",
+    removed: "Usunięto: {name}.",
     copyNothing: "Tego dnia nic nie zapisano — nie ma czego kopiować.",
     saveTemplate: "Zapisz jako szablon",
     saveTemplateFor: "Zapisz jako szablon: {meal}",
