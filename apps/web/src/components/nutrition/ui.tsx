@@ -53,28 +53,6 @@ export function Select({ label, hint, error, className, children, ...props }: Se
 
 export const Segmented = SegmentedRadio;
 
-type Tone = "accent" | "ok" | "warn" | "bad" | "food" | "body" | "move";
-
-// „accent” i „ok” w żywieniu to kolor obszaru (pomarańcz); stan „w normie” mówi tekst obok paska.
-const barTone: Record<Tone, string> = { accent: "bg-food", ok: "bg-food", food: "bg-food", body: "bg-body", move: "bg-move", warn: "bg-warn", bad: "bg-bad" };
-
-/** Pasek postępu (0…1, nadwyżka obcięta do pełnego paska). */
-export function ProgressBar({ value, tone = "accent", label }: { value: number; tone?: Tone; label: string }) {
-  const pct = Math.max(0, Math.min(1, value)) * 100;
-  return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(Math.max(0, value) * 100)}
-      className="h-2 w-full overflow-hidden rounded-pill bg-lane"
-    >
-      <div className={["h-full rounded-pill", barTone[tone]].join(" ")} style={{ width: `${pct}%` }} />
-    </div>
-  );
-}
-
 type NoticeTone = "info" | "ok" | "warn" | "bad";
 
 // Informacja jest neutralna (nie zielona): zieleń marki znaczy „akcja” albo „w porządku”, nie „przeczytaj”.

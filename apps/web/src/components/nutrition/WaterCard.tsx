@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { fmt } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
-import { Notice, ProgressBar, SectionTitle } from "./ui";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Notice, SectionTitle } from "./ui";
 import { WaterStrip } from "./WaterStrip";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
@@ -30,7 +31,7 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
             ? t("nutrition.water.progress", { ml: fmt(progress.ml, 0), target: fmt(progress.target, 0) })
             : `${fmt(progress.ml, 0)} ml`}
         </p>
-        {progress.target > 0 ? <ProgressBar value={progress.ratio} tone="body" label={t("nutrition.water.title")} /> : null}
+        {progress.target > 0 ? <ProgressBar fraction={progress.ratio} domain="body" label={t("nutrition.water.title")} /> : null}
         <p className="text-sm text-muted">
           {[t("nutrition.water.glasses", { count: progress.glasses }), progress.target > 0 && !progress.reached ? t("nutrition.water.remaining", { ml: fmt(progress.remaining, 0) }) : null]
             .filter(Boolean)

@@ -18,7 +18,8 @@ import { Badge, SectionTitle } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
-import { DomainIcon, Meter } from "./charts";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { DomainIcon } from "./charts";
 import type { FoodTodayData } from "./model";
 
 /** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
@@ -163,7 +164,7 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
         </div>
         {kcal.target !== null ? (
           <>
-            <Meter domain="food" fraction={kcal.ratio} label={t("dashboard.tiles.kcal.label")} />
+            <ProgressBar domain="food" fraction={kcal.ratio} label={t("dashboard.tiles.kcal.label")} />
             <p className="text-xs text-muted">
               {kcal.remaining !== null && kcal.remaining >= 0
                 ? t("dashboard.tiles.kcal.left", { kcal: fmt(kcal.remaining, 0) })
@@ -180,7 +181,7 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
           {macros.map((m) => (
             <div key={m.key} className="flex min-w-0 flex-col gap-1">
               <dt className="truncate text-xs font-medium text-muted">{m.label}</dt>
-              <Meter domain="food" fraction={m.target > 0 ? m.eaten / m.target : 0} label={m.label} />
+              <ProgressBar domain="food" fraction={m.target > 0 ? m.eaten / m.target : 0} label={m.label} />
               <dd className="truncate text-xs text-ink">
                 <span className="font-semibold">{fmt(m.eaten, 0)}</span>
                 <span className="text-muted"> / {m.targetText} g</span>
@@ -221,7 +222,7 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
               ))}
             </span>
           </div>
-          {waterState.target > 0 ? <Meter domain="body" fraction={waterState.ratio} label={t("dashboard.today.water")} /> : null}
+          {waterState.target > 0 ? <ProgressBar domain="body" fraction={waterState.ratio} label={t("dashboard.today.water")} /> : null}
         </div>
       </div>
     </div>
