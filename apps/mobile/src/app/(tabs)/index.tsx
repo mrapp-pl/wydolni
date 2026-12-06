@@ -18,6 +18,7 @@ import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
+import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
 import { Badge } from "@/components/ui/Badge";
@@ -169,6 +170,7 @@ export default function TodayScreen() {
           />
         )}
       </Card>
+      <ReluctanceCard />
       <Card>
         <AppText variant="title">{t("plan.today.nextRace")}</AppText>
         {next ? (
