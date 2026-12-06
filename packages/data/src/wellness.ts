@@ -30,14 +30,14 @@ export function createWellnessRepo(store: KeyValueStore, options: CollectionOpti
       return rows.sort((a, b) => a.day.localeCompare(b.day));
     },
 
-    /** Zapis dnia: uzupełnia istniejący wpis albo tworzy nowy (źródło: ręcznie). */
-    async saveDay(day: string, values: WellnessValues): Promise<WellnessDay> {
+    /** Zapis dnia: uzupełnia istniejący wpis albo tworzy nowy (źródło nowego wpisu: ręcznie albo podane, np. import). */
+    async saveDay(day: string, values: WellnessValues, source: WellnessDay["source"] = "manual"): Promise<WellnessDay> {
       const current = (await days.list((d) => mine(d) && d.day === day))[0];
       if (current) return days.update(current.id, values);
       return days.insert({
         user_id: LOCAL_USER_ID,
         day,
-        source: "manual",
+        source,
         weight_kg: values.weight_kg ?? null,
         sleep_minutes: values.sleep_minutes ?? null,
         sleep_quality: values.sleep_quality ?? null,
