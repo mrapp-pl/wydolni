@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayQuality, dayScore, fiberStatus, isBeforeQualityMeal, mealScore, sugarStatus } from "./meal-score";
+import { dayQuality, dayScore, fiberStatus, isBeforeQualityMeal, mealBalanceNotes, mealScore, sugarStatus } from "./meal-score";
 import { scaleExtras, scaleFood, sumExtras, sumNutrients } from "./meals";
 
 // Produkty na 100 g (wartości typowe z etykiet / tabel).
@@ -168,5 +168,30 @@ describe("jakość dnia", () => {
     expect(sugarStatus(140, 2000)).toBe("alert");
     expect(fiberStatus(30)).toBe("ok");
     expect(fiberStatus(29.9)).toBe("low");
+  });
+});
+
+describe("mealBalanceNotes", () => {
+  it("returns nothing when there is no score", () => {
+    expect(mealBalanceNotes(null)).toEqual([]);
+  });
+
+  it("keeps informative reasons and drops silent zero-effect ones, without duplicates", () => {
+    const notes = mealBalanceNotes({
+      score: 7,
+      reasons: [
+        { code: "proteinHigh", effect: 2 },
+        { code: "fiberLow", effect: -1 },
+        { code: "sugarNatural", effect: 0 },
+        { code: "preWorkout", effect: 0 },
+        { code: "proteinHigh", effect: 2 },
+      ],
+    });
+    expect(notes).toEqual(["proteinHigh", "fiberLow", "sugarNatural", "preWorkout"]);
+  });
+
+  it("never exposes the number", () => {
+    const notes = mealBalanceNotes({ score: 3, reasons: [{ code: "processed", effect: -2 }] });
+    expect(notes).toEqual(["processed"]);
   });
 });
