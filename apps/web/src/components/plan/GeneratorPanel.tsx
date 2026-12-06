@@ -13,7 +13,8 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { type Athlete, repos } from "./data";
 import { dayMonth, parseDecimal } from "./format";
-import { Badge, Checkbox, Notice, Segmented, SectionTitle, Select } from "./ui";
+import { Badge, Checkbox, Segmented, SectionTitle, Select } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 function blockToDays(block: GeneratedBlock, athlete: Athlete, raceId: string): PlanDayInput[] {
   return block.days.map((d) => ({
@@ -164,7 +165,7 @@ export function GeneratorPanel({
 
           {block ? (
             block.weeks.length === 0 ? (
-              <Notice>{t("plan.generator.tooClose")}</Notice>
+              <Notice tone="warn">{t("plan.generator.tooClose")}</Notice>
             ) : (
               <div className="flex flex-col gap-3">
                 <h3 className="text-md font-semibold text-ink">
@@ -192,7 +193,7 @@ export function GeneratorPanel({
                 {block.violations.length === 0 ? (
                   <p className="text-md text-ok">{t("plan.generator.noViolations")}</p>
                 ) : (
-                  <Notice title={t("plan.week.violations")}>
+                  <Notice title={t("plan.week.violations")} tone="warn">
                     <ul className="flex list-disc flex-col gap-1 pl-5">
                       {block.violations.map((v, i) => (
                         <li key={i}>{v.message}</li>

@@ -11,7 +11,8 @@ import { errorText } from "./entry";
 import { checkNumber, fmt, toField } from "./format";
 import { type DayData, type Repos, foodLabel, per100, recipeServing } from "./model";
 import { OffAttribution } from "./OffSearch";
-import { EditIcon, Notice, RemoveIcon, SectionTitle, Select, SmallButton, StarIcon } from "./ui";
+import { EditIcon, RemoveIcon, SectionTitle, Select, SmallButton, StarIcon } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 type Props = { data: DayData; repos: Repos; onSaved: () => void };
 

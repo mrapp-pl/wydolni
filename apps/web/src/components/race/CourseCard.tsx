@@ -12,8 +12,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { getStore } from "@/lib/data";
-import { Notice, SectionTitle, Stat } from "@/components/plan/ui";
+import { SectionTitle, Stat } from "@/components/plan/ui";
 import { ElevationChart } from "./ElevationChart";
+import { Notice } from "@/components/ui/Notice";
 
 const MAX_COURSE_MB = 10;
 

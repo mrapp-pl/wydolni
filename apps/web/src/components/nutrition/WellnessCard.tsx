@@ -9,7 +9,8 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { checkNumber, dayLabel, fmt, fmtSigned, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
-import { Notice, SectionTitle } from "./ui";
+import { SectionTitle } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -111,7 +112,7 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
         ) : recovery.flags.length === 0 ? (
           <Notice tone="ok">{t("nutrition.wellness.noFlags")}</Notice>
         ) : (
-          <Notice tone="warn" role="status">
+          <Notice tone="warn">
             <ul className="flex list-disc flex-col gap-1 pl-5">
               {recovery.flags.map((f) => (
                 <li key={f.code}>
@@ -163,7 +164,7 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
           </ol>
         )}
         {trend.lossTooFast ? (
-          <Notice tone="warn" role="status">
+          <Notice tone="warn">
             {t("nutrition.wellness.lossTooFast")}
           </Notice>
         ) : null}

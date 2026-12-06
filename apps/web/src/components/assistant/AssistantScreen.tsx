@@ -4,12 +4,13 @@ import { TEXTAREA_CLASS } from "@/components/ui/layout";
 import { useEffect, useId, useMemo, useState } from "react";
 import { COACH_LIMITS, createCoachRepo } from "@wydolni/data/coach";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { Notice } from "@/components/nutrition/ui";
+
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAiStatus } from "@/lib/ai-status";
 import { getStore } from "@/lib/data";
 import { AiWorkspace } from "./AiWorkspace";
+import { Notice } from "@/components/ui/Notice";
 
 /** Ekrany asystenta i trenera widzi tylko właściciel — reszta dostaje jedno zdanie zamiast funkcji. */
 export function OwnerOnly({ children }: { children: React.ReactNode }) {

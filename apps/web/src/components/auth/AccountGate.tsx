@@ -5,13 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { onboardingComplete, pendingAcceptances } from "@wydolni/data/account-remote";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { Notice } from "@/components/plan/ui";
+
 import { useAccount } from "@/lib/account";
 import { getStore } from "@/lib/data";
 import { browserClient } from "@/lib/supabase/client";
 import { panelRequiresLogin } from "@/lib/supabase/config";
 import { MigrationCard } from "./MigrationCard";
 import { usePendingMigration } from "./usePendingMigration";
+import { Notice } from "@/components/ui/Notice";
 
 // „Konto właśnie usunięte”: Ustawienia zaznaczają to przed przejściem na /app (nawigacja w kliencie, stan
 // modułu przetrwa), bramka pokazuje komunikat do następnej zmiany ekranu.

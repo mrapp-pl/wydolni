@@ -13,13 +13,14 @@ import {
   type LocalCollectionName,
 } from "@wydolni/data/account";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
-import { Loading, Notice, SectionTitle } from "@/components/plan/ui";
+import { Loading, SectionTitle } from "@/components/plan/ui";
 import { Button } from "@/components/ui/Button";
 import { DangerPanel } from "@/components/ui/DangerPanel";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useAccount } from "@/lib/account";
 import { getStore } from "@/lib/data";
+import { Notice } from "@/components/ui/Notice";
 
 type Counts = Record<LocalCollectionName, number>;
 

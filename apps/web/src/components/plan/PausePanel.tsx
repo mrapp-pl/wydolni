@@ -10,7 +10,8 @@ import { Card } from "@/components/ui/Card";
 import { applyChanges, changeText, toAdaptDay } from "./adapt";
 import { repos } from "./data";
 import { dayLabel } from "./format";
-import { Notice, SectionTitle, Select } from "./ui";
+import { SectionTitle, Select } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 const PAUSE_OPTIONS = [3, 5, 7, 10, 14, 21, 28] as const;
 /** Plan, który wczytujemy do podglądu pauzy (dni od dziś). */

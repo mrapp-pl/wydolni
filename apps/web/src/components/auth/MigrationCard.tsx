@@ -4,10 +4,11 @@ import { useState } from "react";
 import { dismissMigration, heldCount, migrateDeviceToAccount, type PendingMigration } from "@wydolni/data/migrate";
 import { activeBackend } from "@wydolni/data/remote";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
-import { Notice } from "@/components/plan/ui";
+
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { getStore } from "@/lib/data";
+import { Notice } from "@/components/ui/Notice";
 
 type Phase = { kind: "idle" } | { kind: "running"; done: number; total: number } | { kind: "error" };
 

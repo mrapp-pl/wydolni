@@ -12,8 +12,9 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { checkNumber, fmt, toField } from "./format";
 import type { Repos } from "./model";
-import { Notice, SectionTitle, Segmented, Select } from "./ui";
+import { SectionTitle, Segmented, Select } from "./ui";
 import { InlineError } from "@/components/ui/FormErrors";
+import { Notice } from "@/components/ui/Notice";
 
 type Props = {
   settings: NutritionSettings | null;

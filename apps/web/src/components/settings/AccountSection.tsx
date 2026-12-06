@@ -10,13 +10,14 @@ import { clearOfflineCache } from "@/components/pwa/ServiceWorker";
 import { markAccountDeleted } from "@/components/auth/AccountGate";
 import { MigrationCard } from "@/components/auth/MigrationCard";
 import { usePendingMigration } from "@/components/auth/usePendingMigration";
-import { Notice, SectionTitle } from "@/components/plan/ui";
+import { SectionTitle } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useAccount } from "@/lib/account";
 import { getStore } from "@/lib/data";
 import { browserClient } from "@/lib/supabase/client";
+import { Notice } from "@/components/ui/Notice";
 
 type Message = { area: "export" | "delete"; tone: "ok" | "warn"; text: string } | null;
 

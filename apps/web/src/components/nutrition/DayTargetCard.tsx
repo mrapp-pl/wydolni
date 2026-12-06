@@ -10,7 +10,8 @@ import { MacroBars } from "@/components/ui/MacroBars";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { checkNumber, fmt, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
-import { Kcal, Notice, SectionTitle, Segmented } from "./ui";
+import { Kcal, SectionTitle, Segmented } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 

@@ -4,13 +4,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { isEmail, normalizeEmail, passwordProblem } from "@wydolni/core/account";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { Notice } from "@/components/plan/ui";
+
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { siteOrigin } from "@/lib/account";
 import { loadBrowserClient } from "@/lib/supabase/client-lazy";
 import { AuthMessage, TextLink } from "./AuthCard";
 import { CheckInbox } from "./CheckInbox";
+import { Notice } from "@/components/ui/Notice";
 
 type Message = { tone: "ok" | "warn"; text: string } | null;
 

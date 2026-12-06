@@ -4,7 +4,6 @@
 
 import { useId, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { localDay } from "@wydolni/core/local-day";
-import { Icon } from "@/components/ui/Icon";
 import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 
 const noop = () => () => {};
@@ -52,28 +51,6 @@ export function Select({ label, hint, error, className, children, ...props }: Se
 }
 
 export const Segmented = SegmentedRadio;
-
-type NoticeTone = "info" | "ok" | "warn" | "bad";
-
-// Informacja jest neutralna (nie zielona): zieleń marki znaczy „akcja” albo „w porządku”, nie „przeczytaj”.
-// Ikona przy każdym tonie — kolor nigdy nie jest jedynym sygnałem.
-const noticeTone: Record<NoticeTone, { box: string; icon: string; name: "info" | "check" | "alert" }> = {
-  info: { box: "border-line bg-zebra", icon: "text-muted", name: "info" },
-  ok: { box: "border-ok/30 bg-ok-soft", icon: "text-ok", name: "check" },
-  warn: { box: "border-warn/30 bg-warn-soft", icon: "text-warn", name: "alert" },
-  bad: { box: "border-bad/30 bg-bad-soft", icon: "text-bad", name: "alert" },
-};
-
-/** Komunikat w ramce (informacje, ostrzeżenia, flagi). */
-export function Notice({ tone = "info", children, role }: { tone?: NoticeTone; children: ReactNode; role?: "status" | "alert" }) {
-  const s = noticeTone[tone];
-  return (
-    <div role={role} className={["flex gap-2 rounded-control border px-3 py-2 text-md text-ink", s.box].join(" ")}>
-      <Icon name={s.name} size={20} className={["mt-0.5 shrink-0", s.icon].join(" ")} />
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
-  );
-}
 
 /** Nagłówek sekcji w karcie. */
 export function SectionTitle({ children, id }: { children: ReactNode; id?: string }) {

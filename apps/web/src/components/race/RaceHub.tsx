@@ -22,12 +22,13 @@ import { loadAthlete, useLocalData } from "@/components/plan/data";
 import { dayLabel } from "@/components/plan/format";
 import { athleteBasis, daysTo } from "@/components/plan/race-logic";
 import { ResultForm, ResultSummary } from "@/components/plan/RacesView";
-import { Badge, Loading, Notice, SectionTitle } from "@/components/plan/ui";
+import { Badge, Loading, SectionTitle } from "@/components/plan/ui";
 import { CourseCard } from "./CourseCard";
 import { FuelCard } from "./FuelCard";
 import { downloadCalendar } from "./ical";
 import { productName } from "./labels";
 import { AfterRaceSplits, BlockCard, LessonsCard, PacingCard, RaceDayCard, ReadinessCard, ShoesCard, TaperCard } from "./sections";
+import { Notice } from "@/components/ui/Notice";
 
 async function load(id: string, today: string) {
   const [hub, athlete] = await Promise.all([loadRaceHub(getStore(), id, today), loadAthlete(today)]);

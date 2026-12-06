@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { RESEND_COOLDOWN_SECONDS, resendSecondsLeft } from "@wydolni/core/account";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { Notice } from "@/components/plan/ui";
+
 import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
 
 /**
  * Ekran po wysłaniu linku z e-maila (rejestracja, reset hasła, logowanie linkiem): komunikat z adresem,

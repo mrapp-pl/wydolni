@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { applyChanges, changeText, toAdaptDay } from "./adapt";
 import { repos } from "./data";
-import { Notice, SectionTitle, Segmented } from "./ui";
+import { SectionTitle, Segmented } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 const OPTIONS = [1, 2, 3] as const;
 
