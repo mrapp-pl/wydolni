@@ -1,5 +1,6 @@
 // Podsumowanie „co skąd zaimportowano” dla ekranu Połączenia: z istniejącego pola `source` i `created_at` wierszy.
 // Czysta logika, tylko własne dane użytkownika; źródło Strava jest pomijane (nie pokazujemy go jako importu).
+import { warsawLocalDate } from "./activity-model";
 
 export type ImportSourceKey = "fit" | "gpx" | "garmin" | "health";
 
@@ -60,4 +61,35 @@ export function summarizeImportSources(wellness: readonly WellnessSourceRow[], a
     if (has(w.weight_kg)) e.weight += 1;
   }
   return KEYS.flatMap((k) => map.get(k) ?? []);
+}
+
+export type ImportFreshness = "fresh" | "stale" | "never";
+
+/** Days after which a manual import is considered "older than 14 days" (the hint appears from day 15 on). */
+export const IMPORT_STALE_AFTER_DAYS = 14;
+
+const dayNumber = (isoDate: string): number => {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return Math.round(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1) / 86_400_000);
+};
+
+export interface ImportFreshnessResult {
+  source: ImportSourceKey;
+  status: ImportFreshness;
+  /** Whole Europe/Warsaw calendar days since the last import; 0 for a future timestamp; null when never imported. */
+  daysAgo: number | null;
+}
+
+/**
+ * Calm per-source status from the last-import timestamps. `now` is an ISO instant; days are counted between
+ * Europe/Warsaw calendar dates. Only sources that have a summary entry are reported (never-used sources stay hidden by the caller).
+ * A timestamp in the future counts as fresh (0 days).
+ */
+export function importFreshness(summaries: readonly ImportSourceSummary[], now: string): ImportFreshnessResult[] {
+  const today = dayNumber(warsawLocalDate(now));
+  return summaries.map((s) => {
+    if (!Number.isFinite(Date.parse(s.lastImportAt))) return { source: s.source, status: "never" as const, daysAgo: null };
+    const daysAgo = Math.max(0, today - dayNumber(warsawLocalDate(s.lastImportAt)));
+    return { source: s.source, status: daysAgo > IMPORT_STALE_AFTER_DAYS ? ("stale" as const) : ("fresh" as const), daysAgo };
+  });
 }
