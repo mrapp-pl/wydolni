@@ -376,6 +376,7 @@ export const plNutrition = {
       NUTRITION_UNDER: "Średnio o {pct}% poniżej celu kcal",
       NUTRITION_OVER: "Średnio o {pct}% powyżej celu kcal",
       NUTRITION_ON_TARGET: "Średnio blisko celu kcal",
+      PROTEIN_SPREAD: "W {dominantDays} z {days} dni najwięcej białka trafia do jednego posiłku — można je rozłożyć na kilka",
       LOAD_SPIKE: "Obciążenie treningowe ostatnich 7 dni jest wyższe niż zwykle (stosunek {ratio})",
       LOAD_RAMP: "Obciążenie rośnie od {weeks} tygodni z rzędu (łącznie o {pct}%) — rozważ lżejszy tydzień",
       LOAD_STEADY: "Obciążenie treningowe jest równe (stosunek {ratio})",

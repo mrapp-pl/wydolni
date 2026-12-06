@@ -166,3 +166,13 @@ describe("weeklyLoadTotals", () => {
     expect(weeklyLoadTotals([a("2026-11-09", 3600), a("2026-11-15", 1800), a("2026-11-23", 3600)], "2026-11-09", 3)).toEqual([450, null, 300]);
   });
 });
+
+describe("PROTEIN_SPREAD observation", () => {
+  const summary = { loggedDays: 5, avgKcal: 2000, avgTargetKcal: null };
+  it("is added when the spread result is present and absent otherwise", () => {
+    const withSpread = nutritionWeekObservations({ summary, runs: { km: 0, prevKm: null, runDays: 0 }, proteinSpread: { days: 5, dominantDays: 4 } });
+    expect(withSpread.map((o) => o.rule)).toEqual(["PROTEIN_SPREAD"]);
+    expect(withSpread[0]?.params).toEqual({ days: 5, dominantDays: 4 });
+    expect(nutritionWeekObservations({ summary, runs: { km: 0, prevKm: null, runDays: 0 }, proteinSpread: null })).toEqual([]);
+  });
+});
