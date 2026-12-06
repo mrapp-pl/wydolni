@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROUTE_PROFILES, routePoints, routeSegments } from "./motifs";
+import { paceRhythmBars, ROUTE_PROFILES, routePoints, routeSegments } from "./motifs";
 
 describe("route motif geometry", () => {
   it("is deterministic and cycles through the fixed profiles", () => {
@@ -28,5 +28,20 @@ describe("route motif geometry", () => {
     const [flat, down] = routeSegments([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 10 }]);
     expect(flat!.angleDeg).toBeCloseTo(0);
     expect(down!.angleDeg).toBeCloseTo(45);
+  });
+});
+
+describe("pace rhythm bars", () => {
+  it("makes the fastest split the tallest and clamps slow or invalid ones", () => {
+    const bars = paceRhythmBars([300, 310, 400, 0, Number.NaN], 32);
+    expect(bars[0]).toBe(32);
+    expect(bars[1]!).toBeLessThan(32);
+    expect(bars[2]!).toBeLessThan(bars[1]!);
+    expect(bars[3]).toBeCloseTo(32 * 0.35);
+    expect(bars[4]).toBeCloseTo(32 * 0.35);
+  });
+  it("handles empty and all-invalid input", () => {
+    expect(paceRhythmBars([], 32)).toEqual([]);
+    expect(paceRhythmBars([0, 0], 32)).toEqual([11.2, 11.2]);
   });
 });
