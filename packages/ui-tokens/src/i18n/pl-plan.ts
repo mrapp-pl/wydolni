@@ -401,6 +401,10 @@ export const plPlan = {
     targetHr: "tętno",
     done: "Pobrano plik treningu. Wgraj go do zegarka (np. przez aplikację producenta albo kablem do folderu NewFiles).",
     error: "Nie udało się przygotować pliku treningu.",
+    helpTitle: "Jak wgrać plik do zegarka",
+    helpGarmin: "Garmin: podłącz zegarek kablem USB, skopiuj plik do folderu GARMIN/NewFiles i odłącz zegarek. Trening pojawi się w menu treningów.",
+    helpOthers: "Coros, Polar i inne marki: obsługa plików FIT z treningiem zależy od modelu i aplikacji producenta. Sprawdź w jej pomocy, czy Twój zegarek je przyjmuje.",
+    helpNote: "Nie pomogło? Cel odcinków zawsze możesz przepisać ręcznie z planu.",
     mobileHint: "Plik treningu na zegarek przygotowuje wersja web (na komputerze, w trybie lokalnym z własnym planem).",
     mobileOpen: "Otwórz wersję web",
     week: {
