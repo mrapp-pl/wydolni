@@ -41,7 +41,8 @@ export type AdaptReason =
   | "pauseShift"
   | "pauseDrop"
   | "availableDrop"
-  | "availableEase";
+  | "availableEase"
+  | "adherenceEase";
 
 export type AdaptChange =
   | { id: string; date: string; action: "skip"; reason: AdaptReason }

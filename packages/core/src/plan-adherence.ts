@@ -4,7 +4,7 @@
 // The suggestion never raises the next week above the plan (factor <= 1), so it stays within `WEEK_RULES.maxVolumeIncrease`.
 
 import { addDays, startOfWeek } from "./calendar";
-import { FEELING_FACTORS, type AdaptDay, type AdaptStatus, type FeelingReason } from "./plan-adapt";
+import { FEELING_FACTORS, type AdaptChange, type AdaptDay, type AdaptStatus, type FeelingReason } from "./plan-adapt";
 import { round1 } from "./round";
 import { WEEK_RULES } from "./rules";
 import type { LoadStatus } from "./training-load";
@@ -126,4 +126,25 @@ function proposeNextWeek(plannedKm: number, completion: number | null, input: We
   // On track. A lot of unplanned running on top of a full plan is flagged, but we never add load on top of it.
   const extra: NextWeekReason[] = plannedKm > 0 && extraKm > plannedKm * WEEK_RULES.maxVolumeIncrease ? ["ON_TRACK", "EXTRA_RUNS"] : ["ON_TRACK"];
   return make("KEEP", extra, 1);
+}
+
+/**
+ * Applies a `REDUCE_LOAD` proposal to the pending run days of one week (from `from` to that week's Sunday): every run
+ * is shortened by `factor`, never lengthened and never below what it already is. Races and finished days stay as they
+ * are; other codes (`KEEP`, `REPEAT_WEEK`, `NO_PLAN`) change nothing. Only a suggestion — the UI saves after consent.
+ */
+export function adaptNextWeek(plan: readonly AdaptDay[], input: { proposal: Pick<NextWeekProposal, "code" | "factor">; from: string }): AdaptChange[] {
+  const { proposal, from } = input;
+  if (proposal.code !== "REDUCE_LOAD" || !(proposal.factor > 0) || proposal.factor >= 1) return [];
+  const sunday = addDays(startOfWeek(from), 6);
+  const changes: AdaptChange[] = [];
+  for (const d of [...plan].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (d.kind !== "run" || d.status !== "planned" || d.date < from || d.date > sunday) continue;
+    const km = d.distanceKm > 0 ? Math.min(d.distanceKm, Math.round(d.distanceKm * proposal.factor * 2) / 2) : 0;
+    const durationS = d.distanceKm > 0 || d.durationS <= 0 ? 0 : Math.min(d.durationS, Math.round((d.durationS * proposal.factor) / 300) * 300);
+    if (km >= d.distanceKm && (d.distanceKm > 0 || durationS >= d.durationS)) continue;
+    if (km <= 0 && durationS <= 0) continue;
+    changes.push({ id: d.id, date: d.date, action: "shorten", distanceKm: km, durationS, reason: "adherenceEase" });
+  }
+  return changes;
 }
