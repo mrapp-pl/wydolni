@@ -6,6 +6,7 @@ import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { weightTrendCard } from "@wydolni/core/weight-trend-card";
+import { patternsCard } from "@wydolni/core/patterns-card";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -24,14 +25,12 @@ import { WeightTrendCard } from "./WeightTrendCard";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
-const VOLUME_LOOKBACK_DAYS = 35;
-
 async function load(today: string) {
   const r = goalRepos();
   const [trends, goal, runs] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     r.goals.activeOf("weight"),
-    planRepos().plan.executed(addDays(today, -(VOLUME_LOOKBACK_DAYS - 1)), today),
+    planRepos().plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
   ]);
   return { ...trends, runs, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
@@ -51,7 +50,9 @@ export function TrendsScreen() {
   const tdeeView = tdeeEstimateView(tdeePicture);
   const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
-  const volume = volumeVsUsual(data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS })), today);
+  const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
+  const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
+  const patterns = patternsCard(days, runDays);
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
   // TDEE tygodniowe na dni tygodnia (tylko wynik z Twoich danych — wzór nie jest „trendem”).
@@ -233,6 +234,31 @@ export function TrendsScreen() {
       ) : null}
 
       <WeightTrendCard model={weightCard} today={today} />
+
+      <Card className="flex flex-col gap-2" data-testid="patterns-card">
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2">
+            <SectionTitle>{t("goals.trends.patterns.title")}</SectionTitle>
+            <span className="text-sm text-muted">{t("goals.trends.patterns.summary")}</span>
+          </summary>
+          <div className="mt-2 flex flex-col gap-3">
+            {patterns.map((p) => (
+              <div key={p.kind} className="flex flex-col gap-1">
+                <p className="text-md font-medium text-ink">{t(`goals.trends.patterns.${p.kind}.title`)}</p>
+                <p className="text-md text-ink">
+                  {p.state === "insufficient"
+                    ? t("goals.trends.patterns.notEnough", { n: p.n, min: p.minPairs })
+                    : p.state === "none" || p.strength === null || p.direction === "none"
+                      ? t("goals.trends.patterns.none", { n: p.n })
+                      : t(`goals.trends.patterns.${p.kind}.${p.direction}${p.strength === "strong" ? "Strong" : "Moderate"}`)}
+                </p>
+                {p.state === "shown" && p.shortSpan ? <p className="text-sm text-muted">{t("goals.trends.patterns.short")}</p> : null}
+              </div>
+            ))}
+            <p className="text-sm text-muted">{t("goals.trends.patterns.note")}</p>
+          </div>
+        </details>
+      </Card>
 
       <Card className="flex flex-col gap-2">
         <SectionTitle>{t("goals.trends.tdeeCard.title")}</SectionTitle>
