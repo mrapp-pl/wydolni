@@ -10,7 +10,7 @@ import { store } from "@/lib/data";
 import { addDays, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
 import { formatPace } from "@wydolni/core/time";
-import { streakShieldNote, streakSummary, weekRecap } from "@wydolni/core/week-recap";
+import { streakExplainer, streakShieldNote, streakSummary, weekRecap } from "@wydolni/core/week-recap";
 import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
 import { raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -71,6 +71,7 @@ export default function TodayScreen() {
   const { c } = useAppTheme();
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
   const [firstRunSkipped, setFirstRunSkipped] = useState<boolean | null>(null);
+  const [streakHelpOpen, setStreakHelpOpen] = useState(false);
   useEffect(() => {
     readFirstRunDismissed().then(setFirstRunSkipped, () => setFirstRunSkipped(false));
   }, []);
@@ -116,6 +117,7 @@ export default function TodayScreen() {
     today,
   );
   const streak = streakSummary(data.activeDates, today);
+  const streakHelp = streakExplainer(streak);
   const weekHasData = data.days.length > 0 || data.executed.length > 0;
 
   const firstRun = firstRunSkipped === false && isFirstRun(data, data.kcalToday);
@@ -209,6 +211,24 @@ export default function TodayScreen() {
             {streak.kind === "running" && streakShieldNote(streak) === "ready" ? <AppText tone="muted">{t("plan.today.streakShieldReady")}</AppText> : null}
             {streak.kind === "running" && streakShieldNote(streak) === "used" ? <AppText tone="muted">{t("plan.today.streakShieldUsed", { count: streak.shieldsUsed })}</AppText> : null}
             {streak.kind === "comeback" ? <AppText tone="muted">{t("plan.today.streakComeback")}</AppText> : null}
+            {streakHelp ? (
+              <>
+                <Button
+                  label={t("dashboard.tiles.streak.explain.action")}
+                  variant="ghost"
+                  onPress={() => setStreakHelpOpen((open) => !open)}
+                  accessibilityState={{ expanded: streakHelpOpen }}
+                />
+                {streakHelpOpen ? (
+                  <View accessibilityRole="summary" style={{ gap: space.xs }}>
+                    <AppText variant="title">{t("dashboard.tiles.streak.explain.title")}</AppText>
+                    {streakHelp.lines.map((line) => (
+                      <AppText key={line} tone="muted">{t(`dashboard.tiles.streak.explain.${line}`, { count: streakHelp.shieldEvery })}</AppText>
+                    ))}
+                  </View>
+                ) : null}
+              </>
+            ) : null}
           </>
         ) : (
           <AppText tone="muted">{t("plan.today.weekEmpty")}</AppText>

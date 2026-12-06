@@ -1,7 +1,7 @@
 import { addDays } from "./calendar";
 import { describe, expect, it } from "vitest";
 import { complianceOf, isRecapWindow, weekRecap, weightChangeKg, weekRecovery, weekStreak, forgivingStreak,
-  weekConsistency, streakSummary, streakShieldNote, type RecapDay } from "./week-recap";
+  weekConsistency, streakSummary, streakShieldNote, streakExplainer, SHIELD_EVERY_WEEKS, type RecapDay } from "./week-recap";
 
 const plan = (distanceKm: number, durationS = 0, skipped = false) => ({ distanceKm, durationS, skipped });
 const done = (distanceKm: number, durationS = 0) => ({ distanceKm, durationS });
@@ -258,5 +258,29 @@ describe("streakShieldNote", () => {
     expect(streakShieldNote({ ...base, shieldAvailable: true })).toBe("ready");
     expect(streakShieldNote({ ...base, shieldsUsed: 2 })).toBe("used");
     expect(streakShieldNote({ ...base, weeks: 0, kind: "comeback" })).toBe("comeback");
+  });
+});
+
+describe("streakExplainer", () => {
+  const today = "2026-12-09";
+  it("hidden tile: no explainer", () => {
+    expect(streakExplainer(streakSummary([], today))).toBeNull();
+  });
+  it("running with a waiting shield", () => {
+    const dates = ["2026-11-10", "2026-11-17", "2026-11-24", "2026-12-01"];
+    expect(streakExplainer(streakSummary(dates, today))).toEqual({ shieldEvery: SHIELD_EVERY_WEEKS, lines: ["rule", "shieldReady", "currentWeek"] });
+  });
+  it("running, shield not earned yet", () => {
+    expect(streakExplainer(streakSummary(["2026-12-01"], today))?.lines).toEqual(["rule", "shieldNone", "currentWeek"]);
+  });
+  it("running, shield already used", () => {
+    // 4 weeks earn a shield, an empty week spends it, then the streak continues
+    const dates = ["2026-10-13", "2026-10-20", "2026-10-27", "2026-11-03", "2026-11-17", "2026-11-24", "2026-12-01"];
+    const summary = streakSummary(dates, today);
+    expect(summary.shieldsUsed).toBeGreaterThan(0);
+    expect(streakExplainer(summary)?.lines).toContain("shieldUsed");
+  });
+  it("comeback wording invites, never counts zero", () => {
+    expect(streakExplainer(streakSummary(["2026-09-01"], today))?.lines).toEqual(["comebackStart", "rule"]);
   });
 });
