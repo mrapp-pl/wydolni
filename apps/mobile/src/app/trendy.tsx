@@ -4,9 +4,9 @@ import { addDays } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
-import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, trendInsights, weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
+import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
 import { radius, space } from "@wydolni/ui-tokens";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
@@ -83,7 +83,14 @@ function TrendsScreen() {
     );
   }
   const days = consentScopedDays(data.days, grantedFrom(states));
-  const formula = energyPicture(days, data.body, today).tdee.formula;
+  const tdeePicture = energyPicture(days, data.body, today).tdee;
+  const formula = tdeePicture.formula;
+  const tdeeView = tdeeEstimateView(tdeePicture);
+  const missingItems = [
+    tdeePicture.missing.weighIns > 0 ? tp("goals.weight.missingWeighIns", tdeePicture.missing.weighIns) : null,
+    tdeePicture.missing.intakeDays > 0 ? tp("goals.weight.missingIntake", tdeePicture.missing.intakeDays) : null,
+    tdeePicture.missing.spanDays > 0 ? tp("goals.weight.missingSpan", tdeePicture.missing.spanDays) : null,
+  ].filter((x): x is string => x !== null);
   const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
   const insights = trendInsights(days.filter((d) => d.day >= s.days[0]!));
 
@@ -101,6 +108,30 @@ function TrendsScreen() {
         {insights.length > 0 ? insights.map((i) => <AppText key={i.code}>• {i.message}</AppText>) : <AppText tone="muted">{t("goals.trends.insightsNone")}</AppText>}
         <AppText variant="caption" tone="muted">
           {t("goals.trends.insightsNote")}
+        </AppText>
+      </Card>
+      <Card>
+        <AppText variant="title">{t("goals.trends.tdeeCard.title")}</AppText>
+        {tdeeView.state === "estimate" ? (
+          <>
+            <AppText variant="number">{t("goals.trends.tdeeCard.value", { value: fmt(tdeeView.value as number, 0) })}</AppText>
+            <AppText variant="caption" tone="muted">
+              {t(`goals.weight.source.${tdeeView.source}` as MessageKey)}
+              {tdeeView.low !== null && tdeeView.high !== null
+                ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdeeView.low, 0), high: fmt(tdeeView.high, 0) })}`
+                : ""}
+            </AppText>
+          </>
+        ) : (
+          <AppText tone="muted">{t("goals.trends.tdeeCard.notEnough")}</AppText>
+        )}
+        {(tdeeView.source === "formula" || tdeeView.source === "none") && missingItems.length > 0 ? (
+          <AppText variant="caption" tone="muted">
+            {t("goals.weight.missing", { items: missingItems.join(", ") })}
+          </AppText>
+        ) : null}
+        <AppText variant="caption" tone="muted">
+          {t("goals.trends.tdeeCard.note")}
         </AppText>
       </Card>
       {METRICS.map((m) => {
