@@ -211,6 +211,24 @@ export function streakShieldNote(streak: StreakSummary): "ready" | "used" | "pla
   return streak.shieldsUsed > 0 ? "used" : "plain";
 }
 
+/** Lines of the "how rest shields work" explanation; the app maps each key to its translated copy. */
+export type StreakExplainLine = "rule" | "shieldReady" | "shieldUsed" | "shieldNone" | "currentWeek" | "comebackStart";
+
+export interface StreakExplainer {
+  /** Weeks with a run needed to earn one shield (`{count}` in the copy). */
+  shieldEvery: number;
+  /** 2–3 plain lines, in reading order; never shaming. */
+  lines: StreakExplainLine[];
+}
+
+/** Display model for the tap-to-explain sheet on the streak tile; null when the tile is hidden (no running at all). */
+export function streakExplainer(streak: StreakSummary): StreakExplainer | null {
+  if (streak.kind === "none") return null;
+  if (streak.kind === "comeback") return { shieldEvery: SHIELD_EVERY_WEEKS, lines: ["comebackStart", "rule"] };
+  const status = streak.shieldAvailable ? "shieldReady" : streak.shieldsUsed > 0 ? "shieldUsed" : "shieldNone";
+  return { shieldEvery: SHIELD_EVERY_WEEKS, lines: ["rule", status, "currentWeek"] };
+}
+
 /** A weekly average rests on at least this many measured days; below it there is no number and no conclusion. */
 export const MIN_DAYS_FOR_AVERAGE = 3;
 
