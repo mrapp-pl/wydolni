@@ -27,6 +27,7 @@ import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -172,6 +173,7 @@ export function NutritionDay() {
   const [day, setDay] = useState(() => localDay());
   const storageNote = useStorageNote();
   const [data, setData] = useState<Loaded | null>(null);
+  const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   // Skok z „Szybkiego dodawania” (Dziś): ?focus=meal|water przewija do sekcji, gdy dane są już wczytane.
@@ -193,6 +195,7 @@ export function NutritionDay() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
+      setFailed(false);
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.
       const health = await repos.consents.isGranted("health_data");
       const [meals, foods, recent, favorites, templates, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] = await Promise.all([
@@ -217,7 +220,10 @@ export function NutritionDay() {
       const goalKcalChange = goalChangeOn(goal, day);
       const goalFrom = goal?.from ?? null;
       if (!cancelled) setData({ day, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week });
-    })();
+    })().catch(() => {
+      // Błąd odczytu: komunikat z ponowieniem zamiast wiecznego „Wczytuję…”.
+      if (!cancelled) setFailed(true);
+    });
     return () => {
       cancelled = true;
     };
@@ -232,7 +238,7 @@ export function NutritionDay() {
   if (!data || data.day !== day || !weekInput) {
     return (
       <Screen>
-        <LoadingState />
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
       </Screen>
     );
   }
