@@ -7,6 +7,7 @@ import {
   formatDecimal,
   PREDICTION_RANGE_KM,
   PREDICTION_TARGETS,
+  predictionHeadlineTarget,
   predictionTable,
   RACE_DISTANCES,
   raceDistanceKm,
@@ -21,7 +22,7 @@ import { formatPaceRange, formatTimeRange } from "./format";
 import { NextStepPlan } from "./NextStepPlan";
 import { ShareResult, useLinkState } from "./share";
 import { predictExample } from "@wydolni/core/calc-examples";
-import { ResultEmpty, ResultHero, ResultNote, ResultTable } from "./results";
+import { ResultEmpty, ResultHero, ResultList, ResultNote, ResultTable } from "./results";
 
 const nameOf = (km: number) => {
   const d = RACE_DISTANCES.find((r) => Math.abs(r.km - km) < 1e-6);
@@ -48,6 +49,8 @@ export function PredictCalc() {
   const index = fromKm !== null && seconds !== null ? fitnessIndex(fromKm, seconds) : null;
   const rows =
     fromKm !== null && seconds !== null ? predictionTable(seconds, fromKm, PREDICTION_TARGETS.map(raceDistanceKm)) : [];
+  const headTarget = fromKm !== null ? predictionHeadlineTarget(fromKm) : null;
+  const headRow = headTarget !== null ? rows.find((r) => Math.abs(r.distanceKm - raceDistanceKm(headTarget)) < 1e-6) : undefined;
   const outOfRange = fromKm !== null && (fromKm < PREDICTION_RANGE_KM.min - 1e-9 || fromKm > PREDICTION_RANGE_KM.max + 1e-9);
   const fromKm2 = distanceKm(distance2, unit);
   const seconds2 = clockValue(time2);
@@ -78,7 +81,15 @@ export function PredictCalc() {
       result={
         index !== null && rows.length > 0 ? (
           <>
-            <ResultHero label={t("calc.calculators.predict.index")} value={formatDecimal(index, 1)} note={t("calc.calculators.predict.indexHint")} />
+            {headRow && headTarget ? (
+              <ResultHero
+                label={t("calc.calculators.predict.headline", { distance: t(`calc.distances.${headTarget}`) })}
+                value={formatTimeRange(headRow.prediction.range.fast, headRow.prediction.range.slow)}
+                note={t("calc.calculators.predict.headlineNote")}
+              />
+            ) : (
+              <ResultHero label={t("calc.calculators.predict.index")} value={formatDecimal(index, 1)} note={t("calc.calculators.predict.indexHint")} />
+            )}
             {outOfRange ? <ResultNote tone="warn">{t("calc.calculators.predict.outOfRange")}</ResultNote> : null}
             <ResultTable
               label={t("calc.calculators.predict.name")}
@@ -105,6 +116,9 @@ export function PredictCalc() {
                 </span>,
               ])}
             />
+            {headRow ? (
+              <ResultList items={[{ label: t("calc.calculators.predict.index"), value: formatDecimal(index, 1) }]} />
+            ) : null}
             {cross ? (
               <div aria-live="polite" className="flex flex-col gap-3">
                 <h2 className="text-md font-semibold text-ink">{t("calc.calculators.predict.cross.title")}</h2>
