@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fuelCheck, fuelTargetFromMacros, type FuelDayInput } from "./fuel-check";
+import { fuelCheck, fuelRows, fuelTargetFromMacros, type FuelDayInput } from "./fuel-check";
 import { dayTarget } from "./meals";
 
 const target = { carbsMinG: 400, proteinG: 120 };
@@ -60,5 +60,27 @@ describe("fuelCheck", () => {
     const t = fuelTargetFromMacros(r.macros);
     expect(t.carbsMinG).toBeCloseTo(6 * r.macros.referenceWeightKg);
     expect(t.proteinG).toBe(r.macros.proteinG);
+  });
+});
+
+describe("fuelRows", () => {
+  it("leaves out unknown days and flags low and missing nutrients", () => {
+    const week = fuelCheck([
+      day({ day: "2026-12-01" }),
+      day({ day: "2026-12-03", kind: "long", logged: { kcal: 1800, carbsG: 250, proteinG: 130 } }),
+      day({ day: "2026-12-05", logged: { kcal: 1500, carbsG: null, proteinG: 130 } }),
+      day({ day: "2026-12-06", logged: null }),
+    ]);
+    const rows = fuelRows(week);
+    expect(rows.map((r) => [r.day, r.status, r.hints])).toEqual([
+      ["2026-12-01", "ok", []],
+      ["2026-12-03", "low", ["carbs"]],
+      ["2026-12-05", "none", ["carbs"]],
+    ]);
+    expect(rows[1]!.carbs).toEqual({ loggedG: 250, targetG: 400 });
+  });
+  it("is empty when nothing was logged on hard days or there are none", () => {
+    expect(fuelRows(fuelCheck([day({ logged: null })]))).toEqual([]);
+    expect(fuelRows(fuelCheck([day({ kind: "easy" })]))).toEqual([]);
   });
 });

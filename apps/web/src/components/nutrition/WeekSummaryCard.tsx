@@ -3,14 +3,37 @@
 import { useEffect, useState } from "react";
 import { weekDates } from "@wydolni/core/calendar";
 import { MIN_LOGGED_DAYS_FOR_SUMMARY } from "@wydolni/core/nutrition-week";
+import type { FuelRow } from "@wydolni/core/fuel-check";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
-import { fmt } from "./format";
+import { dayLabel, fmt } from "./format";
 import type { DayData, Repos } from "./model";
+import { kindLabel } from "./DayTargetCard";
 import { SectionTitle } from "./ui";
 
 type Props = { data: DayData; repos: Repos; health: boolean };
+
+const fuelAmount = (n: { loggedG: number | null; targetG: number }) =>
+  n.loggedG === null || n.loggedG <= 0 ? t("nutrition.weekSummary.fuel.none") : t("nutrition.weekSummary.fuel.amount", { logged: fmt(n.loggedG, 0), target: fmt(n.targetG, 0) });
+
+function FuelRows({ rows }: { rows: FuelRow[] }) {
+  const hints = new Set(rows.flatMap((r) => r.hints));
+  const hint = hints.size === 0 ? t("nutrition.weekSummary.fuel.allOk") : hints.size === 2 ? t("nutrition.weekSummary.fuel.hintBoth") : hints.has("carbs") ? t("nutrition.weekSummary.fuel.hintCarbs") : t("nutrition.weekSummary.fuel.hintProtein");
+  return (
+    <>
+      <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.fuel.title")}</h3>
+      <ul className="flex flex-col gap-1 text-sm text-ink">
+        {rows.map((r) => (
+          <li key={r.day}>
+            {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day, { weekday: "short", day: "numeric", month: "numeric" }), kind: kindLabel(r.kind).toLowerCase(), carbs: fuelAmount(r.carbs), protein: fuelAmount(r.protein) })}
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted">{hint}</p>
+    </>
+  );
+}
 
 /** Week summary: numbers only (from @wydolni/core), neutral wording; hidden under 3 logged days. */
 export function WeekSummaryCard({ data, repos, health }: Props) {
@@ -59,6 +82,7 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
           <li key={l}>{l}</li>
         ))}
       </ul>
+      {current && current.fuel.length > 0 ? <FuelRows rows={current.fuel} /> : null}
       {current && current.observations.length > 0 ? (
         <>
           <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.observations")}</h3>
