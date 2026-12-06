@@ -86,6 +86,7 @@ export const plSettings = {
       saving: "Zapisuję…",
       saved: "Zapisano {days} dni. Zobaczysz je w Żywieniu, na ekranie Dziś i w Trendach.",
       saveError: "Nie udało się zapisać danych w tym urządzeniu. Spróbuj ponownie.",
+      implausible: "Pominięte jako nietypowe wartości — {field}: {count}",
       field: { sleep_minutes: "sen", resting_hr: "tętno spoczynkowe", hrv_ms: "HRV", weight_kg: "waga", steps: "kroki" },
       reason: {
         not_an_object: "wpis nie jest obiektem",
