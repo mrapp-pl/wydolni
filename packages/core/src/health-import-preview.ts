@@ -52,7 +52,19 @@ export interface HealthImportPreview {
   fieldCounts: Record<PreviewField, number>;
   skipped: Partial<Record<GarminSkipReason | RejectReason, number>>;
   skippedTotal: number;
+  /** Rekordy pominięte jako poza wiarygodnym zakresem (`HEALTH_LIMITS`), wg rodzaju pomiaru. Podzbiór `skipped.out_of_range`. */
+  implausible: Partial<Record<PreviewField, number>>;
 }
+
+const KIND_FIELD: Partial<Record<HealthRecord["kind"], PreviewField>> = {
+  weight: "weight_kg",
+  sleep: "sleep_minutes",
+  resting_hr: "resting_hr",
+  hrv: "hrv_ms",
+  steps: "steps",
+};
+/** Plik Garmin → pomiar, którego wartość sprawdzamy zakresem (w `summaries` tylko tętno spoczynkowe). */
+const GARMIN_FILE_FIELD: Record<GarminSkip["file"], PreviewField> = { sleep: "sleep_minutes", hrv: "hrv_ms", summaries: "resting_hr" };
 
 const has = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
 
@@ -83,6 +95,15 @@ export function buildHealthImportPreview(
   const skipped: HealthImportPreview["skipped"] = {};
   for (const s of parseSkipped) skipped[s.reason] = (skipped[s.reason] ?? 0) + 1;
   for (const r of mapped.rejected) skipped[r.reason] = (skipped[r.reason] ?? 0) + 1;
+  const implausible: HealthImportPreview["implausible"] = {};
+  const bump = (f: PreviewField | undefined) => { if (f) implausible[f] = (implausible[f] ?? 0) + 1; };
+  const kindByKey = new Map<string, HealthRecord["kind"]>();
+  for (const r of records) {
+    const k = `${r.source}:${r.id}`;
+    if (!kindByKey.has(k)) kindByKey.set(k, r.kind);
+  }
+  for (const r of mapped.rejected) if (r.reason === "out_of_range") bump(KIND_FIELD[kindByKey.get(`${r.source}:${r.id}`) as HealthRecord["kind"]]);
+  for (const s of parseSkipped) if (s.reason === "out_of_range") bump(GARMIN_FILE_FIELD[s.file]);
   return {
     rows,
     days: rows.length,
@@ -93,6 +114,7 @@ export function buildHealthImportPreview(
     fieldCounts,
     skipped,
     skippedTotal: parseSkipped.length + mapped.rejected.length,
+    implausible,
   };
 }
 
