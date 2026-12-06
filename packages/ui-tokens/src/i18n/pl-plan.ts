@@ -45,6 +45,8 @@ export const plPlan = {
     skipped: "Pominięte",
   },
   view: {
+    adjust: "Dostosuj plan",
+    adjustHint: "Blok pod start, gorszy dzień, mniej czasu, pauza, plan marszobiegu",
     week: "Tydzień",
     month: "Miesiąc",
     prevWeek: "Poprzedni tydzień",

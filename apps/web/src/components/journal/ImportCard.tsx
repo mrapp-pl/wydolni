@@ -231,9 +231,15 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
         <input type="checkbox" checked={merge} onChange={(event) => setMerge(event.currentTarget.checked)} className="size-5 accent-accent" />
         {t("journal.import.merge")}
       </label>
-      <p className="text-sm text-muted">
-        {t("journal.import.hint")} {t("journal.import.hintBatch")} {t("journal.sync")}
-      </p>
+      <p className="text-sm text-muted">{t("journal.import.hint")}</p>
+      <details className="group text-sm text-muted">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-accent underline underline-offset-2 marker:hidden [&::-webkit-details-marker]:hidden">
+          {t("journal.import.helpSummary")}
+        </summary>
+        <p className="pb-2">
+          {t("journal.import.hintBatch")} {t("journal.sync")}
+        </p>
+      </details>
       {/* Postęp i udane wpisy: uprzejmy komunikat. Błędy są osobno (role="alert"), nigdy wewnątrz regionu aria-live. */}
       <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
         {busy ? (

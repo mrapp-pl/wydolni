@@ -10,6 +10,7 @@ import type { RaceRow } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { downloadCalendar } from "@/components/race/ical";
 import { Icon } from "@/components/ui/Icon";
 import { ArrowButton } from "./ArrowButton";
@@ -17,7 +18,7 @@ import { choiceToSessions, loadSessionsChoice, saveSessionsChoice, type Sessions
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
 import { dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
 import { GeneratorPanel } from "./GeneratorPanel";
-import { FeelingPanel, MissedCard } from "./AdaptPanel";
+import { FEELING_HASH, FeelingPanel, MissedCard } from "./AdaptPanel";
 import { AvailablePanel } from "./AvailablePanel";
 import { PausePanel } from "./PausePanel";
 import { WeekEmpty } from "./WeekEmpty";
@@ -85,56 +86,17 @@ export function PlanView() {
     setExportNote(count > 0 ? tp("races.ical.done", count) : t("races.ical.planEmpty"));
   }
   const current = anchor ?? today;
+  // Linki z „Dziś” i z karty startu (#samopoczucie, #blok-…) otwierają menu od razu.
+  const hash = typeof window !== "undefined" ? window.location.hash : "";
+  const adjustOpen = hash === FEELING_HASH || hash.startsWith("#blok");
 
   const move = (dir: -1 | 1) => setAnchor(view === "week" ? addDays(startOfWeek(current), dir * 7) : addMonths(current, dir));
 
   return (
     <>
       <div className="flex flex-col gap-3">
-        <GeneratorPanel
-          athlete={data.athlete}
-          races={data.races}
-          today={today}
-          onSaved={(start) => {
-            setView("week");
-            setAnchor(start);
-            reload();
-          }}
-        />
-        <FeelingPanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
-        <AvailablePanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
-        <PausePanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
         <PlanSummaryCard today={today} />
         <MissedCard today={today} onApplied={reload} />
-        <RunWalkPanel
-          today={today}
-          onSaved={(start) => {
-            setView("week");
-            setAnchor(start);
-            reload();
-          }}
-        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -164,6 +126,54 @@ export function PlanView() {
           onChange={(v) => setView(v)}
         />
       </div>
+
+      <Disclosure id="dostosuj-plan" summary={t("plan.view.adjust")} defaultOpen={adjustOpen}>
+        <p className="mb-3 text-sm text-muted">{t("plan.view.adjustHint")}</p>
+        <div className="flex flex-col gap-3">
+          <GeneratorPanel
+            athlete={data.athlete}
+            races={data.races}
+            today={today}
+            onSaved={(start) => {
+              setView("week");
+              setAnchor(start);
+              reload();
+            }}
+          />
+          <FeelingPanel
+            today={today}
+            onApplied={() => {
+              setView("week");
+              setAnchor(null);
+              reload();
+            }}
+          />
+          <AvailablePanel
+            today={today}
+            onApplied={() => {
+              setView("week");
+              setAnchor(null);
+              reload();
+            }}
+          />
+          <PausePanel
+            today={today}
+            onApplied={() => {
+              setView("week");
+              setAnchor(null);
+              reload();
+            }}
+          />
+          <RunWalkPanel
+            today={today}
+            onSaved={(start) => {
+              setView("week");
+              setAnchor(start);
+              reload();
+            }}
+          />
+        </div>
+      </Disclosure>
 
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="secondary" size="sm" onClick={() => void exportPlan()}>
