@@ -110,3 +110,52 @@ export function waterStrip({ endDate, water, trainingDates, targetMl, days = 7 }
   }
   return result;
 }
+
+/** Logged days needed before the weekly water line appears (thinner data would mislead). */
+export const WATER_WEEK_MIN_DAYS = 4;
+
+export interface WaterWeekInput {
+  /** the days of the week to summarise (YYYY-MM-DD, usually 7) */
+  dates: readonly string[];
+  /** stored water values by day; days without a row count as not logged */
+  water: readonly { day: string; ml: number }[];
+  /** the user's own daily target in ml; 0 = unknown */
+  targetMl: number;
+  /** days with a long run (a gentle note appears only for these, only with enough logged days) */
+  longRunDates?: readonly string[];
+}
+
+export interface WaterWeekSummary {
+  loggedDays: number;
+  totalDays: number;
+  avgMl: number;
+  /** 0 = no target known (show the average only) */
+  targetMl: number;
+  /** logged days that reached the target (0 when there is no target) */
+  daysReached: number;
+  /** average on logged long-run days, only when it is below the target; otherwise null */
+  longRunBelowMl: number | null;
+}
+
+/** Weekly water summary from the user's own logs; null when fewer than `WATER_WEEK_MIN_DAYS` days were logged. */
+export function waterWeekSummary({ dates, water, targetMl, longRunDates = [] }: WaterWeekInput): WaterWeekSummary | null {
+  const week = new Set(dates);
+  const byDay = new Map<string, number>();
+  for (const { day, ml } of water) {
+    if (week.has(day) && Number.isFinite(ml) && ml >= 0) byDay.set(day, Math.min(WATER.maxDayMl, ml));
+  }
+  if (byDay.size < WATER_WEEK_MIN_DAYS) return null;
+  const target = Number.isFinite(targetMl) && targetMl > 0 ? targetMl : 0;
+  const values = [...byDay.values()];
+  const avg = (list: number[]) => list.reduce((s, v) => s + v, 0) / list.length;
+  const longLogged = longRunDates.filter((d) => byDay.has(d)).map((d) => byDay.get(d) as number);
+  const longAvg = longLogged.length > 0 ? avg(longLogged) : null;
+  return {
+    loggedDays: byDay.size,
+    totalDays: dates.length,
+    avgMl: roundTo(avg(values), 10),
+    targetMl: target,
+    daysReached: target > 0 ? values.filter((v) => v >= target).length : 0,
+    longRunBelowMl: target > 0 && longAvg !== null && longAvg < target ? roundTo(longAvg, 10) : null,
+  };
+}

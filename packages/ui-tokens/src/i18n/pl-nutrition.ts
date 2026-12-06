@@ -512,6 +512,11 @@ export const plNutrition = {
       WEIGHT_LOSS_FAST: "Waga spadła o {changeKg} kg w krótkim czasie",
       WEIGHT_CHANGE: "Zmiana wagi w tym okresie: {changeKg} kg",
     },
+    water: {
+      line: "Woda zapisana w {logged} z {total} dni, średnio {avg} ml dziennie (cel {target} ml, osiągnięty w {reached} dniach)",
+      lineNoTarget: "Woda zapisana w {logged} z {total} dni, średnio {avg} ml dziennie",
+      longRun: "W dni długiego biegu zapisano średnio {avg} ml — rozważ pić więcej w takie dni.",
+    },
     prev: "Poprzedni tydzień",
     next: "Następny tydzień",
     notEnoughMore: "Zapisano {logged} z {total} dni tygodnia. Zapisz jeszcze {n} {days}, żeby zobaczyć podsumowanie.",
