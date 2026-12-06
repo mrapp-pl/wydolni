@@ -16,6 +16,7 @@ import { raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
+import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
@@ -146,6 +147,7 @@ export default function TodayScreen() {
           <Button label={t("plan.today.openProfile")} variant="secondary" onPress={() => router.navigate("/wiecej/profil")} />
         </Card>
       ) : null}
+      <AdherenceCard today={today} onApplied={reload} />
       <Card>
         <AppText variant="title">{t("plan.today.planned")}</AppText>
         {todays.length > 0 ? (
