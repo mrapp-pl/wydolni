@@ -44,7 +44,7 @@ export const pl = {
     offlineBack: "Wróć do pulpitu",
     offlineHintsTitle: "Co zwykle działa bez internetu",
     offlineHintsLead: "Strony, które już się na tym telefonie otwierały, wracają z pamięci. Dane zapisane w aplikacji są na urządzeniu.",
-    offlineHints: { calculators: "Kalkulatory", journal: "Aktywności", plan: "Plan" },
+    offlineHints: { calculators: "Kalkulatory", journal: "Dziennik", plan: "Plan" },
     install: {
       title: "Zainstaluj aplikację",
       text: "Wydolni na ekranie głównym otwiera się jak zwykła aplikacja i działa szybciej.",
@@ -59,10 +59,10 @@ export const pl = {
     today: "Dziś",
     dashboard: "Dziś",
     plan: "Plan",
-    journal: "Aktywności",
+    journal: "Dziennik",
     races: "Starty",
     more: "Więcej",
-    nutrition: "Żywienie",
+    nutrition: "Jedzenie",
     shoes: "Buty",
     calculators: "Kalkulatory",
     profile: "Profil",
@@ -106,7 +106,7 @@ export const pl = {
       journal: "Aktywności i import z pliku",
       races: "Zapisane starty i odliczanie",
       shoes: "Przebiegi butów i kiedy je wymienić",
-      nutrition: "Dziennik posiłków i bilans kalorii",
+      nutrition: "Posiłki i bilans kalorii",
       goals: "Cele i postępy w czasie",
       trends: "Objętość, tempo i forma tydzień po tygodniu",
       calculators: "Tempo, strefy tętna, prognoza wyniku",
@@ -155,7 +155,7 @@ export const pl = {
     returning: {
       title: "Witaj z powrotem",
       plan: "Wróć do planu",
-      journal: "Wróć do aktywności",
+      journal: "Wróć do dziennika",
     },
     start: {
       title: "Zacznij tutaj",
@@ -267,7 +267,7 @@ export const pl = {
       empty: "Plan treningowy pojawi się tu, gdy dodasz start albo pierwszy tydzień.",
     },
     journal: {
-      title: "Aktywności",
+      title: "Dziennik",
       empty: "Nie ma tu jeszcze żadnej aktywności. Wczytaj plik z zegarka albo dodaj trening ręcznie.",
     },
     races: {
@@ -279,7 +279,7 @@ export const pl = {
       lead: "Pozostałe moduły i ustawienia konta.",
     },
     nutrition: {
-      title: "Żywienie",
+      title: "Jedzenie",
       empty: "Tu zapiszesz posiłki i cel dnia dopasowany do treningu.",
     },
     shoes: {

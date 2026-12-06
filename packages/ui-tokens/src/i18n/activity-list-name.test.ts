@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { pl } from "./pl";
 
-// The activity list has one name everywhere: "Aktywności" (nav, offline hint, More menu description).
-describe("activity list name", () => {
-  it("is the same in the nav, offline hints and the More menu", () => {
-    expect(pl.nav.journal).toBe("Aktywności");
+// Destination names (ux-kierunek §4, decision 86): "Jedzenie" is the food log, "Dziennik" is the activity list.
+describe("destination names", () => {
+  it("calls the activity list Dziennik in the nav, offline hints and screen title", () => {
+    expect(pl.nav.journal).toBe("Dziennik");
     expect(pl.pwa.offlineHints.journal).toBe(pl.nav.journal);
-    expect(pl.nav.desc.journal.startsWith(pl.nav.journal)).toBe(true);
+    expect(pl.panel.journal.title).toBe(pl.nav.journal);
   });
 
-  it("does not call the activity list 'Dziennik treningów' in screen names", () => {
-    const names = [pl.nav.journal, pl.pwa.offlineHints.journal, pl.nav.desc.journal, pl.site.returning.journal];
-    for (const name of names) expect(name).not.toMatch(/dziennik/i);
+  it("calls the food log Jedzenie and keeps Dziennik for activities only", () => {
+    expect(pl.nav.nutrition).toBe("Jedzenie");
+    expect(pl.panel.nutrition.title).toBe(pl.nav.nutrition);
+    expect(pl.nav.desc.nutrition).not.toMatch(/dziennik/i);
+    expect(pl.nav.desc.journal).not.toMatch(/dziennik/i);
   });
 });

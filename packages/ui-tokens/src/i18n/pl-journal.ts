@@ -290,7 +290,7 @@ export const plJournal = {
     finish: "meta",
   },
   detail: {
-    back: "Aktywności",
+    back: "Dziennik",
     notFoundTitle: "Nie znaleziono treningu",
     notFound: "Nie ma takiego treningu. Mógł zostać usunięty.",
     summary: "Podsumowanie",

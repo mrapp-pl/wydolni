@@ -6,7 +6,7 @@ export const plGoals = {
   support: "Jeśli jedzenie albo waga są dla Ciebie źródłem dużego stresu, porozmawiaj z kimś zaufanym albo ze specjalistą.",
   openTrends: "Zobacz trendy",
   openGoals: "Zobacz cele",
-  openNutrition: "Otwórz Żywienie",
+  openNutrition: "Otwórz Jedzenie",
   kinds: {
     weight: "Waga",
     steps: "Kroki dziennie",
@@ -30,7 +30,7 @@ export const plGoals = {
     current: "Waga z trendu",
     currentHint: "Wygładzona średnia pomiarów — codzienne wahania wody nie zmieniają celu.",
     lastWeighIn: "ostatni pomiar: {kg} kg, {date}",
-    noWeight: "Najpierw zapisz wagę (Żywienie → Waga i regeneracja). Kilka pomiarów wystarczy, żeby zacząć.",
+    noWeight: "Najpierw zapisz wagę (Jedzenie → Waga i regeneracja). Kilka pomiarów wystarczy, żeby zacząć.",
     noBody: "Do wyliczeń potrzebujemy płci, roku urodzenia i wzrostu. Uzupełnij je w Żywieniu (Dane do wyliczeń).",
     target: "Waga docelowa (kg)",
     targetHint: "Najniżej {min} kg przy Twoim wzroście (BMI 18,5).",
