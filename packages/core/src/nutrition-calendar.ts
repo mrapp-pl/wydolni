@@ -1,5 +1,5 @@
 import { addMonths, isIsoDate, monthGrid, startOfMonth } from "./calendar";
-import { addDays } from "./local-day";
+import { addDays, isOpenDay } from "./local-day";
 import { type BalanceStatus, dayBalance } from "./meals";
 
 /** What the log knows about one day; `targetKcal` is null when the day target cannot be computed (no profile). */
@@ -20,7 +20,9 @@ export interface NutritionCalendarCell {
   logged: boolean;
   eatenKcal: number;
   targetKcal: number | null;
-  /** null when nothing was logged or there is no target */
+  /** today: still being logged, so no status is given and the day stays out of the month summary averages */
+  open: boolean;
+  /** null when nothing was logged, there is no target, or the day is still open (today) */
   status: BalanceStatus | null;
   /** eaten / target, null when there is no target */
   ratio: number | null;
@@ -46,7 +48,7 @@ export interface NutritionCalendarMonth {
   summary: {
     loggedDays: number;
     onTargetDays: number;
-    /** mean eaten kcal over logged days in the month (rounded), null when none */
+    /** mean eaten kcal over logged days that are finished (today is left out), rounded; null when none */
     averageKcal: number | null;
   };
 }
@@ -63,16 +65,22 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
   let loggedDays = 0;
   let onTargetDays = 0;
   let kcalSum = 0;
+  let closedDays = 0;
   const weeks = monthGrid(month).map((week) =>
     week.map((d): NutritionCalendarCell => {
       const f = facts.get(d);
       const inMonth = d >= month && d < next;
       const valid = !!f && f.mealCount > 0 && Number.isFinite(f.eatenKcal) && f.eatenKcal >= 0;
       const target = f && f.targetKcal !== null && Number.isFinite(f.targetKcal) && f.targetKcal > 0 ? f.targetKcal : null;
-      const balance = valid && target !== null ? dayBalance(target, f.eatenKcal) : null;
+      const open = isOpenDay(d, today);
+      const balance = valid && target !== null && !open ? dayBalance(target, f.eatenKcal) : null;
+      const ratio = valid && target !== null ? dayBalance(target, f.eatenKcal).ratio : null;
       if (inMonth && valid) {
         loggedDays += 1;
-        kcalSum += f.eatenKcal;
+        if (!open) {
+          closedDays += 1;
+          kcalSum += f.eatenKcal;
+        }
         if (balance?.status === "onTarget") onTargetDays += 1;
       }
       return {
@@ -81,15 +89,16 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         logged: valid,
         eatenKcal: valid ? Math.round(f.eatenKcal) : 0,
         targetKcal: target === null ? null : Math.round(target),
+        open,
         status: balance?.status ?? null,
-        ratio: balance ? balance.ratio : null,
+        ratio,
         trained: f?.trained === true,
         training: trainingMarker(d, f, today),
         weightKg: f?.weightKg != null && Number.isFinite(f.weightKg) ? f.weightKg : null,
       };
     }),
   );
-  return { month, weeks, summary: { loggedDays, onTargetDays, averageKcal: loggedDays > 0 ? Math.round(kcalSum / loggedDays) : null } };
+  return { month, weeks, summary: { loggedDays, onTargetDays, averageKcal: closedDays > 0 ? Math.round(kcalSum / closedDays) : null } };
 }
 
 /** The Monday-first week row of a month grid that contains `date`, or null when the grid does not include it. */

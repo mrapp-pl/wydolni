@@ -5,6 +5,8 @@ export interface NutritionWeekDay {
   /** local date YYYY-MM-DD */
   date: string;
   logged: boolean;
+  /** today, still being logged: counted as logged for coverage but left out of averages and checks */
+  open?: boolean;
   eatenKcal: number;
   eatenProteinG: number;
   eatenCarbsG: number;
@@ -41,11 +43,11 @@ const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
 /**
- * Summarises a week of nutrition. Returns null when fewer than `MIN_LOGGED_DAYS_FOR_SUMMARY` days were logged —
+ * Summarises a week of nutrition. Returns null when fewer than `MIN_LOGGED_DAYS_FOR_SUMMARY` finished days were logged (an `open` day is ignored) —
  * an empty day is "not logged", never "ate nothing", so unlogged days never lower the averages.
  */
 export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weightKg?: number | null): WeeklyNutritionSummary | null {
-  const logged = days.filter((d) => d.logged);
+  const logged = days.filter((d) => d.logged && d.open !== true);
   if (logged.length < MIN_LOGGED_DAYS_FOR_SUMMARY) return null;
 
   const avgKcal = mean(logged.map((d) => clean(d.eatenKcal)));
