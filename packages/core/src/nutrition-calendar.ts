@@ -8,6 +8,8 @@ export interface NutritionDayFacts {
   targetKcal: number | null;
   /** did the user log a run or a workout that day (marker only) */
   trained?: boolean;
+  /** a planned workout exists for the day (done or not); with `trained` false and a past date it counts as missed */
+  trainingPlanned?: boolean;
   weightKg?: number | null;
 }
 
@@ -22,7 +24,18 @@ export interface NutritionCalendarCell {
   /** eaten / target, null when there is no target */
   ratio: number | null;
   trained: boolean;
+  /** done = trained, missed = planned in the past and not done, planned = planned today or later, null = no plan */
+  training: TrainingMarker | null;
   weightKg: number | null;
+}
+
+export type TrainingMarker = "done" | "missed" | "planned";
+
+/** Training marker for a day; `today` decides whether an undone planned workout is still ahead or already missed. */
+export function trainingMarker(date: string, facts: Pick<NutritionDayFacts, "trained" | "trainingPlanned"> | undefined, today: string | null): TrainingMarker | null {
+  if (facts?.trained === true) return "done";
+  if (facts?.trainingPlanned !== true) return null;
+  return today !== null && date < today ? "missed" : "planned";
 }
 
 export interface NutritionCalendarMonth {
@@ -42,7 +55,7 @@ export interface NutritionCalendarMonth {
  * Pure: the caller supplies per-day facts (resolved target, summed meals); days outside `facts` are "not logged".
  * A day with a non-finite or negative value is treated as not logged rather than shown as 0 kcal.
  */
-export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, NutritionDayFacts>): NutritionCalendarMonth {
+export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, NutritionDayFacts>, today: string | null = null): NutritionCalendarMonth {
   if (!isIsoDate(date)) throw new Error(`Invalid date: ${date}`);
   const month = startOfMonth(date);
   const next = addMonths(month, 1);
@@ -70,9 +83,15 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         status: balance?.status ?? null,
         ratio: balance ? balance.ratio : null,
         trained: f?.trained === true,
+        training: trainingMarker(d, f, today),
         weightKg: f?.weightKg != null && Number.isFinite(f.weightKg) ? f.weightKg : null,
       };
     }),
   );
   return { month, weeks, summary: { loggedDays, onTargetDays, averageKcal: loggedDays > 0 ? Math.round(kcalSum / loggedDays) : null } };
+}
+
+/** The Monday-first week row of a month grid that contains `date`, or null when the grid does not include it. */
+export function calendarWeekOf(month: NutritionCalendarMonth, date: string): NutritionCalendarCell[] | null {
+  return month.weeks.find((w) => w.some((c) => c.date === date)) ?? null;
 }

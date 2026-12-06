@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nutritionCalendarMonth, type NutritionDayFacts } from "./nutrition-calendar";
+import { calendarWeekOf, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
 
 const f = (eatenKcal: number, targetKcal: number | null, extra: Partial<NutritionDayFacts> = {}): NutritionDayFacts => ({ eatenKcal, mealCount: 3, targetKcal, ...extra });
 
@@ -46,5 +46,33 @@ describe("nutritionCalendarMonth", () => {
 
   it("rejects a malformed date", () => {
     expect(() => nutritionCalendarMonth("2026-13-01", new Map())).toThrow();
+  });
+});
+
+describe("training marker and week row", () => {
+  it("marks done, missed and planned by comparing with today", () => {
+    expect(trainingMarker("2026-12-02", { trained: true, trainingPlanned: true }, "2026-12-06")).toBe("done");
+    expect(trainingMarker("2026-12-02", { trainingPlanned: true }, "2026-12-06")).toBe("missed");
+    expect(trainingMarker("2026-12-06", { trainingPlanned: true }, "2026-12-06")).toBe("planned");
+    expect(trainingMarker("2026-12-08", { trainingPlanned: true }, "2026-12-06")).toBe("planned");
+    expect(trainingMarker("2026-12-02", {}, "2026-12-06")).toBeNull();
+    expect(trainingMarker("2026-12-02", undefined, "2026-12-06")).toBeNull();
+    // unknown today: never "missed"
+    expect(trainingMarker("2026-12-02", { trainingPlanned: true }, null)).toBe("planned");
+  });
+
+  it("puts the marker on month cells and finds the week row of a date", () => {
+    const facts = new Map<string, NutritionDayFacts>([
+      ["2026-12-02", { eatenKcal: 0, mealCount: 0, targetKcal: 2000, trainingPlanned: true }],
+      ["2026-12-03", { eatenKcal: 0, mealCount: 0, targetKcal: 2000, trained: true }],
+    ]);
+    const m = nutritionCalendarMonth("2026-12-01", facts, "2026-12-06");
+    const cells = new Map(m.weeks.flat().map((c) => [c.date, c]));
+    expect(cells.get("2026-12-02")!.training).toBe("missed");
+    expect(cells.get("2026-12-03")!.training).toBe("done");
+    expect(cells.get("2026-12-04")!.training).toBeNull();
+    const week = calendarWeekOf(m, "2026-12-03")!;
+    expect(week.map((c) => c.date)).toEqual(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"]);
+    expect(calendarWeekOf(m, "2027-03-01")).toBeNull();
   });
 });
