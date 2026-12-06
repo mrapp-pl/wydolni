@@ -1,12 +1,16 @@
+import type { ComponentRef, Ref } from "react";
 import { Platform, ScrollView, type ScrollViewProps } from "react-native";
 import { space } from "@wydolni/ui-tokens";
 import { useAppTheme } from "@/theme";
 
 /** Przewijany ekran z tłem i odstępami z tokenów. Nagłówek i zakładki dają nawigacja. */
-export function Screen({ contentContainerStyle, ...props }: ScrollViewProps) {
+export type ScreenHandle = ComponentRef<typeof ScrollView>;
+
+export function Screen({ contentContainerStyle, scrollRef, ...props }: ScrollViewProps & { scrollRef?: Ref<ScreenHandle> }) {
   const { c } = useAppTheme();
   return (
     <ScrollView
+      ref={scrollRef}
       style={{ backgroundColor: c.bg }}
       contentContainerStyle={[{ padding: space.lg, gap: space.lg }, contentContainerStyle]}
       contentInsetAdjustmentBehavior="automatic"

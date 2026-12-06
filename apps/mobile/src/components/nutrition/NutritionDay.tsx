@@ -2,8 +2,8 @@
 // ulubione, skaner kodów, szybkie kcal), jakość dnia, woda, eksport miesięczny i dane do wyliczeń.
 // Liczenie wyłącznie przez @wydolni/core; dane w trybie lokalnym (AsyncStorage) przez @wydolni/data.
 
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import { DAY_KINDS, carbsTargetLabel, dayBalance, mealTotals } from "@wydolni/core/meals";
@@ -31,7 +31,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
-import { Screen } from "@/components/ui/Screen";
+import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
@@ -174,6 +174,21 @@ export function NutritionDay() {
   const [data, setData] = useState<Loaded | null>(null);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  // Skok z „Szybkiego dodawania” (Dziś): ?focus=meal|water przewija do sekcji, gdy dane są już wczytane.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const scrollRef = useRef<ScreenHandle>(null);
+  const sectionY = useRef<Record<string, number>>({});
+  const scrolledFor = useRef<string | null>(null);
+  const loaded = data !== null;
+  useEffect(() => {
+    if (!loaded || (focus !== "meal" && focus !== "water") || scrolledFor.current === focus) return;
+    const id = setTimeout(() => {
+      scrolledFor.current = focus;
+      const y = sectionY.current[focus];
+      if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - space.md), animated: true });
+    }, 50);
+    return () => clearTimeout(id);
+  }, [loaded, focus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -231,7 +246,7 @@ export function NutritionDay() {
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
 
   return (
-    <Screen keyboardShouldPersistTaps="handled">
+    <Screen scrollRef={scrollRef} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         <Button label="‹" variant="secondary" accessibilityLabel={t("nutrition.date.prev")} onPress={() => setDay(addDays(day, -1))} />
         <AppText variant="label" style={{ flex: 1, textAlign: "center" }}>
@@ -313,18 +328,22 @@ export function NutritionDay() {
 
       <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} />
 
-      <AddMeal data={data} repo={repos.nutrition} onSaved={reload} />
+      <View onLayout={(e) => (sectionY.current.meal = e.nativeEvent.layout.y)}>
+        <AddMeal data={data} repo={repos.nutrition} onSaved={reload} />
+      </View>
 
       <QualityCard score={score} quality={quality} empty={groups.length === 0} />
 
-      <WaterCard
-        ml={data.waterMl}
-        targetMl={resolved.waterTargetMl}
-        perKg={resolved.waterMlPerKg}
-        weightKg={resolved.weightKg}
-        strip={{ day, rows: data.waterRows, trainingDates: data.trainingDates }}
-        onAdd={(delta) => void repos.nutrition.addWater(day, delta).then(reload)}
-      />
+      <View onLayout={(e) => (sectionY.current.water = e.nativeEvent.layout.y)}>
+        <WaterCard
+          ml={data.waterMl}
+          targetMl={resolved.waterTargetMl}
+          perKg={resolved.waterMlPerKg}
+          weightKg={resolved.weightKg}
+          strip={{ day, rows: data.waterRows, trainingDates: data.trainingDates }}
+          onAdd={(delta) => void repos.nutrition.addWater(day, delta).then(reload)}
+        />
+      </View>
 
       <WeekCard key={day} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
 
