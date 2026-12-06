@@ -45,6 +45,7 @@ const goals: NavItem = { href: "/app/cele", label: "nav.goals", icon: "goals" };
 const trends: NavItem = { href: "/app/trendy", label: "nav.trends", icon: "trends" };
 const calculators: NavItem = { href: "/app/kalkulatory", label: "nav.calculators", icon: "calculators" };
 const profile: NavItem = { href: "/app/profil", label: "nav.profile", icon: "profile" };
+const connections: NavItem = { href: "/app/polaczenia", label: "nav.connections", icon: "watch" };
 const settings: NavItem = { href: "/app/ustawienia", label: "nav.settings", icon: "settings" };
 const assistant: NavItem = { href: "/app/asystent", label: "nav.assistant", icon: "assistant" };
 const coach: NavItem = { href: "/app/trener", label: "nav.coach", icon: "coach" };
@@ -78,11 +79,11 @@ export function panelNav(type: UserType, options: { assistant?: boolean } = {}):
 }
 
 function baseNav(type: UserType): PanelNavigation {
-  const tools: NavGroup = { label: "nav.groupTools", items: [calculators, profile, settings] };
+  const tools: NavGroup = { label: "nav.groupTools", items: [calculators, profile, connections, settings] };
   if (type === "lifestyle") {
     return {
       tabs: [dashboard, nutrition, activities],
-      more: [goals, trends, calculators, profile, settings],
+      more: [goals, trends, calculators, profile, connections, settings],
       groups: [
         { label: null, items: [dashboard] },
         { label: "nav.groupHealth", items: [nutrition, goals, trends] },
@@ -96,13 +97,13 @@ function baseNav(type: UserType): PanelNavigation {
     return {
       // Decyzja 77: biegacz zachowuje Plan na pasku, dopóki nie dojdzie Kalendarz (wtedy zajmie to miejsce).
       tabs: [dashboard, plan, nutrition, activities],
-      more: [goals, races, shoes, trends, calculators, profile, settings],
+      more: [goals, races, shoes, trends, calculators, profile, connections, settings],
       groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [goals, nutrition, trends] }, tools],
     };
   }
   return {
     tabs: [dashboard, nutrition, activities],
-    more: [plan, goals, races, trends, shoes, calculators, profile, settings],
+    more: [plan, goals, races, trends, shoes, calculators, profile, connections, settings],
     groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [nutrition, goals, trends] }, tools],
   };
 }
@@ -124,6 +125,7 @@ export const navDescription: Record<string, MessageKey> = {
   "/app/trendy": "nav.desc.trends",
   "/app/kalkulatory": "nav.desc.calculators",
   "/app/profil": "nav.desc.profile",
+  "/app/polaczenia": "nav.desc.connections",
   "/app/ustawienia": "nav.desc.settings",
   "/app/asystent": "nav.desc.assistant",
   "/app/trener": "nav.desc.coach",

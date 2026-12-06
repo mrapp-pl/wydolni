@@ -1,4 +1,5 @@
 import { addMonths, isIsoDate, monthGrid, startOfMonth } from "./calendar";
+import { addDays } from "./local-day";
 import { type BalanceStatus, dayBalance } from "./meals";
 
 /** What the log knows about one day; `targetKcal` is null when the day target cannot be computed (no profile). */
@@ -94,4 +95,41 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
 /** The Monday-first week row of a month grid that contains `date`, or null when the grid does not include it. */
 export function calendarWeekOf(month: NutritionCalendarMonth, date: string): NutritionCalendarCell[] | null {
   return month.weeks.find((w) => w.some((c) => c.date === date)) ?? null;
+}
+
+/** Width of the per-day kcal bar as a 0..1 fraction of the day target (capped at 1; 0 when there is no target or nothing logged). */
+export function kcalBarFraction(cell: Pick<NutritionCalendarCell, "logged" | "ratio">): number {
+  if (!cell.logged || cell.ratio === null || !Number.isFinite(cell.ratio) || cell.ratio <= 0) return 0;
+  return Math.min(1, Math.round(cell.ratio * 100) / 100);
+}
+
+export type CalendarGridKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End" | "PageUp" | "PageDown";
+
+/** Date a keyboard move lands on in a Monday-first month grid (arrows ±1/±7 days, Home/End = week edges, PageUp/Down = ±1 month). */
+export function calendarGridMove(date: string, key: CalendarGridKey): string {
+  if (!isIsoDate(date)) throw new Error(`Invalid date: ${date}`);
+  const shift = (n: number) => addDays(date, n);
+  switch (key) {
+    case "ArrowLeft":
+      return shift(-1);
+    case "ArrowRight":
+      return shift(1);
+    case "ArrowUp":
+      return shift(-7);
+    case "ArrowDown":
+      return shift(7);
+    case "Home":
+    case "End": {
+      const dow = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
+      return shift(key === "Home" ? -dow : 6 - dow);
+    }
+    case "PageUp":
+    case "PageDown": {
+      const dir = key === "PageUp" ? -1 : 1;
+      const moved = addMonths(startOfMonth(date), dir);
+      const [y, m] = moved.split("-").map(Number);
+      const last = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+      return `${moved.slice(0, 8)}${String(Math.min(Number(date.slice(8)), last)).padStart(2, "0")}`;
+    }
+  }
 }

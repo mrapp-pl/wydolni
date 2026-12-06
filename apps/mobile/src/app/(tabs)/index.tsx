@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { isFirstRun } from "@wydolni/core/first-run";
+import { createConsentsRepo } from "@wydolni/data/consents";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
+import { createWellnessRepo } from "@wydolni/data/wellness";
 import { store } from "@/lib/data";
 import { addDays, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
@@ -12,6 +14,7 @@ import { raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
+import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
 import { Badge } from "@/components/ui/Badge";
@@ -29,10 +32,14 @@ import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
 const nutrition = createNutritionRepo(store);
+const wellness = createWellnessRepo(store);
+const consents = createConsentsRepo(store);
 
 async function load(today: string) {
   const week = weekDates(today);
-  const [athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday] = await Promise.all([
+  // Readiness uses sleep / resting HR / HRV: health data, shown only with the health consent.
+  const health = await consents.isGranted("health_data");
+  const [athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday, wellnessRows] = await Promise.all([
     loadAthlete(today),
     repos.plan.listRange(week[0]!, week[6]!),
     repos.plan.executed(week[0]!, week[6]!),
@@ -42,6 +49,7 @@ async function load(today: string) {
     repos.plan.executed(addDays(week[0]!, -26 * 7), week[6]!),
     repos.plan.listRange(today, addDays(today, 120)),
     nutrition.mealsForDay(today),
+    health ? wellness.range(addDays(today, -35), today) : Promise.resolve(null),
   ]);
   return {
     athlete,
@@ -51,6 +59,7 @@ async function load(today: string) {
     history,
     activeDates: recent.map((e) => e.date),
     hasUpcomingPlan: futurePlan.length > 0,
+    wellnessRows,
     kcalToday: mealsToday.reduce((sum, m) => sum + (m.kcal ?? 0), 0),
   };
 }
@@ -122,6 +131,7 @@ export default function TodayScreen() {
           { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=water") },
         ]}
       />
+      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} /> : null}
       {data.athlete.zones.t10k === null ? (
         <Card>
           <AppText>{t("plan.today.profileHint")}</AppText>
