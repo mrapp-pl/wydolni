@@ -8,7 +8,7 @@ import { type AmountUnit, amountUnits } from "@wydolni/core/meals";
 import { MEAL_TYPES, mealToItem, type Food, type Meal, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import { foodEntry, type MealGroup } from "@wydolni/data/nutrition-day";
 import { space } from "@wydolni/ui-tokens";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -114,10 +114,10 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
   async function copyYesterday() {
     const ids = await repo.copyMealsTracked(addDays(day, -1), day, { fromType: copyWhat === "all" ? null : copyWhat });
     const count = ids.length;
-    setStatus(count > 0 ? t("nutrition.meals.copied", { count }) : t("nutrition.meals.copyNothing"));
+    setStatus(count > 0 ? tp("nutrition.meals.copied", count) : t("nutrition.meals.copyNothing"));
     if (count > 0) {
       toast.show({
-        message: t("nutrition.meals.copied", { count }),
+        message: tp("nutrition.meals.copied", count),
         undoLabel: t("common.undo"),
         onUndo: () =>
           void repo.removeMeals(ids).then(() => {
