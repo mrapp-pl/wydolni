@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
+import { RefreshControl, View } from "react-native";
+import { space } from "@wydolni/ui-tokens";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { createConsentsRepo } from "@wydolni/data/consents";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
@@ -29,6 +31,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { Screen } from "@/components/ui/Screen";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { useAppTheme } from "@/theme";
 
 const nutrition = createNutritionRepo(store);
@@ -66,7 +69,7 @@ async function load(today: string) {
 
 export default function TodayScreen() {
   const { c } = useAppTheme();
-  const { data, today, failed, reload } = useLocalData(load);
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
   const [firstRunSkipped, setFirstRunSkipped] = useState<boolean | null>(null);
   useEffect(() => {
     readFirstRunDismissed().then(setFirstRunSkipped, () => setFirstRunSkipped(false));
@@ -119,10 +122,13 @@ export default function TodayScreen() {
   const mode = data.athlete.profile?.user_type ?? "both";
 
   return (
-    <Screen>
-      <AppText tone="muted">
-        {weekdayLong(today)}, {dayMonth(today)}
-      </AppText>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}>
+      <View style={{ gap: space.xs }}>
+        <AppText tone="muted">
+          {weekdayLong(today)}, {dayMonth(today)}
+        </AppText>
+        {updatedAt !== null ? <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
+      </View>
       {firstRun ? <FirstRunCard userType={mode} onDismiss={() => setFirstRunSkipped(true)} /> : null}
       <QuickLogRow
         accessibilityLabel={t("nutrition.quickLog.label")}
