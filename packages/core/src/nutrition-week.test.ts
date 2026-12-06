@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type NutritionWeekDay, weeklyNutritionSummary } from "./nutrition-week";
+import { type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -70,5 +70,37 @@ describe("weeklyNutritionSummary", () => {
   it("treats negative or non-finite eaten values as 0", () => {
     const s = weeklyNutritionSummary([day(1, { eatenKcal: Number.NaN }), day(2, { eatenKcal: -50 }), day(3, { eatenKcal: 3000 })], 70);
     expect(s?.avgKcal).toBeCloseTo(1000);
+  });
+});
+
+describe("proteinSpreadObservation", () => {
+  const meal = (slot: string, proteinG: number, lowConfidence = false): ProteinSpreadMeal => ({ slot, proteinG, lowConfidence });
+  const lopsided = [meal("breakfast", 10), meal("lunch", 15), meal("dinner", 60)];
+  const balanced = [meal("breakfast", 30), meal("lunch", 35), meal("dinner", 35)];
+
+  it("fires when one meal dominates on most qualifying days", () => {
+    expect(proteinSpreadObservation([lopsided, lopsided, lopsided, balanced, []])).toEqual({ days: 4, dominantDays: 3 });
+  });
+
+  it("stays silent with fewer than 4 qualifying days", () => {
+    expect(proteinSpreadObservation([lopsided, lopsided, lopsided])).toBeNull();
+    expect(proteinSpreadObservation([lopsided, lopsided, lopsided, [meal("breakfast", 5), meal("lunch", 80)]])).toBeNull();
+  });
+
+  it("stays silent when protein is balanced or the pattern is not on most days", () => {
+    expect(proteinSpreadObservation([balanced, balanced, balanced, balanced])).toBeNull();
+    expect(proteinSpreadObservation([lopsided, lopsided, balanced, balanced])).toBeNull();
+  });
+
+  it("ignores low-confidence items and non-finite or zero protein", () => {
+    const guessed = [meal("breakfast", 10), meal("lunch", 15), meal("dinner", 60, true)];
+    expect(proteinSpreadObservation([guessed, guessed, guessed, guessed])).toBeNull();
+    const junk = [meal("breakfast", Number.NaN), meal("lunch", -5), meal("dinner", 0), meal("snack", 50)];
+    expect(proteinSpreadObservation([junk, junk, junk, junk])).toBeNull();
+  });
+
+  it("sums items of the same meal and treats exactly 50% as not dominant", () => {
+    const split = [meal("lunch", 20), meal("lunch", 20), meal("breakfast", 20), meal("dinner", 20)];
+    expect(proteinSpreadObservation([split, split, split, split])).toBeNull();
   });
 });
