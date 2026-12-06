@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import type { AdaptiveTdee } from "@wydolni/core/adaptive-tdee";
+import { type AdaptiveTdee, tdeeConfidence } from "@wydolni/core/adaptive-tdee";
 import { type WeightGoalPlan, energyPicture } from "@wydolni/core/goal-plan";
 import { GAIN_RATE_OPTIONS, LOSS_RATE_OPTIONS, type WeightDirection, defaultRatePct, minWeightForBmi } from "@wydolni/core/goals";
 import { type GoalWeek, weightGoalPlanForWeek } from "@wydolni/data/goal-energy";
@@ -34,6 +34,13 @@ export function missingText(tdee: AdaptiveTdee): string | null {
   return items.length > 0 ? t("goals.weight.missing", { items: items.join(", ") }) : null;
 }
 
+/** Podpis pewności szacunku zapotrzebowania: poziom i (gdy trzeba) ile jeszcze dni danych. */
+export function confidenceText(tdee: AdaptiveTdee): string {
+  const c = tdeeConfidence(tdee);
+  const level = t(`goals.weight.confidence.${c.level}` as MessageKey);
+  return c.moreDays > 0 ? `${level} · ${tp("goals.weight.confidence.moreDays", c.moreDays)}` : level;
+}
+
 function kcalChangeText(change: number): string {
   if (change < 0) return t("goals.weight.deficit", { kcal: fmt(-change, 0) });
   if (change > 0) return t("goals.weight.surplus", { kcal: fmt(change, 0) });
@@ -64,7 +71,7 @@ function PlanNumbers({ plan, today }: { plan: WeightGoalPlan; today: string }) {
           value={`${fmt(tdee.tdee, 0)} kcal`}
           sub={`${t(`goals.weight.source.${tdee.source}` as MessageKey)}${
             tdee.low !== null && tdee.high !== null ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdee.low, 0), high: fmt(tdee.high, 0) })}` : ""
-          }`}
+          }. ${confidenceText(tdee)}`}
         />
       ) : null}
       {forecast ? (

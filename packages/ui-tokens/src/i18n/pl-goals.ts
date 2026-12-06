@@ -60,6 +60,17 @@ export const plGoals = {
       formula: "ze wzoru (za mało danych)",
       none: "brak danych",
     },
+    confidence: {
+      low: "Pewność: niska",
+      medium: "Pewność: średnia",
+      high: "Pewność: wysoka",
+      moreDays: {
+        one: "jeszcze ok. {count} dzień z wagą i dziennikiem",
+        few: "jeszcze ok. {count} dni z wagą i dziennikiem",
+        many: "jeszcze ok. {count} dni z wagą i dziennikiem",
+        other: "jeszcze ok. {count} dnia z wagą i dziennikiem",
+      },
+    },
     missing: "Żeby liczyć z Twoich danych, brakuje jeszcze: {items}.",
     missingWeighIns: { one: "{count} pomiaru wagi", few: "{count} pomiarów wagi", many: "{count} pomiarów wagi", other: "{count} pomiaru wagi" },
     missingIntake: {
