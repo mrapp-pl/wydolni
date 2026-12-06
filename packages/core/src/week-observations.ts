@@ -3,9 +3,11 @@
 // Neutral tone, no medical wording and no injury-risk claims. Thin data -> no observations.
 
 import { addDays } from "./calendar";
+import { dayRange } from "./local-day";
 import { round1 } from "./round";
-import { type LoadActivity, sessionLoad } from "./training-load";
-import type { WeightTrend } from "./wellness";
+import { type LoadActivity, loadSeries, loadStatus, sessionLoad } from "./training-load";
+import type { TrendDay } from "./trends";
+import { type WeightTrend, weightTrend } from "./wellness";
 
 export const OBSERVATION_RULES = {
   /** fewer logged days (any data) than this -> stay silent */
@@ -185,5 +187,46 @@ export function nutritionWeekObservations(input: NutritionWeekObservationsInput)
       summary.avgTargetKcal !== null
         ? { loggedDays: summary.loggedDays, avgKcal: summary.avgKcal, targetKcal: summary.avgTargetKcal }
         : null,
+  });
+}
+
+export interface TrendsObservationsInput {
+  /** daily rows (any metric may be null) */
+  days: readonly TrendDay[];
+  /** executed runs; enough history before the week makes the load ratio available */
+  runs: readonly { date: string; distanceKm: number; durationS: number }[];
+  /** last day of the 7-day window (local `YYYY-MM-DD`) */
+  today: string;
+}
+
+const hasValue = (d: TrendDay) =>
+  [d.weightKg, d.intakeKcal, d.steps, d.sleepHours, d.rhr, d.hrv, d.mood, d.energy].some((v) => typeof v === "number" && Number.isFinite(v));
+
+/**
+ * Observations for the phone Trends screen: the last 7 days against the 7 before them, from runs, load and weight
+ * (kcal needs a target the trends data does not carry, so nutrition is left out). Up to 3, thin data -> empty.
+ */
+export function trendsObservations(input: TrendsObservationsInput): Observation[] {
+  const week = new Set(dayRange(input.today, 7));
+  const prev = new Set(dayRange(addDays(input.today, -7), 7));
+  const km = (set: Set<string>) => input.runs.filter((r) => set.has(r.date)).reduce((s, r) => s + r.distanceKm, 0);
+  const runDays = new Set(input.runs.filter((r) => week.has(r.date)).map((r) => r.date));
+  const logged = new Set([...input.days.filter((d) => week.has(d.day) && hasValue(d)).map((d) => d.day), ...runDays]);
+  const prevKm = km(prev);
+  const series = loadSeries(
+    input.runs.map((r) => ({ date: r.date, durationS: r.durationS, rpe: null, sport: "run" })),
+    addDays(input.today, -27),
+    input.today,
+  );
+  return weekObservations({
+    loggedDays: logged.size,
+    volume: { km: km(week), prevKm: prevKm > 0 ? prevKm : null },
+    acuteChronic: loadStatus(series).acuteChronic,
+    runDays: runDays.size,
+    weight: weightTrend(
+      input.days.map((d) => ({ day: d.day, weight_kg: d.weightKg })),
+      input.today,
+      7,
+    ),
   });
 }

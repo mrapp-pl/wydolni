@@ -6,6 +6,7 @@ import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
+import { trendsObservations } from "@wydolni/core/week-observations";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
 import { radius, space } from "@wydolni/ui-tokens";
@@ -123,6 +124,7 @@ function TrendsScreen() {
   const insights = trendInsights(days.filter((d) => d.day >= s.days[0]!));
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
+  const weekObs = trendsObservations({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const forecast = forecastText(weightCard.forecast, today);
@@ -144,6 +146,17 @@ function TrendsScreen() {
         options={TREND_RANGES.map((w) => ({ value: String(w), label: t("goals.trends.weeks", { count: w }) }))}
         onChange={(v) => setWeeks(Number(v) as TrendRange)}
       />
+      <Card>
+        <AppText variant="title">{t("goals.trends.week.title")}</AppText>
+        {weekObs.length > 0 ? (
+          weekObs.map((o) => <AppText key={o.rule}>• {t(`nutrition.weekSummary.obs.${o.rule}` as MessageKey, o.params)}</AppText>)
+        ) : (
+          <AppText tone="muted">{t("goals.trends.week.none")}</AppText>
+        )}
+        <AppText variant="caption" tone="muted">
+          {t("goals.trends.week.note")}
+        </AppText>
+      </Card>
       <Card>
         <AppText variant="title">{t("goals.trends.insights")}</AppText>
         {insights.length > 0 ? insights.map((i) => <AppText key={i.code}>• {i.message}</AppText>) : <AppText tone="muted">{t("goals.trends.insightsNone")}</AppText>}

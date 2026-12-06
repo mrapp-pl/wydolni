@@ -247,6 +247,11 @@ export const plGoals = {
     insights: "Zależności w Twoich danych",
     empty: "Trendy pokażą się, gdy zapiszesz pierwsze dane — wagę, kroki, sen albo samopoczucie. Wystarczy kilka dni.",
     emptyAction: "Wpisz dane na dziś",
+    week: {
+      title: "Ten tydzień",
+      none: "Za mało danych na obserwacje. Zapisz coś z co najmniej 3 dni tygodnia (trening, wagę, sen albo kroki).",
+      note: "To obserwacje z Twoich zapisów, nie ocena zdrowia.",
+    },
     insightsNone: "Za mało danych na zależności — potrzebujemy co najmniej 5 dni w każdej grupie (np. krótszy i dłuższy sen).",
     insightsNote: "To obserwacje z Twoich zapisów, nie diagnoza.",
     chartLabelRange: "{metric}: od {first} do {last}, najmniej {min}, najwięcej {max}, pomiarów: {count}",

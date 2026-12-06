@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OBSERVATION_RULES as R, loadRampPct, weekObservations, weeklyLoadTotals } from "./week-observations";
+import { OBSERVATION_RULES as R, loadRampPct, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
 import type { WeightTrend } from "./wellness";
 
 const base = { loggedDays: 5 };
@@ -87,6 +87,40 @@ describe("nutritionWeekObservations", () => {
   it("skips nutrition without a target and volume without a previous week", () => {
     const o = nutritionWeekObservations({ summary: { ...summary, avgTargetKcal: null }, runs: { km: 40, prevKm: null, runDays: 1 } });
     expect(o).toEqual([]);
+  });
+});
+
+describe("trendsObservations", () => {
+  const today = "2026-12-06";
+  const run = (date: string, distanceKm: number) => ({ date, distanceKm, durationS: distanceKm * 360 });
+
+  it("is empty when fewer than 3 days have data", () => {
+    expect(trendsObservations({ days: [], runs: [run("2026-12-05", 10)], today })).toEqual([]);
+  });
+
+  it("notes a volume jump and consistency from runs only", () => {
+    const runs = [run("2026-11-30", 5), run("2026-12-02", 10), run("2026-12-04", 10), run("2026-12-06", 5), run("2026-11-25", 10), run("2026-11-27", 10)];
+    const found = trendsObservations({ days: [], runs, today });
+    expect(found.map((o) => o.rule)).toEqual(expect.arrayContaining(["VOLUME_UP", "CONSISTENT"]));
+    expect(found.find((o) => o.rule === "VOLUME_UP")?.params).toMatchObject({ km: 30, prevKm: 20, pct: 50 });
+  });
+
+  it("uses weight rows and ignores days outside the window", () => {
+    const days = [
+      { day: "2026-12-01", weightKg: 80 },
+      { day: "2026-12-04", weightKg: 79 },
+      { day: "2026-12-05", steps: 8000 },
+      { day: "2026-11-01", weightKg: 90 },
+    ];
+    const found = trendsObservations({ days, runs: [], today });
+    expect(found.map((o) => o.rule)).toEqual(["WEIGHT_CHANGE"]);
+    expect(found[0]?.params.changeKg).toBe(-1);
+  });
+
+  it("returns at most 3 observations", () => {
+    const runs = ["2026-11-10", "2026-11-14", "2026-11-18", "2026-11-22", "2026-11-26", "2026-12-01", "2026-12-03", "2026-12-05", "2026-12-06"].map((d) => run(d, 12));
+    const days = [{ day: "2026-12-01", weightKg: 80 }, { day: "2026-12-05", weightKg: 78 }];
+    expect(trendsObservations({ days, runs, today }).length).toBeLessThanOrEqual(3);
   });
 });
 
