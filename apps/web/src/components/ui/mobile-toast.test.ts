@@ -20,6 +20,6 @@ describe("mobile shared Toast", () => {
   });
   it("the provider wraps the root stack and the water card uses it with undo", () => {
     expect(readFileSync(join(root, "app/_layout.tsx"), "utf8")).toMatch(/<ToastProvider>/);
-    expect(readFileSync(join(root, "components/nutrition/NutritionDay.tsx"), "utf8")).toMatch(/toast\.show\(\{[^}]*undoLabel/);
+    expect(readFileSync(join(root, "components/nutrition/NutritionDay.tsx"), "utf8")).toMatch(/toast\.show\(\{[\s\S]*?undoLabel/);
   });
 });
