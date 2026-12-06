@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weeklyNutritionSummary } from "./nutrition-week";
+import { loggingCoverage, type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -102,5 +102,18 @@ describe("proteinSpreadObservation", () => {
   it("sums items of the same meal and treats exactly 50% as not dominant", () => {
     const split = [meal("lunch", 20), meal("lunch", 20), meal("breakfast", 20), meal("dinner", 20)];
     expect(proteinSpreadObservation([split, split, split, split])).toBeNull();
+  });
+});
+
+describe("loggingCoverage", () => {
+  it("counts distinct logged days in the last 7 and 14 days and what the summary still needs", () => {
+    expect(loggingCoverage([], "2026-12-06")).toEqual({ last7: 0, last14: 0, missingForSummary: 3 });
+    const c = loggingCoverage(["2026-12-06", "2026-12-06", "2026-12-04", "2026-11-29", "2026-11-23"], "2026-12-06");
+    expect(c).toEqual({ last7: 2, last14: 4, missingForSummary: 1 });
+    expect(loggingCoverage(["2026-12-06", "2026-12-05", "2026-12-04"], "2026-12-06").missingForSummary).toBe(0);
+  });
+
+  it("uses the 7-day window boundary exactly and ignores future dates", () => {
+    expect(loggingCoverage(["2026-11-30", "2026-11-29", "2026-12-07"], "2026-12-06")).toMatchObject({ last7: 1, last14: 2 });
   });
 });
