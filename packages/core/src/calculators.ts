@@ -319,6 +319,17 @@ export const PREDICTION_RANGE_KM = { min: 1.5, max: DISTANCE_KM.marathon } as co
 /** Dystanse w tabeli prognoz. */
 export const PREDICTION_TARGETS: readonly RaceDistanceId[] = ["1500m", "mile", "3k", "5k", "10k", "15k", "hm", "30k", "marathon"];
 
+/** Distances offered as the headline of the prediction result, shortest first (the "next race up" ladder). */
+const PREDICTION_HEADLINES: readonly RaceDistanceId[] = ["5k", "10k", "hm", "marathon"];
+
+/**
+ * The distance whose predicted time is shown first: the next common race above the source distance
+ * (10 km → half marathon). `null` when the source is already a marathon or longer — then there is no obvious "next".
+ */
+export function predictionHeadlineTarget(sourceKm: number): RaceDistanceId | null {
+  return PREDICTION_HEADLINES.find((id) => raceDistanceKm(id) > sourceKm * 1.05) ?? null;
+}
+
 // --- tempo, czas, dystans ------------------------------------------------------------
 
 export type SolveFor = "pace" | "time" | "distance";

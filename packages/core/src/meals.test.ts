@@ -102,6 +102,14 @@ describe("dayTarget", () => {
     expect(r.macros.proteinG).toBeCloseTo(133);
   });
 
+  it("day-type switch: training day shows a higher carbs range than rest day, same protein and fat", () => {
+    const rest = dayTarget({ body, kind: "rest", runKm: 0 });
+    const long = dayTarget({ body, kind: "long", runKm: 18 });
+    expect(long.macros.carbsRangeG.min).toBeGreaterThan(rest.macros.carbsRangeG.min);
+    expect(long.macros.proteinG).toBeCloseTo(rest.macros.proteinG);
+    expect(long.macros.fatG).toBeCloseTo(rest.macros.fatG);
+  });
+
   it("akcent i start: cel = TDEE mimo deficytu", () => {
     for (const kind of ["quality", "long", "race"] as const) {
       const r = dayTarget({ body, kind, runKm: 12, deficitPerDay: 400 });

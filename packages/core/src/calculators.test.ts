@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatInt,
+  predictionHeadlineTarget,
   normalizeClock,
   parseClockPhone,
   parseNumberInRange,
@@ -1065,5 +1066,20 @@ describe("formatInt", () => {
     expect(formatInt(6666.6)).toBe("6 667");
     expect(formatInt(-1500)).toBe("−1 500");
     expect(formatInt(Number.NaN)).toBe("–");
+  });
+});
+
+describe("predictionHeadlineTarget", () => {
+  it("picks the next common race above the source distance", () => {
+    expect(predictionHeadlineTarget(1.5)).toBe("5k");
+    expect(predictionHeadlineTarget(5)).toBe("10k");
+    expect(predictionHeadlineTarget(10)).toBe("hm");
+    expect(predictionHeadlineTarget(15)).toBe("hm");
+    expect(predictionHeadlineTarget(21.0975)).toBe("marathon");
+    expect(predictionHeadlineTarget(30)).toBe("marathon");
+  });
+  it("returns null from a marathon up", () => {
+    expect(predictionHeadlineTarget(42.195)).toBeNull();
+    expect(predictionHeadlineTarget(50)).toBeNull();
   });
 });

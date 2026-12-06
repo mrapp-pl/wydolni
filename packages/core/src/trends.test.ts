@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, dayRange } from "./calendar";
-import { buildTrendSeries, comparePeriods, compareGroups, rollingMean, summarize, trendInsights, weeklyBarsLabel, weeklyMeans, type TrendDay } from "./trends";
+import { adaptiveTdee } from "./adaptive-tdee";
+import { tdeeEstimateView, buildTrendSeries, comparePeriods, compareGroups, rollingMean, summarize, trendInsights, weeklyBarsLabel, weeklyMeans, type TrendDay } from "./trends";
 
 describe("rollingMean", () => {
   it("średnia z dni z pomiarem, min. 3 pomiary w oknie", () => {
@@ -129,5 +130,30 @@ describe("weeklyBarsLabel", () => {
   it("handles the no-data case", () => {
     expect(weeklyBarsLabel([], text)).toBe("Waga, ");
     expect(weeklyBarsLabel([null], text)).toBe("Waga, 1: –");
+  });
+});
+
+describe("tdeeEstimateView", () => {
+  const day0 = "2026-11-01";
+  const dense = Array.from({ length: 28 }, (_, i) => ({ day: addDays(day0, i), weightKg: 80 - i * 0.02, intakeKcal: 2400 }));
+
+  it("own data: rounded value with a range", () => {
+    const v = tdeeEstimateView(adaptiveTdee(dense, { end: addDays(day0, 27), formulaTdee: 2500 }));
+    expect(["adaptive", "blended"]).toContain(v.source);
+    expect(v.state).toBe("estimate");
+    expect(Number.isInteger(v.value)).toBe(true);
+    expect(v.low).not.toBeNull();
+    expect(v.high).not.toBeNull();
+  });
+
+  it("too little data falls back to the labelled formula value without a range", () => {
+    const v = tdeeEstimateView(adaptiveTdee([], { end: day0, formulaTdee: 2500 }));
+    expect(v).toMatchObject({ state: "estimate", source: "formula", value: 2500, low: null, high: null });
+    expect(v.missing.weighIns).toBeGreaterThan(0);
+  });
+
+  it("no data and no formula: no number", () => {
+    const v = tdeeEstimateView(adaptiveTdee([], { end: day0 }));
+    expect(v).toMatchObject({ state: "not-enough-data", value: null, source: "none" });
   });
 });

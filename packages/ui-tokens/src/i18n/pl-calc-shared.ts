@@ -123,6 +123,8 @@ export const plCalcPredict = {
   description:
     "Z jednego wyniku policz prognozy na inne dystanse dwiema metodami: wzorem Riegela i wzorem Danielsa–Gilberta. Pokazujemy przedział, a nie jedną liczbę.",
   fromResult: "Twój wynik",
+  headline: "{distance}: przewidywany czas",
+  headlineNote: "Przedział z dwóch metod (Riegel i wzór Danielsa–Gilberta), nie jedna obietnica.",
   index: "Indeks formy",
   indexHint: "Szacowany VO₂max z wyniku wg wzoru Danielsa–Gilberta (ml/kg/min). Do porównań, nie zastępuje badania.",
   range: "Prognoza",
