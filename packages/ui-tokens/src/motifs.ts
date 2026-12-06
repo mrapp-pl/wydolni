@@ -31,3 +31,16 @@ export function routeSegments(points: readonly RoutePoint[]): RouteSegment[] {
   }
   return out;
 }
+
+/** Bar heights of the "pace rhythm" motif: one bar per split, taller = faster than the set's fastest split. Shared by web (SVG) and phone (Views). */
+export function paceRhythmBars(paces: readonly number[], height = 32, minShare = 0.35): number[] {
+  const valid = paces.filter((p) => Number.isFinite(p) && p > 0);
+  if (valid.length === 0) return paces.map(() => height * minShare);
+  const fastest = Math.min(...valid);
+  return paces.map((p) => {
+    if (!Number.isFinite(p) || p <= 0) return height * minShare;
+    const share = Math.min(1, Math.max(minShare, (fastest / p) ** 3));
+    return Math.round(height * share * 10) / 10;
+  });
+}
+

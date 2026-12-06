@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
+import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { Screen } from "@/components/ui/Screen";
 import { Stat as UiStat } from "@/components/ui/Stat";
 import { useAppTheme } from "@/theme";
@@ -120,6 +121,9 @@ export function ActivityDetailScreen({ id }: { id: string }) {
     if (!samples?.length) return null;
     return { splits: splits(samples), intervals: detectIntervals(samples), drift: hrDrift(samples) };
   }, [samples]);
+
+  // Brand motif from the user's own recording: pace per full km (the same rule as the web activity screen).
+  const rhythmPaces = analysis ? analysis.splits.filter((x) => !x.partial).map((x) => x.paceSPerKm) : [];
 
   if (failed) {
     return (
@@ -231,6 +235,15 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           <Stat label={t("journal.stat.power")} value={num(a.avg_power)} suffix={t("journal.unitSuffix.watt")} />
         </View>
       </Section>
+
+      {rhythmPaces.length >= 3 ? (
+        <View style={{ gap: space.xs }}>
+          <PaceRhythm paces={rhythmPaces} label={t("journal.detail.rhythmLabel")} />
+          <AppText variant="caption" tone="muted">
+            {t("journal.detail.rhythmCaption")}
+          </AppText>
+        </View>
+      ) : null}
 
       {analysis && analysis.splits.length > 1 ? (
         <Section title={t("journal.detail.splits")} note={t("journal.detail.splitsNote")}>
