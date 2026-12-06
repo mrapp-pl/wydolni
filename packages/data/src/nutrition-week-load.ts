@@ -5,7 +5,7 @@ import { addDays, weekDates } from "@wydolni/core/calendar";
 import { isOpenDay, localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
-import { type NutritionWeekDay, type WeeklyNutritionSummary, proteinSpreadObservation, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import { type NutritionWeekDay, type WeeklyNutritionSummary, loggingCoverage, proteinSpreadObservation, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { type Observation, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import type { NutritionRepo } from "./nutrition";
@@ -32,6 +32,8 @@ export interface WeekSummaryResult {
   fuel: FuelRow[];
   logged: number;
   total: number;
+  /** how many more logged days of this week the summary needs; 0 once it is shown */
+  missing: number;
 }
 
 export async function loadWeekSummary(
@@ -107,5 +109,5 @@ export async function loadWeekSummary(
         runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },
       })
     : [];
-  return { week: from, value, observations, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length };
+  return { week: from, value, observations, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: loggingCoverage(days.filter((d) => d.logged).map((d) => d.date), to).missingForSummary };
 }

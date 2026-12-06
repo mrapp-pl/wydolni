@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import { fuelHintKey } from "@wydolni/core/fuel-check";
 import { MIN_LOGGED_DAYS_FOR_SUMMARY } from "@wydolni/core/nutrition-week";
+import { pluralPl } from "@wydolni/core/text";
 import type { NutritionRepo } from "@wydolni/data/nutrition";
 import { type WeekSummaryInput, type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import type { KeyValueStore } from "@wydolni/data/store";
@@ -107,7 +108,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
       ) : (
         <AppText>
           {current.logged > 0
-            ? t("nutrition.weekSummary.notEnough", { logged: current.logged, total: current.total, min: MIN_LOGGED_DAYS_FOR_SUMMARY })
+            ? t("nutrition.weekSummary.notEnoughMore", { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })
             : t("nutrition.weekSummary.logMore", { n: MIN_LOGGED_DAYS_FOR_SUMMARY })}
         </AppText>
       )}
