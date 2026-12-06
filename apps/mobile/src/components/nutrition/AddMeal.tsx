@@ -10,6 +10,7 @@ import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/p
 import { isBarcode, type OffFood } from "@wydolni/core/off";
 import { filterFoods, MEAL_TYPES, parseTemplateItems, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import type { GenericFood } from "@wydolni/core/generic-foods";
+import { dishDetails } from "@wydolni/core/polish-dishes";
 import { foodEntry, genericToFoodInput, isDishFood, offToFoodInput, searchGenericFoods } from "@wydolni/data/nutrition-day";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -34,6 +35,13 @@ export interface AddMealData {
 }
 
 const label = (f: { name: string; brand: string | null }) => (f.brand ? `${f.name} (${f.brand})` : f.name);
+
+/** Serving line and ingredient list for a dish search result. */
+function dishLine(code: string): string {
+  const d = dishDetails(code);
+  if (!d) return "";
+  return `${t("nutrition.add.dishServing", { label: d.servingLabel, kcal: fmt(d.kcal, 0) })} — ${d.ingredients.map((x) => `${x.name} ${fmt(x.grams, 0)} g`).join(", ")}`;
+}
 
 /** Grupa posiłku wg pory dnia w Europe/Warsaw (do zmiany w formularzu). */
 function defaultMealType(): MealType {
@@ -362,6 +370,11 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
                   <AppText variant="caption" tone="muted">
                     {t("nutrition.off.per100", { kcal: fmt(f.kcal, 0) })}
                   </AppText>
+                  {isDishFood(f) ? (
+                    <AppText variant="caption" tone="muted">
+                      {dishLine(f.code)}
+                    </AppText>
+                  ) : null}
                 </Pressable>
               ))}
             </View>
