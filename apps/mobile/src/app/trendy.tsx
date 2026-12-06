@@ -4,6 +4,7 @@ import { addDays } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
+import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
@@ -122,6 +123,7 @@ function TrendsScreen() {
   const insights = trendInsights(days.filter((d) => d.day >= s.days[0]!));
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
+  const patterns = patternsCard(days, runDays);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const forecast = forecastText(weightCard.forecast, today);
   const signed = (v: number, digits: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v), digits)}`;
@@ -158,6 +160,29 @@ function TrendsScreen() {
           </AppText>
         </Card>
       ) : null}
+      <Card>
+        <AppText variant="title">{t("goals.trends.patterns.title")}</AppText>
+        {patterns.map((p) => (
+          <View key={p.kind} style={{ gap: space.xs }}>
+            <AppText variant="label">{t(`goals.trends.patterns.${p.kind}.title`)}</AppText>
+            <AppText>
+              {p.state === "insufficient"
+                ? t("goals.trends.patterns.notEnough", { n: p.n, min: p.minPairs })
+                : p.state === "none" || p.strength === null || p.direction === "none"
+                  ? t("goals.trends.patterns.none", { n: p.n })
+                  : t(`goals.trends.patterns.${p.kind}.${p.direction}${p.strength === "strong" ? "Strong" : "Moderate"}`)}
+            </AppText>
+            {p.state === "shown" && p.shortSpan ? (
+              <AppText variant="caption" tone="muted">
+                {t("goals.trends.patterns.short")}
+              </AppText>
+            ) : null}
+          </View>
+        ))}
+        <AppText variant="caption" tone="muted">
+          {t("goals.trends.patterns.note")}
+        </AppText>
+      </Card>
       <Card>
         <AppText variant="title">{t("goals.trends.weightTrend.title")}</AppText>
         {weightCard.status === "thin" ? (
