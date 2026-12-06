@@ -32,10 +32,13 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { Icon } from "@/components/ui/Icon";
+import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
+import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal } from "./AddMeal";
 import { ExportCard, QualityCard, WaterCard } from "./DayExtras";
@@ -166,6 +169,7 @@ function SettingsForm({
 }
 
 export function NutritionDay() {
+  const { c } = useAppTheme();
   const repos = useMemo(
     () => ({ nutrition: createNutritionRepo(store), wellness: createWellnessRepo(store), consents: createConsentsRepo(store) }),
     [],
@@ -181,6 +185,10 @@ export function NutritionDay() {
   const scrollRef = useRef<ScreenHandle>(null);
   const sectionY = useRef<Record<string, number>>({});
   const scrolledFor = useRef<string | null>(null);
+  const jumpTo = useCallback((key: "meal" | "water") => {
+    const y = sectionY.current[key];
+    if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - space.md), animated: true });
+  }, []);
   const loaded = data !== null;
   useEffect(() => {
     if (!loaded || (focus !== "meal" && focus !== "water") || scrolledFor.current === focus) return;
@@ -261,6 +269,13 @@ export function NutritionDay() {
         <Button label="›" variant="secondary" accessibilityLabel={t("nutrition.date.next")} onPress={() => setDay(addDays(day, 1))} />
       </View>
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
+      <QuickLogRow
+        accessibilityLabel={t("nutrition.quickLog.label")}
+        actions={[
+          { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} color={c.ink} />, onPress: () => jumpTo("meal") },
+          { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => jumpTo("water") },
+        ]}
+      />
 
       {!data.settings ? (
         <SettingsForm
