@@ -5,6 +5,7 @@
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
+import { rankFoods as rankLoggedFoods } from "@wydolni/core/food-log";
 import type { AmountUnit } from "@wydolni/core/meals";
 import { personalPortions, portionEventsFromMeals, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { addWater as addWaterMl } from "@wydolni/core/water";
@@ -23,6 +24,11 @@ export type MealTemplate = Tables<"meal_templates">;
 export type WaterDay = Tables<"water_days">;
 
 /** Kolejność grup posiłków w dniu (Śniadanie … Po treningu) — jak enum w bazie. */
+/** "Eat again" chips: look-back window, most chips shown, fewest foods before they appear. */
+export const EAT_AGAIN_DAYS = 30;
+export const EAT_AGAIN_MAX = 5;
+export const EAT_AGAIN_MIN = 3;
+
 export const MEAL_TYPES: readonly MealType[] = Constants.public.Enums.meal_type;
 
 export type NutritionDayKind = "rest" | "easy" | "quality" | "long" | "race";
@@ -365,6 +371,22 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     async lastMeals(day: string): Promise<LastMeal[]> {
       const from = addDays(day, -14);
       return lastMealsByType(await meals.list((r) => mine(r) && r.day >= from && r.day < day), day);
+    },
+
+    /**
+     * "Eat again": the user's own foods ranked by frequency and recency within a meal type (last 30 days up to
+     * `day`). Returns nothing with fewer than `EAT_AGAIN_MIN` foods, so the chips only show once they are useful.
+     */
+    async eatAgain(day: string, mealType: MealType, limit = EAT_AGAIN_MAX): Promise<Food[]> {
+      const from = addDays(day, -EAT_AGAIN_DAYS);
+      const [rows, own] = await Promise.all([meals.list((r) => mine(r) && r.day >= from && r.day <= day), foods.list((f) => f.owner_id === LOCAL_USER_ID)]);
+      const byId = new Map(own.map((f) => [f.id, f]));
+      const ranked = rankLoggedFoods(
+        rows.flatMap((r) => (r.food_id && byId.has(r.food_id) ? [{ day: r.day, mealType: r.meal_type, foodId: r.food_id, name: r.name, grams: r.grams, kcal: r.kcal ?? 0 }] : [])),
+        { today: day, mealType },
+      );
+      const all = ranked.flatMap((r) => (r.foodId ? [byId.get(r.foodId)!] : []));
+      return all.length >= EAT_AGAIN_MIN ? all.slice(0, limit) : [];
     },
 
     /** Ostatnio jedzone własne produkty (najnowsze najpierw, bez powtórzeń, tylko istniejące). */

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GENERIC_FOODS_SOURCE, type GenericFood } from "@wydolni/core/generic-foods";
 import { isBarcode, type OffFood } from "@wydolni/core/off";
-import { filterFoods, type Food } from "@wydolni/data/nutrition";
+import { filterFoods, type Food, type MealType } from "@wydolni/data/nutrition";
 import { genericToFoodInput, isDishFood, searchGenericFoods } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +17,8 @@ import { StarIcon } from "./ui";
 type Props = {
   data: DayData;
   repos: Repos;
+  /** meal type currently selected in the form — drives the "Eat again" chips */
+  mealType: MealType;
   onPickFood: (food: Food) => void;
   onPickOff: (food: OffFood) => void;
   onFavoriteChanged: () => void;
@@ -82,9 +84,20 @@ function FoodList({ foods, favorites, onPick, onToggle }: { foods: Food[]; favor
  * Jedna wyszukiwarka: własne produkty filtrowane od razu (lokalnie), Open Food Facts na żądanie (nazwa albo kod
  * kreskowy). Bez zapytania — ulubione i ostatnio jedzone.
  */
-export function FoodPicker({ data, repos, onPickFood, onPickOff, onFavoriteChanged }: Props) {
+export function FoodPicker({ data, repos, mealType, onPickFood, onPickOff, onFavoriteChanged }: Props) {
   const [query, setQuery] = useState("");
   const off = useOffSearch();
+  const [eatAgain, setEatAgain] = useState<Food[]>([]);
+  const { day } = data;
+  useEffect(() => {
+    let live = true;
+    void repos.nutrition.eatAgain(day, mealType).then((foods) => {
+      if (live) setEatAgain(foods);
+    });
+    return () => {
+      live = false;
+    };
+  }, [repos, day, mealType, data.recent]);
   const q = query.trim();
   const own = q ? filterFoods(data.foods, q).slice(0, MAX_OWN) : [];
   // Produkt podstawowy, który użytkownik już ma jako własny (ta sama nazwa), pokazujemy tylko raz — jako własny.
@@ -135,6 +148,26 @@ export function FoodPicker({ data, repos, onPickFood, onPickOff, onFavoriteChang
 
       {q === "" ? (
         <>
+          {eatAgain.length > 0 ? (
+            <section aria-label={t("nutrition.add.eatAgain")} className="flex flex-col gap-1">
+              <h3 className="text-sm font-semibold text-muted">{t("nutrition.add.eatAgain")}</h3>
+              <p className="text-sm text-muted">{t("nutrition.add.eatAgainHint")}</p>
+              <ul className="flex flex-wrap gap-2">
+                {eatAgain.map((f) => (
+                  <li key={f.id}>
+                    <button
+                      type="button"
+                      onClick={() => onPickFood(f)}
+                      aria-label={t("nutrition.add.pickFood", { name: foodLabel(f) })}
+                      className="min-h-10 max-w-full truncate rounded-control border border-line px-3 text-md text-ink hover:bg-lane pointer-coarse:min-h-11"
+                    >
+                      {f.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {favorites.length > 0 ? (
             <section aria-label={t("nutrition.add.favorites")} className="flex flex-col gap-1">
               <h3 className="text-sm font-semibold text-muted">{t("nutrition.add.favorites")}</h3>

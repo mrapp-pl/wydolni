@@ -114,6 +114,26 @@ describe("Żywienie+ w repozytorium", () => {
     expect((await repo.recentFoods(1)).map((f) => f.name)).toEqual(["A"]);
   });
 
+  it("eat again: top foods for the meal type, hidden below 3 foods, ignores old and manual entries", async () => {
+    const { repo } = setup();
+    const a = await repo.addFood({ name: "A", kcal_per_100g: 100 });
+    const b = await repo.addFood({ name: "B", kcal_per_100g: 100 });
+    const c = await repo.addFood({ name: "C", kcal_per_100g: 100 });
+    const add = (day: string, type: "breakfast" | "dinner", f: { id: string; name: string }) =>
+      repo.addMeal({ day, meal_type: type, name: f.name, food_id: f.id, grams: 100, kcal: 100 });
+    await add("2026-11-10", "breakfast", a);
+    await add("2026-11-11", "breakfast", a);
+    await add("2026-11-11", "breakfast", b);
+    expect(await repo.eatAgain("2026-11-12", "breakfast")).toEqual([]); // only 2 foods
+    await add("2026-11-09", "breakfast", c);
+    await repo.addMeal({ day: "2026-11-09", meal_type: "breakfast", name: "ręcznie", kcal: 100 });
+    await add("2026-09-01", "breakfast", c); // outside the 30-day window
+    await add("2026-11-11", "dinner", c);
+    expect((await repo.eatAgain("2026-11-12", "breakfast")).map((f) => f.name)).toEqual(["A", "C", "B"]); // C also eaten at dinner: other meal types count, matching type is boosted
+    expect(await repo.eatAgain("2026-11-12", "dinner")).toHaveLength(3); // same foods, dinner-boosted C first
+    expect((await repo.eatAgain("2026-11-12", "breakfast", 2)).map((f) => f.name)).toEqual(["A", "C"]);
+  });
+
   it("ulubione: przełącznik i sprzątanie po usunięciu produktu", async () => {
     const { repo } = setup();
     const a = await repo.addFood({ name: "A", kcal_per_100g: 100, piece_g: 60, glycemic_index: 40, nova_group: 1 });
