@@ -6,6 +6,7 @@
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import type { AmountUnit } from "@wydolni/core/meals";
+import { scaleTemplateItems, uniqueTemplateName } from "@wydolni/core/meal-template";
 import { personalPortions, portionEventsFromMeals, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { addWater as addWaterMl } from "@wydolni/core/water";
 import { Constants, type Enums, type Json, type Tables } from "@wydolni/db";
@@ -400,23 +401,35 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     },
 
     /** Zapisuje zestaw pozycji (np. całe śniadanie) jako jeden szablon posiłku. */
-    saveTemplate(name: string, mealType: MealType | null, items: MealTemplateItem[]) {
+    async saveTemplate(name: string, mealType: MealType | null, items: MealTemplateItem[]) {
+      const existing = (await templates.list(mine)).map((t) => t.name);
       return templates.insert({
         user_id: LOCAL_USER_ID,
-        name: name.trim(),
+        name: uniqueTemplateName(name, existing) || "Szablon",
         meal_type: mealType,
         items: items.map((i) => ({ ...i, name: i.name.trim() })) as unknown as Json,
       });
     },
 
     /** Dodaje pozycje szablonu do dnia (do pory szablonu albo wskazanej); zwraca liczbę dodanych wpisów. */
-    async applyTemplate(id: string, day: string, mealType?: MealType | null) {
+    async applyTemplate(id: string, day: string, mealType?: MealType | null, scale = 1) {
       const template = await templates.get(id);
       if (!template) return 0;
-      const items = parseTemplateItems(template.items);
+      const items = scaleTemplateItems(parseTemplateItems(template.items), scale);
       const type = mealType ?? template.meal_type ?? "snack";
       for (const item of items) await meals.insert(mealRow({ ...item, day, meal_type: type }));
       return items.length;
+    },
+
+    /** Renames a template; the name is normalised and made unique among the user's other templates. Returns the saved name ("" = rejected). */
+    async renameTemplate(id: string, name: string): Promise<string> {
+      const template = await templates.get(id);
+      if (!template) return "";
+      const others = (await templates.list(mine)).filter((t) => t.id !== id).map((t) => t.name);
+      const next = uniqueTemplateName(name, others);
+      if (next === "") return "";
+      await templates.update(id, { name: next });
+      return next;
     },
 
     removeTemplate(id: string) {

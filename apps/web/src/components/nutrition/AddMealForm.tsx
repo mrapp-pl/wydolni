@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
+import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
 import { mealTypeForHour, scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
 import { MEAL_TYPES, parseTemplateItems, type Food, type MealType } from "@wydolni/data/nutrition";
@@ -18,7 +19,7 @@ import { FoodPicker } from "./FoodPicker";
 import { checkNumber, fmt, toField, type NumberCheck } from "./format";
 import { type DayData, type Repos, foodLabel, recipeServing } from "./model";
 import { OffAttribution } from "./OffSearch";
-import { Kcal, RemoveIcon, Segmented, Select, SmallButton } from "./ui";
+import { EditIcon, Kcal, RemoveIcon, Segmented, Select, SmallButton } from "./ui";
 import { Notice } from "@/components/ui/Notice";
 
 type Source = "ai" | "search" | "templates" | "recipe" | "quick";
@@ -37,6 +38,9 @@ type Picked = { kind: "food"; food: Food } | { kind: "off"; food: OffFood } | nu
 
 export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
   const [mealType, setMealType] = useState<MealType>(defaultMealType);
+  const [templateScale, setTemplateScale] = useState(1);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
   const aiEnabled = useAiStatus().status.enabled;
   const [source, setSource] = useState<Source>("search");
   const [picked, setPicked] = useState<Picked>(null);
@@ -126,8 +130,16 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
   }
 
   async function applyTemplate(id: string, name: string) {
-    await repos.nutrition.applyTemplate(id, data.day, mealType);
+    await repos.nutrition.applyTemplate(id, data.day, mealType, templateScale);
     setStatus(t("nutrition.add.templateAdded", { name }));
+    onSaved();
+  }
+
+  async function renameTemplate(id: string) {
+    const saved = await repos.nutrition.renameTemplate(id, renameValue);
+    if (saved === "") return;
+    setRenaming(null);
+    setStatus(t("nutrition.add.templateRenamed", { name: saved }));
     onSaved();
   }
 
@@ -240,26 +252,64 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
         data.templates.length === 0 ? (
           <Notice>{t("nutrition.add.noTemplates")}</Notice>
         ) : (
-          <ul className="flex flex-col">
-            {data.templates.map((tpl) => {
-              const items = parseTemplateItems(tpl.items);
-              const kcal = items.reduce((sum, i) => sum + i.kcal, 0);
-              return (
-                <li key={tpl.id} className="flex items-center gap-2 border-b border-line py-2 last:border-b-0">
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-md text-ink">{tpl.name}</span>
-                    <span className="font-numeric text-sm text-muted">{t("nutrition.add.templateLine", { count: items.length, kcal: fmt(kcal, 0) })}</span>
-                  </div>
-                  <Button variant="secondary" onClick={() => void applyTemplate(tpl.id, tpl.name)} aria-label={t("nutrition.add.addTemplateItem", { name: tpl.name })}>
-                    {t("nutrition.add.addTemplate")}
-                  </Button>
-                  <SmallButton onClick={() => void removeTemplate(tpl.id)} aria-label={t("nutrition.add.removeTemplate", { name: tpl.name })}>
-                    <RemoveIcon />
-                  </SmallButton>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <Select label={t("nutrition.add.templateScale")} value={String(templateScale)} onChange={(e) => setTemplateScale(Number(e.target.value))} className="max-w-48">
+              {TEMPLATE_SCALE_STEPS.map((step) => (
+                <option key={step} value={step}>
+                  {t("nutrition.add.templateScaleOption", { factor: String(step).replace(".", ",") })}
+                </option>
+              ))}
+            </Select>
+            <ul className="flex flex-col">
+              {data.templates.map((tpl) => {
+                const items = scaleTemplateItems(parseTemplateItems(tpl.items), templateScale);
+                const kcal = templateTotals(items).kcal;
+                return (
+                  <li key={tpl.id} className="flex flex-wrap items-center gap-2 border-b border-line py-2 last:border-b-0">
+                    {renaming === tpl.id ? (
+                      <form
+                        className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void renameTemplate(tpl.id);
+                        }}
+                      >
+                        <Field label={t("nutrition.meals.templateName")} value={renameValue} onChange={(e) => setRenameValue(e.target.value)} className="min-w-0 flex-1 basis-40" />
+                        <Button type="submit" variant="secondary" disabled={!renameValue.trim()}>
+                          {t("nutrition.add.renameSave")}
+                        </Button>
+                        <Button variant="ghost" onClick={() => setRenaming(null)}>
+                          {t("nutrition.cancel")}
+                        </Button>
+                      </form>
+                    ) : (
+                      <>
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <span className="truncate text-md text-ink">{tpl.name}</span>
+                          <span className="font-numeric text-sm text-muted">{t("nutrition.add.templateLine", { count: items.length, kcal: fmt(kcal, 0) })}</span>
+                        </div>
+                        <Button variant="secondary" onClick={() => void applyTemplate(tpl.id, tpl.name)} aria-label={t("nutrition.add.addTemplateItem", { name: tpl.name })}>
+                          {t("nutrition.add.addTemplate")}
+                        </Button>
+                        <SmallButton
+                          onClick={() => {
+                            setRenaming(tpl.id);
+                            setRenameValue(tpl.name);
+                          }}
+                          aria-label={t("nutrition.add.renameTemplate", { name: tpl.name })}
+                        >
+                          <EditIcon />
+                        </SmallButton>
+                        <SmallButton onClick={() => void removeTemplate(tpl.id)} aria-label={t("nutrition.add.removeTemplate", { name: tpl.name })}>
+                          <RemoveIcon />
+                        </SmallButton>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )
       ) : null}
 

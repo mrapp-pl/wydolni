@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { type AmountUnit, amountUnits, mealTypeForHour, scaleFood } from "@wydolni/core/meals";
 import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
@@ -72,6 +73,7 @@ function FoodRow({ food, favorite, onPick, onToggle }: { food: Food; favorite: b
 
 export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: NutritionRepo; onSaved: () => void }) {
   const [mealType, setMealType] = useState<MealType>(defaultMealType);
+  const [templateScale, setTemplateScale] = useState("1");
   const [source, setSource] = useState<Source>("search");
   const [query, setQuery] = useState("");
   const [off, setOff] = useState<{ kind: "idle" | "loading" } | { kind: "done"; products: OffFood[] } | { kind: "message"; text: string }>({ kind: "idle" });
@@ -356,14 +358,21 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
         data.templates.length === 0 ? (
           <Note text={t("nutrition.add.noTemplates")} />
         ) : (
-          data.templates.map((tpl) => {
-            const items = parseTemplateItems(tpl.items);
+          <>
+            <Chips
+              label={t("nutrition.add.templateScale")}
+              options={TEMPLATE_SCALE_STEPS.map((step) => ({ value: String(step), label: t("nutrition.add.templateScaleOption", { factor: String(step).replace(".", ",") }) }))}
+              value={templateScale}
+              onChange={setTemplateScale}
+            />
+            {data.templates.map((tpl) => {
+            const items = scaleTemplateItems(parseTemplateItems(tpl.items), Number(templateScale));
             return (
               <View key={tpl.id} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
                 <View style={{ flex: 1 }}>
                   <AppText>{tpl.name}</AppText>
                   <AppText variant="caption" tone="muted">
-                    {t("nutrition.add.templateLine", { count: items.length, kcal: fmt(items.reduce((s, i) => s + i.kcal, 0), 0) })}
+                    {t("nutrition.add.templateLine", { count: items.length, kcal: fmt(templateTotals(items).kcal, 0) })}
                   </AppText>
                 </View>
                 <Button
@@ -371,7 +380,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
                   variant="secondary"
                   accessibilityLabel={t("nutrition.add.addTemplateItem", { name: tpl.name })}
                   onPress={() =>
-                    void repo.applyTemplate(tpl.id, data.day, mealType).then(() => {
+                    void repo.applyTemplate(tpl.id, data.day, mealType, Number(templateScale)).then(() => {
                       setStatus(t("nutrition.add.templateAdded", { name: tpl.name }));
                       onSaved();
                     })
@@ -379,7 +388,8 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
                 />
               </View>
             );
-          })
+            })}
+          </>
         )
       ) : null}
 
