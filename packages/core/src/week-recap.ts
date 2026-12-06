@@ -204,6 +204,13 @@ export function streakSummary(activeDates: readonly string[], today: string): St
   return { ...streak, kind };
 }
 
+/** Which shield note to show next to the streak: one is waiting, one was used, or nothing to say. */
+export function streakShieldNote(streak: StreakSummary): "ready" | "used" | "plain" | "comeback" {
+  if (streak.kind === "comeback") return "comeback";
+  if (streak.shieldAvailable) return "ready";
+  return streak.shieldsUsed > 0 ? "used" : "plain";
+}
+
 /** A weekly average rests on at least this many measured days; below it there is no number and no conclusion. */
 export const MIN_DAYS_FOR_AVERAGE = 3;
 

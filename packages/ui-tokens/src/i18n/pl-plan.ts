@@ -293,6 +293,8 @@ export const plPlan = {
     weekEmpty: "W tym tygodniu nie ma jeszcze planu ani biegów.",
     weekCompliance: "Zgodność z planem {pct}%",
     streak: { one: "{count} tydzień z bieganiem z rzędu", few: "{count} tygodnie z bieganiem z rzędu", many: "{count} tygodni z bieganiem z rzędu", other: "{count} tygodnia z bieganiem z rzędu" },
+    streakShieldReady: "Tarcza czeka — uratuje jeden pusty tydzień.",
+    streakShieldUsed: "Tarcza uratowała tydzień: {count} ×",
     streakComeback: "Seria czeka — wystarczy jeden bieg w tym tygodniu.",
     profileHint: "Uzupełnij profil (wynik bazowy), żeby widzieć tempa w planie.",
     openProfile: "Uzupełnij profil",

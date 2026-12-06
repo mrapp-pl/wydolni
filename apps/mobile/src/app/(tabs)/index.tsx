@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { addDays, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
 import { formatPace } from "@wydolni/core/time";
-import { streakSummary, weekRecap } from "@wydolni/core/week-recap";
+import { streakShieldNote, streakSummary, weekRecap } from "@wydolni/core/week-recap";
 import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
 import { raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -153,6 +153,8 @@ export default function TodayScreen() {
           <>
             {recap.compliancePct !== null ? <AppText tone="muted">{t("plan.today.weekCompliance", { pct: recap.compliancePct })}</AppText> : null}
             {streak.kind === "running" ? <AppText tone="muted">{tp("plan.today.streak", streak.weeks)}</AppText> : null}
+            {streak.kind === "running" && streakShieldNote(streak) === "ready" ? <AppText tone="muted">{t("plan.today.streakShieldReady")}</AppText> : null}
+            {streak.kind === "running" && streakShieldNote(streak) === "used" ? <AppText tone="muted">{t("plan.today.streakShieldUsed", { count: streak.shieldsUsed })}</AppText> : null}
             {streak.kind === "comeback" ? <AppText tone="muted">{t("plan.today.streakComeback")}</AppText> : null}
           </>
         ) : (
