@@ -289,6 +289,8 @@ export const plPlan = {
   today: {
     title: "Dziś",
     planned: "Na dziś",
+    icsShare: "Dodaj dzisiejszy trening do kalendarza",
+    icsEmpty: "Na dziś nie ma treningu do dodania.",
     rest: "Dziś wolne. Regeneracja to też trening.",
     noPlan: "Nie masz planu na dziś.",
     openPlan: "Otwórz plan",
