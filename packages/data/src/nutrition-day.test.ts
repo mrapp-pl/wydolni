@@ -70,6 +70,11 @@ describe("searchGenericFoods", () => {
     expect(searchGenericFoods("jajko", own)).toEqual([]);
   });
 
+  it("puts the dish first when typing its name, and finds dishes by alias", () => {
+    expect(searchGenericFoods("bigos", new Set())[0]?.name).toBe("Bigos");
+    expect(searchGenericFoods("ryba w panierce", new Set()).some((f) => f.name === "Dorsz smażony w panierce")).toBe(true);
+  });
+
   it("returns nothing for an empty query", () => {
     expect(searchGenericFoods("", new Set())).toEqual([]);
   });
