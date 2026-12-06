@@ -18,7 +18,10 @@ import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
+import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { Screen } from "@/components/ui/Screen";
+import { useAppTheme } from "@/theme";
 
 async function load(today: string) {
   const week = weekDates(today);
@@ -35,6 +38,7 @@ async function load(today: string) {
 }
 
 export default function TodayScreen() {
+  const { c } = useAppTheme();
   const { data, today, failed, reload } = useLocalData(load);
   if (!data || !today) {
     return (
@@ -85,6 +89,13 @@ export default function TodayScreen() {
       <AppText tone="muted">
         {weekdayLong(today)}, {dayMonth(today)}
       </AppText>
+      <QuickLogRow
+        accessibilityLabel={t("nutrition.quickLog.label")}
+        actions={[
+          { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=meal") },
+          { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=water") },
+        ]}
+      />
       {data.athlete.zones.t10k === null ? (
         <Card>
           <AppText>{t("plan.today.profileHint")}</AppText>

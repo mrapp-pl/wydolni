@@ -24,6 +24,7 @@ const symbols = {
   documents: { ios: "doc.text", android: "description", web: "description" },
   star: { ios: "star", android: "star", web: "star" },
   starFilled: { ios: "star.fill", android: "star", web: "star" },
+  water: { ios: "drop", android: "water_drop", web: "water_drop" },
   info: { ios: "info.circle", android: "info", web: "info" },
 } as const satisfies Record<string, SymbolName>;
 
