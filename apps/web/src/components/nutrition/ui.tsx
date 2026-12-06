@@ -6,11 +6,31 @@ import { useId, useSyncExternalStore, type ComponentProps, type ReactNode } from
 import { localDay } from "@wydolni/core/local-day";
 import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 
-const noop = () => () => {};
+const CHECK_EVERY_MS = 30_000;
 
-/** Dzisiejsza data w Europe/Warsaw; na serwerze null (data zależy od chwili otwarcia strony). */
+/** Wakes subscribers when the tab returns, the window gets focus or on a slow timer (midnight passes while the tab is open). */
+function subscribeToDayChange(onChange: () => void): () => void {
+  const onVisible = () => {
+    if (document.visibilityState === "visible") onChange();
+  };
+  document.addEventListener("visibilitychange", onVisible);
+  window.addEventListener("focus", onChange);
+  window.addEventListener("pageshow", onChange);
+  const timer = window.setInterval(onChange, CHECK_EVERY_MS);
+  return () => {
+    document.removeEventListener("visibilitychange", onVisible);
+    window.removeEventListener("focus", onChange);
+    window.removeEventListener("pageshow", onChange);
+    window.clearInterval(timer);
+  };
+}
+
+/**
+ * Dzisiejsza data w Europe/Warsaw; na serwerze null (data zależy od chwili otwarcia strony).
+ * Odświeża się po północy (powrót do karty, fokus, timer); snapshot to napis, więc bez zmiany daty nie ma renderu.
+ */
 export function useToday(): string | null {
-  return useSyncExternalStore(noop, () => localDay(), () => null);
+  return useSyncExternalStore(subscribeToDayChange, () => localDay(), () => null);
 }
 
 type SelectProps = ComponentProps<"select"> & { label: string; hint?: string; error?: string };
