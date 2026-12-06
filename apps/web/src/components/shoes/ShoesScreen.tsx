@@ -16,7 +16,8 @@ import { getStore } from "@/lib/data";
 import { checkNumber, dayLabel, fmt, toField, type NumberCheck } from "@/components/nutrition/format";
 import { Loading } from "@/components/plan/ui";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { Notice, SectionTitle, Select, useToday } from "@/components/nutrition/ui";
+import { SectionTitle, Select, useToday } from "@/components/nutrition/ui";
+import { Notice } from "@/components/ui/Notice";
 
 const ROLES = SHOE_ROLES;
 
@@ -323,7 +324,7 @@ export function ShoesScreen() {
       {warnings.length > 0 ? (
         <div className="flex flex-col gap-2">
           {warnings.map((s) => (
-            <Notice key={s.id} tone={s.summary.wear === "replace" ? "bad" : "warn"} role="status">
+            <Notice key={s.id} tone={s.summary.wear === "replace" ? "bad" : "warn"}>
               {s.summary.wear === "replace"
                 ? t("shoes.warnReplace", { name: shoeName(s) })
                 : t("shoes.warnSoon", { name: shoeName(s), value: km(s.summary.remainingM) })}

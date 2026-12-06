@@ -5,13 +5,14 @@ import { CONSENTS, consentListed, type ConsentPurpose } from "@wydolni/core/lega
 import { CONSENT_DATA_MODULES, type ConsentState, type WithdrawResult } from "@wydolni/data/consents";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { consentModeText as modeText, consentWithdrawEffect as withdrawEffect, consentWithdrawMessage } from "@wydolni/ui-tokens/i18n/consents";
-import { Loading, Notice, SectionTitle } from "@/components/plan/ui";
+import { Loading, SectionTitle } from "@/components/plan/ui";
 import { Button } from "@/components/ui/Button";
 import { DangerPanel } from "@/components/ui/DangerPanel";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { formatLegalDate } from "@/lib/legal-links";
 import { consentText, useConsents } from "./useConsents";
+import { Notice } from "@/components/ui/Notice";
 
 type Message = { tone: "ok" | "warn"; text: string } | null;
 

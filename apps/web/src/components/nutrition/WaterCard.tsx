@@ -7,8 +7,9 @@ import { Card } from "@/components/ui/Card";
 import { fmt } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { Notice, SectionTitle } from "./ui";
+import { SectionTitle } from "./ui";
 import { WaterStrip } from "./WaterStrip";
+import { Notice } from "@/components/ui/Notice";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -39,7 +40,7 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
         </p>
       </div>
       {progress.reached ? (
-        <Notice tone="ok" role="status">
+        <Notice tone="ok">
           {t("nutrition.water.reached")}
         </Notice>
       ) : null}

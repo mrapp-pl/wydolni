@@ -16,13 +16,14 @@ import {
 } from "@wydolni/data/account-remote";
 import { createProfileRepo, type StartGoal, type UserType } from "@wydolni/data/profile";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
-import { Checkbox, Loading, Notice } from "@/components/plan/ui";
+import { Checkbox, Loading } from "@/components/plan/ui";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { useAccount } from "@/lib/account";
 import { getStore } from "@/lib/data";
 import { browserClient } from "@/lib/supabase/client";
 import { TextLink } from "./AuthCard";
+import { Notice } from "@/components/ui/Notice";
 
 const USER_TYPES: UserType[] = ["runner", "lifestyle", "both"];
 const GOALS: StartGoal[] = ["race", "run_regularly", "start_running", "lose_weight", "gain_weight", "maintain_weight", "get_fit"];

@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { LegalDocumentId } from "@wydolni/core/legal-documents";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { prose } from "@/components/blog/PostBody";
-import { Notice } from "@/components/plan/ui";
+
 import { Icon } from "@/components/ui/Icon";
 import { siteUrl } from "@/lib/blog";
 import { loadLegalDocument } from "@/lib/legal";
 import { formatLegalDate, legalLeadKey, legalNav, legalTitleKey } from "@/lib/legal-links";
 import { H1_CLASS } from "@/components/ui/layout";
 import { CARD_SURFACE } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
 
 // Tabele Dokumentów (zgody, retencja, cookies) przewijają się w swoim pudełku; luki szkicu wyróżnione.
 const legalProse = [

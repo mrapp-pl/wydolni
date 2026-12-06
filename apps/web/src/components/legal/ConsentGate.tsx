@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { Loading, Notice } from "@/components/plan/ui";
+import { Loading } from "@/components/plan/ui";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { legalPath } from "@/lib/legal-links";
 import { consentText, useConsents } from "./useConsents";
+import { Notice } from "@/components/ui/Notice";
 
 /** Moduły z Danymi o zdrowiu (zaproszenia, kafelki celów). */
 export type GatedPurpose = "health_data" | "nutrition_data";

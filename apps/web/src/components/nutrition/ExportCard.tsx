@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import type { Repos } from "./model";
-import { Notice, SectionTitle } from "./ui";
+import { SectionTitle } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 /** Teksty arkusza z plików tłumaczeń (nazwy kart, kolumn i typów). */
 export const exportLabels: ExportLabels = {
@@ -68,7 +69,7 @@ export function ExportCard({ day, repos }: { day: string; repos: Repos }) {
       </div>
       <p className="text-sm text-muted">{t("nutrition.export.stravaNote")}</p>
       {message ? (
-        <Notice tone={message.tone} role="status">
+        <Notice tone={message.tone}>
           {message.text}
         </Notice>
       ) : null}

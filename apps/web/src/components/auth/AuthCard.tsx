@@ -2,9 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ButtonLink } from "@/components/ui/Button";
-import { Notice } from "@/components/plan/ui";
+
 import { Card } from "@/components/ui/Card";
 import { H1_CLASS } from "@/components/ui/layout";
+import { Notice } from "@/components/ui/Notice";
 
 /** Wąska kolumna ekranów konta (logowanie, rejestracja, reset, onboarding). */
 export function AuthCard({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {

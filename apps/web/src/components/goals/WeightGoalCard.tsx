@@ -9,7 +9,7 @@ import { GoalValidationError } from "@wydolni/data/goals";
 import type { TrendData } from "@wydolni/data/trends";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { checkNumber, fmt, fmtSigned, toField } from "@/components/nutrition/format";
-import { Badge, Notice, SectionTitle, Segmented, Stat } from "@/components/plan/ui";
+import { Badge, SectionTitle, Segmented, Stat } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -18,6 +18,7 @@ import { goalRepos, type WeightGoalView } from "./model";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { dateLong, IssueList } from "./ui";
 import { round1 } from "@wydolni/core/round";
+import { Notice } from "@/components/ui/Notice";
 
 type Props = { view: WeightGoalView | null; data: TrendData; week: GoalWeek | null; today: string; onChanged: () => void };
 

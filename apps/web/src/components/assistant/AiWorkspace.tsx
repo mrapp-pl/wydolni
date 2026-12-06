@@ -10,7 +10,7 @@ import { createCoachRepo, type AiMessage, type AiSession, type CoachAthlete } fr
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { dayLabel, fmt } from "@/components/nutrition/format";
-import { Notice, RemoveIcon, RemoveThumbButton, SmallButton } from "@/components/nutrition/ui";
+import { RemoveIcon, RemoveThumbButton, SmallButton } from "@/components/nutrition/ui";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -19,6 +19,7 @@ import { prepareImage, streamChat, type ClientError } from "@/lib/ai-client";
 import { setAiBudget, useAiStatus } from "@/lib/ai-status";
 import { getStore } from "@/lib/data";
 import { Markdown } from "./Markdown";
+import { Notice } from "@/components/ui/Notice";
 
 // Rozmowy z asystentem: lista rozmów + bieżąca rozmowa. Ten sam komponent obsługuje własne dane (`athlete` = null)
 // i sesje podopiecznego. Historię trzyma warstwa danych użytkownika; serwer dostaje ją przy każdym pytaniu
@@ -348,7 +349,7 @@ function Workspace({ athlete }: { athlete: CoachAthlete | null }) {
         </div>
 
         {errorText ? (
-          <Notice tone="bad" role="alert">
+          <Notice tone="bad">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>{errorText}</span>
               {canRetry ? (
@@ -361,7 +362,7 @@ function Workspace({ athlete }: { athlete: CoachAthlete | null }) {
         ) : null}
 
         {loadFailed ? (
-          <Notice tone="bad" role="alert">
+          <Notice tone="bad">
             {t("assistant.loadFailed")}
           </Notice>
         ) : blocked ? (

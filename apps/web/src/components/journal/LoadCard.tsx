@@ -6,8 +6,9 @@ import type { ActivityRow } from "@wydolni/data/activities";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { TrendChart } from "@/components/goals/TrendChart";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
-import { Notice, SectionTitle } from "@/components/plan/ui";
+import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
 
 /** Pokazany okres (dni) — 12 tygodni. */
 const RANGE_DAYS = 84;
@@ -49,7 +50,7 @@ export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today:
         </dl>
       ) : null}
       <p className="text-md text-ink">{t(`journal.load.state.${status.state}`)}</p>
-      {status.spike ? <Notice>{t("journal.load.spike")}</Notice> : null}
+      {status.spike ? <Notice tone="warn">{t("journal.load.spike")}</Notice> : null}
       {showNumbers ? (
         <TrendChart
           title={t("journal.load.chart")}

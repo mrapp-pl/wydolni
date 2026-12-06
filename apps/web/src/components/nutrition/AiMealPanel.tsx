@@ -17,7 +17,8 @@ import { setAiBudget } from "@/lib/ai-status";
 import { checkNumber, fmt } from "./format";
 import type { DayData, Repos } from "./model";
 import { OffAttribution } from "./OffSearch";
-import { Notice, RemoveThumbButton } from "./ui";
+import { RemoveThumbButton } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 // Posiłek z opisu albo zdjęcia (tylko właściciel, gdy asystent AI jest włączony). Model rozpoznaje produkty
 // i szacuje gramy, wybiera produkt z listy kandydatów (własne produkty, produkty podstawowe USDA, Open Food Facts);
@@ -389,7 +390,7 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
       ) : null}
 
       {errorText ? (
-        <Notice tone="bad" role="alert">
+        <Notice tone="bad">
           {errorText}
         </Notice>
       ) : null}

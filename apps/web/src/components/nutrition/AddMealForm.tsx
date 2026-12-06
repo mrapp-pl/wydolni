@@ -18,7 +18,8 @@ import { FoodPicker } from "./FoodPicker";
 import { checkNumber, fmt, toField, type NumberCheck } from "./format";
 import { type DayData, type Repos, foodLabel, recipeServing } from "./model";
 import { OffAttribution } from "./OffSearch";
-import { Kcal, Notice, RemoveIcon, Segmented, Select, SmallButton } from "./ui";
+import { Kcal, RemoveIcon, Segmented, Select, SmallButton } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 type Source = "ai" | "search" | "templates" | "recipe" | "quick";
 const SOURCES: readonly Source[] = ["search", "templates", "recipe", "quick"];

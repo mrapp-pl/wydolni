@@ -1,9 +1,10 @@
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { SelectField, TextAreaField } from "@/components/journal/controls";
-import { Segmented as NutritionSegmented, Notice as NutritionNotice } from "@/components/nutrition/ui";
+import { Segmented as NutritionSegmented } from "@/components/nutrition/ui";
+import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { Checkbox, Loading, Notice, Segmented, Select, Stat } from "@/components/plan/ui";
+import { Checkbox, Loading, Segmented, Select, Stat } from "@/components/plan/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { seriousViolations } from "./axe";
@@ -22,7 +23,7 @@ const CASES: [string, ReactElement][] = [
   ["plan Checkbox", <Checkbox key="5" label="Akceptuję" />],
   ["plan Notice, Stat, Loading", <div key="6"><Notice tone="ok">Zapisano</Notice><Stat label="Tempo" value="5:00" /><Loading text="Ładowanie" /></div>],
   ["nutrition Segmented", <NutritionSegmented key="7" label="Posiłek" options={OPTIONS} value="a" onChange={() => undefined} />],
-  ["nutrition ProgressBar i Notice", <div key="8"><ProgressBar fraction={0.4} label="Białko" /><NutritionNotice>Info</NutritionNotice></div>],
+  ["nutrition ProgressBar i Notice", <div key="8"><ProgressBar fraction={0.4} label="Białko" /><Notice>Info</Notice></div>],
   ["ConfirmDialog (zamknięty)", <ConfirmDialog key="9" open={false} message="Na pewno usunąć?" onConfirm={() => undefined} onCancel={() => undefined} />],
   ["ScrollRegion z tabelą", <ScrollRegion key="10" label="Tabela temp"><table><caption>Tempo</caption><tbody><tr><td>5 km</td></tr></tbody></table></ScrollRegion>],
 ];

@@ -25,7 +25,8 @@ import { Card } from "@/components/ui/Card";
 import { getStore } from "@/lib/data";
 import { dayLabel } from "@/components/plan/format";
 import { blockLink } from "@/components/plan/GeneratorPanel";
-import { Notice, SectionTitle, Select } from "@/components/plan/ui";
+import { SectionTitle, Select } from "@/components/plan/ui";
+import { Notice } from "@/components/ui/Notice";
 
 // --- plan tempa ---------------------------------------------------------------------------------
 

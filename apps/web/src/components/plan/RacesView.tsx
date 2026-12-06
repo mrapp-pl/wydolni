@@ -32,9 +32,10 @@ import {
   distanceChoice,
   predictionFor,
 } from "./race-logic";
-import { Badge, Checkbox, Loading, Notice, SectionTitle, Select } from "./ui";
+import { Badge, Checkbox, Loading, SectionTitle, Select } from "./ui";
 import { blockLink } from "./GeneratorPanel";
 import { SeasonCard } from "./SeasonCard";
+import { Notice } from "@/components/ui/Notice";
 
 interface RacesData {
   athlete: Athlete;
@@ -106,7 +107,7 @@ export function RacesView() {
       {editing === "new" ? <RaceForm athlete={data.athlete} history={data.history} onDone={done} onCancel={() => setEditing(null)} /> : null}
 
       {spacing.length > 0 ? (
-        <Notice title={t("races.spacing.title")}>
+        <Notice title={t("races.spacing.title")} tone="warn">
           <ul className="flex list-disc flex-col gap-1 pl-5">
             {spacing.map((w) => (
               <li key={w.raceId}>{w.message}</li>

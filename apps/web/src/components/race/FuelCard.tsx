@@ -14,8 +14,9 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { getStore } from "@/lib/data";
 import { parseDecimal, parseIntOrNull } from "@/components/plan/format";
-import { Checkbox, Notice, SectionTitle, Select, Stat } from "@/components/plan/ui";
+import { Checkbox, SectionTitle, Select, Stat } from "@/components/plan/ui";
 import { parseKmList, productName } from "./labels";
+import { Notice } from "@/components/ui/Notice";
 
 /** Planer fuelingu: ustawienia zapisują się od razu (tryb lokalny), plan liczy core (`raceStrategy` → `fuelPlan`). */
 export function FuelCard({

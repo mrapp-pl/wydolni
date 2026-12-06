@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "../ui/Button";
@@ -68,28 +69,6 @@ export function Checkbox({ label, error, ...props }: ComponentProps<"input"> & {
   );
 }
 
-export function Notice({
-  tone = "warn",
-  title,
-  announce = true,
-  children,
-}: {
-  tone?: "warn" | "ok" | "info";
-  title?: string;
-  /** false, gdy komunikat leży już w nadrzędnym regionie aria-live (bez podwójnego ogłaszania). */
-  announce?: boolean;
-  children: ReactNode;
-}) {
-  // „info” neutralne (nie zielone) — zieleń marki to akcja albo „w porządku”, nie zwykła informacja.
-  const cls = tone === "warn" ? "border-warn bg-warn-soft" : tone === "ok" ? "border-ok bg-ok-soft" : "border-muted bg-zebra";
-  return (
-    <div role={announce && tone === "warn" ? "status" : undefined} className={`flex flex-col gap-1 rounded-control border-l-4 px-4 py-3 text-md text-ink ${cls}`}>
-      {title ? <p className="font-semibold">{title}</p> : null}
-      {children}
-    </div>
-  );
-}
-
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
@@ -114,7 +93,7 @@ export function Loading({ text, error = false, onRetry }: { text: string; error?
   if (error) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3 py-4">
-        <Notice title={t("common.loadError")}>
+        <Notice title={t("common.loadError")} tone="warn">
           <p>{t("common.loadErrorHint")}</p>
         </Notice>
         {onRetry ? (

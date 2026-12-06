@@ -9,7 +9,7 @@ import { todayLocal } from "@wydolni/core/calendar";
 import { createCoachRepo, type AthleteInput, type CoachAthlete } from "@wydolni/data/coach";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { dayLabel, fmt } from "@/components/nutrition/format";
-import { Notice } from "@/components/nutrition/ui";
+
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -21,6 +21,7 @@ import { AiWorkspace } from "./AiWorkspace";
 import { OwnerOnly } from "./AssistantScreen";
 import { AthleteForm } from "./AthleteForm";
 import { H1_CLASS } from "@/components/ui/layout";
+import { Notice } from "@/components/ui/Notice";
 
 // Panel trenera: lista kart podopiecznych i karta z rozmowami. Karty zakłada i wypełnia trener; do AI trafia
 // tylko to, co jest na karcie i w rozmowie — i tylko po odnotowaniu zgody podopiecznego.
@@ -103,7 +104,7 @@ function CoachList() {
 
   if (failed) {
     return (
-      <Notice tone="bad" role="alert">
+      <Notice tone="bad">
         {t("assistant.loadFailed")}
       </Notice>
     );

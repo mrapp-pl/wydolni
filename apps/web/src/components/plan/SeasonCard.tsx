@@ -4,7 +4,8 @@ import type { RaceRow } from "@wydolni/data/races";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { dayMonth } from "./format";
-import { Notice, SectionTitle } from "./ui";
+import { SectionTitle } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 /** Plan sezonu A/B/C (#661): jak starty zmieniają objętość tygodni. Tylko podpowiedź; widoczna od dwóch przyszłych startów. */
 export function SeasonCard({ races, today }: { races: readonly RaceRow[]; today: string }) {
@@ -20,7 +21,7 @@ export function SeasonCard({ races, today }: { races: readonly RaceRow[]; today:
       <SectionTitle>{t("races.season.title")}</SectionTitle>
       <p className="max-w-prose text-md text-muted">{t("races.season.lead")}</p>
       {warnings.map((w) => (
-        <Notice key={w.raceIds.join("-")}>{t("races.season.closeA", { first: byId.get(w.raceIds[0])?.name ?? "", second: byId.get(w.raceIds[1])?.name ?? "" })}</Notice>
+        <Notice key={w.raceIds.join("-")} tone="warn">{t("races.season.closeA", { first: byId.get(w.raceIds[0])?.name ?? "", second: byId.get(w.raceIds[1])?.name ?? "" })}</Notice>
       ))}
       <ul className="flex flex-col gap-2">
         {weeks.map((w) => (

@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { applyChanges, changeText, toAdaptDay } from "./adapt";
 import { repos } from "./data";
-import { Notice, SectionTitle, Segmented, Select } from "./ui";
+import { SectionTitle, Segmented, Select } from "./ui";
+import { Notice } from "@/components/ui/Notice";
 
 /** Kotwica, która otwiera panel „Nie czuję się na 100%” (np. z pulpitu). */
 export const FEELING_HASH = "#samopoczucie";

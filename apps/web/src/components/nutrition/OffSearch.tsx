@@ -6,7 +6,8 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { fmt } from "./format";
-import { Notice } from "./ui";
+import { Notice } from "@/components/ui/Notice";
+
 
 /** Atrybucja wymagana przez licencję ODbL — przy każdym produkcie z Open Food Facts. */
 export function OffAttribution({ code }: { code?: string | null }) {
@@ -64,7 +65,7 @@ const offLabel = (f: OffFood) => (f.brand ? `${f.name} (${f.brand})` : f.name);
 export function OffResults({ state, onPick }: { state: OffState; onPick: (food: OffFood) => void }) {
   if (state.kind === "error") {
     return (
-      <Notice tone="warn" role="alert">
+      <Notice tone="warn">
         {state.message}
       </Notice>
     );
