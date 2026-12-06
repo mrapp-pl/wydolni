@@ -10,7 +10,7 @@ import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
 import { RUN_SPORTS, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { Repos } from "./model";
 
-async function loadMonth(repos: Repos, date: string, health: boolean): Promise<NutritionCalendarMonth> {
+async function loadMonth(repos: Repos, date: string, health: boolean, today: string | null): Promise<NutritionCalendarMonth> {
   const grid = monthGrid(date);
   const from = grid[0]![0]!;
   const to = grid[grid.length - 1]![6]!;
@@ -39,6 +39,7 @@ async function loadMonth(repos: Repos, date: string, health: boolean): Promise<N
     for (const day of week) {
       const e = eaten.get(day);
       const trained = (activities ?? []).some((a) => a.local_date === day && RUN_SPORTS.has(a.sport)) || (planDays ?? []).some((p) => p.day === day && p.status === "done");
+      const trainingPlanned = (planDays ?? []).some((p) => p.day === day && p.status !== "skipped" && (p.planned_distance_m ?? 0) > 0);
       const resolved = resolveNutritionDay({
         day,
         settings,
@@ -55,24 +56,24 @@ async function loadMonth(repos: Repos, date: string, health: boolean): Promise<N
         },
       });
       const weight = wellness.find((w) => w.day === day)?.weight_kg ?? null;
-      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, weightKg: weight });
+      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, weightKg: weight });
     }
   }
-  return nutritionCalendarMonth(date, facts);
+  return nutritionCalendarMonth(date, facts, today);
 }
 
 /** Month data + reload; null while loading or when the month changes. */
-export function useMonthData(repos: Repos, month: string | null, health: boolean | null) {
+export function useMonthData(repos: Repos, month: string | null, health: boolean | null, today: string | null) {
   const [state, setState] = useState<{ month: string; data: NutritionCalendarMonth } | null>(null);
   useEffect(() => {
     if (!month || health === null) return;
     let cancelled = false;
-    void loadMonth(repos, month, health).then((data) => {
+    void loadMonth(repos, month, health, today).then((data) => {
       if (!cancelled) setState({ month, data });
     });
     return () => {
       cancelled = true;
     };
-  }, [repos, month, health]);
+  }, [repos, month, health, today]);
   return state && state.month === month ? state.data : null;
 }

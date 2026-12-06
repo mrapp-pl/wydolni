@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useState } from "react";
 import { addMonths, startOfMonth } from "@wydolni/core/calendar";
-import type { NutritionCalendarCell } from "@wydolni/core/nutrition-calendar";
+import { addDays } from "@wydolni/core/local-day";
+import { type NutritionCalendarCell, calendarWeekOf } from "@wydolni/core/nutrition-calendar";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { Card } from "@/components/ui/Card";
+import { DaySheet } from "@/components/ui/DaySheet";
 import { Icon } from "@/components/ui/Icon";
+import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
@@ -28,6 +31,12 @@ function monthLabel(month: string): string {
   return new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, 1)));
 }
 
+function weekLabel(week: NutritionCalendarCell[] | null): string {
+  if (!week) return "";
+  const f = (d: string) => new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+  return t("nutrition.calendar.weekRange", { from: f(week[0]!.date), to: f(week[6]!.date) });
+}
+
 function cellLabel(c: NutritionCalendarCell): string {
   const date = new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${c.date}T00:00:00Z`));
   if (!c.logged) return `${date}. ${t("nutrition.calendar.notLogged")}`;
@@ -38,27 +47,59 @@ function cellLabel(c: NutritionCalendarCell): string {
   return parts.join(". ");
 }
 
+const TRAINING_MARK = { done: "●", planned: "○", missed: "✕" } as const;
+
+function dayTitle(date: string): string {
+  return new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/** Text lines of one day (also the day sheet content); every state has a word, not only a colour or shape. */
+function dayLines(c: NutritionCalendarCell): string[] {
+  const lines: string[] = [];
+  if (c.logged) {
+    lines.push(t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) }) + (c.targetKcal !== null ? ` · ${t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) })}` : ""));
+    if (c.status) lines.push(t(`nutrition.calendar.status.${c.status}`));
+  } else lines.push(t("nutrition.calendar.notLogged"));
+  if (c.training) lines.push(t(`nutrition.calendar.training.${c.training}`));
+  if (c.weightKg !== null) lines.push(t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }));
+  return lines;
+}
+
 /** Month view of the nutrition log: eaten kcal vs the day target, training marker, tap a day to open its log. */
 export function NutritionCalendar() {
   const today = useToday();
-  const [picked, setPicked] = useState<string | null>(null);
-  const month = picked ?? (today ? startOfMonth(today) : null);
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
+  const [view, setView] = useState<"week" | "month">("week");
+  const [sheetDay, setSheetDay] = useState<string | null>(null);
+  const focus = pickedDay ?? today;
+  const month = focus ? startOfMonth(focus) : null;
   const repos = useRepos();
   const { states } = useConsents();
-  const data = useMonthData(repos, month, states ? states.health_data.granted : null);
+  const data = useMonthData(repos, month, states ? states.health_data.granted : null, today);
 
   const nav = "inline-flex min-h-9 min-w-9 items-center justify-center rounded-pill bg-lane text-ink hover:bg-line pointer-coarse:min-h-11 pointer-coarse:min-w-11";
-  const action = month ? (
-    <nav aria-label={t("nutrition.calendar.monthNav")} className="flex items-center gap-1.5">
-      <button type="button" className={nav} onClick={() => setPicked(addMonths(month, -1))} aria-label={t("nutrition.calendar.prev")}>
+  const step = (dir: -1 | 1) => {
+    if (!focus) return;
+    setPickedDay(view === "week" ? addDays(focus, dir * 7) : addMonths(startOfMonth(focus), dir));
+  };
+  const label = !focus ? "" : view === "month" ? monthLabel(startOfMonth(focus)) : weekLabel(data ? calendarWeekOf(data, focus) : null);
+  const action = focus ? (
+    <nav aria-label={view === "week" ? t("nutrition.calendar.weekNav") : t("nutrition.calendar.monthNav")} className="flex items-center gap-1.5">
+      <button type="button" className={nav} onClick={() => step(-1)} aria-label={view === "week" ? t("nutrition.calendar.prevWeek") : t("nutrition.calendar.prev")}>
         <Icon name="chevronRight" size={18} className="rotate-180" />
       </button>
-      <span className="min-w-32 text-center text-sm font-semibold text-ink first-letter:uppercase">{monthLabel(month)}</span>
-      <button type="button" className={nav} onClick={() => setPicked(addMonths(month, 1))} aria-label={t("nutrition.calendar.next")}>
+      <span className="min-w-32 text-center text-sm font-semibold text-ink first-letter:uppercase">{label}</span>
+      <button type="button" className={nav} onClick={() => step(1)} aria-label={view === "week" ? t("nutrition.calendar.nextWeek") : t("nutrition.calendar.next")}>
         <Icon name="chevronRight" size={18} />
       </button>
+      {today && focus !== today ? (
+        <button type="button" className="min-h-9 rounded-pill bg-lane px-3 text-sm font-medium text-ink hover:bg-line pointer-coarse:min-h-11" onClick={() => setPickedDay(null)}>
+          {t("nutrition.calendar.today")}
+        </button>
+      ) : null}
     </nav>
   ) : null;
+  const sheetCell = data && sheetDay ? (data.weeks.flat().find((c) => c.date === sheetDay) ?? null) : null;
 
   return (
     <PanelPage title={t("nutrition.calendar.title")} action={action} back={{ href: "/app/zywienie", label: t("panel.nutrition.title") }}>
@@ -79,36 +120,74 @@ export function NutritionCalendar() {
                       average: fmt(data.summary.averageKcal ?? 0, 0),
                     })}
               </p>
-              <div role="grid" aria-label={monthLabel(data.month)} className="grid grid-cols-7 gap-1">
-                {WEEKDAYS.map((d) => (
-                  <div key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
-                    {t(`nutrition.calendar.weekday.${d}`)}
-                  </div>
-                ))}
-                {data.weeks.flat().map((c) => (
-                  <Link
-                    key={c.date}
-                    role="gridcell"
-                    href={`/app/zywienie?day=${c.date}`}
-                    aria-label={cellLabel(c)}
-                    aria-current={c.date === today ? "date" : undefined}
-                    className={[
-                      "flex min-h-14 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong pointer-coarse:min-h-14",
-                      c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
-                      c.inMonth ? "" : "opacity-40",
-                      c.date === today ? "outline outline-2 outline-accent" : "",
-                    ].join(" ")}
-                  >
-                    <span className="font-semibold">{Number(c.date.slice(8))}</span>
-                    <span aria-hidden="true" className="tabular-nums">
-                      {c.logged ? fmt(c.eatenKcal, 0) : ""}
-                    </span>
-                    <span aria-hidden="true" className="h-3 leading-none text-move">
-                      {c.trained ? "●" : ""}
-                    </span>
-                  </Link>
-                ))}
-              </div>
+              <SegmentedRadio
+                label={t("nutrition.calendar.view.label")}
+                hideLabel
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: "week", label: t("nutrition.calendar.view.week") },
+                  { value: "month", label: t("nutrition.calendar.view.month") },
+                ]}
+              />
+              {view === "week" ? (
+                <ul className="flex flex-col gap-1.5" aria-label={label}>
+                  {(focus ? (calendarWeekOf(data, focus) ?? []) : []).map((c) => (
+                    <li key={c.date}>
+                      <button
+                        type="button"
+                        onClick={() => setSheetDay(c.date)}
+                        aria-current={c.date === today ? "date" : undefined}
+                        className={[
+                          "flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm",
+                          c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
+                          c.date === today ? "outline outline-2 outline-accent" : "",
+                        ].join(" ")}
+                      >
+                        <span className="font-semibold first-letter:uppercase">{dayTitle(c.date)}</span>
+                        <span className="flex flex-col items-end text-xs">
+                          {dayLines(c).map((line) => (
+                            <span key={line}>{line}</span>
+                          ))}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div role="grid" aria-label={monthLabel(data.month)} className="grid grid-cols-7 gap-1">
+                  {WEEKDAYS.map((d) => (
+                    <div key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
+                      {t(`nutrition.calendar.weekday.${d}`)}
+                    </div>
+                  ))}
+                  {data.weeks.flat().map((c) => (
+                    <button
+                      type="button"
+                      key={c.date}
+                      role="gridcell"
+                      onClick={() => setSheetDay(c.date)}
+                      aria-label={cellLabel(c)}
+                      aria-current={c.date === today ? "date" : undefined}
+                      className={[
+                        "flex min-h-14 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong pointer-coarse:min-h-14",
+                        c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
+                        c.inMonth ? "" : "opacity-40",
+                        c.date === today ? "outline outline-2 outline-accent" : "",
+                      ].join(" ")}
+                    >
+                      <span className="font-semibold">{Number(c.date.slice(8))}</span>
+                      <span aria-hidden="true" className="tabular-nums">
+                        {c.logged ? fmt(c.eatenKcal, 0) : ""}
+                      </span>
+                      <span aria-hidden="true" className="h-3 leading-none text-move">
+                        {c.training ? TRAINING_MARK[c.training] : ""}
+                        {c.weightKg !== null ? "·" : ""}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                 <li>{t("nutrition.calendar.legend.onTarget")}</li>
                 <li>{t("nutrition.calendar.legend.under")}</li>
@@ -119,6 +198,20 @@ export function NutritionCalendar() {
           )}
         </Card>
       </ConsentGate>
+      <DaySheet open={sheetCell !== null} onClose={() => setSheetDay(null)} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
+        {sheetCell ? (
+          <div className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-1 text-sm text-ink">
+              {dayLines(sheetCell).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <Link href={`/app/zywienie?day=${sheetCell.date}`} className="inline-flex min-h-11 items-center justify-center rounded-pill bg-ink px-4 text-sm font-semibold text-bg">
+              {t("nutrition.calendar.openDay")}
+            </Link>
+          </div>
+        ) : null}
+      </DaySheet>
     </PanelPage>
   );
 }
