@@ -12,6 +12,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { useToast } from "@/components/ui/Toast";
 import { Chips, Row, fmt, readNumber } from "./parts";
 
 const UNITS: readonly string[] = ["g", "serving", "piece"];
@@ -107,11 +108,38 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
   const [templateName, setTemplateName] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  const toast = useToast();
 
   async function copyYesterday() {
+    const before = new Set((await repo.mealsForDay(day)).map((m) => m.id));
     const count = await repo.copyMeals(addDays(day, -1), day, { fromType: copyWhat === "all" ? null : copyWhat });
     setStatus(count > 0 ? t("nutrition.meals.copied", { count }) : t("nutrition.meals.copyNothing"));
+    if (count > 0) {
+      toast.show({
+        message: t("nutrition.meals.copied", { count }),
+        undoLabel: t("common.undo"),
+        onUndo: () =>
+          void repo
+            .mealsForDay(day)
+            .then((now) => Promise.all(now.filter((m) => !before.has(m.id)).map((m) => repo.removeMeal(m.id))))
+            .then(() => {
+              setStatus(null);
+              onSaved();
+            }),
+      });
+    }
     onSaved();
+  }
+
+  function removeMeal(m: Meal) {
+    void repo.removeMeal(m.id).then(() => {
+      toast.show({
+        message: t("nutrition.meals.removed", { name: m.name }),
+        undoLabel: t("common.undo"),
+        onUndo: () => void repo.addMeal({ ...mealToItem(m), day: m.day, meal_type: m.meal_type }).then(onSaved),
+      });
+      onSaved();
+    });
   }
 
   async function saveTemplate(group: MealGroup) {
@@ -169,7 +197,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
                   onEdit={() => setEditing(m.id)}
                   editLabel={t("nutrition.meals.edit", { name: m.name })}
                   removeLabel={t("nutrition.removeItem", { name: m.name })}
-                  onRemove={() => void repo.removeMeal(m.id).then(onSaved)}
+                  onRemove={() => removeMeal(m)}
                 />
               ),
             )}
