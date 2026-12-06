@@ -68,6 +68,13 @@ export const plSettings = {
     statusSoon: "Wkrótce",
     statusOff: "Niedostępne",
     sync: "Bez synchronizacji — ręcznie",
+    imported: {
+      title: "Co już zaimportowano",
+      empty: "Nic jeszcze nie zaimportowano. Gdy wczytasz plik z zegarka, zobaczysz tu, skąd pochodzą dane i kiedy je dodano.",
+      source: { garmin: "Garmin (eksport)", health: "Apple Health / Health Connect", fit: "Pliki FIT", gpx: "Pliki GPX" },
+      last: "Ostatni import: {date}",
+      counts: "Treningi: {workouts} · noce snu: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} · waga: {weight}",
+    },
     garminImport: {
       title: "Import z Garmin: sen, tętno spoczynkowe, HRV",
       lead: "Wybierz pliki JSON z eksportu konta Garmin (np. …_sleepData.json, UDSFile_….json, …_healthStatusData.json). Pliki są czytane w tej przeglądarce i nigdzie nie wysyłane. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
