@@ -31,7 +31,7 @@ function Tile({ tile }: { tile: TileModel }) {
               {tile.status ? (
                 <Icon name={tile.status === "ok" ? "check" : "alert"} size={14} className={tile.status === "ok" ? "shrink-0 text-ok" : "shrink-0 text-warn"} />
               ) : null}
-              <span className="line-clamp-3">{tile.sub}</span>
+              <span>{tile.sub}</span>
             </span>
           </span>
           {pct !== null ? (
