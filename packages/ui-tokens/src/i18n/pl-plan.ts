@@ -392,6 +392,21 @@ export const plPlan = {
     error: "Nie udało się przygotować pliku treningu.",
     mobileHint: "Plik treningu na zegarek przygotowuje wersja web (na komputerze, w trybie lokalnym z własnym planem).",
     mobileOpen: "Otwórz wersję web",
+    week: {
+      export: {
+        one: "Trening tygodnia na zegarek (ZIP, {count} plik)",
+        few: "Treningi tygodnia na zegarek (ZIP, {count} pliki)",
+        many: "Treningi tygodnia na zegarek (ZIP, {count} plików)",
+        other: "Treningi tygodnia na zegarek (ZIP, {count} pliku)",
+      },
+      unstructured: {
+        one: "{count} dzień bez kroków treningu pominięto (np. luźna aktywność).",
+        few: "{count} dni bez kroków treningu pominięto (np. luźna aktywność).",
+        many: "{count} dni bez kroków treningu pominięto (np. luźna aktywność).",
+        other: "{count} dnia bez kroków treningu pominięto (np. luźna aktywność).",
+      },
+      done: "Pobrano ZIP. Rozpakuj go i skopiuj pliki .fit do folderu treningów w zegarku (u Garmina: NewFiles; w innych zegarkach sprawdź instrukcję producenta). Dni wolne i starty są pominięte.",
+    },
   },
   ical: {
     export: "Plan do kalendarza (.ics)",
