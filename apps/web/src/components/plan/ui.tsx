@@ -42,6 +42,7 @@ export function Select({ label, hint, error, className, children, ...props }: Se
 }
 
 export { Badge } from "@/components/ui/Badge";
+export { SectionTitle } from "@/components/ui/SectionTitle";
 
 export { Segmented } from "./Segmented";
 
@@ -75,15 +76,6 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
       <span className="text-xs font-medium text-muted">{label}</span>
       <span className="text-xl font-semibold text-ink">{value}</span>
       {sub ? <span className="text-sm text-muted">{sub}</span> : null}
-    </div>
-  );
-}
-
-export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-md font-semibold text-ink">{children}</h2>
-      {action}
     </div>
   );
 }

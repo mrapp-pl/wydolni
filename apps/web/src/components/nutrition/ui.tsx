@@ -2,9 +2,10 @@
 
 // Drobne elementy formularzy modułów żywienia i butów (wspólne komponenty UI zostają nietknięte).
 
-import { useId, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { useId, useSyncExternalStore, type ComponentProps } from "react";
 import { localDay } from "@wydolni/core/local-day";
 import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
+export { SectionTitle } from "@/components/ui/SectionTitle";
 
 const CHECK_EVERY_MS = 30_000;
 
@@ -71,15 +72,6 @@ export function Select({ label, hint, error, className, children, ...props }: Se
 }
 
 export const Segmented = SegmentedRadio;
-
-/** Nagłówek sekcji w karcie. */
-export function SectionTitle({ children, id }: { children: ReactNode; id?: string }) {
-  return (
-    <h2 id={id} className="text-md font-semibold text-ink">
-      {children}
-    </h2>
-  );
-}
 
 /** Mały przycisk ikonowy/tekstowy w listach (min. 44 px wysokości). */
 export function SmallButton({ className, type = "button", ...props }: ComponentProps<"button">) {
