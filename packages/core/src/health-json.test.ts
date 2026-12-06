@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseHealthJson } from "./health-json";
+import { HEALTH_JSON_MAX_RECORDS, parseHealthJson } from "./health-json";
 import { mapHealthRecords } from "./health-import";
 
 const doc = (records: unknown[], source = "health_connect") => ({ source, records });
@@ -83,5 +83,14 @@ describe("parseHealthJson", () => {
     );
     expect(r.records).toHaveLength(3);
     expect(mapHealthRecords(r.records).rejected.map((x) => x.reason)).toEqual(["out_of_range", "duplicate"]);
+  });
+
+  it("rejects a document over the record cap and accepts one at the cap", () => {
+    const rec = { kind: "resting_hr", id: "x", at: "2026-12-01T06:00:00Z", bpm: 50 };
+    const over = parseHealthJson(doc(new Array(HEALTH_JSON_MAX_RECORDS + 1).fill(rec)));
+    expect(over).toEqual({ records: [], invalid: [], error: "too_many_records" });
+    const at = parseHealthJson(doc(new Array(HEALTH_JSON_MAX_RECORDS).fill(rec)));
+    expect(at.error).toBeUndefined();
+    expect(at.records).toHaveLength(HEALTH_JSON_MAX_RECORDS);
   });
 });

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_TEMPLATE_SCALE,
+  MIN_TEMPLATE_SCALE,
+  TEMPLATE_SCALE_STEPS,
   clampTemplateScale,
   normalizeTemplateName,
   scaleTemplateItems,
@@ -105,5 +108,13 @@ describe("template names", () => {
     expect(uniqueTemplateName("x".repeat(60), ["x".repeat(60)])).toHaveLength(
       60,
     );
+  });
+
+  it("offers scale steps that are sorted, in range and unchanged by clamping", () => {
+    expect(TEMPLATE_SCALE_STEPS).toContain(1);
+    expect(TEMPLATE_SCALE_STEPS[0]).toBe(MIN_TEMPLATE_SCALE);
+    expect(TEMPLATE_SCALE_STEPS[TEMPLATE_SCALE_STEPS.length - 1]).toBe(MAX_TEMPLATE_SCALE);
+    expect([...TEMPLATE_SCALE_STEPS]).toEqual([...TEMPLATE_SCALE_STEPS].sort((a, b) => a - b));
+    for (const step of TEMPLATE_SCALE_STEPS) expect(clampTemplateScale(step)).toBe(step);
   });
 });
