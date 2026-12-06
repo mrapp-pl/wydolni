@@ -175,6 +175,13 @@ describe("Żywienie+ w repozytorium", () => {
     ]);
     expect((await repo.mealsForDay("2026-11-06"))[0]?.meal_type).toBe("post_workout");
     expect(await repo.applyTemplate("brak", "2026-11-06")).toBe(0);
+    // tracked apply returns exactly the new ids, so undo removes only them
+    const tracked = await repo.applyTemplateTracked(tpl.id, "2026-11-05");
+    expect(tracked).toHaveLength(2);
+    expect(await repo.mealsForDay("2026-11-05")).toHaveLength(4);
+    await repo.removeMeals(tracked);
+    expect(await repo.mealsForDay("2026-11-05")).toHaveLength(2);
+    expect(await repo.applyTemplateTracked("brak", "2026-11-05")).toEqual([]);
     // scaled add (1.5×) and unique/renamed names
     expect(await repo.applyTemplate(tpl.id, "2026-11-07", null, 1.5)).toBe(2);
     expect((await repo.mealsForDay("2026-11-07"))[0]).toMatchObject({ name: "Owsianka", grams: 450 });

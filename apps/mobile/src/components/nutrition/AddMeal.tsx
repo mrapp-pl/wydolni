@@ -18,6 +18,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { useToast } from "@/components/ui/Toast";
 import { useAppTheme } from "@/theme";
 import { BarcodeScanner, OffAttribution } from "./BarcodeScanner";
 import { offAvailable, offLookup } from "./offClient";
@@ -81,6 +82,7 @@ function FoodRow({ food, favorite, onPick, onToggle }: { food: Food; favorite: b
 
 export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: NutritionRepo; onSaved: () => void }) {
   const { c } = useAppTheme();
+  const toast = useToast();
   const [mealType, setMealType] = useState<MealType>(defaultMealType);
   const [templateScale, setTemplateScale] = useState("1");
   const [source, setSource] = useState<Source>("search");
@@ -159,7 +161,13 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     onSaved();
   }
 
-  function done(name: string) {
+  /** Confirms a save with a shared toast whose "Undo" removes exactly the entries just added. */
+  function confirmWithUndo(message: string, ids: readonly string[]) {
+    toast.show({ message, undoLabel: t("common.undo"), onUndo: () => void repo.removeMeals(ids).then(() => { setStatus(null); onSaved(); }) });
+  }
+
+  function done(name: string, ids: readonly string[]) {
+    confirmWithUndo(t("nutrition.add.added", { name }), ids);
     setStatus(t("nutrition.add.added", { name }));
     setPicked(null);
     setTried(false);
@@ -171,15 +179,15 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     setTried(true);
     if (source === "search" && picked?.kind === "food") {
       if (!entry) return;
-      await repo.addMeal({ day: data.day, meal_type: mealType, name: picked.food.name, ...entry });
-      done(picked.food.name);
+      const row = await repo.addMeal({ day: data.day, meal_type: mealType, name: picked.food.name, ...entry });
+      done(picked.food.name, [row.id]);
     } else if (source === "search" && picked?.kind === "off") {
       if (a === null || Number.isNaN(a)) return;
       const saved = await repo.addFood(offToFoodInput(picked.food));
       const e = foodEntry(saved, a, "g");
       if (!e) return;
-      await repo.addMeal({ day: data.day, meal_type: mealType, name: saved.name, ...e });
-      done(saved.name);
+      const row = await repo.addMeal({ day: data.day, meal_type: mealType, name: saved.name, ...e });
+      done(saved.name, [row.id]);
     } else if (source === "quick") {
       const k = readNumber(quick.kcal, 0, 10000);
       const p = readNumber(quick.protein, 0, 1000);
@@ -187,8 +195,8 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
       const f = readNumber(quick.fat, 0, 1000);
       if (k === null || [k, p, c, f].some((v) => Number.isNaN(v))) return;
       const name = quick.name.trim() || t("nutrition.add.quickDefaultName");
-      await repo.addMeal({ day: data.day, meal_type: mealType, name, kcal: k, protein_g: p, carbs_g: c, fat_g: f });
-      done(name);
+      const row = await repo.addMeal({ day: data.day, meal_type: mealType, name, kcal: k, protein_g: p, carbs_g: c, fat_g: f });
+      done(name, [row.id]);
     }
   }
 
@@ -440,8 +448,9 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
                   variant="secondary"
                   accessibilityLabel={t("nutrition.add.addTemplateItem", { name: tpl.name })}
                   onPress={() =>
-                    void repo.applyTemplate(tpl.id, data.day, mealType, Number(templateScale)).then(() => {
+                    void repo.applyTemplateTracked(tpl.id, data.day, mealType, Number(templateScale)).then((ids) => {
                       setStatus(t("nutrition.add.templateAdded", { name: tpl.name }));
+                      if (ids.length > 0) confirmWithUndo(t("nutrition.add.templateAdded", { name: tpl.name }), ids);
                       onSaved();
                     })
                   }

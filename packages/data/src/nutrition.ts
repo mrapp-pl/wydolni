@@ -447,12 +447,18 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
 
     /** Dodaje pozycje szablonu do dnia (do pory szablonu albo wskazanej); zwraca liczbę dodanych wpisów. */
     async applyTemplate(id: string, day: string, mealType?: MealType | null, scale = 1) {
+      return (await this.applyTemplateTracked(id, day, mealType, scale)).length;
+    },
+
+    /** Like `applyTemplate`, but returns the ids of the new entries so exactly this application can be undone. */
+    async applyTemplateTracked(id: string, day: string, mealType?: MealType | null, scale = 1) {
       const template = await templates.get(id);
-      if (!template) return 0;
+      if (!template) return [];
       const items = scaleTemplateItems(parseTemplateItems(template.items), scale);
       const type = mealType ?? template.meal_type ?? "snack";
-      for (const item of items) await meals.insert(mealRow({ ...item, day, meal_type: type }));
-      return items.length;
+      const ids: string[] = [];
+      for (const item of items) ids.push((await meals.insert(mealRow({ ...item, day, meal_type: type }))).id);
+      return ids;
     },
 
     /** Renames a template; the name is normalised and made unique among the user's other templates. Returns the saved name ("" = rejected). */

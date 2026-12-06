@@ -112,21 +112,18 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
   const toast = useToast();
 
   async function copyYesterday() {
-    const before = new Set((await repo.mealsForDay(day)).map((m) => m.id));
-    const count = await repo.copyMeals(addDays(day, -1), day, { fromType: copyWhat === "all" ? null : copyWhat });
+    const ids = await repo.copyMealsTracked(addDays(day, -1), day, { fromType: copyWhat === "all" ? null : copyWhat });
+    const count = ids.length;
     setStatus(count > 0 ? t("nutrition.meals.copied", { count }) : t("nutrition.meals.copyNothing"));
     if (count > 0) {
       toast.show({
         message: t("nutrition.meals.copied", { count }),
         undoLabel: t("common.undo"),
         onUndo: () =>
-          void repo
-            .mealsForDay(day)
-            .then((now) => Promise.all(now.filter((m) => !before.has(m.id)).map((m) => repo.removeMeal(m.id))))
-            .then(() => {
-              setStatus(null);
-              onSaved();
-            }),
+          void repo.removeMeals(ids).then(() => {
+            setStatus(null);
+            onSaved();
+          }),
       });
     }
     onSaved();
