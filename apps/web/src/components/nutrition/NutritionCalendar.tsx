@@ -42,7 +42,8 @@ function cellLabel(c: NutritionCalendarCell): string {
   if (!c.logged) return `${date}. ${t("nutrition.calendar.notLogged")}`;
   const parts = [date, t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) })];
   if (c.targetKcal !== null) parts.push(t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) }));
-  if (c.status) parts.push(t(`nutrition.calendar.status.${c.status}`));
+  if (c.open) parts.push(t("nutrition.calendar.status.open"));
+  else if (c.status) parts.push(t(`nutrition.calendar.status.${c.status}`));
   if (c.trained) parts.push(t("nutrition.calendar.trained"));
   return parts.join(". ");
 }
@@ -58,7 +59,8 @@ function dayLines(c: NutritionCalendarCell): string[] {
   const lines: string[] = [];
   if (c.logged) {
     lines.push(t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) }) + (c.targetKcal !== null ? ` · ${t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) })}` : ""));
-    if (c.status) lines.push(t(`nutrition.calendar.status.${c.status}`));
+    if (c.open) lines.push(t("nutrition.calendar.status.open"));
+    else if (c.status) lines.push(t(`nutrition.calendar.status.${c.status}`));
   } else lines.push(t("nutrition.calendar.notLogged"));
   if (c.training) lines.push(t(`nutrition.calendar.training.${c.training}`));
   if (c.weightKg !== null) lines.push(t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }));
@@ -225,6 +227,7 @@ export function NutritionCalendar() {
                 <li>{t("nutrition.calendar.legend.onTarget")}</li>
                 <li>{t("nutrition.calendar.legend.under")}</li>
                 <li>{t("nutrition.calendar.legend.over")}</li>
+                <li>{t("nutrition.calendar.legend.open")}</li>
                 <li>{t("nutrition.calendar.legend.trained")}</li>
               </ul>
             </div>

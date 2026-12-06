@@ -33,8 +33,8 @@ export const plNutrition = {
     openDay: "Otwórz dziennik dnia",
     closeDay: "Zamknij",
     weekRange: "{from} – {to}",
-    status: { onTarget: "w celu", under: "poniżej celu", over: "powyżej celu" },
-    legend: { onTarget: "Zielony: w celu (±5%)", under: "Żółty: poniżej celu", over: "Czerwony: powyżej celu", trained: "● trening zrobiony · ○ zaplanowany · ✕ niezrealizowany" },
+    status: { onTarget: "w celu", under: "poniżej celu", over: "powyżej celu", open: "dzień w trakcie" },
+    legend: { onTarget: "Zielony: w celu (±5%)", under: "Żółty: poniżej celu", over: "Czerwony: powyżej celu", open: "Bez koloru: dzisiaj, dzień w trakcie", trained: "● trening zrobiony · ○ zaplanowany · ✕ niezrealizowany" },
     weekday: { mon: "Pn", tue: "Wt", wed: "Śr", thu: "Cz", fri: "Pt", sat: "So", sun: "Nd" },
   },
   date: {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isOpenDay } from "./local-day";
 import { calendarGridMove, calendarWeekOf, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
 
 const f = (eatenKcal: number, targetKcal: number | null, extra: Partial<NutritionDayFacts> = {}): NutritionDayFacts => ({ eatenKcal, mealCount: 3, targetKcal, ...extra });
@@ -120,5 +121,36 @@ describe("calendarGridMove", () => {
   it("rejects an invalid date", () => {
     expect(() => calendarGridMove("2026-13-01", "ArrowLeft")).toThrow();
     expect(() => calendarGridMove("not-a-date", "Home")).toThrow();
+  });
+});
+
+describe("open day (today)", () => {
+  const facts = new Map<string, NutritionDayFacts>([
+    ["2026-12-01", f(2000, 2000)],
+    ["2026-12-02", f(2100, 2000)],
+    ["2026-12-03", f(450, 2000)], // one breakfast so far
+  ]);
+
+  it("gives today no status and keeps it out of on-target days and the average", () => {
+    const m = nutritionCalendarMonth("2026-12-01", facts, "2026-12-03");
+    const today = m.weeks.flat().find((c) => c.date === "2026-12-03")!;
+    expect(today).toMatchObject({ open: true, logged: true, status: null, eatenKcal: 450, targetKcal: 2000 });
+    expect(kcalBarFraction(today)).toBeGreaterThan(0);
+    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 2, averageKcal: 2050 });
+  });
+
+  it("leaves past days unchanged and works without a target or with an unknown today", () => {
+    const past = nutritionCalendarMonth("2026-12-01", facts, "2026-12-10").weeks.flat().find((c) => c.date === "2026-12-03")!;
+    expect(past).toMatchObject({ open: false, status: "under" });
+    const none = nutritionCalendarMonth("2026-12-01", new Map([["2026-12-03", f(450, null)]]), "2026-12-03");
+    expect(none.weeks.flat().find((c) => c.date === "2026-12-03")).toMatchObject({ open: true, status: null, ratio: null });
+    expect(none.summary.averageKcal).toBeNull();
+    expect(nutritionCalendarMonth("2026-12-01", facts).weeks.flat().some((c) => c.open)).toBe(false);
+  });
+
+  it("isOpenDay is true only for today", () => {
+    expect(isOpenDay("2026-12-03", "2026-12-03")).toBe(true);
+    expect(isOpenDay("2026-12-02", "2026-12-03")).toBe(false);
+    expect(isOpenDay("2026-12-03", null)).toBe(false);
   });
 });
