@@ -70,6 +70,12 @@ describe("searchGenericFoods", () => {
     expect(searchGenericFoods("jajko", own)).toEqual([]);
   });
 
+  it("finds dishes by plain name, alias and without Polish diacritics", () => {
+    expect(searchGenericFoods("bigos", new Set()).some((f) => f.name === "Bigos")).toBe(true);
+    expect(searchGenericFoods("schabowy", new Set()).some((f) => f.name === "Kotlet schabowy")).toBe(true);
+    expect(searchGenericFoods("zurek", new Set()).some((f) => f.name.startsWith("Żurek"))).toBe(true);
+  });
+
   it("returns nothing for an empty query", () => {
     expect(searchGenericFoods("", new Set())).toEqual([]);
   });
