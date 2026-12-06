@@ -18,7 +18,7 @@ export const plSettings = {
       plan: "Plan",
       races: "Starty",
       profile: "Profil i strefy",
-      nutrition: "Żywienie",
+      nutrition: "Jedzenie",
       shoes: "Buty",
       wellness: "Waga i regeneracja",
       goals: "Cele i nawyki",
@@ -75,7 +75,7 @@ export const plSettings = {
       strava: { title: "Strava", text: "Na razie nie łączymy się ze Stravą." },
       races: { title: "Starty do kalendarza (.ics)", text: "Zapisz starty na liście „Moje starty”, a pobierzesz je jednym plikiem do kalendarza.", action: "Otwórz listę startów" },
       backup: { title: "Kopia wszystkich danych (JSON)", text: "Pobierz wszystko, co jest zapisane w tym urządzeniu.", action: "Otwórz Ustawienia" },
-      nutrition: { title: "Dziennik żywienia (CSV)", text: "Posiłki do arkusza kalkulacyjnego.", action: "Otwórz Żywienie" },
+      nutrition: { title: "Dziennik żywienia (CSV)", text: "Posiłki do arkusza kalkulacyjnego.", action: "Otwórz Jedzenie" },
     },
   },
 } as const;

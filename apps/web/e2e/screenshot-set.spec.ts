@@ -79,7 +79,7 @@ for (const v of VARIANTS) {
           }
         });
       }
-      // Bottom-nav labels must stay inside their own cell (at 320 px "Aktywności" used to touch "Żywienie").
+      // Bottom-nav labels must stay inside their own cell (at 320 px "Aktywności" (now "Dziennik") used to touch "Jedzenie").
       const crowded = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("nav[class*='bottom-0'] ul[class*='grid-cols-'] > li > a, nav[class*='bottom-0'] ul[class*='grid-cols-'] > li > details > summary")]
           .filter((el) => el.scrollWidth > el.clientWidth + 1)

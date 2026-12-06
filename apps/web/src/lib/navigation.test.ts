@@ -137,7 +137,7 @@ describe("showsBackToMore (#1057)", () => {
     for (const path of screens) expect(showsBackToMore(path, more), path).toBe(true);
   });
 
-  it("Żywienie jest dolną zakładką w każdym trybie, więc nie ma linku powrotnego", () => {
+  it("Jedzenie jest dolną zakładką w każdym trybie, więc nie ma linku powrotnego", () => {
     for (const type of types) expect(showsBackToMore("/app/zywienie", panelNav(type).more), type).toBe(false);
   });
 
