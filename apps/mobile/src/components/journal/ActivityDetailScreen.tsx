@@ -20,6 +20,7 @@ import { Stat as UiStat } from "@/components/ui/Stat";
 import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
+import { SmallWinCard } from "./SmallWinCard";
 import { shareActivityGpx } from "./exportGpx";
 import { ShoePicker } from "./ShoePicker";
 import { useActivitiesRepo, useJournalShoes } from "./useJournal";
@@ -316,6 +317,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           </View>
         ) : null}
       </Card>
+
+      <SmallWinCard repo={repo} activityId={a.id} />
 
       <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} />
 

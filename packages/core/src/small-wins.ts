@@ -73,3 +73,10 @@ export function detectWins(history: readonly RecordActivity[], activity: RecordA
 
   return wins.sort((a, b) => a.priority - b.priority);
 }
+
+/** Najważniejsze zwycięstwo aktywności o danym `activityId` na tle całej listy; `null`, gdy brak aktywności lub zwycięstwa. */
+export function topWinFor(all: readonly RecordActivity[], activityId: string): SmallWin | null {
+  const current = all.find((a) => a.id === activityId);
+  if (!current) return null;
+  return detectWins(all, current)[0] ?? null;
+}
