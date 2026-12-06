@@ -3,6 +3,7 @@
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import { localDay } from "@wydolni/core/local-day";
+import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
 import { type NutritionWeekDay, type WeeklyNutritionSummary, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { type Observation, nutritionWeekObservations } from "@wydolni/core/week-observations";
@@ -27,6 +28,8 @@ export interface WeekSummaryResult {
   week: string;
   value: WeeklyNutritionSummary | null;
   observations: Observation[];
+  /** hard days with logged food, checked against the day target (empty = nothing to show) */
+  fuel: FuelRow[];
   logged: number;
   total: number;
 }
@@ -46,6 +49,7 @@ export async function loadWeekSummary(
     health && data.goalFrom !== null ? activeGoalEnergy(store, localDay()) : Promise.resolve(null),
   ]);
   let weightKg: number | null = null;
+  const fuelInputs: FuelDayInput[] = [];
   const days: NutritionWeekDay[] = dates.map((date, i) => {
     const meals = mealsByDay[i] ?? [];
     const resolved = resolveNutritionDay({
@@ -62,6 +66,14 @@ export async function loadWeekSummary(
     });
     if (meals.length > 0 && resolved.weightKg !== null) weightKg = resolved.weightKg;
     const eaten = mealTotals(meals);
+    if (resolved.target) {
+      fuelInputs.push({
+        day: date,
+        kind: resolved.kind,
+        logged: meals.length > 0 ? { kcal: eaten.kcal, carbsG: eaten.carbsG, proteinG: eaten.proteinG } : null,
+        target: fuelTargetFromMacros(resolved.target.macros),
+      });
+    }
     return {
       date,
       logged: meals.length > 0,
@@ -84,5 +96,5 @@ export async function loadWeekSummary(
         runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },
       })
     : [];
-  return { week: from, value, observations, logged: days.filter((d) => d.logged).length, total: days.length };
+  return { week: from, value, observations, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length };
 }

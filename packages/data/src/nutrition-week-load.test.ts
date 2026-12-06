@@ -27,4 +27,12 @@ describe("loadWeekSummary", () => {
     expect(r.value?.avgKcal).toBeCloseTo(2000, 5);
     expect(r.value?.avgTargetKcal).toBeNull();
   });
+
+  it("returns no fuel rows when no hard day is known", async () => {
+    const store = memoryStore();
+    const repo = createNutritionRepo(store);
+    await repo.addMeal({ day: "2026-11-03", meal_type: "lunch", name: "Obiad", kcal: 700 });
+    const r = await loadWeekSummary(repo, store, input("2026-11-05"), false);
+    expect(r.fuel).toEqual([]);
+  });
 });
