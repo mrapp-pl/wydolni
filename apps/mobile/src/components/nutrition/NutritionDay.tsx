@@ -4,7 +4,7 @@
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { RefreshControl, View } from "react-native";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import { DAY_KINDS, carbsTargetLabel, dayBalance, mealTotals } from "@wydolni/core/meals";
 import { WATER } from "@wydolni/core/water";
@@ -39,6 +39,7 @@ import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal } from "./AddMeal";
@@ -180,6 +181,9 @@ export function NutritionDay() {
   const storageNote = useStorageNote();
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   // Skok z „Szybkiego dodawania” (Dziś): ?focus=meal|water przewija do sekcji, gdy dane są już wczytane.
@@ -202,34 +206,45 @@ export function NutritionDay() {
     return () => clearTimeout(id);
   }, [loaded, focus]);
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setFailed(false);
+  const loadData = useCallback(
+    async (d: string): Promise<Loaded> => {
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.
       const health = await repos.consents.isGranted("health_data");
       const [meals, foods, recent, favorites, templates, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] = await Promise.all([
-        repos.nutrition.mealsForDay(day),
+        repos.nutrition.mealsForDay(d),
         repos.nutrition.ownFoods(),
         repos.nutrition.recentFoods(),
         repos.nutrition.favoriteFoodIds(),
         repos.nutrition.ownTemplates(),
         repos.nutrition.usualPortions(),
-        repos.nutrition.waterFor(day),
+        repos.nutrition.waterFor(d),
         repos.nutrition.getSettings(),
         repos.nutrition.profileBody(),
-        repos.nutrition.getDay(day),
-        repos.nutrition.planDaysFor(day),
-        repos.nutrition.activitiesFor(day),
-        health ? repos.wellness.range(addDays(day, -35), day) : Promise.resolve([]),
+        repos.nutrition.getDay(d),
+        repos.nutrition.planDaysFor(d),
+        repos.nutrition.activitiesFor(d),
+        health ? repos.wellness.range(addDays(d, -35), d) : Promise.resolve([]),
         health ? activeGoalEnergy(store, localDay()) : Promise.resolve(null),
-        repos.nutrition.weekFor(day),
-        repos.nutrition.waterBetween(addDays(day, -6), day),
-        repos.nutrition.activitiesBetween(addDays(day, -6), day),
+        repos.nutrition.weekFor(d),
+        repos.nutrition.waterBetween(addDays(d, -6), d),
+        repos.nutrition.activitiesBetween(addDays(d, -6), d),
       ]);
-      const goalKcalChange = goalChangeOn(goal, day);
+      const goalKcalChange = goalChangeOn(goal, d);
       const goalFrom = goal?.from ?? null;
-      if (!cancelled) setData({ day, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week });
+      return { day: d, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week };
+    },
+    [repos],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      setFailed(false);
+      const loaded = await loadData(day);
+      if (cancelled) return;
+      setData(loaded);
+      setUpdatedAt(Date.now());
+      setRefreshFailed(false);
     })().catch(() => {
       // Błąd odczytu: komunikat z ponowieniem zamiast wiecznego „Wczytuję…”.
       if (!cancelled) setFailed(true);
@@ -237,7 +252,21 @@ export function NutritionDay() {
     return () => {
       cancelled = true;
     };
-  }, [repos, day, version]);
+  }, [loadData, day, version]);
+
+  /** Pull-to-refresh: wczytuje od nowa; przy błędzie zostają poprzednie dane i cicha linia o nieudanym odświeżeniu. */
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      setData(await loadData(day));
+      setUpdatedAt(Date.now());
+      setRefreshFailed(false);
+    } catch {
+      setRefreshFailed(true);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadData, day]);
 
   // Stable object so the week card reloads only when the screen data changes.
   const weekInput = useMemo(
@@ -262,7 +291,11 @@ export function NutritionDay() {
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
 
   return (
-    <Screen scrollRef={scrollRef} keyboardShouldPersistTaps="handled">
+    <Screen
+      scrollRef={scrollRef}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}
+    >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         <Button label="‹" variant="secondary" accessibilityLabel={t("nutrition.date.prev")} onPress={() => setDay(addDays(day, -1))} />
         <AppText variant="label" style={{ flex: 1, textAlign: "center" }}>
@@ -270,6 +303,7 @@ export function NutritionDay() {
         </AppText>
         <Button label="›" variant="secondary" accessibilityLabel={t("nutrition.date.next")} onPress={() => setDay(addDays(day, 1))} />
       </View>
+      {updatedAt !== null ? <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
       <QuickLogRow
         accessibilityLabel={t("nutrition.quickLog.label")}
