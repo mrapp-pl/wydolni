@@ -6,11 +6,12 @@ import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { weightTrendCard } from "@wydolni/core/weight-trend-card";
+import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, trendInsights } from "@wydolni/core/trends";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useConsents } from "@/components/legal/useConsents";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
-import { useLocalData } from "@/components/plan/data";
+import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -22,10 +23,16 @@ import { type ChartSeries, TrendChart } from "./TrendChart";
 import { WeightTrendCard } from "./WeightTrendCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
+const VOLUME_LOOKBACK_DAYS = 35;
+
 async function load(today: string) {
   const r = goalRepos();
-  const [trends, goal] = await Promise.all([r.trends.load(addDays(today, -HISTORY_DAYS), today, today), r.goals.activeOf("weight")]);
-  return { ...trends, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  const [trends, goal, runs] = await Promise.all([
+    r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
+    r.goals.activeOf("weight"),
+    planRepos().plan.executed(addDays(today, -(VOLUME_LOOKBACK_DAYS - 1)), today),
+  ]);
+  return { ...trends, runs, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 const unit = (key: "kg" | "kcal" | "steps" | "h" | "bpm" | "ms" | "pts") => t(`goals.trends.unit.${key}`);
@@ -41,6 +48,7 @@ export function TrendsScreen() {
   const formula = energyPicture(days, data.body, today).tdee.formula;
   const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
+  const volume = volumeVsUsual(data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS })), today);
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
   // TDEE tygodniowe na dni tygodnia (tylko wynik z Twoich danych — wzór nie jest „trendem”).
@@ -210,6 +218,16 @@ export function TrendsScreen() {
         )}
         <p className="text-sm text-muted">{t("goals.trends.insightsNote")}</p>
       </Card>
+
+      {volume ? (
+        <Card className="flex flex-col gap-1" data-testid="volume-vs-usual">
+          <SectionTitle>{t("goals.trends.volume.title")}</SectionTitle>
+          <p className="text-md text-ink">
+            {t(`goals.trends.volume.${volume.label}`, { pct: volume.pct, km: fmt(volume.km, 1), usual: fmt(volume.usualKm, 1) })}
+          </p>
+          <p className="text-sm text-muted">{t("goals.trends.volume.basis", { usual: fmt(volume.usualKm, 1), count: volume.windows })}</p>
+        </Card>
+      ) : null}
 
       <WeightTrendCard model={weightCard} today={today} />
 

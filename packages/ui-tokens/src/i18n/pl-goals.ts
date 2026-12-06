@@ -209,6 +209,13 @@ export const plGoals = {
     vsPreviousSame: "tak samo jak w poprzednich {count} tyg.",
     noData: "Brak danych w tym zakresie.",
     tryLonger: "Pokaż {count} tyg.",
+    volume: {
+      title: "Ostatnie 7 dni biegania",
+      lighter: "{pct}% mniej km niż zwykle ({km} km)",
+      typical: "Tyle km co zwykle ({km} km)",
+      heavier: "{pct}% więcej km niż zwykle ({km} km)",
+      basis: "Zwykle = mediana poprzednich tygodni (liczba tygodni: {count}): {usual} km. Sam fakt z Twojego dziennika, bez zaleceń.",
+    },
     insights: "Zależności w Twoich danych",
     empty: "Trendy pokażą się, gdy zapiszesz pierwsze dane — wagę, kroki, sen albo samopoczucie. Wystarczy kilka dni.",
     emptyAction: "Wpisz dane na dziś",

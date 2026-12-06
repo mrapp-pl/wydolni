@@ -41,3 +41,4 @@ export * from "./wind-pace";
 export * from "./plate-split";
 export * from "./personal-portions";
 export * from "./health-import";
+export * from "./volume-vs-usual";
