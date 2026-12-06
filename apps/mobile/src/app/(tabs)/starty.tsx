@@ -288,7 +288,7 @@ export default function RacesScreen() {
   if (!data || !today) {
     return (
       <Screen>
-        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState shape="cards" />}
       </Screen>
     );
   }

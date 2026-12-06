@@ -153,7 +153,7 @@ export function JournalScreen() {
           <Button label={t("common.retry")} onPress={retry} />
         </Card>
       ) : rows === null ? (
-        <LoadingState label={t("journal.loading")} />
+        <LoadingState label={t("journal.loading")} shape="cards" />
       ) : rows.length === 0 ? (
         <Card>
           <EmptyState variant="page" title={t("journal.emptyTitle")} icon="journal" text={t("journal.empty")} />

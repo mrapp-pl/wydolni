@@ -152,7 +152,7 @@ export default function PlanScreen() {
   if (!data || !today) {
     return (
       <Screen>
-        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState shape="cards" />}
       </Screen>
     );
   }
