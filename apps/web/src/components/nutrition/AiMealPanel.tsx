@@ -4,6 +4,7 @@ import { TEXTAREA_CLASS } from "@/components/ui/layout";
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { candidateLabel, MEAL_LIMITS, type MealCandidate, type MealResponse } from "@wydolni/assistant/meal";
 import { genericFood, GENERIC_FOODS_SOURCE } from "@wydolni/core/generic-foods";
+import { estimateRange } from "@wydolni/core/progress";
 import { splitPlate } from "@wydolni/core/plate-split";
 import { scaleFood, sumNutrients, type Nutrients } from "@wydolni/core/meals";
 import type { Food, MealType } from "@wydolni/data/nutrition";
@@ -19,6 +20,7 @@ import type { DayData, Repos } from "./model";
 import { OffAttribution } from "./OffSearch";
 import { RemoveThumbButton } from "./ui";
 import { Notice } from "@/components/ui/Notice";
+import { RangeValue } from "@/components/ui/RangeValue";
 
 // Posiłek z opisu albo zdjęcia (tylko właściciel, gdy asystent AI jest włączony). Model rozpoznaje produkty
 // i szacuje gramy, wybiera produkt z listy kandydatów (własne produkty, produkty podstawowe USDA, Open Food Facts);
@@ -151,10 +153,11 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
     const candidate = row && row.option >= 0 ? (item.options[row.option] ?? null) : null;
     const grams = row ? checkNumber(row.gramsText, MEAL_LIMITS.minGrams, MEAL_LIMITS.maxGrams, true) : null;
     const nutrients = candidate && grams?.value ? nutrientsOf(candidate, grams.value, own) : null;
-    return { candidate, grams, nutrients, ready: Boolean(row?.include && candidate && nutrients) };
+    return { candidate, grams, nutrients, confidence: item.confidence, ready: Boolean(row?.include && candidate && nutrients) };
   });
   const ready = computed.filter((c) => c.ready);
   const total = sumNutrients(ready.map((c) => c.nutrients!));
+  const kcalRange = estimateRange(ready.map((c) => ({ value: c.nutrients!.kcal, confidence: c.confidence })));
 
   async function save() {
     if (saving || ready.length === 0) return;
@@ -319,12 +322,23 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
         ) : null}
         <p className="text-sm text-muted">{t("nutrition.ai.estimateNote")}</p>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="font-numeric text-md font-semibold text-ink">
-            {t("nutrition.ai.total", { kcal: fmt(total.kcal, 0) })}
-            <span className="ml-2 text-sm font-normal text-muted">
+          <div className="flex flex-col gap-1">
+            {kcalRange ? (
+              <RangeValue
+                low={kcalRange.low}
+                high={kcalRange.high}
+                unit="kcal"
+                size="card"
+                source={t("nutrition.ai.totalSource")}
+                confidence={t("nutrition.ai.totalConfidence", { level: t(`nutrition.ai.totalLevel.${kcalRange.confidence}`) })}
+              />
+            ) : (
+              <p className="font-numeric text-md font-semibold text-ink">{t("nutrition.ai.total", { kcal: fmt(total.kcal, 0) })}</p>
+            )}
+            <p className="text-sm text-muted">
               {t("nutrition.macroLine", { protein: fmt(total.proteinG), carbs: fmt(total.carbsG), fat: fmt(total.fatG) })}
-            </span>
-          </p>
+            </p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={reset} disabled={saving}>
               {t("nutrition.ai.again")}
