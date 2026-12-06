@@ -16,7 +16,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { goalRepos, type GoalsData } from "./model";
-import { ProgressBar } from "./ui";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 
 type SimpleKind = Exclude<GoalKind, "weight">;
 const KINDS: readonly SimpleKind[] = ["steps", "sleep", "weeklyKm", "raceTime"];

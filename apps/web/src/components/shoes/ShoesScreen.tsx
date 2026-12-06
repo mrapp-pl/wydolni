@@ -15,7 +15,8 @@ import { Field } from "@/components/ui/Field";
 import { getStore } from "@/lib/data";
 import { checkNumber, dayLabel, fmt, toField, type NumberCheck } from "@/components/nutrition/format";
 import { Loading } from "@/components/plan/ui";
-import { Notice, ProgressBar, SectionTitle, Select, useToday } from "@/components/nutrition/ui";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Notice, SectionTitle, Select, useToday } from "@/components/nutrition/ui";
 
 const ROLES = SHOE_ROLES;
 
@@ -236,8 +237,9 @@ function ShoeItem({ shoe, repo, fromJournal, today, onSaved }: { shoe: Shoe & { 
           ) : null}
         </div>
         <ProgressBar
-          value={summary.progress}
-          tone={summary.wear === "replace" ? "bad" : summary.wear === "soon" ? "warn" : "move"}
+          fraction={summary.progress}
+          domain="move"
+          status={summary.wear === "replace" ? "bad" : summary.wear === "soon" ? "warn" : undefined}
           label={name}
         />
         <p className="text-sm text-muted">

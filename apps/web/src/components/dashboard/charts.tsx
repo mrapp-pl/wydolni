@@ -70,23 +70,6 @@ export function Ring({
   );
 }
 
-/** Cienki pasek postępu w kolorze obszaru. */
-export function Meter({ domain, fraction, label }: { domain: Domain; fraction: number; label: string }) {
-  const pct = Math.round(clamp01(fraction) * 100);
-  return (
-    <div
-      className={`h-2 w-full overflow-hidden rounded-pill ${TRACK[domain]}`}
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={pct}
-      aria-label={label}
-    >
-      <div className={`h-full rounded-pill ${FILL[domain]}`} style={{ width: `${pct}%` }} />
-    </div>
-  );
-}
-
 export interface ColumnDatum {
   key: string;
   /** krótki podpis pod kolumną (np. „pon.”) */

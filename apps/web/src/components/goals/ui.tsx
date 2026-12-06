@@ -1,5 +1,4 @@
 import type { GoalIssue } from "@wydolni/core/goals";
-import type { Domain } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { dayMonth } from "@/components/plan/format";
@@ -8,30 +7,6 @@ import { Icon } from "@/components/ui/Icon";
 /** „2 listopada 2026” (rok tylko, gdy inny niż `today`). */
 export function dateLong(day: string, today?: string): string {
   return today && today.slice(0, 4) === day.slice(0, 4) ? dayMonth(day) : `${dayMonth(day)} ${day.slice(0, 4)}`;
-}
-
-const BAR: Record<Domain, { fill: string; track: string }> = {
-  move: { fill: "bg-move", track: "bg-move/22" },
-  food: { fill: "bg-food", track: "bg-food/22" },
-  body: { fill: "bg-body", track: "bg-body/22" },
-  rest: { fill: "bg-rest", track: "bg-rest/22" },
-};
-
-/** Pasek postępu 0–1 w kolorze obszaru (tor = ten sam kolor w 22%); wartość zawsze stoi obok jako tekst. */
-export function ProgressBar({ fraction, label, domain = "move" }: { fraction: number; label: string; domain?: Domain }) {
-  const pct = Math.round(Math.min(1, Math.max(0, fraction)) * 100);
-  return (
-    <div
-      className={`h-2 w-full overflow-hidden rounded-pill ${BAR[domain].track}`}
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={pct}
-      aria-label={label}
-    >
-      <div className={`h-full rounded-pill ${BAR[domain].fill}`} style={{ width: `${pct}%` }} />
-    </div>
-  );
 }
 
 /** Ostrzeżenia i blokady z core (zawsze z ikoną — kolor nie jest jedynym sygnałem). */

@@ -15,7 +15,8 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { goalRepos, type WeightGoalView } from "./model";
-import { dateLong, IssueList, ProgressBar } from "./ui";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { dateLong, IssueList } from "./ui";
 import { round1 } from "@wydolni/core/round";
 
 type Props = { view: WeightGoalView | null; data: TrendData; week: GoalWeek | null; today: string; onChanged: () => void };
