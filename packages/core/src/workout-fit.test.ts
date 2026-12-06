@@ -1,3 +1,4 @@
+import { Decoder, Stream } from "@garmin/fitsdk";
 import { describe, expect, it } from "vitest";
 import { encodeWorkoutFit, workoutStepMesgs } from "./workout-fit";
 import type { Workout } from "./workout";
@@ -69,5 +70,19 @@ describe("encodeWorkoutFit", () => {
   it("jest deterministyczny dla tych samych danych", () => {
     const opts = { timeCreated: new Date("2026-01-01T00:00:00Z") };
     expect(encodeWorkoutFit(WORKOUT, opts)).toEqual(encodeWorkoutFit(WORKOUT, opts));
+  });
+
+  it("round-trip: dekoder FIT odczytuje tę samą liczbę kroków, nazwę i typ pliku", () => {
+    const bytes = encodeWorkoutFit(WORKOUT, { timeCreated: new Date("2026-01-01T00:00:00Z") });
+    const decoder = new Decoder(Stream.fromByteArray(Array.from(bytes)));
+    expect(decoder.isFIT()).toBe(true);
+    expect(decoder.checkIntegrity()).toBe(true);
+    const { messages, errors } = decoder.read();
+    expect(errors).toEqual([]);
+    expect(messages.fileIdMesgs?.[0]?.type).toBe("workout");
+    expect(messages.workoutMesgs?.[0]?.wktName).toBe("Interwały");
+    expect(messages.workoutMesgs?.[0]?.sport).toBe("running");
+    expect(messages.workoutStepMesgs).toHaveLength(workoutStepMesgs(WORKOUT).length);
+    expect(messages.workoutMesgs?.[0]?.numValidSteps).toBe(messages.workoutStepMesgs?.length);
   });
 });
