@@ -5,12 +5,11 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
-import { Card } from "@/components/ui/Card";
+import { DataTable } from "@/components/ui/DataTable";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
-import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
 export const WALKING_PATH = "/tabela-tempa/tempo-marszu";
 const url = absoluteUrl(WALKING_PATH);
@@ -56,40 +55,17 @@ export default function Page() {
     },
     breadcrumbJsonLd(crumbs),
   ];
-  const th = "py-2 pr-3 font-medium";
 
   return (
     <div className="print-content flex flex-col gap-6">
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={k("lead")} />
       <FreeNote />
-      <Card>
-        <ScrollRegion label={k("caption")}>
-          <table className="w-full text-md">
-            <caption className="pb-2 text-left text-sm font-semibold text-ink">{k("caption")}</caption>
-            <thead>
-              <tr className="border-b border-line text-left text-sm text-muted">
-                <th scope="col" className={th}>{tc("calc.paceTable.colPace")}</th>
-                <th scope="col" className={th}>{k("colSpeed")}</th>
-                <th scope="col" className={th}>{k("col5k")}</th>
-                <th scope="col" className={th}>{k("col10k")}</th>
-                <th scope="col" className={th}>{k("colSteps")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.paceSecPerKm} className="border-b border-line last:border-0">
-                  <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.pace}</th>
-                  <td className="py-2 pr-3 tabular-nums text-ink">{r.speedKmh.toLocaleString("pl-PL", { minimumFractionDigits: 1 })}</td>
-                  <td className="py-2 pr-3 tabular-nums text-ink">{r.time5k}</td>
-                  <td className="py-2 pr-3 tabular-nums text-ink">{r.time10k}</td>
-                  <td className="py-2 pr-3 tabular-nums text-ink">{r.time10kSteps}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollRegion>
-      </Card>
+      <DataTable
+        caption={k("caption")}
+        headers={[tc("calc.paceTable.colPace"), k("colSpeed"), k("col5k"), k("col10k"), k("colSteps")]}
+        rows={rows.map((r) => ({ key: r.paceSecPerKm, cells: [r.pace, r.speedKmh.toLocaleString("pl-PL", { minimumFractionDigits: 1 }), r.time5k, r.time10k, r.time10kSteps] }))}
+      />
       <div className="print:hidden">
         <CopyCodeButton
           code={tableToTsv(

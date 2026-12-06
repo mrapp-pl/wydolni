@@ -5,12 +5,11 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
-import { Card } from "@/components/ui/Card";
+import { DataTable } from "@/components/ui/DataTable";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
-import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
 const PATH = `/tabela-tempa/${REP_TIME_TABLE_SLUG}`;
 
@@ -86,30 +85,11 @@ export default function RepTimeTablePage() {
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={tc("calc.paceTable.repTable.lead")} />
       <FreeNote />
-      <Card>
-        <ScrollRegion label={caption}>
-          <table className="w-full text-md">
-            <caption className="pb-2 text-left text-sm font-semibold text-ink">{caption}</caption>
-            <thead>
-              <tr className="border-b border-line text-left text-sm text-muted">
-                {headers.map((h, i) => (
-                  <th key={h} scope="col" className={`py-2 font-medium ${i < headers.length - 1 ? "pr-3" : ""}`}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.paceSecPerKm} className="border-b border-line last:border-0">
-                  <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.pace}</th>
-                  {r.times.map((time, i) => (
-                    <td key={REP_TIME_DISTANCES_M[i]} className={`py-2 tabular-nums text-ink ${i < r.times.length - 1 ? "pr-3" : ""}`}>{time}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollRegion>
-      </Card>
+      <DataTable
+        caption={caption}
+        headers={headers}
+        rows={rows.map((r) => ({ key: r.paceSecPerKm, cells: [r.pace, ...r.times] }))}
+      />
       <div className="print:hidden">
         <CopyCodeButton
           code={repTimeTsv(headers)}
