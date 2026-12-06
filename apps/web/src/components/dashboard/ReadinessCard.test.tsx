@@ -1,0 +1,35 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { TrendDay } from "@wydolni/core/trends";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { ReadinessCard } from "./ReadinessCard";
+
+const TODAY = "2026-12-06";
+const dayOffset = (n: number) => new Date(Date.UTC(2026, 11, 6 - n)).toISOString().slice(0, 10);
+const baseline: TrendDay[] = Array.from({ length: 14 }, (_, i) => ({ day: dayOffset(i + 1), rhr: 50, hrv: 80, sleepHours: 8 }));
+
+describe("ReadinessCard (#1139)", () => {
+  it("shows a hint, not an invented verdict, when today has no entry", () => {
+    const html = renderToStaticMarkup(<ReadinessCard days={baseline} today={TODAY} />);
+    expect(html).toContain(t("dashboard.readiness.none"));
+    expect(html).not.toContain(t("dashboard.readiness.verdict.normal"));
+  });
+
+  it("spells the normal verdict out in words", () => {
+    const html = renderToStaticMarkup(<ReadinessCard days={[...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]} today={TODAY} />);
+    expect(html).toContain(t("dashboard.readiness.verdict.normal"));
+    expect(html).toContain(t("dashboard.readiness.noReasons"));
+  });
+
+  it("shows the easy verdict with reasons and their numbers", () => {
+    const html = renderToStaticMarkup(<ReadinessCard days={[...baseline, { day: TODAY, rhr: 70, hrv: 40, sleepHours: 8 }]} today={TODAY} />);
+    expect(html).toContain(t("dashboard.readiness.verdict.easy"));
+    expect(html).toContain(t("dashboard.readiness.reasons.RHR_HIGH", { value: 70, baseline: 50 }));
+    expect(html).toContain(t("dashboard.readiness.reasons.HRV_LOW", { value: 40, baseline: 80 }));
+  });
+
+  it("softens the wording when the baseline is thin", () => {
+    const html = renderToStaticMarkup(<ReadinessCard days={[{ day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]} today={TODAY} />);
+    expect(html).toContain(t("dashboard.readiness.lowConfidence"));
+  });
+});
