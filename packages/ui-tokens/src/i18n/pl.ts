@@ -100,6 +100,7 @@ export const pl = {
     groupTools: "Narzędzia i konto",
     assistant: "Asystent",
     coach: "Podopieczni",
+    connections: "Połączenia",
     groupCoach: "Trener",
     desc: {
       plan: "Plan treningowy pod Twój start",
@@ -111,6 +112,7 @@ export const pl = {
       trends: "Objętość, tempo i forma tydzień po tygodniu",
       calculators: "Tempo, strefy tętna, prognoza wyniku",
       profile: "Twoje dane biegowe i tryb aplikacji",
+      connections: "Pliki z zegarka, kalendarz, eksporty",
       settings: "Kopia i usunięcie danych, zgody, wygląd",
       assistant: "Asystent do pytań o trening",
       coach: "Zaproszenia i podopieczni",
