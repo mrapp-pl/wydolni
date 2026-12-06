@@ -217,6 +217,7 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
           <FoodPicker
             data={data}
             repos={repos}
+            mealType={mealType}
             onPickFood={(f) => {
               setPicked({ kind: "food", food: f });
               // The user's own usual amount (needs enough logged meals); otherwise the default as before.

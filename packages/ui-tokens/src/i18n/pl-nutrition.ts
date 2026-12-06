@@ -150,6 +150,8 @@ export const plNutrition = {
     dishBadge: "Danie",
     favorites: "Ulubione",
     recent: "Ostatnio jedzone",
+    eatAgain: "Jedz znowu",
+    eatAgainHint: "Najczęściej jadane o tej porze — dotknij, aby wybrać",
     ownResults: "Moje produkty",
     noOwnResults: "Brak pasujących własnych produktów.",
     searchOff: "Szukaj w Open Food Facts",
