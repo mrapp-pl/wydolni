@@ -16,8 +16,12 @@ describe("panelNav", () => {
     expect(panelNav(type).tabs.map((i) => i.href)).toEqual(["/app", "/app/zywienie", "/app/dziennik"]);
   });
 
-  it("runner (decyzja 77): Plan zostaje na pasku do czasu Kalendarza", () => {
-    expect(panelNav("runner").tabs.map((i) => i.href)).toEqual(["/app", "/app/plan", "/app/zywienie", "/app/dziennik"]);
+  it("runner (decyzja 77): Kalendarz zajmuje miejsce Planu na pasku, Plan jest w „Więcej”", () => {
+    const nav = panelNav("runner");
+    expect(nav.tabs.map((i) => i.href)).toEqual(["/app", "/app/zywienie/kalendarz", "/app/zywienie", "/app/dziennik"]);
+    expect(nav.more.map((i) => i.href)).toContain("/app/plan");
+    expect(nav.more.map((i) => i.href)).not.toContain("/app/zywienie/kalendarz");
+    expect(moreGroups(nav).flatMap((g) => g.items.map((i) => i.href))).toContain("/app/plan");
   });
 
   it.each(types)("%s: pasek + „Więcej” nie dublują pozycji", (type) => {
@@ -26,11 +30,11 @@ describe("panelNav", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
-  it.each(types)("%s: Kalendarz jest w menu i w „Więcej”, a Jedzenie nie świeci na jego stronie", (type) => {
+  it.each(types)("%s: Kalendarz jest w menu i na pasku albo w „Więcej”, a Jedzenie nie świeci na jego stronie", (type) => {
     const nav = panelNav(type);
     const cal = "/app/zywienie/kalendarz";
     expect(nav.groups.flatMap((g) => g.items.map((i) => i.href))).toContain(cal);
-    expect(nav.more.map((i) => i.href)).toContain(cal);
+    expect([...nav.tabs, ...nav.more].map((i) => i.href)).toContain(cal);
     expect(isActive(cal, cal)).toBe(true);
     expect(isActive(cal, "/app/zywienie")).toBe(false);
     expect(isActive("/app/zywienie", "/app/zywienie")).toBe(true);
@@ -161,9 +165,10 @@ describe("showsBackToMore (#1057)", () => {
     for (const type of types) expect(showsBackToMore("/app/zywienie", panelNav(type).more), type).toBe(false);
   });
 
-  it("pulpit, Plan biegacza i zakładki dolnego paska nie mają linku", () => {
+  it("pulpit, Kalendarz biegacza i zakładki dolnego paska nie mają linku, a Plan ma", () => {
     expect(showsBackToMore("/app", panelNav("runner").more)).toBe(false);
-    expect(showsBackToMore("/app/plan", panelNav("runner").more)).toBe(false);
+    expect(showsBackToMore("/app/zywienie/kalendarz", panelNav("runner").more)).toBe(false);
+    expect(showsBackToMore("/app/plan", panelNav("runner").more)).toBe(true);
     expect(showsBackToMore("/app/dziennik", panelNav("runner").more)).toBe(false);
   });
 });
