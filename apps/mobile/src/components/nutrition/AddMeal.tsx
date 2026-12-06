@@ -1,7 +1,7 @@
 // Dodawanie posiłku na telefonie: jedna wyszukiwarka (własne produkty od razu, Open Food Facts na żądanie przez serwer),
 // ulubione i ostatnie, skaner kodów, szablony, szybkie kcal; ilość w g / porcjach / sztukach.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
 import { warsawHour } from "@wydolni/core/activity-model";
@@ -95,6 +95,9 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   const [scanner, setScanner] = useState(false);
   const [tried, setTried] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const savingRef = useRef(false); // synchronous guard: two taps before the state re-render
 
   const [eatAgain, setEatAgain] = useState<Food[]>([]);
   const { day } = data;
@@ -175,7 +178,23 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     onSaved();
   }
 
+  /** One write at a time; a rejected write keeps the form values and shows the shared save error. */
   async function submit() {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      await save();
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  async function save() {
     setTried(true);
     if (source === "search" && picked?.kind === "food") {
       if (!entry) return;
@@ -262,7 +281,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
                 : t("nutrition.kcal", { value: fmt(offPreview!.kcal, 0) })}
             </AppText>
           ) : null}
-          <Button label={picked.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")} onPress={() => void submit()} />
+          <Button label={picked.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")} onPress={() => void submit()} disabled={saving} />
           <Button label={t("nutrition.off.change")} variant="ghost" onPress={() => setPicked(null)} />
         </View>
       ) : null}
@@ -480,8 +499,14 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
             </View>
           </View>
           <Field label={t("nutrition.add.quickName")} value={quick.name} onChangeText={(v) => setQuick({ ...quick, name: v })} />
-          <Button label={t("nutrition.add.submit")} onPress={() => void submit()} />
+          <Button label={t("nutrition.add.submit")} onPress={() => void submit()} disabled={saving} />
         </>
+      ) : null}
+
+      {saveFailed ? (
+        <AppText tone="bad" accessibilityLiveRegion="polite">
+          {t("common.saveError")}
+        </AppText>
       ) : null}
 
       {status ? (
