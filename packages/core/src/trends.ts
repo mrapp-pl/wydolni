@@ -267,3 +267,31 @@ export function trendInsights(days: TrendDay[]): Insight[] {
   }
   return out;
 }
+
+export interface TdeeEstimateView {
+  /** "estimate": show value + source; "not-enough-data": show no number */
+  state: "estimate" | "not-enough-data";
+  value: number | null;
+  low: number | null;
+  high: number | null;
+  source: AdaptiveTdee["source"];
+  /** still missing for an own-data estimate (all zero when the estimate rests on the user's data) */
+  missing: AdaptiveTdee["missing"];
+}
+
+/**
+ * What the trends screen shows for "estimated daily energy use": the own-data / blended value with its range,
+ * the formula value as an explicitly labelled fallback, and no number at all when neither exists.
+ */
+export function tdeeEstimateView(tdee: AdaptiveTdee): TdeeEstimateView {
+  const shown = tdee.source !== "none" && tdee.tdee !== null && Number.isFinite(tdee.tdee);
+  const ownData = tdee.source === "adaptive" || tdee.source === "blended";
+  return {
+    state: shown ? "estimate" : "not-enough-data",
+    value: shown ? Math.round(tdee.tdee as number) : null,
+    low: shown && ownData && tdee.low !== null ? Math.round(tdee.low) : null,
+    high: shown && ownData && tdee.high !== null ? Math.round(tdee.high) : null,
+    source: tdee.source,
+    missing: tdee.missing,
+  };
+}

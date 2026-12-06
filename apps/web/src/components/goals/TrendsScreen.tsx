@@ -5,8 +5,8 @@ import { addDays } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
-import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, trendInsights } from "@wydolni/core/trends";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useConsents } from "@/components/legal/useConsents";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
 import { useLocalData } from "@/components/plan/data";
@@ -18,6 +18,7 @@ import { Icon } from "@/components/ui/Icon";
 import { goalRepos, HISTORY_DAYS } from "./model";
 import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
+import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
 async function load(today: string) {
@@ -34,7 +35,9 @@ export function TrendsScreen() {
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
 
   const days = consentScopedDays(data.days, grantedFrom(states));
-  const formula = energyPicture(days, data.body, today).tdee.formula;
+  const tdeePicture = energyPicture(days, data.body, today).tdee;
+  const formula = tdeePicture.formula;
+  const tdeeView = tdeeEstimateView(tdeePicture);
   const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
@@ -204,6 +207,27 @@ export function TrendsScreen() {
           <p className="text-md text-muted">{t("goals.trends.insightsNone")}</p>
         )}
         <p className="text-sm text-muted">{t("goals.trends.insightsNote")}</p>
+      </Card>
+
+      <Card className="flex flex-col gap-2">
+        <SectionTitle>{t("goals.trends.tdeeCard.title")}</SectionTitle>
+        {tdeeView.state === "estimate" ? (
+          <>
+            <p className="font-numeric text-xl text-ink">{t("goals.trends.tdeeCard.value", { value: fmt(tdeeView.value as number, 0) })}</p>
+            <p className="font-numeric text-sm text-muted">
+              {t(`goals.weight.source.${tdeeView.source}` as MessageKey)}
+              {tdeeView.low !== null && tdeeView.high !== null
+                ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdeeView.low, 0), high: fmt(tdeeView.high, 0) })}`
+                : ""}
+            </p>
+          </>
+        ) : (
+          <p className="text-md text-muted">{t("goals.trends.tdeeCard.notEnough")}</p>
+        )}
+        {tdeeView.source === "formula" || tdeeView.source === "none" ? (
+          <p className="text-sm text-muted">{missingText(tdeePicture)}</p>
+        ) : null}
+        <p className="text-sm text-muted">{t("goals.trends.tdeeCard.note")}</p>
       </Card>
 
       <div className="grid gap-4 wide:grid-cols-2">
