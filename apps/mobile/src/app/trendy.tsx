@@ -4,6 +4,8 @@ import { addDays } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
+import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
+import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
 import { radius, space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
@@ -11,7 +13,8 @@ import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { Chips, fmt } from "@/components/nutrition/parts";
-import { useLocalData } from "@/components/plan/data";
+import { dayMonth } from "@/components/plan/format";
+import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
@@ -20,7 +23,31 @@ import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
 async function load(today: string) {
-  return goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today);
+  const [trends, goal, runs] = await Promise.all([
+    goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
+    goalRepos.goals.activeOf("weight"),
+    planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
+  ]);
+  return { ...trends, runs, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+}
+
+function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
+  switch (f.kind) {
+    case "none":
+      return null;
+    case "reached":
+      return t("goals.trends.weightTrend.forecastReached");
+    case "flat":
+      return t("goals.trends.weightTrend.forecastFlat");
+    case "away":
+      return t("goals.trends.weightTrend.forecastAway");
+    case "toofar":
+      return t("goals.trends.weightTrend.forecastTooFar");
+    case "date": {
+      const date = today.slice(0, 4) === f.date.slice(0, 4) ? dayMonth(f.date) : `${dayMonth(f.date)} ${f.date.slice(0, 4)}`;
+      return t("goals.trends.weightTrend.forecastDate", { kg: fmt(f.targetKg, 1), date });
+    }
+  }
 }
 
 /** Średnie tygodni jako słupki (skala od najmniejszej do największej wartości; ostatni tydzień w kolorze akcentu). */
@@ -93,6 +120,18 @@ function TrendsScreen() {
   ].filter((x): x is string => x !== null);
   const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
   const insights = trendInsights(days.filter((d) => d.day >= s.days[0]!));
+  const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
+  const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
+  const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
+  const forecast = forecastText(weightCard.forecast, today);
+  const signed = (v: number, digits: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v), digits)}`;
+  const weightItems = [
+    weightCard.missing.weighIns > 0 ? tp("goals.weight.missingWeighIns", weightCard.missing.weighIns) : null,
+    weightCard.missing.intakeDays > 0 ? tp("goals.weight.missingIntake", weightCard.missing.intakeDays) : null,
+    weightCard.missing.spanDays > 0 ? tp("goals.weight.missingSpan", weightCard.missing.spanDays) : null,
+  ]
+    .filter((x): x is string => x !== null)
+    .join(", ");
 
   return (
     <Screen>
@@ -109,6 +148,35 @@ function TrendsScreen() {
         <AppText variant="caption" tone="muted">
           {t("goals.trends.insightsNote")}
         </AppText>
+      </Card>
+      {volume ? (
+        <Card>
+          <AppText variant="title">{t("goals.trends.volume.title")}</AppText>
+          <AppText>{t(`goals.trends.volume.${volume.label}`, { pct: volume.pct, km: fmt(volume.km, 1), usual: fmt(volume.usualKm, 1) })}</AppText>
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.volume.basis", { usual: fmt(volume.usualKm, 1), count: volume.windows })}
+          </AppText>
+        </Card>
+      ) : null}
+      <Card>
+        <AppText variant="title">{t("goals.trends.weightTrend.title")}</AppText>
+        {weightCard.status === "thin" ? (
+          <AppText tone="muted">{t("goals.trends.weightTrend.thin", { items: weightItems || "—" })}</AppText>
+        ) : (
+          <>
+            {weightCard.trendKg !== null ? <AppText variant="number">{`${fmt(weightCard.trendKg, 1)} kg`}</AppText> : null}
+            {weightCard.weeklyChangeKg !== null ? <AppText>{t("goals.trends.weightTrend.weekly", { value: signed(weightCard.weeklyChangeKg, 2) })}</AppText> : null}
+            {weightCard.energy ? (
+              <AppText>
+                {t("goals.trends.weightTrend.energy", { kcal: fmt(weightCard.energy.kcal, 0), low: fmt(weightCard.energy.low, 0), high: fmt(weightCard.energy.high, 0) })}
+              </AppText>
+            ) : null}
+            {forecast ? <AppText>{forecast}</AppText> : null}
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.weightTrend.note")}
+            </AppText>
+          </>
+        )}
       </Card>
       <Card>
         <AppText variant="title">{t("goals.trends.tdeeCard.title")}</AppText>

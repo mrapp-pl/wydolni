@@ -103,3 +103,44 @@ export function fuelCheck(days: readonly FuelDayInput[]): FuelWeek {
     unknownDays,
   };
 }
+
+/** One assessed hard day, flattened for display (unknown days are left out — nothing to say about them). */
+export interface FuelRow {
+  day: string;
+  kind: DayKind;
+  /** worst of the two nutrients: low > none > ok */
+  status: "ok" | "low" | "none";
+  carbs: { loggedG: number | null; targetG: number };
+  protein: { loggedG: number | null; targetG: number };
+  /** nutrients to nudge about (low or not logged), in display order */
+  hints: Array<"carbs" | "protein">;
+}
+
+/** Rows for the weekly "fuel for hard days" line. Empty when no hard day has any logging. */
+export function fuelRows(week: FuelWeek): FuelRow[] {
+  const rows: FuelRow[] = [];
+  for (const d of week.days) {
+    if (d.carbs.status === "unknown") continue;
+    const parts = [d.carbs.status, d.protein.status];
+    const status = parts.includes("low") ? "low" : parts.includes("none") ? "none" : "ok";
+    const hints: Array<"carbs" | "protein"> = [];
+    if (d.carbs.status !== "ok") hints.push("carbs");
+    if (d.protein.status !== "ok") hints.push("protein");
+    rows.push({
+      day: d.day,
+      kind: d.kind,
+      status,
+      carbs: { loggedG: d.carbs.loggedG, targetG: d.carbs.targetG },
+      protein: { loggedG: d.protein.loggedG, targetG: d.protein.targetG },
+      hints,
+    });
+  }
+  return rows;
+}
+
+/** Which single hint line to show under the rows (i18n key suffix under `nutrition.weekSummary.fuel`). */
+export function fuelHintKey(rows: readonly FuelRow[]): "allOk" | "hintCarbs" | "hintProtein" | "hintBoth" {
+  const carbs = rows.some((r) => r.hints.includes("carbs"));
+  const protein = rows.some((r) => r.hints.includes("protein"));
+  return carbs && protein ? "hintBoth" : carbs ? "hintCarbs" : protein ? "hintProtein" : "allOk";
+}

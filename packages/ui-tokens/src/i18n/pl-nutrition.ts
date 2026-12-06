@@ -346,6 +346,18 @@ export const plNutrition = {
     protein: "Białko średnio {value} g/kg",
     hardDays: "Dni akcentów z minimum węglowodanów: {met} z {total}",
     note: "Liczymy tylko dni, w których coś zapisano.",
+    fuel: {
+      title: "Paliwo na ważne dni",
+      line: "{day} ({kind}): węglowodany {carbs}, białko {protein}",
+      amount: "{logged} z {target} g",
+      none: "brak zapisu",
+      ok: "w normie",
+      low: "poniżej celu",
+      hintCarbs: "Rozważ więcej węglowodanów przed takim dniem.",
+      hintProtein: "Rozważ więcej białka po takim dniu.",
+      hintBoth: "Rozważ więcej węglowodanów przed takim dniem i białka po nim.",
+      allOk: "Zapisane jedzenie na dni akcentów pokrywa cel.",
+    },
     observations: "Obserwacje z tego tygodnia",
     obs: {
       VOLUME_UP: "Biegowych km o {pct}% więcej niż tydzień wcześniej ({km} km wobec {prevKm} km)",

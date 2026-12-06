@@ -27,7 +27,7 @@ import { ADD_WORKOUT_HASH } from "@/components/journal/links";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
-import { isFirstRun } from "./first-run";
+import { isFirstRun } from "@wydolni/core/first-run";
 import { ReadinessCard } from "./ReadinessCard";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
