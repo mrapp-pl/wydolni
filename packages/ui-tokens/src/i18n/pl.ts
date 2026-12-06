@@ -101,6 +101,7 @@ export const pl = {
     assistant: "Asystent",
     coach: "Podopieczni",
     connections: "Połączenia",
+    calendar: "Kalendarz",
     groupCoach: "Trener",
     desc: {
       plan: "Plan treningowy pod Twój start",
@@ -108,6 +109,7 @@ export const pl = {
       races: "Zapisane starty i odliczanie",
       shoes: "Przebiegi butów i kiedy je wymienić",
       nutrition: "Posiłki i bilans kalorii",
+      calendar: "Miesiąc dzień po dniu: jedzenie, waga, sen",
       goals: "Cele i postępy w czasie",
       trends: "Objętość, tempo i forma tydzień po tygodniu",
       calculators: "Tempo, strefy tętna, prognoza wyniku",
