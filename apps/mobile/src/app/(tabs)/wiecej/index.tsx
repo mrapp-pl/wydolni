@@ -7,28 +7,50 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
-const items: { href: Href; label: MessageKey; icon: IconName }[] = [
-  { href: "/plan", label: "nav.plan", icon: "plan" },
-  { href: "/cele", label: "nav.goals", icon: "goals" },
-  { href: "/starty", label: "nav.races", icon: "races" },
-  { href: "/trendy", label: "nav.trends", icon: "trends" },
-  { href: "/wiecej/buty", label: "nav.shoes", icon: "shoes" },
-  { href: "/wiecej/kalkulatory", label: "nav.calculators", icon: "calculators" },
-  { href: "/wiecej/katalog", label: "nav.catalog", icon: "catalog" },
-  { href: "/wiecej/slownik", label: "calc.glossary.name", icon: "catalog" },
-  { href: "/wiecej/profil", label: "nav.profile", icon: "profile" },
-  { href: "/wiecej/ustawienia", label: "nav.settings", icon: "settings" },
-  { href: "/wiecej/dokumenty", label: "legal.screen.title", icon: "documents" },
+type MoreItem = { href: Href; label: MessageKey; icon: IconName };
+
+/** Te same grupy i kolejność co „Więcej” w panelu web (navigation.ts: Trening · Zdrowie i cele · Narzędzia i konto). */
+const groups: { label: MessageKey; items: MoreItem[] }[] = [
+  {
+    label: "nav.groupTraining",
+    items: [
+      { href: "/plan", label: "nav.plan", icon: "plan" },
+      { href: "/starty", label: "nav.races", icon: "races" },
+      { href: "/wiecej/buty", label: "nav.shoes", icon: "shoes" },
+    ],
+  },
+  {
+    label: "nav.groupHealth",
+    items: [
+      { href: "/cele", label: "nav.goals", icon: "goals" },
+      { href: "/trendy", label: "nav.trends", icon: "trends" },
+    ],
+  },
+  {
+    label: "nav.groupTools",
+    items: [
+      { href: "/wiecej/kalkulatory", label: "nav.calculators", icon: "calculators" },
+      { href: "/wiecej/katalog", label: "nav.catalog", icon: "catalog" },
+      { href: "/wiecej/slownik", label: "calc.glossary.name", icon: "catalog" },
+      { href: "/wiecej/profil", label: "nav.profile", icon: "profile" },
+      { href: "/wiecej/ustawienia", label: "nav.settings", icon: "settings" },
+      { href: "/wiecej/dokumenty", label: "legal.screen.title", icon: "documents" },
+    ],
+  },
 ];
 
 // Podgląd komponentów tylko w wersji deweloperskiej (przeglądy wyglądu).
-const devItems: typeof items = __DEV__ ? [{ href: "/komponenty", label: "preview.title", icon: "settings" }] : [];
+const devItems: MoreItem[] = __DEV__ ? [{ href: "/komponenty", label: "preview.title", icon: "settings" }] : [];
 
-export default function MoreScreen() {
+function MoreGroup({ label, items }: { label: MessageKey | null; items: MoreItem[] }) {
   const { c } = useAppTheme();
   return (
-    <Screen>
-      <AppText tone="muted">{t("panel.more.lead")}</AppText>
+    <View style={{ gap: space.sm }}>
+      {label ? (
+        <AppText variant="caption" tone="muted" accessibilityRole="header">
+          {t(label)}
+        </AppText>
+      ) : null}
       <View
         style={{
           backgroundColor: c.surface,
@@ -38,7 +60,7 @@ export default function MoreScreen() {
           overflow: "hidden",
         }}
       >
-        {[...items, ...devItems].map((item, index) => (
+        {items.map((item, index) => (
           <Link key={String(item.href)} href={item.href} asChild>
             <Pressable
               accessibilityRole="link"
@@ -62,6 +84,18 @@ export default function MoreScreen() {
           </Link>
         ))}
       </View>
+    </View>
+  );
+}
+
+export default function MoreScreen() {
+  return (
+    <Screen>
+      <AppText tone="muted">{t("panel.more.lead")}</AppText>
+      {groups.map((group) => (
+        <MoreGroup key={group.label} label={group.label} items={group.items} />
+      ))}
+      {devItems.length > 0 ? <MoreGroup label={null} items={devItems} /> : null}
     </Screen>
   );
 }
