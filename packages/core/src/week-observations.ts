@@ -2,7 +2,9 @@
 // Each observation is a rule id + a message key + numeric params; Polish texts live in translation files.
 // Neutral tone, no medical wording and no injury-risk claims. Thin data -> no observations.
 
+import { addDays } from "./calendar";
 import { round1 } from "./round";
+import { type LoadActivity, sessionLoad } from "./training-load";
 import type { WeightTrend } from "./wellness";
 
 export const OBSERVATION_RULES = {
@@ -24,10 +26,17 @@ export const OBSERVATION_RULES = {
   nutritionBand: 0.1,
   /** weight change over the window that is worth a note (kg) */
   weightChangeKg: 0.5,
+  /** weeks of load data needed for the ramp note (3 rises need 4 weeks) */
+  rampMinWeeks: 4,
+  /** each of the last 3 weeks must rise by more than this fraction */
+  rampRise: 0.1,
+  /** any week-to-week fall of at least this fraction counts as an easier week */
+  rampDeload: 0.15,
 } as const;
 
 export type ObservationRule =
   | "LOAD_SPIKE"
+  | "LOAD_RAMP"
   | "WEIGHT_LOSS_FAST"
   | "NUTRITION_UNDER"
   | "NUTRITION_OVER"
@@ -41,6 +50,7 @@ export type ObservationRule =
 /** Ranking: earlier = more important (things to look at first, then neutral changes, then positives). */
 export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "LOAD_SPIKE",
+  "LOAD_RAMP",
   "WEIGHT_LOSS_FAST",
   "NUTRITION_UNDER",
   "NUTRITION_OVER",
@@ -65,6 +75,8 @@ export interface WeekObservationsInput {
   volume?: { km: number; prevKm: number | null };
   /** from `loadStatus().acuteChronic` */
   acuteChronic?: number | null;
+  /** weekly training load, oldest first, the last entry is the current week; `null` = no data for that week */
+  weeklyLoads?: readonly (number | null)[];
   runDays?: number;
   nutrition?: { loggedDays: number; avgKcal: number; targetKcal: number } | null;
   /** from `weightTrend()` */
@@ -76,6 +88,37 @@ const obs = (rule: ObservationRule, params: Record<string, number> = {}): Observ
   messageKey: `weekObs.${rule}`,
   params,
 });
+
+/**
+ * Load ramp: weekly load rose by more than 10% in each of the last 3 weeks and no week-to-week fall of 15% or more
+ * happened in the series. Needs 4 consecutive weeks with data (a gap or a zero week -> silent).
+ * Returns the total rise over the 3 weeks in percent, or null when the rule does not apply.
+ */
+export function loadRampPct(weeklyLoads: readonly (number | null)[] | undefined): number | null {
+  const R = OBSERVATION_RULES;
+  if (!weeklyLoads || weeklyLoads.length < R.rampMinWeeks) return null;
+  const last = weeklyLoads.slice(-R.rampMinWeeks);
+  if (last.some((v) => v === null || !Number.isFinite(v) || v <= 0)) return null;
+  const w = last as number[];
+  const at = (arr: readonly (number | null)[], i: number) => arr[i] ?? null;
+  for (let i = 1; i < w.length; i++) if ((w[i] ?? 0) / (w[i - 1] ?? 1) - 1 <= R.rampRise) return null;
+  for (let i = 1; i < weeklyLoads.length; i++) {
+    const x = at(weeklyLoads, i - 1);
+    const y = at(weeklyLoads, i);
+    if (x !== null && y !== null && Number.isFinite(x) && Number.isFinite(y) && x > 0 && y / x - 1 <= -R.rampDeload) return null;
+  }
+  return Math.round(((w[w.length - 1] ?? 0) / (w[0] ?? 1) - 1) * 100);
+}
+
+/** Weekly training load (minutes × RPE) for `weeks` weeks starting at `firstMonday`; `null` for a week without any activity. */
+export function weeklyLoadTotals(activities: readonly LoadActivity[], firstMonday: string, weeks: number): (number | null)[] {
+  return Array.from({ length: weeks }, (_, i) => {
+    const from = addDays(firstMonday, i * 7);
+    const to = addDays(from, 6);
+    const inWeek = activities.filter((a) => a.date >= from && a.date <= to);
+    return inWeek.length === 0 ? null : Math.round(inWeek.reduce((sum, a) => sum + sessionLoad(a).load, 0));
+  });
+}
 
 export function weekObservations(input: WeekObservationsInput): Observation[] {
   const R = OBSERVATION_RULES;
@@ -95,6 +138,9 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
     if (ac > R.loadSpike) found.push(obs("LOAD_SPIKE", { ratio: round1(ac) }));
     else if (ac >= R.loadSteady.min && ac <= R.loadSteady.max) found.push(obs("LOAD_STEADY", { ratio: round1(ac) }));
   }
+
+  const rise = loadRampPct(input.weeklyLoads);
+  if (rise !== null) found.push(obs("LOAD_RAMP", { weeks: 3, pct: rise }));
 
   if ((input.runDays ?? 0) >= R.consistentRuns) found.push(obs("CONSISTENT", { runs: input.runDays as number }));
 
@@ -123,6 +169,8 @@ export interface NutritionWeekObservationsInput {
   summary: { loggedDays: number; avgKcal: number; avgTargetKcal: number | null };
   /** runs of the week; `prevKm` only for a finished week (a partial week would compare unequal spans) */
   runs: { km: number; prevKm: number | null; runDays: number };
+  /** weekly load, oldest first, ending with a finished week (see `weeklyLoadTotals`) */
+  weeklyLoads?: readonly (number | null)[];
 }
 
 /** Observations for the weekly nutrition card: up to 3, in `OBSERVATION_PRIORITY` order; empty when data is thin. */
@@ -132,6 +180,7 @@ export function nutritionWeekObservations(input: NutritionWeekObservationsInput)
     loggedDays: summary.loggedDays,
     volume: { km: runs.km, prevKm: runs.prevKm },
     runDays: runs.runDays,
+    weeklyLoads: input.weeklyLoads,
     nutrition:
       summary.avgTargetKcal !== null
         ? { loggedDays: summary.loggedDays, avgKcal: summary.avgKcal, targetKcal: summary.avgTargetKcal }
