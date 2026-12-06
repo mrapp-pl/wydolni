@@ -361,11 +361,23 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
      * do innej pory (`toType`). Wartości to te same migawki co w oryginale. Zwraca liczbę skopiowanych wpisów.
      */
     async copyMeals(fromDay: string, toDay: string, options: { fromType?: MealType | null; toType?: MealType | null } = {}) {
+      return (await this.copyMealsTracked(fromDay, toDay, options)).length;
+    },
+
+    /** Jak `copyMeals`, ale zwraca identyfikatory nowych wpisów (żeby dało się cofnąć dokładnie tę kopię). */
+    async copyMealsTracked(fromDay: string, toDay: string, options: { fromType?: MealType | null; toType?: MealType | null } = {}) {
       const source = await meals.list((m) => mine(m) && m.day === fromDay && (!options.fromType || m.meal_type === options.fromType));
+      const ids: string[] = [];
       for (const m of source) {
-        await meals.insert(mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type }));
+        const row = await meals.insert(mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type }));
+        ids.push(row.id);
       }
-      return source.length;
+      return ids;
+    },
+
+    /** Usuwa wskazane wpisy (cofnięcie kopii); inne wpisy dnia zostają nietknięte. */
+    async removeMeals(ids: readonly string[]) {
+      for (const id of ids) await meals.remove(id);
     },
 
     /** Ostatnio zapisane pory posiłków (z 14 dni przed `day`) — podpowiedź „jak ostatnio”. */
