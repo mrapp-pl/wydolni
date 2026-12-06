@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarWeekOf, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
+import { calendarGridMove, calendarWeekOf, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
 
 const f = (eatenKcal: number, targetKcal: number | null, extra: Partial<NutritionDayFacts> = {}): NutritionDayFacts => ({ eatenKcal, mealCount: 3, targetKcal, ...extra });
 
@@ -74,5 +74,32 @@ describe("training marker and week row", () => {
     const week = calendarWeekOf(m, "2026-12-03")!;
     expect(week.map((c) => c.date)).toEqual(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"]);
     expect(calendarWeekOf(m, "2027-03-01")).toBeNull();
+  });
+});
+
+describe("kcalBarFraction", () => {
+  it("is 0 when not logged or no target, caps at 1", () => {
+    expect(kcalBarFraction({ logged: false, ratio: null })).toBe(0);
+    expect(kcalBarFraction({ logged: true, ratio: null })).toBe(0);
+    expect(kcalBarFraction({ logged: true, ratio: 0.5 })).toBe(0.5);
+    expect(kcalBarFraction({ logged: true, ratio: 1.4 })).toBe(1);
+  });
+});
+
+describe("calendarGridMove", () => {
+  it("moves by days and weeks across month edges", () => {
+    expect(calendarGridMove("2026-12-01", "ArrowLeft")).toBe("2026-11-30");
+    expect(calendarGridMove("2026-12-31", "ArrowRight")).toBe("2027-01-01");
+    expect(calendarGridMove("2026-12-06", "ArrowUp")).toBe("2026-11-29");
+    expect(calendarGridMove("2026-12-06", "ArrowDown")).toBe("2026-12-13");
+  });
+  it("Home/End go to Monday/Sunday of the week", () => {
+    expect(calendarGridMove("2026-12-06", "Home")).toBe("2026-11-30"); // Sunday -> Monday
+    expect(calendarGridMove("2026-12-02", "End")).toBe("2026-12-06");
+    expect(calendarGridMove("2026-11-30", "Home")).toBe("2026-11-30");
+  });
+  it("PageUp/PageDown change month and clamp the day", () => {
+    expect(calendarGridMove("2026-03-31", "PageUp")).toBe("2026-02-28");
+    expect(calendarGridMove("2026-12-15", "PageDown")).toBe("2027-01-15");
   });
 });
