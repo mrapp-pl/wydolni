@@ -139,7 +139,6 @@ export default function TodayScreen() {
         ]}
       />
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} /> : null}
-      <ReluctanceCard />
       {data.athlete.zones.t10k === null ? (
         <Card>
           <AppText>{t("plan.today.profileHint")}</AppText>
@@ -167,6 +166,7 @@ export default function TodayScreen() {
           />
         )}
       </Card>
+      <ReluctanceCard />
       <Card>
         <AppText variant="title">{t("plan.today.nextRace")}</AppText>
         {next ? (
