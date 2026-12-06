@@ -6,7 +6,7 @@ import { localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
 import { type NutritionWeekDay, type WeeklyNutritionSummary, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
-import { type Observation, nutritionWeekObservations } from "@wydolni/core/week-observations";
+import { type Observation, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import type { NutritionRepo } from "./nutrition";
 import { RUN_SPORTS, type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
@@ -42,10 +42,11 @@ export async function loadWeekSummary(
 ): Promise<WeekSummaryResult> {
   const dates = weekDates(data.day);
   const [from, to] = [dates[0] ?? data.day, dates[6] ?? data.day];
-  const [mealsByDay, activities, prevActivities, goal] = await Promise.all([
+  const [mealsByDay, activities, prevActivities, rampActivities, goal] = await Promise.all([
     Promise.all(dates.map((d) => nutrition.mealsForDay(d))),
     nutrition.activitiesBetween(from, to),
     nutrition.activitiesBetween(addDays(from, -7), addDays(from, -1)),
+    nutrition.activitiesBetween(addDays(from, -28), addDays(from, -1)),
     health && data.goalFrom !== null ? activeGoalEnergy(store, localDay()) : Promise.resolve(null),
   ]);
   let weightKg: number | null = null;
@@ -90,9 +91,16 @@ export async function loadWeekSummary(
   const km = (list: typeof runList) => list.reduce((sum, a) => sum + (a.distance_m ?? 0) / 1000, 0);
   // The previous week is comparable only once this week is over.
   const weekOver = to < localDay();
+  // Load ramp: 4 finished weeks only (the shown week counts once it is over); a partial week would look like a drop.
+  const rampFirst = weekOver ? addDays(from, -21) : addDays(from, -28);
+  const rampRows = weekOver ? [...(rampActivities ?? []), ...(activities ?? [])] : (rampActivities ?? []);
+  const weeklyLoads = rampActivities
+    ? weeklyLoadTotals(rampRows.map((a) => ({ date: a.local_date, durationS: a.duration_s ?? 0, rpe: a.rpe, sport: a.sport })), rampFirst, 4)
+    : undefined;
   const observations = value
     ? nutritionWeekObservations({
         summary: value,
+        weeklyLoads,
         runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },
       })
     : [];

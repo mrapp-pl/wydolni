@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OBSERVATION_RULES as R, weekObservations } from "./week-observations";
+import { OBSERVATION_RULES as R, loadRampPct, weekObservations, weeklyLoadTotals } from "./week-observations";
 import type { WeightTrend } from "./wellness";
 
 const base = { loggedDays: 5 };
@@ -87,5 +87,48 @@ describe("nutritionWeekObservations", () => {
   it("skips nutrition without a target and volume without a previous week", () => {
     const o = nutritionWeekObservations({ summary: { ...summary, avgTargetKcal: null }, runs: { km: 40, prevKm: null, runDays: 1 } });
     expect(o).toEqual([]);
+  });
+});
+
+describe("load ramp", () => {
+  const ramp = (weeklyLoads: (number | null)[]) => rules({ loggedDays: 5, weeklyLoads });
+  it("fires after 3 rises above 10% and reports the total rise", () => {
+    expect(ramp([100, 111, 124, 138])).toEqual(["LOAD_RAMP"]);
+    expect(loadRampPct([100, 111, 124, 138])).toBe(38);
+    expect(weekObservations({ loggedDays: 5, weeklyLoads: [100, 111, 124, 138] })[0]).toEqual({
+      rule: "LOAD_RAMP", messageKey: "weekObs.LOAD_RAMP", params: { weeks: 3, pct: 38 },
+    });
+  });
+  it("is silent for flat, exactly-10% and two-week rises", () => {
+    expect(ramp([100, 100, 100, 100])).toEqual([]);
+    expect(ramp([100, 110, 121, 133.1])).toEqual([]);
+    expect(ramp([100, 90, 100, 112])).toEqual([]);
+  });
+  it("is silent after a deload week in the series", () => {
+    expect(ramp([140, 100, 111, 124, 138])).toEqual([]);
+    expect(ramp([100, 112, 125, 140, 100])).toEqual([]);
+  });
+  it("needs 4 weeks and no missing weeks", () => {
+    expect(ramp([100, 112, 125])).toEqual([]);
+    expect(ramp([])).toEqual([]);
+    expect(ramp([100, null, 125, 140])).toEqual([]);
+    expect(ramp([100, 112, 0, 140])).toEqual([]);
+    expect(loadRampPct(undefined)).toBeNull();
+  });
+  it("uses only the last 4 weeks for the rise and respects the 3-observation cap", () => {
+    expect(ramp([200, 100, 112, 125, 140])).toEqual([]);
+    const all = weekObservations({
+      loggedDays: 5, weeklyLoads: [100, 112, 125, 140], acuteChronic: 1.6, runDays: 4,
+      volume: { km: 40, prevKm: 20 }, nutrition: { loggedDays: 4, avgKcal: 1500, targetKcal: 2000 },
+    });
+    expect(all).toHaveLength(3);
+    expect(all.map((o) => o.rule)).toEqual(["LOAD_SPIKE", "LOAD_RAMP", "NUTRITION_UNDER"]);
+  });
+});
+
+describe("weeklyLoadTotals", () => {
+  const a = (date: string, durationS: number) => ({ date, durationS, rpe: 5, sport: "run" });
+  it("sums minutes × RPE per Monday-based week and marks empty weeks null", () => {
+    expect(weeklyLoadTotals([a("2026-11-09", 3600), a("2026-11-15", 1800), a("2026-11-23", 3600)], "2026-11-09", 3)).toEqual([450, null, 300]);
   });
 });

@@ -26,7 +26,7 @@ export interface WeeklyNutritionSummary {
   avgTargetKcal: number | null;
   /** avgKcal − avgTargetKcal over logged days with a target; null when there is no target */
   avgDiffKcal: number | null;
-  /** average protein in g per kg of body weight over logged days; null without a valid weight */
+  /** average protein in g per kg of body weight over logged days; null without a valid weight or with fewer than MIN_LOGGED_DAYS_FOR_PROTEIN logged days */
   avgProteinGPerKg: number | null;
   /** logged hard days that reached the lower carbohydrate bound; null when no logged hard day has a range */
   hardDays: { met: number; total: number } | null;
@@ -34,6 +34,8 @@ export interface WeeklyNutritionSummary {
 
 /** Below this many logged days the summary would be misleading, so it is not shown. */
 export const MIN_LOGGED_DAYS_FOR_SUMMARY = 3;
+/** Protein per kg is an average over the week, so it needs a little more data than the rest of the summary. */
+export const MIN_LOGGED_DAYS_FOR_PROTEIN = 4;
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
@@ -52,7 +54,7 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
   const avgDiffKcal = withTarget.length > 0 ? mean(withTarget.map((d) => clean(d.eatenKcal) - (d.targetKcal as number))) : null;
 
   const validWeight = typeof weightKg === "number" && Number.isFinite(weightKg) && weightKg > 0 ? weightKg : null;
-  const avgProteinGPerKg = validWeight ? mean(logged.map((d) => clean(d.eatenProteinG))) / validWeight : null;
+  const avgProteinGPerKg = validWeight && logged.length >= MIN_LOGGED_DAYS_FOR_PROTEIN ? mean(logged.map((d) => clean(d.eatenProteinG))) / validWeight : null;
 
   const hard = logged.filter((d) => d.hard && d.carbsMinG !== null && Number.isFinite(d.carbsMinG));
   const hardDays = hard.length > 0 ? { met: hard.filter((d) => clean(d.eatenCarbsG) >= (d.carbsMinG as number)).length, total: hard.length } : null;

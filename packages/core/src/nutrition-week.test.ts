@@ -39,10 +39,17 @@ describe("weeklyNutritionSummary", () => {
   });
 
   it("computes protein per kg, null without a valid weight", () => {
-    const days = [day(1), day(2), day(3)];
+    const days = [day(1), day(2), day(3), day(4)];
     expect(weeklyNutritionSummary(days, 60)?.avgProteinGPerKg).toBeCloseTo(2);
     expect(weeklyNutritionSummary(days, null)?.avgProteinGPerKg).toBeNull();
     expect(weeklyNutritionSummary(days, 0)?.avgProteinGPerKg).toBeNull();
+  });
+
+  it("hides protein per kg under 4 logged days but keeps the rest of the summary", () => {
+    const s = weeklyNutritionSummary([day(1), day(2), day(3), day(4, { logged: false })], 60);
+    expect(s?.loggedDays).toBe(3);
+    expect(s?.avgProteinGPerKg).toBeNull();
+    expect(s?.avgKcal).toBeCloseTo(2000);
   });
 
   it("counts hard days that reached the carb minimum", () => {

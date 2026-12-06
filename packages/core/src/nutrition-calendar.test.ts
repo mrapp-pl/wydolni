@@ -84,6 +84,13 @@ describe("kcalBarFraction", () => {
     expect(kcalBarFraction({ logged: true, ratio: 0.5 })).toBe(0.5);
     expect(kcalBarFraction({ logged: true, ratio: 1.4 })).toBe(1);
   });
+  it("is 0 for zero, negative and non-finite ratios and rounds to two decimals", () => {
+    expect(kcalBarFraction({ logged: true, ratio: 0 })).toBe(0);
+    expect(kcalBarFraction({ logged: true, ratio: -0.2 })).toBe(0);
+    expect(kcalBarFraction({ logged: true, ratio: Number.NaN })).toBe(0);
+    expect(kcalBarFraction({ logged: true, ratio: Number.POSITIVE_INFINITY })).toBe(0);
+    expect(kcalBarFraction({ logged: true, ratio: 0.456 })).toBe(0.46);
+  });
 });
 
 describe("calendarGridMove", () => {
@@ -101,5 +108,17 @@ describe("calendarGridMove", () => {
   it("PageUp/PageDown change month and clamp the day", () => {
     expect(calendarGridMove("2026-03-31", "PageUp")).toBe("2026-02-28");
     expect(calendarGridMove("2026-12-15", "PageDown")).toBe("2027-01-15");
+  });
+  it("clamps to the leap day and wraps the year on PageUp/PageDown", () => {
+    expect(calendarGridMove("2028-03-31", "PageUp")).toBe("2028-02-29");
+    expect(calendarGridMove("2027-01-10", "PageUp")).toBe("2026-12-10");
+  });
+  it("keeps Sunday on End and moves End from Monday to Sunday", () => {
+    expect(calendarGridMove("2026-12-06", "End")).toBe("2026-12-06");
+    expect(calendarGridMove("2026-11-30", "End")).toBe("2026-12-06");
+  });
+  it("rejects an invalid date", () => {
+    expect(() => calendarGridMove("2026-13-01", "ArrowLeft")).toThrow();
+    expect(() => calendarGridMove("not-a-date", "Home")).toThrow();
   });
 });
