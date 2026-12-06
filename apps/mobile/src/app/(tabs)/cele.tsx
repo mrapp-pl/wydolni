@@ -419,7 +419,7 @@ export default function GoalsScreen() {
   if (!data || !today || !states) {
     return (
       <Screen>
-        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState shape="cards" />}
       </Screen>
     );
   }

@@ -238,7 +238,7 @@ export function NutritionDay() {
   if (!data || data.day !== day || !weekInput) {
     return (
       <Screen>
-        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState shape="cards" />}
       </Screen>
     );
   }
