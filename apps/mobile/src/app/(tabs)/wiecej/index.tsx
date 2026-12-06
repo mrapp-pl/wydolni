@@ -9,7 +9,11 @@ import { useAppTheme } from "@/theme";
 
 type MoreItem = { href: Href; label: MessageKey; icon: IconName };
 
-/** Te same grupy i kolejność co „Więcej” w panelu web (navigation.ts: Trening · Zdrowie i cele · Narzędzia i konto). */
+/**
+ * Te same grupy i kolejność co „Więcej” w panelu web (navigation.ts: Trening · Zdrowie i cele · Narzędzia i konto).
+ * W ostatniej grupie najpierw to, czego używa się co tydzień (kalkulatory, profil, ustawienia — jak w menu web), a dopiero
+ * potem materiały pomocnicze (katalog, słownik, dokumenty): „Ustawienia” mają być w zasięgu jednego przewinięcia na 320 px (decyzja 85).
+ */
 const groups: { label: MessageKey; items: MoreItem[] }[] = [
   {
     label: "nav.groupTraining",
@@ -30,10 +34,10 @@ const groups: { label: MessageKey; items: MoreItem[] }[] = [
     label: "nav.groupTools",
     items: [
       { href: "/wiecej/kalkulatory", label: "nav.calculators", icon: "calculators" },
-      { href: "/wiecej/katalog", label: "nav.catalog", icon: "catalog" },
-      { href: "/wiecej/slownik", label: "calc.glossary.name", icon: "catalog" },
       { href: "/wiecej/profil", label: "nav.profile", icon: "profile" },
       { href: "/wiecej/ustawienia", label: "nav.settings", icon: "settings" },
+      { href: "/wiecej/katalog", label: "nav.catalog", icon: "catalog" },
+      { href: "/wiecej/slownik", label: "calc.glossary.name", icon: "catalog" },
       { href: "/wiecej/dokumenty", label: "legal.screen.title", icon: "documents" },
     ],
   },
