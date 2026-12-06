@@ -7,6 +7,7 @@ import { catalogCodeFromId, phaseFromDb, planDayKm, type PlanDayRow } from "@wyd
 import { raceKm, type RaceRow } from "@wydolni/data/races";
 import { space } from "@wydolni/ui-tokens";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { AdaptPlanCard } from "@/components/plan/AdaptPlanCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { type Athlete, loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
@@ -220,6 +221,7 @@ export default function PlanScreen() {
         />
         {icsNote ? <ErrorText>{icsNote}</ErrorText> : null}
       </Card>
+      <AdaptPlanCard today={today} onApplied={reload} />
       {dates.map((date) => {
         const rows = data.days.filter((d) => d.day === date);
         const done = data.executed.find((e) => e.date === date);
