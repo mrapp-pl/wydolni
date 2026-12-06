@@ -162,6 +162,16 @@ describe("Żywienie+ w repozytorium", () => {
     ]);
     expect((await repo.mealsForDay("2026-11-06"))[0]?.meal_type).toBe("post_workout");
     expect(await repo.applyTemplate("brak", "2026-11-06")).toBe(0);
+    // scaled add (1.5×) and unique/renamed names
+    expect(await repo.applyTemplate(tpl.id, "2026-11-07", null, 1.5)).toBe(2);
+    expect((await repo.mealsForDay("2026-11-07"))[0]).toMatchObject({ name: "Owsianka", grams: 450 });
+    const dup = await repo.saveTemplate("śniadanie biegacza", "breakfast", source.map(mealToItem));
+    expect(dup.name).toBe("śniadanie biegacza (2)");
+    expect(await repo.renameTemplate(dup.id, "Śniadanie biegacza")).toBe("Śniadanie biegacza (2)");
+    expect(await repo.renameTemplate(dup.id, "  Po biegu ")).toBe("Po biegu");
+    expect(await repo.renameTemplate(dup.id, "   ")).toBe("");
+    expect(await repo.renameTemplate("brak", "X")).toBe("");
+    await repo.removeTemplate(dup.id);
     await repo.removeTemplate(tpl.id);
     expect(await repo.ownTemplates()).toEqual([]);
   });
