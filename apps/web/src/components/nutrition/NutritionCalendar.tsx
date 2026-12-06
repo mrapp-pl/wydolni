@@ -47,6 +47,9 @@ function cellLabel(c: NutritionCalendarCell): string {
   return parts.join(". ");
 }
 
+/** Today is marked with an inset ring so the keyboard focus outline (same accent colour) stays distinguishable. */
+const TODAY_MARK = "ring-2 ring-inset ring-accent";
+
 const TRAINING_MARK = { done: "●", planned: "○", missed: "✕" } as const;
 
 function dayTitle(date: string): string {
@@ -165,7 +168,7 @@ export function NutritionCalendar() {
                         className={[
                           "flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm",
                           c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
-                          c.date === today ? "outline outline-2 outline-accent" : "",
+                          c.date === today ? TODAY_MARK : "",
                         ].join(" ")}
                       >
                         <span className="font-semibold first-letter:uppercase">{dayTitle(c.date)}</span>
@@ -180,44 +183,50 @@ export function NutritionCalendar() {
                 </ul>
               ) : (
                 <div ref={gridRef} role="grid" aria-label={monthLabel(data.month)} className="grid grid-cols-7 gap-1">
-                  {WEEKDAYS.map((d) => (
-                    <div key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
-                      {t(`nutrition.calendar.weekday.${d}`)}
+                  <div role="row" className="contents">
+                    {WEEKDAYS.map((d) => (
+                      <div key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
+                        {t(`nutrition.calendar.weekday.${d}`)}
+                      </div>
+                    ))}
+                  </div>
+                  {data.weeks.map((week) => (
+                    <div key={week[0]!.date} role="row" className="contents">
+                      {week.map((c) => (
+                        <button
+                          type="button"
+                          key={c.date}
+                          role="gridcell"
+                          data-date={c.date}
+                          tabIndex={c.date === focus ? 0 : -1}
+                          onKeyDown={(e) => onGridKey(e, c.date)}
+                          onClick={() => {
+                            setPickedDay(c.date);
+                            setSheetDay(c.date);
+                          }}
+                          aria-label={cellLabel(c)}
+                          aria-current={c.date === today ? "date" : undefined}
+                          className={[
+                            "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-14",
+                            c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
+                            c.inMonth ? "" : "opacity-40",
+                            c.date === today ? TODAY_MARK : "",
+                          ].join(" ")}
+                        >
+                          <span className="font-semibold">{Number(c.date.slice(8))}</span>
+                          <span aria-hidden="true" className="tabular-nums">
+                            {c.logged ? fmt(c.eatenKcal, 0) : ""}
+                          </span>
+                          <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-pill bg-line">
+                            <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.round(kcalBarFraction(c) * 100)}%` }} />
+                          </span>
+                          <span aria-hidden="true" className="h-3 leading-none text-move">
+                            {c.training ? TRAINING_MARK[c.training] : ""}
+                            {c.weightKg !== null ? "·" : ""}
+                          </span>
+                        </button>
+                      ))}
                     </div>
-                  ))}
-                  {data.weeks.flat().map((c) => (
-                    <button
-                      type="button"
-                      key={c.date}
-                      role="gridcell"
-                      data-date={c.date}
-                      tabIndex={c.date === focus ? 0 : -1}
-                      onKeyDown={(e) => onGridKey(e, c.date)}
-                      onClick={() => {
-                        setPickedDay(c.date);
-                        setSheetDay(c.date);
-                      }}
-                      aria-label={cellLabel(c)}
-                      aria-current={c.date === today ? "date" : undefined}
-                      className={[
-                        "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong pointer-coarse:min-h-14",
-                        c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
-                        c.inMonth ? "" : "opacity-40",
-                        c.date === today ? "outline outline-2 outline-accent" : "",
-                      ].join(" ")}
-                    >
-                      <span className="font-semibold">{Number(c.date.slice(8))}</span>
-                      <span aria-hidden="true" className="tabular-nums">
-                        {c.logged ? fmt(c.eatenKcal, 0) : ""}
-                      </span>
-                      <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-pill bg-line">
-                        <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.round(kcalBarFraction(c) * 100)}%` }} />
-                      </span>
-                      <span aria-hidden="true" className="h-3 leading-none text-move">
-                        {c.training ? TRAINING_MARK[c.training] : ""}
-                        {c.weightKg !== null ? "·" : ""}
-                      </span>
-                    </button>
                   ))}
                 </div>
               )}
