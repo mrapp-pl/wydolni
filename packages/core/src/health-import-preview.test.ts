@@ -56,3 +56,16 @@ describe("previewGarminWellness", () => {
     expect(e).toMatchObject({ days: 0, from: null, to: null, skippedTotal: 0, overwrites: [] });
   });
 });
+
+describe("health import preview edge cases", () => {
+  it("classifies Windows paths and upper-case names", () => {
+    expect(classifyGarminFile("DI_CONNECT\\DI-Connect-Wellness\\2026_SLEEPDATA.JSON")).toBe("sleep");
+    expect(classifyGarminFile("UDSFile_x.JSON")).toBe("summaries");
+  });
+  it("counts new days and never flags an empty existing value as an overwrite", () => {
+    const p = previewGarminWellness({ summaries: [{ calendarDate: "2026-12-05", restingHeartRate: 55 }, { calendarDate: "2026-12-04", restingHeartRate: 54 }] }, [{ day: "2026-12-04", steps: 8000 }]);
+    expect(p.rows.map((r) => r.day)).toEqual(["2026-12-04", "2026-12-05"]);
+    expect(p.newDays).toBe(1);
+    expect(p.overwrites).toEqual([]);
+  });
+});
