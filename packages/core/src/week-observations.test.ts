@@ -71,3 +71,21 @@ describe("weekObservations", () => {
     expect(all.map((o) => o.rule)).toEqual(["LOAD_SPIKE", "WEIGHT_LOSS_FAST", "NUTRITION_UNDER"]);
   });
 });
+
+import { nutritionWeekObservations } from "./week-observations";
+
+describe("nutritionWeekObservations", () => {
+  const summary = { loggedDays: 5, avgKcal: 2000, avgTargetKcal: 2000 };
+  it("maps one firing rule and keeps priority order", () => {
+    const o = nutritionWeekObservations({ summary: { ...summary, avgKcal: 1500 }, runs: { km: 40, prevKm: 20, runDays: 4 } });
+    expect(o.map((x) => x.rule)).toEqual(["NUTRITION_UNDER", "VOLUME_UP", "CONSISTENT"]);
+    expect(o[1]!.params).toMatchObject({ pct: 100, km: 40, prevKm: 20 });
+  });
+  it("is empty with thin data", () => {
+    expect(nutritionWeekObservations({ summary: { ...summary, loggedDays: 2 }, runs: { km: 40, prevKm: 20, runDays: 4 } })).toEqual([]);
+  });
+  it("skips nutrition without a target and volume without a previous week", () => {
+    const o = nutritionWeekObservations({ summary: { ...summary, avgTargetKcal: null }, runs: { km: 40, prevKm: null, runDays: 1 } });
+    expect(o).toEqual([]);
+  });
+});
