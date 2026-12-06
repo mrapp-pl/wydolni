@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { progressOf, rangeParts } from "./progress";
+import { estimateRange, progressOf, rangeParts } from "./progress";
 
 describe("progressOf", () => {
   it("is under, met (±5 %), over", () => {
@@ -44,5 +44,24 @@ describe("stepPortion", () => {
     expect(stepPortion(1995, 1)).toBe(2000);
     expect(stepPortion(Number.NaN, 1)).toBe(0);
     expect(stepPortion(50, 1, { step: 25, max: 60 })).toBe(60);
+  });
+});
+
+describe("estimateRange", () => {
+  it("widens each item by its confidence and adds the bounds", () => {
+    const r = estimateRange([
+      { value: 200, confidence: "high" },
+      { value: 100, confidence: "low" },
+    ])!;
+    expect(r.low).toBeCloseTo(190 + 70);
+    expect(r.high).toBeCloseTo(210 + 130);
+    expect(r.confidence).toBe("low");
+  });
+  it("keeps high confidence when every item is sure, and ignores unusable values", () => {
+    expect(estimateRange([{ value: 400, confidence: "high" }, { value: Number.NaN, confidence: "low" }])?.confidence).toBe("high");
+  });
+  it("is null without any usable item", () => {
+    expect(estimateRange([])).toBeNull();
+    expect(estimateRange([{ value: 0, confidence: "high" }])).toBeNull();
   });
 });

@@ -42,3 +42,30 @@ export function stepPortion(grams: number, direction: 1 | -1, opts: { step?: num
   const next = direction === 1 ? (Math.floor(grams / step) + 1) * step : (Math.ceil(grams / step) - 1) * step;
   return Math.min(max, Math.max(min, next));
 }
+
+export type EstimateConfidence = "high" | "medium" | "low";
+
+/** Relative uncertainty of one recognised item's quantity, by how sure the recogniser was. */
+export const ESTIMATE_SPREAD: Readonly<Record<EstimateConfidence, number>> = { high: 0.05, medium: 0.15, low: 0.3 };
+
+/**
+ * Range for a sum of estimated values (e.g. kcal of a recognised meal): each item widens by the spread of its
+ * confidence, bounds add up (worst case, no cancelling). `confidence` is the least sure item. Empty input → null.
+ */
+export function estimateRange(
+  items: ReadonlyArray<{ value: number; confidence: EstimateConfidence }>,
+): { low: number; high: number; confidence: EstimateConfidence } | null {
+  const usable = items.filter((i) => Number.isFinite(i.value) && i.value > 0);
+  if (usable.length === 0) return null;
+  const order: EstimateConfidence[] = ["high", "medium", "low"];
+  let low = 0;
+  let high = 0;
+  let worst = 0;
+  for (const { value, confidence } of usable) {
+    const spread = ESTIMATE_SPREAD[confidence];
+    low += value * (1 - spread);
+    high += value * (1 + spread);
+    worst = Math.max(worst, order.indexOf(confidence));
+  }
+  return { low, high, confidence: order[worst]! };
+}
