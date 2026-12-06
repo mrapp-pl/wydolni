@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useMemo, useRef, useState } from "react";
 import { groupGarminFiles, previewGarminWellness, type HealthImportPreview, type PreviewField } from "@wydolni/core/health-import-preview";
 import { createWellnessRepo } from "@wydolni/data/wellness";
@@ -75,9 +76,7 @@ export function GarminImportCard() {
   return (
     <Card aria-labelledby="garmin-import-title">
       <div className="flex flex-col gap-3 p-4">
-        <h2 id="garmin-import-title" className="text-lg font-semibold text-ink">
-          {t("settings.connections.garminImport.title")}
-        </h2>
+        <SectionTitle size="lg" id="garmin-import-title">{t("settings.connections.garminImport.title")}</SectionTitle>
         <p className="text-sm text-muted">{t("settings.connections.garminImport.lead")}</p>
         <div>
           <Button variant="secondary" size="sm" onClick={() => input.current?.click()} disabled={busy}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -51,10 +52,7 @@ type Loaded = { activity: ActivityRow | null; stream: ActivityStreamRow | null }
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <Card className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-ink">{title}</h2>
-        {note ? <p className="text-sm text-muted">{note}</p> : null}
-      </header>
+      <SectionTitle size="lg" note={note}>{title}</SectionTitle>
       {children}
     </Card>
   );
