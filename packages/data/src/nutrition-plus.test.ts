@@ -460,4 +460,13 @@ describe("wpis z produktu i oceny pór dnia", () => {
     expect((await repo.findOrAddFood(genericToFoodInput(banan))).id).toBe(first.id);
     expect(await repo.ownFoods()).toHaveLength(2);
   });
+
+  it("serialises concurrent addWater calls into one row", async () => {
+    const { repo } = setup();
+    const results = await Promise.all([repo.addWater("2026-11-05", 250), repo.addWater("2026-11-05", 250)]);
+    expect(results).toEqual([250, 500]);
+    expect(await repo.waterFor("2026-11-05")).toBe(500);
+    expect(await repo.waterBetween("2026-11-05", "2026-11-05")).toEqual([{ day: "2026-11-05", ml: 500 }]);
+  });
+
 });
