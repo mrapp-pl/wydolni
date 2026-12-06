@@ -222,6 +222,12 @@ export const plGoals = {
       heavier: "{pct}% więcej km niż zwykle ({km} km)",
       basis: "Zwykle = mediana poprzednich tygodni (liczba tygodni: {count}): {usual} km. Sam fakt z Twojego dziennika, bez zaleceń.",
     },
+    sleepConsistency: {
+      title: "Sen w ostatnich 7 dniach",
+      line: "Średnio {avg} h na noc ({nights} zapisanych nocy), różnica między najkrótszą a najdłuższą nocą: {spread} min.",
+      shorter: "{count} z tych nocy było krótszych niż Twoja zwykła ({usual} h).",
+      note: "Sam fakt z Twojego dziennika, bez zaleceń. Pokazujemy go od 4 zapisanych nocy.",
+    },
     patterns: {
       title: "Wzorce",
       summary: "Co łączy się w Twoich danych",

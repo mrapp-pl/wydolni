@@ -7,6 +7,7 @@ import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { weightTrendCard } from "@wydolni/core/weight-trend-card";
 import { patternsCard } from "@wydolni/core/patterns-card";
+import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -53,6 +54,7 @@ export function TrendsScreen() {
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const patterns = patternsCard(days, runDays);
+  const sleep = sleepConsistency(days, today);
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
   // TDEE tygodniowe na dni tygodnia (tylko wynik z Twoich danych — wzór nie jest „trendem”).
@@ -230,6 +232,19 @@ export function TrendsScreen() {
             {t(`goals.trends.volume.${volume.label}`, { pct: volume.pct, km: fmt(volume.km, 1), usual: fmt(volume.usualKm, 1) })}
           </p>
           <p className="text-sm text-muted">{t("goals.trends.volume.basis", { usual: fmt(volume.usualKm, 1), count: volume.windows })}</p>
+        </Card>
+      ) : null}
+
+      {sleep ? (
+        <Card className="flex flex-col gap-1" data-testid="sleep-consistency">
+          <SectionTitle>{t("goals.trends.sleepConsistency.title")}</SectionTitle>
+          <p className="text-md text-ink">
+            {t("goals.trends.sleepConsistency.line", { avg: fmt(sleep.averageHours, 1), nights: sleep.nights, spread: sleep.spreadMinutes })}
+          </p>
+          {sleep.shorterNights && sleep.usualHours !== null ? (
+            <p className="text-md text-ink">{t("goals.trends.sleepConsistency.shorter", { count: sleep.shorterNights, usual: fmt(sleep.usualHours, 1) })}</p>
+          ) : null}
+          <p className="text-sm text-muted">{t("goals.trends.sleepConsistency.note")}</p>
         </Card>
       ) : null}
 

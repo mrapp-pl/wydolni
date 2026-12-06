@@ -7,6 +7,7 @@ import { energyPicture } from "@wydolni/core/goal-plan";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
 import { radius, space } from "@wydolni/ui-tokens";
@@ -126,6 +127,7 @@ function TrendsScreen() {
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const weekObs = trendsObservations({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
+  const sleep = sleepConsistency(days, today);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const forecast = forecastText(weightCard.forecast, today);
   const signed = (v: number, digits: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v), digits)}`;
@@ -164,6 +166,20 @@ function TrendsScreen() {
           {t("goals.trends.insightsNote")}
         </AppText>
       </Card>
+      {sleep ? (
+        <Card>
+          <AppText variant="title">{t("goals.trends.sleepConsistency.title")}</AppText>
+          <AppText>
+            {t("goals.trends.sleepConsistency.line", { avg: fmt(sleep.averageHours, 1), nights: sleep.nights, spread: sleep.spreadMinutes })}
+          </AppText>
+          {sleep.shorterNights && sleep.usualHours !== null ? (
+            <AppText>{t("goals.trends.sleepConsistency.shorter", { count: sleep.shorterNights, usual: fmt(sleep.usualHours, 1) })}</AppText>
+          ) : null}
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.sleepConsistency.note")}
+          </AppText>
+        </Card>
+      ) : null}
       {volume ? (
         <Card>
           <AppText variant="title">{t("goals.trends.volume.title")}</AppText>
