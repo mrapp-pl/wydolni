@@ -10,7 +10,7 @@ import {
   firstRunChoices,
   FIRST_RUN_DISMISS_KEY,
   type FirstRunChoice,
-} from "./first-run";
+} from "@wydolni/core/first-run";
 
 const HREF: Record<FirstRunChoice, string> = {
   plan: `/app/plan${RUN_WALK_HASH.zero}`,
