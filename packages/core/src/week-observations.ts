@@ -117,3 +117,24 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
     .sort((a, b) => OBSERVATION_PRIORITY.indexOf(a.rule) - OBSERVATION_PRIORITY.indexOf(b.rule))
     .slice(0, 3);
 }
+
+export interface NutritionWeekObservationsInput {
+  /** logged meal days / average kcal / average target over logged days with a target (from `weeklyNutritionSummary`) */
+  summary: { loggedDays: number; avgKcal: number; avgTargetKcal: number | null };
+  /** runs of the week; `prevKm` only for a finished week (a partial week would compare unequal spans) */
+  runs: { km: number; prevKm: number | null; runDays: number };
+}
+
+/** Observations for the weekly nutrition card: up to 3, in `OBSERVATION_PRIORITY` order; empty when data is thin. */
+export function nutritionWeekObservations(input: NutritionWeekObservationsInput): Observation[] {
+  const { summary, runs } = input;
+  return weekObservations({
+    loggedDays: summary.loggedDays,
+    volume: { km: runs.km, prevKm: runs.prevKm },
+    runDays: runs.runDays,
+    nutrition:
+      summary.avgTargetKcal !== null
+        ? { loggedDays: summary.loggedDays, avgKcal: summary.avgKcal, targetKcal: summary.avgTargetKcal }
+        : null,
+  });
+}

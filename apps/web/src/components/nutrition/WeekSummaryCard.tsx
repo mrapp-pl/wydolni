@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { weekDates } from "@wydolni/core/calendar";
+import { addDays, weekDates } from "@wydolni/core/calendar";
 import { localDay } from "@wydolni/core/local-day";
 import { mealTotals } from "@wydolni/core/meals";
+import { type Observation, nutritionWeekObservations } from "@wydolni/core/week-observations";
 import { MIN_LOGGED_DAYS_FOR_SUMMARY, type WeeklyNutritionSummary, type NutritionWeekDay, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
-import { resolveNutritionDay } from "@wydolni/data/nutrition-day";
+import { RUN_SPORTS, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { fmt } from "./format";
@@ -17,7 +18,7 @@ type Props = { data: DayData; repos: Repos; health: boolean };
 
 /** Week summary: numbers only (from @wydolni/core), neutral wording; hidden under 3 logged days. */
 export function WeekSummaryCard({ data, repos, health }: Props) {
-  const [summary, setSummary] = useState<{ week: string; value: WeeklyNutritionSummary | null; logged: number; total: number } | null>(null);
+  const [summary, setSummary] = useState<{ week: string; value: WeeklyNutritionSummary | null; observations: Observation[]; logged: number; total: number } | null>(null);
   const weekKey = weekDates(data.day)[0] ?? data.day;
 
   useEffect(() => {
@@ -25,9 +26,10 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
     void (async () => {
       const dates = weekDates(data.day);
       const [from, to] = [dates[0] ?? data.day, dates[6] ?? data.day];
-      const [mealsByDay, activities, goal] = await Promise.all([
+      const [mealsByDay, activities, prevActivities, goal] = await Promise.all([
         Promise.all(dates.map((d) => repos.nutrition.mealsForDay(d))),
         repos.nutrition.activitiesBetween(from, to),
+        repos.nutrition.activitiesBetween(addDays(from, -7), addDays(from, -1)),
         health && data.goalFrom !== null ? activeGoalEnergy(repos.store, localDay()) : Promise.resolve(null),
       ]);
       let weightKg: number | null = null;
@@ -58,7 +60,18 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
           carbsMinG: resolved.target?.macros.carbsRangeG.min ?? null,
         };
       });
-      if (!cancelled) setSummary({ week: from, value: weeklyNutritionSummary(days, weightKg), logged: days.filter((d) => d.logged).length, total: days.length });
+      const value = weeklyNutritionSummary(days, weightKg);
+      const runList = (activities ?? []).filter((a) => RUN_SPORTS.has(a.sport));
+      const km = (list: typeof runList) => list.reduce((sum, a) => sum + (a.distance_m ?? 0) / 1000, 0);
+      // The previous week is comparable only once this week is over.
+      const weekOver = to < localDay();
+      const observations = value
+        ? nutritionWeekObservations({
+            summary: value,
+            runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },
+          })
+        : [];
+      if (!cancelled) setSummary({ week: from, value, observations, logged: days.filter((d) => d.logged).length, total: days.length });
     })();
     return () => {
       cancelled = true;
@@ -97,6 +110,16 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
           <li key={l}>{l}</li>
         ))}
       </ul>
+      {current && current.observations.length > 0 ? (
+        <>
+          <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.observations")}</h3>
+          <ul className="flex flex-col gap-1 text-sm text-ink">
+            {current.observations.map((o) => (
+              <li key={o.rule}>{t(`nutrition.weekSummary.obs.${o.rule}`, o.params)}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>
     </Card>
   );
