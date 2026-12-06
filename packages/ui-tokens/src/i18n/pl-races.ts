@@ -167,6 +167,17 @@ export const plRaces = {
       skipped: "Pominięto biegi z długimi przerwami (czas całkowity wyraźnie dłuższy niż czas ruchu): {count}.",
       disclaimer: "Orientacyjnie, na podstawie Twoich biegów z dziennika (bez danych ze Stravy). Prognoza nie jest oceną zdrowia ani gwarancją wyniku.",
     },
+    goalCheck: {
+      title: "Czy cel jest realny?",
+      basis: "Na podstawie Twojego najlepszego biegu z ostatnich 8 tygodni: {km} km w {time} ({date}).",
+      range: "Orientacyjne widełki czasu na tym dystansie: {fast} – {slow}.",
+      within_reach: "Cel {goal} mieści się w widełkach.",
+      ambitious: "Cel {goal} jest ambitny — leży tuż poniżej widełek.",
+      far_off: "Cel {goal} jest wyraźnie poniżej widełek z Twoich ostatnich biegów.",
+      not_enough_data: "Za mało biegów z ostatnich 8 tygodni w dzienniku (potrzebne co najmniej {min}, masz {count}), więc nie oceniam celu. Gdy dodasz kolejne biegi, wynik pojawi się tutaj.",
+      skipped: "Pominięto biegi z długimi przerwami (czas całkowity wyraźnie dłuższy niż czas ruchu): {count}.",
+      disclaimer: "Orientacyjnie, na podstawie Twoich biegów z dziennika (bez danych ze Stravy). To wskazówka treningowa, nie obietnica wyniku ani ocena zdrowia.",
+    },
     taper: {
       title: "Taper",
       intro: "Szczyt Twojego planu to {peak} km tygodniowo. Ostatnie 3 tygodnie możesz zmniejszyć objętość (80 / 60 / 40% szczytu), intensywność zostaje.",
