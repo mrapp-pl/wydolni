@@ -1,4 +1,8 @@
+import { useEffect, useState } from "react";
 import { router } from "expo-router";
+import { isFirstRun } from "@wydolni/core/first-run";
+import { createNutritionRepo } from "@wydolni/data/nutrition";
+import { store } from "@/lib/data";
 import { addDays, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
 import { formatPace } from "@wydolni/core/time";
@@ -8,6 +12,7 @@ import { raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
+import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
 import { Badge } from "@/components/ui/Badge";
 import { Row } from "@/components/ui/Row";
@@ -23,9 +28,11 @@ import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
+const nutrition = createNutritionRepo(store);
+
 async function load(today: string) {
   const week = weekDates(today);
-  const [athlete, days, executed, upcoming, history, recent] = await Promise.all([
+  const [athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday] = await Promise.all([
     loadAthlete(today),
     repos.plan.listRange(week[0]!, week[6]!),
     repos.plan.executed(week[0]!, week[6]!),
@@ -33,13 +40,28 @@ async function load(today: string) {
     repos.races.calibrationHistory(),
     // Pół roku wstecz wystarcza, żeby policzyć serię tygodni z bieganiem.
     repos.plan.executed(addDays(week[0]!, -26 * 7), week[6]!),
+    repos.plan.listRange(today, addDays(today, 120)),
+    nutrition.mealsForDay(today),
   ]);
-  return { athlete, days, executed, upcoming, history, activeDates: recent.map((e) => e.date) };
+  return {
+    athlete,
+    days,
+    executed,
+    upcoming,
+    history,
+    activeDates: recent.map((e) => e.date),
+    hasUpcomingPlan: futurePlan.length > 0,
+    kcalToday: mealsToday.reduce((sum, m) => sum + (m.kcal ?? 0), 0),
+  };
 }
 
 export default function TodayScreen() {
   const { c } = useAppTheme();
   const { data, today, failed, reload } = useLocalData(load);
+  const [firstRunSkipped, setFirstRunSkipped] = useState<boolean | null>(null);
+  useEffect(() => {
+    readFirstRunDismissed().then(setFirstRunSkipped, () => setFirstRunSkipped(false));
+  }, []);
   if (!data || !today) {
     return (
       <Screen>
@@ -84,11 +106,15 @@ export default function TodayScreen() {
   const streak = streakSummary(data.activeDates, today);
   const weekHasData = data.days.length > 0 || data.executed.length > 0;
 
+  const firstRun = firstRunSkipped === false && isFirstRun(data, data.kcalToday);
+  const mode = data.athlete.profile?.user_type ?? "both";
+
   return (
     <Screen>
       <AppText tone="muted">
         {weekdayLong(today)}, {dayMonth(today)}
       </AppText>
+      {firstRun ? <FirstRunCard userType={mode} onDismiss={() => setFirstRunSkipped(true)} /> : null}
       <QuickLogRow
         accessibilityLabel={t("nutrition.quickLog.label")}
         actions={[
