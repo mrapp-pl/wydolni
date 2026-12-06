@@ -41,6 +41,7 @@ export * from "./wind-pace";
 export * from "./plate-split";
 export * from "./personal-portions";
 export * from "./health-import";
+export * from "./health-json";
 export * from "./apple-health-parser";
 export * from "./garmin-wellness";
 export * from "./health-import-preview";
