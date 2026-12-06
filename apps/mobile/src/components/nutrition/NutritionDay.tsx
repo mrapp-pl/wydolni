@@ -34,6 +34,7 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
+import { useToast } from "@/components/ui/Toast";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
@@ -170,6 +171,7 @@ function SettingsForm({
 
 export function NutritionDay() {
   const { c } = useAppTheme();
+  const toast = useToast();
   const repos = useMemo(
     () => ({ nutrition: createNutritionRepo(store), wellness: createWellnessRepo(store), consents: createConsentsRepo(store) }),
     [],
@@ -362,7 +364,13 @@ export function NutritionDay() {
           perKg={resolved.waterMlPerKg}
           weightKg={resolved.weightKg}
           strip={{ day, rows: data.waterRows, trainingDates: data.trainingDates }}
-          onAdd={(delta) => void repos.nutrition.addWater(day, delta).then(reload)}
+          onAdd={(delta) =>
+            void repos.nutrition.addWater(day, delta).then(() => {
+              // Dodanie wody: potwierdzenie z „Cofnij” (odejmuje dokładnie tyle, ile dodano).
+              if (delta > 0) toast.show({ message: t("nutrition.water.added", { ml: delta }), undoLabel: t("common.undo"), onUndo: () => void repos.nutrition.addWater(day, -delta).then(reload) });
+              return reload();
+            })
+          }
         />
       </View>
 

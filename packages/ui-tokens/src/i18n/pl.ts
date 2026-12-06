@@ -377,6 +377,7 @@ export const pl = {
     screenNotFoundLead: "Takiego ekranu nie ma w aplikacji. Wróć na start.",
     saveError: "Nie udało się zapisać. Spróbuj ponownie.",
     cancel: "Anuluj",
+    undo: "Cofnij",
     remove: "Usuń",
     fixFields: { one: "Popraw {count} pole", few: "Popraw {count} pola", many: "Popraw {count} pól", other: "Popraw {count} pola" },
   },

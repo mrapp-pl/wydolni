@@ -396,6 +396,7 @@ export const plNutrition = {
     addLabel: "Dodaj {ml} ml wody",
     undo: "−250 ml",
     undoLabel: "Odejmij 250 ml wody",
+    added: "Dodano {ml} ml wody",
     reached: "Cel osiągnięty.",
     remaining: "Zostało {ml} ml.",
     goalHint: "Cel {perKg} ml/kg (zalecane 30–35 ml/kg, u Ciebie {min}–{max} ml). Zmienisz go w danych do wyliczeń.",
