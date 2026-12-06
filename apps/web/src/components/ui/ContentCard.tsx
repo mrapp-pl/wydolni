@@ -7,7 +7,7 @@ import { CARD_LINK, CARD_LINKED } from "./card-link";
 type ContentCardProps = {
   href: string;
   title: string;
-  /** One-line description. */
+  /** One short sentence; shown in full (never clamped mid-clause). */
   description?: string;
   /** Meta line, e.g. reading time or type. */
   meta?: string;
@@ -59,7 +59,7 @@ export function ContentCard({ href, title, description, meta, variant = "icon", 
             {title}
           </Link>
         </h3>
-        {description && !compact ? <p className={`line-clamp-2 text-sm text-muted ${compactOnPhone ? "hidden sm:block" : ""}`}>{nbspPl(description)}</p> : null}
+        {description && !compact ? <p className={`text-sm text-muted ${compactOnPhone ? "hidden sm:block" : ""}`}>{nbspPl(description)}</p> : null}
         {meta ? <p className="text-xs text-muted">{meta}</p> : null}
       </div>
     </Card>
