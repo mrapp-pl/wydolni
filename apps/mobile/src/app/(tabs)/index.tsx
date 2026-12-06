@@ -17,6 +17,7 @@ import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
+import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
 import { Badge } from "@/components/ui/Badge";
@@ -138,6 +139,7 @@ export default function TodayScreen() {
         ]}
       />
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} /> : null}
+      <ReluctanceCard />
       {data.athlete.zones.t10k === null ? (
         <Card>
           <AppText>{t("plan.today.profileHint")}</AppText>
