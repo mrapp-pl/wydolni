@@ -57,7 +57,7 @@ export const pl = {
   },
   nav: {
     today: "Dziś",
-    dashboard: "Pulpit",
+    dashboard: "Dziś",
     plan: "Plan",
     journal: "Aktywności",
     races: "Starty",

@@ -1,7 +1,7 @@
 // Teksty pulpitu („kokpit”, PL): pierwsza strona panelu — postęp celów, dzisiejszy dzień, tydzień.
 // Krótko: etykieta + liczba. Opisy i wyjaśnienia zostają na ekranach modułów.
 export const plDashboard = {
-  title: "Pulpit",
+  title: "Dziś",
   greeting: { morning: "Dzień dobry", day: "Cześć", evening: "Dobry wieczór" },
   quick: { meal: "Posiłek", workout: "Trening", weight: "Pomiar" },
   goals: {
