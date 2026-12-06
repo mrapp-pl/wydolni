@@ -7,7 +7,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
-import { Card } from "@/components/ui/Card";
+import { Loading } from "@/components/plan/ui";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
@@ -46,16 +46,12 @@ export function NutritionScreen() {
   const day = picked ?? (fromLink && isDay(fromLink) ? fromLink : today);
   const repos = useRepos();
   const { states } = useConsents();
-  const { data, reload } = useDayData(repos, day, states ? states.health_data.granted : null);
+  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null);
 
   if (!day || !data) {
     return (
       <PanelPage title={t("panel.nutrition.title")} backToMore>
-        <Card>
-          <p className="text-sm text-muted" role="status">
-            {t("common.loading")}
-          </p>
-        </Card>
+        <Loading text={t("common.loading")} error={error} onRetry={reload} />
       </PanelPage>
     );
   }

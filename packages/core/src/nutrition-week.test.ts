@@ -117,3 +117,18 @@ describe("loggingCoverage", () => {
     expect(loggingCoverage(["2026-11-30", "2026-11-29", "2026-12-07"], "2026-12-06")).toMatchObject({ last7: 1, last14: 2 });
   });
 });
+
+describe("weeklyNutritionSummary with an open day", () => {
+  it("ignores today's partial log in averages and thresholds", () => {
+    const days = [day(1), day(2), day(3), day(4, { open: true, eatenKcal: 400 })];
+    const s = weeklyNutritionSummary(days, 70);
+    expect(s?.loggedDays).toBe(3);
+    expect(s?.totalDays).toBe(4);
+    expect(s?.avgKcal).toBeCloseTo(2000);
+    expect(s?.avgDiffKcal).toBeCloseTo(-200);
+  });
+
+  it("needs three finished days: two plus a partial today is not enough", () => {
+    expect(weeklyNutritionSummary([day(1), day(2), day(3, { open: true, eatenKcal: 400 })], 70)).toBeNull();
+  });
+});
