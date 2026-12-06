@@ -1,0 +1,47 @@
+"use client";
+
+import type { TrendDay } from "@wydolni/core/trends";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { SectionTitle } from "@/components/plan/ui";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { readinessView } from "./readiness-model";
+
+/**
+ * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: rendered only on the
+ * private panel and only when the caller has checked the health consent. The verdict is always spelled out in words.
+ */
+export function ReadinessCard({ days, today }: { days: readonly TrendDay[]; today: string }) {
+  const view = readinessView(days, today);
+  return (
+    <Card className="flex flex-col gap-2" aria-labelledby="readiness-title">
+      <div id="readiness-title">
+        <SectionTitle>{t("dashboard.readiness.title")}</SectionTitle>
+      </div>
+      {view.kind === "none" ? (
+        <p className="text-sm text-muted">{t("dashboard.readiness.none")}</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className="min-h-6">{t(`dashboard.readiness.verdict.${view.verdict}`)}</Badge>
+            <p className="text-md text-ink">{t(`dashboard.readiness.sentence.${view.verdict}`)}</p>
+          </div>
+          {view.confidence === "low" ? <p className="text-sm text-muted">{t("dashboard.readiness.lowConfidence")}</p> : null}
+          <details className="text-sm text-ink">
+            <summary className="min-h-11 cursor-pointer py-3 font-medium">{t("dashboard.readiness.why")}</summary>
+            {view.reasons.length === 0 ? (
+              <p className="text-muted">{t("dashboard.readiness.noReasons")}</p>
+            ) : (
+              <ul className="flex list-disc flex-col gap-1 pl-5">
+                {view.reasons.map((r) => (
+                  <li key={r.code}>{t(`dashboard.readiness.reasons.${r.code}`, { value: r.values.value ?? "", baseline: r.values.baseline ?? "" })}</li>
+                ))}
+              </ul>
+            )}
+          </details>
+          <p className="text-sm text-muted">{t("dashboard.readiness.note")}</p>
+        </>
+      )}
+    </Card>
+  );
+}

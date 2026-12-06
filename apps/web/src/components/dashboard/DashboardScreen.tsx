@@ -27,6 +27,7 @@ import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "./first-run";
+import { ReadinessCard } from "./ReadinessCard";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
 import {
@@ -233,6 +234,8 @@ export function DashboardScreen() {
       {firstRun ? null : (
         <>
           <GoalTiles tiles={tiles} missing={missing} />
+
+          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} /> : null}
 
           {showRun ? <ReluctanceCard /> : null}
 
