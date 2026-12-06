@@ -11,7 +11,7 @@ import { HABIT_DEFAULTS } from "@wydolni/core/habits";
 import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
-import { isRecapWindow, weekRecap, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
+import { isRecapWindow, weekRecap, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, userTypeFrom } from "@wydolni/data/goals";
 import { planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import type { UserType } from "@wydolni/data/profile";
@@ -241,12 +241,13 @@ export function buildTiles(data: DashboardData, today: string, granted: GrantedC
 
     const streak = streakSummary(data.activeDates, today);
     if (streak.kind !== "none") {
+      const note = streakShieldNote(streak);
       const sub =
-        streak.kind === "comeback"
+        note === "comeback"
           ? t("dashboard.tiles.streak.comebackSub")
-          : streak.shieldAvailable
+          : note === "ready"
             ? t("dashboard.tiles.streak.shieldReady")
-            : streak.shieldsUsed > 0
+            : note === "used"
               ? t("dashboard.tiles.streak.shieldUsed", { count: streak.shieldsUsed })
               : t("dashboard.tiles.streak.plain");
       tiles.push({

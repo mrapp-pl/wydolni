@@ -1,7 +1,7 @@
 import { addDays } from "./calendar";
 import { describe, expect, it } from "vitest";
 import { complianceOf, isRecapWindow, weekRecap, weightChangeKg, weekRecovery, weekStreak, forgivingStreak,
-  weekConsistency, streakSummary, type RecapDay } from "./week-recap";
+  weekConsistency, streakSummary, streakShieldNote, type RecapDay } from "./week-recap";
 
 const plan = (distanceKm: number, durationS = 0, skipped = false) => ({ distanceKm, durationS, skipped });
 const done = (distanceKm: number, durationS = 0) => ({ distanceKm, durationS });
@@ -248,5 +248,15 @@ describe("weekConsistency", () => {
   });
   it("daty z przyszłości są ignorowane", () => {
     expect(weekConsistency(["2027-02-01"], today)).toMatchObject({ longest: 0, enough: false });
+  });
+});
+
+describe("streakShieldNote", () => {
+  it("picks the note for each streak state", () => {
+    const base = { weeks: 3, shieldsUsed: 0, shieldAvailable: false, kind: "running" as const };
+    expect(streakShieldNote(base)).toBe("plain");
+    expect(streakShieldNote({ ...base, shieldAvailable: true })).toBe("ready");
+    expect(streakShieldNote({ ...base, shieldsUsed: 2 })).toBe("used");
+    expect(streakShieldNote({ ...base, weeks: 0, kind: "comeback" })).toBe("comeback");
   });
 });
