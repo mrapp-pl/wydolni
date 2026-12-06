@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { normalizeClockTime } from "@wydolni/core/race-day";
 import type { FuelIntake } from "@wydolni/core/fueling";
+import { goalCheck } from "@wydolni/core/goal-check";
 import { longRunReadiness } from "@wydolni/core/long-run-readiness";
 import { raceBlockSummary, raceStrategy } from "@wydolni/core/race-hub";
 import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
@@ -27,7 +28,7 @@ import { CourseCard } from "./CourseCard";
 import { FuelCard } from "./FuelCard";
 import { downloadCalendar } from "./ical";
 import { productName } from "./labels";
-import { AfterRaceSplits, BlockCard, LessonsCard, PacingCard, RaceDayCard, ReadinessCard, ShoesCard, TaperCard } from "./sections";
+import { AfterRaceSplits, BlockCard, GoalCheckCard, LessonsCard, PacingCard, RaceDayCard, ReadinessCard, ShoesCard, TaperCard } from "./sections";
 import { Notice } from "@/components/ui/Notice";
 
 async function load(id: string, today: string) {
@@ -89,6 +90,11 @@ export function RaceHub({ id }: { id: string }) {
   const readiness =
     race.priority === "A" && !finished && race.goal_time_s && Math.abs(km - 42.195) < 0.5 && days > 0 && days <= 56
       ? longRunReadiness(hub.recentRuns, race.goal_time_s, today)
+      : null;
+  // „Czy cel jest realny?”: pozostałe dystanse 3–25 km z celem (maraton ma własną próbę generalną), start jeszcze przed nami.
+  const goalCheckResult =
+    !finished && race.goal_time_s && days > 0 && km <= 25
+      ? goalCheck(hub.recentRuns, { distanceKm: km, timeS: race.goal_time_s }, today)
       : null;
   const byId = new Map(hub.products.map((p) => [p.id, p]));
   const intakeLabel = (x: FuelIntake) => `${formatKm(x.km)} km · ${productName(byId.get(x.productId))} · ${x.carbsG} g`;
@@ -254,6 +260,8 @@ export function RaceHub({ id }: { id: string }) {
       <RaceDayCard items={strategy.day} />
 
       {readiness && race.goal_time_s ? <ReadinessCard readiness={readiness} goalS={race.goal_time_s} /> : null}
+
+      {goalCheckResult && race.goal_time_s ? <GoalCheckCard check={goalCheckResult} goalS={race.goal_time_s} /> : null}
 
       {taper ? <TaperCard preview={taper} /> : null}
 

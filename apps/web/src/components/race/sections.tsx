@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ActivitySample } from "@wydolni/core/activity-model";
 import { splits } from "@wydolni/core/activity-analysis";
+import { GOAL_CHECK_MIN_RUNS, type GoalCheck } from "@wydolni/core/goal-check";
 import type { LongRunReadiness } from "@wydolni/core/long-run-readiness";
 import { serializeStartCardState } from "@wydolni/core/start-card-url";
 import type { RaceBlockSummary } from "@wydolni/core/race-hub";
@@ -365,6 +366,31 @@ export function ReadinessCard({ readiness, goalS }: { readiness: LongRunReadines
       )}
       {readiness.skippedPaused > 0 ? <p className="text-sm text-muted">{t("races.hub.readiness.skipped", { count: readiness.skippedPaused })}</p> : null}
       <p className="text-sm text-muted">{t("races.hub.readiness.disclaimer")}</p>
+    </Card>
+  );
+}
+
+/** „Czy cel jest realny?”: cel na tle widełek z ostatnich biegów (#1285). Widełki, nie jedna liczba; bez ocen zdrowotnych. */
+export function GoalCheckCard({ check, goalS }: { check: GoalCheck; goalS: number }) {
+  const { verdict, range, basis } = check;
+  return (
+    <Card className="flex flex-col gap-3">
+      <SectionTitle>{t("races.hub.goalCheck.title")}</SectionTitle>
+      {verdict === "not_enough_data" || !range || !basis ? (
+        <p className="text-md text-ink">{t("races.hub.goalCheck.not_enough_data", { min: GOAL_CHECK_MIN_RUNS, count: check.usedCount })}</p>
+      ) : (
+        <>
+          <p className="text-md text-ink">
+            {t("races.hub.goalCheck.basis", { km: formatKm(basis.distanceKm), time: formatDuration(basis.durationS), date: dayLabel(basis.date) })}
+          </p>
+          <p className="text-md font-semibold text-ink">
+            {t("races.hub.goalCheck.range", { fast: formatDuration(range.fast), slow: formatDuration(range.slow) })}
+          </p>
+          <p className="text-md text-ink">{t(`races.hub.goalCheck.${verdict}`, { goal: formatDuration(goalS) })}</p>
+        </>
+      )}
+      {check.skippedPaused > 0 ? <p className="text-sm text-muted">{t("races.hub.goalCheck.skipped", { count: check.skippedPaused })}</p> : null}
+      <p className="text-sm text-muted">{t("races.hub.goalCheck.disclaimer")}</p>
     </Card>
   );
 }
