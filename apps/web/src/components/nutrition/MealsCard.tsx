@@ -43,21 +43,33 @@ function reasonsText(group: MealGroup): string | null {
   return reasons.length > 0 ? reasons.map((r) => t(`nutrition.quality.reasons.${r.code}`)).join(" · ") : null;
 }
 
-/** Kopiowanie z innego dnia (domyślnie z wczoraj): cały dzień albo jedna pora. */
-function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: (message: string) => void }) {
-  const [from, setFrom] = useState(addDays(day, -1));
+/** Kopiowanie z innego dnia (domyślnie z wczoraj) albo z tego dnia na inny: cały dzień albo jedna pora. */
+function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: (message: string, undoIds?: string[]) => void }) {
+  const [direction, setDirection] = useState<"from" | "to">("from");
+  const [other, setOther] = useState(addDays(day, -1));
   const [what, setWhat] = useState<"all" | MealType>("all");
+
+  function changeDirection(next: "from" | "to") {
+    setDirection(next);
+    setOther(addDays(day, next === "from" ? -1 : 1));
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!isDay(from)) return;
-    const count = await repos.nutrition.copyMeals(from, day, { fromType: what === "all" ? null : what });
-    onDone(count > 0 ? t("nutrition.meals.copied", { count }) : t("nutrition.meals.copyNothing"));
+    if (!isDay(other) || other === day) return;
+    const [fromDay, toDay] = direction === "from" ? [other, day] : [day, other];
+    const ids = await repos.nutrition.copyMealsTracked(fromDay, toDay, { fromType: what === "all" ? null : what });
+    if (ids.length === 0) return onDone(t("nutrition.meals.copyNothing"));
+    onDone(direction === "from" ? t("nutrition.meals.copied", { count: ids.length }) : t("nutrition.meals.copiedTo", { count: ids.length, day: other }), ids);
   }
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-end gap-3 rounded-control border border-line p-4" aria-label={t("nutrition.meals.copyDay")}>
-      <Field label={t("nutrition.meals.copyFrom")} type="date" value={from} max={day} onChange={(e) => setFrom(e.target.value)} className="min-w-0 basis-44" />
+      <Select label={t("nutrition.meals.copyDirection")} value={direction} onChange={(e) => changeDirection(e.target.value as "from" | "to")} className="min-w-0 basis-56">
+        <option value="from">{t("nutrition.meals.copyDirFrom")}</option>
+        <option value="to">{t("nutrition.meals.copyDirTo")}</option>
+      </Select>
+      <Field label={t(direction === "from" ? "nutrition.meals.copyFrom" : "nutrition.meals.copyTo")} type="date" value={other} max={direction === "from" ? day : undefined} onChange={(e) => setOther(e.target.value)} className="min-w-0 basis-44" />
       <Select label={t("nutrition.meals.copyWhat")} value={what} onChange={(e) => setWhat(e.target.value as "all" | MealType)} className="min-w-0 basis-48">
         <option value="all">{t("nutrition.meals.copyAll")}</option>
         {MEAL_TYPES.map((type) => (
@@ -145,6 +157,14 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [undoIds, setUndoIds] = useState<string[]>([]);
+
+  async function undoCopy() {
+    await repos.nutrition.removeMeals(undoIds);
+    setUndoIds([]);
+    setStatus(null);
+    onSaved();
+  }
 
   async function remove(id: string) {
     await repos.nutrition.removeMeal(id);
@@ -184,8 +204,9 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
         <CopyPanel
           day={data.day}
           repos={repos}
-          onDone={(message) => {
+          onDone={(message, ids) => {
             setStatus(message);
+            setUndoIds(ids ?? []);
             setCopying(false);
             onSaved();
           }}
@@ -195,8 +216,13 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
       {adding ? <AddMealForm data={data} repos={repos} onClose={() => setAdding(false)} onSaved={onSaved} /> : null}
 
       {status ? (
-        <p role="status" className="text-md text-ink">
+        <p role="status" className="flex flex-wrap items-center gap-3 text-md text-ink">
           {status}
+          {undoIds.length > 0 ? (
+            <Button variant="ghost" onClick={() => void undoCopy()}>
+              {t("nutrition.meals.undo")}
+            </Button>
+          ) : null}
         </p>
       ) : null}
 

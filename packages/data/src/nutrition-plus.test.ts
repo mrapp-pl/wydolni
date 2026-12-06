@@ -102,6 +102,19 @@ describe("Żywienie+ w repozytorium", () => {
     expect(await repo.mealsForDay("2026-11-01")).toHaveLength(3);
   });
 
+  it("kopia na inny dzień dopisuje wpisy i da się cofnąć tylko ją", async () => {
+    const { repo } = setup();
+    await repo.addMeal({ day: "2026-03-28", meal_type: "lunch", name: "Obiad", kcal: 700 });
+    await repo.addMeal({ day: "2026-03-29", meal_type: "lunch", name: "Zupa", kcal: 300 });
+    const ids = await repo.copyMealsTracked("2026-03-28", "2026-03-29");
+    expect(ids).toHaveLength(1);
+    expect((await repo.mealsForDay("2026-03-29")).map((m) => m.name)).toEqual(["Zupa", "Obiad"]);
+    expect(await repo.copyMealsTracked("2026-03-27", "2026-03-29")).toEqual([]);
+    await repo.removeMeals(ids);
+    expect((await repo.mealsForDay("2026-03-29")).map((m) => m.name)).toEqual(["Zupa"]);
+    expect(await repo.mealsForDay("2026-03-28")).toHaveLength(1);
+  });
+
   it("ostatnie produkty: najnowsze najpierw, bez powtórzeń i usuniętych", async () => {
     const { repo } = setup();
     const a = await repo.addFood({ name: "A", kcal_per_100g: 100 });
