@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
+import { adaptNextWeek, weeklyAdherence } from "@wydolni/core/plan-adherence";
 import { adaptAfterBreak, adaptAfterMissed, adaptForFeeling, ILL_RETURN_DAYS, skippedDaysBefore, type AdaptChange, type FeelingReason } from "@wydolni/core/plan-adapt";
 import type { PlanDayRow } from "@wydolni/data/plan";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -262,6 +263,86 @@ export function BreakReturnCard({ today, onApplied, onVisible }: { today: string
         <Button variant="ghost" onClick={dismiss}>
           {t("plan.adapt.breakDismiss")}
         </Button>
+      </div>
+    </Card>
+  );
+}
+
+const ADHERENCE_DISMISS_KEY = "wydolni.adherence.dismissed";
+
+const adherenceDismissed = (weekStart: string) => {
+  try {
+    return window.localStorage.getItem(ADHERENCE_DISMISS_KEY) === weekStart;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Propozycja na bieżący tydzień po przeglądzie poprzedniego (`weeklyAdherence`): po tygodniu z mniej niż połową treningów
+ * — krótsze biegi; po częściowo zrobionym — tylko informacja, bez nadrabiania. Nic nie zmienia się samo: „Zastosuj zmiany”
+ * zapisuje, „Zostaw plan bez zmian” chowa kartę do końca tygodnia (pamięć przeglądarki, bez bazy).
+ */
+export function AdherenceCard({ today, onApplied }: { today: string; onApplied: () => void }) {
+  const weekStart = startOfWeek(today);
+  const [data, setData] = useState<{ rows: PlanDayRow[] } | null>(null);
+  const [hidden, setHidden] = useState(true);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    void repos()
+      .plan.listRange(addDays(weekStart, -7), addDays(weekStart, 6))
+      .then((rows) => {
+        if (!alive) return;
+        setData({ rows });
+        setHidden(adherenceDismissed(weekStart));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [weekStart, version]);
+
+  if (!data || hidden) return null;
+  const days = data.rows.map(toAdaptDay);
+  const { next } = weeklyAdherence(days, { weekOf: addDays(weekStart, -7) });
+  const changes = adaptNextWeek(days, { proposal: next, from: today });
+  const info = next.code === "REPEAT_WEEK";
+  if (changes.length === 0 && !info) return null;
+
+  function dismiss() {
+    try {
+      window.localStorage.setItem(ADHERENCE_DISMISS_KEY, weekStart);
+    } catch {
+      // brak pamięci przeglądarki — karta schowa się do odświeżenia
+    }
+    setHidden(true);
+  }
+
+  async function apply() {
+    await applyChanges(changes, data?.rows ?? []);
+    setVersion((v) => v + 1);
+    onApplied();
+  }
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <SectionTitle>{t("plan.adapt.adherence.title")}</SectionTitle>
+      <p className="max-w-prose text-md text-muted">{t(info ? "plan.adapt.adherence.repeat" : "plan.adapt.adherence.reduce")}</p>
+      {info ? null : <ChangeList changes={changes} rows={data.rows} />}
+      <div className="flex flex-wrap gap-3">
+        {info ? (
+          <Button variant="secondary" onClick={dismiss}>
+            {t("plan.adapt.adherence.ok")}
+          </Button>
+        ) : (
+          <>
+            <Button onClick={() => void apply()}>{t("plan.adapt.apply")}</Button>
+            <Button variant="ghost" onClick={dismiss}>
+              {t("plan.adapt.adherence.dismiss")}
+            </Button>
+          </>
+        )}
       </div>
     </Card>
   );

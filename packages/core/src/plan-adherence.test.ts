@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdaptDay } from "./plan-adapt";
-import { MISSED_WEEK_FACTOR, weeklyAdherence } from "./plan-adherence";
+import { adaptNextWeek, MISSED_WEEK_FACTOR, weeklyAdherence } from "./plan-adherence";
 import { WEEK_RULES } from "./rules";
 
 let n = 0;
@@ -102,5 +102,37 @@ describe("weeklyAdherence", () => {
       expect(r.next.factor).toBeLessThanOrEqual(1);
       expect(r.next.factor).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("adaptNextWeek", () => {
+  const reduce = { code: "REDUCE_LOAD", factor: 0.8 } as const;
+  // Monday 23.11.2026 … Sunday 29.11.2026
+  const next = [
+    day("2026-11-23", 10, "done"),
+    day("2026-11-25", 10, "planned"),
+    day("2026-11-27", 2, "planned"),
+    day("2026-11-29", 20, "planned"),
+    day("2026-11-30", 10, "planned"),
+  ];
+
+  it("shortens only pending runs of that week from the given day, never lengthens", () => {
+    const changes = adaptNextWeek(next, { proposal: reduce, from: "2026-11-24" });
+    expect(changes.map((c) => [c.date, c.action, c.action === "shorten" ? c.distanceKm : null])).toEqual([
+      ["2026-11-25", "shorten", 8],
+      ["2026-11-27", "shorten", 1.5],
+      ["2026-11-29", "shorten", 16],
+    ]);
+    expect(changes.every((c) => c.reason === "adherenceEase")).toBe(true);
+  });
+
+  it("leaves races and non-reducing proposals alone", () => {
+    expect(adaptNextWeek([day("2026-11-25", 21, "planned", { kind: "race" })], { proposal: reduce, from: "2026-11-24" })).toEqual([]);
+    for (const code of ["KEEP", "REPEAT_WEEK", "NO_PLAN"] as const) expect(adaptNextWeek(next, { proposal: { code, factor: 1 }, from: "2026-11-24" })).toEqual([]);
+  });
+
+  it("scales time-based days in 5-minute steps", () => {
+    const [c] = adaptNextWeek([day("2026-11-25", 0, "planned", { durationS: 3600 })], { proposal: reduce, from: "2026-11-24" });
+    expect(c).toMatchObject({ action: "shorten", distanceKm: 0, durationS: 3000 });
   });
 });

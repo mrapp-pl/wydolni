@@ -207,6 +207,7 @@ export const plPlan = {
       availableDrop: "w tym tygodniu zrobisz mniej treningów, a zostawiamy te najważniejsze — bez nadrabiania",
       availableEase: "ten akcent wypadałby tuż obok innego mocnego dnia",
       minimum: "10 minut też się liczy, a seria idzie dalej",
+      adherenceEase: "po tygodniu z mniejszą liczbą treningów wracasz łagodniej",
     },
     note: {
       tiredQuality: "Zmienione: zmęczenie.",
@@ -224,8 +225,16 @@ export const plPlan = {
       availableDrop: "Pominięte: w tym tygodniu mniej treningów.",
       availableEase: "Zamiana na spokojny trucht: bez dwóch mocnych dni z rzędu.",
       minimum: "Wersja minimum: 10 minut.",
+      adherenceEase: "Lżej: po tygodniu z mniejszą liczbą treningów.",
     },
     minimumTitle: "Minimum na dziś: 10 minut",
+    adherence: {
+      title: "Propozycja na ten tydzień",
+      reduce: "W zeszłym tygodniu udało się zrobić mniej niż połowę zaplanowanych treningów. Proponuję łagodniejszy powrót: biegi krótsze o około 20%. Plan zmieni się dopiero po kliknięciu „Zastosuj zmiany”.",
+      repeat: "W zeszłym tygodniu zrobiono większość treningów, ale nie wszystkie. Ten tydzień zostaje jak w planie, bez nadrabiania zaległości.",
+      dismiss: "Zostaw plan bez zmian",
+      ok: "Rozumiem",
+    },
   },
   pause: {
     open: "Wstrzymaj plan",

@@ -18,6 +18,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useSave } from "@/components/ui/useSave";
 import { GoalTiles } from "./GoalTiles";
 import {
+  AdherenceCard,
   BreakReturnCard,
   FEELING_HASH,
   MissedCard,
@@ -252,6 +253,10 @@ export function DashboardScreen() {
 
           {showRun && data.hasUpcomingPlan && !breakShown ? (
             <MissedCard today={today} onApplied={reload} />
+          ) : null}
+
+          {showRun && data.hasUpcomingPlan && !breakShown ? (
+            <AdherenceCard today={today} onApplied={reload} />
           ) : null}
 
           <div className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
