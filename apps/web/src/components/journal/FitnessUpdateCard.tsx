@@ -6,6 +6,7 @@ import { athleteZones } from "@wydolni/core/athlete";
 import { todayLocal } from "@wydolni/core/calendar";
 import { bestEfforts } from "@wydolni/core/best-efforts";
 import { suggestFitnessUpdate, type FitnessUpdateSuggestion } from "@wydolni/core/fitness-update";
+import { applyFitnessSuggestion as applyFitness } from "@wydolni/data/fitness-update";
 import { athleteInputFromZones, type ProfileRepo, type ZonesRow } from "@wydolni/data/profile";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -31,29 +32,8 @@ function writeDismissed(activityId: string) {
 }
 
 /** Nowa wersja stref = poprzednia z podmienionym T10K; tętno i dane z badania zostają bez zmian. */
-export async function applyFitnessSuggestion(
-  repo: Pick<ProfileRepo, "addVersion">,
-  current: ZonesRow,
-  suggestion: FitnessUpdateSuggestion,
-  today: string,
-) {
-  const base = athleteInputFromZones(current);
-  const basis = { kind: "10k" as const, timeSeconds: Math.round(suggestion.suggestedT10kSPerKm * 10) };
-  const zones = athleteZones({ ...base, basis, t10k: null });
-  return repo.addVersion({
-    validFrom: today,
-    source: current.lt1_hr && current.lt2_hr ? "lab_test" : "field_test",
-    hrMax: current.hr_max,
-    hrRest: current.hr_rest,
-    lthr: current.lthr,
-    lt1Hr: current.lt1_hr,
-    lt2Hr: current.lt2_hr,
-    lt1PaceSecPerKm: current.lt1_pace_s_per_km,
-    lt2PaceSecPerKm: current.lt2_pace_s_per_km,
-    paceZones: { basis, t10k: zones.t10k },
-    hrZones: zones.hr,
-    note: t("journal.fitness.saveNote", { date: suggestion.basis.date }),
-  });
+export function applyFitnessSuggestion(repo: Pick<ProfileRepo, "addVersion">, current: ZonesRow, suggestion: FitnessUpdateSuggestion, today: string) {
+  return applyFitness(repo, current, suggestion, today, t("journal.fitness.saveNote", { date: suggestion.basis.date }));
 }
 
 /**
