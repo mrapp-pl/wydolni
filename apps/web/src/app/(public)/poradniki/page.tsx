@@ -3,7 +3,6 @@ import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
-import { CalcSuggestLink } from "@/components/site/CalcSuggestLink";
 import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
 import { ContentCard } from "@/components/ui/ContentCard";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -279,7 +278,6 @@ export default function GuidesHubPage() {
         </Link>
         .
       </p>
-      <CalcSuggestLink />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );
