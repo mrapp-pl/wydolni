@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./local-day";
-import { readiness } from "./readiness";
+import { readiness, readinessView } from "./readiness";
 import type { LoadStatus } from "./training-load";
 import type { WellnessRow } from "./wellness";
 
@@ -70,5 +70,21 @@ describe("readiness", () => {
     expect(readiness([{ day: DAY, resting_hr: 50, hrv_ms: 80 }], DAY)?.confidence).toBe("low");
     const rows = [...baseline(), { day: DAY, resting_hr: 50 }];
     expect(readiness(rows, DAY)?.confidence).toBe("low");
+  });
+});
+
+describe("readinessView", () => {
+  it("is none without a wellness row for the day", () => {
+    expect(readinessView([], "2026-12-06")).toEqual({ kind: "none" });
+    expect(readinessView([{ day: "2026-12-05", resting_hr: 50 }], "2026-12-06")).toEqual({ kind: "none" });
+  });
+
+  it("returns a verdict, confidence and at most three reasons", () => {
+    const view = readinessView([{ day: "2026-12-06", resting_hr: 50, hrv_ms: 60 }], "2026-12-06");
+    expect(view.kind).toBe("ready");
+    if (view.kind === "ready") {
+      expect(["easy", "normal", "rest"]).toContain(view.verdict);
+      expect(view.reasons.length).toBeLessThanOrEqual(3);
+    }
   });
 });

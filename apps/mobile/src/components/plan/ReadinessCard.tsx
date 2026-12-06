@@ -1,0 +1,44 @@
+import { useState } from "react";
+import { readinessView } from "@wydolni/core/readiness";
+import type { WellnessRow } from "@wydolni/core/wellness";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { AppText } from "@/components/ui/AppText";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+
+/**
+ * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: the caller renders it
+ * only with the health consent. The verdict is always spelled out in words, never colour only.
+ */
+export function ReadinessCard({ rows, today }: { rows: WellnessRow[]; today: string }) {
+  const [open, setOpen] = useState(false);
+  const view = readinessView(rows, today);
+  return (
+    <Card>
+      <AppText variant="title">{t("dashboard.readiness.title")}</AppText>
+      {view.kind === "none" ? (
+        <AppText tone="muted">{t("dashboard.readiness.none")}</AppText>
+      ) : (
+        <>
+          <Badge>{t(`dashboard.readiness.verdict.${view.verdict}`)}</Badge>
+          <AppText>{t(`dashboard.readiness.sentence.${view.verdict}`)}</AppText>
+          {view.confidence === "low" ? <AppText tone="muted">{t("dashboard.readiness.lowConfidence")}</AppText> : null}
+          <Button label={t("dashboard.readiness.why")} variant="secondary" onPress={() => setOpen((v) => !v)} />
+          {open ? (
+            view.reasons.length === 0 ? (
+              <AppText tone="muted">{t("dashboard.readiness.noReasons")}</AppText>
+            ) : (
+              view.reasons.map((r) => (
+                <AppText key={r.code}>
+                  • {t(`dashboard.readiness.reasons.${r.code}`, { value: r.values.value ?? "", baseline: r.values.baseline ?? "" })}
+                </AppText>
+              ))
+            )
+          ) : null}
+          <AppText tone="muted" variant="caption">{t("dashboard.readiness.note")}</AppText>
+        </>
+      )}
+    </Card>
+  );
+}
