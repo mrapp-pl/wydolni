@@ -42,4 +42,5 @@ export * from "./plate-split";
 export * from "./personal-portions";
 export * from "./health-import";
 export * from "./apple-health-parser";
+export * from "./garmin-wellness";
 export * from "./volume-vs-usual";
