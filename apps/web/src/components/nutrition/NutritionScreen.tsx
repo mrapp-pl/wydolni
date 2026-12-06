@@ -59,7 +59,7 @@ export function NutritionScreen() {
   const model = computeDay(data);
 
   return (
-    <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={setPicked} />} backToMore>
+    <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={(d) => setPicked(d === today ? null : d)} />} backToMore>
       <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
 
       <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
