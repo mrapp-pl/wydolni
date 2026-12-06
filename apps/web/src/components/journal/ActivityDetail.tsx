@@ -14,6 +14,9 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { HubHeader } from "@/components/ui/HubHeader";
 import { Icon } from "@/components/ui/Icon";
+import { elevationShape, ElevationProfile } from "@/components/ui/ElevationProfile";
+import { Metric, MetricList } from "@/components/ui/Metric";
+import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { H1_CLASS } from "@/components/ui/layout";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
@@ -54,19 +57,6 @@ function Section({ title, note, children }: { title: string; note?: string; chil
       </header>
       {children}
     </Card>
-  );
-}
-
-function Stat({ label, value, suffix }: { label: string; value: string | null; suffix?: string }) {
-  if (value === null) return null;
-  return (
-    <div className="flex flex-col">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="font-numeric text-xl font-semibold text-ink">
-        {value}
-        {suffix ? <span className="ml-1 text-md font-medium text-muted">{suffix}</span> : null}
-      </dd>
-    </div>
   );
 }
 
@@ -150,6 +140,30 @@ export function ActivityDetail({ id }: { id: string }) {
       drift: hrDrift(samples),
     };
   }, [samples]);
+
+  // Brand motifs from the user's own recording: pace per full km and the altitude line. Decorative strip with text captions.
+  const rhythmPaces = analysis ? analysis.splits.filter((s) => !s.partial).map((s) => s.paceSPerKm) : [];
+  const eleSamples = analysis ? analysis.chart.flatMap((p) => (p.ele === null ? [] : [p.ele])) : [];
+  const profile = elevationShape(eleSamples);
+  const motifs =
+    rhythmPaces.length >= 3 || profile ? (
+      <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+        {rhythmPaces.length >= 3 ? (
+          <figure className="flex min-w-0 flex-col gap-1">
+            <PaceRhythm paces={rhythmPaces} label={t("journal.detail.rhythmLabel")} />
+            <figcaption className="text-sm text-muted">{t("journal.detail.rhythmCaption")}</figcaption>
+          </figure>
+        ) : null}
+        {profile ? (
+          <figure className="flex min-w-0 flex-col gap-1">
+            <ElevationProfile samples={eleSamples} label={t("journal.detail.profileLabel")} />
+            <figcaption className="text-sm text-muted">
+              {t("journal.detail.profileCaption", { min: Math.round(profile.min), max: Math.round(profile.max) })}
+            </figcaption>
+          </figure>
+        ) : null}
+      </div>
+    ) : null;
 
   const back = (
     <Link href="/app/dziennik" className="-my-2 flex min-h-10 pointer-coarse:min-h-11 w-fit items-center gap-1 text-sm font-medium text-muted hover:text-ink">
@@ -245,19 +259,20 @@ export function ActivityDetail({ id }: { id: string }) {
       <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} profile={profileRepo} />
 
       <Section title={t("journal.detail.summary")}>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
-          <Stat label={t("journal.stat.distance")} value={kmText(a.distance_m)} suffix={t("journal.unitSuffix.km")} />
-          <Stat label={t("journal.stat.duration")} value={durationText(a.duration_s)} />
-          <Stat label={t("journal.stat.pace")} value={paceText(a.duration_s, a.distance_m)} suffix={t("journal.unitSuffix.pace")} />
-          <Stat label={t("journal.stat.avgHr")} value={num(a.avg_hr)} suffix={t("journal.unitSuffix.bpm")} />
-          <Stat label={t("journal.stat.maxHr")} value={num(a.max_hr)} suffix={t("journal.unitSuffix.bpm")} />
-          <Stat label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} suffix={t("journal.unitSuffix.meter")} />
-          <Stat label={t("journal.stat.cadence")} value={num(a.avg_cadence)} suffix={t("journal.unitSuffix.spm")} />
-          <Stat label={t("journal.stat.power")} value={num(a.avg_power)} suffix={t("journal.unitSuffix.watt")} />
+        <MetricList cols={4}>
+          <Metric label={t("journal.stat.distance")} value={kmText(a.distance_m)} unit={t("journal.unitSuffix.km")} />
+          <Metric label={t("journal.stat.duration")} value={durationText(a.duration_s)} />
+          <Metric label={t("journal.stat.pace")} value={paceText(a.duration_s, a.distance_m)} unit={t("journal.unitSuffix.pace")} />
+          <Metric label={t("journal.stat.avgHr")} value={num(a.avg_hr)} unit={t("journal.unitSuffix.bpm")} />
+          <Metric label={t("journal.stat.maxHr")} value={num(a.max_hr)} unit={t("journal.unitSuffix.bpm")} />
+          <Metric label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} unit={t("journal.unitSuffix.meter")} />
+          <Metric label={t("journal.stat.cadence")} value={num(a.avg_cadence)} unit={t("journal.unitSuffix.spm")} />
+          <Metric label={t("journal.stat.power")} value={num(a.avg_power)} unit={t("journal.unitSuffix.watt")} />
           {a.elapsed_s !== null && a.duration_s !== null && a.elapsed_s - a.duration_s >= 60 ? (
-            <Stat label={t("journal.stat.elapsed")} value={durationText(a.elapsed_s)} />
+            <Metric label={t("journal.stat.elapsed")} value={durationText(a.elapsed_s)} />
           ) : null}
-        </dl>
+        </MetricList>
+        {motifs}
       </Section>
 
       {analysis ? (

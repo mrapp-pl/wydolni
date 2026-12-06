@@ -1,7 +1,7 @@
 /**
  * Brand motif "elevation profile": a filled area under a line built from real altitude samples (metres).
  * Our own SVG, tokens only (`currentColor`). Pass `label` to expose it as an image; without it it is decorative.
- * No placements yet (decision 33) — this is the reusable building block for route and race pages.
+ * Placed on the activity summary (journal); also the building block for route and race pages.
  */
 export interface ElevationShape {
   line: string;
