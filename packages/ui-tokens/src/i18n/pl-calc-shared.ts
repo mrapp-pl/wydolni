@@ -105,6 +105,7 @@ export const plCalcPace = {
   otherUnit: "Tempo w drugiej jednostce",
   lap: "Okrążenie {m} m",
   splits: "Międzyczasy przy równym tempie",
+  moreFigures: "Prędkość i okrążenia na bieżni",
   splitsStep: "Międzyczas co",
   splitsStrategy: "Strategia",
   strategyEven: "Równe tempo",
