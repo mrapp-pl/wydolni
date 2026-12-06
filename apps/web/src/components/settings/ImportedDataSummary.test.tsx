@@ -36,4 +36,20 @@ describe("ImportedDataSummary", () => {
     expect(text).toContain("Pliki FIT");
     expect(text).toContain("Treningi: 1");
   });
+  it("shows a dismissible hint for a source imported more than 14 days ago", async () => {
+    state.wellness = [{ source: "garmin", created_at: "2020-01-01T10:00:00Z", sleep_minutes: 400 }];
+    state.activities = [];
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => createRoot(host).render(<ImportedDataSummary />));
+    expect(host.textContent).toContain("Wczytaj nowszy plik");
+    expect(host.querySelector('a[href="#garmin-import-title"]')).not.toBeNull();
+    const btn = [...host.querySelectorAll("button")].find((b) => b.textContent === "Ukryj");
+    await act(async () => btn?.click());
+    expect(host.textContent).not.toContain("Wczytaj nowszy plik");
+  });
+  it("shows no hint for a fresh import", async () => {
+    state.wellness = [{ source: "garmin", created_at: new Date().toISOString(), sleep_minutes: 400 }];
+    expect(await render()).not.toContain("Wczytaj nowszy plik");
+  });
 });

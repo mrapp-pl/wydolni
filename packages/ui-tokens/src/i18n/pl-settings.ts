@@ -73,6 +73,9 @@ export const plSettings = {
       empty: "Nic jeszcze nie zaimportowano. Gdy wczytasz plik z zegarka, zobaczysz tu, skąd pochodzą dane i kiedy je dodano.",
       source: { garmin: "Garmin (eksport)", health: "Apple Health / Health Connect", fit: "Pliki FIT", gpx: "Pliki GPX" },
       last: "Ostatni import: {date}",
+      stale: "Ostatni import ze źródła „{source}” był {days} dni temu. Wczytaj nowszy plik, jeśli chcesz mieć aktualne dane.",
+      staleAction: "Przejdź do importu",
+      staleDismiss: "Ukryj",
       counts: "Treningi: {workouts} · noce snu: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} · waga: {weight}",
     },
     garminImport: {
