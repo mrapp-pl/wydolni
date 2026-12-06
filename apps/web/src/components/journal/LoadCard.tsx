@@ -6,6 +6,7 @@ import type { ActivityRow } from "@wydolni/data/activities";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { TrendChart } from "@/components/goals/TrendChart";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
+import { Metric, MetricList } from "@/components/ui/Metric";
 import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
@@ -33,21 +34,17 @@ export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today:
         <p className="max-w-prose text-sm text-muted">{t("journal.load.lead")}</p>
       </div>
       {showNumbers ? (
-        <dl className="grid grid-cols-3 gap-x-3">
-          {(
-            [
-              ["fitness", fmt(status.fitness, 0)],
-              ["fatigue", fmt(status.fatigue, 0)],
-              ["form", fmtSigned(status.form, 0)],
-            ] as const
-          ).map(([key, value]) => (
-            <div key={key} className="flex min-w-0 flex-col">
-              <dt className="truncate text-sm font-medium text-muted">{t(`journal.load.${key}`)}</dt>
-              <dd className="font-numeric text-xl font-semibold text-ink">{value}</dd>
-              <dd className="truncate text-sm text-muted">{t(`journal.load.${key}Hint`)}</dd>
-            </div>
+        <MetricList cols={3}>
+          {(["fitness", "fatigue", "form"] as const).map((key) => (
+            <Metric
+              key={key}
+              label={t(`journal.load.${key}`)}
+              value={key === "form" ? fmtSigned(status.form, 0) : fmt(status[key], 0)}
+              hint={t(`journal.load.${key}Hint`)}
+              labelClassName="text-sm font-medium text-muted"
+            />
           ))}
-        </dl>
+        </MetricList>
       ) : null}
       <p className="text-md text-ink">{t(`journal.load.state.${status.state}`)}</p>
       {status.spike ? <Notice tone="warn">{t("journal.load.spike")}</Notice> : null}

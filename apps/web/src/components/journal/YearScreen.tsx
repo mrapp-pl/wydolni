@@ -13,6 +13,7 @@ import { Loading, SectionTitle, Select } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/Card";
+import { Metric, MetricList } from "@/components/ui/Metric";
 import { useActivities } from "./useJournal";
 import { MonthBars } from "./MonthBars";
 import { YearRecordsCard } from "./YearRecordsCard";
@@ -110,14 +111,11 @@ export function YearScreen() {
                 <p className="text-md text-muted">{t("journal.year.vsPrevious", { delta: fmtSigned(r.runKm - r.previousRunKm, 0), year: year - 1 })}</p>
               ) : null}
             </div>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+            <MetricList>
               {stats.map((s) => (
-                <div key={s.label} className="flex min-w-0 flex-col">
-                  <dt className="order-2 text-sm text-muted">{s.label}</dt>
-                  <dd className="order-1 truncate font-numeric text-xl font-semibold text-ink">{s.value}</dd>
-                </div>
+                <Metric key={s.label} label={s.label} value={s.value} />
               ))}
-            </dl>
+            </MetricList>
             {r.longestRun ? <p className="text-sm text-muted">{dayMonth(r.longestRun.date)} — {t("journal.year.longest")}</p> : null}
           </Card>
 
