@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/Card";
 import { DaySheet } from "@/components/ui/DaySheet";
 import { Icon } from "@/components/ui/Icon";
 import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
+import { Loading } from "@/components/plan/ui";
 import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
@@ -77,7 +78,7 @@ export function NutritionCalendar() {
   const month = focus ? startOfMonth(focus) : null;
   const repos = useRepos();
   const { states } = useConsents();
-  const data = useMonthData(repos, month, states ? states.health_data.granted : null, today);
+  const { data, error, retry } = useMonthData(repos, month, states ? states.health_data.granted : null, today);
 
   const nav = "inline-flex min-h-9 min-w-9 items-center justify-center rounded-pill bg-lane text-ink hover:bg-line pointer-coarse:min-h-11 pointer-coarse:min-w-11";
   const step = (dir: -1 | 1) => {
@@ -130,9 +131,7 @@ export function NutritionCalendar() {
       <ConsentGate purpose="nutrition_data">
         <Card>
           {!data ? (
-            <p className="text-sm text-muted" role="status">
-              {t("common.loading")}
-            </p>
+            <Loading text={t("common.loading")} error={error} onRetry={retry} />
           ) : (
             <div className="flex flex-col gap-3">
               <p className="text-sm text-muted" role="status">
