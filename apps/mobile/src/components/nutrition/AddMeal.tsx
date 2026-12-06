@@ -36,13 +36,14 @@ export interface AddMealData {
 
 const label = (f: { name: string; brand: string | null }) => (f.brand ? `${f.name} (${f.brand})` : f.name);
 
-/** Grupa posiłku wg pory dnia w Europe/Warsaw (do zmiany w formularzu). */
+/** Serving line and ingredient list for a dish search result. */
 function dishLine(code: string): string {
   const d = dishDetails(code);
   if (!d) return "";
   return `${t("nutrition.add.dishServing", { label: d.servingLabel, kcal: fmt(d.kcal, 0) })} — ${d.ingredients.map((x) => `${x.name} ${fmt(x.grams, 0)} g`).join(", ")}`;
 }
 
+/** Grupa posiłku wg pory dnia w Europe/Warsaw (do zmiany w formularzu). */
 function defaultMealType(): MealType {
   return mealTypeForHour(warsawHour(new Date()) ?? 12);
 }
