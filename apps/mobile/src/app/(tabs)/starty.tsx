@@ -324,7 +324,7 @@ export default function RacesScreen() {
       ) : null}
       {data.races.length === 0 && !adding ? (
         <Card>
-          <EmptyState icon="races" text={t("races.empty")} />
+          <EmptyState variant="page" title={t("races.emptyTitle")} icon="races" text={t("races.empty")} />
         </Card>
       ) : null}
       {ordered.map((race) => (

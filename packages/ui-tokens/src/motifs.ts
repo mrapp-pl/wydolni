@@ -1,0 +1,33 @@
+/**
+ * Geometry of the brand motifs shared by web (SVG) and mobile (plain Views, no `react-native-svg`).
+ * Pure functions, no randomness: the same seed always gives the same line (stable SSR, stable screenshots).
+ */
+export const ROUTE_PROFILES: readonly (readonly number[])[] = [
+  [12, 12, 10, 7, 8, 5, 6, 9, 7, 4, 5, 8, 10, 9, 6, 3, 5, 8, 11, 10],
+  [10, 9, 9, 6, 4, 6, 8, 7, 5, 3, 4, 7, 9, 10, 8, 6, 4, 5, 8, 9],
+  [11, 8, 5, 6, 9, 11, 9, 6, 3, 4, 7, 10, 11, 8, 5, 6, 9, 10, 8, 7],
+];
+
+export type RoutePoint = { x: number; y: number };
+
+/** Points of the elevation-profile line inside a `width` × `height` box (1 px padding top and bottom). */
+export function routePoints(seed = 0, width = 240, height = 16): RoutePoint[] {
+  const profile = ROUTE_PROFILES[Math.abs(Math.trunc(seed)) % ROUTE_PROFILES.length]!;
+  const step = width / (profile.length - 1);
+  return profile.map((y, i) => ({ x: i * step, y: (y / 12) * (height - 2) + 1 }));
+}
+
+export type RouteSegment = { cx: number; cy: number; length: number; angleDeg: number };
+
+/** The same line as straight segments (centre, length, rotation), for renderers that cannot draw paths. */
+export function routeSegments(points: readonly RoutePoint[]): RouteSegment[] {
+  const out: RouteSegment[] = [];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    out.push({ cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, length: Math.hypot(dx, dy), angleDeg: (Math.atan2(dy, dx) * 180) / Math.PI });
+  }
+  return out;
+}

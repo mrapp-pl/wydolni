@@ -156,7 +156,7 @@ export function JournalScreen() {
         <LoadingState label={t("journal.loading")} />
       ) : rows.length === 0 ? (
         <Card>
-          <EmptyState icon="journal" text={t("journal.empty")} />
+          <EmptyState variant="page" title={t("journal.emptyTitle")} icon="journal" text={t("journal.empty")} />
         </Card>
       ) : (
         <>

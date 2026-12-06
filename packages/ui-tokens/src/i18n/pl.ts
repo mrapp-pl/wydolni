@@ -317,6 +317,7 @@ export const pl = {
     card: "Karta",
     cardText: "Karta to jeden panel na tle strony. W środku nie ma kolejnych kart.",
     empty: "Pusty stan",
+    motif: "Motyw graficzny",
   },
   // Obrazy OG/PNG: font next/og nie ma polskich znaków, więc te napisy są celowo ASCII.
   og: {

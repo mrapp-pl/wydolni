@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
+import { RouteLine } from "@/components/ui/RouteLine";
 import { Screen } from "@/components/ui/Screen";
 
 // Podgląd komponentów do przeglądów wyglądu (design-refinement). Odpowiednik /app/komponenty na web.
@@ -45,6 +46,16 @@ function ComponentsPreview() {
       <Card>
         <AppText variant="title">{t("preview.empty")}</AppText>
         <EmptyState icon="journal" text={t("panel.journal.empty")} />
+      </Card>
+
+      <Card>
+        <EmptyState variant="page" icon="journal" title={t("journal.emptyTitle")} text={t("journal.empty")} />
+      </Card>
+
+      <Card>
+        <AppText variant="title">{t("preview.motif")}</AppText>
+        <RouteLine seed={0} />
+        <RouteLine seed={1} />
       </Card>
     </Screen>
   );
