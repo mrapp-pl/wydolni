@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BigNumber } from "./BigNumber";
@@ -94,5 +95,25 @@ describe("HubHeader decor and page EmptyState", () => {
     const { EmptyState } = await import("./EmptyState");
     expect(renderToStaticMarkup(<EmptyState icon="search" text="Brak wyników" live />)).toContain('role="status"');
     expect(renderToStaticMarkup(<EmptyState icon="search" text="Brak wyników" />)).not.toContain("role=");
+  });
+});
+
+describe("mobile motifs (View-based, no react-native-svg)", () => {
+  const dir = new URL("../../../../mobile/src/components/ui/", import.meta.url);
+  const read = (name: string) => readFileSync(new URL(name, dir), "utf8");
+  it("RouteLine and TrackLanes are decorative and draw no SVG", () => {
+    for (const name of ["RouteLine.tsx", "TrackLanes.tsx"]) {
+      const src = read(name);
+      expect(src).not.toMatch(/from "react-native-svg"/);
+      expect(src).toContain("no-hide-descendants");
+    }
+  });
+  it("RouteLine shares its geometry with the web motif", () => {
+    expect(read("RouteLine.tsx")).toContain("@wydolni/ui-tokens/motifs");
+  });
+  it("EmptyState page variant needs a title and uses the lanes", () => {
+    const src = read("EmptyState.tsx");
+    expect(src).toMatch(/variant === "page" && title/);
+    expect(src).toContain("<TrackLanes");
   });
 });

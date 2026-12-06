@@ -110,7 +110,7 @@ export function ShoesList() {
 
       {items.list.length === 0 && !adding ? (
         <Card>
-          <EmptyState icon="shoes" text={t("shoes.empty")} action={<Button label={t("shoes.add.open")} onPress={() => setAdding(true)} />} />
+          <EmptyState variant="page" title={t("shoes.emptyTitle")} icon="shoes" text={t("shoes.empty")} action={<Button label={t("shoes.add.open")} onPress={() => setAdding(true)} />} />
         </Card>
       ) : null}
 

@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./css": "./src/css.ts",
+    "./motifs": "./src/motifs.ts",
     "./i18n": "./src/i18n/index.ts",
     "./i18n/consents": "./src/i18n/consent-texts.ts",
     "./i18n/content": "./src/i18n/content.ts",
