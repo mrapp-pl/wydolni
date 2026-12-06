@@ -80,6 +80,15 @@ describe("isActive", () => {
   });
 });
 
+describe("Połączenia", () => {
+  it.each(types)("%s: Połączenia są w grupie „Narzędzia i konto” tuż przed Ustawieniami", (type) => {
+    const tools = panelNav(type).groups.find((g) => g.label === "nav.groupTools");
+    const hrefs = tools?.items.map((i) => i.href) ?? [];
+    expect(hrefs.at(-2)).toBe("/app/polaczenia");
+    expect(hrefs.at(-1)).toBe("/app/ustawienia");
+  });
+});
+
 describe("stałe menu", () => {
   it("menu publiczne i „Więcej” mają adresy", () => {
     expect(siteNav.map((i) => i.href)).toEqual(["/poradniki", "/kalkulatory", "/plany", "/narzedzia", "/starty"]);
