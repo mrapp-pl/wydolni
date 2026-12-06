@@ -9,6 +9,7 @@ import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-tren
 import { trendsObservations } from "@wydolni/core/week-observations";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
+import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
 import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
 import { radius, space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
@@ -116,6 +117,7 @@ function TrendsScreen() {
   const tdeePicture = energyPicture(days, data.body, today).tdee;
   const formula = tdeePicture.formula;
   const tdeeView = tdeeEstimateView(tdeePicture);
+  const tdeeTrust = tdeeConfidence(tdeePicture);
   const missingItems = [
     tdeePicture.missing.weighIns > 0 ? tp("goals.weight.missingWeighIns", tdeePicture.missing.weighIns) : null,
     tdeePicture.missing.intakeDays > 0 ? tp("goals.weight.missingIntake", tdeePicture.missing.intakeDays) : null,
@@ -242,6 +244,10 @@ function TrendsScreen() {
               {tdeeView.low !== null && tdeeView.high !== null
                 ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdeeView.low, 0), high: fmt(tdeeView.high, 0) })}`
                 : ""}
+            </AppText>
+            <AppText variant="caption" tone="muted">
+              {t(`goals.weight.confidence.${tdeeTrust.level}` as MessageKey)}
+              {tdeeTrust.moreDays > 0 ? ` · ${tp("goals.weight.confidence.moreDays", tdeeTrust.moreDays)}` : ""}
             </AppText>
           </>
         ) : (
