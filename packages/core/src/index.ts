@@ -46,3 +46,4 @@ export * from "./apple-health-parser";
 export * from "./garmin-wellness";
 export * from "./health-import-preview";
 export * from "./volume-vs-usual";
+export * from "./meal-template";

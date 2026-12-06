@@ -5,7 +5,9 @@
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
+import { rankFoods as rankLoggedFoods } from "@wydolni/core/food-log";
 import type { AmountUnit } from "@wydolni/core/meals";
+import { scaleTemplateItems, uniqueTemplateName } from "@wydolni/core/meal-template";
 import { personalPortions, portionEventsFromMeals, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { addWater as addWaterMl } from "@wydolni/core/water";
 import { Constants, type Enums, type Json, type Tables } from "@wydolni/db";
@@ -23,6 +25,11 @@ export type MealTemplate = Tables<"meal_templates">;
 export type WaterDay = Tables<"water_days">;
 
 /** Kolejność grup posiłków w dniu (Śniadanie … Po treningu) — jak enum w bazie. */
+/** "Eat again" chips: look-back window, most chips shown, fewest foods before they appear. */
+export const EAT_AGAIN_DAYS = 30;
+export const EAT_AGAIN_MAX = 5;
+export const EAT_AGAIN_MIN = 3;
+
 export const MEAL_TYPES: readonly MealType[] = Constants.public.Enums.meal_type;
 
 export type NutritionDayKind = "rest" | "easy" | "quality" | "long" | "race";
@@ -367,6 +374,22 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       return lastMealsByType(await meals.list((r) => mine(r) && r.day >= from && r.day < day), day);
     },
 
+    /**
+     * "Eat again": the user's own foods ranked by frequency and recency within a meal type (last 30 days up to
+     * `day`). Returns nothing with fewer than `EAT_AGAIN_MIN` foods, so the chips only show once they are useful.
+     */
+    async eatAgain(day: string, mealType: MealType, limit = EAT_AGAIN_MAX): Promise<Food[]> {
+      const from = addDays(day, -EAT_AGAIN_DAYS);
+      const [rows, own] = await Promise.all([meals.list((r) => mine(r) && r.day >= from && r.day <= day), foods.list((f) => f.owner_id === LOCAL_USER_ID)]);
+      const byId = new Map(own.map((f) => [f.id, f]));
+      const ranked = rankLoggedFoods(
+        rows.flatMap((r) => (r.food_id && byId.has(r.food_id) ? [{ day: r.day, mealType: r.meal_type, foodId: r.food_id, name: r.name, grams: r.grams, kcal: r.kcal ?? 0 }] : [])),
+        { today: day, mealType },
+      );
+      const all = ranked.flatMap((r) => (r.foodId ? [byId.get(r.foodId)!] : []));
+      return all.length >= EAT_AGAIN_MIN ? all.slice(0, limit) : [];
+    },
+
     /** Ostatnio jedzone własne produkty (najnowsze najpierw, bez powtórzeń, tylko istniejące). */
     async recentFoods(limit = 8): Promise<Food[]> {
       const [rows, own] = await Promise.all([meals.list(mine), foods.list((f) => f.owner_id === LOCAL_USER_ID)]);
@@ -400,23 +423,35 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     },
 
     /** Zapisuje zestaw pozycji (np. całe śniadanie) jako jeden szablon posiłku. */
-    saveTemplate(name: string, mealType: MealType | null, items: MealTemplateItem[]) {
+    async saveTemplate(name: string, mealType: MealType | null, items: MealTemplateItem[]) {
+      const existing = (await templates.list(mine)).map((t) => t.name);
       return templates.insert({
         user_id: LOCAL_USER_ID,
-        name: name.trim(),
+        name: uniqueTemplateName(name, existing) || "Szablon",
         meal_type: mealType,
         items: items.map((i) => ({ ...i, name: i.name.trim() })) as unknown as Json,
       });
     },
 
     /** Dodaje pozycje szablonu do dnia (do pory szablonu albo wskazanej); zwraca liczbę dodanych wpisów. */
-    async applyTemplate(id: string, day: string, mealType?: MealType | null) {
+    async applyTemplate(id: string, day: string, mealType?: MealType | null, scale = 1) {
       const template = await templates.get(id);
       if (!template) return 0;
-      const items = parseTemplateItems(template.items);
+      const items = scaleTemplateItems(parseTemplateItems(template.items), scale);
       const type = mealType ?? template.meal_type ?? "snack";
       for (const item of items) await meals.insert(mealRow({ ...item, day, meal_type: type }));
       return items.length;
+    },
+
+    /** Renames a template; the name is normalised and made unique among the user's other templates. Returns the saved name ("" = rejected). */
+    async renameTemplate(id: string, name: string): Promise<string> {
+      const template = await templates.get(id);
+      if (!template) return "";
+      const others = (await templates.list(mine)).filter((t) => t.id !== id).map((t) => t.name);
+      const next = uniqueTemplateName(name, others);
+      if (next === "") return "";
+      await templates.update(id, { name: next });
+      return next;
     },
 
     removeTemplate(id: string) {
