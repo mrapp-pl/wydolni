@@ -66,3 +66,32 @@ export function readiness(
 
   return { verdict, reasons, confidence };
 }
+
+export interface ReadinessReasonView {
+  code: ReadinessReason;
+  /** numbers for the Polish message, e.g. today's value and the personal baseline */
+  values: { value?: number; baseline?: number };
+}
+
+export type ReadinessView =
+  | { kind: "none" }
+  | { kind: "ready"; verdict: ReadinessVerdict; confidence: Readiness["confidence"]; reasons: ReadinessReasonView[] };
+
+const MAX_REASONS = 3;
+
+/**
+ * Card model shared by web and phone: verdict plus up to three reasons with their numbers.
+ * `none` when `day` has no wellness entry: we never judge a day by other days' data.
+ */
+export function readinessView(rows: WellnessRow[], day: string): ReadinessView {
+  const result = readiness(rows, day);
+  if (!result) return { kind: "none" };
+  const todayRow = rows.find((r) => r.day === day);
+  const thresholds = personalThresholds(rows, day);
+  const reasons = result.reasons.slice(0, MAX_REASONS).map((code): ReadinessReasonView => {
+    if (code === "RHR_HIGH") return { code, values: { value: todayRow?.resting_hr ?? undefined, baseline: thresholds.rhrBaseline } };
+    if (code === "HRV_LOW") return { code, values: { value: todayRow?.hrv_ms ?? undefined, baseline: thresholds.hrvBaseline } };
+    return { code, values: {} };
+  });
+  return { kind: "ready", verdict: result.verdict, confidence: result.confidence, reasons };
+}
