@@ -6,11 +6,24 @@ import { useId, useSyncExternalStore, type ComponentProps, type ReactNode } from
 import { localDay } from "@wydolni/core/local-day";
 import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 
-const noop = () => () => {};
+/** Re-reads the day when the tab becomes visible or focused, and once a minute (catches midnight in an open tab). */
+export function subscribeToDayChange(onChange: () => void): () => void {
+  const onVisible = () => {
+    if (document.visibilityState === "visible") onChange();
+  };
+  document.addEventListener("visibilitychange", onVisible);
+  window.addEventListener("focus", onChange);
+  const timer = window.setInterval(onChange, 60_000);
+  return () => {
+    document.removeEventListener("visibilitychange", onVisible);
+    window.removeEventListener("focus", onChange);
+    window.clearInterval(timer);
+  };
+}
 
 /** Dzisiejsza data w Europe/Warsaw; na serwerze null (data zależy od chwili otwarcia strony). */
 export function useToday(): string | null {
-  return useSyncExternalStore(noop, () => localDay(), () => null);
+  return useSyncExternalStore(subscribeToDayChange, () => localDay(), () => null);
 }
 
 type SelectProps = ComponentProps<"select"> & { label: string; hint?: string; error?: string };
