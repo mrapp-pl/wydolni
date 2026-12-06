@@ -175,6 +175,20 @@ export function mealScore(input: MealScoreInput): MealScore | null {
   return { score: Math.min(10, Math.max(1, Math.round(raw))), reasons };
 }
 
+/**
+ * Neutral notes for a meal ("rich in protein", "rich in fibre", "processed"), taken from the score reasons.
+ * The 1–10 number is never shown to the user (a bare number reads as a judgement); the notes are facts about the meal.
+ * Zero-effect reasons are kept only when they inform ("before a key session", "natural sugar").
+ */
+export function mealBalanceNotes(score: MealScore | null): MealScoreReason[] {
+  if (!score) return [];
+  const seen = new Set<MealScoreReason>();
+  for (const r of score.reasons) {
+    if (r.effect !== 0 || r.code === "preWorkout" || r.code === "sugarNatural") seen.add(r.code);
+  }
+  return [...seen];
+}
+
 /** Pory posiłku, które przed akcentem mogą być „szybkie” (mało błonnika, biały ryż, pieczywo, dżem). */
 const PRE_WORKOUT_MEALS = new Set(["pre_workout", "during_workout"]);
 

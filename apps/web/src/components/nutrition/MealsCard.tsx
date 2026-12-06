@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { addDays, isDay } from "@wydolni/core/local-day";
+import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { MEAL_TYPES, mealToItem, type LastMeal, type Meal, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -14,7 +15,6 @@ import { fmt } from "./format";
 import { MealEditForm } from "./MealEditForm";
 import type { DayData, DayModel, Repos } from "./model";
 import { EditIcon, Kcal, RemoveIcon, SectionTitle, Select, SmallButton } from "./ui";
-import { Badge } from "@/components/ui/Badge";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -27,20 +27,10 @@ function amount(meal: Meal): string | null {
   return grams;
 }
 
-/** Ocena pory dnia: liczba w neutralnej plakietce + słowny opis (kolor nie niesie znaczenia). */
-function ScoreBadge({ group }: { group: MealGroup }) {
-  if (!group.score) return null;
-  return (
-    <Badge className="font-numeric min-h-6" title={t("nutrition.meals.scoreLabel", { value: group.score.score })}>
-      <span aria-hidden="true">{t("nutrition.meals.score", { value: group.score.score })}</span>
-      <span className="sr-only">{t("nutrition.meals.scoreLabel", { value: group.score.score })}</span>
-    </Badge>
-  );
-}
-
+/** Neutral notes about the meal (no 1–10 number, no "good/bad"), from the core score reasons. */
 function reasonsText(group: MealGroup): string | null {
-  const reasons = group.score?.reasons.filter((r) => r.effect !== 0 || r.code === "preWorkout" || r.code === "sugarNatural") ?? [];
-  return reasons.length > 0 ? reasons.map((r) => t(`nutrition.quality.reasons.${r.code}`)).join(" · ") : null;
+  const notes = mealBalanceNotes(group.score);
+  return notes.length > 0 ? notes.map((code) => t(`nutrition.quality.reasons.${code}`)).join(" · ") : null;
 }
 
 /** Kopiowanie z innego dnia (domyślnie z wczoraj) albo z tego dnia na inny: cały dzień albo jedna pora. */
@@ -243,7 +233,6 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line pb-1">
                   <div className="flex min-w-0 items-center gap-2">
                     <h3 className="text-md font-semibold text-ink">{label}</h3>
-                    <ScoreBadge group={g} />
                   </div>
                   <Kcal value={fmt(g.totals.kcal, 0)} className="text-md text-muted" />
                 </div>

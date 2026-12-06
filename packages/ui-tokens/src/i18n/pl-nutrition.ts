@@ -98,8 +98,6 @@ export const plNutrition = {
     editTitle: "Edycja wpisu",
     save: "Zapisz zmiany",
     saved: "Zapisano zmiany.",
-    score: "{value}/10",
-    scoreLabel: "Ocena posiłku: {value} na 10",
     actions: "Działania: {meal}",
     copyFromYesterday: "Kopiuj z wczoraj",
     lastTitle: "Jak ostatnio",
@@ -337,7 +335,7 @@ export const plNutrition = {
     fiberOk: "cel 30 g osiągnięty",
     fiberLow: "brakuje {value} g do 30 g",
     missing: "Bez danych o sodzie, cukrach lub błonniku: {count} poz. — sumy mogą być zaniżone.",
-    note: "Ocena posiłku 1–10 to wskazówka (białko, błonnik, przetworzenie, cukry, sód), nie ocena zdrowia. Przed akcentem biały ryż czy pieczywo nie obniżają oceny. Liczy się cukier dodany, z soków i słodyczy — cukier z całych owoców i nabiału nie obniża oceny, a „mało białka” liczymy dopiero w posiłku od 250 kcal.",
+    note: "Krótkie uwagi przy posiłku (białko, błonnik, przetworzenie, cukry, sód) to opis składu, nie ocena zdrowia ani zalecenie. Przed akcentem biały ryż czy pieczywo nie dostają uwagi o błonniku. Liczy się cukier dodany, z soków i słodyczy — cukier z całych owoców i nabiału jest tylko opisany, a „mało białka” pokazujemy dopiero w posiłku od 250 kcal.",
     reasons: {
       proteinHigh: "dużo białka",
       proteinOk: "białko",

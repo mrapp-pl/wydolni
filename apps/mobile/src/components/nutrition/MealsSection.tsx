@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { addDays } from "@wydolni/core/local-day";
+import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { type AmountUnit, amountUnits } from "@wydolni/core/meals";
 import { MEAL_TYPES, mealToItem, type Food, type Meal, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import { foodEntry, type MealGroup } from "@wydolni/data/nutrition-day";
@@ -155,25 +156,20 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
       <AppText variant="title">{t("nutrition.meals.title")}</AppText>
       {groups.length === 0 ? <AppText tone="muted">{t("nutrition.meals.empty")}</AppText> : null}
       {groups.map((g) => {
-        const reasons = g.score?.reasons.filter((r) => r.effect !== 0 || r.code === "preWorkout" || r.code === "sugarNatural") ?? [];
+        const reasons = mealBalanceNotes(g.score);
         return (
           <View key={g.type} style={{ gap: space.xs }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <AppText variant="label" style={{ flex: 1 }}>
                 {t(`nutrition.meals.types.${g.type}`)}
               </AppText>
-              {g.score ? (
-                <AppText variant="number" accessibilityLabel={t("nutrition.meals.scoreLabel", { value: g.score.score })}>
-                  {t("nutrition.meals.score", { value: g.score.score })}
-                </AppText>
-              ) : null}
               <AppText variant="number" tone="muted" numberOfLines={1}>
                 {t("nutrition.kcal", { value: fmt(g.totals.kcal, 0) })}
               </AppText>
             </View>
             {reasons.length > 0 ? (
               <AppText variant="caption" tone="muted">
-                {reasons.map((r) => t(`nutrition.quality.reasons.${r.code}`)).join(" · ")}
+                {reasons.map((code) => t(`nutrition.quality.reasons.${code}`)).join(" · ")}
               </AppText>
             ) : null}
             {g.meals.map((m) =>
