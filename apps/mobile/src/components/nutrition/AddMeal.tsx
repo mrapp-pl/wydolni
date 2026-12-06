@@ -1,7 +1,7 @@
 // Dodawanie posiłku na telefonie: jedna wyszukiwarka (własne produkty od razu, Open Food Facts na żądanie przez serwer),
 // ulubione i ostatnie, skaner kodów, szablony, szybkie kcal; ilość w g / porcjach / sztukach.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { type AmountUnit, amountUnits, mealTypeForHour, scaleFood } from "@wydolni/core/meals";
@@ -10,7 +10,7 @@ import { isBarcode, type OffFood } from "@wydolni/core/off";
 import { filterFoods, MEAL_TYPES, parseTemplateItems, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import type { GenericFood } from "@wydolni/core/generic-foods";
 import { foodEntry, genericToFoodInput, isDishFood, offToFoodInput, searchGenericFoods } from "@wydolni/data/nutrition-day";
-import { borderWidth, layout, space } from "@wydolni/ui-tokens";
+import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -71,6 +71,7 @@ function FoodRow({ food, favorite, onPick, onToggle }: { food: Food; favorite: b
 }
 
 export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: NutritionRepo; onSaved: () => void }) {
+  const { c } = useAppTheme();
   const [mealType, setMealType] = useState<MealType>(defaultMealType);
   const [source, setSource] = useState<Source>("search");
   const [query, setQuery] = useState("");
@@ -82,6 +83,18 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   const [scanner, setScanner] = useState(false);
   const [tried, setTried] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+
+  const [eatAgain, setEatAgain] = useState<Food[]>([]);
+  const { day } = data;
+  useEffect(() => {
+    let live = true;
+    void repo.eatAgain(day, mealType).then((foods) => {
+      if (live) setEatAgain(foods);
+    });
+    return () => {
+      live = false;
+    };
+  }, [repo, day, mealType, data.recent]);
 
   const q = query.trim();
   const own = q ? filterFoods(data.foods, q).slice(0, 15) : [];
@@ -262,6 +275,40 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
 
           {q === "" ? (
             <>
+              {eatAgain.length > 0 ? (
+                <View style={{ gap: space.xs }}>
+                  <AppText variant="caption" tone="muted">
+                    {t("nutrition.add.eatAgain")}
+                  </AppText>
+                  <AppText variant="caption" tone="muted">
+                    {t("nutrition.add.eatAgainHint")}
+                  </AppText>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                    {eatAgain.map((f) => (
+                      <Pressable
+                        key={f.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("nutrition.add.pickFood", { name: label(f) })}
+                        onPress={() => pickFood(f)}
+                        style={{
+                          minHeight: layout.touch,
+                          maxWidth: "100%",
+                          paddingHorizontal: space.md,
+                          justifyContent: "center",
+                          borderRadius: radius.control,
+                          borderWidth: borderWidth.hairline,
+                          borderColor: c.lineStrong,
+                          backgroundColor: c.surface,
+                        }}
+                      >
+                        <AppText variant="label" numberOfLines={1}>
+                          {f.name}
+                        </AppText>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
               {favorites.length > 0 ? (
                 <View>
                   <AppText variant="caption" tone="muted">
