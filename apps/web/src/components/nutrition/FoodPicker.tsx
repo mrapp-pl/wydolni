@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { dishDetails } from "@wydolni/core/polish-dishes";
 import { GENERIC_FOODS_SOURCE, type GenericFood } from "@wydolni/core/generic-foods";
 import { isBarcode, type OffFood } from "@wydolni/core/off";
 import { filterFoods, type Food, type MealType } from "@wydolni/data/nutrition";
@@ -41,9 +42,27 @@ function GenericList({ foods, onPick }: { foods: GenericFood[]; onPick: (f: Gene
             <span className="w-full truncate text-md text-ink">{isDishFood(f) ? `${f.name} · ${t("nutrition.add.dishBadge")}` : f.name}</span>
             <span className="font-numeric text-sm text-muted">{t("nutrition.off.per100", { kcal: fmt(f.kcal, 0) })}</span>
           </button>
+          <DishInfo food={f} />
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Porcja i skład dania (tylko szacunek; gramy można poprawić po wyborze). */
+function DishInfo({ food }: { food: GenericFood }) {
+  const dish = isDishFood(food) ? dishDetails(food.code) : null;
+  if (!dish) return null;
+  return (
+    <details className="px-1 pb-2 text-sm text-muted">
+      <summary className="cursor-pointer">{t("nutrition.add.dishServing", { label: dish.servingLabel, kcal: fmt(dish.kcal, 0) })}</summary>
+      <p className="mt-1 font-semibold">{t("nutrition.add.dishIngredients")}</p>
+      <ul className="list-inside list-disc">
+        {dish.ingredients.map((x) => (
+          <li key={x.name}>{t("nutrition.add.dishIngredient", { name: x.name, grams: fmt(x.grams, 0) })}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
