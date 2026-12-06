@@ -26,6 +26,17 @@ describe("panelNav", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
+  it.each(types)("%s: Kalendarz jest w menu i w „Więcej”, a Jedzenie nie świeci na jego stronie", (type) => {
+    const nav = panelNav(type);
+    const cal = "/app/zywienie/kalendarz";
+    expect(nav.groups.flatMap((g) => g.items.map((i) => i.href))).toContain(cal);
+    expect(nav.more.map((i) => i.href)).toContain(cal);
+    expect(isActive(cal, cal)).toBe(true);
+    expect(isActive(cal, "/app/zywienie")).toBe(false);
+    expect(isActive("/app/zywienie", "/app/zywienie")).toBe(true);
+    expect(navDescription[cal]).toBeDefined();
+  });
+
   it("stopka linkuje strony, które inaczej byłyby sierotami (#1176)", () => {
     const hrefs = footerMoreNav.map((i) => i.href);
     expect(hrefs).toContain("/postanowienie");
