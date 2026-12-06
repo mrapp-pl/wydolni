@@ -8,6 +8,7 @@ import { View } from "react-native";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import { DAY_KINDS, carbsTargetLabel, dayBalance, mealTotals } from "@wydolni/core/meals";
 import { WATER } from "@wydolni/core/water";
+import { weightTrend } from "@wydolni/core/wellness";
 import { createConsentsRepo } from "@wydolni/data/consents";
 import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
 import {
@@ -280,6 +281,7 @@ export function NutritionDay() {
             {!target.reductionAllowed ? <Note text={t("nutrition.target.minor")} /> : null}
             {target.carbsReduced ? <Note text={t("nutrition.target.carbsReduced")} /> : null}
             {target.kcalFloor !== null ? <Note text={t("nutrition.target.kcalFloor", { kcal: fmt(target.kcalFloor, 0) })} /> : null}
+            {weightTrend(data.wellness, day).lossTooFast ? <Note text={t("nutrition.wellness.lossTooFast")} /> : null}
             {resolved.deficitShift && target.deficit > resolved.deficitShift.averagePerDay + 0.5 ? (
               <AppText variant="caption" tone="muted">
                 {t("nutrition.target.deficitShifted", { average: fmt(resolved.deficitShift.averagePerDay, 0) })}
