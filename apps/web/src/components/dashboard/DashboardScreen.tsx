@@ -236,18 +236,16 @@ export function DashboardScreen() {
 
       {firstRun ? null : (
         <>
-          <GoalTiles tiles={tiles} missing={missing} />
+          {/* 1. Stan dnia: gotowość (tylko ze zgodą i z danymi). */}
+          {granted.health_data ? (
+            <ReadinessCard
+              days={goals.data.days}
+              today={today}
+              recentLoad={runLoadStatus(data.loadDays, today)}
+            />
+          ) : null}
 
-          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
-
-          {showRun ? <ReluctanceCard /> : null}
-
-          {showRun && !data.hasUpcomingPlan ? <FirstPlanCard /> : null}
-
-          {showRun ? <YearPromoCard today={today} /> : null}
-
-          {lastWeek ? <LastWeekCard view={lastWeek} /> : null}
-
+          {/* 2. Plan: propozycja zmian zastępuje przycisk (jedna naraz), potem dzisiejszy dzień i tydzień. */}
           {showRun && data.hasUpcomingPlan ? (
             <BreakReturnCard
               today={today}
@@ -264,7 +262,11 @@ export function DashboardScreen() {
             <AdherenceCard today={today} onApplied={reload} />
           ) : null}
 
-          {wantFood ? <YesterdayNudgeCard repos={nutritionRepos} today={today} /> : null}
+          {showRun && !data.hasUpcomingPlan ? <FirstPlanCard /> : null}
+
+          {wantFood ? (
+            <YesterdayNudgeCard repos={nutritionRepos} today={today} />
+          ) : null}
 
           <div className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <TodayCard
@@ -305,6 +307,15 @@ export function DashboardScreen() {
               <MoodCard goals={goals} today={today} onSaved={reload} />
             ) : null}
           </div>
+
+          {/* Niżej: reszta, każda jako osobny blok pod głównymi (kolejność wg pory, nie wg modelu danych). */}
+          <GoalTiles tiles={tiles} missing={missing} />
+
+          {lastWeek ? <LastWeekCard view={lastWeek} /> : null}
+
+          {showRun ? <ReluctanceCard /> : null}
+
+          {showRun ? <YearPromoCard today={today} /> : null}
         </>
       )}
     </>
