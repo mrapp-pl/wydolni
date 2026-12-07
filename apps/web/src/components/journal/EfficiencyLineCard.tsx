@@ -1,18 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { efficiencyVsRecent, type EfficiencyRun, type EfficiencyVsRecent } from "@wydolni/core/efficiency-factor";
-import { isRunLike } from "@wydolni/core/activity-model";
+import { efficiencyVsRecent, type EfficiencyVsRecent } from "@wydolni/core/efficiency-factor";
+import { efficiencyRunOf as toRun } from "@wydolni/data/efficiency-run";
 import type { ActivitiesRepo, ActivityRow } from "@wydolni/data/activities";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
-
-function toRun(a: ActivityRow): EfficiencyRun | null {
-  if (a.source === "strava" || !isRunLike(a.sport)) return null;
-  if (a.distance_m === null || a.duration_s === null || a.avg_hr === null) return null;
-  return { date: a.local_date, distanceM: a.distance_m, durationS: a.duration_s, avgHeartRateBpm: a.avg_hr };
-}
 
 /**
  * One neutral line on the activity detail: this run's efficiency (speed per heartbeat) vs the user's recent runs of

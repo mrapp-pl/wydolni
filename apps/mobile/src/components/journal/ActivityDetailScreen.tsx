@@ -22,6 +22,7 @@ import { Screen } from "@/components/ui/Screen";
 import { Stat as UiStat } from "@/components/ui/Stat";
 import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
+import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { shareActivityGpx } from "./exportGpx";
@@ -381,6 +382,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
       </Card>
 
       <SmallWinCard repo={repo} activityId={a.id} />
+
+      <EfficiencyLineCard repo={repo} activity={a} />
 
       <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} />
 
