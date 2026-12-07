@@ -171,6 +171,8 @@ export const plGoals = {
     undo: "Cofnij",
     remove: "Usuń",
     confirmRemove: "Usunąć nawyk „{name}” razem z serią? Tego nie da się cofnąć.",
+    removed: "Usunięto nawyk „{name}”",
+    restoreError: "Nie udało się przywrócić nawyku. Spróbuj ponownie.",
     removeError: "Nie udało się usunąć nawyku. Spróbuj ponownie.",
     saveError: "Nie udało się zapisać nawyku. Spróbuj ponownie.",
     manage: "Zarządzaj nawykami",
