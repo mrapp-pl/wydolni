@@ -185,6 +185,10 @@ export const plPlan = {
     breakLead: "Przerwa w bieganiu trwa {days}. Proponuję łagodny powrót: krótsze biegi i trucht zamiast akcentów. Plan zmieni się dopiero po kliknięciu „Zastosuj zmiany”.",
     breakDays: { one: "{count} dzień", few: "{count} dni", many: "{count} dni", other: "{count} dnia" },
     breakDismiss: "Nie teraz",
+    chooseDay: "Wybierz inny dzień",
+    chooseDayLead: "Wolne dni do końca tygodnia. Dni obok mocnego treningu mają uwagę, ale możesz je wybrać.",
+    chooseDayOption: "Przenieś na {day}",
+    chooseDayCaution: "{day} (obok mocnego treningu)",
     missedTitle: "Opuszczone treningi w tym tygodniu",
     missedLead: "Nie nadrabiamy wszystkiego naraz. Akcent przeniosę na wolny dzień, jeśli to bezpieczne, a resztę oznaczę jako pominiętą.",
     action: {
