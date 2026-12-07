@@ -35,15 +35,18 @@ function weekLabel(week: NutritionCalendarCell[] | null): string {
   return t("nutrition.calendar.weekRange", { from: f(week[0]!.date), to: f(week[6]!.date) });
 }
 
-function cellLabel(c: NutritionCalendarCell, health: boolean): string {
+/** One spoken label per cell: date, kcal vs target, status, training (done / planned / missed), weight and sleep marks. */
+export function cellLabel(c: NutritionCalendarCell, health: boolean): string {
   const date = formatDayLabel(c.date, "weekdayDate");
+  const training = c.training ? t(`nutrition.calendar.training.${c.training}`) : null;
   const marks = health ? [c.weightKg !== null ? t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }) : t("nutrition.calendar.weightNotLogged"), t(c.sleepLogged ? "nutrition.calendar.sleepLogged" : "nutrition.calendar.sleepNotLogged")] : [];
-  if (!c.logged) return [date, t("nutrition.calendar.notLogged"), ...marks].join(". ");
+  if (!c.logged) return [date, t("nutrition.calendar.notLogged"), ...(training ? [training] : []), ...marks].join(". ");
   const parts = [date, t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) })];
   if (c.targetKcal !== null) parts.push(t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) }));
   if (c.open) parts.push(t("nutrition.calendar.status.open"));
   else if (c.status) parts.push(t(`nutrition.calendar.status.${c.status}`));
-  if (c.trained) parts.push(t("nutrition.calendar.trained"));
+  if (training) parts.push(training);
+  else if (c.trained) parts.push(t("nutrition.calendar.trained"));
   parts.push(...marks);
   return parts.join(". ");
 }
@@ -152,6 +155,12 @@ export function NutritionCalendar() {
       ]
         .filter(Boolean)
         .join(" ");
+  /** The native dialog restores focus to its opener; do it explicitly too so the month cell never loses it. */
+  const closeSheet = () => {
+    const date = sheetDay;
+    setSheetDay(null);
+    if (date) requestAnimationFrame(() => gridRef.current?.querySelector<HTMLElement>(`[data-date="${date}"]`)?.focus());
+  };
   const sheetCell = data && sheetDay ? (data.weeks.flat().find((c) => c.date === sheetDay) ?? null) : null;
 
   return (
@@ -202,50 +211,56 @@ export function NutritionCalendar() {
                   ))}
                 </ul>
               ) : (
-                <div ref={gridRef} role="grid" aria-label={formatMonthLabel(data.month)} className="grid grid-cols-7 gap-1">
-                  {WEEKDAYS.map((d) => (
-                    <div key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
-                      {t(`nutrition.calendar.weekday.${d}`)}
+                <div ref={gridRef} role="grid" aria-label={formatMonthLabel(data.month)} className="flex flex-col gap-1">
+                  <div role="row" className="grid grid-cols-7 gap-1">
+                    {WEEKDAYS.map((d) => (
+                      <div key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
+                        {t(`nutrition.calendar.weekday.${d}`)}
+                      </div>
+                    ))}
+                  </div>
+                  {data.weeks.map((week) => (
+                    <div key={week[0]!.date} role="row" className="grid grid-cols-7 gap-1">
+                      {week.map((c) => (
+                        <button
+                          type="button"
+                          key={c.date}
+                          role="gridcell"
+                          data-date={c.date}
+                          tabIndex={c.date === focus ? 0 : -1}
+                          onKeyDown={(e) => onGridKey(e, c.date)}
+                          onClick={() => {
+                            setPickedDay(c.date);
+                            setSheetDay(c.date);
+                          }}
+                          aria-label={cellLabel(c, health)}
+                          aria-current={c.date === today ? "date" : undefined}
+                          className={[
+                            "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong pointer-coarse:min-h-14",
+                            c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
+                            c.inMonth ? "" : "opacity-40",
+                            c.date === today ? "outline outline-2 outline-accent" : "",
+                          ].join(" ")}
+                        >
+                          <span className="font-semibold">{Number(c.date.slice(8))}</span>
+                          <span aria-hidden="true" className="tabular-nums">
+                            {c.logged ? fmt(c.eatenKcal, 0) : ""}
+                          </span>
+                          <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-pill bg-line">
+                            <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.round(kcalBarFraction(c) * 100)}%` }} />
+                          </span>
+                          <span aria-hidden="true" className="h-3 leading-none text-move">
+                            {c.training ? TRAINING_MARK[c.training] : ""}
+                          </span>
+                          {health ? (
+                            <span aria-hidden="true" className="flex h-2 items-center gap-1">
+                              <Dot filled={c.weightKg !== null} />
+                              <Dot filled={c.sleepLogged} />
+                            </span>
+                          ) : null}
+                        </button>
+                      ))}
                     </div>
-                  ))}
-                  {data.weeks.flat().map((c) => (
-                    <button
-                      type="button"
-                      key={c.date}
-                      role="gridcell"
-                      data-date={c.date}
-                      tabIndex={c.date === focus ? 0 : -1}
-                      onKeyDown={(e) => onGridKey(e, c.date)}
-                      onClick={() => {
-                        setPickedDay(c.date);
-                        setSheetDay(c.date);
-                      }}
-                      aria-label={cellLabel(c, health)}
-                      aria-current={c.date === today ? "date" : undefined}
-                      className={[
-                        "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong pointer-coarse:min-h-14",
-                        c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
-                        c.inMonth ? "" : "opacity-40",
-                        c.date === today ? "outline outline-2 outline-accent" : "",
-                      ].join(" ")}
-                    >
-                      <span className="font-semibold">{Number(c.date.slice(8))}</span>
-                      <span aria-hidden="true" className="tabular-nums">
-                        {c.logged ? fmt(c.eatenKcal, 0) : ""}
-                      </span>
-                      <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-pill bg-line">
-                        <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.round(kcalBarFraction(c) * 100)}%` }} />
-                      </span>
-                      <span aria-hidden="true" className="h-3 leading-none text-move">
-                        {c.training ? TRAINING_MARK[c.training] : ""}
-                      </span>
-                      {health ? (
-                        <span aria-hidden="true" className="flex h-2 items-center gap-1">
-                          <Dot filled={c.weightKg !== null} />
-                          <Dot filled={c.sleepLogged} />
-                        </span>
-                      ) : null}
-                    </button>
                   ))}
                 </div>
               )}
@@ -261,7 +276,7 @@ export function NutritionCalendar() {
           )}
         </Card>
       </ConsentGate>
-      <DaySheet open={sheetCell !== null} onClose={() => setSheetDay(null)} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
+      <DaySheet open={sheetCell !== null} onClose={closeSheet} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
         {sheetCell ? (
           <div className="flex flex-col gap-3">
             <ul className="flex flex-col gap-1 text-sm text-ink">
