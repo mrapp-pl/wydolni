@@ -8,6 +8,7 @@ import type { Food } from "@wydolni/data/nutrition";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { BigNumber } from "@/components/ui/BigNumber";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { PortionStepper } from "@/components/ui/PortionStepper";
@@ -40,12 +41,28 @@ export interface PickedFoodStepProps {
 
 export function PickedFoodStep(p: PickedFoodStepProps) {
   const { picked, unit, parsedAmount: a } = p;
+  // Result before inputs: the number the runner cares about stays in view above the fields.
+  const result = p.entry
+    ? { kcal: p.entry.kcal, grams: p.entry.grams ?? 0 }
+    : p.offPreview
+      ? { kcal: p.offPreview.kcal, grams: null }
+      : null;
   return (
   <View style={{ gap: space.sm }}>
       <AppText variant="caption" tone="muted">
         {t("nutrition.off.picked")}
       </AppText>
       <AppText variant="label">{foodLabel(picked.food)}</AppText>
+      {result ? (
+        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={t("nutrition.kcal", { value: fmt(result.kcal, 0) })}>
+          <BigNumber value={fmt(result.kcal, 0)} unit={t("nutrition.kcalUnit")} />
+          {result.grams !== null ? (
+            <AppText variant="caption" tone="muted">
+              {t("nutrition.grams", { value: fmt(result.grams) })}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
       <AppText variant="caption" tone="muted">
         {t("nutrition.off.per100", { kcal: fmt(picked.kind === "food" ? picked.food.kcal_per_100g : picked.food.kcal, 0) })}
       </AppText>
@@ -80,13 +97,6 @@ export function PickedFoodStep(p: PickedFoodStepProps) {
         error={p.amountError}
       />
       {p.usualRange ? <Note text={t("nutrition.add.usualPortion", { low: p.usualRange.low, high: p.usualRange.high })} /> : null}
-      {p.entry || p.offPreview ? (
-        <AppText variant="number">
-          {p.entry
-            ? `${t("nutrition.grams", { value: fmt(p.entry.grams ?? 0) })} · ${t("nutrition.kcal", { value: fmt(p.entry.kcal, 0) })}`
-            : t("nutrition.kcal", { value: fmt(p.offPreview!.kcal, 0) })}
-        </AppText>
-      ) : null}
       <Button label={picked.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")} onPress={p.onSubmit} disabled={p.saving} />
       <Button label={t("nutrition.off.change")} variant="ghost" onPress={p.onChange} />
   </View>
