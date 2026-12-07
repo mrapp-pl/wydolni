@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { addMonths, startOfMonth } from "@wydolni/core/calendar";
+import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth } from "@wydolni/core/calendar";
 import { addDays } from "@wydolni/core/local-day";
 import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, calendarWeekSummary, kcalBarFraction } from "@wydolni/core/nutrition-calendar";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -29,19 +29,14 @@ const STATUS_STYLE = {
   over: "bg-bad-soft text-ink",
 } as const;
 
-function monthLabel(month: string): string {
-  const [y, m] = month.split("-").map(Number);
-  return new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, 1)));
-}
-
 function weekLabel(week: NutritionCalendarCell[] | null): string {
   if (!week) return "";
-  const f = (d: string) => new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+  const f = (d: string) => formatDayLabel(d, "dayMonthShort");
   return t("nutrition.calendar.weekRange", { from: f(week[0]!.date), to: f(week[6]!.date) });
 }
 
 function cellLabel(c: NutritionCalendarCell, health: boolean): string {
-  const date = new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${c.date}T00:00:00Z`));
+  const date = formatDayLabel(c.date, "weekdayDate");
   const marks = health ? [c.weightKg !== null ? t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }) : t("nutrition.calendar.weightNotLogged"), t(c.sleepLogged ? "nutrition.calendar.sleepLogged" : "nutrition.calendar.sleepNotLogged")] : [];
   if (!c.logged) return [date, t("nutrition.calendar.notLogged"), ...marks].join(". ");
   const parts = [date, t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) })];
@@ -61,7 +56,7 @@ function Dot({ filled }: { filled: boolean }) {
 const TRAINING_MARK = { done: "●", planned: "○", missed: "✕" } as const;
 
 function dayTitle(date: string): string {
-  return new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+  return formatDayLabel(date, "weekdayDate");
 }
 
 /** Text lines of one day (also the day sheet content); every state has a word, not only a colour or shape. */
@@ -101,7 +96,7 @@ export function NutritionCalendar() {
     if (!focus) return;
     setPickedDay(view === "week" ? addDays(focus, dir * 7) : addMonths(startOfMonth(focus), dir));
   };
-  const label = !focus ? "" : view === "month" ? monthLabel(startOfMonth(focus)) : weekLabel(data ? calendarWeekOf(data, focus) : null);
+  const label = !focus ? "" : view === "month" ? formatMonthLabel(startOfMonth(focus)) : weekLabel(data ? calendarWeekOf(data, focus) : null);
   const action = focus ? (
     <nav aria-label={view === "week" ? t("nutrition.calendar.weekNav") : t("nutrition.calendar.monthNav")} className="flex items-center gap-1.5">
       <button type="button" className={nav} onClick={() => step(-1)} aria-label={view === "week" ? t("nutrition.calendar.prevWeek") : t("nutrition.calendar.prev")}>
@@ -207,7 +202,7 @@ export function NutritionCalendar() {
                   ))}
                 </ul>
               ) : (
-                <div ref={gridRef} role="grid" aria-label={monthLabel(data.month)} className="grid grid-cols-7 gap-1">
+                <div ref={gridRef} role="grid" aria-label={formatMonthLabel(data.month)} className="grid grid-cols-7 gap-1">
                   {WEEKDAYS.map((d) => (
                     <div key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
                       {t(`nutrition.calendar.weekday.${d}`)}

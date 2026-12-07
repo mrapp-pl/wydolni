@@ -2,6 +2,7 @@
 // Same core output (`weekConsistency`) and wording; a neutral description, never a verdict.
 
 import { useRouter } from "expo-router";
+import { weekdayShort } from "@wydolni/core/calendar";
 import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import type { PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -9,8 +10,6 @@ import { toAdaptDay } from "@/components/plan/adapt";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-
-const weekdayShort = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("pl-PL", { weekday: "short", timeZone: "UTC" });
 
 /**
  * Hidden for a brand-new user (no plan row this week and no logged runs); with runs but no plan this week it shows
