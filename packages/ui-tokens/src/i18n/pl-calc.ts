@@ -85,6 +85,7 @@ export const plCalc = {
     moreTitle: "Powiązane strony",
     moreShowAll: "Pokaż więcej ({n})",
     groupPlans: "Plany treningowe",
+    groupStart: "Na start i do poczytania",
     groupTools: "Narzędzia",
     groupReference: "Wiedza i katalogi",
     moreTargets: "Tempo pod cel: czas na mecie → tempo",

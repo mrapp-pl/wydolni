@@ -19,10 +19,21 @@ describe("linkowanie /tempo/*", () => {
     for (const h of ["/tempo", "/narzedzia/tabliczka-tempa", "/katalog", "/blog", "/plan-na-cel", "/narzedzia/marszobieg"]) expect(html).toContain(`href="${h}"`);
   });
 
-  it("powiązane strony: 4 linki od razu, reszta w jednym rozwinięciu z grupami", () => {
+  it("powiązane strony: 3 wiersze od razu, reszta w jednym rozwinięciu z grupami", () => {
     const html = renderToStaticMarkup(<RelatedPages />);
     const [visible] = html.split("<details");
-    expect((visible.match(/<a /g) ?? []).length).toBe(4);
+    expect((visible.match(/<a /g) ?? []).length).toBe(3);
+    expect(html.match(/<details/g)?.length).toBe(1);
+  });
+
+  it("powiązane strony: poradniki „Zobacz też” trafiają do tego samego rozwinięcia, nic nie znika z HTML", () => {
+    const guides = [{ href: "/poradniki/wzor-riegela", label: "Wzór Riegela" }];
+    const html = renderToStaticMarkup(<RelatedPages extra={[{ href: "/x", label: "X" }]} guides={guides} />);
+    const [visible, rest] = html.split("<details");
+    expect(visible).toContain('href="/x"');
+    expect(visible).not.toContain("/poradniki/wzor-riegela");
+    expect(rest).toContain('href="/poradniki/wzor-riegela"');
+    for (const h of ["/tempo", "/plan-na-cel", "/poradniki/jak-zaczac-biegac", "/narzedzia/tabliczka-tempa"]) expect(html).toContain(`href="${h}"`);
     expect(html.match(/<details/g)?.length).toBe(1);
   });
 
