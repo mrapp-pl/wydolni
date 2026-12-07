@@ -8,6 +8,7 @@ import { energyPicture } from "@wydolni/core/goal-plan";
 import { weightTrendCard } from "@wydolni/core/weight-trend-card";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
+import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
@@ -59,6 +60,7 @@ export function TrendsScreen() {
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date) });
+  const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const sleep = sleepConsistency(days, today);
   const from = s.days[0]!;
@@ -213,6 +215,20 @@ export function TrendsScreen() {
           {t("goals.openGoals")}
         </ButtonLink>
       </div>
+
+      {deltas.length > 0 ? (
+        <Card className="flex flex-col gap-2" data-testid="week-deltas">
+          <SectionTitle>{t("goals.trends.deltas.title")}</SectionTitle>
+          <ul className="flex flex-wrap gap-2">
+            {deltas.map((d) => (
+              <li key={d.key} className="rounded-pill border border-line px-3 py-1 text-sm text-ink">
+                {t(`goals.trends.deltas.${d.key}`, weekDeltaParams(d, fmt))}
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted">{t("goals.trends.deltas.note")}</p>
+        </Card>
+      ) : null}
 
       <Card className="flex flex-col gap-3">
         <SectionTitle>{t("goals.trends.insights")}</SectionTitle>
