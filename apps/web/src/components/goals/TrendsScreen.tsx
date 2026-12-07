@@ -10,12 +10,14 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { trendsObservations } from "@wydolni/core/week-observations";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
+import { weekMissed } from "@wydolni/core/week-missed";
 import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useConsents } from "@/components/legal/useConsents";
+import { dayLabel } from "@/components/plan/format";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
@@ -62,6 +64,7 @@ export function TrendsScreen() {
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date) });
   const weekObs = trendsObservations({ days, runs: runDays, today });
+  const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: data.runs.filter((r) => r.distanceKm > 0 || r.durationS > 0).map((r) => r.date) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const sleep = sleepConsistency(days, today);
@@ -284,6 +287,29 @@ export function TrendsScreen() {
           <p className="text-md text-muted">{t("goals.trends.consistency.empty")}</p>
         )}
       </Card>
+
+      {missed.length > 0 ? (
+        <Card className="flex flex-col gap-2" data-testid="week-missed">
+          <SectionTitle>{t("goals.trends.missed.title")}</SectionTitle>
+          <p className="max-w-prose text-md text-muted">{t("goals.trends.missed.lead")}</p>
+          <ul className="flex flex-col gap-2" aria-label={t("goals.trends.missed.listLabel")}>
+            {missed.map((m) => {
+              const params = { day: dayLabel(m.date), km: fmt(m.distanceKm, 1), minutes: Math.round(m.durationS / 60), to: m.toDate ? dayLabel(m.toDate) : "" };
+              const text = m.distanceKm > 0 ? t(m.toDate ? "goals.trends.missed.move" : "goals.trends.missed.skip", params) : t(m.toDate ? "goals.trends.missed.moveTime" : "goals.trends.missed.time", params);
+              return (
+                <li key={m.id} className="rounded-control border border-line px-3 py-2 text-md text-ink">
+                  {text}
+                </li>
+              );
+            })}
+          </ul>
+          <div>
+            <ButtonLink href="/app/plan" variant="secondary" size="sm">
+              {t("goals.trends.missed.open")}
+            </ButtonLink>
+          </div>
+        </Card>
+      ) : null}
 
       {volume ? (
         <Card className="flex flex-col gap-1" data-testid="volume-vs-usual">
