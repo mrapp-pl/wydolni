@@ -22,6 +22,7 @@ import { H1_CLASS } from "@/components/ui/layout";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { HrZonesCard } from "./HrZonesCard";
+import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { getStore } from "@/lib/data";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { RaceReviewCard } from "./RaceReviewCard";
@@ -296,6 +297,7 @@ export function ActivityDetail({ id }: { id: string }) {
       ) : null}
 
       <HrZonesCard samples={samples} profile={profileRepo} />
+      <EfficiencyLineCard repo={repo} activity={a} />
       <BestEffortsCard source={a.source} samples={samples} />
       <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />
 
