@@ -50,6 +50,14 @@ export const OBSERVATION_RULES = {
   sleepBaselineMinNights: 14,
   /** 7-day average sleep this many minutes (or more) below the user's own baseline -> note */
   sleepShortMin: 45,
+  /** training load change vs the previous 7 days that is worth a note (fraction) */
+  loadChange: 0.25,
+  /** ignore the load comparison when the previous week's load (minutes × RPE) is below this — percentages of tiny numbers mislead */
+  minPrevLoad: 100,
+  /** nights with logged sleep needed in each of the two compared weeks */
+  sleepChangeMinNights: 4,
+  /** average sleep change vs the previous 7 days (minutes) worth a note, inclusive */
+  sleepChangeMin: 30,
 } as const;
 
 export type ObservationRule =
@@ -65,6 +73,10 @@ export type ObservationRule =
   | "VOLUME_DOWN"
   | "WEIGHT_CHANGE"
   | "SLEEP_SHORT"
+  | "LOAD_UP"
+  | "LOAD_DOWN"
+  | "SLEEP_UP"
+  | "SLEEP_DOWN"
   | "WEEKEND_HIGHER"
   | "WEEKEND_LOWER"
   | "HARD_DAYS_MORE"
@@ -88,6 +100,10 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "VOLUME_DOWN",
   "WEIGHT_CHANGE",
   "SLEEP_SHORT",
+  "LOAD_UP",
+  "LOAD_DOWN",
+  "SLEEP_DOWN",
+  "SLEEP_UP",
   "PROTEIN_SPREAD",
   "WEEKEND_HIGHER",
   "WEEKEND_LOWER",
@@ -121,6 +137,10 @@ export interface WeekObservationsInput {
   proteinSpread?: { days: number; dominantDays: number } | null;
   /** from `sleepBelowBaseline()`; null/undefined = thin data or no clear drop */
   sleepShort?: SleepShort | null;
+  /** from `loadChangeVsPrev()`; null/undefined = thin data or no noticeable change */
+  loadChange?: LoadChange | null;
+  /** from `sleepChangeVsPrev()`; null/undefined = thin data or no noticeable change */
+  sleepChange?: SleepChange | null;
   /** from `hardDayPairs()`; 0/undefined = none */
   hardDayPairs?: number;
   /** from `trainingStreakDays()`; 0/undefined = none */
@@ -185,6 +205,57 @@ export function sleepBelowBaseline(
   const diffMin = Math.round((avg(inBase) - avg(inWeek)) * 60);
   if (diffMin < R.sleepShortMin) return null;
   return { avgHours: round1(avg(inWeek)), usualHours: round1(avg(inBase)), diffMin };
+}
+
+export interface LoadChange {
+  /** signed change of the weekly load vs the previous week, whole percent (rounded) */
+  pct: number;
+}
+
+/**
+ * Training load of the current week against the previous one (both minutes × RPE totals). Silent when either value is
+ * missing/invalid, the previous week is below `minPrevLoad`, or the change is smaller than `loadChange` (inclusive edge).
+ */
+export function loadChangeVsPrev(load: number | null | undefined, prevLoad: number | null | undefined): LoadChange | null {
+  const R = OBSERVATION_RULES;
+  if (load == null || prevLoad == null || !Number.isFinite(load) || !Number.isFinite(prevLoad)) return null;
+  if (load < 0 || prevLoad < R.minPrevLoad) return null;
+  const change = load / prevLoad - 1;
+  if (Math.abs(change) < R.loadChange - 1e-9) return null;
+  return { pct: Math.round(change * 100) };
+}
+
+export interface SleepChange {
+  /** average sleep over the last 7 days, hours (one decimal) */
+  avgHours: number;
+  /** average sleep over the 7 days before, hours (one decimal) */
+  prevHours: number;
+  /** signed change, minutes (negative = shorter than the week before) */
+  diffMin: number;
+}
+
+/**
+ * Average sleep of the 7 days ending `today` against the 7 days before. Needs `sleepChangeMinNights` logged nights in
+ * each window; fires only when the averages differ by `sleepChangeMin` minutes or more. States the fact only.
+ */
+export function sleepChangeVsPrev(
+  nights: readonly { day: string; sleepHours?: number | null }[],
+  today: string,
+): SleepChange | null {
+  const R = OBSERVATION_RULES;
+  const hoursIn = (days: string[]) => {
+    const set = new Set(days);
+    return nights
+      .filter((n) => set.has(n.day) && typeof n.sleepHours === "number" && Number.isFinite(n.sleepHours) && n.sleepHours > 0)
+      .map((n) => n.sleepHours as number);
+  };
+  const cur = hoursIn(dayRange(today, 7));
+  const prev = hoursIn(dayRange(addDays(today, -7), 7));
+  if (cur.length < R.sleepChangeMinNights || prev.length < R.sleepChangeMinNights) return null;
+  const avg = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
+  const diffMin = Math.round((avg(cur) - avg(prev)) * 60);
+  if (Math.abs(diffMin) < R.sleepChangeMin) return null;
+  return { avgHours: round1(avg(cur)), prevHours: round1(avg(prev)), diffMin };
 }
 
 const obs = (rule: ObservationRule, params: Record<string, number> = {}): Observation => ({
@@ -301,6 +372,17 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
     found.push(obs("SLEEP_SHORT", { avgHours: input.sleepShort.avgHours, usualHours: input.sleepShort.usualHours, diffMin: input.sleepShort.diffMin }));
   }
 
+  const lc = input.loadChange;
+  // a same-direction kilometre note already says it; do not repeat the same fact as a load line
+  const sameVolume = found.some((o) => o.rule === (lc && lc.pct > 0 ? "VOLUME_UP" : "VOLUME_DOWN"));
+  if (lc && lc.pct !== 0 && !sameVolume) found.push(obs(lc.pct > 0 ? "LOAD_UP" : "LOAD_DOWN", { pct: Math.abs(lc.pct) }));
+
+  const sc = input.sleepChange;
+  // the "shorter than usual" note already says it; do not repeat the same fact as a week-on-week line
+  if (sc && sc.diffMin !== 0 && !(sc.diffMin < 0 && input.sleepShort)) {
+    found.push(obs(sc.diffMin > 0 ? "SLEEP_UP" : "SLEEP_DOWN", { avgHours: sc.avgHours, prevHours: sc.prevHours, diffMin: Math.abs(sc.diffMin) }));
+  }
+
   if ((input.hardDayPairs ?? 0) >= 1) found.push(obs("HARD_DAYS_BACK_TO_BACK", { pairs: input.hardDayPairs as number }));
 
   if ((input.trainingStreak ?? 0) >= R.noRestStreakDays) found.push(obs("NO_REST_DAYS", { days: input.trainingStreak as number }));
@@ -401,9 +483,15 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
     addDays(input.today, -27),
     input.today,
   );
+  const load = (set: Set<string>) =>
+    input.runs
+      .filter((r) => set.has(r.date))
+      .reduce((s, r) => s + sessionLoad({ date: r.date, durationS: r.durationS, rpe: null, sport: "run" }).load, 0);
   return weekObservations({
     loggedDays: logged.size,
     volume: { km: km(week), prevKm: prevKm > 0 ? prevKm : null },
+    loadChange: loadChangeVsPrev(load(week), load(prev)),
+    sleepChange: sleepChangeVsPrev(input.days, input.today),
     acuteChronic: loadStatus(series).acuteChronic,
     runDays: runDays.size,
     hardDayPairs: hardDayPairs(
