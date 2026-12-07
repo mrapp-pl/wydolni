@@ -72,6 +72,14 @@ export const plNutrition = {
     todayOk: "Dziś {kind}: węglowodany {logged} z {target} g — cel w zasięgu.",
     tomorrow: "Jutro {kind}: cel to min. {target} g węglowodanów, dziś zapisano {logged} g.",
   },
+  recoveryNote: {
+    low: "Po dłuższym lub mocnym treningu zapisano {carbs} g węglowodanów i {protein} g białka w 4 h po nim. Orientacyjnie to ok. {carbsTarget} g i {proteinTarget} g — rozważ dodanie: {hints}.",
+    ok: "Po dłuższym lub mocnym treningu zapisano {carbs} g węglowodanów i {protein} g białka w 4 h po nim — w zasięgu orientacyjnego zalecenia.",
+    hintCarbs: "węglowodanów",
+    hintProtein: "białka",
+    unknown: "brak danych",
+    dismiss: "Ukryj na dziś",
+  },
   target: {
     title: "Bilans dnia",
     goal: "Cel",
@@ -384,6 +392,7 @@ export const plNutrition = {
     sugarAlert: "ponad 25% kalorii dnia",
     fiberOk: "cel 30 g osiągnięty",
     fiberLow: "brakuje {value} g do 30 g",
+    proteinSpread: "Białko tego dnia: {pct}% ({grams} g z {total} g) przypadło na jeden posiłek ({meal}). Można je rozłożyć na kilka posiłków.",
     missing: "Bez danych o sodzie, cukrach lub błonniku: {count} poz. — sumy mogą być zaniżone.",
     note: "Krótkie uwagi przy posiłku (białko, błonnik, przetworzenie, cukry, sód) to opis składu, nie ocena zdrowia ani zalecenie. Przed akcentem biały ryż czy pieczywo nie dostają uwagi o błonniku. Liczy się cukier dodany, z soków i słodyczy — cukier z całych owoców i nabiału jest tylko opisany, a „mało białka” pokazujemy dopiero w posiłku od 250 kcal.",
     reasons: {

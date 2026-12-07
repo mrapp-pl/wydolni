@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { View } from "react-native";
+import { useRouter } from "expo-router";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
+import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
@@ -33,6 +35,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
+import { TextLink } from "@/components/ui/TextLink";
 
 const activitiesRepo = createActivitiesRepo(store);
 
@@ -43,7 +46,7 @@ async function load(today: string) {
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos.plan.listRange(weekStart, addDays(weekStart, 6)),
-    activitiesRepo.list().catch(() => []),
+    activitiesRepo.list(),
     planRepos.plan.executedRuns(addDays(today, -400), today),
   ]);
   return { ...trends, runs, planRows, activities, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
@@ -96,6 +99,7 @@ export default function TrendsRoute() {
 /** Trendy (uproszczone): średnie tygodni każdego wskaźnika i zależności z danych. Kcal tylko ze zgodą żywieniową. */
 function TrendsScreen() {
   const { data, today, failed, reload } = useLocalData(load);
+  const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
   if (!data || !today || !states) {
@@ -121,6 +125,7 @@ function TrendsScreen() {
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const weekObs = trendsObservations({ days, runs: runDays, today });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
+  const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const records = monthRecords(data.monthRuns, today);
   const sleep = sleepConsistency(days, today);
@@ -164,6 +169,17 @@ function TrendsScreen() {
           ))}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.deltas.note")}
+          </AppText>
+        </Card>
+      ) : null}
+      {months.length > 0 ? (
+        <Card testID="month-deltas">
+          <AppText variant="title">{t("goals.trends.month.title")}</AppText>
+          {months.map((d) => (
+            <AppText key={d.key}>• {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}</AppText>
+          ))}
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.month.note")}
           </AppText>
         </Card>
       ) : null}
@@ -353,6 +369,7 @@ function TrendsScreen() {
           </Card>
         );
       })}
+      <TextLink label={t("journal.year.open")} onPress={() => router.push("/rok")} />
       <AppText variant="caption" tone="muted">
         {t("goals.disclaimer")}
       </AppText>

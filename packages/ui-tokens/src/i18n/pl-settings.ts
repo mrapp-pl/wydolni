@@ -39,6 +39,10 @@ export const plSettings = {
         csvTitle: "Treningi (CSV)",
         csvLead: "Wszystkie treningi z dziennika w jednym pliku CSV — do arkusza kalkulacyjnego.",
         csvEmpty: "Dziennik jest pusty, więc nie ma jeszcze czego pobrać.",
+        bodyTitle: "Dane ciała (CSV)",
+        bodyLead: "Waga, sen, tętno spoczynkowe i HRV dzień po dniu — w tym samym formacie, który przyjmuje import CSV. Plik powstaje na tym urządzeniu.",
+        bodyEmpty: "Nie ma jeszcze zapisanych pomiarów, więc nie ma czego pobrać.",
+        bodyAction: "Pobierz dane ciała (CSV)",
         xlsxTitle: "Miesiąc w arkuszu (XLSX)",
         xlsxLead: "Wybrany miesiąc: kalorie, waga, trening i plan. Plik powstaje na tym urządzeniu.",
         phoneHint: "Arkusz miesiąca (XLSX) pobierzesz w zakładce Jedzenie, w karcie „Miesiąc w arkuszu (XLSX)”.",
@@ -148,6 +152,7 @@ export const plSettings = {
     wellnessCsvImport: {
       title: "Import CSV: waga, sen, tętno spoczynkowe, HRV",
       lead: "Wybierz plik CSV z aplikacji wagi albo z własnego arkusza (kolumny np. „Data”, „Waga”, „Sen”, „Tętno spoczynkowe”, „HRV”; polskie lub angielskie nagłówki). Plik jest czytany w tej przeglądarce i nigdzie nie wysyłany. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      leadPhone: "Wybierz plik CSV z aplikacji wagi albo z własnego arkusza (kolumny np. „Data”, „Waga”, „Sen”, „Tętno spoczynkowe”, „HRV”; polskie lub angielskie nagłówki). Plik jest czytany w telefonie i nigdzie nie wysyłany. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
       choose: "Wybierz plik CSV",
       fields: "Waga: {weight} · sen: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} (liczba dni)",
       tooBig: "Plik jest za duży (limit: 2 MB).",
