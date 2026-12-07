@@ -4,6 +4,7 @@
 
 import { addDays } from "./calendar";
 import { dayRange } from "./local-day";
+import { isLongOrHardSession } from "./recovery-meal";
 import { round1 } from "./round";
 import { type LoadActivity, loadSeries, loadStatus, sessionLoad } from "./training-load";
 import type { TrendDay } from "./trends";
@@ -34,11 +35,14 @@ export const OBSERVATION_RULES = {
   rampRise: 0.1,
   /** any week-to-week fall of at least this fraction counts as an easier week */
   rampDeload: 0.15,
+  /** days looked back (including today) for pairs of hard days in a row */
+  hardPairWindowDays: 14,
 } as const;
 
 export type ObservationRule =
   | "LOAD_SPIKE"
   | "LOAD_RAMP"
+  | "HARD_DAYS_BACK_TO_BACK"
   | "WEIGHT_LOSS_FAST"
   | "NUTRITION_UNDER"
   | "NUTRITION_OVER"
@@ -54,6 +58,7 @@ export type ObservationRule =
 export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "LOAD_SPIKE",
   "LOAD_RAMP",
+  "HARD_DAYS_BACK_TO_BACK",
   "WEIGHT_LOSS_FAST",
   "NUTRITION_UNDER",
   "NUTRITION_OVER",
@@ -87,6 +92,8 @@ export interface WeekObservationsInput {
   weight?: WeightTrend | null;
   /** from `proteinSpreadObservation()`; null/undefined = not enough data or well spread */
   proteinSpread?: { days: number; dominantDays: number } | null;
+  /** from `hardDayPairs()`; 0/undefined = none */
+  hardDayPairs?: number;
 }
 
 const obs = (rule: ObservationRule, params: Record<string, number> = {}): Observation => ({
@@ -124,6 +131,24 @@ export function weeklyLoadTotals(activities: readonly LoadActivity[], firstMonda
     const inWeek = activities.filter((a) => a.date >= from && a.date <= to);
     return inWeek.length === 0 ? null : Math.round(inWeek.reduce((sum, a) => sum + sessionLoad(a).load, 0));
   });
+}
+
+/**
+ * Pairs of consecutive local days that both hold a long or hard session (`isLongOrHardSession`, the one shared
+ * definition) within the `hardPairWindowDays` days ending on `today`. Three hard days in a row = 2 pairs.
+ * Sessions of unknown intensity (no valid duration, or neither long nor hard) are ignored.
+ */
+export function hardDayPairs(
+  sessions: readonly { date: string; durationMin: number; distanceKm?: number | null; rpe?: number | null }[],
+  today: string,
+): number {
+  const window = new Set(dayRange(today, OBSERVATION_RULES.hardPairWindowDays));
+  const hard = new Set(
+    sessions.filter((s) => window.has(s.date) && isLongOrHardSession({ startMin: 0, durationMin: s.durationMin, distanceKm: s.distanceKm, rpe: s.rpe })).map((s) => s.date),
+  );
+  let pairs = 0;
+  for (const d of hard) if (hard.has(addDays(d, 1))) pairs++;
+  return pairs;
 }
 
 export function weekObservations(input: WeekObservationsInput): Observation[] {
@@ -164,6 +189,8 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
     if (w.lossTooFast) found.push(obs("WEIGHT_LOSS_FAST", { changeKg: w.changeKg }));
     else if (Math.abs(w.changeKg) >= R.weightChangeKg) found.push(obs("WEIGHT_CHANGE", { changeKg: w.changeKg }));
   }
+
+  if ((input.hardDayPairs ?? 0) >= 1) found.push(obs("HARD_DAYS_BACK_TO_BACK", { pairs: input.hardDayPairs as number }));
 
   if (input.proteinSpread) found.push(obs("PROTEIN_SPREAD", { days: input.proteinSpread.days, dominantDays: input.proteinSpread.dominantDays }));
 
@@ -232,6 +259,10 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
     volume: { km: km(week), prevKm: prevKm > 0 ? prevKm : null },
     acuteChronic: loadStatus(series).acuteChronic,
     runDays: runDays.size,
+    hardDayPairs: hardDayPairs(
+      input.runs.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm })),
+      input.today,
+    ),
     weight: weightTrend(
       input.days.map((d) => ({ day: d.day, weight_kg: d.weightKg })),
       input.today,

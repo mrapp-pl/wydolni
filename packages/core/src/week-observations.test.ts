@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { weeklyNutritionSummary, type NutritionWeekDay } from "./nutrition-week";
-import { OBSERVATION_RULES as R, loadRampPct, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
+import { OBSERVATION_RULES as R, hardDayPairs, loadRampPct, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
 import type { WeightTrend } from "./wellness";
 
 const base = { loggedDays: 5 };
@@ -189,4 +189,41 @@ describe("nutrition observations and an open day", () => {
     expect(rulesFor([d(1), d(2), d(3), d(4, { open: true, eatenKcal: 400 })])).not.toContain("NUTRITION_UNDER");
   });
 
+});
+
+describe("hardDayPairs", () => {
+  const today = "2026-12-07";
+  const long = (date: string) => ({ date, durationMin: 90 });
+  const easy = (date: string) => ({ date, durationMin: 30, rpe: 3 });
+
+  it("counts a pair of hard days in a row", () => {
+    expect(hardDayPairs([long("2026-12-05"), long("2026-12-06")], today)).toBe(1);
+  });
+
+  it("a triple is two pairs", () => {
+    expect(hardDayPairs([long("2026-12-04"), long("2026-12-05"), long("2026-12-06")], today)).toBe(2);
+  });
+
+  it("a rest or easy day in between breaks the pair", () => {
+    expect(hardDayPairs([long("2026-12-04"), long("2026-12-06")], today)).toBe(0);
+    expect(hardDayPairs([long("2026-12-04"), easy("2026-12-05"), long("2026-12-06")], today)).toBe(0);
+  });
+
+  it("ignores sessions of unknown intensity and two sessions on one day count once", () => {
+    expect(hardDayPairs([long("2026-12-05"), { date: "2026-12-06", durationMin: 0 }], today)).toBe(0);
+    expect(hardDayPairs([long("2026-12-05"), long("2026-12-05"), long("2026-12-06")], today)).toBe(1);
+  });
+
+  it("empty history and the 14-day window edge", () => {
+    expect(hardDayPairs([], today)).toBe(0);
+    expect(hardDayPairs([long("2026-11-24"), long("2026-11-25")], today)).toBe(1);
+    expect(hardDayPairs([long("2026-11-23"), long("2026-11-24")], today)).toBe(0);
+  });
+
+  it("feeds the observation only when at least one pair exists", () => {
+    expect(rules({ ...base, hardDayPairs: 0 })).toEqual([]);
+    expect(weekObservations({ ...base, hardDayPairs: 2 })[0]).toEqual({
+      rule: "HARD_DAYS_BACK_TO_BACK", messageKey: "weekObs.HARD_DAYS_BACK_TO_BACK", params: { pairs: 2 },
+    });
+  });
 });
