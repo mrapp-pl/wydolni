@@ -37,3 +37,15 @@ export async function pickGarminTexts(): Promise<PickedText[] | null> {
   }
   return out;
 }
+
+/** Wybór jednego pliku tekstowego (np. CSV). Typ MIME „*\/*”, bo telefony różnie opisują .csv. Anulowanie = null. */
+export async function pickTextFile(): Promise<{ name: string; text: string; size: number | null } | null> {
+  const picked = await DocumentPicker.getDocumentAsync({ type: "*/*", multiple: false, copyToCacheDirectory: true });
+  if (picked.canceled) return null;
+  const asset = picked.assets[0];
+  if (!asset) return null;
+  const size = asset.size ?? null;
+  // Przy zbyt dużym pliku nie czytamy zawartości; wywołujący pokaże komunikat.
+  const text = size !== null && size > 2_000_000 ? "" : await readText(asset);
+  return { name: asset.name, text, size };
+}
