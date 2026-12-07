@@ -9,6 +9,7 @@ import { space } from "@wydolni/ui-tokens";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AvailablePlanCard } from "@/components/plan/AvailablePlanCard";
 import { AdaptPlanCard } from "@/components/plan/AdaptPlanCard";
+import { PausePlanCard } from "@/components/plan/PausePlanCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { type Athlete, loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
@@ -225,6 +226,7 @@ export default function PlanScreen() {
       </Card>
       <WeekRampNote weekStart={dates[0]!} today={today} />
       <AdaptPlanCard today={today} onApplied={reload} />
+      <PausePlanCard today={today} onApplied={reload} />
       <AvailablePlanCard
         today={today}
         plannedDays={data.days.filter((d) => d.day >= dates[0]! && d.day <= dates[6]! && d.status !== "skipped").length}
