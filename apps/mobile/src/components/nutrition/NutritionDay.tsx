@@ -23,7 +23,7 @@ import {
   type ProfileBody,
 } from "@wydolni/data/nutrition";
 import { fuelHintForDay } from "@wydolni/data/fuel-hint";
-import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
+import { dayQualityOf, mealGroups, proteinSpreadOf, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
 import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
@@ -461,7 +461,7 @@ export function NutritionDay() {
         <AddMeal data={data} repo={repos.nutrition} onSaved={reload} />
       </View>
 
-      <QualityCard score={score} quality={quality} empty={groups.length === 0} />
+      <QualityCard score={score} quality={quality} empty={groups.length === 0} proteinSpread={proteinSpreadOf(meals, day, localDay())} />
 
       <View onLayout={(e) => (sectionY.current.water = e.nativeEvent.layout.y)}>
         <WaterCard
