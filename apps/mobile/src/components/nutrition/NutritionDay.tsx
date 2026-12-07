@@ -23,6 +23,7 @@ import {
   type ProfileBody,
 } from "@wydolni/data/nutrition";
 import { fuelHintForDay } from "@wydolni/data/fuel-hint";
+import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
 import { proteinSpreadOf } from "@wydolni/data/protein-spread";
 import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
@@ -52,6 +53,7 @@ import { AddMeal } from "./AddMeal";
 import { ExportCard, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
 import { BackfillCard } from "./BackfillCard";
+import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { WeekCard } from "./WeekCard";
 import { Bar, Chips, Note, dayLabel, fmt, readNumber } from "./parts";
 
@@ -343,6 +345,7 @@ export function NutritionDay() {
   const eaten = mealTotals(meals);
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
   const fuelHint = fuelHintForDay(data, resolved, meals);
+  const recoveryNote = recoveryMealForDay(data, resolved, meals);
 
   return (
     <Screen
@@ -395,6 +398,7 @@ export function NutritionDay() {
           })}
         />
       ) : null}
+      {recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={recoveryNote} day={day} /> : null}
 
       <Card>
         <AppText variant="title">{t("nutrition.target.title")}</AppText>
