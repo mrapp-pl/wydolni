@@ -42,6 +42,12 @@ export const OBSERVATION_RULES = {
   longRunShare: 0.5,
   /** runs needed in the week before the long-run share is judged (with fewer, one long run is simply the plan) */
   longRunMinRuns: 3,
+  /** nights with logged sleep needed in the 7-day window before the sleep note can fire */
+  sleepMinNights: 4,
+  /** nights with logged sleep needed in the baseline window (the 28 days before the 7-day window) */
+  sleepBaselineMinNights: 14,
+  /** 7-day average sleep this many minutes (or more) below the user's own baseline -> note */
+  sleepShortMin: 45,
 } as const;
 
 export type ObservationRule =
@@ -55,6 +61,7 @@ export type ObservationRule =
   | "VOLUME_UP"
   | "VOLUME_DOWN"
   | "WEIGHT_CHANGE"
+  | "SLEEP_SHORT"
   | "WEEKEND_HIGHER"
   | "WEEKEND_LOWER"
   | "HARD_DAYS_MORE"
@@ -76,6 +83,7 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "VOLUME_UP",
   "VOLUME_DOWN",
   "WEIGHT_CHANGE",
+  "SLEEP_SHORT",
   "PROTEIN_SPREAD",
   "WEEKEND_HIGHER",
   "WEEKEND_LOWER",
@@ -107,6 +115,8 @@ export interface WeekObservationsInput {
   weight?: WeightTrend | null;
   /** from `proteinSpreadObservation()`; null/undefined = not enough data or well spread */
   proteinSpread?: { days: number; dominantDays: number } | null;
+  /** from `sleepBelowBaseline()`; null/undefined = thin data or no clear drop */
+  sleepShort?: SleepShort | null;
   /** from `hardDayPairs()`; 0/undefined = none */
   hardDayPairs?: number;
   /** from `longRunDominance()`; null/undefined = not applicable or the week is not over */
@@ -137,6 +147,38 @@ export function longRunDominance(runKm: readonly number[], weekOver: boolean): L
   const longest = Math.max(...km);
   if (longest / total <= OBSERVATION_RULES.longRunShare) return null;
   return { sharePct: Math.round((longest / total) * 100), longestKm: round1(longest), totalKm: round1(total) };
+}
+
+export interface SleepShort {
+  /** average sleep over the last 7 days, hours (one decimal) */
+  avgHours: number;
+  /** the user's own usual, hours (one decimal) */
+  usualHours: number;
+  /** how far below the usual, minutes */
+  diffMin: number;
+}
+
+/**
+ * The last 7 days' average sleep against the user's own average over the 28 days before that window.
+ * Needs `sleepMinNights` nights in the week and `sleepBaselineMinNights` in the baseline; fires only when the week is
+ * `sleepShortMin` minutes or more below the usual. States the fact only — never advice on its own. Null otherwise.
+ */
+export function sleepBelowBaseline(
+  nights: readonly { day: string; sleepHours?: number | null }[],
+  today: string,
+): SleepShort | null {
+  const R = OBSERVATION_RULES;
+  const week = new Set(dayRange(today, 7));
+  const base = new Set(dayRange(addDays(today, -7), 28));
+  const valid = (n: { sleepHours?: number | null }): n is { sleepHours: number } =>
+    typeof n.sleepHours === "number" && Number.isFinite(n.sleepHours) && n.sleepHours > 0;
+  const inWeek = nights.filter((n) => week.has(n.day) && valid(n)).map((n) => (n as { sleepHours: number }).sleepHours);
+  const inBase = nights.filter((n) => base.has(n.day) && valid(n)).map((n) => (n as { sleepHours: number }).sleepHours);
+  if (inWeek.length < R.sleepMinNights || inBase.length < R.sleepBaselineMinNights) return null;
+  const avg = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
+  const diffMin = Math.round((avg(inBase) - avg(inWeek)) * 60);
+  if (diffMin < R.sleepShortMin) return null;
+  return { avgHours: round1(avg(inWeek)), usualHours: round1(avg(inBase)), diffMin };
 }
 
 const obs = (rule: ObservationRule, params: Record<string, number> = {}): Observation => ({
@@ -231,6 +273,10 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   if (w && w.changeKg !== null) {
     if (w.lossTooFast) found.push(obs("WEIGHT_LOSS_FAST", { changeKg: w.changeKg }));
     else if (Math.abs(w.changeKg) >= R.weightChangeKg) found.push(obs("WEIGHT_CHANGE", { changeKg: w.changeKg }));
+  }
+
+  if (input.sleepShort) {
+    found.push(obs("SLEEP_SHORT", { avgHours: input.sleepShort.avgHours, usualHours: input.sleepShort.usualHours, diffMin: input.sleepShort.diffMin }));
   }
 
   if ((input.hardDayPairs ?? 0) >= 1) found.push(obs("HARD_DAYS_BACK_TO_BACK", { pairs: input.hardDayPairs as number }));
@@ -345,5 +391,6 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       input.today,
       7,
     ),
+    sleepShort: sleepBelowBaseline(input.days, input.today),
   });
 }

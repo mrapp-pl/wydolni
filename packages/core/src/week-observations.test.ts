@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { weeklyNutritionSummary, type NutritionWeekDay } from "./nutrition-week";
-import { OBSERVATION_RULES as R, hardDayPairs, loadRampPct, longRunDominance, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
+import { OBSERVATION_RULES as R, hardDayPairs, loadRampPct, longRunDominance, sleepBelowBaseline, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
 import type { WeightTrend } from "./wellness";
 
 const base = { loggedDays: 5 };
@@ -285,5 +285,54 @@ describe("hard-day intake observations", () => {
   });
   it("is absent without a pattern", () => {
     expect(nutritionWeekObservations({ summary, runs, dayTypeIntake: null })).toEqual([]);
+  });
+});
+
+describe("sleepBelowBaseline", () => {
+  const today = "2026-12-06";
+  // week = 2026-11-30..2026-12-06; baseline = the 28 days before it (2026-11-02..2026-11-29)
+  const nightsFor = (days: string[], hours: number) => days.map((day) => ({ day, sleepHours: hours }));
+  const baseDays = (n: number) => Array.from({ length: n }, (_, i) => `2026-11-${String(29 - i).padStart(2, "0")}`);
+  const weekDays = (n: number) => Array.from({ length: n }, (_, i) => `2026-12-${String(6 - i).padStart(2, "0")}`);
+
+  it("fires when the week is 45+ minutes below the usual and reports rounded numbers", () => {
+    const r = sleepBelowBaseline([...nightsFor(baseDays(20), 7.5), ...nightsFor(weekDays(5), 6.5)], today);
+    expect(r).toEqual({ avgHours: 6.5, usualHours: 7.5, diffMin: 60 });
+  });
+
+  it("uses the threshold as an inclusive edge", () => {
+    expect(R.sleepShortMin).toBe(45);
+    expect(sleepBelowBaseline([...nightsFor(baseDays(20), 7.5), ...nightsFor(weekDays(5), 6.75)], today)?.diffMin).toBe(45);
+    expect(sleepBelowBaseline([...nightsFor(baseDays(20), 7.5), ...nightsFor(weekDays(5), 6.8)], today)).toBeNull();
+  });
+
+  it("is silent with fewer than 4 nights this week", () => {
+    expect(sleepBelowBaseline([...nightsFor(baseDays(20), 8), ...nightsFor(weekDays(3), 5)], today)).toBeNull();
+    expect(sleepBelowBaseline([...nightsFor(baseDays(20), 8), ...nightsFor(weekDays(4), 5)], today)).not.toBeNull();
+  });
+
+  it("is silent without a baseline of 14 nights", () => {
+    expect(sleepBelowBaseline([...nightsFor(baseDays(13), 8), ...nightsFor(weekDays(7), 5)], today)).toBeNull();
+    expect(sleepBelowBaseline([...nightsFor(baseDays(14), 8), ...nightsFor(weekDays(7), 5)], today)).not.toBeNull();
+  });
+
+  it("is silent when sleep is the same or higher, and ignores missing or invalid values and old nights", () => {
+    expect(sleepBelowBaseline([...nightsFor(baseDays(20), 7), ...nightsFor(weekDays(5), 8)], today)).toBeNull();
+    const noisy = [
+      ...nightsFor(baseDays(20), 8),
+      ...nightsFor(weekDays(4), 6),
+      { day: "2026-12-02", sleepHours: null },
+      { day: "2026-12-01", sleepHours: Number.NaN },
+      ...nightsFor(["2026-10-01", "2026-10-02", "2026-10-03"], 3),
+    ];
+    expect(sleepBelowBaseline(noisy, today)).toEqual({ avgHours: 6, usualHours: 8, diffMin: 120 });
+  });
+
+  it("appears as SLEEP_SHORT in trendsObservations, states the fact and keeps the rule order", () => {
+    const days = [...nightsFor(baseDays(20), 7.5), ...nightsFor(weekDays(5), 6.5)];
+    const found = trendsObservations({ days, runs: [], today });
+    expect(found.map((o) => o.rule)).toEqual(["SLEEP_SHORT"]);
+    expect(found[0]?.messageKey).toBe("weekObs.SLEEP_SHORT");
+    expect(R.sleepMinNights).toBe(4);
   });
 });
