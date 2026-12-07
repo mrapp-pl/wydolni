@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loggingCoverage, type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weeklyNutritionSummary } from "./nutrition-week";
+import { loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -130,5 +130,17 @@ describe("weeklyNutritionSummary with an open day", () => {
 
   it("needs three finished days: two plus a partial today is not enough", () => {
     expect(weeklyNutritionSummary([day(1), day(2), day(3, { open: true, eatenKcal: 400 })], 70)).toBeNull();
+  });
+});
+
+describe("loggingCoverageLine", () => {
+  it("counts distinct logged days in the 7 days ending today", () => {
+    expect(loggingCoverageLine(["2026-12-07", "2026-12-07", "2026-12-05", "2026-12-01"], "2026-12-07")).toEqual({ logged: 3, total: 7 });
+  });
+  it("ignores days outside the window", () => {
+    expect(loggingCoverageLine(["2026-11-30", "2026-12-08"], "2026-12-07")).toBeNull();
+  });
+  it("is hidden with no logged days", () => {
+    expect(loggingCoverageLine([], "2026-12-07")).toBeNull();
   });
 });

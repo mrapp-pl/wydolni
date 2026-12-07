@@ -65,6 +65,17 @@ export function loggingCoverage(loggedDays: Iterable<string>, today: string): Lo
   return { last7, last14: count(14), missingForSummary: Math.max(0, MIN_LOGGED_DAYS_FOR_SUMMARY - last7) };
 }
 
+export type LoggingCoverageLine = { logged: number; total: number };
+
+/**
+ * View model for the neutral "N of the last 7 days" line: counts only, null (hidden) while nothing was logged.
+ * A missed day just lowers the count; nothing resets and no judgement is attached.
+ */
+export function loggingCoverageLine(loggedDays: Iterable<string>, today: string): LoggingCoverageLine | null {
+  const { last7 } = loggingCoverage(loggedDays, today);
+  return last7 > 0 ? { logged: last7, total: 7 } : null;
+}
+
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 

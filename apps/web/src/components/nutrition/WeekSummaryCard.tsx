@@ -56,6 +56,7 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
     return (
       <Card className="flex flex-col gap-2" aria-labelledby="week-summary-title">
         <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
+        {current.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
         <p className="text-sm text-ink">{t("nutrition.weekSummary.notEnoughMore", { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })}</p>
       </Card>
     );
@@ -76,6 +77,7 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
     <Card className="flex flex-col gap-2" aria-labelledby="week-summary-title">
       <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
       <p className="text-xl font-semibold text-ink">{t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}</p>
+      {current?.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
       <ul className="flex flex-col gap-1 text-sm text-ink">
         {lines.map((l) => (
           <li key={l}>{l}</li>
