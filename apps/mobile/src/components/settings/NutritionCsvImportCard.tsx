@@ -78,7 +78,7 @@ export function NutritionCsvImportCard({ onSaved }: { onSaved?: () => void } = {
       <View accessibilityLiveRegion="polite" style={{ gap: space.md }}>
         {busy ? <AppText tone="muted">{t(`${P}.saving` as MessageKey)}</AppText> : null}
         {state.kind === "error" ? <ErrorText>{state.message}</ErrorText> : null}
-        {state.kind === "saved" ? <AppText tone="ok">{t(`${P}.saved` as MessageKey, { count: state.count })}</AppText> : null}
+        {state.kind === "saved" ? <AppText tone="ok" accessibilityLiveRegion="polite">{t(`${P}.saved` as MessageKey, { count: state.count })}</AppText> : null}
         {state.kind === "preview" ? <Preview state={state} onConfirm={() => void confirm(state.fresh)} onCancel={() => setState({ kind: "idle" })} /> : null}
       </View>
     </Card>
