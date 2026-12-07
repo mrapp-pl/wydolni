@@ -6,7 +6,7 @@ import { isOpenDay, localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
 import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
-import { type Observation, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
+import { type Observation, longRunDominance, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import type { NutritionRepo } from "./nutrition";
 import { RUN_SPORTS, type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
@@ -125,6 +125,7 @@ export async function loadWeekSummary(
     ? nutritionWeekObservations({
         summary: value,
         weeklyLoads,
+        longRunDominance: longRunDominance(runList.map((a) => (a.distance_m ?? 0) / 1000), weekOver),
         proteinSpread: proteinSpreadObservation(mealsByDay.map((ms) => ms.map((m) => ({ slot: m.meal_type, proteinG: m.protein_g ?? 0 })))),
         weekendPattern: weekendPattern(patternDays),
         runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },

@@ -437,6 +437,7 @@ export const plNutrition = {
       LOAD_SPIKE: "Obciążenie treningowe ostatnich 7 dni jest wyższe niż zwykle (stosunek {ratio})",
       LOAD_RAMP: "Obciążenie rośnie od {weeks} tygodni z rzędu (łącznie o {pct}%) — rozważ lżejszy tydzień",
       HARD_DAYS_BACK_TO_BACK: "Pary mocnych dni z rzędu w ostatnich 14 dniach: {pairs} — rozważ lekki dzień pomiędzy",
+      LONG_RUN_DOMINATES: "Najdłuższy bieg to {pct}% dystansu tego tygodnia ({longestKm} z {totalKm} km) — rozważ rozłożenie km na więcej dni",
       LOAD_STEADY: "Obciążenie treningowe jest równe (stosunek {ratio})",
       WEIGHT_LOSS_FAST: "Waga spadła o {changeKg} kg w krótkim czasie",
       WEIGHT_CHANGE: "Zmiana wagi w tym okresie: {changeKg} kg",
