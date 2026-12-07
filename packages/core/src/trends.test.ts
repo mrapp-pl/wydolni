@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, dayRange } from "./calendar";
 import { adaptiveTdee } from "./adaptive-tdee";
-import { tdeeEstimateView, buildTrendSeries, comparePeriods, compareGroups, rollingMean, summarize, trendInsights, weeklyBarsLabel, weeklyBarsView, weeklyMeans, type TrendDay } from "./trends";
+import { tdeeEstimateView, buildTrendSeries, comparePeriods, compareGroups, periodComparisonView, rollingMean, summarize, trendInsights, weeklyBarsLabel, weeklyBarsView, weeklyMeans, type TrendDay } from "./trends";
 
 describe("rollingMean", () => {
   it("średnia z dni z pomiarem, min. 3 pomiary w oknie", () => {
@@ -173,5 +173,23 @@ describe("weeklyBarsView", () => {
   it("handles empty, single and all-null series", () => {
     expect(weeklyBarsView([null, null])).toMatchObject({ flat: true, first: null, change: null });
     expect(weeklyBarsView([5])).toMatchObject({ flat: true, first: 5, last: 5, change: null });
+  });
+});
+
+describe("periodComparisonView", () => {
+  it("hides the line when the comparison is missing", () => {
+    expect(periodComparisonView(null, 1)).toBeNull();
+  });
+  it("says 'same' when the rounded delta is zero", () => {
+    expect(periodComparisonView({ current: 70.04, previous: 70, delta: 0.04 }, 1)).toEqual({ kind: "same" });
+    expect(periodComparisonView({ current: 69.96, previous: 70, delta: -0.04 }, 1)).toEqual({ kind: "same" });
+  });
+  it("returns the rounded signed delta otherwise", () => {
+    expect(periodComparisonView({ current: 71, previous: 70, delta: 1.04 }, 1)).toEqual({ kind: "delta", delta: 1 });
+    expect(periodComparisonView({ current: 69, previous: 70, delta: -1.26 }, 1)).toEqual({ kind: "delta", delta: -1.3 });
+  });
+  it("is hidden end to end with fewer than COMPARISON_MIN_COUNT points in a period", () => {
+    const days = [{ day: "2026-12-06", steps: 1000 }, { day: "2026-12-05", steps: 2000 }] as TrendDay[];
+    expect(periodComparisonView(comparePeriods(days, "steps", { end: "2026-12-07", weeks: 1 }), 0)).toBeNull();
   });
 });

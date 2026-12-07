@@ -279,6 +279,9 @@ export const plGoals = {
       line: "Średnio {avg} h na noc ({nights} zapisanych nocy), różnica między najkrótszą a najdłuższą nocą: {spread} min.",
       shorter: "{count} z tych nocy było krótszych niż Twoja zwykła ({usual} h).",
       note: "Sam fakt z Twojego dziennika, bez zaleceń. Pokazujemy go od 4 zapisanych nocy.",
+      emptyTitle: "Sen w ostatnich 7 dniach",
+      empty: "Zapisz sen w dniu w kalendarzu. Gdy będą 4 zapisane noce z ostatnich 7 dni, pokażemy tu średnią i regularność.",
+      emptyLink: "Otwórz kalendarz",
     },
     intakeWeight: {
       title: "Spożycie a trend wagi",

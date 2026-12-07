@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { RefreshControl, View } from "react-native";
 import { useRouter } from "expo-router";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
@@ -15,7 +15,7 @@ import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
-import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyBarsView, weeklyMeans } from "@wydolni/core/trends";
+import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyBarsView, weeklyMeans } from "@wydolni/core/trends";
 import { space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { createActivitiesRepo } from "@wydolni/data/activities";
@@ -37,6 +37,8 @@ import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
+import { useAppTheme } from "@/theme";
 
 const activitiesRepo = createActivitiesRepo(store);
 
@@ -77,15 +79,15 @@ function signedChange(change: number, format: (v: number) => string): string {
   return `${change > 0 ? "+" : change < 0 ? "−" : ""}${format(Math.abs(change))}`;
 }
 
-const METRICS: { key: TrendMetric | "weightAvg"; title: () => string; format: (v: number) => string }[] = [
-  { key: "weightAvg", title: () => t("goals.trends.weight"), format: (v) => `${fmt(v, 1)} ${t("goals.trends.unit.kg")}` },
-  { key: "intakeKcal", title: () => t("goals.trends.kcal"), format: (v) => `${fmt(v, 0)} ${t("goals.trends.unit.kcal")}` },
-  { key: "steps", title: () => t("goals.trends.steps"), format: (v) => fmt(v, 0) },
-  { key: "sleepHours", title: () => t("goals.trends.sleep"), format: (v) => `${fmt(v, 1)} ${t("goals.trends.unit.h")}` },
-  { key: "rhr", title: () => t("goals.trends.rhr"), format: (v) => `${fmt(v, 0)} ${t("goals.trends.unit.bpm")}` },
-  { key: "hrv", title: () => t("goals.trends.hrv"), format: (v) => `${fmt(v, 0)} ${t("goals.trends.unit.ms")}` },
-  { key: "mood", title: () => t("goals.trends.mood"), format: (v) => fmt(v, 1) },
-  { key: "energy", title: () => t("goals.trends.energy"), format: (v) => fmt(v, 1) },
+const METRICS: { key: TrendMetric | "weightAvg"; title: () => string; format: (v: number) => string; digits: number; unit: () => string }[] = [
+  { key: "weightAvg", title: () => t("goals.trends.weight"), format: (v) => `${fmt(v, 1)} ${t("goals.trends.unit.kg")}`, digits: 1, unit: () => t("goals.trends.unit.kg") },
+  { key: "intakeKcal", title: () => t("goals.trends.kcal"), format: (v) => `${fmt(v, 0)} ${t("goals.trends.unit.kcal")}`, digits: 0, unit: () => t("goals.trends.unit.kcal") },
+  { key: "steps", title: () => t("goals.trends.steps"), format: (v) => fmt(v, 0), digits: 0, unit: () => "" },
+  { key: "sleepHours", title: () => t("goals.trends.sleep"), format: (v) => `${fmt(v, 1)} ${t("goals.trends.unit.h")}`, digits: 1, unit: () => t("goals.trends.unit.h") },
+  { key: "rhr", title: () => t("goals.trends.rhr"), format: (v) => `${fmt(v, 0)} ${t("goals.trends.unit.bpm")}`, digits: 0, unit: () => t("goals.trends.unit.bpm") },
+  { key: "hrv", title: () => t("goals.trends.hrv"), format: (v) => `${fmt(v, 0)} ${t("goals.trends.unit.ms")}`, digits: 0, unit: () => t("goals.trends.unit.ms") },
+  { key: "mood", title: () => t("goals.trends.mood"), format: (v) => fmt(v, 1), digits: 1, unit: () => "" },
+  { key: "energy", title: () => t("goals.trends.energy"), format: (v) => fmt(v, 1), digits: 1, unit: () => "" },
 ];
 
 /** Trendy za zgodą na Dane o zdrowiu (waga, sen, RHR, HRV, samopoczucie). */
@@ -99,7 +101,8 @@ export default function TrendsRoute() {
 
 /** Trendy (uproszczone): średnie tygodni każdego wskaźnika i zależności z danych. Kcal tylko ze zgodą żywieniową. */
 function TrendsScreen() {
-  const { data, today, failed, reload } = useLocalData(load);
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
+  const { c } = useAppTheme();
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
@@ -143,8 +146,9 @@ function TrendsScreen() {
     .join(", ");
 
   return (
-    <Screen>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}>
       <AppText tone="muted">{t("goals.trends.lead")}</AppText>
+      {updatedAt !== null ? <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       <Chips
         label={t("goals.trends.range")}
         value={String(weeks)}
@@ -222,7 +226,13 @@ function TrendsScreen() {
             {t("goals.trends.sleepConsistency.note")}
           </AppText>
         </Card>
-      ) : null}
+      ) : (
+        <Card testID="sleep-consistency-empty">
+          <AppText variant="title">{t("goals.trends.sleepConsistency.emptyTitle")}</AppText>
+          <AppText>{t("goals.trends.sleepConsistency.empty")}</AppText>
+          <TextLink label={t("goals.trends.sleepConsistency.emptyLink")} onPress={() => router.push("/kalendarz")} />
+        </Card>
+      )}
       {volume ? (
         <Card>
           <AppText variant="title">{t("goals.trends.volume.title")}</AppText>
@@ -336,6 +346,13 @@ function TrendsScreen() {
         const summary = m.key === "weightAvg" ? s.summary.weightKg : s.summary[m.key];
         const weekly = weeklyMeans(values);
         const barsView = weeklyBarsView(weekly);
+        const view = periodComparisonView(comparePeriods(days, m.key === "weightAvg" ? "weightKg" : m.key, { end: today, weeks }), m.digits);
+        const comparison =
+          view === null
+            ? null
+            : view.kind === "same"
+              ? t("goals.trends.vsPreviousSame", { count: weeks })
+              : t("goals.trends.vsPrevious", { value: `${signed(view.delta, m.digits)} ${m.unit()}`.trim(), count: weeks });
         return (
           <Card key={m.key}>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.sm }}>
@@ -361,6 +378,11 @@ function TrendsScreen() {
               <AppText variant="caption" tone="muted">
                 {t("goals.trends.startNow", { start: m.format(barsView.first), now: m.format(barsView.last), change: signedChange(barsView.change, m.format) })}
                 {barsView.flat ? ` · ${t("goals.trends.flatNote")}` : ""}
+              </AppText>
+            ) : null}
+            {comparison ? (
+              <AppText variant="caption" tone="muted" testID={`trend-compare-${m.key}`}>
+                {comparison}
               </AppText>
             ) : null}
             {m.key === "weightAvg" && s.weightAvgChangeKg !== null ? (

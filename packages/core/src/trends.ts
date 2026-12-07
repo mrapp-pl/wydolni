@@ -192,6 +192,18 @@ export function comparePeriods(days: TrendDay[], metric: TrendMetric, options: {
   return { current, previous, delta: current - previous };
 }
 
+export type PeriodComparisonView = { kind: "same" } | { kind: "delta"; delta: number };
+
+/**
+ * Widok porównania okresów do wyświetlenia: null = ukryj (za mało pomiarów), "same" = zaokrąglona różnica 0,
+ * inaczej zaokrąglona różnica ze znakiem (delta). Wspólne dla web i telefonu.
+ */
+export function periodComparisonView(c: PeriodComparison | null, digits: number): PeriodComparisonView | null {
+  if (!c) return null;
+  const rounded = Number(c.delta.toFixed(digits));
+  return rounded === 0 ? { kind: "same" } : { kind: "delta", delta: rounded };
+}
+
 // --- zależności ------------------------------------------------------------------
 
 export const INSIGHT = {

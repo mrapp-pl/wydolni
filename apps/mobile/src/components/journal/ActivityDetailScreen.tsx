@@ -25,6 +25,7 @@ import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, f
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { HrBandsCard } from "./HrBandsCard";
+import { RaceReviewCard } from "./RaceReviewCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { shareActivityGpx } from "./exportGpx";
 import { ShoePicker } from "./ShoePicker";
@@ -286,6 +287,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           />
         </Section>
       ) : null}
+
+      <RaceReviewCard activityId={a.id} source={a.source} splits={analysis?.splits} />
 
       <HrBandsCard source={a.source} samples={samples} />
 
