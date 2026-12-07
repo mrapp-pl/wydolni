@@ -2,6 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert, View } from "react-native";
 import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
+import { bestEfforts, type BestEffortKey } from "@wydolni/core/best-efforts";
 import { canExportGpx } from "@wydolni/core/activity-gpx-export";
 import { getUnit } from "@wydolni/core/catalog";
 import { attempt as tryAsync } from "@wydolni/data/attempt";
@@ -20,13 +21,20 @@ import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { Screen } from "@/components/ui/Screen";
 import { Stat as UiStat } from "@/components/ui/Stat";
 import { useAppTheme } from "@/theme";
-import { activityTitle, durationText, formatDecimal, formatDuration, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
+import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { shareActivityGpx } from "./exportGpx";
 import { ShoePicker } from "./ShoePicker";
 import { useActivitiesRepo, useJournalShoes } from "./useJournal";
 
+
+const EFFORT_LABEL: Record<BestEffortKey, MessageKey> = {
+  "5k": "journal.efforts.k5",
+  "10k": "journal.efforts.k10",
+  "20min": "journal.efforts.min20",
+  "30min": "journal.efforts.min30",
+};
 
 function Stat({ label, value, suffix }: { label: string; value: string | null; suffix?: string }) {
   if (value === null) return null;
@@ -128,6 +136,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   const rhythmPaces = analysis ? analysis.splits.filter((x) => !x.partial).map((x) => x.paceSPerKm) : [];
 
   // Altitude samples of the same recording (the web screen draws the same motif); null when the file has none.
+  // Strava data never enters our own analyses (same rule as the web card).
+  const efforts = useMemo(() => (data?.activity?.source === "strava" || !samples?.length ? [] : bestEfforts(samples)), [data?.activity?.source, samples]);
   const eleSamples = useMemo(() => (samples?.length ? chartSeries(samples, { windowS: 45 }).flatMap((p) => (p.ele === null ? [] : [p.ele])) : []), [samples]);
   const eleRange = eleSamples.length >= 2 ? { min: Math.round(Math.min(...eleSamples)), max: Math.round(Math.max(...eleSamples)) } : null;
 
@@ -272,6 +282,31 @@ export function ActivityDetailScreen({ id }: { id: string }) {
               signed(s.elevationDeltaM),
             ])}
           />
+        </Section>
+      ) : null}
+
+      {a.source !== "strava" ? (
+        <Section title={t("journal.efforts.title")} note={t("journal.efforts.note")}>
+          {efforts.length === 0 ? (
+            <AppText tone="muted">{t("journal.efforts.empty")}</AppText>
+          ) : (
+            <>
+              <Table
+                head={[t("journal.efforts.window"), t("journal.efforts.result"), t("journal.efforts.pace")]}
+                flex={[1, 1, 1]}
+                rows={efforts.map((e) => [
+                  t(EFFORT_LABEL[e.key]),
+                  (e.key === "5k" || e.key === "10k" ? formatDuration(e.durationS) : `${formatKm(e.distanceM)} km`) + (e.confidence === "low" ? "*" : ""),
+                  formatPace(e.paceSPerKm),
+                ])}
+              />
+              {efforts.some((e) => e.confidence === "low") ? (
+                <AppText variant="caption" tone="muted">
+                  {t("journal.efforts.steep")}
+                </AppText>
+              ) : null}
+            </>
+          )}
         </Section>
       ) : null}
 

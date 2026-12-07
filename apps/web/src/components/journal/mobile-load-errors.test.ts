@@ -1,3 +1,4 @@
+// Source-level guards for the phone screens (the mobile app has no component test runner).
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -15,5 +16,19 @@ describe("phone Trends load errors", () => {
   });
   it("shows the retry error state when loading failed", () => {
     expect(src).toMatch(/failed \? <LoadErrorState onRetry=\{reload\}/);
+  });
+});
+
+describe("phone best efforts card (#1618)", () => {
+  const screen = read("../../../../mobile/src/components/journal/ActivityDetailScreen.tsx");
+  it("uses the same core computation and the same Strava exclusion as the web card", () => {
+    const web = read("./BestEffortsCard.tsx");
+    for (const src of [screen, web]) {
+      expect(src).toContain('from "@wydolni/core/best-efforts"');
+      expect(src).toMatch(/source === "strava"/);
+    }
+  });
+  it("shows a short note instead of a blank block when there are no efforts", () => {
+    expect(screen).toContain("journal.efforts.empty");
   });
 });

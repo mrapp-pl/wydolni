@@ -302,6 +302,7 @@ export const plJournal = {
     min20: "20 min",
     min30: "30 min",
     steep: "* Wyraźne nachylenie trasy: wynik nie jest porównywalny z biegiem po płaskim.",
+    empty: "Brak najlepszych odcinków: trening jest zbyt krótki albo nie ma zapisu trasy.",
   },
   win: {
     title: "Mała wygrana",
