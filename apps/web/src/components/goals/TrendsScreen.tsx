@@ -8,6 +8,7 @@ import { energyPicture } from "@wydolni/core/goal-plan";
 import { weightTrendCard } from "@wydolni/core/weight-trend-card";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
+import { trendsObservations } from "@wydolni/core/week-observations";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
@@ -60,6 +61,7 @@ export function TrendsScreen() {
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date) });
+  const weekObs = trendsObservations({ days, runs: runDays, today });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const sleep = sleepConsistency(days, today);
@@ -215,6 +217,20 @@ export function TrendsScreen() {
           {t("goals.openGoals")}
         </ButtonLink>
       </div>
+
+      <Card className="flex flex-col gap-2" data-testid="week-observations">
+        <SectionTitle>{t("goals.trends.week.title")}</SectionTitle>
+        {weekObs.length > 0 ? (
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-md text-ink">
+            {weekObs.map((o) => (
+              <li key={o.rule}>{t(`nutrition.weekSummary.obs.${o.rule}` as MessageKey, o.params)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">{t("goals.trends.week.none")}</p>
+        )}
+        <p className="text-sm text-muted">{t("goals.trends.week.note")}</p>
+      </Card>
 
       {deltas.length > 0 ? (
         <Card className="flex flex-col gap-2" data-testid="week-deltas">
