@@ -34,6 +34,14 @@ export const plSettings = {
       shareTitle: "Kopia danych Wydolni",
       error: "Nie udało się przygotować pliku. Spróbuj ponownie.",
       shareUnavailable: "Na tym urządzeniu nie można udostępnić pliku.",
+      more: {
+        title: "Inne eksporty",
+        csvTitle: "Treningi (CSV)",
+        csvLead: "Wszystkie treningi z dziennika w jednym pliku CSV — do arkusza kalkulacyjnego.",
+        csvEmpty: "Dziennik jest pusty, więc nie ma jeszcze czego pobrać.",
+        xlsxTitle: "Miesiąc w arkuszu (XLSX)",
+        xlsxLead: "Wybrany miesiąc: kalorie, waga, trening i plan. Plik powstaje na tym urządzeniu.",
+      },
     },
     delete: {
       title: "Usuń dane",
