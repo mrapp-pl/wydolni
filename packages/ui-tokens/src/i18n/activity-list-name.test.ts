@@ -12,6 +12,8 @@ describe("destination names", () => {
   it("calls the food log Jedzenie and keeps Dziennik for activities only", () => {
     expect(pl.nav.nutrition).toBe("Jedzenie");
     expect(pl.panel.nutrition.title).toBe(pl.nav.nutrition);
+    expect(pl.pwa.offlineHints.nutrition).toBe(pl.nav.nutrition);
+    expect(pl.pwa.shortcuts.nutrition).toBe(pl.nav.nutrition);
     expect(pl.nav.desc.nutrition).not.toMatch(/dziennik/i);
     expect(pl.nav.desc.journal).not.toMatch(/dziennik/i);
   });

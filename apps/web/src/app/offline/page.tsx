@@ -22,6 +22,11 @@ export default function OfflinePage() {
         <p className="text-md text-muted">{t("pwa.offlineHintsLead")}</p>
         <ul className="flex flex-col">
           <li>
+            <Link href="/app/zywienie" className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline">
+              {t("pwa.offlineHints.nutrition")}
+            </Link>
+          </li>
+          <li>
             <Link href="/app/kalkulatory" className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline">
               {t("pwa.offlineHints.calculators")}
             </Link>
