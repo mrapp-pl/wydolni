@@ -446,6 +446,7 @@ export const plNutrition = {
       NUTRITION_UNDER: "Średnio o {pct}% poniżej celu kcal",
       NUTRITION_OVER: "Średnio o {pct}% powyżej celu kcal",
       NUTRITION_ON_TARGET: "Średnio blisko celu kcal",
+      SLEEP_SHORT: "Sen z ostatnich 7 dni to średnio {avgHours} h, o {diffMin} min mniej niż Twój zwykły ({usualHours} h)",
       PROTEIN_SPREAD: "W {dominantDays} z {days} dni najwięcej białka trafia do jednego posiłku — można je rozłożyć na kilka",
       WEEKEND_HIGHER: "W weekendy jesz średnio o {pct}% więcej niż w dni robocze ({weekendKcal} wobec {weekdayKcal} kcal; liczone tylko dni z wpisami)",
       WEEKEND_LOWER: "W weekendy jesz średnio o {pct}% mniej niż w dni robocze ({weekendKcal} wobec {weekdayKcal} kcal; liczone tylko dni z wpisami)",
