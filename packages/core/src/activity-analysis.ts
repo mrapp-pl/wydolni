@@ -4,6 +4,7 @@
 
 import { prepareSamples, type ActivitySample, type PreparedSample } from "./activity-model";
 import { mean } from "./stats";
+import { hrBands, type HrZoneSet } from "./zones";
 
 // ── Splity ───────────────────────────────────────────────────────────────────
 
@@ -599,4 +600,10 @@ export function timeInHrZones(
     totalS,
     outsideS,
   };
+}
+
+/** Time in the four disjoint bands from `hrBands()`; empty `TimeInZones` (no bands) when the zone set cannot be banded. */
+export function timeInHrBands(samples: readonly ActivitySample[], set: HrZoneSet | null | undefined, options: { maxGapS?: number } = {}): TimeInZones | null {
+  const bands = hrBands(set);
+  return bands ? timeInHrZones(samples, bands, options) : null;
 }

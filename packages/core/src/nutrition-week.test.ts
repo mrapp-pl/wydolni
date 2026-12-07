@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -238,5 +238,27 @@ describe("proteinDistribution", () => {
     expect(proteinDistribution([m("lunch", 50, true), m("dinner", 30), m("snack", 20)], true)?.dominant).toBeNull();
     expect(proteinDistribution([m("lunch", Number.NaN), m("dinner", -5)], true)).toBeNull();
     expect(proteinDistribution([], true)).toBeNull();
+  });
+});
+
+describe("dayTypeIntake", () => {
+  const mk = (n: number, kcal: number, hard: boolean) => Array.from({ length: n }, () => ({ logged: true, eatenKcal: kcal, hard }));
+  it("compares hard and easy logged days", () => {
+    expect(dayTypeIntake([...mk(4, 2500, true), ...mk(5, 2200, false)])).toEqual({ hardDays: 4, easyDays: 5, hardAvgKcal: 2500, easyAvgKcal: 2200, diffKcal: 300 });
+    expect(dayTypeIntake([...mk(3, 1900, true), ...mk(3, 2200, false)])?.diffKcal).toBe(-300);
+  });
+  it("needs 3 logged days in each group", () => {
+    expect(dayTypeIntake([...mk(2, 2800, true), ...mk(6, 2200, false)])).toBeNull();
+    expect(dayTypeIntake([...mk(6, 2800, true), ...mk(2, 2200, false)])).toBeNull();
+  });
+  it("leaves out unlogged, open and zero-kcal days", () => {
+    const noise = [{ logged: false, eatenKcal: 0, hard: true }, { logged: true, open: true, eatenKcal: 300, hard: false }, { logged: true, eatenKcal: 0, hard: true }];
+    expect(dayTypeIntake([...mk(3, 2500, true), ...mk(3, 2200, false), ...noise])?.hardDays).toBe(3);
+    expect(dayTypeIntake([...mk(2, 2500, true), ...mk(3, 2200, false), ...noise])).toBeNull();
+  });
+  it("stays silent for ties and differences under 5%", () => {
+    expect(dayTypeIntake([...mk(3, 2200, true), ...mk(3, 2200, false)])).toBeNull();
+    expect(dayTypeIntake([...mk(3, 2300, true), ...mk(3, 2200, false)])).toBeNull();
+    expect(dayTypeIntake([...mk(3, 2310, true), ...mk(3, 2200, false)])).not.toBeNull();
   });
 });

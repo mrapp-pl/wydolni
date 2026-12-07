@@ -38,6 +38,8 @@ import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { SyncBadge } from "@/components/ui/SyncBadge";
 import { useToast } from "@/components/ui/Toast";
+import { usePendingDelete } from "@/lib/usePendingDelete";
+import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
@@ -190,6 +192,20 @@ export function NutritionDay() {
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  // Delete = hide at once + 5 s „Cofnij”; the server delete runs when the window ends, the app goes to background or the screen closes.
+  const pendingMeals = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload);
+  const removeMeal = useCallback(
+    (m: Meal) => {
+      pendingMeals.schedule(m.id);
+      toast.show({
+        message: t("nutrition.meals.removed", { name: m.name }),
+        undoLabel: t("common.undo"),
+        durationMs: PENDING_DELETE_MS,
+        onUndo: () => pendingMeals.undo(m.id),
+      });
+    },
+    [pendingMeals, toast],
+  );
   // „Dzisiaj” z chwili ostatniego sprawdzenia: po północy użytkownik, który oglądał dzisiejszy dzień, przechodzi na nowy.
   const todayRef = useRef(day);
   const mounted = useRef(false);
@@ -320,11 +336,12 @@ export function NutritionDay() {
   // Typ dnia, km, waga i cel tak samo jak na web (rok i wzrost z profilu, jeśli są).
   const resolved = resolveNutritionDay(data);
   const { kind, planKind, target } = resolved;
-  const groups = mealGroups(data.meals, data.foods, kind);
-  const { score, quality } = dayQualityOf(data.meals, groups);
-  const eaten = mealTotals(data.meals);
+  const meals = withoutPending(data.meals, pendingMeals.state);
+  const groups = mealGroups(meals, data.foods, kind);
+  const { score, quality } = dayQualityOf(meals, groups);
+  const eaten = mealTotals(meals);
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
-  const fuelHint = fuelHintForDay(data, resolved, data.meals);
+  const fuelHint = fuelHintForDay(data, resolved, meals);
 
   return (
     <Screen
@@ -438,7 +455,7 @@ export function NutritionDay() {
         ) : null}
       </Card>
 
-      <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} />
+      <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
 
       <View onLayout={(e) => (sectionY.current.meal = e.nativeEvent.layout.y)}>
         <AddMeal data={data} repo={repos.nutrition} onSaved={reload} />

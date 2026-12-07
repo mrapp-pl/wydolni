@@ -264,8 +264,10 @@ export function TrendsScreen() {
           <SectionTitle>{t("goals.trends.month.title")}</SectionTitle>
           <ul className="flex flex-wrap gap-2">
             {months.map((d) => (
-              <li key={d.key} className="rounded-pill border border-line px-3 py-1 text-sm text-ink">
-                {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}
+              <li key={d.key}>
+                <Badge tone="neutral" className="whitespace-normal font-medium">
+                  {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}
+                </Badge>
               </li>
             ))}
           </ul>

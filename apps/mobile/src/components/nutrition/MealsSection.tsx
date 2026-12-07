@@ -103,7 +103,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   );
 }
 
-export function MealsSection({ day, groups, foods, repo, onSaved }: { day: string; groups: MealGroup[]; foods: Food[]; repo: NutritionRepo; onSaved: () => void }) {
+export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { day: string; groups: MealGroup[]; foods: Food[]; repo: NutritionRepo; onSaved: () => void; onRemove: (meal: Meal) => void }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [copyWhat, setCopyWhat] = useState<"all" | MealType>("all");
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
@@ -129,17 +129,6 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
       });
     }
     onSaved();
-  }
-
-  function removeMeal(m: Meal) {
-    void repo.removeMeal(m.id).then(() => {
-      toast.show({
-        message: t("nutrition.meals.removed", { name: m.name }),
-        undoLabel: t("common.undo"),
-        onUndo: () => void repo.addMeal({ ...mealToItem(m), day: m.day, meal_type: m.meal_type }).then(onSaved),
-      });
-      onSaved();
-    });
   }
 
   async function saveTemplate(group: MealGroup) {
@@ -197,7 +186,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
                   onEdit={() => setEditing(m.id)}
                   editLabel={t("nutrition.meals.edit", { name: m.name })}
                   removeLabel={t("nutrition.removeItem", { name: m.name })}
-                  onRemove={() => removeMeal(m)}
+                  onRemove={() => onRemove(m)}
                 />
               ),
             )}

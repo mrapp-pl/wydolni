@@ -447,6 +447,8 @@ export const plNutrition = {
       PROTEIN_SPREAD: "W {dominantDays} z {days} dni najwięcej białka trafia do jednego posiłku — można je rozłożyć na kilka",
       WEEKEND_HIGHER: "W weekendy jesz średnio o {pct}% więcej niż w dni robocze ({weekendKcal} wobec {weekdayKcal} kcal; liczone tylko dni z wpisami)",
       WEEKEND_LOWER: "W weekendy jesz średnio o {pct}% mniej niż w dni robocze ({weekendKcal} wobec {weekdayKcal} kcal; liczone tylko dni z wpisami)",
+      HARD_DAYS_MORE: "W dni z długim lub mocnym treningiem jesz średnio o {kcal} kcal więcej niż w pozostałe dni ({hardDays} i {easyDays} dni z wpisami z ostatnich 4 tygodni)",
+      HARD_DAYS_LESS: "W dni z długim lub mocnym treningiem jesz średnio o {kcal} kcal mniej niż w pozostałe dni ({hardDays} i {easyDays} dni z wpisami z ostatnich 4 tygodni)",
       LOAD_SPIKE: "Obciążenie treningowe ostatnich 7 dni jest wyższe niż zwykle (stosunek {ratio})",
       LOAD_RAMP: "Obciążenie rośnie od {weeks} tygodni z rzędu (łącznie o {pct}%) — rozważ lżejszy tydzień",
       HARD_DAYS_BACK_TO_BACK: "Pary mocnych dni z rzędu w ostatnich 14 dniach: {pairs} — rozważ lekki dzień pomiędzy",
