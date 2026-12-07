@@ -93,6 +93,11 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
       ) : s ? (
         <>
           <AppText variant="number">{t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}</AppText>
+          {current.coverage7 ? (
+            <AppText variant="caption" tone="muted">
+              {t("nutrition.weekSummary.coverage7", current.coverage7)}
+            </AppText>
+          ) : null}
           {lines.map((l) => (
             <AppText key={l}>{l}</AppText>
           ))}
@@ -125,11 +130,18 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
           </AppText>
         </>
       ) : (
-        <AppText>
-          {current.logged > 0
+        <>
+          {current.coverage7 ? (
+            <AppText variant="caption" tone="muted">
+              {t("nutrition.weekSummary.coverage7", current.coverage7)}
+            </AppText>
+          ) : null}
+          <AppText>
+            {current.logged > 0
             ? t("nutrition.weekSummary.notEnoughMore", { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })
             : t("nutrition.weekSummary.logMore", { n: MIN_LOGGED_DAYS_FOR_SUMMARY })}
-        </AppText>
+          </AppText>
+        </>
       )}
     </Card>
   );
