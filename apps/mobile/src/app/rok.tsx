@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { View } from "react-native";
+import { useRouter } from "expo-router";
+import { todayLocal } from "@wydolni/core/calendar";
+import { formatKm } from "@wydolni/core/plan-week";
+import { RECORD_DISTANCES } from "@wydolni/core/records";
+import { formatDuration, formatPace } from "@wydolni/core/time";
+import { defaultReviewYear, reviewYears, yearRecords, yearReview } from "@wydolni/core/year-review";
+import { toYearActivity } from "@wydolni/data/year-activity";
+import { space } from "@wydolni/ui-tokens";
+import { type MessageKey, t } from "@wydolni/ui-tokens/i18n";
+import { useActivities } from "@/components/journal/useJournal";
+import { Chips, fmt } from "@/components/nutrition/parts";
+import { dayMonth } from "@/components/plan/format";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { Screen } from "@/components/ui/Screen";
+import { Stat } from "@/components/ui/Stat";
+
+const monthName = (m: number) => t(`plan.monthName.m${m}` as MessageKey);
+
+/** „Twój rok” na telefonie: tylko do odczytu, prywatne, bez udostępniania. Liczby z `@wydolni/core/year-review` (bez Stravy). */
+export default function YearRoute() {
+  const router = useRouter();
+  const { rows, failed, retry } = useActivities();
+  const [picked, setPicked] = useState<number | null>(null);
+  if (!rows) {
+    return <Screen>{failed ? <LoadErrorState onRetry={retry} /> : <LoadingState shape="cards" />}</Screen>;
+  }
+
+  const today = todayLocal();
+  const activities = rows.map(toYearActivity);
+  const years = reviewYears(activities);
+  const fallback = defaultReviewYear(today);
+  const year = picked !== null && years.includes(picked) ? picked : years.includes(fallback) ? fallback : (years[0] ?? fallback);
+  const r = yearReview(activities, year);
+  const records = yearRecords(rows, year);
+
+  return (
+    <Screen>
+      {years.length > 1 ? (
+        <Chips label={t("journal.year.pick")} options={years.map((y) => ({ value: String(y), label: String(y) }))} value={String(year)} onChange={(v) => setPicked(Number(v))} />
+      ) : null}
+
+      {r.sessions === 0 ? (
+        <Card>
+          <EmptyState
+            icon="journal"
+            text={t("journal.year.empty")}
+            action={<Button label={t("journal.year.emptyAction")} onPress={() => router.push("/(tabs)/dziennik")} />}
+          />
+        </Card>
+      ) : (
+        <>
+          <Card>
+            <AppText variant="title" accessibilityRole="header">
+              {t("journal.year.heading", { year })}
+            </AppText>
+            <Stat label={t("journal.year.km")} value={formatKm(r.runKm, 0)} unit="km" size="card" />
+            {r.previousRunKm !== null ? (
+              <AppText tone="muted">
+                {t("journal.year.vsPrevious", { delta: `${r.runKm - r.previousRunKm > 0 ? "+" : r.runKm - r.previousRunKm < 0 ? "−" : ""}${fmt(Math.abs(r.runKm - r.previousRunKm), 0)}`, year: year - 1 })}
+              </AppText>
+            ) : null}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: space.md }}>
+              <Stat grid label={t("journal.year.runs")} value={String(r.runs)} />
+              <Stat grid label={t("journal.year.hours")} value={fmt(r.hours, 0)} />
+              {r.longestRun ? <Stat grid label={t("journal.year.longest")} value={formatKm(r.longestRun.km)} unit="km" hint={dayMonth(r.longestRun.date)} /> : null}
+              {r.bestMonth ? <Stat grid label={t("journal.year.bestMonth")} value={monthName(r.bestMonth.month)} /> : null}
+              <Stat grid label={t("journal.year.streak")} value={String(r.longestWeekStreak)} />
+              {r.elevationM > 0 ? <Stat grid label={t("journal.year.elevation")} value={fmt(r.elevationM, 0)} /> : <Stat grid label={t("journal.year.activeDays")} value={String(r.activeDays)} />}
+            </View>
+          </Card>
+
+          <Card>
+            <AppText variant="title" accessibilityRole="header">
+              {t("journal.year.months")}
+            </AppText>
+            {r.monthlyKm.map((km, i) => (
+              <View key={i} style={{ flexDirection: "row", justifyContent: "space-between" }} accessible accessibilityLabel={`${monthName(i + 1)}: ${formatKm(km)} km`}>
+                <AppText>{monthName(i + 1)}</AppText>
+                <AppText tone={km > 0 ? undefined : "muted"}>{formatKm(km)} km</AppText>
+              </View>
+            ))}
+          </Card>
+
+          <Card>
+            <AppText variant="title" accessibilityRole="header">
+              {t("journal.year.bests.title")}
+            </AppText>
+            {records.distances.length === 0 ? (
+              <AppText tone="muted">{t("journal.year.bests.empty")}</AppText>
+            ) : (
+              records.distances.map((rec) => {
+                const km = RECORD_DISTANCES.find((d) => d.id === rec.id)!.km;
+                return (
+                  <View key={rec.id} style={{ gap: space.xs }}>
+                    <AppText>{t(`journal.recordShare.distance.${rec.id}` as MessageKey)}</AppText>
+                    <AppText tone="muted">
+                      {formatDuration(rec.durationS)} · {t("journal.recordShare.pace", { pace: formatPace(rec.durationS / km) })} · {dayMonth(rec.date)}
+                    </AppText>
+                  </View>
+                );
+              })
+            )}
+          </Card>
+        </>
+      )}
+    </Screen>
+  );
+}

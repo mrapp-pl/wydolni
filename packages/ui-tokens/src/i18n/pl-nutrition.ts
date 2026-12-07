@@ -72,6 +72,14 @@ export const plNutrition = {
     todayOk: "Dziś {kind}: węglowodany {logged} z {target} g — cel w zasięgu.",
     tomorrow: "Jutro {kind}: cel to min. {target} g węglowodanów, dziś zapisano {logged} g.",
   },
+  recoveryNote: {
+    low: "Po dłuższym lub mocnym treningu zapisano {carbs} g węglowodanów i {protein} g białka w 4 h po nim. Orientacyjnie to ok. {carbsTarget} g i {proteinTarget} g — rozważ dodanie: {hints}.",
+    ok: "Po dłuższym lub mocnym treningu zapisano {carbs} g węglowodanów i {protein} g białka w 4 h po nim — w zasięgu orientacyjnego zalecenia.",
+    hintCarbs: "węglowodanów",
+    hintProtein: "białka",
+    unknown: "brak danych",
+    dismiss: "Ukryj na dziś",
+  },
   target: {
     title: "Bilans dnia",
     goal: "Cel",

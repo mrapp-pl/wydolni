@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
 import { formatKm } from "@wydolni/core/plan-week";
-import { defaultReviewYear, reviewYears, yearRecords, yearReview, type YearActivity } from "@wydolni/core/year-review";
-import type { ActivityRow } from "@wydolni/data/activities";
-import { RUN_SPORTS } from "@wydolni/data/nutrition-day";
+import { defaultReviewYear, reviewYears, yearRecords, yearReview } from "@wydolni/core/year-review";
+import { toYearActivity } from "@wydolni/data/year-activity";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
 import { dayMonth } from "@/components/plan/format";
@@ -20,16 +19,7 @@ import { YearRecordsCard } from "./YearRecordsCard";
 import { shareImageFile } from "./shareImage";
 import { yearImage } from "./yearImage";
 
-export function toYearActivity(a: ActivityRow): YearActivity {
-  return {
-    date: a.local_date,
-    run: RUN_SPORTS.has(a.sport),
-    distanceKm: (a.distance_m ?? 0) / 1000,
-    durationS: a.duration_s ?? 0,
-    elevationGainM: a.elevation_gain_m ?? null,
-    source: a.source,
-  };
-}
+export { toYearActivity };
 
 const monthName = (m: number) => t(`plan.monthName.m${m}` as MessageKey);
 const monthShort = (m: number) => monthName(m).slice(0, 3).toLowerCase();

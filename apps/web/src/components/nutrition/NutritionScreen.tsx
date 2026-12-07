@@ -14,6 +14,7 @@ import { PanelPage } from "@/components/panel/PanelPage";
 import { BackfillCard } from "./BackfillCard";
 import { DateNav } from "./DateNav";
 import { DayTargetCard, FuelHintLine } from "./DayTargetCard";
+import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { ExportCard } from "./ExportCard";
 import { CsvImportCard } from "./CsvImportCard";
 import { FoodsCard } from "./FoodsCard";
@@ -73,6 +74,7 @@ export function NutritionScreen() {
             {!data.settings ? <SettingsCard settings={null} profile={data.profile} day={day} repos={repos} onSaved={reload} /> : null}
             <DayTargetCard key={`target-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
             {model.fuelHint ? <FuelHintLine hint={model.fuelHint} /> : null}
+            {model.recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={model.recoveryNote} day={day} /> : null}
             <MealsCard key={`meals-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
           </ConsentGate>
         </div>

@@ -25,6 +25,8 @@ import {
 } from "@wydolni/data/nutrition";
 import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
 import { fuelHintForDay } from "@wydolni/data/fuel-hint";
+import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
+import type { RecoveryMealNote } from "@wydolni/core/recovery-meal";
 import type { FuelHint } from "@wydolni/core/fuel-check";
 import { type DeficitShift, type MealGroup, dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
@@ -194,6 +196,8 @@ export interface DayModel {
   fuelHint: FuelHint | null;
   /** protein per meal slot; `dominant` is set only for a finished day (today is never judged) */
   proteinSpread: ProteinDistribution | null;
+  /** carbs and protein logged after a long or hard session today vs the recovery guideline (null = nothing to say) */
+  recoveryNote: RecoveryMealNote | null;
 }
 
 /** Wszystkie wyliczenia dnia (cel, bilans, ocena, woda, trend wagi, regeneracja) — tylko przez @wydolni/core i data. */
@@ -227,6 +231,7 @@ export function computeDay(data: DayData): DayModel {
       data.meals.map((m) => ({ slot: m.meal_type, proteinG: m.protein_g ?? 0 })),
       data.day < localDay(),
     ),
+    recoveryNote: recoveryMealForDay(data, r, data.meals),
   };
 }
 

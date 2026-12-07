@@ -148,3 +148,26 @@ export function previewWellnessCsv(text: string, existing: readonly WellnessRow[
   const mapped = mapWellnessCsv(text);
   return { preview: buildHealthImportPreview(mapped.records, [], existing), errors: mapped.errors, fileError: mapped.fileError };
 }
+
+export const WELLNESS_CSV_HEADER = ["data", "waga kg", "sen h", "tętno spoczynkowe bpm", "HRV ms"] as const;
+
+const has = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
+const decimal = (v: number | null | undefined, digits: number): string =>
+  has(v) ? String(Number(v.toFixed(digits))).replace(".", ",") : "";
+const sleepHm = (minutes: number | null | undefined): string => {
+  if (!has(minutes) || minutes < 0) return "";
+  const total = Math.round(minutes);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+/** Inverse of `mapWellnessCsv`: the user's own wellness days as a CSV (";", decimal comma, BOM) that re-imports without changes. Days with no exported value are skipped; oldest first. */
+export function wellnessToCsv(rows: readonly WellnessRow[]): string {
+  const lines = [WELLNESS_CSV_HEADER.join(";")];
+  const sorted = rows.slice().sort((a, b) => a.day.localeCompare(b.day));
+  for (const r of sorted) {
+    const cells = [decimal(r.weight_kg, 2), sleepHm(r.sleep_minutes), decimal(r.resting_hr, 0), decimal(r.hrv_ms, 0)];
+    if (cells.every((c) => c === "")) continue;
+    lines.push([r.day, ...cells].join(";"));
+  }
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
+}
