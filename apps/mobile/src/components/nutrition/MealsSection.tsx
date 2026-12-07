@@ -153,7 +153,12 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
   return (
     <Card>
       <AppText variant="title">{t("nutrition.meals.title")}</AppText>
-      {groups.length === 0 ? <AppText tone="muted">{t("nutrition.meals.empty")}</AppText> : null}
+      {groups.length === 0 ? (
+        <View style={{ gap: space.sm }}>
+          <AppText tone="muted">{t("nutrition.meals.empty")}</AppText>
+          <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyAcross("fromYesterday")} />
+        </View>
+      ) : null}
       {groups.map((g) => {
         const reasons = mealBalanceNotes(g.score);
         return (
