@@ -17,6 +17,7 @@ const base: NutritionCalendarCell = {
   sleepLogged: false,
   plannedTitle: null,
   plannedDistanceM: null,
+  races: [],
 };
 
 describe("cellLabel", () => {
@@ -38,5 +39,11 @@ describe("cellLabel", () => {
 
   it("announces a done session on a logged day", () => {
     expect(cellLabel({ ...base, logged: true, eatenKcal: 1800, trained: true, training: "done" }, false)).toContain("trening zrobiony");
+  });
+
+  it("mentions a race with name and km, and a muted one with its status", () => {
+    const label = cellLabel({ ...base, races: [{ name: "Półmaraton Warszawski", distanceM: 21097.5, status: "planned" }, { name: "Cross", distanceM: 5000, status: "dns" }] }, false);
+    expect(label).toContain("start: Półmaraton Warszawski, 21,1 km");
+    expect(label).toContain("start: Cross, 5 km (bez startu)");
   });
 });

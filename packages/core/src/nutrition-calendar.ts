@@ -18,6 +18,15 @@ export interface NutritionDayFacts {
   plannedTitle?: string | null;
   /** planned distance in metres, when the plan day has one */
   plannedDistanceM?: number | null;
+  /** saved races on this day (any status) */
+  races?: readonly CalendarRace[];
+}
+
+/** A saved race on a calendar day (own data); `status` other than "planned" is shown muted, never hidden. */
+export interface CalendarRace {
+  name: string;
+  distanceM: number | null;
+  status: "planned" | "finished" | "dns" | "dnf";
 }
 
 export interface NutritionCalendarCell {
@@ -41,6 +50,8 @@ export interface NutritionCalendarCell {
   plannedTitle: string | null;
   /** planned distance in metres (null when absent or not a positive number) */
   plannedDistanceM: number | null;
+  /** races on this day: planned first, then by longer distance, then by name; empty when none */
+  races: CalendarRace[];
 }
 
 export type TrainingMarker = "done" | "missed" | "planned";
@@ -50,6 +61,15 @@ export function trainingMarker(date: string, facts: Pick<NutritionDayFacts, "tra
   if (facts?.trained === true) return "done";
   if (facts?.trainingPlanned !== true) return null;
   return today !== null && date < today ? "missed" : "planned";
+}
+
+/** Clean the races of one day: drop nameless ones, keep a finite positive distance, order planned first. */
+export function dayRaces(races: readonly CalendarRace[] | undefined): CalendarRace[] {
+  if (!races) return [];
+  return races
+    .map((r): CalendarRace => ({ name: r.name.trim(), distanceM: Number.isFinite(r.distanceM) && (r.distanceM as number) > 0 ? (r.distanceM as number) : null, status: r.status }))
+    .filter((r) => r.name !== "")
+    .sort((a, b) => Number(b.status === "planned") - Number(a.status === "planned") || (b.distanceM ?? 0) - (a.distanceM ?? 0) || a.name.localeCompare(b.name, "pl"));
 }
 
 export interface NutritionCalendarMonth {
@@ -109,6 +129,7 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         sleepLogged: f?.sleepLogged === true,
         plannedTitle: f?.plannedTitle?.trim() ? f.plannedTitle.trim() : null,
         plannedDistanceM: f?.plannedDistanceM != null && Number.isFinite(f.plannedDistanceM) && f.plannedDistanceM > 0 ? f.plannedDistanceM : null,
+        races: dayRaces(f?.races),
       };
     }),
   );
