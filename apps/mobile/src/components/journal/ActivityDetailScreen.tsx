@@ -23,6 +23,7 @@ import { Stat as UiStat } from "@/components/ui/Stat";
 import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
+import { BestEffortsCard } from "./BestEffortsCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { HrBandsCard } from "./HrBandsCard";
 import { RaceReviewCard } from "./RaceReviewCard";
@@ -392,6 +393,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
       <EfficiencyLineCard repo={repo} activity={a} />
 
       <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} />
+
+      <BestEffortsCard source={a.source} samples={samples} />
 
       {data.stream?.privacy_zone_pending ? (
         <AppText variant="caption" tone="muted">
