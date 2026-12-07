@@ -8,6 +8,7 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
@@ -120,6 +121,7 @@ function TrendsScreen() {
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const sleep = sleepConsistency(days, today);
+  const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const forecast = forecastText(weightCard.forecast, today);
   const signed = (v: number, digits: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v), digits)}`;
@@ -218,6 +220,34 @@ function TrendsScreen() {
           {t("goals.trends.patterns.note")}
         </AppText>
       </Card>
+      {intakeWeight.show ? (
+        <Card>
+          <AppText variant="title">{t("goals.trends.intakeWeight.title")}</AppText>
+          <AppText>
+            {`${t(`goals.trends.intakeWeight.${intakeWeight.intake}`, { gap: fmt(Math.abs(intakeWeight.gapKcal), 0) })} ${t(
+              intakeWeight.trend === "up" ? "goals.trends.intakeWeight.trendUp" : intakeWeight.trend === "down" ? "goals.trends.intakeWeight.trendDown" : "goals.trends.intakeWeight.trendFlat",
+            )} ${t(intakeWeight.consistent ? "goals.trends.intakeWeight.consistent" : "goals.trends.intakeWeight.mixed")}`}
+          </AppText>
+          {intakeWeight.partialLogging ? (
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.intakeWeight.partial", { logged: intakeWeight.loggedDays, window: intakeWeight.windowDays })}
+            </AppText>
+          ) : null}
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.intakeWeight.numbers", {
+              avg: fmt(intakeWeight.avgIntakeKcal, 0),
+              logged: intakeWeight.loggedDays,
+              window: intakeWeight.windowDays,
+              tdee: fmt(intakeWeight.tdeeKcal, 0),
+              trend: signed(intakeWeight.trendKgPerWeek, 2),
+              weighIns: intakeWeight.weighIns,
+            })}
+          </AppText>
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.intakeWeight.note")}
+          </AppText>
+        </Card>
+      ) : null}
       <Card>
         <AppText variant="title">{t("goals.trends.weightTrend.title")}</AppText>
         {weightCard.status === "thin" ? (
