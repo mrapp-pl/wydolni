@@ -111,3 +111,36 @@ export function latestWeight(rows: WellnessRow[], day: string): number | null {
     .sort((a, b) => b.day.localeCompare(a.day))[0];
   return found ? (found.weight_kg as number) : null;
 }
+
+/** Allowed ranges of the day values typed by hand (same as the `wellness_days` constraints and the web form). */
+export const WELLNESS_DAY_RANGES = {
+  resting_hr: { min: 20, max: 150 },
+  hrv_ms: { min: 1, max: 500 },
+  readiness: { min: 1, max: 10 },
+  steps: { min: 0, max: 100_000 },
+} as const;
+
+export type WellnessDayField = keyof typeof WELLNESS_DAY_RANGES;
+export type WellnessDayError = "number" | "range";
+
+export interface WellnessDayInput {
+  /** Only the fields that were filled in and are valid; an empty field is left out, so it never overwrites a stored value with null. */
+  values: Partial<Record<WellnessDayField, number>>;
+  errors: Partial<Record<WellnessDayField, WellnessDayError>>;
+}
+
+/** Text fields of the phone "day data" card → values to save (whole numbers except HRV) or per-field errors. */
+export function parseWellnessDayInput(texts: Partial<Record<WellnessDayField, string>>): WellnessDayInput {
+  const values: WellnessDayInput["values"] = {};
+  const errors: WellnessDayInput["errors"] = {};
+  for (const field of Object.keys(WELLNESS_DAY_RANGES) as WellnessDayField[]) {
+    const text = (texts[field] ?? "").trim().replace(/\s/g, "").replace(",", ".");
+    if (text === "") continue;
+    const n = /^\d+(\.\d+)?$/.test(text) ? Number(text) : Number.NaN;
+    const { min, max } = WELLNESS_DAY_RANGES[field];
+    if (Number.isNaN(n)) errors[field] = "number";
+    else if (n < min || n > max) errors[field] = "range";
+    else values[field] = field === "hrv_ms" ? round1(n) : Math.round(n);
+  }
+  return { values, errors };
+}
