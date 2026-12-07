@@ -83,8 +83,8 @@ const MAX_REASONS = 3;
  * Card model shared by web and phone: verdict plus up to three reasons with their numbers.
  * `none` when `day` has no wellness entry: we never judge a day by other days' data.
  */
-export function readinessView(rows: WellnessRow[], day: string): ReadinessView {
-  const result = readiness(rows, day);
+export function readinessView(rows: WellnessRow[], day: string, recentLoad?: LoadStatus | null): ReadinessView {
+  const result = readiness(rows, day, recentLoad);
   if (!result) return { kind: "none" };
   const todayRow = rows.find((r) => r.day === day);
   const thresholds = personalThresholds(rows, day);

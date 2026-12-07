@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { readinessBreakdown, readinessView } from "@wydolni/core/readiness";
+import type { LoadStatus } from "@wydolni/core/training-load";
 import type { WellnessRow } from "@wydolni/core/wellness";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
@@ -11,11 +12,11 @@ import { Card } from "@/components/ui/Card";
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: the caller renders it
  * only with the health consent. The verdict is always spelled out in words, never colour only.
  */
-export function ReadinessCard({ rows, today }: { rows: WellnessRow[]; today: string }) {
+export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]; today: string; recentLoad?: LoadStatus | null }) {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const view = readinessView(rows, today);
-  const signals = readinessBreakdown(rows, today) ?? [];
+  const view = readinessView(rows, today, recentLoad);
+  const signals = readinessBreakdown(rows, today, recentLoad) ?? [];
   return (
     <Card>
       <AppText variant="title">{t("dashboard.readiness.title")}</AppText>

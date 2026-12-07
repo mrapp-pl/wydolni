@@ -20,6 +20,7 @@ import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
+import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { ShareTextButton } from "@/components/plan/ShareTextButton";
 import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
@@ -68,6 +69,7 @@ async function load(today: string) {
     upcoming,
     history,
     activeDates: recent.map((e) => e.date),
+    loadDays: recent.map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: futurePlan.length > 0,
     wellnessRows,
     kcalToday: mealsToday.reduce((sum, m) => sum + (m.kcal ?? 0), 0),
@@ -151,7 +153,7 @@ export default function TodayScreen() {
         ]}
       />
       <YesterdayNudgeCard today={today} />
-      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} /> : null}
+      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
       {data.athlete.zones.t10k === null ? (
         <Card>
           <AppText>{t("plan.today.profileHint")}</AppText>

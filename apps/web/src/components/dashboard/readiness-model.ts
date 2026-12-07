@@ -8,6 +8,7 @@ import {
   type ReadinessSignalRow,
   type ReadinessView,
 } from "@wydolni/core/readiness";
+import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TrendDay } from "@wydolni/core/trends";
 import type { WellnessRow } from "@wydolni/core/wellness";
 
@@ -25,11 +26,11 @@ export function toWellnessRows(days: readonly TrendDay[]): WellnessRow[] {
   }));
 }
 
-export function readinessView(days: readonly TrendDay[], today: string): ReadinessView {
-  return coreReadinessView(toWellnessRows(days), today);
+export function readinessView(days: readonly TrendDay[], today: string, recentLoad?: LoadStatus | null): ReadinessView {
+  return coreReadinessView(toWellnessRows(days), today, recentLoad);
 }
 
 /** Every signal (resting HR, HRV, sleep, load) today vs the user's own baseline; empty without an entry for today. */
-export function readinessSignals(days: readonly TrendDay[], today: string): ReadinessSignalRow[] {
-  return coreReadinessBreakdown(toWellnessRows(days), today) ?? [];
+export function readinessSignals(days: readonly TrendDay[], today: string, recentLoad?: LoadStatus | null): ReadinessSignalRow[] {
+  return coreReadinessBreakdown(toWellnessRows(days), today, recentLoad) ?? [];
 }

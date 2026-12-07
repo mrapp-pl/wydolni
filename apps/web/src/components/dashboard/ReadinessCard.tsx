@@ -1,5 +1,6 @@
 "use client";
 
+import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TrendDay } from "@wydolni/core/trends";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
@@ -11,9 +12,9 @@ import { readinessSignals, readinessView } from "./readiness-model";
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: rendered only on the
  * private panel and only when the caller has checked the health consent. The verdict is always spelled out in words.
  */
-export function ReadinessCard({ days, today }: { days: readonly TrendDay[]; today: string }) {
-  const view = readinessView(days, today);
-  const signals = readinessSignals(days, today);
+export function ReadinessCard({ days, today, recentLoad }: { days: readonly TrendDay[]; today: string; recentLoad?: LoadStatus | null }) {
+  const view = readinessView(days, today, recentLoad);
+  const signals = readinessSignals(days, today, recentLoad);
   return (
     <Card className="flex flex-col gap-2" aria-labelledby="readiness-title">
       <div id="readiness-title">

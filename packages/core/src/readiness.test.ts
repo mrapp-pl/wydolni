@@ -89,6 +89,21 @@ describe("readinessView", () => {
   });
 });
 
+describe("readinessView with training load", () => {
+  const rows = [...baseline(), { day: DAY, resting_hr: 58, hrv_ms: 80, sleep_minutes: 480 }];
+
+  it("a load spike plus one recovery flag gives an easy day, never rest", () => {
+    const view = readinessView(rows, DAY, load({ spike: true, acuteChronic: 1.8 }));
+    expect(view).toMatchObject({ kind: "ready", verdict: "easy" });
+    if (view.kind === "ready") expect(view.reasons.map((r) => r.code)).toContain("LOAD_SPIKE");
+  });
+
+  it("is unchanged without load data", () => {
+    expect(readinessView(rows, DAY)).toEqual(readinessView(rows, DAY, null));
+    expect(readinessView(rows, DAY, load({ state: "noData" }))).toEqual(readinessView(rows, DAY));
+  });
+});
+
 describe("readinessBreakdown", () => {
   it("is null without a row for the day", () => {
     expect(readinessBreakdown(baseline(), DAY)).toBeNull();
