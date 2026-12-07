@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   INTERVAL_TEMPLATES,
-  intervalDurationS,
   intervalTemplateById,
   intervalTimeline,
   intervalWorkoutFromParams,
@@ -37,7 +36,7 @@ describe("intervalTimeline", () => {
   it("przerwa o długości 0 i brak rozgrzewki nie tworzą pustych odcinków", () => {
     const tl = intervalTimeline({ warmupS: 0, cooldownS: 0, blocks: [{ reps: 3, workS: 30, recoverS: 0, recovery: "rest" }] });
     expect(tl.segments.map((s) => s.phase)).toEqual(["work", "work", "work"]);
-    expect(intervalDurationS({ warmupS: 0, cooldownS: 0, blocks: [{ reps: 3, workS: 30, recoverS: 0, recovery: "rest" }] })).toBe(90);
+    expect(tl.totalS).toBe(90);
   });
 
   it("przerwa typu rest daje fazę „rest”", () => {
