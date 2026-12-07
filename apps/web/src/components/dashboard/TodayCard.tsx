@@ -22,6 +22,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { DomainIcon } from "./charts";
 import type { FoodTodayData } from "./model";
+import { Caption } from "@/components/ui/Caption";
 
 /** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
 function approxDurationText(seconds: number | null): string | null {
@@ -182,7 +183,7 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
         <dl className="grid grid-cols-3 gap-x-4">
           {macros.map((m) => (
             <div key={m.key} className="flex min-w-0 flex-col gap-1">
-              <dt className="truncate text-xs font-medium text-muted">{m.label}</dt>
+              <Caption as="dt" className="truncate">{m.label}</Caption>
               <ProgressBar domain="food" fraction={m.target > 0 ? m.eaten / m.target : 0} label={m.label} />
               <dd className="truncate text-xs text-ink">
                 <span className="font-semibold">{fmt(m.eaten, 0)}</span>
@@ -195,7 +196,7 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
 
       <div className="grid gap-x-6 gap-y-3 border-t border-line pt-3 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="text-xs font-medium text-muted">{t("dashboard.today.meals")}</h3>
+          <Caption as="h3">{t("dashboard.today.meals")}</Caption>
           {meals.length > 0 ? (
             <ul className="flex flex-col">
               {meals.map((meal) => (
@@ -210,7 +211,7 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h3 className="text-xs font-medium text-muted">{t("dashboard.today.water")}</h3>
+          <Caption as="h3">{t("dashboard.today.water")}</Caption>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm text-ink" aria-live="polite">
               <span className="font-semibold">{fmt(waterState.ml, 0)}</span>
