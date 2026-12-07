@@ -53,7 +53,7 @@ export function TrendsScreen() {
   const { data, today, error, reload } = useLocalData(load);
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
-  if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   const days = consentScopedDays(data.days, grantedFrom(states));
   const tdeePicture = energyPicture(days, data.body, today).tdee;
