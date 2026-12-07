@@ -20,6 +20,7 @@ import { GeneratorPanel } from "./GeneratorPanel";
 import { FeelingPanel, MissedCard } from "./AdaptPanel";
 import { AvailablePanel } from "./AvailablePanel";
 import { PausePanel } from "./PausePanel";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { WeekEmpty } from "./WeekEmpty";
 import { RunWalkPanel } from "./RunWalkPanel";
 import { PrintWeek } from "./PrintWeek";
@@ -101,30 +102,34 @@ export function PlanView() {
             reload();
           }}
         />
-        <FeelingPanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
-        <AvailablePanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
-        <PausePanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
+        <Disclosure summary={t("plan.adapt.menu")}>
+          <div className="flex flex-col gap-3">
+            <FeelingPanel
+              today={today}
+              onApplied={() => {
+                setView("week");
+                setAnchor(null);
+                reload();
+              }}
+            />
+            <AvailablePanel
+              today={today}
+              onApplied={() => {
+                setView("week");
+                setAnchor(null);
+                reload();
+              }}
+            />
+            <PausePanel
+              today={today}
+              onApplied={() => {
+                setView("week");
+                setAnchor(null);
+                reload();
+              }}
+            />
+          </div>
+        </Disclosure>
         <PlanSummaryCard today={today} />
         <MissedCard today={today} onApplied={reload} />
         <RunWalkPanel
