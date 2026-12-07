@@ -156,6 +156,7 @@ export const plPlan = {
     close: "Zwiń",
   },
   adapt: {
+    menu: "Dostosuj plan",
     open: "Nie czuję się na 100%",
     title: "Nie czuję się na 100%",
     lead: "Powiedz, co się dzieje, a dopasuję plan na najbliższe dni. Zobaczysz każdą zmianę i powód, zanim cokolwiek zapiszę.",
