@@ -2,6 +2,7 @@
 // jeśli istnieje — prowadzi ją moduł dziennika; tu tylko czytamy). Liczenie (generator, reguły) w @wydolni/core.
 
 import { getUnit } from "@wydolni/core/catalog";
+import type { AdaptChange } from "@wydolni/core/plan-adapt";
 import type { PlanDayEntry } from "@wydolni/core/meals";
 import { formatKm } from "@wydolni/core/plan-week";
 import type { Tables } from "@wydolni/db";
@@ -258,4 +259,57 @@ export function planDayHeadline(
   const text = scaled ? title : km > 0 ? kmText : (unit?.name ?? code ?? "");
   const catalog = code ? { code, name: unit && unit.name !== text ? unit.name : null, slug: code.toLowerCase() } : null;
   return { ...withKm(text), catalog };
+}
+
+/**
+ * The row patch that saves one accepted plan-adaptation change; `null` for "keep" (nothing to save).
+ * Shared by web and mobile so both write the same fields. `minimumTitle` is the localized title of a minimum session.
+ */
+export function adaptChangePatch(
+  change: AdaptChange,
+  row: Pick<PlanDayRow, "planned_distance_m" | "planned_duration_s">,
+  opts: { note: string | null; minimumTitle: string },
+): RowPatch<PlanDayRow> | null {
+  const athlete_note = opts.note;
+  const meters = (km: number) => (km > 0 ? Math.round(km * 1000) : null);
+  switch (change.action) {
+    case "keep":
+      return null;
+    case "skip":
+      return { status: "skipped", athlete_note };
+    case "move":
+      return { day: change.toDate, athlete_note };
+    case "minimum":
+      // the old description (reps, warm-up) does not fit a 10-minute session
+      return {
+        ...(change.unit ? { catalog_unit_id: catalogUnitId(change.unit) } : {}),
+        title: opts.minimumTitle,
+        description: null,
+        planned_distance_m: null,
+        planned_duration_s: change.durationS,
+        intensity: null,
+        hr_limit: null,
+        athlete_note,
+      };
+    case "ease":
+      return {
+        catalog_unit_id: catalogUnitId(change.unit),
+        title: null,
+        description: null,
+        planned_distance_m: meters(change.distanceKm),
+        planned_duration_s: change.durationS > 0 ? change.durationS : null,
+        intensity: null,
+        hr_limit: null,
+        athlete_note,
+      };
+    default:
+      // shorten: keep the old amount where the change gives none
+      return {
+        title: null,
+        planned_distance_m: meters(change.distanceKm) ?? row.planned_distance_m,
+        planned_duration_s: change.durationS > 0 ? change.durationS : row.planned_duration_s,
+        intensity: null,
+        athlete_note,
+      };
+  }
 }
