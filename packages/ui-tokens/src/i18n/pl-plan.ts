@@ -59,6 +59,7 @@ export const plPlan = {
     stats: "{runs} biegów, {km} km łącznie, najdłuższy {longest} km, {weeks} tyg. z rzędu z bieganiem",
     done: "Wykonane dni planu: {done} z {total}",
     copy: "Skopiuj podsumowanie",
+    share: "Udostępnij podsumowanie",
     copied: "Skopiowano.",
     copyFailed: "Nie udało się skopiować. Zaznacz tekst i skopiuj ręcznie.",
   },
