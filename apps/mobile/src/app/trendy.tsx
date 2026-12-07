@@ -12,9 +12,13 @@ import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
 import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyBarsView, weeklyMeans } from "@wydolni/core/trends";
-import { radius, space } from "@wydolni/ui-tokens";
+import { space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
+import { createActivitiesRepo } from "@wydolni/data/activities";
+import { store } from "@/lib/data";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
+import { WeekBars } from "@/components/goals/WeekBars";
+import { LoadCard } from "@/components/journal/LoadCard";
 import { WeekConsistencyCard } from "@/components/goals/WeekConsistencyCard";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
@@ -26,17 +30,19 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
-import { useAppTheme } from "@/theme";
+
+const activitiesRepo = createActivitiesRepo(store);
 
 async function load(today: string) {
   const weekStart = startOfWeek(today);
-  const [trends, goal, runs, planRows] = await Promise.all([
+  const [trends, goal, runs, planRows, activities] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos.plan.listRange(weekStart, addDays(weekStart, 6)),
+    activitiesRepo.list().catch(() => []),
   ]);
-  return { ...trends, runs, planRows, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, activities, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -56,30 +62,6 @@ function forecastText(f: WeightTrendCard["forecast"], today: string): string | n
       return t("goals.trends.weightTrend.forecastDate", { kg: fmt(f.targetKg, 1), date });
     }
   }
-}
-
-/** Średnie tygodni jako słupki (układ liczy core: skala min–max, ale płasko przy zmianie < 3% średniej; ostatni tydzień w kolorze akcentu). */
-function WeekBars({ values, label }: { values: (number | null)[]; label: string }) {
-  const { c } = useAppTheme();
-  const view = weeklyBarsView(values);
-  if (view.first === null) return null;
-  return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "flex-end", gap: 2, height: 48 }}>
-      {view.fractions.map((f, i) => (
-        <View
-          key={i}
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-          style={{
-            flex: 1,
-            height: f === null ? 2 : 8 + f * 40,
-            borderRadius: radius.control / 2,
-            backgroundColor: f === null ? c.line : i === values.length - 1 ? c.accent : c.muted,
-          }}
-        />
-      ))}
-    </View>
-  );
 }
 
 /** Signed change text for the "start → now (change)" line under each chart. */
@@ -187,6 +169,7 @@ function TrendsScreen() {
         </AppText>
       </Card>
       <WeekConsistencyCard planRows={data.planRows} runDates={data.runs.map((r) => r.date)} today={today} />
+      <LoadCard rows={data.activities} today={today} />
       {sleep ? (
         <Card>
           <AppText variant="title">{t("goals.trends.sleepConsistency.title")}</AppText>
