@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { weekDates } from "@wydolni/core/calendar";
 import { pluralPl } from "@wydolni/core/text";
 import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
-import type { RunRestIntake } from "@wydolni/core/nutrition-week";
+import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
@@ -36,7 +36,7 @@ function FuelRows({ rows }: { rows: FuelRow[] }) {
 }
 
 function RunRestRows({ data }: { data: RunRestIntake }) {
-  const diff = Math.abs(data.diff.kcal) < 50 ? "same" : data.diff.kcal > 0 ? "more" : "less";
+  const diff = runRestDiffKind(data.diff.kcal);
   const line = (a: RunRestIntake["run"]) => ({ kcal: fmt(a.kcal, 0), carbs: fmt(a.carbsG, 0), protein: fmt(a.proteinG, 0) });
   return (
     <>
