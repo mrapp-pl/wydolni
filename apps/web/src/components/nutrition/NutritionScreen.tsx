@@ -12,7 +12,7 @@ import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { DateNav } from "./DateNav";
-import { DayTargetCard } from "./DayTargetCard";
+import { DayTargetCard, FuelHintLine } from "./DayTargetCard";
 import { ExportCard } from "./ExportCard";
 import { FoodsCard } from "./FoodsCard";
 import { MealsCard } from "./MealsCard";
@@ -70,6 +70,7 @@ export function NutritionScreen() {
           <ConsentGate purpose="nutrition_data">
             {!data.settings ? <SettingsCard settings={null} profile={data.profile} day={day} repos={repos} onSaved={reload} /> : null}
             <DayTargetCard key={`target-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
+            {model.fuelHint ? <FuelHintLine hint={model.fuelHint} /> : null}
             <MealsCard key={`meals-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
           </ConsentGate>
         </div>

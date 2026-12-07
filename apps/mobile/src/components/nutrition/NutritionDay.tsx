@@ -22,6 +22,7 @@ import {
   type NutritionWeek,
   type ProfileBody,
 } from "@wydolni/data/nutrition";
+import { fuelHintForDay } from "@wydolni/data/fuel-hint";
 import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
 import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
@@ -321,6 +322,7 @@ export function NutritionDay() {
   const { score, quality } = dayQualityOf(data.meals, groups);
   const eaten = mealTotals(data.meals);
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
+  const fuelHint = fuelHintForDay(data, resolved, data.meals);
 
   return (
     <Screen
@@ -352,6 +354,16 @@ export function NutritionDay() {
             await repos.nutrition.saveSettings(s);
             reload();
           }}
+        />
+      ) : null}
+
+      {fuelHint ? (
+        <Note
+          text={t(`nutrition.fuelHint.${fuelHint.when === "tomorrow" ? "tomorrow" : fuelHint.status === "low" ? "todayLow" : "todayOk"}`, {
+            kind: t(`nutrition.dayKind.${fuelHint.kind}`).toLowerCase(),
+            logged: fmt(fuelHint.carbsLoggedG, 0),
+            target: fmt(fuelHint.carbsTargetG, 0),
+          })}
         />
       ) : null}
 
