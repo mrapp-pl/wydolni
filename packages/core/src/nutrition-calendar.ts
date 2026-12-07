@@ -2,6 +2,7 @@ import { addMonths, isIsoDate, monthGrid, startOfMonth } from "./calendar";
 import { addDays, isOpenDay } from "./local-day";
 import { FUEL_CHECK_KINDS, fuelCheck } from "./fuel-check";
 import { type BalanceStatus, type DayKind, dayBalance } from "./meals";
+import type { DaySignalVsUsual } from "./signal-baseline";
 
 /** What the log knows about one day; `targetKcal` is null when the day target cannot be computed (no profile). */
 export interface NutritionDayFacts {
@@ -23,6 +24,8 @@ export interface NutritionDayFacts {
   races?: readonly CalendarRace[];
   /** key day (quality, long run, race) with logged food: did carbohydrates reach the lower bound; omit/null for other days */
   keyDayCarbs?: KeyDayCarbs | null;
+  /** the day's logged wellness values next to the user's usual (`dayVsUsual`); empty or absent when not enough history */
+  usual?: readonly DaySignalVsUsual[];
 }
 
 /** Carbohydrate check of a key day: reached the lower bound of the day's range (`met`) or not (`low`). */
@@ -72,6 +75,8 @@ export interface NutritionCalendarCell {
   training: TrainingMarker | null;
   weightKg: number | null;
   sleepLogged: boolean;
+  /** the day's wellness values vs the user's usual; only present when there is something to show */
+  usual?: DaySignalVsUsual[];
   /** planned session headline (trimmed, null when the plan day has no title) */
   plannedTitle: string | null;
   /** planned distance in metres (null when absent or not a positive number) */
@@ -179,6 +184,7 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         plannedDistanceM: f?.plannedDistanceM != null && Number.isFinite(f.plannedDistanceM) && f.plannedDistanceM > 0 ? f.plannedDistanceM : null,
         races: dayRaces(f?.races),
         keyDayCarbs,
+        ...(f?.usual && f.usual.length > 0 ? { usual: [...f.usual] } : {}),
       };
     }),
   );

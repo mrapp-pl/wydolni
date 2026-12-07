@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
-import { signalVsBaseline } from "./signal-baseline";
+import { dayVsUsual, signalVsBaseline } from "./signal-baseline";
 import type { WellnessRow } from "./wellness";
 
 const TODAY = "2026-12-07";
@@ -46,5 +46,23 @@ describe("signalVsBaseline", () => {
   it("averages the two middle values for an even count and rounds sleep to 0.1 h", () => {
     const rows = [...history(14, (i) => ({ sleep_minutes: i % 2 === 0 ? 420 : 435 })), { day: TODAY, sleep_minutes: 400 }];
     expect(get(signalVsBaseline(rows, TODAY), "sleep")).toMatchObject({ value: 6.7, usual: 7.1, diff: 0.4, direction: "below" });
+  });
+});
+
+describe("dayVsUsual", () => {
+  it("returns only logged values with at least 10 baseline days, weight included", () => {
+    const rows: WellnessRow[] = [...history(10, () => ({ weight_kg: 70, sleep_minutes: 400 })), { day: TODAY, weight_kg: 70.4, sleep_minutes: 430 }];
+    const r = dayVsUsual(rows, TODAY);
+    expect(r.map((x) => x.key)).toEqual(["sleep", "weight"]);
+    expect(r[0]).toMatchObject({ value: 7.2, usual: 6.7, diff: 0.5, direction: "above" });
+    expect(r[1]).toMatchObject({ value: 70.4, usual: 70, diff: 0.4, direction: "above" });
+  });
+  it("is empty with fewer than 10 days of history or nothing logged that day", () => {
+    expect(dayVsUsual([...history(9, () => ({ weight_kg: 70 })), { day: TODAY, weight_kg: 71 }], TODAY)).toEqual([]);
+    expect(dayVsUsual(history(20, () => ({ weight_kg: 70 })), TODAY)).toEqual([]);
+  });
+  it("leaves the readiness rows unchanged (three signals, no weight)", () => {
+    const rows: WellnessRow[] = [...history(20, () => ({ weight_kg: 70, resting_hr: 50 })), { day: TODAY, weight_kg: 71, resting_hr: 50 }];
+    expect(signalVsBaseline(rows, TODAY).map((x) => x.key)).toEqual(["rhr", "hrv", "sleep"]);
   });
 });

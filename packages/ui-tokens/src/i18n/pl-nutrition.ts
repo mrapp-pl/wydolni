@@ -37,6 +37,12 @@ export const plNutrition = {
     sleepLogged: "sen zapisany",
     sleepNotLogged: "brak zapisu snu",
     weightNotLogged: "brak wagi",
+    usual: {
+      sleep: "Sen: {value} h, zwykle {usual} h",
+      weight: "Waga: {value} kg, zwykle {usual} kg",
+      rhr: "Tętno spoczynkowe: {value} bpm, zwykle {usual} bpm",
+      hrv: "HRV: {value} ms, zwykle {usual} ms",
+    },
     weekEmpty: "W tym tygodniu nie ma jeszcze zapisanych posiłków. Dotknij dnia, żeby dodać pierwszy.",
     emptyAction: "Dodaj posiłek na dziś",
     weekSummary: "Ten tydzień — zapisane dni: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
