@@ -29,6 +29,7 @@ export const plNutrition = {
     sleepNotLogged: "brak zapisu snu",
     weightNotLogged: "brak wagi",
     weekEmpty: "W tym tygodniu nie ma jeszcze zapisanych posiłków. Dotknij dnia, żeby dodać pierwszy.",
+    emptyAction: "Dodaj posiłek na dziś",
     weekSummary: "Ten tydzień — zapisane dni: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
     weekSessions: "Zaplanowane treningi: {count}.",
     plannedSession: "plan: {title}",
