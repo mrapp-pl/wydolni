@@ -1,11 +1,17 @@
 // Readiness card model for the Today screen: maps the user's own recent wellness days to the verdict from
 // `@wydolni/core/readiness` plus up to three reasons with their numbers. No new maths here — only mapping.
 
-import { readinessView as coreReadinessView, type ReadinessReasonView, type ReadinessView } from "@wydolni/core/readiness";
+import {
+  readinessBreakdown as coreReadinessBreakdown,
+  readinessView as coreReadinessView,
+  type ReadinessReasonView,
+  type ReadinessSignalRow,
+  type ReadinessView,
+} from "@wydolni/core/readiness";
 import type { TrendDay } from "@wydolni/core/trends";
 import type { WellnessRow } from "@wydolni/core/wellness";
 
-export type { ReadinessReasonView, ReadinessView };
+export type { ReadinessReasonView, ReadinessSignalRow, ReadinessView };
 
 /** TrendDay (hours, rhr, hrv) -> the row shape core expects. */
 export function toWellnessRows(days: readonly TrendDay[]): WellnessRow[] {
@@ -21,4 +27,9 @@ export function toWellnessRows(days: readonly TrendDay[]): WellnessRow[] {
 
 export function readinessView(days: readonly TrendDay[], today: string): ReadinessView {
   return coreReadinessView(toWellnessRows(days), today);
+}
+
+/** Every signal (resting HR, HRV, sleep, load) today vs the user's own baseline; empty without an entry for today. */
+export function readinessSignals(days: readonly TrendDay[], today: string): ReadinessSignalRow[] {
+  return coreReadinessBreakdown(toWellnessRows(days), today) ?? [];
 }
