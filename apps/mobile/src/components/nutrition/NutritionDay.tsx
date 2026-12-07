@@ -43,6 +43,7 @@ import { useToast } from "@/components/ui/Toast";
 import { usePendingDelete } from "@/lib/usePendingDelete";
 import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
+import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
@@ -105,18 +106,24 @@ function ProfileValue({ label, value }: { label: string; value: string }) {
 
 function SettingsForm({
   profile,
+  existing,
   onSave,
+  onCancel,
 }: {
   profile: ProfileBody | null;
+  /** Zapisane ustawienia: formularz startuje z ich wartościami, a zapis zachowuje deficyt ustawiony na webie. */
+  existing?: NutritionSettings | null;
   onSave: (s: Omit<NutritionSettings, "id" | "created_at" | "updated_at" | "user_id">) => Promise<void>;
+  onCancel?: () => void;
 }) {
   const profileYear = profile?.birth_year ?? null;
   const profileHeight = profile?.height_cm ?? null;
-  const [sex, setSex] = useState<"male" | "female" | null>(null);
-  const [birth, setBirth] = useState("");
-  const [height, setHeight] = useState("");
-  const [weight, setWeight] = useState("");
-  const [water, setWater] = useState("");
+  const draft = settingsFormDraft(existing);
+  const [sex, setSex] = useState<"male" | "female" | null>(draft.sex);
+  const [birth, setBirth] = useState(draft.birth);
+  const [height, setHeight] = useState(draft.height);
+  const [weight, setWeight] = useState(draft.weight);
+  const [water, setWater] = useState(draft.water);
   const [tried, setTried] = useState(false);
   const year = Number(localDay().slice(0, 4));
   // Z profilu: pole tylko do odczytu, a jego wartość trafia do wpisu lokalnego jako zapas (bez migracji).
@@ -172,9 +179,10 @@ function SettingsForm({
         onPress={() => {
           setTried(true);
           if (!sex || b === null || h === null || w === null || [b, h, w, wa].some(Number.isNaN)) return;
-          void onSave({ sex, birth_year: Math.round(b), height_cm: Math.round(h), weight_kg: w, deficit_per_day: 0, water_ml_per_kg: wa });
+          void onSave({ sex, birth_year: Math.round(b), height_cm: Math.round(h), weight_kg: w, deficit_per_day: settingsDeficitToKeep(existing), water_ml_per_kg: wa });
         }}
       />
+      {onCancel ? <Button label={t("common.cancel")} variant="ghost" onPress={onCancel} /> : null}
     </Card>
   );
 }
@@ -194,6 +202,7 @@ export function NutritionDay() {
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
+  const [editingSettings, setEditingSettings] = useState(false);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   // Delete = hide at once + 5 s „Cofnij”; the server delete runs when the window ends, the app goes to background or the screen closes.
   const pendingMeals = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload);
@@ -379,11 +388,14 @@ export function NutritionDay() {
         ]}
       />
 
-      {!data.settings ? (
+      {!data.settings || editingSettings ? (
         <SettingsForm
           profile={data.profile}
+          existing={data.settings}
+          onCancel={data.settings ? () => setEditingSettings(false) : undefined}
           onSave={async (s) => {
             await repos.nutrition.saveSettings(s);
+            setEditingSettings(false);
             reload();
           }}
         />
@@ -402,6 +414,7 @@ export function NutritionDay() {
 
       <Card>
         <AppText variant="title">{t("nutrition.target.title")}</AppText>
+        {data.settings && !editingSettings ? <TextLink label={t("nutrition.settings.edit")} variant="label" onPress={() => setEditingSettings(true)} /> : null}
         {target && balance ? (
           <>
             <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>

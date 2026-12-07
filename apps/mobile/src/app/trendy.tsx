@@ -16,7 +16,7 @@ import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
-import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyBarsView, weeklyMeans } from "@wydolni/core/trends";
+import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyBarsView, weeklyMeans } from "@wydolni/core/trends";
 import { space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { createActivitiesRepo } from "@wydolni/data/activities";
@@ -35,7 +35,9 @@ import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
@@ -125,6 +127,18 @@ function TrendsScreen() {
     tdeePicture.missing.spanDays > 0 ? tp("goals.weight.missingSpan", tdeePicture.missing.spanDays) : null,
   ].filter((x): x is string => x !== null);
   const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
+  if (!TREND_METRICS.some((m) => s.summary[m].count > 0)) {
+    return (
+      <Screen>
+        <Card>
+          <EmptyState icon="trends" text={t("goals.trends.empty")} action={<Button label={t("goals.trends.emptyAction")} onPress={() => router.push("/")} />} />
+        </Card>
+        <AppText variant="caption" tone="muted">
+          {t("goals.disclaimer")}
+        </AppText>
+      </Screen>
+    );
+  }
   const insights = trendInsights(days.filter((d) => d.day >= s.days[0]!));
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
