@@ -80,6 +80,7 @@ export const plSettings = {
     imported: {
       title: "Co już zaimportowano",
       empty: "Nic jeszcze nie zaimportowano. Gdy wczytasz plik z zegarka, zobaczysz tu, skąd pochodzą dane i kiedy je dodano.",
+      emptyAction: "Przejdź do wczytywania plików",
       source: { garmin: "Garmin (eksport)", health: "Apple Health / Health Connect", fit: "Pliki FIT", gpx: "Pliki GPX" },
       last: "Ostatni import: {date}",
       stale: "Ostatni import ze źródła „{source}” był {days} dni temu. Wczytaj nowszy plik, jeśli chcesz mieć aktualne dane.",
