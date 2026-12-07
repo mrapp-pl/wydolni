@@ -18,6 +18,10 @@ const KEYS: MessageKey[] = [
   "common.optional",
   "auth.fields.passwordReveal",
   "auth.fields.passwordHide",
+  "calc.paceBand.title",
+  "calc.paceBand.scenarios.badDay",
+  "calc.paceBand.steps.5",
+  "site.printFooter",
 ];
 
 describe("tCalc (lekki tłumacz kalkulatorów, #970)", () => {
