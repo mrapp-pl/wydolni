@@ -6,6 +6,7 @@ const base: NutritionCalendarCell = {
   date: "2026-12-07",
   inMonth: true,
   logged: false,
+  completeness: "empty",
   eatenKcal: 0,
   targetKcal: null,
   open: false,
@@ -45,5 +46,13 @@ describe("cellLabel", () => {
     const label = cellLabel({ ...base, races: [{ name: "Półmaraton Warszawski", distanceM: 21097.5, status: "planned" }, { name: "Cross", distanceM: 5000, status: "dns" }] }, false);
     expect(label).toContain("start: Półmaraton Warszawski, 21,1 km");
     expect(label).toContain("start: Cross, 5 km (bez startu)");
+  });
+});
+
+describe("cellLabel partly logged", () => {
+  it("says a partly logged day may be incomplete, and not otherwise", () => {
+    const logged = { ...base, logged: true, eatenKcal: 500, targetKcal: 2000 };
+    expect(cellLabel({ ...logged, completeness: "partial" }, false)).toContain("możliwe, że zapisane częściowo");
+    expect(cellLabel({ ...logged, completeness: "likely" }, false)).not.toContain("częściowo");
   });
 });
