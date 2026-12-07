@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import { fuelHintKey } from "@wydolni/core/fuel-check";
-import { MIN_LOGGED_DAYS_FOR_SUMMARY } from "@wydolni/core/nutrition-week";
+import { MIN_LOGGED_DAYS_FOR_SUMMARY, type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { pluralPl } from "@wydolni/core/text";
 import type { NutritionRepo } from "@wydolni/data/nutrition";
 import { type WeekSummaryInput, type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
@@ -27,6 +27,25 @@ interface Props {
   /** the data the screen already loaded (profile, settings, plan, wellness, week types) */
   input: Omit<WeekSummaryInput, "day">;
   health: boolean;
+}
+
+const runRestLine = (a: RunRestIntake["run"]) => ({ kcal: fmt(a.kcal, 0), carbs: fmt(a.carbsG, 0), protein: fmt(a.proteinG, 0) });
+
+/** Run days vs rest days (same numbers and wording as the web card); only rendered when core returned a result. */
+function RunRestBlock({ data }: { data: RunRestIntake }) {
+  return (
+    <>
+      <AppText variant="label" accessibilityRole="header">
+        {t("nutrition.weekSummary.runRest.title")}
+      </AppText>
+      <AppText>{t("nutrition.weekSummary.runRest.run", runRestLine(data.run))}</AppText>
+      <AppText>{t("nutrition.weekSummary.runRest.rest", runRestLine(data.rest))}</AppText>
+      <AppText>{t(`nutrition.weekSummary.runRest.${runRestDiffKind(data.diff.kcal)}`, { kcal: fmt(Math.abs(data.diff.kcal), 0) })}</AppText>
+      <AppText variant="caption" tone="muted">
+        {t("nutrition.weekSummary.runRest.basis", { runDays: data.runDays, restDays: data.restDays })}
+      </AppText>
+    </>
+  );
 }
 
 export function WeekCard({ day, nutrition, store, input, health }: Props) {
@@ -104,6 +123,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
           {lines.map((l) => (
             <AppText key={l}>{l}</AppText>
           ))}
+          {current.runRest ? <RunRestBlock data={current.runRest} /> : null}
           {current.fuel.length > 0 ? (
             <>
               <AppText variant="label" accessibilityRole="header">

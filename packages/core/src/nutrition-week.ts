@@ -335,6 +335,15 @@ export interface RunRestIntake {
   diff: RunRestAverages;
 }
 
+/** Run-day vs rest-day kcal differences below this (kcal) read as "about the same". */
+export const RUN_REST_SAME_BELOW_KCAL = 50;
+
+/** Which wording the run/rest difference line uses: `more` / `less` run-day kcal, or `same` under the threshold. */
+export function runRestDiffKind(diffKcal: number): "same" | "more" | "less" {
+  if (!Number.isFinite(diffKcal) || Math.abs(diffKcal) < RUN_REST_SAME_BELOW_KCAL) return "same";
+  return diffKcal > 0 ? "more" : "less";
+}
+
 /**
  * Side-by-side mean intake on days with a logged run and on days without one (the caller passes ~28 days).
  * Only finished, logged days with food count (`open` and unlogged days are left out — never zero). Returns null with

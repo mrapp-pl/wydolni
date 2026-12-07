@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestIntake, weekendPattern, weeklyMicros, weeklyNutritionSummary } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, weeklyMicros, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -312,5 +312,22 @@ describe("runRestIntake", () => {
     ];
     expect(runRestIntake([...mk(3, 2600, 340, 130, true), ...mk(3, 2200, 250, 120, false), ...noise])?.runDays).toBe(3);
     expect(runRestIntake([...mk(2, 2600, 340, 130, true), ...mk(3, 2200, 250, 120, false), ...noise])).toBeNull();
+  });
+});
+
+describe("runRestDiffKind", () => {
+  it("reads a difference under 50 kcal as the same, on both sides of zero", () => {
+    expect(runRestDiffKind(0)).toBe("same");
+    expect(runRestDiffKind(49)).toBe("same");
+    expect(runRestDiffKind(-49)).toBe("same");
+  });
+  it("switches at exactly 50 kcal", () => {
+    expect(runRestDiffKind(50)).toBe("more");
+    expect(runRestDiffKind(-50)).toBe("less");
+    expect(runRestDiffKind(320)).toBe("more");
+  });
+  it("treats a non-finite value as the same, never a claim", () => {
+    expect(runRestDiffKind(Number.NaN)).toBe("same");
+    expect(runRestDiffKind(Number.POSITIVE_INFINITY)).toBe("same");
   });
 });
