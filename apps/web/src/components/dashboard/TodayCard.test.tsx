@@ -50,3 +50,13 @@ describe("Today card: send today's workout (#1384)", () => {
     expect(render([row({ status: "done" })])).not.toContain(t("plan.workout.export"));
   });
 });
+
+describe("Today card: workout-code link touch target (#1639)", () => {
+  it("extends the small code pill's hit area to at least 44 px (22 px pill + 12 px above and below)", () => {
+    const html = render([row({ catalog_unit_id: "c47a1000-0000-4000-8000-000000004531" })]);
+    const link = html.match(/<a [^>]*href="\/katalog\/[^"]*"[^>]*>/)?.[0] ?? "";
+    expect(link).not.toBe("");
+    expect(link).toContain("before:-inset-y-3");
+    expect(link).toContain("relative");
+  });
+});

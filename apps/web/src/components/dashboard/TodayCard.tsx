@@ -78,7 +78,7 @@ function Workout({
         {head.catalog ? (
           <Link
             href={`/katalog/${head.catalog.slug}`}
-            className="rounded-pill bg-move px-2 py-0.5 text-xs font-semibold text-on-accent"
+            className="relative rounded-pill bg-move px-2 py-0.5 text-xs before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] font-semibold text-on-accent"
             aria-label={t("plan.day.catalogLabel", { code: head.catalog.code, name: head.catalog.name ? `: ${head.catalog.name}` : "" })}
           >
             {head.catalog.code}
