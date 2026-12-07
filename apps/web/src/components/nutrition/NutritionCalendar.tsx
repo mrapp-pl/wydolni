@@ -55,6 +55,8 @@ export function cellLabel(c: NutritionCalendarCell, health: boolean): string {
 function Dot({ filled }: { filled: boolean }) {
   return <span className={["inline-block size-1.5 rounded-pill border border-ink", filled ? "bg-ink" : "bg-transparent"].join(" ")} />;
 }
+/** Today is marked with an inset ring so the keyboard focus outline (same accent colour) stays distinguishable. */
+const TODAY_MARK = "ring-2 ring-inset ring-accent";
 
 const TRAINING_MARK = { done: "●", planned: "○", missed: "✕" } as const;
 
@@ -197,7 +199,7 @@ export function NutritionCalendar() {
                         className={[
                           "flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm",
                           c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
-                          c.date === today ? "outline outline-2 outline-accent" : "",
+                          c.date === today ? TODAY_MARK : "",
                         ].join(" ")}
                       >
                         <span className="font-semibold first-letter:uppercase">{dayTitle(c.date)}</span>
@@ -236,10 +238,10 @@ export function NutritionCalendar() {
                           aria-label={cellLabel(c, health)}
                           aria-current={c.date === today ? "date" : undefined}
                           className={[
-                            "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong pointer-coarse:min-h-14",
+                            "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-14",
                             c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
                             c.inMonth ? "" : "opacity-40",
-                            c.date === today ? "outline outline-2 outline-accent" : "",
+                            c.date === today ? TODAY_MARK : "",
                           ].join(" ")}
                         >
                           <span className="font-semibold">{Number(c.date.slice(8))}</span>
