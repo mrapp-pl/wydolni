@@ -33,6 +33,11 @@ export const plNutrition = {
     openDay: "Otwórz dziennik dnia",
     closeDay: "Zamknij",
     weekRange: "{from} – {to}",
+    rampTag: {
+      ramping: "Obciążenie rośnie od trzech tygodni z rzędu, a ten tydzień w planie jest jeszcze cięższy — rozważ spokojniejszy tydzień.",
+      lighter: "Ten tydzień w planie jest wyraźnie lżejszy od poprzedniego.",
+      link: "Dostosuj plan",
+    },
     status: { onTarget: "w celu", under: "poniżej celu", over: "powyżej celu", open: "dzień w trakcie" },
     legend: { onTarget: "Zielony: w celu (±5%)", under: "Żółty: poniżej celu", over: "Czerwony: powyżej celu", open: "Bez koloru: dzisiaj, dzień w trakcie", trained: "● trening zrobiony · ○ zaplanowany · ✕ niezrealizowany" },
     weekday: { mon: "Pn", tue: "Wt", wed: "Śr", thu: "Cz", fri: "Pt", sat: "So", sun: "Nd" },
