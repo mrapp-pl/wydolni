@@ -162,6 +162,11 @@ export const plDashboard = {
     result: "Propozycja na dziś",
     timer: "Otwórz timer marszobiegu",
   },
+  yesterdayNudge: {
+    text: "Wczoraj jest puste — dodać teraz?",
+    open: "Otwórz wczoraj",
+    dismiss: "Zamknij",
+  },
   firstRun: {
     progress: "Krok {n} z {total}",
     question: "Od czego zaczynamy?",
