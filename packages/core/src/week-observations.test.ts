@@ -227,3 +227,20 @@ describe("hardDayPairs", () => {
     });
   });
 });
+
+describe("weekend pattern observations", () => {
+  const summary = { loggedDays: 5, avgKcal: 2000, avgTargetKcal: null };
+  const runs = { km: 0, prevKm: null, runDays: 0 };
+  const base = { weekendDays: 8, weekdayDays: 20, weekendAvgKcal: 2600, weekdayAvgKcal: 2000 };
+  it("adds WEEKEND_HIGHER / WEEKEND_LOWER with absolute percent", () => {
+    const hi = nutritionWeekObservations({ summary, runs, weekendPattern: { ...base, diffPct: 30 } });
+    expect(hi.map((o) => o.rule)).toEqual(["WEEKEND_HIGHER"]);
+    expect(hi[0]?.params).toEqual({ pct: 30, weekendKcal: 2600, weekdayKcal: 2000 });
+    const lo = nutritionWeekObservations({ summary, runs, weekendPattern: { ...base, weekendAvgKcal: 1500, diffPct: -25 } });
+    expect(lo.map((o) => o.rule)).toEqual(["WEEKEND_LOWER"]);
+    expect(lo[0]?.params.pct).toBe(25);
+  });
+  it("is absent without a pattern", () => {
+    expect(nutritionWeekObservations({ summary, runs, weekendPattern: null })).toEqual([]);
+  });
+});

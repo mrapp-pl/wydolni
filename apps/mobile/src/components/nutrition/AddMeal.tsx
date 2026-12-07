@@ -261,6 +261,20 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
               onSaved();
             })
           }
+          onRename={async (tpl, next) => {
+            const saved = await repo.renameTemplate(tpl.id, next);
+            if (saved !== "") {
+              setStatus(t("nutrition.add.templateRenamed", { name: saved }));
+              onSaved();
+            }
+            return saved;
+          }}
+          onRemove={(tpl) =>
+            void repo.removeTemplate(tpl.id).then(() => {
+              setStatus(t("nutrition.add.templateRemoved", { name: tpl.name }));
+              onSaved();
+            })
+          }
         />
       ) : null}
 

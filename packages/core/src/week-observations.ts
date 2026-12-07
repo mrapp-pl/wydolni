@@ -5,6 +5,7 @@
 import { addDays } from "./calendar";
 import { dayRange } from "./local-day";
 import { isLongOrHardSession } from "./recovery-meal";
+import { type WeekendPattern } from "./nutrition-week";
 import { round1 } from "./round";
 import { type LoadActivity, loadSeries, loadStatus, sessionLoad } from "./training-load";
 import type { TrendDay } from "./trends";
@@ -49,6 +50,8 @@ export type ObservationRule =
   | "VOLUME_UP"
   | "VOLUME_DOWN"
   | "WEIGHT_CHANGE"
+  | "WEEKEND_HIGHER"
+  | "WEEKEND_LOWER"
   | "PROTEIN_SPREAD"
   | "LOAD_STEADY"
   | "CONSISTENT"
@@ -66,6 +69,8 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "VOLUME_DOWN",
   "WEIGHT_CHANGE",
   "PROTEIN_SPREAD",
+  "WEEKEND_HIGHER",
+  "WEEKEND_LOWER",
   "LOAD_STEADY",
   "CONSISTENT",
   "NUTRITION_ON_TARGET",
@@ -94,6 +99,8 @@ export interface WeekObservationsInput {
   proteinSpread?: { days: number; dominantDays: number } | null;
   /** from `hardDayPairs()`; 0/undefined = none */
   hardDayPairs?: number;
+  /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
+  weekendPattern?: WeekendPattern | null;
 }
 
 const obs = (rule: ObservationRule, params: Record<string, number> = {}): Observation => ({
@@ -194,6 +201,17 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
 
   if (input.proteinSpread) found.push(obs("PROTEIN_SPREAD", { days: input.proteinSpread.days, dominantDays: input.proteinSpread.dominantDays }));
 
+  const wp = input.weekendPattern;
+  if (wp) {
+    found.push(
+      obs(wp.diffPct > 0 ? "WEEKEND_HIGHER" : "WEEKEND_LOWER", {
+        pct: Math.abs(wp.diffPct),
+        weekendKcal: wp.weekendAvgKcal,
+        weekdayKcal: wp.weekdayAvgKcal,
+      }),
+    );
+  }
+
   return found
     .sort((a, b) => OBSERVATION_PRIORITY.indexOf(a.rule) - OBSERVATION_PRIORITY.indexOf(b.rule))
     .slice(0, 3);
@@ -208,6 +226,8 @@ export interface NutritionWeekObservationsInput {
   weeklyLoads?: readonly (number | null)[];
   /** from `proteinSpreadObservation()` */
   proteinSpread?: { days: number; dominantDays: number } | null;
+  /** from `weekendPattern()` over the last ~4 weeks */
+  weekendPattern?: WeekendPattern | null;
 }
 
 /** Observations for the weekly nutrition card: up to 3, in `OBSERVATION_PRIORITY` order; empty when data is thin. */
@@ -219,6 +239,7 @@ export function nutritionWeekObservations(input: NutritionWeekObservationsInput)
     runDays: runs.runDays,
     weeklyLoads: input.weeklyLoads,
     proteinSpread: input.proteinSpread,
+    weekendPattern: input.weekendPattern,
     nutrition:
       summary.avgTargetKcal !== null
         ? { loggedDays: summary.loggedDays, avgKcal: summary.avgKcal, targetKcal: summary.avgTargetKcal }
