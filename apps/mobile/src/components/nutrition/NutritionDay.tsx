@@ -23,7 +23,8 @@ import {
   type ProfileBody,
 } from "@wydolni/data/nutrition";
 import { fuelHintForDay } from "@wydolni/data/fuel-hint";
-import { dayQualityOf, mealGroups, proteinSpreadOf, resolveNutritionDay } from "@wydolni/data/nutrition-day";
+import { proteinSpreadOf } from "@wydolni/data/protein-spread";
+import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
 import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
