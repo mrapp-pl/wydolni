@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
+import { useRouter } from "expo-router";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
@@ -33,6 +34,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
+import { TextLink } from "@/components/ui/TextLink";
 
 const activitiesRepo = createActivitiesRepo(store);
 
@@ -96,6 +98,7 @@ export default function TrendsRoute() {
 /** Trendy (uproszczone): średnie tygodni każdego wskaźnika i zależności z danych. Kcal tylko ze zgodą żywieniową. */
 function TrendsScreen() {
   const { data, today, failed, reload } = useLocalData(load);
+  const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
   if (!data || !today || !states) {
@@ -353,6 +356,7 @@ function TrendsScreen() {
           </Card>
         );
       })}
+      <TextLink label={t("journal.year.open")} onPress={() => router.push("/rok")} />
       <AppText variant="caption" tone="muted">
         {t("goals.disclaimer")}
       </AppText>
