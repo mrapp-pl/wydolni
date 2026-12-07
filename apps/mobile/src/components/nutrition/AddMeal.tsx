@@ -18,6 +18,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { PortionStepper } from "@/components/ui/PortionStepper";
 import { useAppTheme } from "@/theme";
 import { BarcodeScanner, OffAttribution } from "./BarcodeScanner";
 import { offAvailable, offLookup } from "./offClient";
@@ -236,6 +237,16 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
                 setUnit(u);
                 setAmount(u === "g" ? "100" : "1");
               }}
+            />
+          ) : null}
+          {picked.kind === "off" || unit === "g" ? (
+            <PortionStepper
+              label={t("nutrition.add.portionSlider")}
+              decreaseLabel={t("nutrition.add.portionLess")}
+              increaseLabel={t("nutrition.add.portionMore")}
+              value={a !== null && !Number.isNaN(a) ? a : 100}
+              max={5000}
+              onChange={(g) => setAmount(String(g))}
             />
           ) : null}
           <Field
