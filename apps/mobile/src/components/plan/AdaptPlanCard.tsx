@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
+import { chosenMoveChange, moveOptions } from "@wydolni/core/week-missed";
 import { adaptAfterMissed, adaptForFeeling, ILL_RETURN_DAYS, type AdaptChange, type FeelingReason } from "@wydolni/core/plan-adapt";
 import type { PlanDayRow } from "@wydolni/data/plan";
 import { space } from "@wydolni/ui-tokens";
@@ -13,6 +14,7 @@ import { Row } from "@/components/ui/Row";
 import { Segmented } from "@/components/ui/Segmented";
 import { applyChanges, changeText, toAdaptDay } from "./adapt";
 import { repos } from "./data";
+import { dayLabel } from "./format";
 
 type Mode = "missed" | FeelingReason;
 const DAY_OPTIONS = ["3", "5", "7"] as const;
@@ -66,6 +68,23 @@ export function AdaptPlanCard({ today, onApplied }: { today: string; onApplied: 
     setOpen(false);
     setData(null);
     setError(false);
+  }
+
+  const moveChoices = data && mode === "missed" ? moveOptions(adaptDays, { today, doneDates: data.doneDates }) : [];
+  const movable = changes.filter((c) => c.action === "move" || c.action === "skip");
+
+  async function moveTo(change: AdaptChange, toDate: string) {
+    const chosen = chosenMoveChange(change.id, change.date, toDate, moveChoices);
+    if (!data || !chosen) return;
+    setError(false);
+    try {
+      const count = await applyChanges([chosen], data.rows);
+      setMessage(tp("plan.adapt.applied", count));
+      close();
+      onApplied();
+    } catch {
+      setError(true);
+    }
   }
 
   async function apply() {
@@ -142,6 +161,29 @@ export function AdaptPlanCard({ today, onApplied }: { today: string; onApplied: 
             ))}
           </View>
         )
+      ) : null}
+      {moveChoices.length > 0 && movable.length > 0 ? (
+        <View style={{ gap: space.sm }}>
+          <AppText variant="label" accessibilityRole="header">
+            {t("plan.adapt.chooseDay")}
+          </AppText>
+          <AppText tone="muted">{t("plan.adapt.chooseDayLead")}</AppText>
+          {movable.map((c) => (
+            <View key={c.id} style={{ gap: space.xs }}>
+              <AppText>{dayLabel(c.date)}</AppText>
+              <Row>
+                {moveChoices.map((o) => (
+                  <Button
+                    key={o.date}
+                    variant="secondary"
+                    label={o.flag === "adjacent-hard" ? t("plan.adapt.chooseDayCaution", { day: dayLabel(o.date) }) : t("plan.adapt.chooseDayOption", { day: dayLabel(o.date) })}
+                    onPress={() => void moveTo(c, o.date)}
+                  />
+                ))}
+              </Row>
+            </View>
+          ))}
+        </View>
       ) : null}
       {error ? <AppText tone="muted">{t("plan.day.changeError")}</AppText> : null}
       <Row>
