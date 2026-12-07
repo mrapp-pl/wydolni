@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdaptDay } from "./plan-adapt";
-import { loggedRunDates, missedSentenceKind, moveOptions, weekMissed } from "./week-missed";
+import { chosenMoveChange, loggedRunDates, missedSentenceKind, moveOptions, weekMissed } from "./week-missed";
 
 // 2026-12-07 is a Monday. S1 = interval session (quality), E1 = easy run; check catalog codes used elsewhere.
 const day = (id: string, date: string, unit: string | null, status: AdaptDay["status"] = "planned", distanceKm = 8): AdaptDay => ({
@@ -108,5 +108,20 @@ describe("moveOptions", () => {
   it("leaves the weekMissed suggestion unchanged (regression)", () => {
     const r = weekMissed([day("q", "2026-12-07", "K3")], { today: "2026-12-09" });
     expect(r[0]!.action).toBe("move");
+  });
+});
+
+describe("chosenMoveChange", () => {
+  const options = [
+    { date: "2026-12-09", flag: "ok" as const },
+    { date: "2026-12-11", flag: "adjacent-hard" as const },
+  ];
+  it("builds a move for an offered day, including a flagged one", () => {
+    expect(chosenMoveChange("a", "2026-12-07", "2026-12-09", options)).toEqual({ id: "a", date: "2026-12-07", action: "move", toDate: "2026-12-09", reason: "missedMove" });
+    expect(chosenMoveChange("a", "2026-12-07", "2026-12-11", options)?.action).toBe("move");
+  });
+  it("refuses a day that is not offered", () => {
+    expect(chosenMoveChange("a", "2026-12-07", "2026-12-10", options)).toBeNull();
+    expect(chosenMoveChange("a", "2026-12-07", "2026-12-09", [])).toBeNull();
   });
 });
