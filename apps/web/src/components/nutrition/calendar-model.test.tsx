@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
+import { memoryStore } from "@wydolni/data/store";
 import { useMonthData } from "./calendar-model";
 import type { Repos } from "./model";
 
@@ -12,7 +13,7 @@ function flakyRepos(): Repos {
   let fail = true;
   const rows = () => (fail ? Promise.reject(new Error("storage unavailable")) : Promise.resolve([]));
   return {
-    store: {},
+    store: memoryStore(),
     nutrition: {
       mealsBetween: rows,
       nutritionDaysBetween: rows,
