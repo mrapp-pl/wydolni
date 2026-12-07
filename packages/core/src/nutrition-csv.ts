@@ -258,3 +258,46 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
 
   return { entries, errors, fileError: null, delimiter, energyUnit };
 }
+
+/** Maximum accepted CSV file size (bytes); larger files are refused before parsing. */
+export const NUTRITION_CSV_MAX_BYTES = 2_000_000;
+
+export interface ExistingMealKey {
+  day: string;
+  name: string;
+  kcal: number | null;
+}
+
+const dedupeKey = (day: string, name: string, kcal: number | null): string => `${day}\u0000${name.trim().toLowerCase()}\u0000${Math.round(kcal ?? 0)}`;
+
+export interface NutritionCsvDedupe {
+  /** Entries not yet in the log. */
+  fresh: FoodLogEntry[];
+  /** Entries matching an already logged meal (same day, name and kcal). */
+  duplicates: number;
+}
+
+/**
+ * Re-importing the same file must add nothing: an entry is a duplicate when the log already holds a meal with the
+ * same day, name (case-insensitive) and kcal. Matching is one-to-one, so two identical file rows need two logged meals.
+ */
+export function dedupeNutritionCsvEntries(entries: readonly FoodLogEntry[], existing: readonly ExistingMealKey[]): NutritionCsvDedupe {
+  const available = new Map<string, number>();
+  for (const m of existing) {
+    const k = dedupeKey(m.day, m.name, m.kcal);
+    available.set(k, (available.get(k) ?? 0) + 1);
+  }
+  const fresh: FoodLogEntry[] = [];
+  let duplicates = 0;
+  for (const e of entries) {
+    const k = dedupeKey(e.day, e.name, e.kcal);
+    const left = available.get(k) ?? 0;
+    if (left > 0) {
+      available.set(k, left - 1);
+      duplicates += 1;
+    } else {
+      fresh.push(e);
+    }
+  }
+  return { fresh, duplicates };
+}

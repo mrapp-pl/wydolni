@@ -42,3 +42,13 @@ describe("section headings", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("pill labels", () => {
+  it("text pills are Badge, not a hand-written <span> with rounded-pill and padding", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<(?:span|li)[^>]*className="[^"]*rounded-pill[^"]*\bpx-[0-9.]+/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});

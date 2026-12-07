@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapNutritionCsv } from "./nutrition-csv";
+import { dedupeNutritionCsvEntries, mapNutritionCsv } from "./nutrition-csv";
 
 // Synthetic fixtures only — no real personal data.
 const PL = `﻿Data;Posiłek;Nazwa;Ilość (g);Kalorie;Białko;Węglowodany;Tłuszcze
@@ -98,5 +98,29 @@ describe("mapNutritionCsv", () => {
 
   it("keeps the day as written, with no UTC shift", () => {
     expect(mapNutritionCsv("Date,Name,Calories\n2026-12-31 23:30,Late,100").entries[0]?.day).toBe("2026-12-31");
+  });
+});
+
+describe("dedupeNutritionCsvEntries", () => {
+  const entries = mapNutritionCsv(PL).entries;
+  it("keeps everything when the log is empty", () => {
+    expect(dedupeNutritionCsvEntries(entries, [])).toEqual({ fresh: entries, duplicates: 0 });
+  });
+  it("re-importing the same file adds zero meals", () => {
+    const logged = entries.map((e) => ({ day: e.day, name: e.name, kcal: e.kcal }));
+    const r = dedupeNutritionCsvEntries(entries, logged);
+    expect(r.fresh).toEqual([]);
+    expect(r.duplicates).toBe(entries.length);
+  });
+  it("matches names case-insensitively and only on equal kcal", () => {
+    const e = entries[0]!;
+    expect(dedupeNutritionCsvEntries([e], [{ day: e.day, name: e.name.toUpperCase(), kcal: e.kcal }]).fresh).toEqual([]);
+    expect(dedupeNutritionCsvEntries([e], [{ day: e.day, name: e.name, kcal: e.kcal + 1 }]).fresh).toEqual([e]);
+  });
+  it("matches one-to-one so a legitimately repeated row is not lost", () => {
+    const e = entries[0]!;
+    const r = dedupeNutritionCsvEntries([e, e], [{ day: e.day, name: e.name, kcal: e.kcal }]);
+    expect(r.fresh).toEqual([e]);
+    expect(r.duplicates).toBe(1);
   });
 });

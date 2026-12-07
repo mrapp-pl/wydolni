@@ -3,7 +3,7 @@
 // plan days — no new data, no AI. Wording lives in translation files; this only returns codes and numbers.
 
 import { addDays, startOfWeek } from "./calendar";
-import { type AdaptDay, adaptAfterMissed, isHard } from "./plan-adapt";
+import { type AdaptChange, type AdaptDay, adaptAfterMissed, isHard } from "./plan-adapt";
 
 export type MissedAction = "move" | "skip";
 
@@ -91,4 +91,14 @@ export function moveOptions(days: readonly AdaptDay[], input: { today: string; d
     out.push({ date, flag: hardOn(addDays(date, -1)) || hardOn(addDays(date, 1)) ? "adjacent-hard" : "ok" });
   }
   return [...out.filter((o) => o.flag === "ok"), ...out.filter((o) => o.flag === "adjacent-hard")];
+}
+
+/**
+ * The change applied when the runner picks `toDate` from `moveOptions` for a missed session: the same `move` the automatic
+ * proposal would produce, so web and phone save it through the existing apply path. `null` when the date is not an offered
+ * option (a day with a session, a past day or next week) — the UI never builds such a change by hand.
+ */
+export function chosenMoveChange(missedId: string, missedDate: string, toDate: string, options: readonly MoveOption[]): AdaptChange | null {
+  if (!options.some((o) => o.date === toDate)) return null;
+  return { id: missedId, date: missedDate, action: "move", toDate, reason: "missedMove" };
 }
