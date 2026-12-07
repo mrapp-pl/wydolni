@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/Card";
 import { Metric, MetricList } from "@/components/ui/Metric";
 import { useActivities } from "./useJournal";
 import { MonthBars } from "./MonthBars";
+import { PrTimelineCard } from "./PrTimelineCard";
 import { YearRecordsCard } from "./YearRecordsCard";
 import { shareImageFile } from "./shareImage";
 import { yearImage } from "./yearImage";
@@ -122,6 +123,7 @@ export function YearScreen() {
           </Card>
 
           <YearRecordsCard records={yearRecords(rows, year)} />
+          <PrTimelineCard activities={rows} />
 
           <Card className="flex flex-col gap-3">
             <p className="max-w-prose text-sm text-muted">{t("journal.year.shareHint")}</p>
