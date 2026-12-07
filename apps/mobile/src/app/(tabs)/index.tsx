@@ -11,6 +11,7 @@ import { addDays, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
 import { formatPace } from "@wydolni/core/time";
 import { streakExplainer, streakShieldNote, streakSummary, weekRecap } from "@wydolni/core/week-recap";
+import { raceCountdownShareText, weekShareCard, weekShareText } from "@wydolni/core/week-share";
 import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
 import { raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -20,6 +21,7 @@ import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
+import { ShareTextButton } from "@/components/plan/ShareTextButton";
 import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
@@ -125,6 +127,8 @@ export default function TodayScreen() {
   );
   const streak = streakSummary(data.activeDates, today);
   const streakHelp = streakExplainer(streak);
+  const weekCard = weekShareCard(recap, streak.kind === "running" ? streak.weeks : 0);
+  const raceShareText = next ? raceCountdownShareText(daysBetween(today, next.race_date)) : null;
   const weekHasData = data.days.length > 0 || data.executed.length > 0;
 
   const firstRun = firstRunSkipped === false && isFirstRun(data, data.kcalToday);
@@ -210,6 +214,7 @@ export default function TodayScreen() {
             <AppText tone="muted">
               {dayLabel(next.race_date)} · {formatKm(raceKm(next), 2)} km
             </AppText>
+            {raceShareText ? <ShareTextButton label={t("plan.today.shareRace")} text={raceShareText} /> : null}
             {prediction ? (
               <AppText>
                 {t("races.card.prediction")}: {formatTimeRange(prediction.range)} ·{" "}
@@ -240,6 +245,7 @@ export default function TodayScreen() {
             {streak.kind === "running" && streakShieldNote(streak) === "ready" ? <AppText tone="muted">{t("plan.today.streakShieldReady")}</AppText> : null}
             {streak.kind === "running" && streakShieldNote(streak) === "used" ? <AppText tone="muted">{t("plan.today.streakShieldUsed", { count: streak.shieldsUsed })}</AppText> : null}
             {streak.kind === "comeback" ? <AppText tone="muted">{t("plan.today.streakComeback")}</AppText> : null}
+            {weekCard ? <ShareTextButton label={t("plan.today.shareWeek")} text={weekShareText(weekCard)} /> : null}
             {streakHelp ? (
               <>
                 <Button
