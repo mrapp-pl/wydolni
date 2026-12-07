@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { RefreshControl, View } from "react-native";
 import { useRouter } from "expo-router";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
@@ -37,6 +37,8 @@ import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
+import { useAppTheme } from "@/theme";
 
 const activitiesRepo = createActivitiesRepo(store);
 
@@ -99,7 +101,8 @@ export default function TrendsRoute() {
 
 /** Trendy (uproszczone): średnie tygodni każdego wskaźnika i zależności z danych. Kcal tylko ze zgodą żywieniową. */
 function TrendsScreen() {
-  const { data, today, failed, reload } = useLocalData(load);
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
+  const { c } = useAppTheme();
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
@@ -143,8 +146,9 @@ function TrendsScreen() {
     .join(", ");
 
   return (
-    <Screen>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}>
       <AppText tone="muted">{t("goals.trends.lead")}</AppText>
+      {updatedAt !== null ? <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       <Chips
         label={t("goals.trends.range")}
         value={String(weeks)}
