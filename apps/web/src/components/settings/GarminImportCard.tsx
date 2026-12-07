@@ -101,14 +101,16 @@ export function GarminImportCard() {
         <div aria-live="polite" className="flex flex-col gap-3">
           {state.kind === "error" ? <Notice tone="bad">{state.message}</Notice> : null}
           {state.kind === "saved" ? <Notice tone="ok">{t("settings.connections.garminImport.saved", { days: state.days })}</Notice> : null}
-          {state.kind === "preview" ? <Preview preview={state.preview} unrecognized={state.unrecognized} onConfirm={() => void confirm(state.preview)} onCancel={() => setState({ kind: "idle" })} /> : null}
+          {state.kind === "preview" ? <ImportPreview preview={state.preview} unrecognized={state.unrecognized}
+              fieldsLine={t("settings.connections.garminImport.fields", { sleep: state.preview.fieldCounts.sleep_minutes, rhr: state.preview.fieldCounts.resting_hr, hrv: state.preview.fieldCounts.hrv_ms })} onConfirm={() => void confirm(state.preview)} onCancel={() => setState({ kind: "idle" })} /> : null}
         </div>
       </div>
     </Card>
   );
 }
 
-function Preview({ preview, unrecognized, onConfirm, onCancel }: { preview: HealthImportPreview; unrecognized: string[]; onConfirm: () => void; onCancel: () => void }) {
+/** Preview-and-confirm block shared by the Garmin and Apple Health import cards. */
+export function ImportPreview({ preview, unrecognized, fieldsLine, onConfirm, onCancel }: { preview: HealthImportPreview; unrecognized: string[]; fieldsLine: string; onConfirm: () => void; onCancel: () => void }) {
   const p = "settings.connections.garminImport";
   const skippedLines = Object.entries(preview.skipped).map(([reason, count]) => `${t(`${p}.reason.${reason}` as MessageKey)}: ${count}`);
   const implausibleLines = (Object.entries(preview.implausible) as [PreviewField, number][]).map(([f, count]) => t(`${p}.implausible` as MessageKey, { field: fieldName(f), count }));
@@ -121,9 +123,7 @@ function Preview({ preview, unrecognized, onConfirm, onCancel }: { preview: Heal
       ) : (
         <>
           <p className="text-sm text-ink">{t(`${p}.summary` as MessageKey, { days: preview.days, from: preview.from ?? "", to: preview.to ?? "", newDays: preview.newDays })}</p>
-          <p className="text-sm text-muted">
-            {t(`${p}.fields` as MessageKey, { sleep: preview.fieldCounts.sleep_minutes, rhr: preview.fieldCounts.resting_hr, hrv: preview.fieldCounts.hrv_ms })}
-          </p>
+          <p className="text-sm text-muted">{fieldsLine}</p>
         </>
       )}
       {preview.overwrites.length > 0 ? (
