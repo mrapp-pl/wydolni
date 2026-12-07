@@ -237,6 +237,12 @@ export const plJournal = {
       title: "Najlepsze odcinki roku",
       empty: "Brak biegu na 1 km, 5 km, 10 km, w półmaratonie ani maratonie z czasem w tym roku. Dodaj trening z dystansem i czasem, a pojawi się tu najlepszy wynik.",
     },
+    timeline: {
+      title: "Jak poprawiał się Twój rekord",
+      lead: "Każdy bieg z dziennika, który był szybszy niż wszystkie wcześniejsze na tym dystansie (cała historia, bez Stravy).",
+      empty: "Linia rekordów pojawi się, gdy w dzienniku będą co najmniej dwa biegi na tym samym dystansie (1 km, 5 km, 10 km albo półmaraton) z dystansem i czasem.",
+      point: "{date} — {time} ({pace})",
+    },
     empty: "W tym roku nie ma jeszcze treningów w dzienniku. Gdy dodasz pierwszy, zobaczysz tu kilometry, rekordy i podsumowanie roku.",
     emptyAction: "Dodaj trening w dzienniku",
     share: "Udostępnij obraz",

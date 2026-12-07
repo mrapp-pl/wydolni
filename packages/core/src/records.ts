@@ -1,4 +1,5 @@
 // Rekordy życiowe z listy aktywności (czysta logika, bez AI). Strava nie wchodzi nigdy (zasady danych).
+import { findLikelyDuplicates } from "./activity-duplicates";
 import { groupByWeek, isRunLike, type ActivitySport } from "./activity-model";
 
 export interface RecordActivity {
@@ -79,4 +80,42 @@ export function personalRecords(activities: readonly RecordActivity[]): Personal
 export function isDistanceRecord(activity: RecordActivity, all: readonly RecordActivity[]): RecordDistanceId | null {
   const found = personalRecords(all).distances.find((r) => r.activityId === activity.id);
   return found?.id ?? null;
+}
+
+/** Distances shown on the progression timeline (the marathon is too rare to draw a line from). */
+export const TIMELINE_DISTANCES = ["1k", "5k", "10k", "hm"] as const satisfies readonly RecordDistanceId[];
+
+export interface PrTimelinePoint {
+  activityId: string;
+  date: string;
+  durationS: number;
+}
+
+/**
+ * How the best time at one distance improved over the years: oldest first, one point per run that was strictly
+ * faster than every earlier one. Same eligibility and distance tolerance as `personalRecords` (no Strava). Likely
+ * duplicates of one workout (see `findLikelyDuplicates`) are collapsed first, keeping the earlier-listed copy,
+ * so a doubled import never adds a point.
+ */
+export function prTimeline(activities: readonly RecordActivity[], distance: RecordDistanceId): PrTimelinePoint[] {
+  const km = RECORD_DISTANCES.find((d) => d.id === distance)!.km;
+  const m = km * 1000;
+  const runs = activities
+    .filter(eligible)
+    .filter((a) => a.distance_m >= m * (1 - RECORD_TOLERANCE.below) && a.distance_m <= m * (1 + RECORD_TOLERANCE.above));
+  const dropped = new Set(
+    findLikelyDuplicates(runs.map((a) => ({ id: a.id, startedAt: a.started_at, distanceM: a.distance_m }))).map((p) => p.b.id),
+  );
+  const ordered = runs
+    .filter((a) => !dropped.has(a.id))
+    .sort((a, b) => (a.started_at < b.started_at ? -1 : a.started_at > b.started_at ? 1 : a.id.localeCompare(b.id)));
+  const points: PrTimelinePoint[] = [];
+  let best = Infinity;
+  for (const a of ordered) {
+    if (a.duration_s < best) {
+      best = a.duration_s;
+      points.push({ activityId: a.id, date: a.local_date, durationS: a.duration_s });
+    }
+  }
+  return points;
 }

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { todayLocal } from "@wydolni/core/calendar";
 import { formatKm } from "@wydolni/core/plan-week";
-import { RECORD_DISTANCES } from "@wydolni/core/records";
+import { RECORD_DISTANCES, TIMELINE_DISTANCES, prTimeline } from "@wydolni/core/records";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { defaultReviewYear, reviewYears, yearRecords, yearReview } from "@wydolni/core/year-review";
 import { toYearActivity } from "@wydolni/data/year-activity";
@@ -39,6 +39,7 @@ export default function YearRoute() {
   const year = picked !== null && years.includes(picked) ? picked : years.includes(fallback) ? fallback : (years[0] ?? fallback);
   const r = yearReview(activities, year);
   const records = yearRecords(rows, year);
+  const timeline = TIMELINE_DISTANCES.map((id) => ({ id, points: prTimeline(rows, id) })).filter((l) => l.points.length >= 2);
 
   return (
     <Screen>
@@ -106,6 +107,32 @@ export default function YearRoute() {
                   </View>
                 );
               })
+            )}
+          </Card>
+
+          <Card testID="pr-timeline">
+            <AppText variant="title" accessibilityRole="header">
+              {t("journal.year.timeline.title")}
+            </AppText>
+            {timeline.length === 0 ? (
+              <AppText tone="muted">{t("journal.year.timeline.empty")}</AppText>
+            ) : (
+              <>
+                <AppText tone="muted">{t("journal.year.timeline.lead")}</AppText>
+                {timeline.map((l) => {
+                  const km = RECORD_DISTANCES.find((d) => d.id === l.id)!.km;
+                  return (
+                    <View key={l.id} style={{ gap: space.xs }}>
+                      <AppText>{t(`journal.recordShare.distance.${l.id}` as MessageKey)}</AppText>
+                      {l.points.map((p) => (
+                        <AppText key={p.activityId} tone="muted">
+                          {t("journal.year.timeline.point", { date: p.date, time: formatDuration(p.durationS), pace: t("journal.recordShare.pace", { pace: formatPace(p.durationS / km) }) })}
+                        </AppText>
+                      ))}
+                    </View>
+                  );
+                })}
+              </>
             )}
           </Card>
         </>
