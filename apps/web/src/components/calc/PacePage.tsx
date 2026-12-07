@@ -16,6 +16,7 @@ import { NextStepCard } from "@/components/article/NextStepCard";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 const pathOf = (paceSecPerKm: number) => `/tabela-tempa/${pacePageSlug(paceSecPerKm)}`;
 
@@ -81,7 +82,7 @@ export function PacePage({ paceSecPerKm }: { paceSecPerKm: number }) {
     },
     breadcrumbJsonLd(crumbs),
   ];
-  const pill = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+  const pill = PILL_LINK;
 
   const [nextLink, ...moreLinks] = links;
 

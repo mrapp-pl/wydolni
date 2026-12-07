@@ -8,6 +8,7 @@ import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/regeneracja-po-zawodach";
 
@@ -73,7 +74,7 @@ export default function RecoveryGuidePage() {
         faq={{ title: t("recovery.faqTitle"), items: FAQ }}
       >
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{t("recovery.gapTitle")}</h2>
+          <SectionTitle size="lg">{t("recovery.gapTitle")}</SectionTitle>
           <p className="text-md text-ink">{t("recovery.gapBody")}</p>
         </section>
         <Card>
@@ -87,11 +88,11 @@ export default function RecoveryGuidePage() {
           />
         </Card>
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{t("recovery.returnTitle")}</h2>
+          <SectionTitle size="lg">{t("recovery.returnTitle")}</SectionTitle>
           <p className="text-md text-ink">{t("recovery.returnBody")}</p>
         </section>
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{t("recovery.pointsTitle")}</h2>
+          <SectionTitle size="lg">{t("recovery.pointsTitle")}</SectionTitle>
           <ul className="list-disc pl-5 text-md text-ink">
             {([1, 2, 3] as const).map((n) => (
               <li key={n}>{t(`recovery.points.p${n}`)}</li>
@@ -99,7 +100,7 @@ export default function RecoveryGuidePage() {
           </ul>
         </section>
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{t("recovery.sourcesTitle")}</h2>
+          <SectionTitle size="lg">{t("recovery.sourcesTitle")}</SectionTitle>
           <p className="text-md text-ink">{t("recovery.sourcesBody")}</p>
         </section>
       </ArticleLayout>

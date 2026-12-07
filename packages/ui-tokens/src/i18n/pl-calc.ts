@@ -1,7 +1,7 @@
 // Teksty modułu „calc” (PL). Każdy moduł ma własny plik, żeby równoległe sesje nie edytowały jednego pliku.
 // Kalkulatory publiczne (/kalkulatory), katalog jednostek (/katalog) i ich wersje w panelu i w aplikacji mobilnej.
 // Akapity w dłuższych tekstach rozdziela pusta linia ("\n\n"). Bez nazwy „VDOT” — mówimy „indeks formy”.
-import { plCalcCommon, plCalcDistances, plCalcExampleLabel, plCalcFeatured, plCalcPace, plCalcPredict } from "./pl-calc-shared";
+import { plCalcCommon, plCalcDistances, plCalcExampleLabel, plCalcFeatured, plCalcPace, plCalcPaceBand, plCalcPredict } from "./pl-calc-shared";
 export const plCalc = {
   hub: {
     goalsTitle: "Czego potrzebujesz?",
@@ -67,16 +67,9 @@ export const plCalc = {
     toolsTitle: "Narzędzia biegowe",
     toolsDescription: "Darmowe narzędzia dla biegaczy, trenerów i klubów: tabliczka tempa, marszobieg, stoper interwałów, karta startu, sztafeta i inne. Bez konta.",
     toolsLead: "Wybierz moment: przed startem, w trakcie, po starcie albo w grupie. Wszystko liczymy na Twoim urządzeniu, bez konta.",
-    toolsMomentsTitle: "Na jaki moment szukasz narzędzia?",
-    toolsMomentsNav: "Momenty",
     toolsFeaturedTitle: "Zacznij od tych",
     toolsAllTitle: "Wszystkie narzędzia według momentu",
     toolsShowAll: "Pokaż wszystkie ({n})",
-    toolsCount: { one: "{count} narzędzie", few: "{count} narzędzia", many: "{count} narzędzi", other: "{count} narzędzia" },
-    toolsHintBefore: "Tempo, karta i plan na dzień startu",
-    toolsHintDuring: "Interwały, rytm i marszobieg",
-    toolsHintAfter: "Porównaj wyniki",
-    toolsHintGroup: "Zajęcia, grupy tempa, sztafeta i kibice",
     toolsSearchLabel: "Szukaj narzędzia",
     toolsSearchPlaceholder: "np. interwały, sztafeta, karta startu",
     toolsSearchEmpty: "Nie ma takiego narzędzia.",
@@ -92,6 +85,7 @@ export const plCalc = {
     moreTitle: "Powiązane strony",
     moreShowAll: "Pokaż więcej ({n})",
     groupPlans: "Plany treningowe",
+    groupStart: "Na start i do poczytania",
     groupTools: "Narzędzia",
     groupReference: "Wiedza i katalogi",
     moreTargets: "Tempo pod cel: czas na mecie → tempo",
@@ -318,52 +312,8 @@ export const plCalc = {
     seoText:
       "Dla każdego miasta liczymy wschód i zachód słońca oraz koniec zmierzchu cywilnego na podstawie jego współrzędnych. Tabele pokazują 15. dzień miesiąca w roku {year}, więc w ciągu miesiąca godziny przesuwają się nawet o godzinę. Zmiana czasu z zimowego na letni (ostatnia niedziela marca) i odwrotnie (ostatnia niedziela października) jest uwzględniona.",
   },
-  // Strona „Tabliczka tempa” (/narzedzia/tabliczka-tempa): trzy scenariusze startu do wydruku.
-  paceBand: {
-    title: "Tabliczka tempa do wydruku",
-    description:
-      "Wybierz dystans i czas docelowy: dostaniesz tabliczkę z międzyczasami w trzech scenariuszach (plan, ostrożnie, zły dzień). Wydrukuj ją na kartce A4.",
-    lead: "Międzyczasy na trasie w trzech scenariuszach. Liczymy na Twoim urządzeniu.",
-    distance: "Dystans",
-    goal: "Czas docelowy",
-    goalHint: "np. 1:45:00",
-    errorGoal: "Wpisz czas jako g:mm:ss, np. 1:45:00.",
-    empty: "Wpisz czas docelowy, a pokażemy tabliczkę.",
-    exampleNote: "Przykład: {distance} w {goal}. Wpisz własny dystans i cel, a przeliczymy tabliczkę.",
-    announce: "Tabliczka tempa gotowa: {distance}, czas docelowy {goal}.",
-    print: "Drukuj tabliczkę",
-    colKm: "km",
-    colTime: "Czas",
-    half: "półmetek",
-    finish: "meta",
-    printTitle: "Tabliczka tempa",
-    step: "Punkty pomiaru",
-    steps: { "1": "co 1 km", "2": "co 2 km", "5": "co 5 km" },
-    goalB: "Drugi czas docelowy (opcjonalnie)",
-    goalBHint: "np. 1:50:00, żeby porównać dwa cele",
-    compareTitle: "Porównanie dwóch celów",
-    compareColA: "Cel A",
-    compareColB: "Cel B",
-    compareColDiff: "Różnica B−A",
-    compareColSegment: "Odcinek B−A",
-    compareAnnounce: "Porównanie gotowe: {a} i {b}, różnica na mecie {diff}.",
-    compareEqual: "Oba cele są takie same, więc różnic nie ma.",
-    compareSecPerKm: "s/km",
-    footer: "wydolni.pl",
-    scenarios: {
-      goal: "Plan",
-      cautious: "Ostrożnie (+3%)",
-      badDay: "Zły dzień (+7% od 25. km)",
-    },
-    scenarioNotes: {
-      goal: "Równe tempo, meta w czasie celu.",
-      cautious: "Całe tempo wolniejsze o 3%.",
-      badDay: "Tempo celu, potem spadek formy.",
-    },
-    seoHeading: "Jak korzystać z tabliczki",
-    seoText:
-      "Wybierz dystans i wpisz czas docelowy. Tabliczka pokazuje, jaki czas powinien wskazywać Twój zegarek na kolejnych punktach: co 5 km, na półmetku i na mecie. Kolumna „Plan” to równe tempo, „Ostrożnie” zakłada tempo o 3% wolniejsze, a „Zły dzień” spadek tempa o 7% od 25. km. To pomoc w planowaniu startu, nie gwarancja wyniku.",
-  },
+  // Strona „Tabliczka tempa” (/narzedzia/tabliczka-tempa): teksty w pl-calc-shared.ts (używa ich komponent kliencki).
+  paceBand: plCalcPaceBand,
   // Strona „Marszobieg na dziś” (/narzedzia/marszobieg): jeden trening bieg/marsz o wybranej długości.
   runWalkDay: {
     strollerLink: "Biegasz z wózkiem? Plan marszobiegu według wysiłku, bez tempa",

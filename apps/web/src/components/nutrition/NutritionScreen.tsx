@@ -7,13 +7,16 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
-import { Card } from "@/components/ui/Card";
+import { Loading } from "@/components/plan/ui";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
+import { BackfillCard } from "./BackfillCard";
 import { DateNav } from "./DateNav";
-import { DayTargetCard } from "./DayTargetCard";
+import { DayTargetCard, FuelHintLine } from "./DayTargetCard";
+import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { ExportCard } from "./ExportCard";
+import { CsvImportCard } from "./CsvImportCard";
 import { FoodsCard } from "./FoodsCard";
 import { MealsCard } from "./MealsCard";
 import { computeDay, useDayData, useRepos } from "./model";
@@ -46,16 +49,12 @@ export function NutritionScreen() {
   const day = picked ?? (fromLink && isDay(fromLink) ? fromLink : today);
   const repos = useRepos();
   const { states } = useConsents();
-  const { data, reload } = useDayData(repos, day, states ? states.health_data.granted : null);
+  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null);
 
   if (!day || !data) {
     return (
       <PanelPage title={t("panel.nutrition.title")} backToMore>
-        <Card>
-          <p className="text-sm text-muted" role="status">
-            {t("common.loading")}
-          </p>
-        </Card>
+        <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />
       </PanelPage>
     );
   }
@@ -63,14 +62,19 @@ export function NutritionScreen() {
   const model = computeDay(data);
 
   return (
-    <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={setPicked} />} backToMore>
-      <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
+    <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={(d) => setPicked(d === today ? null : d)} />} backToMore>
+      {/* The chips jump to cards that sit behind the consents, so they only show once both are granted. */}
+      {states?.nutrition_data.granted && states.health_data.granted ? (
+        <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
+      ) : null}
 
       <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <ConsentGate purpose="nutrition_data">
             {!data.settings ? <SettingsCard settings={null} profile={data.profile} day={day} repos={repos} onSaved={reload} /> : null}
             <DayTargetCard key={`target-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
+            {model.fuelHint ? <FuelHintLine hint={model.fuelHint} /> : null}
+            {model.recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={model.recoveryNote} day={day} /> : null}
             <MealsCard key={`meals-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
           </ConsentGate>
         </div>
@@ -79,6 +83,7 @@ export function NutritionScreen() {
           <ConsentGate purpose="nutrition_data" fallback={null}>
             <WaterCard data={data} model={model} repos={repos} onSaved={reload} />
             <QualityCard model={model} />
+            {today ? <BackfillCard today={today} repos={repos} onPick={setPicked} /> : null}
             <WeekSummaryCard data={data} repos={repos} health={states ? states.health_data.granted : false} />
           </ConsentGate>
           <ConsentGate purpose="health_data">
@@ -99,6 +104,7 @@ export function NutritionScreen() {
               {data.settings ? (
                 <SettingsCard settings={data.settings} profile={data.profile} day={day} repos={repos} onSaved={reload} goalDriven={model.energySource === "goal"} />
               ) : null}
+              <CsvImportCard repos={repos} onSaved={reload} />
               <ExportCard day={day} repos={repos} />
             </div>
           </div>

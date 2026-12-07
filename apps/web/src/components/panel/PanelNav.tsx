@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { isActive, moreGroups, moreTab, navDescription, panelNav, type NavItem } from "@/lib/navigation";
 import { useAiStatus } from "@/lib/ai-status";
 import { useUserType } from "@/lib/user-type";
+import { WhatsNewSidebarLinks } from "./WhatsNewLinks";
 
 // Menu czyta usePathname(), które przy adresie spoza generateStaticParams (np. /app/dziennik/<id>) czeka na żądanie.
 // Dlatego layout owija je w <Suspense> z wersją `…Static` jako fallbackiem: ta sama struktura, bez aktywnej pozycji,
@@ -50,11 +51,12 @@ function Sidebar({ pathname }: { pathname: string | null }) {
           ))}
         </div>
       ))}
+      <WhatsNewSidebarLinks />
     </nav>
   );
 }
 
-/** Dolne zakładki (wąski ekran): cztery pozycje trybu + „Więcej”. `pathname` null = bez aktywnej pozycji. */
+/** Dolne zakładki (wąski ekran): Dziś, Kalendarz, Jedzenie, Dziennik + „Więcej”. `pathname` null = bez aktywnej pozycji. */
 function TabBar({ pathname }: { pathname: string | null }) {
   const nav = usePanelNav();
   const active = (href: string) => pathname !== null && isActive(pathname, href);

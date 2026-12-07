@@ -16,6 +16,7 @@ import { HubHeader } from "@/components/ui/HubHeader";
 import { H2_CLASS, PAGE_STACK } from "@/components/ui/layout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { SearchField } from "@/components/ui/SearchField";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 const title = tc("calc.tempoHub.title");
 const description = tc("calc.tempoHub.description");
@@ -43,20 +44,21 @@ function PaceTable({ name, rows }: { name: string; rows: readonly TempoHubRow[] 
         <caption className="sr-only">{name}</caption>
         <thead>
           <tr className="border-b border-line text-left text-sm text-muted">
-            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colTarget")}</th>
-            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colPace")}</th>
-            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colSpeed")}</th>
+            <th scope="col" className="py-2 pr-2 font-medium sm:pr-3">{tc("calc.tempoHub.colTarget")}</th>
+            <th scope="col" className="py-2 pr-2 font-medium sm:pr-3">{tc("calc.tempoHub.colPace")}</th>
+            <th scope="col" className="hidden py-2 pr-3 font-medium sm:table-cell">{tc("calc.tempoHub.colSpeed")}</th>
             <th scope="col" className="py-2 font-medium">{tc("calc.tempoHub.colPage")}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.targetSeconds} data-search-text={`${name} ${r.time} ${r.pace}`} className="border-b border-line last:border-0">
-              <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.time}</th>
-              <td className="py-2 pr-3 tabular-nums text-ink">
+              <th scope="row" className="py-2 pr-2 text-left sm:pr-3 font-semibold tabular-nums text-ink">{r.time}</th>
+              <td className="py-2 pr-2 tabular-nums text-ink sm:pr-3">
                 {r.pace} {tc("calc.tempoHub.paceUnit")}
               </td>
-              <td className="py-2 pr-3 tabular-nums text-ink">{formatDecimal(r.speedKmh, 1)}</td>
+              {/* Hidden below 640 px so the "Details" link column is not clipped in the scroller (320 px); still in the HTML. */}
+              <td className="hidden py-2 pr-3 tabular-nums text-ink sm:table-cell">{formatDecimal(r.speedKmh, 1)}</td>
               <td className="py-2">
                 {r.slug ? (
                   <Link href={`/tempo/${r.slug}`} className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
@@ -169,7 +171,7 @@ export default function TempoHubPage() {
         <ul className="flex flex-wrap gap-2">
           {calcLinks.slice(3).map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+              <Link href={l.href} className={PILL_LINK}>
                 {l.label}
               </Link>
             </li>
@@ -185,7 +187,7 @@ export default function TempoHubPage() {
           <ul className="flex flex-wrap gap-2">
             {RACE_TARGETS.map((r) => (
               <li key={r.slug}>
-                <Link href={`/tempo/${r.slug}`} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+                <Link href={`/tempo/${r.slug}`} className={PILL_LINK}>
                   {targetName(r.slug)}
                 </Link>
               </li>

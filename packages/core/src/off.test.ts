@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { isBarcode, offLegacySearchUrl, offProductPage, offProductUrl, offSearchUrl, parseOffProduct, parseOffResponse } from "./off";
+import { describe, expect, it, vi } from "vitest";
+import { isBarcode, lookupOff, offLegacySearchUrl, offProductPage, offProductUrl, offSearchUrl, parseOffProduct, parseOffResponse } from "./off";
 
 const product = {
   code: "5900000000017",
@@ -86,5 +86,46 @@ describe("adresy", () => {
     expect(isBarcode("5900000000017")).toBe(true);
     expect(isBarcode("1234")).toBe(false);
     expect(isBarcode("mleko")).toBe(false);
+  });
+});
+
+describe("lookupOff", () => {
+  const ok = (body: unknown, status = 200) => async () => new Response(JSON.stringify(body), { status });
+
+  it("is unavailable without a server address and never calls fetch", async () => {
+    const fetchFn = vi.fn();
+    expect(await lookupOff(fetchFn, "  ", "oat flakes")).toEqual({ kind: "unavailable" });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("returns an empty ok result for queries under 2 characters without a request", async () => {
+    const fetchFn = vi.fn();
+    expect(await lookupOff(fetchFn, "https://x.pl", " a ")).toEqual({ kind: "ok", products: [] });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("requests the encoded, trimmed query and strips trailing slashes from the base URL", async () => {
+    const fetchFn = vi.fn((url: string) => ok({ products: [{ code: "1" }] })());
+    const res = await lookupOff(fetchFn, "https://x.pl//", " płatki owsiane ");
+    expect(fetchFn.mock.calls[0]?.[0]).toBe("https://x.pl/api/off?q=p%C5%82atki%20owsiane");
+    expect(res).toEqual({ kind: "ok", products: [{ code: "1" }] });
+  });
+
+  it("treats a missing or non-array products field as ok-empty", async () => {
+    expect(await lookupOff(ok({}), "https://x.pl", "oat")).toEqual({ kind: "ok", products: [] });
+    expect(await lookupOff(ok({ products: "x" }), "https://x.pl", "oat")).toEqual({ kind: "ok", products: [] });
+  });
+
+  it("maps 429 to rateLimited and other non-OK statuses to error", async () => {
+    expect(await lookupOff(ok({}, 429), "https://x.pl", "oat")).toEqual({ kind: "rateLimited" });
+    expect(await lookupOff(ok({}, 500), "https://x.pl", "oat")).toEqual({ kind: "error" });
+  });
+
+  it("maps a thrown fetch and invalid JSON to error", async () => {
+    const boom = async () => {
+      throw new Error("offline");
+    };
+    expect(await lookupOff(boom, "https://x.pl", "oat")).toEqual({ kind: "error" });
+    expect(await lookupOff(async () => new Response("not json", { status: 200 }), "https://x.pl", "oat")).toEqual({ kind: "error" });
   });
 });

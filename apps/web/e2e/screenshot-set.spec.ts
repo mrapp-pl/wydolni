@@ -69,6 +69,10 @@ for (const v of VARIANTS) {
       if (overflow > 1) problems.push(`${s.path} @${v.width}: poziome przewijanie +${overflow}px`);
       // Full-page shots: pin the fixed bottom nav to the page end so it does not float mid-page and hide content.
       if (!s.menu) {
+        // Panel screens hydrate after load (consent cards, calendar): let the height settle before pinning the nav,
+        // otherwise the bar floats mid-page in the full-page shot (seen on /app/zywienie).
+        await page.waitForLoadState("networkidle").catch(() => undefined);
+        await page.waitForTimeout(500);
         // Covers the public bottom nav and the panel (/app) bottom nav: any nav fixed to the viewport bottom.
         await page.evaluate(() => {
           for (const nav of document.querySelectorAll<HTMLElement>("nav")) {

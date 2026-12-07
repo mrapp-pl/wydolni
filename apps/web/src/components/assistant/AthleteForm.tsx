@@ -8,6 +8,7 @@ import { checkNumber, toField, type NumberCheck } from "@/components/nutrition/f
 import { Select } from "@/components/nutrition/ui";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 // Formularz karty podopiecznego (nowa karta i edycja). Zakresy liczb jak w bazie (migracja 20261112190000).
 
@@ -96,7 +97,7 @@ export function AthleteForm({ athlete, onSave, onCancel }: { athlete?: CoachAthl
   const title = athlete ? t("assistant.coach.form.titleEdit") : t("assistant.coach.form.titleNew");
   return (
     <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4" noValidate aria-label={title}>
-      <h2 className="text-md font-semibold text-ink">{title}</h2>
+      <SectionTitle>{title}</SectionTitle>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field
           className="sm:col-span-2"

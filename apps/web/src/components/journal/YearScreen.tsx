@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
 import { formatKm } from "@wydolni/core/plan-week";
-import { defaultReviewYear, reviewYears, yearRecords, yearReview, type YearActivity } from "@wydolni/core/year-review";
-import type { ActivityRow } from "@wydolni/data/activities";
-import { RUN_SPORTS } from "@wydolni/data/nutrition-day";
+import { defaultReviewYear, reviewYears, yearRecords, yearReview } from "@wydolni/core/year-review";
+import { toYearActivity } from "@wydolni/data/year-activity";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
 import { dayMonth } from "@/components/plan/format";
@@ -16,20 +15,12 @@ import { Card } from "@/components/ui/Card";
 import { Metric, MetricList } from "@/components/ui/Metric";
 import { useActivities } from "./useJournal";
 import { MonthBars } from "./MonthBars";
+import { PrTimelineCard } from "./PrTimelineCard";
 import { YearRecordsCard } from "./YearRecordsCard";
 import { shareImageFile } from "./shareImage";
 import { yearImage } from "./yearImage";
 
-export function toYearActivity(a: ActivityRow): YearActivity {
-  return {
-    date: a.local_date,
-    run: RUN_SPORTS.has(a.sport),
-    distanceKm: (a.distance_m ?? 0) / 1000,
-    durationS: a.duration_s ?? 0,
-    elevationGainM: a.elevation_gain_m ?? null,
-    source: a.source,
-  };
-}
+export { toYearActivity };
 
 const monthName = (m: number) => t(`plan.monthName.m${m}` as MessageKey);
 const monthShort = (m: number) => monthName(m).slice(0, 3).toLowerCase();
@@ -39,7 +30,7 @@ export function YearScreen() {
   const { rows, error, reload } = useActivities();
   const [picked, setPicked] = useState<number | null>(null);
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  if (!rows) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!rows) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="list" />;
 
   const today = todayLocal();
   const activities = rows.map(toYearActivity);
@@ -132,6 +123,7 @@ export function YearScreen() {
           </Card>
 
           <YearRecordsCard records={yearRecords(rows, year)} />
+          <PrTimelineCard activities={rows} />
 
           <Card className="flex flex-col gap-3">
             <p className="max-w-prose text-sm text-muted">{t("journal.year.shareHint")}</p>

@@ -8,6 +8,7 @@ import { FreeNote } from "@/components/site/FreeNote";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/kalkulatory/trail";
 const TITLE = t("calc.trailHub.title");
@@ -54,11 +55,11 @@ export default function TrailHubPage() {
       <PageHeader title={t("calc.trailHub.name")} lead={t("calc.trailHub.lead")} />
       <FreeNote />
       <section className="max-w-prose">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.trailHub.startHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.trailHub.startHeading")}</SectionTitle>
         <p className="mt-1 text-md text-ink">{t("calc.trailHub.startText")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.trailHub.toolsHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.trailHub.toolsHeading")}</SectionTitle>
         <ul className="flex flex-col gap-3">
           {TRAIL_TOOLS.map((id) => (
             <li key={id}>
@@ -76,7 +77,7 @@ export default function TrailHubPage() {
         <p className="text-sm text-muted">{t("calc.trailHub.caveat")}</p>
       </section>
       <section className="max-w-prose">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.trailHub.moreHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.trailHub.moreHeading")}</SectionTitle>
         <ul className="mt-1 list-disc pl-5 text-md">
           <li>
             <Link href="/poradniki/trasa-biegu-gorskiego" className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">

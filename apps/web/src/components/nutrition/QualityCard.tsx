@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { fmt } from "./format";
 import type { DayModel } from "./model";
+import { ProteinSpreadLine } from "./ProteinSpreadLine";
 import { SectionTitle } from "./ui";
 
 type Tone = "ok" | "warn" | "bad" | "info";
@@ -85,6 +86,7 @@ export function QualityCard({ model }: { model: DayModel }) {
           />
         </ul>
       ) : null}
+      {!empty ? <ProteinSpreadLine spread={model.proteinSpread} /> : null}
       {!empty && missing > 0 ? <p className="text-xs text-muted">{t("nutrition.quality.missing", { count: missing })}</p> : null}
       <details className="text-xs text-muted">
         <summary className="flex min-h-9 cursor-pointer items-center font-medium pointer-coarse:min-h-11">{t("nutrition.quality.noteTitle")}</summary>

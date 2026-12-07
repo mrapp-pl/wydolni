@@ -7,6 +7,7 @@ import type { DayQuality } from "@wydolni/core/meal-score";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { type DayKind, type DayTargetResult, type Nutrients, type Per100g, mealTotals, parseRecipeIngredients, recipePerServing, recipeTotals } from "@wydolni/core/meals";
+import { type ProteinDistribution, proteinDistribution } from "@wydolni/core/nutrition-week";
 import { type WeightTrend, personalThresholds, recoveryForDay, weightTrend } from "@wydolni/core/wellness";
 import type { RecoveryAssessment } from "@wydolni/core/recovery";
 import {
@@ -23,6 +24,10 @@ import {
   type Recipe,
 } from "@wydolni/data/nutrition";
 import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
+import { fuelHintForDay } from "@wydolni/data/fuel-hint";
+import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
+import type { RecoveryMealNote } from "@wydolni/core/recovery-meal";
+import type { FuelHint } from "@wydolni/core/fuel-check";
 import { type DeficitShift, type MealGroup, dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
 import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
@@ -137,24 +142,30 @@ async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayD
 /** Dane dnia + funkcja odświeżenia po zapisie. */
 /** `health` — stan zgody zdrowotnej (null = jeszcze nieznany; zmiana wczytuje dzień od nowa). */
 export function useDayData(repos: Repos, day: string | null, health: boolean | null) {
-  const [state, setState] = useState<{ data: DayData | null; version: number }>({ data: null, version: 0 });
+  const [state, setState] = useState<{ data: DayData | null; version: number; failed: boolean }>({ data: null, version: 0, failed: false });
   const { version } = state;
 
   useEffect(() => {
     if (!day || health === null) return;
     let cancelled = false;
-    void loadDay(repos, day, health).then((data) => {
-      if (!cancelled) setState((s) => ({ ...s, data }));
-    });
+    void loadDay(repos, day, health).then(
+      (data) => {
+        if (!cancelled) setState((s) => ({ ...s, data, failed: false }));
+      },
+      () => {
+        // A failed load must not leave the screen on "loading" forever: show a retry instead.
+        if (!cancelled) setState((s) => ({ ...s, failed: true }));
+      },
+    );
     return () => {
       cancelled = true;
     };
   }, [repos, day, version, health]);
 
-  const reload = () => setState((s) => ({ ...s, version: s.version + 1 }));
+  const reload = () => setState((s) => ({ ...s, version: s.version + 1, failed: false }));
   // Dane innego dnia niż wybrany traktujemy jak wczytywanie (bez mignięcia starych wartości).
   const data = state.data && state.data.day === day ? state.data : null;
-  return { data, reload };
+  return { data, reload, error: state.failed && !data };
 }
 
 export interface DayModel {
@@ -181,6 +192,12 @@ export interface DayModel {
   trend: WeightTrend;
   recovery: RecoveryAssessment | null;
   baseline: { rhr?: number; hrv?: number };
+  /** carbs vs the target before today's or tomorrow's key session (null = nothing to say) */
+  fuelHint: FuelHint | null;
+  /** protein per meal slot; `dominant` is set only for a finished day (today is never judged) */
+  proteinSpread: ProteinDistribution | null;
+  /** carbs and protein logged after a long or hard session today vs the recovery guideline (null = nothing to say) */
+  recoveryNote: RecoveryMealNote | null;
 }
 
 /** Wszystkie wyliczenia dnia (cel, bilans, ocena, woda, trend wagi, regeneracja) — tylko przez @wydolni/core i data. */
@@ -209,6 +226,12 @@ export function computeDay(data: DayData): DayModel {
     trend: weightTrend(data.wellness, data.day),
     recovery: recoveryForDay(data.wellness, data.day, thresholds),
     baseline: { rhr: thresholds.rhrBaseline, hrv: thresholds.hrvBaseline },
+    fuelHint: fuelHintForDay(data, r, data.meals),
+    proteinSpread: proteinDistribution(
+      data.meals.map((m) => ({ slot: m.meal_type, proteinG: m.protein_g ?? 0 })),
+      data.day < localDay(),
+    ),
+    recoveryNote: recoveryMealForDay(data, r, data.meals),
   };
 }
 

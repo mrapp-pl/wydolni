@@ -9,6 +9,7 @@ import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/bieganie-w-upale";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -93,10 +94,10 @@ export default function HeatRunningGuidePage() {
         faq={{ title: tc("guides.heatRunning.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.heatRunning.whatTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.heatRunning.whatTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.heatRunning.whatBody")}</p>
       </section>
-      <h2 className="text-lg font-semibold text-ink">{tc("guides.heatRunning.tableTitle")}</h2>
+      <SectionTitle size="lg">{tc("guides.heatRunning.tableTitle")}</SectionTitle>
       {BASE_PACES_S.map((base) => {
         const caption = tc("guides.heatRunning.tableCaption", { base: formatPace(base) });
         return (
@@ -129,12 +130,12 @@ export default function HeatRunningGuidePage() {
       })}
       <p className="max-w-prose text-sm text-muted">{tc("guides.heatRunning.tableNote")}</p>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.heatRunning.readTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.heatRunning.readTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.heatRunning.readBody")}</p>
         <p className="text-md text-ink">{tc("guides.heatRunning.readBody2")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.heatRunning.planTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.heatRunning.planTitle")}</SectionTitle>
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {(["p1", "p2", "p3", "p4", "p5"] as const).map((k) => (
             <li key={k} className="text-md text-ink">{tc(`guides.heatRunning.plan.${k}`)}</li>

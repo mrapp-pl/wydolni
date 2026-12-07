@@ -3,6 +3,7 @@
 // kadencja i moc (rozszerzenie ActivityExtension/TPX). Plik bez czasu w punktach odrzucamy.
 
 import { openTag, tagNumber, tagText, xmlElements } from "./activity-gpx";
+import { sportFromKey } from "./sport-map";
 import {
   ActivityParseError,
   MAX_ACTIVITY_LAPS,
@@ -20,12 +21,8 @@ import {
 /** Sport z atrybutu <Activity Sport="…"> (Running, Biking, Other) i nazwy w <Notes>/<Name>. */
 export function tcxSport(sport: string | undefined): ActivitySport {
   const v = (sport ?? "").trim().toLowerCase();
-  if (v === "biking" || v === "cycling") return "ride";
-  if (v === "running" || v === "") return "run";
-  if (v === "walking") return "walk";
-  if (v === "hiking") return "hike";
-  if (v === "swimming") return "swim";
-  return "other";
+  if (v === "") return "run";
+  return sportFromKey(v);
 }
 
 function positive(n: number | undefined): number | undefined {
