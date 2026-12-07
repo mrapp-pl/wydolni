@@ -11,6 +11,7 @@ import { Loading } from "@/components/plan/ui";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
+import { BackfillCard } from "./BackfillCard";
 import { DateNav } from "./DateNav";
 import { DayTargetCard, FuelHintLine } from "./DayTargetCard";
 import { ExportCard } from "./ExportCard";
@@ -79,6 +80,7 @@ export function NutritionScreen() {
           <ConsentGate purpose="nutrition_data" fallback={null}>
             <WaterCard data={data} model={model} repos={repos} onSaved={reload} />
             <QualityCard model={model} />
+            {today ? <BackfillCard today={today} repos={repos} onPick={setPicked} /> : null}
             <WeekSummaryCard data={data} repos={repos} health={states ? states.health_data.granted : false} />
           </ConsentGate>
           <ConsentGate purpose="health_data">
