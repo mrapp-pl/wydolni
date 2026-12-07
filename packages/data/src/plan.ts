@@ -129,6 +129,14 @@ export interface ExecutedDay {
   count: number;
 }
 
+/** Pojedynczy bieg z dziennika (do rekordów miesiąca); `source` pozwala wykluczyć dane ze Stravy. */
+export interface ExecutedRun {
+  date: string;
+  distanceKm: number;
+  durationS: number;
+  source: string | null;
+}
+
 const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
 
 export function createPlanRepo(store: KeyValueStore, options: CollectionOptions = {}) {
@@ -197,6 +205,16 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
       }
       return [...map.values()]
         .map((e) => ({ ...e, distanceKm: round2(e.distanceKm) }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+    },
+
+    /** Biegi z dziennika jako osobne wpisy (bez sumowania po dniu). */
+    async executedRuns(from: string, to: string): Promise<ExecutedRun[]> {
+      const rows = await activities.list(
+        (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && RUN_SPORTS.has(a.sport),
+      );
+      return rows
+        .map((a) => ({ date: a.local_date, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, source: a.source ?? null }))
         .sort((a, b) => a.date.localeCompare(b.date));
     },
 
