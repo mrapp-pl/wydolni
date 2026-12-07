@@ -15,6 +15,16 @@ import { Notice } from "@/components/ui/Notice";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
+/** One neutral line before a key session; hidden when core has nothing to say. */
+export function FuelHintLine({ hint }: { hint: NonNullable<DayModel["fuelHint"]> }) {
+  const key = hint.when === "tomorrow" ? "tomorrow" : hint.status === "low" ? "todayLow" : "todayOk";
+  return (
+    <Notice tone="info">
+      {t(`nutrition.fuelHint.${key}`, { kind: kindLabel(hint.kind).toLowerCase(), logged: fmt(hint.carbsLoggedG, 0), target: fmt(hint.carbsTargetG, 0) })}
+    </Notice>
+  );
+}
+
 export const kindLabel = (kind: DayKind) => t(`nutrition.dayKind.${kind}`);
 
 /** Liczba kcal bez łamania linii: na wąskim ekranie mniejsza czcionka, jednostka drobniej obok. */
