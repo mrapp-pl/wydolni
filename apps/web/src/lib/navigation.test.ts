@@ -37,6 +37,10 @@ describe("panelNav", () => {
     expect(navDescription[cal]).toBeDefined();
   });
 
+  it.each(types)("%s: Kalendarz stoi w menu zaraz pod pulpitem (decyzja 101)", (type) => {
+    expect(panelNav(type).groups[0]?.items.map((i) => i.href)).toEqual(["/app", "/app/zywienie/kalendarz"]);
+  });
+
   it("stopka linkuje strony, które inaczej byłyby sierotami (#1176)", () => {
     const hrefs = footerMoreNav.map((i) => i.href);
     expect(hrefs).toContain("/postanowienie");

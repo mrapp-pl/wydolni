@@ -23,8 +23,12 @@ async function render() {
 }
 
 describe("ImportedDataSummary", () => {
-  it("shows an empty state when nothing was imported", async () => {
-    expect(await render()).toContain("Nic jeszcze nie zaimportowano");
+  it("shows an empty state with a link to the import cards when nothing was imported", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => createRoot(host).render(<ImportedDataSummary />));
+    expect(host.textContent).toContain("Nic jeszcze nie zaimportowano");
+    expect(host.querySelector('a[href="#garmin-import-title"]')?.textContent).toBe("Przejdź do wczytywania plików");
   });
   it("shows per-source last import and counts", async () => {
     state.wellness = [{ source: "garmin", created_at: "2026-12-03T10:00:00Z", sleep_minutes: 400, resting_hr: 50 }];

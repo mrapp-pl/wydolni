@@ -4,6 +4,7 @@ import { ConnectionsList } from "@/components/settings/ConnectionsList";
 import { ImportedDataSummary } from "@/components/settings/ImportedDataSummary";
 import { GarminImportCard } from "@/components/settings/GarminImportCard";
 import { AppleHealthImportCard } from "@/components/settings/AppleHealthImportCard";
+import { WellnessCsvImportCard } from "@/components/settings/WellnessCsvImportCard";
 import { PanelPage } from "@/components/panel/PanelPage";
 
 export const metadata: Metadata = { title: t("settings.connections.title") };
@@ -15,6 +16,7 @@ export default function ConnectionsPage() {
       <ImportedDataSummary />
       <GarminImportCard />
       <AppleHealthImportCard />
+      <WellnessCsvImportCard />
     </PanelPage>
   );
 }

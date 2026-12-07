@@ -80,6 +80,7 @@ export const plSettings = {
     imported: {
       title: "Co już zaimportowano",
       empty: "Nic jeszcze nie zaimportowano. Gdy wczytasz plik z zegarka, zobaczysz tu, skąd pochodzą dane i kiedy je dodano.",
+      emptyAction: "Przejdź do wczytywania plików",
       source: { garmin: "Garmin (eksport)", health: "Apple Health / Health Connect", fit: "Pliki FIT", gpx: "Pliki GPX" },
       last: "Ostatni import: {date}",
       stale: "Ostatni import ze źródła „{source}” był {days} dni temu. Wczytaj nowszy plik, jeśli chcesz mieć aktualne dane.",
@@ -142,6 +143,29 @@ export const plSettings = {
         unsafe_dtd: "Plik zawiera niebezpieczne definicje XML, więc go odrzuciliśmy.",
         too_many_elements: "Plik ma zbyt wiele wpisów, żeby wczytać go w całości.",
         bad_nesting: "Struktura pliku jest nietypowa, więc go odrzuciliśmy.",
+      },
+    },
+    wellnessCsvImport: {
+      title: "Import CSV: waga, sen, tętno spoczynkowe, HRV",
+      lead: "Wybierz plik CSV z aplikacji wagi albo z własnego arkusza (kolumny np. „Data”, „Waga”, „Sen”, „Tętno spoczynkowe”, „HRV”; polskie lub angielskie nagłówki). Plik jest czytany w tej przeglądarce i nigdzie nie wysyłany. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      choose: "Wybierz plik CSV",
+      fields: "Waga: {weight} · sen: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} (liczba dni)",
+      tooBig: "Plik jest za duży (limit: 2 MB).",
+      unreadable: "Nie udało się odczytać pliku.",
+      rowsTitle: "Pominięte wiersze pliku: {count}",
+      rowLine: "wiersz {line}: {reason}",
+      rowReason: {
+        bad_day: "nie rozumiemy daty",
+        bad_number: "to nie jest liczba",
+        out_of_range: "wartość poza wiarygodnym zakresem",
+        no_values: "brak wartości do zaimportowania",
+      },
+      fileError: {
+        empty: "Plik jest pusty.",
+        no_header: "Brakuje wiersza nagłówka z nazwami kolumn.",
+        no_day_column: "Nie znaleźliśmy kolumny z datą (np. „Data” albo „Date”).",
+        no_value_columns: "Nie znaleźliśmy kolumn z wagą, snem, tętnem spoczynkowym ani HRV.",
+        too_many_rows: "Plik ma zbyt wiele wierszy (limit: 20 000). Podziel go na mniejsze części.",
       },
     },
     rows: {
