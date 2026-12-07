@@ -183,6 +183,7 @@ export const plNutrition = {
     eatAgainHint: "Najczęściej jadane o tej porze — dotknij, aby wybrać",
     ownResults: "Moje produkty",
     noOwnResults: "Brak pasujących własnych produktów.",
+    emptyStart: "Zacznij od wpisania nazwy produktu, zeskanuj kod kreskowy albo wybierz „Szybkie kcal”. Tu pojawią się twoje ostatnie i ulubione produkty.",
     searchOff: "Szukaj w Open Food Facts",
     pickFood: "Wybierz: {name}",
     favorite: "Dodaj do ulubionych: {name}",

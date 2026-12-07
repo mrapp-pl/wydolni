@@ -368,6 +368,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
                   ))}
                 </View>
               ) : null}
+              {eatAgain.length === 0 && favorites.length === 0 && data.recent.length === 0 ? <Note text={t("nutrition.add.emptyStart")} /> : null}
               {data.recent.length > 0 ? (
                 <View>
                   <AppText variant="caption" tone="muted">
