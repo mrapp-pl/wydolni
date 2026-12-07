@@ -168,3 +168,53 @@ export const plFieldPassword = {
   passwordShow: "Pokaż",
   passwordHide: "Ukryj",
 } as const;
+
+// Strona „Tabliczka tempa” (/narzedzia/tabliczka-tempa): trzy scenariusze startu do wydruku.
+export const plCalcPaceBand = {
+  title: "Tabliczka tempa do wydruku",
+  description:
+    "Wybierz dystans i czas docelowy: dostaniesz tabliczkę z międzyczasami w trzech scenariuszach (plan, ostrożnie, zły dzień). Wydrukuj ją na kartce A4.",
+  lead: "Międzyczasy na trasie w trzech scenariuszach. Liczymy na Twoim urządzeniu.",
+  distance: "Dystans",
+  goal: "Czas docelowy",
+  goalHint: "np. 1:45:00",
+  errorGoal: "Wpisz czas jako g:mm:ss, np. 1:45:00.",
+  empty: "Wpisz czas docelowy, a pokażemy tabliczkę.",
+  exampleNote: "Przykład: {distance} w {goal}. Wpisz własny dystans i cel, a przeliczymy tabliczkę.",
+  announce: "Tabliczka tempa gotowa: {distance}, czas docelowy {goal}.",
+  print: "Drukuj tabliczkę",
+  colKm: "km",
+  colTime: "Czas",
+  half: "półmetek",
+  finish: "meta",
+  printTitle: "Tabliczka tempa",
+  step: "Punkty pomiaru",
+  steps: { "1": "co 1 km", "2": "co 2 km", "5": "co 5 km" },
+  goalB: "Drugi czas docelowy (opcjonalnie)",
+  goalBHint: "np. 1:50:00, żeby porównać dwa cele",
+  compareTitle: "Porównanie dwóch celów",
+  compareColA: "Cel A",
+  compareColB: "Cel B",
+  compareColDiff: "Różnica B−A",
+  compareColSegment: "Odcinek B−A",
+  compareAnnounce: "Porównanie gotowe: {a} i {b}, różnica na mecie {diff}.",
+  compareEqual: "Oba cele są takie same, więc różnic nie ma.",
+  compareSecPerKm: "s/km",
+  footer: "wydolni.pl",
+  scenarios: {
+    goal: "Plan",
+    cautious: "Ostrożnie (+3%)",
+    badDay: "Zły dzień (+7% od 25. km)",
+  },
+  scenarioNotes: {
+    goal: "Równe tempo, meta w czasie celu.",
+    cautious: "Całe tempo wolniejsze o 3%.",
+    badDay: "Tempo celu, potem spadek formy.",
+  },
+  seoHeading: "Jak korzystać z tabliczki",
+  seoText:
+    "Wybierz dystans i wpisz czas docelowy. Tabliczka pokazuje, jaki czas powinien wskazywać Twój zegarek na kolejnych punktach: co 5 km, na półmetku i na mecie. Kolumna „Plan” to równe tempo, „Ostrożnie” zakłada tempo o 3% wolniejsze, a „Zły dzień” spadek tempa o 7% od 25. km. To pomoc w planowaniu startu, nie gwarancja wyniku.",
+};
+
+/** Stopka wydruku (#753), wspólna dla serwera i klienta. */
+export const plPrintFooter = "Wydolni — za darmo, bez konta: {url}";
