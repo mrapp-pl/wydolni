@@ -60,7 +60,10 @@ export function NutritionScreen() {
 
   return (
     <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={(d) => setPicked(d === today ? null : d)} />} backToMore>
-      <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
+      {/* The chips jump to cards that sit behind the consents, so they only show once both are granted. */}
+      {states?.nutrition_data.granted && states.health_data.granted ? (
+        <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
+      ) : null}
 
       <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col gap-4">

@@ -121,7 +121,7 @@ export default function Home() {
         <CardGrid>
           {HOME_PICKS.map((pick) => (
             <CardGridItem key={pick.href}>
-              <ContentCard variant="thumb" href={pick.href} title={t(pick.title)} description={t(pick.lead)} meta={t(pick.meta)} />
+              <ContentCard href={pick.href} title={t(pick.title)} description={t(pick.lead)} meta={t(pick.meta)} icon={<Icon name={pick.icon} size={20} />} />
             </CardGridItem>
           ))}
         </CardGrid>
