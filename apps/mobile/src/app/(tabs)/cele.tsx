@@ -76,7 +76,7 @@ function WeightForm({ goals, today, onDone }: { goals: GoalsData; today: string;
       await goalRepos.goals.saveWeight({ direction, startKg: currentKg, targetKg, ratePctPerWeek: rateValue, heightCm: body.heightCm, ageYears: body.ageYears, startDate: today });
       onDone(true);
     } catch (err) {
-      setError(err instanceof GoalValidationError ? err.message : String(err));
+      setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
     }
   }
 
@@ -246,7 +246,11 @@ function SimpleGoalsCard({ goals, today, reload, health }: { goals: GoalsData; t
     const target = parseDecimal(value) ?? Number.NaN;
     const issue = validateSimpleGoal(kind, target);
     if (issue) return setError(issue.message);
-    await goalRepos.goals.saveSimple({ kind, target, startDate: today });
+    try {
+      await goalRepos.goals.saveSimple({ kind, target, startDate: today });
+    } catch (err) {
+      return setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
+    }
     setEditing(null);
     reload();
   }
