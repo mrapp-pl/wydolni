@@ -49,6 +49,7 @@ export const plJournal = {
     pick: "Importuj plik FIT/GPX/TCX",
     hint: "Plik z treningiem (.fit, .gpx lub .tcx) wyeksportujesz z aplikacji zegarka. Zapisujemy tylko odczytane dane treningu, nie sam plik.",
     reading: "Czytam plik…",
+    helpSummary: "Skąd wziąć plik?",
     hintBatch: "Możesz wybrać kilka plików naraz albo archiwum .zip z eksportu Garmin („Export Your Data”). Duplikaty pominiemy, a cały import da się cofnąć.",
     batch: {
       progress: "Wczytano {done} z {total}…",
