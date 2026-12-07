@@ -58,6 +58,13 @@ export const plJournal = {
       failures: "Pliki, których nie udało się wczytać ({count})",
     },
     done: "Dodano: {title}.",
+    match: {
+      question: "To trening z planu: {what}?",
+      confirm: "Tak, zaznacz jako zrobiony",
+      dismiss: "Nie",
+      confirmed: "Zaznaczono w planie jako zrobiony.",
+      error: "Nie udało się zapisać w planie. Spróbuj ponownie.",
+    },
     open: "Zobacz trening",
     duplicate: "Ten trening jest już zapisany ({date}).",
     errors: {
