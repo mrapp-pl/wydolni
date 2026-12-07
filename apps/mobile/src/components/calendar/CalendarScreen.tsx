@@ -3,7 +3,7 @@
 
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Modal, PanResponder, Pressable, View } from "react-native";
+import { Modal, PanResponder, Pressable, RefreshControl, View } from "react-native";
 import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth } from "@wydolni/core/calendar";
 import { isHorizontalDrag, showTodayButton, swipeStep } from "@wydolni/core/calendar-nav";
 import { addDays, localDay } from "@wydolni/core/local-day";
@@ -24,6 +24,7 @@ import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Screen } from "@/components/ui/Screen";
 import { Segmented } from "@/components/ui/Segmented";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
 import { cellLabel, dayLines } from "./calendarText";
@@ -35,23 +36,44 @@ type View_ = "week" | "month";
 
 function useMonth(month: string, health: boolean | null, today: string) {
   const repos = useMemo(() => ({ store, nutrition: createNutritionRepo(store), wellness: createWellnessRepo(store) }), []);
-  const [state, setState] = useState<{ month: string; data: NutritionCalendarMonth | null; failed: boolean } | null>(null);
+  const [state, setState] = useState<{ month: string; data: NutritionCalendarMonth | null; failed: boolean; updatedAt: number | null } | null>(null);
   const [version, setVersion] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   // Reload whenever the tab gets focus again (a meal may have been logged on another tab).
   useFocusEffect(useCallback(() => setVersion((v) => v + 1), []));
   useEffect(() => {
     if (health === null) return;
     let cancelled = false;
     loadMonth(repos, month, health, today).then(
-      (data) => !cancelled && setState({ month, data, failed: false }),
-      () => !cancelled && setState({ month, data: null, failed: true }),
+      (data) => {
+        if (cancelled) return;
+        setRefreshFailed(false);
+        setState({ month, data, failed: false, updatedAt: Date.now() });
+      },
+      // A failed background reload keeps the data already on screen; only a first load shows the error state.
+      () => !cancelled && setState((prev) => (prev && prev.month === month && prev.data ? { ...prev } : { month, data: null, failed: true, updatedAt: null })),
     );
     return () => {
       cancelled = true;
     };
   }, [repos, month, health, today, version]);
+  /** Pull-to-refresh: reloads the month; on error the old data stays and only `refreshFailed` is set. */
+  const refresh = useCallback(async () => {
+    if (health === null) return;
+    setRefreshing(true);
+    try {
+      const data = await loadMonth(repos, month, health, today);
+      setRefreshFailed(false);
+      setState({ month, data, failed: false, updatedAt: Date.now() });
+    } catch {
+      setRefreshFailed(true);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [repos, month, health, today]);
   const current = state && state.month === month ? state : null;
-  return { data: current?.data ?? null, failed: current?.failed ?? false, retry: () => { setState(null); setVersion((v) => v + 1); } };
+  return { data: current?.data ?? null, failed: current?.failed ?? false, updatedAt: current?.updatedAt ?? null, refreshing, refreshFailed, refresh, retry: () => { setState(null); setVersion((v) => v + 1); } };
 }
 
 function weekLabel(week: NutritionCalendarCell[] | null): string {
@@ -78,7 +100,7 @@ function CalendarBody() {
   const focus = picked ?? today;
   const { states } = useConsents();
   const health = states ? states.health_data.granted === true : null;
-  const { data, failed, retry } = useMonth(startOfMonth(focus), health, today);
+  const { data, failed, retry, refresh, refreshing, refreshFailed, updatedAt } = useMonth(startOfMonth(focus), health, today);
 
   const step = (dir: -1 | 1) => setPicked(view === "week" ? addDays(focus, dir * 7) : addMonths(startOfMonth(focus), dir));
   // Horizontal swipe changes the period (arrows stay); a vertical drag still scrolls and the day sheet is a separate Modal.
@@ -126,7 +148,7 @@ function CalendarBody() {
   );
 
   return (
-    <Screen>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}>
       <View accessibilityRole="toolbar" accessibilityLabel={view === "week" ? t("nutrition.calendar.weekNav") : t("nutrition.calendar.monthNav")} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
         {navButton(-1, view === "week" ? "prevWeek" : "prev")}
         <AppText variant="title" style={{ flex: 1, textAlign: "center" }}>
@@ -134,6 +156,7 @@ function CalendarBody() {
         </AppText>
         {navButton(1, view === "week" ? "nextWeek" : "next")}
       </View>
+      {updatedAt !== null ? <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       {showTodayButton(view, focus, today) ? <Button variant="secondary" label={t("nutrition.calendar.today")} onPress={() => setPicked(null)} /> : null}
       <Segmented
         label={t("nutrition.calendar.view.label")}
