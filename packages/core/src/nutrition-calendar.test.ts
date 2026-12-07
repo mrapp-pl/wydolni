@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOpenDay } from "./local-day";
-import { calendarGridMove, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
+import { calendarGridMove, dayRaces, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
 
 const f = (eatenKcal: number, targetKcal: number | null, extra: Partial<NutritionDayFacts> = {}): NutritionDayFacts => ({ eatenKcal, mealCount: 3, targetKcal, ...extra });
 
@@ -233,5 +233,33 @@ describe("races on the calendar", () => {
     const facts = new Map<string, NutritionDayFacts>([["2027-03-01", { eatenKcal: 0, mealCount: 0, targetKcal: null, races: [{ name: "Far", distanceM: 10000, status: "planned" }] }]]);
     const m = nutritionCalendarMonth("2026-12-01", facts);
     expect(m.weeks.flat().every((c) => c.races.length === 0)).toBe(true);
+  });
+});
+
+describe("dayRaces", () => {
+  it("returns an empty list for missing input", () => {
+    expect(dayRaces(undefined)).toEqual([]);
+    expect(dayRaces([])).toEqual([]);
+  });
+
+  it("drops nameless races, trims names and nulls non-positive or non-finite distances", () => {
+    const out = dayRaces([
+      { name: "  ", distanceM: 5000, status: "planned" },
+      { name: " Bieg A ", distanceM: 0, status: "finished" },
+      { name: "Bieg B", distanceM: Number.NaN, status: "finished" },
+      { name: "Bieg C", distanceM: -10, status: "dns" },
+    ]);
+    expect(out.map((r) => r.name)).toEqual(["Bieg A", "Bieg B", "Bieg C"]);
+    expect(out.every((r) => r.distanceM === null)).toBe(true);
+  });
+
+  it("orders planned first, then longer distance, then name", () => {
+    const out = dayRaces([
+      { name: "Zeta", distanceM: 10000, status: "finished" },
+      { name: "Beta", distanceM: 5000, status: "planned" },
+      { name: "Alfa", distanceM: 21097, status: "planned" },
+      { name: "Ącki", distanceM: 10000, status: "dnf" },
+    ]);
+    expect(out.map((r) => r.name)).toEqual(["Alfa", "Beta", "Ącki", "Zeta"]);
   });
 });
