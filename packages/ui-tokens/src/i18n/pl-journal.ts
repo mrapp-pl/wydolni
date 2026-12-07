@@ -176,6 +176,14 @@ export const plJournal = {
     running: "Seria trwa — tydzień po tygodniu.",
     missed: "Ostatni tydzień bez biegu. Zdarza się — wróć, kiedy poczujesz, że to dobry moment.",
   },
+  duplicates: {
+    title: "Możliwe duplikaty",
+    lead: "Te treningi zaczęły się w odstępie kilku minut i mają niemal ten sam dystans — być może to jeden bieg z dwóch źródeł. Nic nie usuwamy bez Twojej decyzji.",
+    keepBoth: "Zostaw oba",
+    keepThis: "Zostaw ten, usuń drugi",
+    removed: "Usunięto duplikat.",
+    failed: "Nie udało się usunąć. Spróbuj ponownie.",
+  },
   load: {
     title: "Forma i zmęczenie",
     lead: "Z czasu treningu i Twojej oceny wysiłku (RPE 1–10). Ostatnie 12 tygodni.",
