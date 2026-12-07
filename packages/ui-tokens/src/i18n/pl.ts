@@ -352,6 +352,7 @@ export const pl = {
     marathonFooter: "wydolni.pl | darmowa aplikacja biegowa | orientacyjnie, wzor Riegela",
   },
   common: {
+    ok: "OK",
     newTab: "(otwiera się w nowej karcie)",
     soon: "W przygotowaniu",
     optional: plFieldCommon.optional,

@@ -24,10 +24,25 @@ export const plDashboard = {
       explain: {
         action: "Jak działa seria?",
         title: "Jak działa seria i tarcza",
-        rule: "Seria liczy tygodnie, w których był choć jeden trening. Co {count} takie tygodnie zdobywasz tarczę.",
+        rule: {
+          one: "Seria liczy tygodnie, w których był choć jeden trening. Co {count} tydzień zdobywasz tarczę.",
+          few: "Seria liczy tygodnie, w których był choć jeden trening. Co {count} tygodnie zdobywasz tarczę.",
+          many: "Seria liczy tygodnie, w których był choć jeden trening. Co {count} tygodni zdobywasz tarczę.",
+          other: "Seria liczy tygodnie, w których był choć jeden trening. Co {count} tygodnia zdobywasz tarczę.",
+        },
         shieldReady: "Tarcza czeka: jeśli jakiś tydzień zostanie pusty, uratuje serię (jedna naraz).",
-        shieldUsed: "Tarcza już raz uratowała serię. Kolejną zdobędziesz po {count} tygodniach z treningiem.",
-        shieldNone: "Tarczę zdobędziesz po {count} tygodniach z treningiem z rzędu.",
+        shieldUsed: {
+          one: "Tarcza już raz uratowała serię. Kolejną zdobędziesz po {count} tygodniu z treningiem.",
+          few: "Tarcza już raz uratowała serię. Kolejną zdobędziesz po {count} tygodniach z treningiem.",
+          many: "Tarcza już raz uratowała serię. Kolejną zdobędziesz po {count} tygodniach z treningiem.",
+          other: "Tarcza już raz uratowała serię. Kolejną zdobędziesz po {count} tygodnia z treningiem.",
+        },
+        shieldNone: {
+          one: "Tarczę zdobędziesz po {count} tygodniu z treningiem z rzędu.",
+          few: "Tarczę zdobędziesz po {count} tygodniach z treningiem z rzędu.",
+          many: "Tarczę zdobędziesz po {count} tygodniach z treningiem z rzędu.",
+          other: "Tarczę zdobędziesz po {count} tygodnia z treningiem z rzędu.",
+        },
         currentWeek: "Bieżący tydzień bez treningu niczego nie psuje — on jeszcze trwa.",
         comebackStart: "Przerwy się zdarzają. Jeden trening w tym tygodniu zaczyna nową serię.",
       },

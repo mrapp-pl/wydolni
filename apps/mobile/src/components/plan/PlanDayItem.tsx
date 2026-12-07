@@ -28,7 +28,7 @@ function openWatchExport() {
           { text: t("races.form.cancel"), style: "cancel" },
           { text: t("plan.workout.mobileOpen"), onPress: () => void openExternal(`${WEB_URL}/app/plan`) },
         ]
-      : [{ text: "OK" }],
+      : [{ text: t("common.ok") }],
   );
 }
 const tone = (s: PlanDayStatus) => (s === "done" ? "ok" : s === "changed" ? "accent" : s === "skipped" ? "warn" : "neutral");

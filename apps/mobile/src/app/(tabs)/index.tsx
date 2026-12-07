@@ -14,7 +14,7 @@ import { lastWeekRecapView, lastWeekStart, streakExplainer, streakShieldNote, st
 import { raceCountdownShareText, weekShareCard, weekShareText } from "@wydolni/core/week-share";
 import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
 import { raceKm } from "@wydolni/data/races";
-import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { LastWeekCard } from "@/components/plan/LastWeekCard";
@@ -293,7 +293,7 @@ export default function TodayScreen() {
                   <View accessibilityRole="summary" style={{ gap: space.xs }}>
                     <AppText variant="title">{t("dashboard.tiles.streak.explain.title")}</AppText>
                     {streakHelp.lines.map((line) => (
-                      <AppText key={line} tone="muted">{t(`dashboard.tiles.streak.explain.${line}`, { count: streakHelp.shieldEvery })}</AppText>
+                      <AppText key={line} tone="muted">{streakExplainText(line, streakHelp.shieldEvery)}</AppText>
                     ))}
                   </View>
                 ) : null}

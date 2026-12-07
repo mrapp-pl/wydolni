@@ -4,7 +4,7 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useMemo, useRef, useState } from "react";
 import { groupGarminFiles, previewGarminWellness, type HealthImportPreview, type PreviewField } from "@wydolni/core/health-import-preview";
 import { createWellnessRepo } from "@wydolni/data/wellness";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey, type PluralKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
@@ -128,7 +128,7 @@ export function ImportPreview({ preview, unrecognized, fieldsLine, onConfirm, on
       )}
       {preview.overwrites.length > 0 ? (
         <Notice tone="warn">
-          {t(`${p}.overwrites` as MessageKey, { count: preview.overwrites.length, list: listed.join("; ") })}
+          {tp(`${p}.overwrites` as PluralKey, preview.overwrites.length, { list: listed.join("; ") })}
           {preview.overwrites.length > MAX_LISTED_DAYS ? t(`${p}.overwritesMore` as MessageKey) : ""}
         </Notice>
       ) : null}

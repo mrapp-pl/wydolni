@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { previewGarminTexts, wellnessValuesFromRow, type HealthImportPreview, type PreviewField } from "@wydolni/core/health-import-preview";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey, type PluralKey } from "@wydolni/ui-tokens/i18n";
 import { store } from "@/lib/data";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -96,7 +96,7 @@ function Preview({ preview, names, unrecognized, onConfirm, onCancel }: { previe
       {preview.overwrites.length > 0 ? (
         <Notice>
           <AppText>
-            {t(`${P}.overwrites` as MessageKey, { count: preview.overwrites.length, list: listed.join("; ") })}
+            {tp(`${P}.overwrites` as PluralKey, preview.overwrites.length, { list: listed.join("; ") })}
             {preview.overwrites.length > MAX_LISTED_DAYS ? t(`${P}.overwritesMore` as MessageKey) : ""}
           </AppText>
         </Notice>

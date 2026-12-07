@@ -108,7 +108,12 @@ export const plSettings = {
       previewTitle: "Podgląd importu",
       summary: "Znaleziono {days} dni z danymi ({from} – {to}); nowych dni: {newDays}.",
       fields: "Sen: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} (liczba dni)",
-      overwrites: "{count} dni ma już inne wartości — po zapisie zostaną zastąpione wartościami z pliku: {list}.",
+      overwrites: {
+        one: "{count} dzień ma już inne wartości — po zapisie zostanie zastąpiony wartościami z pliku: {list}.",
+        few: "{count} dni mają już inne wartości — po zapisie zostaną zastąpione wartościami z pliku: {list}.",
+        many: "{count} dni ma już inne wartości — po zapisie zostanie zastąpionych wartościami z pliku: {list}.",
+        other: "{count} dnia ma już inne wartości — po zapisie zostaną zastąpione wartościami z pliku: {list}.",
+      },
       overwritesMore: " i kolejne",
       skippedTitle: "Pominięte wiersze: {count}",
       noData: "W wybranych plikach nie znaleźliśmy użytecznych danych o śnie, tętnie spoczynkowym ani HRV.",

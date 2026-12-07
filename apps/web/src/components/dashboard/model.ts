@@ -16,7 +16,7 @@ import { GOAL_KIND_DB, userTypeFrom } from "@wydolni/data/goals";
 import { planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import type { UserType } from "@wydolni/data/profile";
 import type { Domain } from "@wydolni/ui-tokens";
-import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
 import { loadGoals, weightGoalView, type GoalsData } from "@/components/goals/model";
 import { dateLong } from "@/components/goals/ui";
 import { fmt } from "@/components/nutrition/format";
@@ -267,7 +267,7 @@ export function buildTiles(data: DashboardData, today: string, granted: GrantedC
         fraction: null,
         href: "/app/plan",
         ...(explainer
-          ? { explain: { action: t("dashboard.tiles.streak.explain.action"), title: t("dashboard.tiles.streak.explain.title"), lines: explainer.lines.map((line) => t(`dashboard.tiles.streak.explain.${line}`, { count: explainer.shieldEvery })) } }
+          ? { explain: { action: t("dashboard.tiles.streak.explain.action"), title: t("dashboard.tiles.streak.explain.title"), lines: explainer.lines.map((line) => streakExplainText(line, explainer.shieldEvery)) } }
           : {}),
       });
     }
