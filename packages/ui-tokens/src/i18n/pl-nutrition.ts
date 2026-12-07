@@ -353,6 +353,14 @@ export const plNutrition = {
       preWorkout: "przed akcentem",
     },
   },
+  backfill: {
+    title: "Dni bez zapisanych posiłków",
+    hint: "Jeśli pamiętasz, co było na talerzu — uzupełnij wpisy. Nic nie jest wymagane, a pusty dzień to brak zapisu, nie „zero”.",
+    dayLine: "{day}",
+    trained: "{day} (dzień z treningiem)",
+    open: "Uzupełnij: {day}",
+    dismiss: "Ukryj",
+  },
   weekSummary: {
     title: "Ten tydzień",
     logged: "{logged} z {total} dni zapisanych",
