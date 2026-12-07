@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdaptDay } from "./plan-adapt";
-import { weekMissed } from "./week-missed";
+import { loggedRunDates, missedSentenceKind, weekMissed } from "./week-missed";
 
 // 2026-12-07 is a Monday. S1 = interval session (quality), E1 = easy run; check catalog codes used elsewhere.
 const day = (id: string, date: string, unit: string | null, status: AdaptDay["status"] = "planned", distanceKm = 8): AdaptDay => ({
@@ -44,5 +44,21 @@ describe("weekMissed", () => {
     const days = [day("q", "2026-12-07", "K3"), day("h1", "2026-12-09", "K3"), day("h2", "2026-12-11", "K3"), day("e", "2026-12-10", "E1"), day("e2", "2026-12-12", "E1"), day("e3", "2026-12-13", "E1")];
     const r = weekMissed(days, { today: "2026-12-09" });
     expect(r[0]).toMatchObject({ id: "q", action: "skip", reason: "missedDrop" });
+  });
+
+  it("picks the same sentence kind for web and phone", () => {
+    expect(missedSentenceKind({ distanceKm: 7.3, toDate: "2026-12-09" })).toBe("move");
+    expect(missedSentenceKind({ distanceKm: 7.3, toDate: null })).toBe("skip");
+    expect(missedSentenceKind({ distanceKm: 0, toDate: "2026-12-09" })).toBe("moveTime");
+    expect(missedSentenceKind({ distanceKm: 0, toDate: null })).toBe("time");
+  });
+
+  it("counts only runs with distance or time as logged", () => {
+    const runs = [
+      { date: "2026-12-07", distanceKm: 5, durationS: 0 },
+      { date: "2026-12-08", distanceKm: 0, durationS: 1800 },
+      { date: "2026-12-09", distanceKm: 0, durationS: 0 },
+    ];
+    expect(loggedRunDates(runs)).toEqual(["2026-12-07", "2026-12-08"]);
   });
 });

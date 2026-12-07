@@ -24,6 +24,7 @@ import { useAppTheme } from "@/theme";
 import { BarcodeScanner, OffAttribution } from "./BarcodeScanner";
 import { offAvailable, offLookup } from "./offClient";
 import { MyFoods } from "./MyFoods";
+import { TemplateRow } from "./TemplateRow";
 import { Chips, Note, fmt, readNumber } from "./parts";
 
 type Source = "search" | "templates" | "quick" | "foods";
@@ -466,29 +467,35 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
               onChange={setTemplateScale}
             />
             {data.templates.map((tpl) => {
-            const items = scaleTemplateItems(parseTemplateItems(tpl.items), Number(templateScale));
-            return (
-              <View key={tpl.id} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-                <View style={{ flex: 1 }}>
-                  <AppText>{tpl.name}</AppText>
-                  <AppText variant="caption" tone="muted">
-                    {t("nutrition.add.templateLine", { count: items.length, kcal: fmt(templateTotals(items).kcal, 0) })}
-                  </AppText>
-                </View>
-                <Button
-                  label={t("nutrition.add.addTemplate")}
-                  variant="secondary"
-                  accessibilityLabel={t("nutrition.add.addTemplateItem", { name: tpl.name })}
-                  onPress={() =>
+              const items = scaleTemplateItems(parseTemplateItems(tpl.items), Number(templateScale));
+              return (
+                <TemplateRow
+                  key={tpl.id}
+                  name={tpl.name}
+                  line={t("nutrition.add.templateLine", { count: items.length, kcal: fmt(templateTotals(items).kcal, 0) })}
+                  onApply={() =>
                     void repo.applyTemplateTracked(tpl.id, data.day, mealType, Number(templateScale)).then((ids) => {
                       setStatus(t("nutrition.add.templateAdded", { name: tpl.name }));
                       if (ids.length > 0) confirmWithUndo(t("nutrition.add.templateAdded", { name: tpl.name }), ids);
                       onSaved();
                     })
                   }
+                  onRename={async (next) => {
+                    const saved = await repo.renameTemplate(tpl.id, next);
+                    if (saved !== "") {
+                      setStatus(t("nutrition.add.templateRenamed", { name: saved }));
+                      onSaved();
+                    }
+                    return saved;
+                  }}
+                  onRemove={() =>
+                    void repo.removeTemplate(tpl.id).then(() => {
+                      setStatus(t("nutrition.add.templateRemoved", { name: tpl.name }));
+                      onSaved();
+                    })
+                  }
                 />
-              </View>
-            );
+              );
             })}
           </>
         )
