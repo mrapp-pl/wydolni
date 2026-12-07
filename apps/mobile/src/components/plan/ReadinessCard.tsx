@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { readinessView } from "@wydolni/core/readiness";
+import { readinessBreakdown, readinessView } from "@wydolni/core/readiness";
 import type { WellnessRow } from "@wydolni/core/wellness";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
@@ -13,7 +13,9 @@ import { Card } from "@/components/ui/Card";
  */
 export function ReadinessCard({ rows, today }: { rows: WellnessRow[]; today: string }) {
   const [open, setOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const view = readinessView(rows, today);
+  const signals = readinessBreakdown(rows, today) ?? [];
   return (
     <Card>
       <AppText variant="title">{t("dashboard.readiness.title")}</AppText>
@@ -36,6 +38,18 @@ export function ReadinessCard({ rows, today }: { rows: WellnessRow[]; today: str
               ))
             )
           ) : null}
+          <Button label={t("dashboard.readiness.breakdown.title")} variant="secondary" onPress={() => setShowAll((v) => !v)} />
+          {showAll
+            ? signals.map((sig) => (
+                <AppText key={sig.key}>
+                  • {t(`dashboard.readiness.breakdown.${sig.key}.${sig.state === "noData" ? "noData" : sig.baseline === undefined ? "today" : "vsBaseline"}`, {
+                    value: sig.value ?? "",
+                    baseline: sig.baseline ?? "",
+                  })}
+                  {sig.state === "flagged" ? ` — ${t("dashboard.readiness.breakdown.flagged")}` : ""}
+                </AppText>
+              ))
+            : null}
           <AppText tone="muted" variant="caption">{t("dashboard.readiness.note")}</AppText>
         </>
       )}
