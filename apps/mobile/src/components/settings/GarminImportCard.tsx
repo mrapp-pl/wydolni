@@ -8,6 +8,7 @@ import { store } from "@/lib/data";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Notice } from "@/components/ui/Notice";
 import { pickGarminTexts } from "./garminFiles";
 
@@ -64,8 +65,8 @@ export function GarminImportCard() {
       <Button variant="secondary" label={t(`${P}.choose` as MessageKey)} onPress={() => void pick()} disabled={busy} />
       <View accessibilityLiveRegion="polite" style={{ gap: space.md }}>
         {state.kind === "reading" || state.kind === "saving" ? <AppText tone="muted">{t(`${P}.saving` as MessageKey)}</AppText> : null}
-        {state.kind === "error" ? <AppText tone="bad">{state.message}</AppText> : null}
-        {state.kind === "saved" ? <AppText tone="ok">{t(`${P}.saved` as MessageKey, { days: state.days })}</AppText> : null}
+        {state.kind === "error" ? <ErrorText>{state.message}</ErrorText> : null}
+        {state.kind === "saved" ? <AppText tone="ok" accessibilityLiveRegion="polite">{t(`${P}.saved` as MessageKey, { days: state.days })}</AppText> : null}
         {state.kind === "preview" ? (
           <Preview preview={state.preview} names={state.names} unrecognized={state.unrecognized} onConfirm={() => void confirm(state.preview)} onCancel={() => setState({ kind: "idle" })} />
         ) : null}
@@ -107,7 +108,7 @@ function Preview({ preview, names, unrecognized, onConfirm, onCancel }: { previe
           ))}
         </View>
       ) : null}
-      {names.length > 0 ? <AppText tone="bad">{t(`${P}.unreadable` as MessageKey, { names: names.join(", ") })}</AppText> : null}
+      {names.length > 0 ? <ErrorText>{t(`${P}.unreadable` as MessageKey, { names: names.join(", ") })}</ErrorText> : null}
       {unrecognized.length > 0 ? <AppText tone="muted">{t(`${P}.unrecognized` as MessageKey, { names: unrecognized.join(", ") })}</AppText> : null}
       {preview.days > 0 ? <Button label={t(`${P}.confirm` as MessageKey, { days: preview.days })} onPress={onConfirm} /> : null}
       <Button variant="ghost" label={t(`${P}.cancel` as MessageKey)} onPress={onCancel} />
