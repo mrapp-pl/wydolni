@@ -89,6 +89,8 @@ export const plSettings = {
     garminImport: {
       title: "Import z Garmin: sen, tętno spoczynkowe, HRV",
       lead: "Wybierz pliki JSON z eksportu konta Garmin (np. …_sleepData.json, UDSFile_….json, …_healthStatusData.json). Pliki są czytane w tej przeglądarce i nigdzie nie wysyłane. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      leadPhone: "Wybierz pliki JSON z eksportu konta Garmin zapisane w telefonie (np. …_sleepData.json, UDSFile_….json, …_healthStatusData.json). Pliki są czytane w telefonie i nigdzie nie wysyłane, a kopia robocza jest od razu usuwana. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      unreadable: "Nie udało się odczytać plików (to nie jest poprawny JSON): {names}.",
       choose: "Wybierz pliki",
       confirm: "Zapisz {days} dni",
       cancel: "Odrzuć podgląd",

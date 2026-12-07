@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createAppleHealthParser } from "./apple-health-parser";
-import { buildHealthImportPreview, classifyGarminFile, groupGarminFiles, previewAppleHealth, previewGarminWellness } from "./health-import-preview";
+import { buildHealthImportPreview, classifyGarminFile, groupGarminFiles, previewAppleHealth, previewGarminTexts, previewGarminWellness, wellnessValuesFromRow } from "./health-import-preview";
 
 const summaries = [
   { calendarDate: "2026-12-01", restingHeartRate: 50 },
@@ -131,5 +131,22 @@ describe("previewAppleHealth", () => {
     const p = previewAppleHealth({ records: [], skipped: [{ type: "StepCount", reason: "bad_unit" }], skippedOverflow: 4 }, []);
     expect(p.skippedTotal).toBe(5);
     expect(p.days).toBe(0);
+  });
+});
+
+describe("previewGarminTexts / wellnessValuesFromRow", () => {
+  it("names corrupt and unrecognised files and still previews the rest", () => {
+    const r = previewGarminTexts(
+      [
+        { name: "UDSFile_1.json", text: JSON.stringify(summaries) },
+        { name: "broken_sleepData.json", text: "{ nope" },
+        { name: "notes.json", text: "{}" },
+      ],
+      [],
+    );
+    expect(r.unreadable).toEqual(["broken_sleepData.json"]);
+    expect(r.unrecognized).toEqual(["notes.json"]);
+    expect(r.preview.days).toBe(2);
+    expect(wellnessValuesFromRow(r.preview.rows[0]!)).toEqual({ resting_hr: 50 });
   });
 });
