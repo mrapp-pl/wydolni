@@ -18,6 +18,7 @@ import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
 import { useToday } from "./ui";
+import { CatchUpStrip } from "./CatchUpStrip";
 import { CalendarEmptyAction } from "./CalendarEmptyAction";
 import { WeekRampTag } from "./WeekRampTag";
 
@@ -186,6 +187,7 @@ export function NutritionCalendar() {
               <p className="text-sm text-muted" role="status">
                 {statusLine}
               </p>
+              {today ? <CatchUpStrip repos={repos} today={today} health={health} onOpenDay={setSheetDay} /> : null}
               <CalendarEmptyAction empty={shown?.loggedDays === 0} />
               <SegmentedRadio
                 label={t("nutrition.calendar.view.label")}
