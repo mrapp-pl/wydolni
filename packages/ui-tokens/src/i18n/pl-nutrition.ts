@@ -452,7 +452,7 @@ export const plNutrition = {
     settingHint: "Domyślnie 33 ml/kg. W upał i w dni długich biegów pij więcej.",
   },
   export: {
-    title: "Eksport do arkusza",
+    title: "Miesiąc w arkuszu (XLSX)",
     lead: "Plik XLSX z wybranego miesiąca: kalorie, waga i aktywność, treningi, plan a wykonanie, a do tego starty, buty i Twoje produkty. Plik powstaje na tym urządzeniu.",
     month: "Miesiąc",
     prevMonth: "Poprzedni miesiąc",
