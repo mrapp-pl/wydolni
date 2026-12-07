@@ -6,7 +6,7 @@ import { isOpenDay, localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
 import { isLongOrHardSession } from "@wydolni/core/recovery-meal";
-import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, runRestIntake, type RunRestIntake, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { type Observation, longRunDominance, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import type { NutritionRepo } from "./nutrition";
@@ -46,6 +46,8 @@ export interface WeekSummaryResult {
   missing: number;
   /** neutral "N of the last 7 days" line; only for the week that contains today, null while nothing is logged */
   coverage7: LoggingCoverageLine | null;
+  /** run days vs rest days over ~4 weeks (kcal, carbs, protein); null with thin data */
+  runRest: RunRestIntake | null;
 }
 
 export async function loadWeekSummary(
@@ -130,7 +132,8 @@ export async function loadWeekSummary(
   // Today's partial log is left out (not logged yet is not the same as a low day).
   const patternDays = [...earlierDates, ...dates].map((date, i) => {
     const meals = (i < 21 ? earlierMeals[i] : mealsByDay[i - 21]) ?? [];
-    return { date, logged: meals.length > 0 && date < today, eatenKcal: mealTotals(meals).kcal };
+    const totals = mealTotals(meals);
+    return { date, logged: meals.length > 0 && date < today, eatenKcal: totals.kcal, eatenCarbsG: totals.carbsG, eatenProteinG: totals.proteinG };
   });
   // Hard day = a long or hard session (same rule as the recovery-meal check) that day; needs activities for the window.
   const hardDates = new Set(
@@ -139,6 +142,8 @@ export async function loadWeekSummary(
       .map((a) => a.local_date),
   );
   const dayTypes = rampActivities && activities ? dayTypeIntake(patternDays.map((d) => ({ ...d, hard: hardDates.has(d.date) }))) : null;
+  const runDates = new Set([...(rampActivities ?? []), ...(activities ?? [])].filter((a) => RUN_SPORTS.has(a.sport)).map((a) => a.local_date));
+  const runRest = rampActivities && activities ? runRestIntake(patternDays.map((d) => ({ ...d, run: runDates.has(d.date) }))) : null;
   const observations = value
     ? nutritionWeekObservations({
         summary: value,
@@ -150,5 +155,5 @@ export async function loadWeekSummary(
         runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },
       })
     : [];
-  return { week: from, value, observations, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: loggingCoverage(days.filter((d) => d.logged).map((d) => d.date), to).missingForSummary, coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null };
+  return { week: from, value, observations, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: loggingCoverage(days.filter((d) => d.logged).map((d) => d.date), to).missingForSummary, coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest };
 }

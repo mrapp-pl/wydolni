@@ -319,3 +319,46 @@ export function dayTypeIntake(
     diffKcal: Math.round(hardAvg) - Math.round(easyAvg),
   };
 }
+
+export interface RunRestAverages {
+  kcal: number;
+  carbsG: number;
+  proteinG: number;
+}
+
+export interface RunRestIntake {
+  runDays: number;
+  restDays: number;
+  run: RunRestAverages;
+  rest: RunRestAverages;
+  /** run-day minus rest-day averages, rounded (signed) */
+  diff: RunRestAverages;
+}
+
+/**
+ * Side-by-side mean intake on days with a logged run and on days without one (the caller passes ~28 days).
+ * Only finished, logged days with food count (`open` and unlogged days are left out — never zero). Returns null with
+ * fewer than `MIN_DAYS_PER_DAY_TYPE_GROUP` days in either group. Descriptive only: no threshold on the difference.
+ */
+export function runRestIntake(
+  days: readonly { logged: boolean; open?: boolean; eatenKcal: number; eatenCarbsG: number; eatenProteinG: number; run: boolean }[],
+): RunRestIntake | null {
+  const counted = days.filter((d) => d.logged && d.open !== true && Number.isFinite(d.eatenKcal) && d.eatenKcal > 0);
+  const run = counted.filter((d) => d.run);
+  const rest = counted.filter((d) => !d.run);
+  if (run.length < MIN_DAYS_PER_DAY_TYPE_GROUP || rest.length < MIN_DAYS_PER_DAY_TYPE_GROUP) return null;
+  const avg = (list: typeof counted): RunRestAverages => ({
+    kcal: Math.round(mean(list.map((d) => d.eatenKcal))),
+    carbsG: Math.round(mean(list.map((d) => (Number.isFinite(d.eatenCarbsG) ? d.eatenCarbsG : 0)))),
+    proteinG: Math.round(mean(list.map((d) => (Number.isFinite(d.eatenProteinG) ? d.eatenProteinG : 0)))),
+  });
+  const a = avg(run);
+  const b = avg(rest);
+  return {
+    runDays: run.length,
+    restDays: rest.length,
+    run: a,
+    rest: b,
+    diff: { kcal: a.kcal - b.kcal, carbsG: a.carbsG - b.carbsG, proteinG: a.proteinG - b.proteinG },
+  };
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, weekendPattern, weeklyMicros, weeklyNutritionSummary } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestIntake, weekendPattern, weeklyMicros, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -280,5 +280,37 @@ describe("dayTypeIntake", () => {
     expect(dayTypeIntake([...mk(3, 2200, true), ...mk(3, 2200, false)])).toBeNull();
     expect(dayTypeIntake([...mk(3, 2300, true), ...mk(3, 2200, false)])).toBeNull();
     expect(dayTypeIntake([...mk(3, 2310, true), ...mk(3, 2200, false)])).not.toBeNull();
+  });
+});
+
+describe("runRestIntake", () => {
+  const mk = (n: number, kcal: number, carbs: number, protein: number, run: boolean) =>
+    Array.from({ length: n }, () => ({ logged: true, eatenKcal: kcal, eatenCarbsG: carbs, eatenProteinG: protein, run }));
+  it("compares kcal, carbs and protein on run and rest days", () => {
+    expect(runRestIntake([...mk(4, 2600, 340, 130, true), ...mk(5, 2200, 250, 120, false)])).toEqual({
+      runDays: 4,
+      restDays: 5,
+      run: { kcal: 2600, carbsG: 340, proteinG: 130 },
+      rest: { kcal: 2200, carbsG: 250, proteinG: 120 },
+      diff: { kcal: 400, carbsG: 90, proteinG: 10 },
+    });
+  });
+  it("reports a negative difference and a tie without hiding the card", () => {
+    expect(runRestIntake([...mk(3, 1900, 200, 100, true), ...mk(3, 2200, 250, 110, false)])?.diff.kcal).toBe(-300);
+    expect(runRestIntake([...mk(3, 2200, 250, 110, true), ...mk(3, 2200, 250, 110, false)])?.diff).toEqual({ kcal: 0, carbsG: 0, proteinG: 0 });
+  });
+  it("needs 3 counted days in each group", () => {
+    expect(runRestIntake([...mk(2, 2600, 340, 130, true), ...mk(6, 2200, 250, 120, false)])).toBeNull();
+    expect(runRestIntake([...mk(6, 2600, 340, 130, true), ...mk(2, 2200, 250, 120, false)])).toBeNull();
+    expect(runRestIntake([])).toBeNull();
+  });
+  it("leaves out unlogged, open and zero-kcal days", () => {
+    const noise = [
+      { logged: false, eatenKcal: 0, eatenCarbsG: 0, eatenProteinG: 0, run: true },
+      { logged: true, open: true, eatenKcal: 300, eatenCarbsG: 30, eatenProteinG: 10, run: false },
+      { logged: true, eatenKcal: 0, eatenCarbsG: 0, eatenProteinG: 0, run: true },
+    ];
+    expect(runRestIntake([...mk(3, 2600, 340, 130, true), ...mk(3, 2200, 250, 120, false), ...noise])?.runDays).toBe(3);
+    expect(runRestIntake([...mk(2, 2600, 340, 130, true), ...mk(3, 2200, 250, 120, false), ...noise])).toBeNull();
   });
 });
