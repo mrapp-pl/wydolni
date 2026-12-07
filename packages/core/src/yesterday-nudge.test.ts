@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { yesterdayNudge } from "./yesterday-nudge";
+import { gapsToFill, yesterdayNudge } from "./yesterday-nudge";
 import { addDays } from "./calendar";
 
 const today = "2026-12-07";
@@ -43,5 +43,43 @@ describe("yesterdayNudge window", () => {
     expect(window[6]).toBe("2026-11-26");
     expect(yesterdayNudge({ today: day, loggedDays: window.slice(1, 4) }).show).toBe(true);
     expect(yesterdayNudge({ today: day, loggedDays: [...window.slice(1, 3), "2026-11-25"] }).show).toBe(false);
+  });
+});
+
+describe("gapsToFill", () => {
+  const empty = { nutrition: [], weight: [], sleep: [] };
+  const food = ["2026-12-06", "2026-12-05", "2026-12-04", "2026-12-02"];
+  it("returns nothing for a new or casual user (no kind logged on 3 of 7 days)", () => {
+    expect(gapsToFill({ today, logged: empty })).toEqual([]);
+    expect(gapsToFill({ today, logged: { ...empty, nutrition: ["2026-12-06", "2026-12-05"] } })).toEqual([]);
+  });
+  it("lists the newest missing days first, at most 3, never today", () => {
+    const r = gapsToFill({ today, logged: { ...empty, nutrition: [today, "2026-12-06", "2026-12-05", "2026-12-04", "2026-12-01"] } });
+    expect(r.map((g) => g.date)).toEqual(["2026-12-03", "2026-12-02", "2026-11-30"]);
+    expect(r.every((g) => g.missing.join() === "nutrition")).toBe(true);
+  });
+  it("asks only for kinds the user habitually logs, in a fixed order", () => {
+    const logged = { nutrition: food, weight: ["2026-12-06", "2026-12-05", "2026-12-03"], sleep: ["2026-12-06"] };
+    const r = gapsToFill({ today, logged });
+    expect(r[0]).toEqual({ date: "2026-12-04", missing: ["weight"] });
+    expect(r.flatMap((g) => g.missing)).not.toContain("sleep");
+    expect(gapsToFill({ today, logged: { ...logged, weight: [] } })[0]?.missing).toEqual(["nutrition"]);
+  });
+  it("skips fully logged days", () => {
+    const all = ["2026-12-06", "2026-12-05", "2026-12-04", "2026-12-03", "2026-12-02", "2026-12-01", "2026-11-30"];
+    expect(gapsToFill({ today, logged: { nutrition: all, weight: all, sleep: all } })).toEqual([]);
+  });
+  it("never lists days before `since`", () => {
+    const r = gapsToFill({ today, logged: { ...empty, nutrition: food }, since: "2026-12-03" });
+    expect(r.map((g) => g.date)).toEqual(["2026-12-03"]);
+  });
+  it("stays hidden for the day it was dismissed and returns the next day", () => {
+    const logged = { ...empty, nutrition: food };
+    expect(gapsToFill({ today, logged, dismissedOn: today })).toEqual([]);
+    expect(gapsToFill({ today: "2026-12-08", logged, dismissedOn: today }).length).toBeGreaterThan(0);
+  });
+  it("works across a year boundary", () => {
+    const r = gapsToFill({ today: "2027-01-02", logged: { ...empty, nutrition: ["2027-01-01", "2026-12-31", "2026-12-30"] } });
+    expect(r[0]?.date).toBe("2026-12-29");
   });
 });

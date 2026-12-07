@@ -29,6 +29,7 @@ export function cellLabel(c: NutritionCalendarCell, health: boolean): string {
   if (c.completeness === "partial") parts.push(t("nutrition.calendar.partial"));
   if (training) parts.push(training);
   else if (c.trained) parts.push(t("nutrition.calendar.trained"));
+  if (c.keyDayCarbs) parts.push(t(`nutrition.calendar.keyDay.${c.keyDayCarbs}`));
   parts.push(...races, ...marks);
   return parts.join(". ");
 }
@@ -45,6 +46,7 @@ export function dayLines(c: NutritionCalendarCell, health: boolean): string[] {
   if (c.training) lines.push(t(`nutrition.calendar.training.${c.training}`));
   const plan = [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x): x is string => x !== null);
   if (plan.length > 0) lines.push(t("nutrition.calendar.plannedSession", { title: plan.join(" · ") }));
+  if (c.keyDayCarbs) lines.push(t(`nutrition.calendar.keyDay.${c.keyDayCarbs}`));
   lines.push(...raceLines(c));
   if (c.weightKg !== null) lines.push(t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }));
   else if (health) lines.push(t("nutrition.calendar.weightNotLogged"));

@@ -14,6 +14,13 @@ export const plNutrition = {
   quickLog: { label: "Szybkie dodawanie", meal: "Posiłek", water: "Woda", weight: "Waga", feeling: "Samopoczucie", calendar: "Kalendarz" },
   calendar: {
     title: "Kalendarz żywienia",
+    catchUp: {
+      label: "Do uzupełnienia",
+      title: "Do uzupełnienia z ostatnich dni",
+      open: "{day}: {missing}",
+      missing: { nutrition: "posiłki", weight: "waga", sleep: "sen" },
+      dismiss: "Ukryj na dziś",
+    },
     open: "Kalendarz",
     monthNav: "Wybór miesiąca",
     prev: "Poprzedni miesiąc",
@@ -40,6 +47,9 @@ export const plNutrition = {
     emptyAction: "Dodaj posiłek na dziś",
     weekSummary: "Ten tydzień — zapisane dni: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
     weekSessions: "Zaplanowane treningi: {count}.",
+    keyDay: { met: "dzień kluczowy: węglowodany w zalecanym zakresie", low: "dzień kluczowy: węglowodany poniżej zalecanego zakresu" },
+    keyDayMark: { met: "W✓", low: "W↓" },
+    keyDaysSummary: "Dni kluczowe z węglowodanami w zakresie: {met} z {total}.",
     plannedSession: "plan: {title}",
     plannedKm: "{value} km",
     race: "start: {name}, {km} km",
