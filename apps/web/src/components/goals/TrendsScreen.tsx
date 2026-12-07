@@ -11,7 +11,7 @@ import { toAdaptDay } from "@/components/plan/adapt";
 import { trendsObservations } from "@wydolni/core/week-observations";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
-import { weekMissed } from "@wydolni/core/week-missed";
+import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/week-missed";
 import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
@@ -66,7 +66,7 @@ export function TrendsScreen() {
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date) });
   const records = monthRecords(data.monthRuns, today);
   const weekObs = trendsObservations({ days, runs: runDays, today });
-  const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: data.runs.filter((r) => r.distanceKm > 0 || r.durationS > 0).map((r) => r.date) });
+  const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const sleep = sleepConsistency(days, today);
@@ -315,7 +315,7 @@ export function TrendsScreen() {
           <ul className="flex flex-col gap-2" aria-label={t("goals.trends.missed.listLabel")}>
             {missed.map((m) => {
               const params = { day: dayLabel(m.date), km: fmt(m.distanceKm, 1), minutes: Math.round(m.durationS / 60), to: m.toDate ? dayLabel(m.toDate) : "" };
-              const text = m.distanceKm > 0 ? t(m.toDate ? "goals.trends.missed.move" : "goals.trends.missed.skip", params) : t(m.toDate ? "goals.trends.missed.moveTime" : "goals.trends.missed.time", params);
+              const text = t(`goals.trends.missed.${missedSentenceKind(m)}`, params);
               return (
                 <li key={m.id} className="rounded-control border border-line px-3 py-2 text-md text-ink">
                   {text}

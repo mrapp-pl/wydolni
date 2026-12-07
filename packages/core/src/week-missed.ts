@@ -47,3 +47,16 @@ export function weekMissed(days: readonly AdaptDay[], input: WeekMissedInput): M
   }
   return out;
 }
+
+export type MissedSentenceKind = "move" | "skip" | "moveTime" | "time";
+
+/** Which sentence of `goals.trends.missed.*` describes the session (distance or time based, move or let go). Web and phone share it. */
+export function missedSentenceKind(m: Pick<MissedSession, "distanceKm" | "toDate">): MissedSentenceKind {
+  if (m.distanceKm > 0) return m.toDate ? "move" : "skip";
+  return m.toDate ? "moveTime" : "time";
+}
+
+/** Dates on which the journal holds a real run (distance or time above zero) — those days are never "missed". */
+export function loggedRunDates(runs: readonly { date: string; distanceKm: number; durationS: number }[]): string[] {
+  return runs.filter((r) => r.distanceKm > 0 || r.durationS > 0).map((r) => r.date);
+}
