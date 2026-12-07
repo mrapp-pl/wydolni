@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, weekendPattern, weeklyMicros, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -238,5 +238,47 @@ describe("proteinDistribution", () => {
     expect(proteinDistribution([m("lunch", 50, true), m("dinner", 30), m("snack", 20)], true)?.dominant).toBeNull();
     expect(proteinDistribution([m("lunch", Number.NaN), m("dinner", -5)], true)).toBeNull();
     expect(proteinDistribution([], true)).toBeNull();
+  });
+});
+
+describe("weeklyMicros", () => {
+  const mk = (fiberG: number | null, sodiumMg: number | null, extra: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
+    date: "2026-12-01", logged: true, eatenKcal: 2000, eatenProteinG: 100, eatenCarbsG: 250, targetKcal: null, hard: false, carbsMinG: null, fiberG, sodiumMg, ...extra,
+  });
+  it("averages days that have values and reports how many", () => {
+    const r = weeklyMicros([mk(20, 2000), mk(30, 2500), mk(25, null), mk(15, 1500), mk(null, null), mk(10, 3000)]);
+    expect(r.fiber).toEqual({ avgG: 20, days: 5, referenceG: 25 });
+    expect(r.sodium).toEqual({ avgMg: 2250, days: 4, referenceMg: 2300 });
+  });
+  it("is null per nutrient with fewer than 4 days of values, never zero-filled", () => {
+    const r = weeklyMicros([mk(20, 2000), mk(30, null), mk(25, null), mk(null, 1500), mk(null, null)]);
+    expect(r.fiber).toBeNull();
+    expect(r.sodium).toBeNull();
+  });
+  it("ignores unlogged and open days", () => {
+    const r = weeklyMicros([mk(20, 2000), mk(20, 2000), mk(20, 2000), mk(20, 2000, { logged: false }), mk(20, 2000, { open: true })]);
+    expect(r.fiber).toBeNull();
+  });
+});
+
+describe("dayTypeIntake", () => {
+  const mk = (n: number, kcal: number, hard: boolean) => Array.from({ length: n }, () => ({ logged: true, eatenKcal: kcal, hard }));
+  it("compares hard and easy logged days", () => {
+    expect(dayTypeIntake([...mk(4, 2500, true), ...mk(5, 2200, false)])).toEqual({ hardDays: 4, easyDays: 5, hardAvgKcal: 2500, easyAvgKcal: 2200, diffKcal: 300 });
+    expect(dayTypeIntake([...mk(3, 1900, true), ...mk(3, 2200, false)])?.diffKcal).toBe(-300);
+  });
+  it("needs 3 logged days in each group", () => {
+    expect(dayTypeIntake([...mk(2, 2800, true), ...mk(6, 2200, false)])).toBeNull();
+    expect(dayTypeIntake([...mk(6, 2800, true), ...mk(2, 2200, false)])).toBeNull();
+  });
+  it("leaves out unlogged, open and zero-kcal days", () => {
+    const noise = [{ logged: false, eatenKcal: 0, hard: true }, { logged: true, open: true, eatenKcal: 300, hard: false }, { logged: true, eatenKcal: 0, hard: true }];
+    expect(dayTypeIntake([...mk(3, 2500, true), ...mk(3, 2200, false), ...noise])?.hardDays).toBe(3);
+    expect(dayTypeIntake([...mk(2, 2500, true), ...mk(3, 2200, false), ...noise])).toBeNull();
+  });
+  it("stays silent for ties and differences under 5%", () => {
+    expect(dayTypeIntake([...mk(3, 2200, true), ...mk(3, 2200, false)])).toBeNull();
+    expect(dayTypeIntake([...mk(3, 2300, true), ...mk(3, 2200, false)])).toBeNull();
+    expect(dayTypeIntake([...mk(3, 2310, true), ...mk(3, 2200, false)])).not.toBeNull();
   });
 });

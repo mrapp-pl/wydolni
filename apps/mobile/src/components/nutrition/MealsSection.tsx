@@ -4,7 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { addDays } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
-import { type AmountUnit, amountUnits } from "@wydolni/core/meals";
+import { type AmountUnit, amountUnits, rescaleMealValues } from "@wydolni/core/meals";
 import { MEAL_TYPES, mealToItem, type Food, type Meal, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import { foodEntry, type MealGroup } from "@wydolni/data/nutrition-day";
 import { space } from "@wydolni/ui-tokens";
@@ -29,7 +29,7 @@ function amountText(m: Meal): string | undefined {
   return [count, grams].filter(Boolean).join(" · ") || undefined;
 }
 
-/** Edycja wpisu: z produktu — ilość (przeliczenie z produktu); inaczej nazwa i kcal. */
+/** Edycja wpisu: z produktu — ilość (przeliczenie z produktu); z przepisu — liczba porcji (makro przeliczone proporcjonalnie); inaczej nazwa, kcal i makro. */
 function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; repo: NutritionRepo; onDone: () => void }) {
   const food = meal.food_id ? (foods.find((f) => f.id === meal.food_id) ?? null) : null;
   const initialUnit: AmountUnit = meal.amount_unit && UNITS.includes(meal.amount_unit) ? (meal.amount_unit as AmountUnit) : "g";
@@ -38,7 +38,16 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const [amount, setAmount] = useState(fmt((initialUnit === "g" ? meal.grams : meal.servings) ?? 100).replace(/\s/g, ""));
   const [name, setName] = useState(meal.name);
   const [kcal, setKcal] = useState(fmt(meal.kcal ?? 0, 0).replace(/\s/g, ""));
+  const [protein, setProtein] = useState(meal.protein_g === null ? "" : fmt(meal.protein_g).replace(/\s/g, ""));
+  const [carbs, setCarbs] = useState(meal.carbs_g === null ? "" : fmt(meal.carbs_g).replace(/\s/g, ""));
+  const [fat, setFat] = useState(meal.fat_g === null ? "" : fmt(meal.fat_g).replace(/\s/g, ""));
+  const [servingsText, setServingsText] = useState(fmt(meal.servings ?? 1).replace(/\s/g, ""));
   const [tried, setTried] = useState(false);
+  const isRecipe = !food && meal.recipe_id !== null;
+  const sv = readNumber(servingsText, 0.1, 50);
+  const p = readNumber(protein, 0, 1000);
+  const c = readNumber(carbs, 0, 1000);
+  const fa = readNumber(fat, 0, 1000);
   const a = readNumber(amount, 0.1, 5000);
   const k = readNumber(kcal, 0, 10000);
   const entry = food && a !== null && !Number.isNaN(a) ? foodEntry(food, a, unit) : null;
@@ -50,9 +59,13 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
     if (food) {
       if (!entry) return;
       await repo.updateMeal(meal.id, { ...base, name: food.name, ...entry });
+    } else if (isRecipe) {
+      if (sv === null || Number.isNaN(sv)) return;
+      const scaled = rescaleMealValues({ kcal: meal.kcal, protein_g: meal.protein_g, carbs_g: meal.carbs_g, fat_g: meal.fat_g }, meal.servings, sv);
+      await repo.updateMeal(meal.id, { ...base, servings: sv, amount_unit: "serving", ...scaled, kcal: scaled.kcal ?? 0 });
     } else {
-      if (!name.trim() || k === null || Number.isNaN(k)) return;
-      await repo.updateMeal(meal.id, { ...base, name, kcal: k });
+      if (!name.trim() || k === null || Number.isNaN(k) || Number.isNaN(p) || Number.isNaN(c) || Number.isNaN(fa)) return;
+      await repo.updateMeal(meal.id, { ...base, name, kcal: k, protein_g: p, carbs_g: c, fat_g: fa });
     }
     onDone();
   }
@@ -84,6 +97,15 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
           />
           {entry ? <AppText variant="number">{t("nutrition.kcal", { value: fmt(entry.kcal, 0) })}</AppText> : null}
         </>
+      ) : isRecipe ? (
+        <Field
+          label={t("nutrition.add.servings")}
+          keyboardType="decimal-pad"
+          numeric
+          value={servingsText}
+          onChangeText={setServingsText}
+          error={tried && (sv === null || Number.isNaN(sv)) ? t("nutrition.errors.range", { min: 0.1, max: 50 }) : undefined}
+        />
       ) : (
         <>
           <Field label={t("nutrition.add.name")} marker="required" value={name} onChangeText={setName} error={tried && !name.trim() ? t("nutrition.errors.required") : undefined} />
@@ -95,6 +117,9 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
             onChangeText={setKcal}
             error={tried && (k === null || Number.isNaN(k)) ? t("nutrition.errors.number") : undefined}
           />
+          <Field label={t("nutrition.add.protein")} keyboardType="decimal-pad" numeric value={protein} onChangeText={setProtein} error={tried && Number.isNaN(p) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
+          <Field label={t("nutrition.add.carbs")} keyboardType="decimal-pad" numeric value={carbs} onChangeText={setCarbs} error={tried && Number.isNaN(c) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
+          <Field label={t("nutrition.add.fat")} keyboardType="decimal-pad" numeric value={fat} onChangeText={setFat} error={tried && Number.isNaN(fa) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
         </>
       )}
       <Button label={t("nutrition.meals.save")} onPress={() => void save()} />
@@ -103,7 +128,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   );
 }
 
-export function MealsSection({ day, groups, foods, repo, onSaved }: { day: string; groups: MealGroup[]; foods: Food[]; repo: NutritionRepo; onSaved: () => void }) {
+export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { day: string; groups: MealGroup[]; foods: Food[]; repo: NutritionRepo; onSaved: () => void; onRemove: (meal: Meal) => void }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [copyWhat, setCopyWhat] = useState<"all" | MealType>("all");
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
@@ -129,17 +154,6 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
       });
     }
     onSaved();
-  }
-
-  function removeMeal(m: Meal) {
-    void repo.removeMeal(m.id).then(() => {
-      toast.show({
-        message: t("nutrition.meals.removed", { name: m.name }),
-        undoLabel: t("common.undo"),
-        onUndo: () => void repo.addMeal({ ...mealToItem(m), day: m.day, meal_type: m.meal_type }).then(onSaved),
-      });
-      onSaved();
-    });
   }
 
   async function saveTemplate(group: MealGroup) {
@@ -197,7 +211,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
                   onEdit={() => setEditing(m.id)}
                   editLabel={t("nutrition.meals.edit", { name: m.name })}
                   removeLabel={t("nutrition.removeItem", { name: m.name })}
-                  onRemove={() => removeMeal(m)}
+                  onRemove={() => onRemove(m)}
                 />
               ),
             )}

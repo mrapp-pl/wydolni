@@ -5,12 +5,22 @@ import { addDays, weekDates } from "@wydolni/core/calendar";
 import { isOpenDay, localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
-import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import { isLongOrHardSession } from "@wydolni/core/recovery-meal";
+import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { type Observation, longRunDominance, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import type { NutritionRepo } from "./nutrition";
 import { RUN_SPORTS, type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
 import type { KeyValueStore } from "./store";
+
+/** Fibre and sodium of a day's meals: summed over meals that know them, null when none does (never zero). */
+function microsOf(meals: readonly { fiber_g?: number | null; sodium_mg?: number | null }[]): { fiberG: number | null; sodiumMg: number | null } {
+  const sum = (values: (number | null | undefined)[]) => {
+    const known = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0);
+    return known.length === 0 ? null : known.reduce((a, b) => a + b, 0);
+  };
+  return { fiberG: sum(meals.map((m) => m.fiber_g)), sodiumMg: sum(meals.map((m) => m.sodium_mg)) };
+}
 
 export interface WeekSummaryInput {
   /** any day of the week to summarise */
@@ -103,6 +113,7 @@ export async function loadWeekSummary(
       targetKcal: resolved.target?.kcal ?? null,
       hard: resolved.kind === "quality" || resolved.kind === "long" || resolved.kind === "race",
       carbsMinG: resolved.target?.macros.carbsRangeG.min ?? null,
+      ...microsOf(meals),
     };
   });
   const value = weeklyNutritionSummary(days, weightKg);
@@ -121,6 +132,13 @@ export async function loadWeekSummary(
     const meals = (i < 21 ? earlierMeals[i] : mealsByDay[i - 21]) ?? [];
     return { date, logged: meals.length > 0 && date < today, eatenKcal: mealTotals(meals).kcal };
   });
+  // Hard day = a long or hard session (same rule as the recovery-meal check) that day; needs activities for the window.
+  const hardDates = new Set(
+    [...(rampActivities ?? []), ...(activities ?? [])]
+      .filter((a) => isLongOrHardSession({ startMin: 0, durationMin: (a.duration_s ?? 0) / 60, distanceKm: a.distance_m === null ? null : a.distance_m / 1000, rpe: a.rpe }))
+      .map((a) => a.local_date),
+  );
+  const dayTypes = rampActivities && activities ? dayTypeIntake(patternDays.map((d) => ({ ...d, hard: hardDates.has(d.date) }))) : null;
   const observations = value
     ? nutritionWeekObservations({
         summary: value,
@@ -128,6 +146,7 @@ export async function loadWeekSummary(
         longRunDominance: longRunDominance(runList.map((a) => (a.distance_m ?? 0) / 1000), weekOver),
         proteinSpread: proteinSpreadObservation(mealsByDay.map((ms) => ms.map((m) => ({ slot: m.meal_type, proteinG: m.protein_g ?? 0 })))),
         weekendPattern: weekendPattern(patternDays),
+        dayTypeIntake: dayTypes,
         runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },
       })
     : [];

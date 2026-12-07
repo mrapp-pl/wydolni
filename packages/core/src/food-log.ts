@@ -263,3 +263,67 @@ export function fitsRemaining(
   }
   return out.slice(0, Math.max(0, options.limit ?? 3));
 }
+
+/** A day before `day` that has logged meals, with what it holds (for the "copy from…" picker). */
+export interface CopySourceDay {
+  day: string;
+  /** number of logged entries that day */
+  count: number;
+  /** meal types logged that day, in first-seen order */
+  mealTypes: string[];
+}
+
+/** How far back the "copy from…" picker looks. */
+export const COPY_SOURCE_DAYS = 60;
+
+/**
+ * Days before `day` (at most `COPY_SOURCE_DAYS` back) that have meals, newest first. Days without
+ * meals are left out, so the picker never offers an empty copy.
+ */
+export function copySourceDays(entries: readonly FoodLogEntry[], day: string, limit = 14): CopySourceDay[] {
+  const from = addDays(day, -COPY_SOURCE_DAYS);
+  const byDay = new Map<string, CopySourceDay>();
+  for (const e of entries) {
+    if (e.day >= day || e.day < from) continue;
+    const found = byDay.get(e.day) ?? { day: e.day, count: 0, mealTypes: [] };
+    found.count += 1;
+    if (!found.mealTypes.includes(e.mealType)) found.mealTypes.push(e.mealType);
+    byDay.set(e.day, found);
+  }
+  return [...byDay.values()].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0)).slice(0, Math.max(0, limit));
+}
+
+/**
+ * The day to preselect in "copy from…": the same weekday last week, else yesterday, else the newest day
+ * with meals. Null when no earlier day has meals.
+ */
+export function defaultCopySource(sources: readonly CopySourceDay[], day: string): string | null {
+  const days = new Set(sources.map((s) => s.day));
+  for (const candidate of [addDays(day, -7), addDays(day, -1)]) if (days.has(candidate)) return candidate;
+  return sources[0]?.day ?? null;
+}
+
+function entryKey(e: FoodLogEntry): string {
+  return [e.mealType, e.foodId ?? e.name.trim().toLowerCase(), e.grams ?? "", e.kcal].join("|");
+}
+
+/**
+ * How many of the entries that a copy would create already exist on `toDay` (same meal type, food,
+ * grams and kcal). Counts duplicates one-to-one, so copying one meal twice reports it the second time.
+ * `mealTypes` limits the copy to those meal types; empty means nothing is copied.
+ */
+export function copyOverlap(entries: readonly FoodLogEntry[], fromDay: string, toDay: string, mealTypes: readonly string[]): number {
+  if (fromDay === toDay || mealTypes.length === 0) return 0;
+  const present = new Map<string, number>();
+  for (const e of entries) if (e.day === toDay) present.set(entryKey(e), (present.get(entryKey(e)) ?? 0) + 1);
+  let overlap = 0;
+  for (const e of entries) {
+    if (e.day !== fromDay || !mealTypes.includes(e.mealType)) continue;
+    const left = present.get(entryKey(e)) ?? 0;
+    if (left > 0) {
+      present.set(entryKey(e), left - 1);
+      overlap += 1;
+    }
+  }
+  return overlap;
+}

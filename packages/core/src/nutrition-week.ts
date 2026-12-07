@@ -19,6 +19,9 @@ export interface NutritionWeekDay {
   hard: boolean;
   /** lower bound of the carbohydrate range for that day (g); null = unknown */
   carbsMinG: number | null;
+  /** fibre / sodium summed over the meals that know them; null/undefined = no meal that day had a value (never zero) */
+  fiberG?: number | null;
+  sodiumMg?: number | null;
 }
 
 export interface WeeklyNutritionSummary {
@@ -37,6 +40,37 @@ export interface WeeklyNutritionSummary {
   hardDays: { met: number; total: number } | null;
   /** logged days with a target whose intake is within ±`IN_RANGE_TOLERANCE` of that day's target; null when too few such days */
   inRange: { within: number; total: number } | null;
+  /** average fibre and sodium over days that have values; null = fewer than MIN_DAYS_FOR_MICROS such days */
+  micros: WeeklyMicros;
+}
+
+export interface WeeklyMicros {
+  fiber: { avgG: number; days: number; referenceG: number } | null;
+  sodium: { avgMg: number; days: number; referenceMg: number } | null;
+}
+
+/** Plain reference values shown next to the averages: common adult fibre guidance and the sodium limit used for the day status. */
+export const FIBER_REFERENCE_G = 25;
+export const SODIUM_REFERENCE_MG = 2300;
+/** Fibre/sodium averages need values on at least this many finished days. */
+export const MIN_DAYS_FOR_MICROS = 4;
+
+/**
+ * Average fibre and sodium per day over finished, logged days that carry a value. A day without values is skipped,
+ * never counted as zero (labels are often missing). Null per nutrient with fewer than `MIN_DAYS_FOR_MICROS` days.
+ */
+export function weeklyMicros(days: readonly NutritionWeekDay[]): WeeklyMicros {
+  const finished = days.filter((d) => d.logged && d.open !== true);
+  const avg = (pick: (d: NutritionWeekDay) => number | null | undefined) => {
+    const values = finished.map(pick).filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0);
+    return values.length >= MIN_DAYS_FOR_MICROS ? { avg: mean(values), days: values.length } : null;
+  };
+  const f = avg((d) => d.fiberG);
+  const n = avg((d) => d.sodiumMg);
+  return {
+    fiber: f ? { avgG: Math.round(f.avg), days: f.days, referenceG: FIBER_REFERENCE_G } : null,
+    sodium: n ? { avgMg: Math.round(n.avg / 10) * 10, days: n.days, referenceMg: SODIUM_REFERENCE_MG } : null,
+  };
 }
 
 /** Below this many logged days the summary would be misleading, so it is not shown. */
@@ -121,7 +155,7 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
   const hard = logged.filter((d) => d.hard && d.carbsMinG !== null && Number.isFinite(d.carbsMinG));
   const hardDays = hard.length > 0 ? { met: hard.filter((d) => clean(d.eatenCarbsG) >= (d.carbsMinG as number)).length, total: hard.length } : null;
 
-  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days) };
+  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), micros: weeklyMicros(days) };
 }
 
 /** One logged item as the protein-spread check needs it. `slot` = the meal it belongs to (breakfast, lunch, …). */
@@ -244,5 +278,44 @@ export function weekendPattern(days: readonly { date: string; logged: boolean; e
     weekendAvgKcal: Math.round(wkAvg),
     weekdayAvgKcal: Math.round(wdAvg),
     diffPct: Math.round(diff * 100),
+  };
+}
+
+/** Hard-day vs easy-day intake needs this many logged days in each group. */
+export const MIN_DAYS_PER_DAY_TYPE_GROUP = 3;
+/** Smallest relative difference between the two means worth a note (fraction of the easy-day mean). */
+export const DAY_TYPE_DIFF_MIN = 0.05;
+
+export interface DayTypeIntake {
+  hardDays: number;
+  easyDays: number;
+  hardAvgKcal: number;
+  easyAvgKcal: number;
+  /** hard minus easy, rounded kcal (signed) */
+  diffKcal: number;
+}
+
+/**
+ * Compares mean intake on hard/long-session days with days without one over a window (the caller passes ~28 days).
+ * Only finished, logged days count (`open` and unlogged days are left out — never zero kcal). Returns null with fewer
+ * than `MIN_DAYS_PER_DAY_TYPE_GROUP` days in either group, or when the difference is below `DAY_TYPE_DIFF_MIN`.
+ */
+export function dayTypeIntake(
+  days: readonly { logged: boolean; open?: boolean; eatenKcal: number; hard: boolean }[],
+): DayTypeIntake | null {
+  const counted = days.filter((d) => d.logged && d.open !== true && Number.isFinite(d.eatenKcal) && d.eatenKcal > 0);
+  const hard = counted.filter((d) => d.hard);
+  const easy = counted.filter((d) => !d.hard);
+  if (hard.length < MIN_DAYS_PER_DAY_TYPE_GROUP || easy.length < MIN_DAYS_PER_DAY_TYPE_GROUP) return null;
+  const hardAvg = mean(hard.map((d) => d.eatenKcal));
+  const easyAvg = mean(easy.map((d) => d.eatenKcal));
+  const diff = Math.round((hardAvg / easyAvg - 1) * 1e6) / 1e6; // rounded so exactly 5% is not lost to float error
+  if (Math.abs(diff) < DAY_TYPE_DIFF_MIN) return null;
+  return {
+    hardDays: hard.length,
+    easyDays: easy.length,
+    hardAvgKcal: Math.round(hardAvg),
+    easyAvgKcal: Math.round(easyAvg),
+    diffKcal: Math.round(hardAvg) - Math.round(easyAvg),
   };
 }
