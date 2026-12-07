@@ -678,6 +678,7 @@ export const plNutrition = {
     number: "Wpisz liczbę.",
     range: "Wpisz wartość od {min} do {max}.",
     required: "Uzupełnij to pole.",
+    sleep: "Wpisz czas snu od 0 do 24 godzin, np. 7:30 albo 7,5.",
     pick: "Wybierz pozycję z listy.",
   },
 } as const;
