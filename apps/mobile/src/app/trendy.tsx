@@ -43,7 +43,7 @@ async function load(today: string) {
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos.plan.listRange(weekStart, addDays(weekStart, 6)),
-    activitiesRepo.list().catch(() => []),
+    activitiesRepo.list(),
     planRepos.plan.executedRuns(addDays(today, -400), today),
   ]);
   return { ...trends, runs, planRows, activities, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
