@@ -2,6 +2,7 @@
 
 import { addDays } from "@wydolni/core/calendar";
 import { loadSeries, loadStatus } from "@wydolni/core/training-load";
+import { weekMonotony } from "@wydolni/core/training-monotony";
 import { toLoadActivity, type ActivityRow } from "@wydolni/data/activities";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { TrendChart } from "@/components/goals/TrendChart";
@@ -20,6 +21,7 @@ export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today:
   const series = loadSeries(rows.map(toLoadActivity), from, today);
   const status = loadStatus(series);
   const showNumbers = status.state !== "noData";
+  const monotony = showNumbers ? weekMonotony(series.points.map((p) => p.load)) : null;
 
   return (
     <Card className="flex flex-col gap-3" aria-labelledby="load-title">
@@ -43,6 +45,11 @@ export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today:
         </MetricList>
       ) : null}
       <p className="text-md text-ink">{t(`journal.load.state.${status.state}`)}</p>
+      {monotony ? (
+        <p className="text-md text-ink" data-testid="load-monotony">
+          {monotony.monotony === null ? t("journal.load.monotony.evenFlat") : t(`journal.load.monotony.${monotony.label}`, { value: fmt(monotony.monotony, 1) })}
+        </p>
+      ) : null}
       {status.spike ? <Notice tone="warn">{t("journal.load.spike")}</Notice> : null}
       {showNumbers ? (
         <TrendChart

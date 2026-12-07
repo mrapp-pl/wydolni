@@ -12,6 +12,7 @@ import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-tren
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
+import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
@@ -133,6 +134,7 @@ function TrendsScreen() {
   const patterns = patternsCard(days, runDays);
   const records = monthRecords(data.monthRuns, today);
   const sleep = sleepConsistency(days, today);
+  const balance = sleepBalance(days, today);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const forecast = forecastText(weightCard.forecast, today);
@@ -221,6 +223,14 @@ function TrendsScreen() {
           </AppText>
           {sleep.shorterNights && sleep.usualHours !== null ? (
             <AppText>{t("goals.trends.sleepConsistency.shorter", { count: sleep.shorterNights, usual: fmt(sleep.usualHours, 1) })}</AppText>
+          ) : null}
+          {balance ? (
+            <AppText testID="sleep-balance">
+              {t("goals.trends.sleepConsistency.balance", {
+                diff: `${balance.balanceHours > 0 ? "+" : balance.balanceHours < 0 ? "−" : ""}${fmt(Math.abs(balance.balanceHours), 1)}`,
+                usual: fmt(balance.targetHours, 1),
+              })}
+            </AppText>
           ) : null}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.sleepConsistency.note")}

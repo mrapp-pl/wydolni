@@ -15,6 +15,7 @@ import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
 import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/week-missed";
 import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
+import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
@@ -76,6 +77,7 @@ export function TrendsScreen() {
   const patterns = patternsCard(days, runDays);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const sleep = sleepConsistency(days, today);
+  const balance = sleepBalance(days, today);
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
   // TDEE tygodniowe na dni tygodnia (tylko wynik z Twoich danych — wzór nie jest „trendem”).
@@ -372,6 +374,11 @@ export function TrendsScreen() {
           </p>
           {sleep.shorterNights && sleep.usualHours !== null ? (
             <p className="text-md text-ink">{t("goals.trends.sleepConsistency.shorter", { count: sleep.shorterNights, usual: fmt(sleep.usualHours, 1) })}</p>
+          ) : null}
+          {balance ? (
+            <p className="text-md text-ink" data-testid="sleep-balance">
+              {t("goals.trends.sleepConsistency.balance", { diff: fmtSigned(balance.balanceHours, 1), usual: fmt(balance.targetHours, 1) })}
+            </p>
           ) : null}
           <p className="text-sm text-muted">{t("goals.trends.sleepConsistency.note")}</p>
         </Card>
