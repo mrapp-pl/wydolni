@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChangelogRss, changelogUpdatedAt, ideaUrl, sortChangelog, splitChangelog, userDrivenChanges, validateChangelog, type ChangelogEntry } from "./changelog";
+import { buildChangelogRss, hasUnseenChangelog, changelogUpdatedAt, ideaUrl, sortChangelog, splitChangelog, userDrivenChanges, validateChangelog, type ChangelogEntry } from "./changelog";
 import { CHANGELOG } from "./changelog.data";
 
 const entry = (over: Partial<ChangelogEntry> = {}): ChangelogEntry => ({
@@ -126,5 +126,21 @@ describe("splitChangelog", () => {
   });
   it("has no older groups when there are few entries", () => {
     expect(splitChangelog([mk("a", "2026-12-01")], 10).older).toEqual([]);
+  });
+});
+
+describe("hasUnseenChangelog", () => {
+  it("is true when the newest entry is newer than the last visit", () => {
+    expect(hasUnseenChangelog("2026-12-05", "2026-12-01")).toBe(true);
+  });
+  it("is false on the same day or when the visit is newer", () => {
+    expect(hasUnseenChangelog("2026-12-05", "2026-12-05")).toBe(false);
+    expect(hasUnseenChangelog("2026-12-05", "2026-12-07")).toBe(false);
+  });
+  it("is true without a stored visit, false without entries or with a bad date", () => {
+    expect(hasUnseenChangelog("2026-12-05", null)).toBe(true);
+    expect(hasUnseenChangelog("2026-12-05", "garbage")).toBe(true);
+    expect(hasUnseenChangelog(null, null)).toBe(false);
+    expect(hasUnseenChangelog("nope", "2026-12-01")).toBe(false);
   });
 });

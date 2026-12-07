@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { isActive, moreGroups, moreTab, navDescription, panelNav, type NavItem } from "@/lib/navigation";
 import { useAiStatus } from "@/lib/ai-status";
 import { useUserType } from "@/lib/user-type";
+import { WhatsNewSidebarLinks } from "./WhatsNewLinks";
 
 // Menu czyta usePathname(), które przy adresie spoza generateStaticParams (np. /app/dziennik/<id>) czeka na żądanie.
 // Dlatego layout owija je w <Suspense> z wersją `…Static` jako fallbackiem: ta sama struktura, bez aktywnej pozycji,
@@ -50,6 +51,7 @@ function Sidebar({ pathname }: { pathname: string | null }) {
           ))}
         </div>
       ))}
+      <WhatsNewSidebarLinks />
     </nav>
   );
 }

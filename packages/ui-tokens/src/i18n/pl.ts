@@ -281,6 +281,14 @@ export const pl = {
     more: {
       title: "Więcej",
       lead: "Pozostałe moduły i ustawienia konta.",
+      whatsNew: {
+        title: "Co nowego",
+        changes: "Co nowego",
+        changesLead: "Zmiany, które trafiły do aplikacji.",
+        roadmap: "Plan rozwoju",
+        roadmapLead: "Nad czym pracujemy dalej.",
+        newDot: "nowości",
+      },
     },
     nutrition: {
       title: "Jedzenie",
