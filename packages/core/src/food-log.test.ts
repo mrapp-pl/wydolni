@@ -134,3 +134,21 @@ describe("meal templates", () => {
     }
   });
 });
+
+describe("copy to a later day", () => {
+  it("copies forward with grams and macros kept, leaving the target day's entries to the caller (append only)", () => {
+    const entries = [
+      e("2026-12-07", "lunch", "rice", { grams: 180, kcal: 230, proteinG: 4, carbsG: 50, fatG: 1 }),
+      e("2026-12-08", "lunch", "soup"),
+    ];
+    const out = copyDay(entries, "2026-12-07", "2026-12-08");
+    expect(out).toEqual([e("2026-12-08", "lunch", "rice", { grams: 180, kcal: 230, proteinG: 4, carbsG: 50, fatG: 1 })]);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]?.day).toBe("2026-12-07");
+  });
+
+  it("copies a single meal type to another day", () => {
+    const entries = [e("2026-12-07", "lunch", "rice"), e("2026-12-07", "dinner", "pasta")];
+    expect(copyMeal(entries, { day: "2026-12-07", mealType: "dinner" }, { day: "2026-12-09" }).map((x) => x.name)).toEqual(["pasta"]);
+  });
+});

@@ -111,13 +111,15 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
   const [status, setStatus] = useState<string | null>(null);
   const toast = useToast();
 
-  async function copyYesterday() {
-    const ids = await repo.copyMealsTracked(addDays(day, -1), day, { fromType: copyWhat === "all" ? null : copyWhat });
+  async function copyAcross(direction: "fromYesterday" | "toTomorrow") {
+    const [fromDay, toDay] = direction === "fromYesterday" ? [addDays(day, -1), day] : [day, addDays(day, 1)];
+    const ids = await repo.copyMealsTracked(fromDay, toDay, { fromType: copyWhat === "all" ? null : copyWhat });
     const count = ids.length;
-    setStatus(count > 0 ? tp("nutrition.meals.copied", count) : t("nutrition.meals.copyNothing"));
+    const done = direction === "fromYesterday" ? tp("nutrition.meals.copied", count) : tp("nutrition.meals.copiedTo", count, { day: toDay });
+    setStatus(count > 0 ? done : t("nutrition.meals.copyNothing"));
     if (count > 0) {
       toast.show({
-        message: tp("nutrition.meals.copied", count),
+        message: done,
         undoLabel: t("common.undo"),
         onUndo: () =>
           void repo.removeMeals(ids).then(() => {
@@ -221,7 +223,8 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
           value={copyWhat}
           onChange={setCopyWhat}
         />
-        <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyYesterday()} />
+        <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyAcross("fromYesterday")} />
+        <Button label={t("nutrition.meals.copyToTomorrow")} variant="secondary" onPress={() => void copyAcross("toTomorrow")} />
       </View>
       {status ? (
         <AppText accessibilityLiveRegion="polite">{status}</AppText>

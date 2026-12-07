@@ -114,6 +114,7 @@ export const plNutrition = {
     saved: "Zapisano zmiany.",
     actions: "Działania: {meal}",
     copyFromYesterday: "Kopiuj z wczoraj",
+    copyToTomorrow: "Kopiuj na jutro",
     lastTitle: "Jak ostatnio",
     yesterday: "wczoraj",
     lastWhen: "{meal} · {when}",
