@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
-import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
 

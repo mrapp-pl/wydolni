@@ -16,7 +16,6 @@ import { RelatedContent } from "@/components/site/RelatedContent";
 import { relatedForCalculator } from "@wydolni/core/related-content";
 import { Card } from "@/components/ui/Card";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { calcReportUrl } from "@/lib/feedback-links";
