@@ -122,3 +122,45 @@ export function monthGrid(date: string): string[][] {
   }
   return weeks;
 }
+
+// --- Polish labels for day dates (the single place for pl-PL day/month/weekday text) ---
+
+/** Named label shapes; an `Intl.DateTimeFormatOptions` object is also accepted for one-off shapes. */
+export type DayLabelStyle =
+  | "full" // „poniedziałek, 2 listopada 2026”
+  | "weekdayDate" // „poniedziałek, 2 listopada”
+  | "weekdayDateShort" // „pon., 2 listopada”
+  | "dayMonthShort" // „2 lis”
+  | "dateLong"; // „2 listopada 2026”
+
+const DAY_LABEL_OPTIONS: Record<DayLabelStyle, Intl.DateTimeFormatOptions> = {
+  full: { weekday: "long", day: "numeric", month: "long", year: "numeric" },
+  weekdayDate: { weekday: "long", day: "numeric", month: "long" },
+  weekdayDateShort: { weekday: "short", day: "numeric", month: "long" },
+  dayMonthShort: { day: "numeric", month: "short" },
+  dateLong: { day: "numeric", month: "long", year: "numeric" },
+};
+
+/** Day "YYYY-MM-DD" → Polish label, no time-zone shift (the calendar date is formatted in UTC). Bad input is returned as is. */
+export function formatDayLabel(day: string, style: DayLabelStyle | Intl.DateTimeFormatOptions = "full"): string {
+  const options = typeof style === "string" ? DAY_LABEL_OPTIONS[style] : style;
+  try {
+    return new Intl.DateTimeFormat("pl-PL", { ...options, timeZone: "UTC" }).format(toUtc(day));
+  } catch {
+    return day;
+  }
+}
+
+/** `YYYY-MM` or `YYYY-MM-DD` → „listopad 2026” (nominative). Bad input is returned as is. */
+export function formatMonthLabel(month: string): string {
+  try {
+    return new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric", timeZone: "UTC" }).format(toUtc(startOfMonth(month.length === 7 ? `${month}-01` : month)));
+  } catch {
+    return month;
+  }
+}
+
+/** Short Polish weekday of a day: „pon.”, „wt.”, … Bad input is returned as is. */
+export function weekdayShort(day: string): string {
+  return formatDayLabel(day, { weekday: "short" });
+}

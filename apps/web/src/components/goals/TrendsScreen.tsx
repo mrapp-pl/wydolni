@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { addDays, startOfWeek } from "@wydolni/core/calendar";
+import { addDays, startOfWeek, weekdayShort } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
@@ -45,7 +45,6 @@ async function load(today: string) {
   return { ...trends, runs, planRows, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
-const weekdayShort = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("pl-PL", { weekday: "short", timeZone: "UTC" });
 
 const unit = (key: "kg" | "kcal" | "steps" | "h" | "bpm" | "ms" | "pts") => t(`goals.trends.unit.${key}`);
 

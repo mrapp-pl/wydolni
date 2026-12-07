@@ -5,6 +5,9 @@ import {
   followToday,
   addMonths,
   daysBetween,
+  formatDayLabel,
+  formatMonthLabel,
+  weekdayShort,
   isIsoDate,
   isoWeekday,
   monthGrid,
@@ -90,5 +93,32 @@ describe("calendar", () => {
     expect(followToday("2026-12-01", "2026-12-06", "2026-12-07")).toBe("2026-12-01"); // wybrany świadomie
     expect(followToday("2026-12-06", "2026-12-06", "2026-12-06")).toBe("2026-12-06");
     expect(followToday("2026-12-06", null, "2026-12-07")).toBe("2026-12-06");
+  });
+});
+
+describe("Polish day labels", () => {
+  it("formats the named styles", () => {
+    expect(formatDayLabel("2026-11-02")).toBe("poniedziałek, 2 listopada 2026");
+    expect(formatDayLabel("2026-11-02", "weekdayDate")).toBe("poniedziałek, 2 listopada");
+    expect(formatDayLabel("2026-11-02", "weekdayDateShort")).toBe("pon., 2 listopada");
+    expect(formatDayLabel("2026-11-02", "dateLong")).toBe("2 listopada 2026");
+    expect(formatDayLabel("2026-11-02", "dayMonthShort")).toMatch(/^2 lis/);
+  });
+  it("accepts one-off Intl options and does not shift across the date line", () => {
+    expect(formatDayLabel("2026-01-01", { day: "numeric", month: "long" })).toBe("1 stycznia");
+    expect(formatDayLabel("2026-03-29")).toBe("niedziela, 29 marca 2026"); // DST change day
+  });
+  it("returns invalid input unchanged", () => {
+    expect(formatDayLabel("nope")).toBe("nope");
+    expect(formatDayLabel("2027-02-31")).toBe("2027-02-31");
+  });
+  it("formats months from YYYY-MM and from a day", () => {
+    expect(formatMonthLabel("2026-11")).toBe("listopad 2026");
+    expect(formatMonthLabel("2026-11-17")).toBe("listopad 2026");
+    expect(formatMonthLabel("bad")).toBe("bad");
+  });
+  it("gives the short weekday", () => {
+    expect(weekdayShort("2026-11-02")).toBe("pon.");
+    expect(weekdayShort("2026-11-08")).toBe("niedz.");
   });
 });
