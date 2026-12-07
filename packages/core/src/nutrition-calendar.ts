@@ -1,6 +1,7 @@
 import { addMonths, isIsoDate, monthGrid, startOfMonth } from "./calendar";
 import { addDays, isOpenDay } from "./local-day";
-import { type BalanceStatus, dayBalance } from "./meals";
+import { FUEL_CHECK_KINDS, fuelCheck } from "./fuel-check";
+import { type BalanceStatus, type DayKind, dayBalance } from "./meals";
 
 /** What the log knows about one day; `targetKcal` is null when the day target cannot be computed (no profile). */
 export interface NutritionDayFacts {
@@ -20,7 +21,12 @@ export interface NutritionDayFacts {
   plannedDistanceM?: number | null;
   /** saved races on this day (any status) */
   races?: readonly CalendarRace[];
+  /** key day (quality, long run, race) with logged food: did carbohydrates reach the lower bound; omit/null for other days */
+  keyDayCarbs?: KeyDayCarbs | null;
 }
+
+/** Carbohydrate check of a key day: reached the lower bound of the day's range (`met`) or not (`low`). */
+export type KeyDayCarbs = "met" | "low";
 
 /** A saved race on a calendar day (own data); `status` other than "planned" is shown muted, never hidden. */
 export interface CalendarRace {
@@ -72,6 +78,8 @@ export interface NutritionCalendarCell {
   plannedDistanceM: number | null;
   /** races on this day: planned first, then by longer distance, then by name; empty when none */
   races: CalendarRace[];
+  /** closed key day with logged food and a target; null for every other day (also today, which is still open) */
+  keyDayCarbs: KeyDayCarbs | null;
 }
 
 export type TrainingMarker = "done" | "missed" | "planned";
@@ -101,9 +109,16 @@ export interface NutritionCalendarMonth {
     onTargetDays: number;
     /** mean eaten kcal over logged days that are finished (today is left out), rounded; null when none */
     averageKcal: number | null;
+    /** closed key days of the month with a carbohydrate check; null `met` count shown only when `total` > 0 */
+    keyDays: KeyDayCarbsCount;
     /** logged days of the month that look partly logged (they are still inside the average) */
     partialDays: number;
   };
+}
+
+export interface KeyDayCarbsCount {
+  met: number;
+  total: number;
 }
 
 /**
@@ -119,6 +134,8 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
   let onTargetDays = 0;
   let kcalSum = 0;
   let closedDays = 0;
+  let keyMet = 0;
+  let keyTotal = 0;
   let partialDays = 0;
   const weeks = monthGrid(month).map((week) =>
     week.map((d): NutritionCalendarCell => {
@@ -139,6 +156,11 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         }
         if (balance?.status === "onTarget") onTargetDays += 1;
       }
+      const keyDayCarbs = valid && !open && (f.keyDayCarbs === "met" || f.keyDayCarbs === "low") ? f.keyDayCarbs : null;
+      if (inMonth && keyDayCarbs !== null) {
+        keyTotal += 1;
+        if (keyDayCarbs === "met") keyMet += 1;
+      }
       return {
         date: d,
         inMonth,
@@ -156,10 +178,11 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         plannedTitle: f?.plannedTitle?.trim() ? f.plannedTitle.trim() : null,
         plannedDistanceM: f?.plannedDistanceM != null && Number.isFinite(f.plannedDistanceM) && f.plannedDistanceM > 0 ? f.plannedDistanceM : null,
         races: dayRaces(f?.races),
+        keyDayCarbs,
       };
     }),
   );
-  return { month, weeks, summary: { loggedDays, onTargetDays, averageKcal: closedDays > 0 ? Math.round(kcalSum / closedDays) : null, partialDays } };
+  return { month, weeks, summary: { loggedDays, onTargetDays, averageKcal: closedDays > 0 ? Math.round(kcalSum / closedDays) : null, partialDays, keyDays: { met: keyMet, total: keyTotal } } };
 }
 
 /** The Monday-first week row of a month grid that contains `date`, or null when the grid does not include it. */
@@ -236,4 +259,15 @@ export function calendarGridMove(date: string, key: CalendarGridKey): string {
       return `${moved.slice(0, 8)}${String(Math.min(Number(date.slice(8)), last)).padStart(2, "0")}`;
     }
   }
+}
+
+/**
+ * Carbohydrate check for the calendar: only key days (quality, long run, race) with logged food get a result,
+ * using the same rule as the weekly fuel check (reaching 80% of the lower bound counts as met). Everything else is null.
+ */
+export function keyDayCarbsStatus(day: string, kind: DayKind | null, logged: { kcal: number; carbsG: number | null } | null, carbsMinG: number | null): KeyDayCarbs | null {
+  if (kind === null || !FUEL_CHECK_KINDS.includes(kind) || logged === null || carbsMinG === null || !Number.isFinite(carbsMinG) || carbsMinG <= 0) return null;
+  const row = fuelCheck([{ day, kind, logged: { kcal: logged.kcal, carbsG: logged.carbsG, proteinG: null }, target: { carbsMinG, proteinG: 0 } }]).days[0];
+  if (!row || row.carbs.status === "unknown") return null;
+  return row.carbs.status === "ok" ? "met" : "low";
 }

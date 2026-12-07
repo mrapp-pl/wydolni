@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOpenDay } from "./local-day";
-import { PARTIAL_DAY_MAX_MEALS, PARTIAL_DAY_MAX_RATIO, calendarGridMove, dayCompleteness, dayRaces, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
+import { PARTIAL_DAY_MAX_MEALS, PARTIAL_DAY_MAX_RATIO, calendarGridMove, dayCompleteness, keyDayCarbsStatus, dayRaces, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
 
 const f = (eatenKcal: number, targetKcal: number | null, extra: Partial<NutritionDayFacts> = {}): NutritionDayFacts => ({ eatenKcal, mealCount: 3, targetKcal, ...extra });
 
@@ -12,7 +12,7 @@ describe("nutritionCalendarMonth", () => {
     expect(m.weeks[0]![0]!.inMonth).toBe(false);
     expect(m.weeks[0]![1]!.inMonth).toBe(true);
     expect(m.weeks.every((w) => w.length === 7)).toBe(true);
-    expect(m.summary).toEqual({ loggedDays: 0, onTargetDays: 0, averageKcal: null, partialDays: 0 });
+    expect(m.summary).toEqual({ loggedDays: 0, onTargetDays: 0, averageKcal: null, partialDays: 0, keyDays: { met: 0, total: 0 } });
   });
 
   it("classifies days against the target and summarises only logged days of the month", () => {
@@ -28,7 +28,7 @@ describe("nutritionCalendarMonth", () => {
     expect(cells.get("2026-12-02")).toMatchObject({ status: "under", trained: true });
     expect(cells.get("2026-12-03")).toMatchObject({ status: "over", weightKg: 70.4 });
     expect(cells.get("2026-11-30")).toMatchObject({ logged: true, inMonth: false });
-    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 1, averageKcal: 2033, partialDays: 0 });
+    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 1, averageKcal: 2033, partialDays: 0, keyDays: { met: 0, total: 0 } });
   });
 
   it("keeps status null without a target and ignores invalid or empty days", () => {
@@ -136,7 +136,7 @@ describe("open day (today)", () => {
     const today = m.weeks.flat().find((c) => c.date === "2026-12-03")!;
     expect(today).toMatchObject({ open: true, logged: true, status: null, eatenKcal: 450, targetKcal: 2000 });
     expect(kcalBarFraction(today)).toBeGreaterThan(0);
-    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 2, averageKcal: 2050, partialDays: 0 });
+    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 2, averageKcal: 2050, partialDays: 0, keyDays: { met: 0, total: 0 } });
   });
 
   it("leaves past days unchanged and works without a target or with an unknown today", () => {

@@ -58,6 +58,7 @@ export function cellLabel(c: NutritionCalendarCell, health: boolean): string {
   if (c.completeness === "partial") parts.push(t("nutrition.calendar.partial"));
   if (training) parts.push(training);
   else if (c.trained) parts.push(t("nutrition.calendar.trained"));
+  if (c.keyDayCarbs) parts.push(t(`nutrition.calendar.keyDay.${c.keyDayCarbs}`));
   parts.push(...races, ...marks);
   return parts.join(". ");
 }
@@ -87,6 +88,7 @@ function dayLines(c: NutritionCalendarCell, health: boolean): string[] {
   if (c.training) lines.push(t(`nutrition.calendar.training.${c.training}`));
   const plan = [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x): x is string => x !== null);
   if (plan.length > 0) lines.push(t("nutrition.calendar.plannedSession", { title: plan.join(" · ") }));
+  if (c.keyDayCarbs) lines.push(t(`nutrition.calendar.keyDay.${c.keyDayCarbs}`));
   lines.push(...raceLines(c));
   if (c.weightKg !== null) lines.push(t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }));
   else if (health) lines.push(t("nutrition.calendar.weightNotLogged"));
@@ -168,6 +170,7 @@ export function NutritionCalendar() {
             }),
         shown.partialDays > 0 ? t("nutrition.calendar.partialNote", { count: String(shown.partialDays) }) : "",
         weekSummary && weekSummary.plannedSessions > 0 ? t("nutrition.calendar.weekSessions", { count: String(weekSummary.plannedSessions) }) : "",
+        !weekSummary && data && data.summary.keyDays.total > 0 ? t("nutrition.calendar.keyDaysSummary", { met: String(data.summary.keyDays.met), total: String(data.summary.keyDays.total) }) : "",
       ]
         .filter(Boolean)
         .join(" ");
@@ -269,6 +272,7 @@ export function NutritionCalendar() {
                           <span aria-hidden="true" className="h-3 leading-none text-move">
                             {c.training ? TRAINING_MARK[c.training] : ""}
                             {c.races.length > 0 ? <span className={c.races.some((r) => r.status === "planned") ? "" : "opacity-50"}>⚑</span> : null}
+                            {c.keyDayCarbs ? <span className="ml-0.5 text-xs font-semibold">{t(`nutrition.calendar.keyDayMark.${c.keyDayCarbs}`)}</span> : null}
                           </span>
                           {health ? (
                             <span aria-hidden="true" className="flex h-2 items-center gap-1">
