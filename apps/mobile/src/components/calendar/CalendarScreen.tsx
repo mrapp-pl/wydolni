@@ -3,8 +3,9 @@
 
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, View } from "react-native";
+import { Modal, PanResponder, Pressable, View } from "react-native";
 import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth } from "@wydolni/core/calendar";
+import { isHorizontalDrag, showTodayButton, swipeStep } from "@wydolni/core/calendar-nav";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import { type NutritionCalendarCell, type NutritionCalendarMonth, calendarWeekOf, calendarWeekSummary, kcalBarFraction } from "@wydolni/core/nutrition-calendar";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
@@ -80,6 +81,18 @@ function CalendarBody() {
   const { data, failed, retry } = useMonth(startOfMonth(focus), health, today);
 
   const step = (dir: -1 | 1) => setPicked(view === "week" ? addDays(focus, dir * 7) : addMonths(startOfMonth(focus), dir));
+  // Horizontal swipe changes the period (arrows stay); a vertical drag still scrolls and the day sheet is a separate Modal.
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => isHorizontalDrag(g.dx, g.dy),
+        onPanResponderRelease: (_e, g) => {
+          const dir = swipeStep(g.dx, g.dy);
+          if (dir !== 0) setPicked(view === "week" ? addDays(focus, dir * 7) : addMonths(startOfMonth(focus), dir));
+        },
+      }),
+    [view, focus],
+  );
   const week = data ? calendarWeekOf(data, focus) : null;
   const label = view === "month" ? formatMonthLabel(startOfMonth(focus)) : weekLabel(week);
   const weekSummary = view === "week" && week ? calendarWeekSummary(week) : null;
@@ -119,7 +132,7 @@ function CalendarBody() {
         </AppText>
         {navButton(1, view === "week" ? "nextWeek" : "next")}
       </View>
-      {focus !== today ? <Button variant="secondary" label={t("nutrition.calendar.today")} onPress={() => setPicked(null)} /> : null}
+      {showTodayButton(view, focus, today) ? <Button variant="secondary" label={t("nutrition.calendar.today")} onPress={() => setPicked(null)} /> : null}
       <Segmented
         label={t("nutrition.calendar.view.label")}
         value={view}
@@ -132,6 +145,7 @@ function CalendarBody() {
       {!data ? (
         failed ? <LoadErrorState onRetry={retry} /> : <LoadingState shape="cards" />
       ) : (
+        <View {...swipe.panHandlers}>
         <Card>
           <AppText tone="muted" accessibilityLiveRegion="polite">
             {statusLine}
@@ -211,6 +225,7 @@ function CalendarBody() {
             ) : null}
           </View>
         </Card>
+        </View>
       )}
 
       <Modal visible={sheetCell !== null} transparent animationType="slide" onRequestClose={() => setSheetDay(null)}>
