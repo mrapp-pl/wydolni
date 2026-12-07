@@ -13,6 +13,15 @@ import type { NutritionRepo } from "./nutrition";
 import { RUN_SPORTS, type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
 import type { KeyValueStore } from "./store";
 
+/** Fibre and sodium of a day's meals: summed over meals that know them, null when none does (never zero). */
+function microsOf(meals: readonly { fiber_g?: number | null; sodium_mg?: number | null }[]): { fiberG: number | null; sodiumMg: number | null } {
+  const sum = (values: (number | null | undefined)[]) => {
+    const known = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0);
+    return known.length === 0 ? null : known.reduce((a, b) => a + b, 0);
+  };
+  return { fiberG: sum(meals.map((m) => m.fiber_g)), sodiumMg: sum(meals.map((m) => m.sodium_mg)) };
+}
+
 export interface WeekSummaryInput {
   /** any day of the week to summarise */
   day: string;
@@ -104,6 +113,7 @@ export async function loadWeekSummary(
       targetKcal: resolved.target?.kcal ?? null,
       hard: resolved.kind === "quality" || resolved.kind === "long" || resolved.kind === "race",
       carbsMinG: resolved.target?.macros.carbsRangeG.min ?? null,
+      ...microsOf(meals),
     };
   });
   const value = weeklyNutritionSummary(days, weightKg);

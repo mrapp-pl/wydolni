@@ -19,6 +19,9 @@ export interface NutritionWeekDay {
   hard: boolean;
   /** lower bound of the carbohydrate range for that day (g); null = unknown */
   carbsMinG: number | null;
+  /** fibre / sodium summed over the meals that know them; null/undefined = no meal that day had a value (never zero) */
+  fiberG?: number | null;
+  sodiumMg?: number | null;
 }
 
 export interface WeeklyNutritionSummary {
@@ -37,6 +40,37 @@ export interface WeeklyNutritionSummary {
   hardDays: { met: number; total: number } | null;
   /** logged days with a target whose intake is within ±`IN_RANGE_TOLERANCE` of that day's target; null when too few such days */
   inRange: { within: number; total: number } | null;
+  /** average fibre and sodium over days that have values; null = fewer than MIN_DAYS_FOR_MICROS such days */
+  micros: WeeklyMicros;
+}
+
+export interface WeeklyMicros {
+  fiber: { avgG: number; days: number; referenceG: number } | null;
+  sodium: { avgMg: number; days: number; referenceMg: number } | null;
+}
+
+/** Plain reference values shown next to the averages: common adult fibre guidance and the sodium limit used for the day status. */
+export const FIBER_REFERENCE_G = 25;
+export const SODIUM_REFERENCE_MG = 2300;
+/** Fibre/sodium averages need values on at least this many finished days. */
+export const MIN_DAYS_FOR_MICROS = 4;
+
+/**
+ * Average fibre and sodium per day over finished, logged days that carry a value. A day without values is skipped,
+ * never counted as zero (labels are often missing). Null per nutrient with fewer than `MIN_DAYS_FOR_MICROS` days.
+ */
+export function weeklyMicros(days: readonly NutritionWeekDay[]): WeeklyMicros {
+  const finished = days.filter((d) => d.logged && d.open !== true);
+  const avg = (pick: (d: NutritionWeekDay) => number | null | undefined) => {
+    const values = finished.map(pick).filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0);
+    return values.length >= MIN_DAYS_FOR_MICROS ? { avg: mean(values), days: values.length } : null;
+  };
+  const f = avg((d) => d.fiberG);
+  const n = avg((d) => d.sodiumMg);
+  return {
+    fiber: f ? { avgG: Math.round(f.avg), days: f.days, referenceG: FIBER_REFERENCE_G } : null,
+    sodium: n ? { avgMg: Math.round(n.avg / 10) * 10, days: n.days, referenceMg: SODIUM_REFERENCE_MG } : null,
+  };
 }
 
 /** Below this many logged days the summary would be misleading, so it is not shown. */
@@ -121,7 +155,7 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
   const hard = logged.filter((d) => d.hard && d.carbsMinG !== null && Number.isFinite(d.carbsMinG));
   const hardDays = hard.length > 0 ? { met: hard.filter((d) => clean(d.eatenCarbsG) >= (d.carbsMinG as number)).length, total: hard.length } : null;
 
-  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days) };
+  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), micros: weeklyMicros(days) };
 }
 
 /** One logged item as the protein-spread check needs it. `slot` = the meal it belongs to (breakfast, lunch, …). */
