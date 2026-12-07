@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { mapNutritionCsv } from "./nutrition-csv";
+
+// Synthetic fixtures only — no real personal data.
+const PL = `﻿Data;Posiłek;Nazwa;Ilość (g);Kalorie;Białko;Węglowodany;Tłuszcze
+03.12.2026;Śniadanie;Płatki owsiane;60;228,5;8,1;40;4,2
+03.12.2026;Obiad;Kurczak z ryżem;350;520;38;55;12
+2026-12-04;Kolacja;Jajecznica;;310;21;2;24
+`;
+
+const KJ = `date,meal,food,energy kJ,protein,carbs,fat
+2026-12-05,Lunch,Pasta,2092,15,70,8
+2026-12-05,Snack,Apple,418,0.5,25,0.3
+`;
+
+const EN = `Date\tMeal\tName\tCalories\tProtein (g)\tCarbohydrates (g)\tFat (g)
+2026-12-06\tBreakfast\t"Oats, dry"\t380\t13\t66\t7
+2026-12-06\tDinner\tSalad\t150\t4\t10\t9
+`;
+
+describe("mapNutritionCsv", () => {
+  it("maps a semicolon + decimal comma Polish export", () => {
+    const r = mapNutritionCsv(PL);
+    expect(r.fileError).toBeNull();
+    expect(r.delimiter).toBe(";");
+    expect(r.energyUnit).toBe("kcal");
+    expect(r.errors).toEqual([]);
+    expect(r.entries).toHaveLength(3);
+    expect(r.entries[0]).toEqual({
+      day: "2026-12-03",
+      mealType: "breakfast",
+      foodId: null,
+      name: "Płatki owsiane",
+      grams: 60,
+      kcal: 229,
+      proteinG: 8.1,
+      carbsG: 40,
+      fatG: 4.2,
+    });
+    expect(r.entries[1]?.mealType).toBe("lunch");
+    expect(r.entries[2]).toMatchObject({ day: "2026-12-04", mealType: "dinner", grams: null, kcal: 310 });
+  });
+
+  it("detects kJ from the header and converts to kcal", () => {
+    const r = mapNutritionCsv(KJ);
+    expect(r.energyUnit).toBe("kJ");
+    expect(r.delimiter).toBe(",");
+    expect(r.entries.map((e) => e.kcal)).toEqual([500, 100]);
+    expect(r.entries[0]?.name).toBe("Pasta");
+    expect(r.entries[1]?.proteinG).toBe(0.5);
+  });
+
+  it("maps English tab-separated headers with quoted commas", () => {
+    const r = mapNutritionCsv(EN);
+    expect(r.delimiter).toBe("\t");
+    expect(r.entries).toHaveLength(2);
+    expect(r.entries[0]).toMatchObject({ name: "Oats, dry", mealType: "breakfast", kcal: 380, carbsG: 66 });
+  });
+
+  it("skips and reports bad rows with line numbers", () => {
+    const csv = [
+      "Data;Nazwa;Kalorie;Białko",
+      "2026-02-31;Zły dzień;100;1",
+      "2026-12-01;;100;1",
+      "2026-12-01;Bez energii;;1",
+      "2026-12-01;Litery;abc;1",
+      "2026-12-01;Za dużo;99999;1",
+      "2026-12-01;Złe białko;100;x",
+      "2026-12-01;Dobry;100;5",
+      ";;;",
+    ].join("\n");
+    const r = mapNutritionCsv(csv);
+    expect(r.entries).toHaveLength(1);
+    expect(r.entries[0]).toMatchObject({ name: "Dobry", mealType: "snack", proteinG: 5 });
+    expect(r.errors).toEqual([
+      { line: 2, reason: "bad_day", column: "day" },
+      { line: 3, reason: "missing_name", column: "name" },
+      { line: 4, reason: "missing_energy", column: "energy" },
+      { line: 5, reason: "bad_number", column: "energy" },
+      { line: 6, reason: "out_of_range", column: "energy" },
+      { line: 7, reason: "bad_number", column: "protein" },
+    ]);
+  });
+
+  it("reports file-level problems and writes nothing", () => {
+    expect(mapNutritionCsv("   ").fileError).toBe("empty");
+    expect(mapNutritionCsv("Data;Nazwa\n2026-12-01;X").fileError).toBe("no_energy_column");
+    expect(mapNutritionCsv("Nazwa;Kalorie\nX;100").fileError).toBe("no_day_column");
+    expect(mapNutritionCsv("Data;Kalorie\n2026-12-01;100").fileError).toBe("no_name_column");
+    expect(mapNutritionCsv("Data;Kalorie\n2026-12-01;100").entries).toEqual([]);
+  });
+
+  it("handles CRLF and quoted newlines without shifting rows", () => {
+    const r = mapNutritionCsv('Date,Name,Calories\r\n2026-12-01,"Line\nbreak",100\r\n2026-12-02,Plain,200\r\n');
+    expect(r.entries.map((e) => e.name)).toEqual(["Line\nbreak", "Plain"]);
+    expect(r.errors).toEqual([]);
+  });
+
+  it("keeps the day as written, with no UTC shift", () => {
+    expect(mapNutritionCsv("Date,Name,Calories\n2026-12-31 23:30,Late,100").entries[0]?.day).toBe("2026-12-31");
+  });
+});
