@@ -384,7 +384,7 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       const from = addDays(day, -COPY_SOURCE_DAYS);
       const to = addDays(day, 30);
       const rows = await meals.list((r) => mine(r) && r.day >= from && r.day <= to);
-      return rows.map((r) => ({ day: r.day, mealType: r.meal_type, foodId: r.food_id ?? r.recipe_id ?? null, name: r.name, grams: r.grams, kcal: r.kcal ?? 0 }));
+      return rows.map((r) => ({ day: r.day, mealType: r.meal_type, foodId: r.food_id ?? r.recipe_id ?? null, name: r.name, grams: r.grams, kcal: r.kcal ?? 0, proteinG: r.protein_g ?? null }));
     },
 
     /** Usuwa wskazane wpisy (cofnięcie kopii); inne wpisy dnia zostają nietknięte. */

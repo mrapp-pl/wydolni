@@ -183,6 +183,8 @@ export const plNutrition = {
       foods: "Moje produkty",
     },
     searchLabel: "Szukaj produktu",
+    fitsTitle: "Często zapisywane przez Ciebie, mieszczą się w reszcie dnia",
+    fitsChip: "{name} · {grams} g · {kcal} kcal",
     usualPortion: "Twoja zwykła porcja: ok. {low}–{high} g (z Twoich zapisanych posiłków).",
     searchHint: "Twoje produkty i produkty podstawowe (owoce, warzywa, kasze, mięso…) od razu; produkty w opakowaniach znajdziesz w Open Food Facts (nazwa albo kod kreskowy).",
     genericResults: "Produkty podstawowe i dania",
