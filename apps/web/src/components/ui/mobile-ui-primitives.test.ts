@@ -81,3 +81,11 @@ describe("mobile UI primitives live in components/ui (one place, like the web)",
     expect(readFileSync(join(root, "app/(tabs)/wiecej/kalkulator/[id].tsx"), "utf8")).toMatch(/<CalcPeekFrame>/);
   });
 });
+
+describe("SyncBadge is used where a phone screen can show stale data", () => {
+  it("NutritionDay shows the sync state next to the freshness line, with Polish text from translations", () => {
+    const src = readFileSync(join(root, "components/nutrition/NutritionDay.tsx"), "utf8");
+    expect(src).toMatch(/<SyncBadge[\s\S]*refreshFailed \? "offline" : "synced"/);
+    expect(src).toMatch(/common\.syncOffline/);
+  });
+});
