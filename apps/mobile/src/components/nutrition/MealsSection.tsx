@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { View } from "react-native";
-import { addDays } from "@wydolni/core/local-day";
+import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { type AmountUnit, amountUnits, rescaleMealValues } from "@wydolni/core/meals";
 import { MEAL_TYPES, mealToItem, type Food, type Meal, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
@@ -42,7 +42,9 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const [carbs, setCarbs] = useState(meal.carbs_g === null ? "" : fmt(meal.carbs_g).replace(/\s/g, ""));
   const [fat, setFat] = useState(meal.fat_g === null ? "" : fmt(meal.fat_g).replace(/\s/g, ""));
   const [servingsText, setServingsText] = useState(fmt(meal.servings ?? 1).replace(/\s/g, ""));
+  const [dayText, setDayText] = useState(meal.day);
   const [tried, setTried] = useState(false);
+  const day = parseMealDay(dayText);
   const isRecipe = !food && meal.recipe_id !== null;
   const sv = readNumber(servingsText, 0.1, 50);
   const p = readNumber(protein, 0, 1000);
@@ -55,7 +57,8 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
 
   async function save() {
     setTried(true);
-    const base = { ...mealToItem(meal), day: meal.day, meal_type: mealType };
+    if (!day) return;
+    const base = { ...mealToItem(meal), day, meal_type: mealType };
     if (food) {
       if (!entry) return;
       await repo.updateMeal(meal.id, { ...base, name: food.name, ...entry });
@@ -74,6 +77,19 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
     <View style={{ gap: space.sm, paddingVertical: space.sm }}>
       <AppText variant="label">{t("nutrition.meals.editTitle")}</AppText>
       <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={setMealType} />
+      <Chips
+        label={t("nutrition.meals.day")}
+        options={mealDayChoices(localDay()).map((choice) => ({ value: choice.day, label: t(`nutrition.meals.dayChoices.${choice.offset}`) }))}
+        value={day}
+        onChange={setDayText}
+      />
+      <Field
+        label={t("nutrition.meals.day")}
+        value={dayText}
+        onChangeText={setDayText}
+        autoCapitalize="none"
+        error={tried && !day ? t("nutrition.meals.dayInvalid") : undefined}
+      />
       {food ? (
         <>
           {units.length > 1 ? (
