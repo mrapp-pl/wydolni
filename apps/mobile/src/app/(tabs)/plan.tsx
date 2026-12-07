@@ -12,6 +12,7 @@ import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { type Athlete, loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
+import { WeekRampNote } from "@/components/plan/WeekRampNote";
 import { Notice } from "@/components/ui/Notice";
 import { Row } from "@/components/ui/Row";
 import { Segmented } from "@/components/ui/Segmented";
@@ -221,6 +222,7 @@ export default function PlanScreen() {
         />
         {icsNote ? <ErrorText>{icsNote}</ErrorText> : null}
       </Card>
+      <WeekRampNote weekStart={dates[0]!} today={today} />
       <AdaptPlanCard today={today} onApplied={reload} />
       {dates.map((date) => {
         const rows = data.days.filter((d) => d.day === date);

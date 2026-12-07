@@ -387,6 +387,7 @@ export const plNutrition = {
   weekSummary: {
     title: "Ten tydzień",
     logged: "{logged} z {total} dni zapisanych",
+    coverage7: "Zapisane dni w ostatnich 7: {logged} z {total}",
     avgKcal: "Średnio {kcal} kcal dziennie (cel {target} kcal)",
     avgKcalNoTarget: "Średnio {kcal} kcal dziennie",
     diffOver: "O {kcal} kcal powyżej celu",

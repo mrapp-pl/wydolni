@@ -6,34 +6,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { startOfWeek } from "@wydolni/core/calendar";
-import { addDays } from "@wydolni/core/local-day";
-import { weeklyLoadTotals } from "@wydolni/core/week-observations";
-import { type WeekRampTag as Tag, plannedWeekLoad, upcomingWeekTag } from "@wydolni/core/week-ramp-tag";
-import { catalogCodeFromId } from "@wydolni/data/plan";
+import type { WeekRampTag as Tag } from "@wydolni/core/week-ramp-tag";
+import { loadWeekRampTag } from "@wydolni/data/week-ramp-load";
 import { t } from "@wydolni/ui-tokens/i18n";
 import type { Repos } from "./model";
-
-const LOOKBACK_WEEKS = 4;
-
-async function loadTag(repos: Repos, weekStart: string): Promise<Tag | null> {
-  const first = addDays(weekStart, -7 * LOOKBACK_WEEKS);
-  const [activities, plan] = await Promise.all([
-    repos.nutrition.activitiesBetween(first, addDays(weekStart, -1)),
-    repos.nutrition.planDaysBetween(weekStart, addDays(weekStart, 6)),
-  ]);
-  if (!activities || !plan) return null;
-  const finished = weeklyLoadTotals(
-    activities.map((a) => ({ date: a.local_date, durationS: a.duration_s ?? 0, rpe: a.rpe, sport: a.sport })),
-    first,
-    LOOKBACK_WEEKS,
-  );
-  const planned = plannedWeekLoad(
-    plan
-      .filter((p) => p.status !== "skipped")
-      .map((p) => ({ date: p.day, durationS: p.planned_duration_s, unitCode: catalogCodeFromId(p.catalog_unit_id), race: p.race_id !== null })),
-  );
-  return upcomingWeekTag(finished, planned);
-}
 
 /** Shown only for the current plan week (its history is the 4 finished weeks before it); silent on any failure. */
 export function WeekRampTag({ repos, focus, today }: { repos: Repos; focus: string; today: string | null }) {
@@ -43,7 +19,7 @@ export function WeekRampTag({ repos, focus, today }: { repos: Repos; focus: stri
   useEffect(() => {
     if (!current) return;
     let cancelled = false;
-    void loadTag(repos, weekStart).then(
+    void loadWeekRampTag(repos.nutrition, weekStart).then(
       (tag) => {
         if (!cancelled) setState({ weekStart, tag });
       },

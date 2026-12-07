@@ -36,6 +36,7 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
+import { SyncBadge } from "@/components/ui/SyncBadge";
 import { useToast } from "@/components/ui/Toast";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
@@ -337,7 +338,15 @@ export function NutritionDay() {
         </AppText>
         <Button label="›" variant="secondary" accessibilityLabel={t("nutrition.date.next")} onPress={() => setDay(addDays(day, 1))} />
       </View>
-      {updatedAt !== null ? <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
+      {updatedAt !== null ? (
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.sm }}>
+          <SyncBadge
+            state={refreshFailed ? "offline" : "synced"}
+            labels={{ synced: t("common.syncSynced"), queued: (count) => t("common.syncQueued", { count }), offline: t("common.syncOffline") }}
+          />
+          <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} />
+        </View>
+      ) : null}
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
       <QuickLogRow
         accessibilityLabel={t("nutrition.quickLog.label")}
