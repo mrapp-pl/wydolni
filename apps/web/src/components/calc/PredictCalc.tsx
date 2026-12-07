@@ -66,9 +66,6 @@ export function PredictCalc() {
     <CalcLayout
       inputs={
         <>
-          <Disclosure summary={t("calc.common.advanced")}>
-            <UnitSwitch value={unit} onChange={setUnit} />
-          </Disclosure>
           <DistanceField label={t("calc.calculators.predict.fromResult")} value={distance} onChange={setDistance} unit={unit} />
           <TimeField value={time} onChange={setTime} />
           <Disclosure summary={t("calc.calculators.predict.cross.summary")} defaultOpen={time2 !== ""}>
@@ -76,6 +73,9 @@ export function PredictCalc() {
               <DistanceField label={t("calc.calculators.predict.cross.distance")} value={distance2} onChange={setDistance2} unit={unit} />
               <TimeField label={t("calc.calculators.predict.cross.time")} value={time2} onChange={setTime2} />
             </div>
+          </Disclosure>
+          <Disclosure summary={t("calc.common.advanced")}>
+            <UnitSwitch value={unit} onChange={setUnit} />
           </Disclosure>
         </>
       }

@@ -72,9 +72,6 @@ export function TrainingPacesCalc() {
             onChange={setSource}
             options={(["race", "test30"] as const).map((v) => ({ value: v, label: t(`calc.calculators.trainingPaces.sources.${v}`) }))}
           />
-          <Disclosure summary={t("calc.common.advanced")}>
-            <UnitSwitch value={unit} onChange={setUnit} />
-          </Disclosure>
           {source === "race" ? (
             <>
               <DistanceField value={distance} onChange={setDistance} unit={unit} />
@@ -102,6 +99,9 @@ export function TrainingPacesCalc() {
               </label>
             </>
           )}
+          <Disclosure summary={t("calc.common.advanced")}>
+            <UnitSwitch value={unit} onChange={setUnit} />
+          </Disclosure>
         </>
       }
       result={
