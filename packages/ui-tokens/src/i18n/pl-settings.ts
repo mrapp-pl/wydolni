@@ -41,6 +41,7 @@ export const plSettings = {
         csvEmpty: "Dziennik jest pusty, więc nie ma jeszcze czego pobrać.",
         xlsxTitle: "Miesiąc w arkuszu (XLSX)",
         xlsxLead: "Wybrany miesiąc: kalorie, waga, trening i plan. Plik powstaje na tym urządzeniu.",
+        phoneHint: "Arkusz miesiąca (XLSX) pobierzesz w zakładce Jedzenie, w karcie „Miesiąc w arkuszu (XLSX)”.",
       },
     },
     delete: {

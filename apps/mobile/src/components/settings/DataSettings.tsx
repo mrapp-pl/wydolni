@@ -97,6 +97,9 @@ export function DataSettings() {
       <AppText variant="label">{t("settings.data.export.title")}</AppText>
       <AppText tone="muted">{t("settings.data.export.lead")}</AppText>
       <Button variant="secondary" label={t("settings.data.export.shareAction")} onPress={exportData} disabled={busy} />
+      <AppText variant="caption" tone="muted">
+        {t("settings.data.export.more.phoneHint")}
+      </AppText>
 
       <AppText variant="label">{t("settings.data.delete.title")}</AppText>
       <AppText tone="muted">{t("settings.data.delete.lead")}</AppText>
