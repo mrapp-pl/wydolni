@@ -51,7 +51,7 @@ export function NutritionScreen() {
   if (!day || !data) {
     return (
       <PanelPage title={t("panel.nutrition.title")} backToMore>
-        <Loading text={t("common.loading")} error={error} onRetry={reload} />
+        <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />
       </PanelPage>
     );
   }

@@ -52,6 +52,22 @@ describe("Loading", () => {
     expect(html).not.toContain("Spróbuj ponownie");
   });
 
+  it("with `skeleton` shows one labelled status region of decorative blocks and no title bar", () => {
+    const html = renderToStaticMarkup(<Loading text="Wczytywanie…" skeleton="calendar" />);
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain('data-skeleton="calendar"');
+    expect(html).not.toContain("h-8 w-48");
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+  });
+
+  it("an error replaces the skeleton with the alert and retry", () => {
+    const html = renderToStaticMarkup(<Loading text="x" skeleton="cards" error onRetry={() => undefined} />);
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Spróbuj ponownie");
+    expect(html).not.toContain("data-skeleton");
+  });
+
   it("po błędzie wczytania pokazuje komunikat i przycisk „Spróbuj ponownie”", () => {
     const html = renderToStaticMarkup(<Loading text="Wczytywanie…" error onRetry={() => undefined} />);
     expect(html).toContain('role="alert"');
