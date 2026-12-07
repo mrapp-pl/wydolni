@@ -1,5 +1,6 @@
 // Weekly nutrition summary: plain numbers about how the week went (no advice). Pure functions, no I/O.
 
+import { isoWeekday } from "./calendar";
 import { addDays } from "./local-day";
 
 /** One day of a week as the summary needs it. `logged` = at least one meal was entered that day. */
@@ -168,4 +169,44 @@ export function proteinSpreadObservation(days: readonly (readonly ProteinSpreadM
   }
   if (counted < MIN_DAYS_FOR_SPREAD || dominant * 2 <= counted) return null;
   return { days: counted, dominantDays: dominant };
+}
+
+/** Weekend vs weekday intake needs this many logged weekend days (Sat/Sun) in the window. */
+export const MIN_WEEKEND_DAYS = 3;
+/** ...and this many logged weekdays (Mon-Fri). */
+export const MIN_WEEKDAY_DAYS = 8;
+/** Smallest relative difference between the two means worth a note (fraction of the weekday mean). */
+export const WEEKEND_DIFF_MIN = 0.15;
+
+export interface WeekendPattern {
+  weekendDays: number;
+  weekdayDays: number;
+  weekendAvgKcal: number;
+  weekdayAvgKcal: number;
+  /** weekend minus weekday, in percent of the weekday mean (rounded, signed) */
+  diffPct: number;
+}
+
+/**
+ * Compares mean intake of logged weekend days with logged weekdays over a window (the caller passes ~4 weeks).
+ * Only logged days count — an unlogged day is "not logged", never zero kcal. Returns null when data is thin
+ * or the difference is below `WEEKEND_DIFF_MIN`.
+ */
+export function weekendPattern(days: readonly { date: string; logged: boolean; eatenKcal: number }[]): WeekendPattern | null {
+  const logged = days.filter((d) => d.logged && Number.isFinite(d.eatenKcal) && d.eatenKcal > 0);
+  const weekend = logged.filter((d) => isoWeekday(d.date) >= 6);
+  const weekday = logged.filter((d) => isoWeekday(d.date) <= 5);
+  if (weekend.length < MIN_WEEKEND_DAYS || weekday.length < MIN_WEEKDAY_DAYS) return null;
+  const wkAvg = mean(weekend.map((d) => d.eatenKcal));
+  const wdAvg = mean(weekday.map((d) => d.eatenKcal));
+  if (wdAvg <= 0) return null;
+  const diff = Math.round((wkAvg / wdAvg - 1) * 1e6) / 1e6; // rounded so exactly 15% is not lost to float error
+  if (Math.abs(diff) < WEEKEND_DIFF_MIN) return null;
+  return {
+    weekendDays: weekend.length,
+    weekdayDays: weekday.length,
+    weekendAvgKcal: Math.round(wkAvg),
+    weekdayAvgKcal: Math.round(wdAvg),
+    diffPct: Math.round(diff * 100),
+  };
 }
