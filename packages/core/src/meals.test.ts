@@ -15,6 +15,7 @@ import {
   parseRecipeIngredients,
   recipePerServing,
   recipeTotals,
+  dayExtrasTotals,
   scaleExtras,
   scaleFood,
   sumExtras,
@@ -347,5 +348,35 @@ describe("rescaleMealValues", () => {
     expect(rescaleMealValues(meal, null, 2)).toBe(meal);
     expect(rescaleMealValues(meal, 0, 2)).toBe(meal);
     expect(rescaleMealValues(meal, 1, 0)).toBe(meal);
+  });
+});
+
+describe("dayExtrasTotals", () => {
+  it("sums only meals that know the value and reports coverage", () => {
+    const totals = dayExtrasTotals([
+      { sugar_g: 10.25, fiber_g: 4, sodium_mg: 300 },
+      { sugar_g: null, fiber_g: 2.5, sodium_mg: null },
+      { sugar_g: 5, fiber_g: null },
+    ]);
+    expect(totals.sugarG).toEqual({ value: 15.3, covered: 2 });
+    expect(totals.fiberG).toEqual({ value: 6.5, covered: 2 });
+    expect(totals.sodiumMg).toEqual({ value: 300, covered: 1 });
+    expect(totals.meals).toBe(3);
+  });
+
+  it("keeps a real zero but returns null when no meal has data", () => {
+    const totals = dayExtrasTotals([{ sugar_g: 0 }, {}]);
+    expect(totals.sugarG).toEqual({ value: 0, covered: 1 });
+    expect(totals.fiberG).toEqual({ value: null, covered: 0 });
+  });
+
+  it("ignores negative values and handles an empty day", () => {
+    expect(dayExtrasTotals([{ fiber_g: -3 }]).fiberG).toEqual({ value: null, covered: 0 });
+    expect(dayExtrasTotals([])).toEqual({
+      sugarG: { value: null, covered: 0 },
+      fiberG: { value: null, covered: 0 },
+      sodiumMg: { value: null, covered: 0 },
+      meals: 0,
+    });
   });
 });

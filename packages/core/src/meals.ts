@@ -137,6 +137,42 @@ export function sumExtras(items: Extras[]): Extras {
   return { sugarG: sum("sugarG", 1), fiberG: sum("fiberG", 1), sodiumMg: sum("sodiumMg", 0) };
 }
 
+/** Posiłek z opcjonalnymi wartościami jakości (kolumny `sugar_g`, `fiber_g`, `sodium_mg`); null = brak danych. */
+export interface MealExtrasRow {
+  sugar_g?: number | null;
+  fiber_g?: number | null;
+  sodium_mg?: number | null;
+}
+
+/** Suma jednej wartości jakości z liczbą posiłków, które ją mają. */
+export interface ExtraTotal {
+  value: number | null;
+  /** posiłki z tą wartością */
+  covered: number;
+}
+
+export interface DayExtrasTotals {
+  sugarG: ExtraTotal;
+  fiberG: ExtraTotal;
+  sodiumMg: ExtraTotal;
+  /** wszystkie posiłki dnia */
+  meals: number;
+}
+
+/**
+ * Cukry, błonnik i sód z całego dnia. Posiłki bez danej wartości są pomijane (nie liczą się jako zero),
+ * a `covered` / `meals` pokazuje, ile posiłków ją zna. Tylko opis — bez celów i ocen.
+ */
+export function dayExtrasTotals(meals: MealExtrasRow[]): DayExtrasTotals {
+  const total = (key: keyof MealExtrasRow, digits: number): ExtraTotal => {
+    const values = meals.map((m) => m[key]).filter(known);
+    if (values.length === 0) return { value: null, covered: 0 };
+    const f = 10 ** digits;
+    return { value: Math.round(values.reduce((a, b) => a + b, 0) * f) / f, covered: values.length };
+  };
+  return { sugarG: total("sugar_g", 1), fiberG: total("fiber_g", 1), sodiumMg: total("sodium_mg", 0), meals: meals.length };
+}
+
 /** Wiersz posiłku w kształcie tabeli `meals` (wartości to migawka z chwili wpisu). */
 export interface MealValues {
   kcal: number | null;
