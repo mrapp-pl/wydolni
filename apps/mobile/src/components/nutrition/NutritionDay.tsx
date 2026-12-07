@@ -6,7 +6,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, RefreshControl, View } from "react-native";
 import { followToday } from "@wydolni/core/calendar";
-import { addDays, localDay } from "@wydolni/core/local-day";
+import { addDays, isDay, localDay } from "@wydolni/core/local-day";
 import { DAY_KINDS, carbsTargetLabel, dayBalance, mealTotals } from "@wydolni/core/meals";
 import { WATER } from "@wydolni/core/water";
 import { weightTrend } from "@wydolni/core/wellness";
@@ -213,7 +213,13 @@ export function NutritionDay() {
     return () => sub.remove();
   }, [syncToday]);
   // Skok z „Szybkiego dodawania” (Dziś): ?focus=meal|water przewija do sekcji, gdy dane są już wczytane.
-  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const { focus, day: dayParam } = useLocalSearchParams<{ focus?: string; day?: string }>();
+  // Skok z karty „Wczoraj jest puste” (Dziś): ?day=YYYY-MM-DD otwiera ten dzień (tylko poprawna data, nie z przyszłości).
+  const [seenDayParam, setSeenDayParam] = useState<string | undefined>(undefined);
+  if (dayParam !== seenDayParam) {
+    setSeenDayParam(dayParam);
+    if (typeof dayParam === "string" && isDay(dayParam) && dayParam <= localDay()) setDay(dayParam);
+  }
   const scrollRef = useRef<ScreenHandle>(null);
   const sectionY = useRef<Record<string, number>>({});
   const scrolledFor = useRef<string | null>(null);

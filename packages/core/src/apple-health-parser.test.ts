@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appleDateToIso, createAppleHealthParser, parseAppleHealthExport } from "./apple-health-parser";
+import { appleDateToIso, createAppleHealthParser, findAppleExportEntry, parseAppleHealthExport } from "./apple-health-parser";
 import { mapHealthRecords } from "./health-import";
 
 const rec = (type: string, extra: string) =>
@@ -197,5 +197,17 @@ describe("wejście wrogie lub zepsute", () => {
   it("pusty i śmieciowy tekst nie rzucają", () => {
     expect(parseAppleHealthExport("").records).toEqual([]);
     expect(parseAppleHealthExport("<<<>>> &&& <Record").records).toEqual([]);
+  });
+});
+
+describe("findAppleExportEntry", () => {
+  const e = (name: string, size = 1) => ({ name, size, isDirectory: false });
+  it("picks export.xml, not the CDA copy or route files", () => {
+    const hit = findAppleExportEntry([e("apple_health_export/export_cda.xml", 999), e("apple_health_export/workout-routes/route_1.gpx"), e("apple_health_export/export.xml", 5)]);
+    expect(hit?.name).toBe("apple_health_export/export.xml");
+  });
+  it("accepts a bare file name and returns null when absent", () => {
+    expect(findAppleExportEntry([e("export.xml")])?.name).toBe("export.xml");
+    expect(findAppleExportEntry([e("notes.txt"), { name: "export.xml/", size: 0, isDirectory: true }])).toBeNull();
   });
 });

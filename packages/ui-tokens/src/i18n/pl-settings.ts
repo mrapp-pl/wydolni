@@ -119,6 +119,28 @@ export const plSettings = {
         strava_not_allowed: "dane ze Stravy są wyłączone",
         bad_id: "brak identyfikatora",
         bad_time: "błędny czas",
+        bad_value: "błędna wartość",
+        bad_unit: "nieobsługiwana jednostka",
+      },
+    },
+    appleImport: {
+      title: "Import z Apple Health: kroki, sen, tętno spoczynkowe, HRV, waga",
+      lead: "W aplikacji Zdrowie na iPhonie wybierz profil → „Eksportuj wszystkie dane zdrowotne”, a potem wskaż tutaj plik ZIP albo export.xml. Plik jest czytany w tej przeglądarce kawałkami i nigdzie nie wysyłany; duży eksport może potrwać kilkadziesiąt sekund. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia. Treningi z tego pliku na razie nie są wczytywane.",
+      choose: "Wybierz plik eksportu",
+      reading: "Czytam plik… {percent}%",
+      fields: "Kroki: {steps} · sen: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} · waga: {weight} (liczba dni)",
+      noData: "W tym pliku nie znaleźliśmy użytecznych danych o krokach, śnie, tętnie spoczynkowym, HRV ani wadze.",
+      errors: {
+        TOO_BIG: "Plik jest za duży do wczytania w przeglądarce (limit: 600 MB). Spróbuj wyeksportować mniej danych.",
+        NO_EXPORT_XML: "W archiwum nie ma pliku export.xml. Wybierz ZIP z aplikacji Zdrowie albo sam plik export.xml.",
+        CORRUPT: "Nie udało się odczytać pliku — wygląda na uszkodzony lub niepełny.",
+        UNSUPPORTED: "To nie jest eksport z aplikacji Zdrowie (oczekujemy pliku ZIP albo export.xml).",
+      },
+      parseErrors: {
+        oversized_tag: "Plik zawiera nietypowo długi wpis, więc go odrzuciliśmy.",
+        unsafe_dtd: "Plik zawiera niebezpieczne definicje XML, więc go odrzuciliśmy.",
+        too_many_elements: "Plik ma zbyt wiele wpisów, żeby wczytać go w całości.",
+        bad_nesting: "Struktura pliku jest nietypowa, więc go odrzuciliśmy.",
       },
     },
     rows: {

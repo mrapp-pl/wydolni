@@ -11,7 +11,7 @@ import { trendsObservations } from "@wydolni/core/week-observations";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
-import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
+import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyBarsView, weeklyMeans } from "@wydolni/core/trends";
 import { radius, space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
@@ -58,26 +58,23 @@ function forecastText(f: WeightTrendCard["forecast"], today: string): string | n
   }
 }
 
-/** Średnie tygodni jako słupki (skala od najmniejszej do największej wartości; ostatni tydzień w kolorze akcentu). */
+/** Średnie tygodni jako słupki (układ liczy core: skala min–max, ale płasko przy zmianie < 3% średniej; ostatni tydzień w kolorze akcentu). */
 function WeekBars({ values, label }: { values: (number | null)[]; label: string }) {
   const { c } = useAppTheme();
-  const known = values.filter((v): v is number => v !== null);
-  if (known.length === 0) return null;
-  const min = Math.min(...known);
-  const max = Math.max(...known);
-  const height = (v: number) => (max === min ? 24 : 8 + ((v - min) / (max - min)) * 40);
+  const view = weeklyBarsView(values);
+  if (view.first === null) return null;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "flex-end", gap: 2, height: 48 }}>
-      {values.map((v, i) => (
+      {view.fractions.map((f, i) => (
         <View
           key={i}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
           style={{
             flex: 1,
-            height: v === null ? 2 : height(v),
+            height: f === null ? 2 : 8 + f * 40,
             borderRadius: radius.control / 2,
-            backgroundColor: v === null ? c.line : i === values.length - 1 ? c.accent : c.muted,
+            backgroundColor: f === null ? c.line : i === values.length - 1 ? c.accent : c.muted,
           }}
         />
       ))}
@@ -85,13 +82,18 @@ function WeekBars({ values, label }: { values: (number | null)[]; label: string 
   );
 }
 
+/** Signed change text for the "start → now (change)" line under each chart. */
+function signedChange(change: number, format: (v: number) => string): string {
+  return `${change > 0 ? "+" : change < 0 ? "−" : ""}${format(Math.abs(change))}`;
+}
+
 const METRICS: { key: TrendMetric | "weightAvg"; title: () => string; format: (v: number) => string }[] = [
-  { key: "weightAvg", title: () => t("goals.trends.weight"), format: (v) => `${fmt(v, 1)} kg` },
-  { key: "intakeKcal", title: () => t("goals.trends.kcal"), format: (v) => `${fmt(v, 0)} kcal` },
+  { key: "weightAvg", title: () => t("goals.trends.weight"), format: (v) => `${fmt(v, 1)} ${t("goals.trends.unit.kg")}` },
+  { key: "intakeKcal", title: () => t("goals.trends.kcal"), format: (v) => `${fmt(v, 0)} ${t("goals.trends.unit.kcal")}` },
   { key: "steps", title: () => t("goals.trends.steps"), format: (v) => fmt(v, 0) },
-  { key: "sleepHours", title: () => t("goals.trends.sleep"), format: (v) => `${fmt(v, 1)} h` },
-  { key: "rhr", title: () => t("goals.trends.rhr"), format: (v) => `${fmt(v, 0)} ud./min` },
-  { key: "hrv", title: () => t("goals.trends.hrv"), format: (v) => `${fmt(v, 0)} ms` },
+  { key: "sleepHours", title: () => t("goals.trends.sleep"), format: (v) => `${fmt(v, 1)} ${t("goals.trends.unit.h")}` },
+  { key: "rhr", title: () => t("goals.trends.rhr"), format: (v) => `${fmt(v, 0)} ${t("goals.trends.unit.bpm")}` },
+  { key: "hrv", title: () => t("goals.trends.hrv"), format: (v) => `${fmt(v, 0)} ${t("goals.trends.unit.ms")}` },
   { key: "mood", title: () => t("goals.trends.mood"), format: (v) => fmt(v, 1) },
   { key: "energy", title: () => t("goals.trends.energy"), format: (v) => fmt(v, 1) },
 ];
@@ -283,6 +285,7 @@ function TrendsScreen() {
         const values = m.key === "weightAvg" ? s.weightAvg7 : s.values[m.key];
         const summary = m.key === "weightAvg" ? s.summary.weightKg : s.summary[m.key];
         const weekly = weeklyMeans(values);
+        const barsView = weeklyBarsView(weekly);
         return (
           <Card key={m.key}>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.sm }}>
@@ -304,6 +307,12 @@ function TrendsScreen() {
             ) : (
               <AppText tone="muted">{t("goals.trends.noData")}</AppText>
             )}
+            {summary.count > 0 && barsView.first !== null && barsView.last !== null && barsView.change !== null ? (
+              <AppText variant="caption" tone="muted">
+                {t("goals.trends.startNow", { start: m.format(barsView.first), now: m.format(barsView.last), change: signedChange(barsView.change, m.format) })}
+                {barsView.flat ? ` · ${t("goals.trends.flatNote")}` : ""}
+              </AppText>
+            ) : null}
             {m.key === "weightAvg" && s.weightAvgChangeKg !== null ? (
               <AppText variant="caption" tone="muted">
                 {t("goals.trends.change", { value: `${s.weightAvgChangeKg > 0 ? "+" : s.weightAvgChangeKg < 0 ? "−" : ""}${fmt(Math.abs(s.weightAvgChangeKg), 1)} kg` })}
