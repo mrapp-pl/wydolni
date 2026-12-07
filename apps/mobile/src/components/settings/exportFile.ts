@@ -1,11 +1,13 @@
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import { todayLocal } from "@wydolni/core/calendar";
+import { type CsvExportKind, loadCsvExport } from "@wydolni/data/csv-export";
 import { exportAllData, exportFileName, serializeExport } from "@wydolni/data/account";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { store } from "@/lib/data";
 
 // Eksport wszystkich danych (JSON) i arkusz miesięczny żywienia (XLSX, `nutrition/exportXlsx.ts`).
-const EXPORT_FILE = /^wydolni-(dane-\d{4}-\d{2}-\d{2}\.json|\d{4}-\d{2}\.xlsx|\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.gpx)$/;
+const EXPORT_FILE = /^wydolni-(dane-\d{4}-\d{2}-\d{2}\.json|\d{4}-\d{2}\.xlsx|(treningi|dane-ciala)-\d{4}-\d{2}-\d{2}\.csv|\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.gpx)$/;
 
 export type ExportResult = { kind: "shared"; file: string } | { kind: "unavailable" } | { kind: "error" };
 
@@ -28,6 +30,26 @@ export async function shareExport(source: "device" | "active" = "device"): Promi
       dialogTitle: t("settings.data.export.shareTitle"),
     });
     return { kind: "shared", file: name };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
+/** CSV treningów albo danych ciała (te same pliki co w wersji web); `empty` gdy nie ma czego eksportować. */
+export async function shareCsv(kind: CsvExportKind): Promise<ExportResult | { kind: "empty" }> {
+  if (!(await Sharing.isAvailableAsync())) return { kind: "unavailable" };
+  try {
+    const out = await loadCsvExport(store, kind, todayLocal());
+    if (!out) return { kind: "empty" };
+    const file = new File(Paths.cache, out.name);
+    file.create({ overwrite: true });
+    await file.write(out.text);
+    await Sharing.shareAsync(file.uri, {
+      mimeType: "text/csv",
+      UTI: "public.comma-separated-values-text",
+      dialogTitle: t("settings.data.export.shareTitle"),
+    });
+    return { kind: "shared", file: out.name };
   } catch {
     return { kind: "error" };
   }
