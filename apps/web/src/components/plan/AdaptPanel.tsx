@@ -14,6 +14,7 @@ import { repos } from "./data";
 import { dayLabel } from "./format";
 import { SectionTitle, Segmented, Select } from "./ui";
 import { Notice } from "@/components/ui/Notice";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 /** Kotwica, która otwiera panel „Nie czuję się na 100%” (np. z pulpitu). */
 export const FEELING_HASH = "#samopoczucie";
@@ -128,7 +129,7 @@ export function FeelingPanel({ today, onApplied }: { today: string; onApplied: (
       <Notice tone={reason === "tired" ? "info" : "warn"}>{t(reason === "tired" ? "plan.adapt.adviceTired" : reason === "ill" ? "plan.adapt.adviceIll" : "plan.adapt.advicePain")}</Notice>
       {data ? (
         changes.length === 0 ? (
-          <p className="text-md text-muted">{t("plan.adapt.nothing")}</p>
+          <EmptyState icon="check" text={t("plan.adapt.nothing")} />
         ) : (
           <div className="flex flex-col gap-2">
             <h3 className="text-md font-semibold text-ink">{t("plan.adapt.preview")}</h3>
