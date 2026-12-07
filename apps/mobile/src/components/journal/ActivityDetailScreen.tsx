@@ -20,6 +20,7 @@ import { Screen } from "@/components/ui/Screen";
 import { Stat as UiStat } from "@/components/ui/Stat";
 import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
+import { RaceReviewCard } from "./RaceReviewCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { shareActivityGpx } from "./exportGpx";
@@ -260,6 +261,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           />
         </Section>
       ) : null}
+
+      {analysis && analysis.splits.length > 1 ? <RaceReviewCard activityId={a.id} source={a.source} splits={analysis.splits} /> : null}
 
       {intervals ? (
         <Section title={t("journal.detail.intervals")} note={t("journal.detail.intervalsNote")}>
