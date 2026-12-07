@@ -6,6 +6,7 @@ import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { weightTrendCard } from "@wydolni/core/weight-trend-card";
+import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { trendsObservations } from "@wydolni/core/week-observations";
@@ -31,6 +32,7 @@ import { goalRepos, HISTORY_DAYS } from "./model";
 import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
 import { WeightTrendCard } from "./WeightTrendCard";
+import { IntakeWeightCard } from "./IntakeWeightCard";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
@@ -70,6 +72,7 @@ export function TrendsScreen() {
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
+  const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const sleep = sleepConsistency(days, today);
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
@@ -358,6 +361,7 @@ export function TrendsScreen() {
       ) : null}
 
       <WeightTrendCard model={weightCard} today={today} />
+      {intakeWeight.show ? <IntakeWeightCard line={intakeWeight} /> : null}
 
       <Card className="flex flex-col gap-2" data-testid="patterns-card">
         <details className="group">

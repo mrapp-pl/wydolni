@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -208,5 +208,35 @@ describe("weekendPattern", () => {
     const kcal = (wd: number) => (wd >= 6 ? 2600 : 2000);
     expect(weekendPattern(mk(kcal, (d) => isoWeekday(d) <= 5 && d > "2026-11-10"))).toBeNull(); // 7 weekdays
     expect(weekendPattern(mk(kcal, (d) => isoWeekday(d) <= 5 && d > "2026-11-11"))).not.toBeNull(); // 8 weekdays
+  });
+});
+
+describe("proteinDistribution", () => {
+  const m = (slot: string, proteinG: number, lowConfidence = false): ProteinSpreadMeal => ({ slot, proteinG, lowConfidence });
+
+  it("sums grams per slot and flags one slot above 60%", () => {
+    const out = proteinDistribution([m("lunch", 40), m("lunch", 20), m("dinner", 20), m("breakfast", 20)], true);
+    expect(out?.totalG).toBe(100);
+    expect(out?.bySlot).toEqual([{ slot: "lunch", proteinG: 60 }, { slot: "dinner", proteinG: 20 }, { slot: "breakfast", proteinG: 20 }]);
+    expect(out?.dominant).toBeNull(); // exactly 60% is not flagged
+    expect(proteinDistribution([m("lunch", 61), m("dinner", 39)], true)?.dominant).toEqual({ slot: "lunch", sharePct: 61 });
+  });
+
+  it("does not flag a day with fewer than 2 meals or under 40 g", () => {
+    expect(proteinDistribution([m("lunch", 80)], true)?.dominant).toBeNull();
+    expect(proteinDistribution([m("lunch", 30), m("dinner", 9)], true)?.dominant).toBeNull(); // 39 g
+    expect(proteinDistribution([m("lunch", 30), m("dinner", 10)], true)?.dominant).toEqual({ slot: "lunch", sharePct: 75 }); // 40 g
+  });
+
+  it("never judges a day that is not over", () => {
+    const out = proteinDistribution([m("breakfast", 70), m("lunch", 10)], false);
+    expect(out?.totalG).toBe(80);
+    expect(out?.dominant).toBeNull();
+  });
+
+  it("ignores low-confidence items and invalid grams; no protein -> null", () => {
+    expect(proteinDistribution([m("lunch", 50, true), m("dinner", 30), m("snack", 20)], true)?.dominant).toBeNull();
+    expect(proteinDistribution([m("lunch", Number.NaN), m("dinner", -5)], true)).toBeNull();
+    expect(proteinDistribution([], true)).toBeNull();
   });
 });

@@ -171,6 +171,42 @@ export function proteinSpreadObservation(days: readonly (readonly ProteinSpreadM
   return { days: counted, dominantDays: dominant };
 }
 
+/** A single day needs at least this much protein logged before its distribution says anything. */
+export const MIN_PROTEIN_FOR_DAY_SPREAD_G = 40;
+/** A day needs at least this many protein-carrying meals to be judged. */
+export const MIN_MEALS_FOR_DAY_SPREAD = 2;
+/** One meal holding strictly more than this share of the day's protein is flagged. */
+export const DAY_SPREAD_DOMINANT_SHARE = 0.6;
+
+export interface ProteinDistribution {
+  /** grams of protein per meal slot, in order of first appearance (slots without protein are left out) */
+  bySlot: { slot: string; proteinG: number }[];
+  totalG: number;
+  /** the slot holding more than `DAY_SPREAD_DOMINANT_SHARE` of the day's protein; null = nothing to flag */
+  dominant: { slot: string; sharePct: number } | null;
+}
+
+/**
+ * Protein per meal slot for one day, plus a flag when one slot holds most of it. `dayOver` must be false for today
+ * (a partial day is never judged: grams are still returned, but `dominant` stays null). Less than
+ * `MIN_MEALS_FOR_DAY_SPREAD` meals or `MIN_PROTEIN_FOR_DAY_SPREAD_G` g -> no flag. Low-confidence items are left out.
+ * Returns null for a day without protein.
+ */
+export function proteinDistribution(items: readonly ProteinSpreadMeal[], dayOver: boolean): ProteinDistribution | null {
+  const bySlot = new Map<string, number>();
+  for (const m of items) {
+    if (m.lowConfidence) continue;
+    const g = clean(m.proteinG);
+    if (g > 0) bySlot.set(m.slot, (bySlot.get(m.slot) ?? 0) + g);
+  }
+  if (bySlot.size === 0) return null;
+  const rows = [...bySlot].map(([slot, proteinG]) => ({ slot, proteinG }));
+  const totalG = rows.reduce((sum, r) => sum + r.proteinG, 0);
+  const top = rows.reduce((best, r) => (r.proteinG > best.proteinG ? r : best));
+  const flag = dayOver && rows.length >= MIN_MEALS_FOR_DAY_SPREAD && totalG >= MIN_PROTEIN_FOR_DAY_SPREAD_G && top.proteinG / totalG > DAY_SPREAD_DOMINANT_SHARE;
+  return { bySlot: rows, totalG, dominant: flag ? { slot: top.slot, sharePct: Math.round((top.proteinG / totalG) * 100) } : null };
+}
+
 /** Weekend vs weekday intake needs this many logged weekend days (Sat/Sun) in the window. */
 export const MIN_WEEKEND_DAYS = 3;
 /** ...and this many logged weekdays (Mon-Fri). */

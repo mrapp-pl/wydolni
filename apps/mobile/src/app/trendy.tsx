@@ -4,10 +4,12 @@ import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
+import { monthRecords } from "@wydolni/core/month-records";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
@@ -24,7 +26,7 @@ import { WeekMissedCard } from "@/components/goals/WeekMissedCard";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { Chips, fmt } from "@/components/nutrition/parts";
-import { dayMonth } from "@/components/plan/format";
+import { dayLabel, dayMonth } from "@/components/plan/format";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -36,14 +38,15 @@ const activitiesRepo = createActivitiesRepo(store);
 
 async function load(today: string) {
   const weekStart = startOfWeek(today);
-  const [trends, goal, runs, planRows, activities] = await Promise.all([
+  const [trends, goal, runs, planRows, activities, monthRuns] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos.plan.listRange(weekStart, addDays(weekStart, 6)),
     activitiesRepo.list().catch(() => []),
+    planRepos.plan.executedRuns(addDays(today, -400), today),
   ]);
-  return { ...trends, runs, planRows, activities, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, activities, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -119,7 +122,9 @@ function TrendsScreen() {
   const weekObs = trendsObservations({ days, runs: runDays, today });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
+  const records = monthRecords(data.monthRuns, today);
   const sleep = sleepConsistency(days, today);
+  const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const forecast = forecastText(weightCard.forecast, today);
   const signed = (v: number, digits: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v), digits)}`;
@@ -170,6 +175,20 @@ function TrendsScreen() {
         </AppText>
       </Card>
       <WeekConsistencyCard planRows={data.planRows} runDates={data.runs.map((r) => r.date)} today={today} />
+      {records ? (
+        <Card>
+          <AppText variant="title">{t("goals.trends.records.title")}</AppText>
+          <AppText>• {t("goals.trends.records.days", { current: records.current.trainingDays, previous: records.previous.trainingDays })}</AppText>
+          <AppText>• {t("goals.trends.records.km", { current: fmt(records.current.distanceKm, 1), previous: fmt(records.previous.distanceKm, 1) })}</AppText>
+          <AppText>
+            • {t("goals.trends.records.longest", { km: fmt(records.current.longestKm, 1), date: records.current.longestDate ? dayLabel(records.current.longestDate) : "" })}
+            {records.longestIsPersonalBest ? ` ${t("goals.trends.records.best")}` : ""}
+          </AppText>
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.records.note")}
+          </AppText>
+        </Card>
+      ) : null}
       <WeekMissedCard planRows={data.planRows} runs={data.runs} today={today} />
       <LoadCard rows={data.activities} today={today} />
       {sleep ? (
@@ -218,6 +237,34 @@ function TrendsScreen() {
           {t("goals.trends.patterns.note")}
         </AppText>
       </Card>
+      {intakeWeight.show ? (
+        <Card>
+          <AppText variant="title">{t("goals.trends.intakeWeight.title")}</AppText>
+          <AppText>
+            {`${t(`goals.trends.intakeWeight.${intakeWeight.intake}`, { gap: fmt(Math.abs(intakeWeight.gapKcal), 0) })} ${t(
+              intakeWeight.trend === "up" ? "goals.trends.intakeWeight.trendUp" : intakeWeight.trend === "down" ? "goals.trends.intakeWeight.trendDown" : "goals.trends.intakeWeight.trendFlat",
+            )} ${t(intakeWeight.consistent ? "goals.trends.intakeWeight.consistent" : "goals.trends.intakeWeight.mixed")}`}
+          </AppText>
+          {intakeWeight.partialLogging ? (
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.intakeWeight.partial", { logged: intakeWeight.loggedDays, window: intakeWeight.windowDays })}
+            </AppText>
+          ) : null}
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.intakeWeight.numbers", {
+              avg: fmt(intakeWeight.avgIntakeKcal, 0),
+              logged: intakeWeight.loggedDays,
+              window: intakeWeight.windowDays,
+              tdee: fmt(intakeWeight.tdeeKcal, 0),
+              trend: signed(intakeWeight.trendKgPerWeek, 2),
+              weighIns: intakeWeight.weighIns,
+            })}
+          </AppText>
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.intakeWeight.note")}
+          </AppText>
+        </Card>
+      ) : null}
       <Card>
         <AppText variant="title">{t("goals.trends.weightTrend.title")}</AppText>
         {weightCard.status === "thin" ? (
