@@ -78,12 +78,12 @@ export function PaceCalc() {
             onChange={setSolveFor}
             options={(["pace", "time", "distance"] as const).map((v) => ({ value: v, label: t(`calc.calculators.pace.solve.${v}`) }))}
           />
-          <Disclosure summary={t("calc.common.advanced")}>
-            <UnitSwitch value={unit} onChange={setUnit} />
-          </Disclosure>
           {solveFor !== "distance" ? <DistanceField value={distance} onChange={setDistance} unit={unit} /> : null}
           {solveFor !== "time" ? <TimeField value={time} onChange={setTime} /> : null}
           {solveFor !== "pace" ? <PaceField value={pace} onChange={setPace} unit={unit} /> : null}
+          <Disclosure summary={t("calc.common.advanced")}>
+            <UnitSwitch value={unit} onChange={setUnit} />
+          </Disclosure>
         </>
       }
       result={

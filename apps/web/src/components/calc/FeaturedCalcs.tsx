@@ -1,6 +1,5 @@
 import { calcExample } from "@wydolni/core/calc-examples";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { CardGrid, CardGridItem } from "@/components/ui/CardGrid";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ToolCard } from "@/components/ui/ToolCard";
 import { FEATURED } from "./goals";
@@ -19,11 +18,11 @@ export function FeaturedCalcs({ basePath }: { basePath: string }) {
       <h2 id="calc-featured" className="text-lg font-semibold text-ink">
         {t("calc.hub.featuredTitle")}
       </h2>
-      <CardGrid>
+      <ul className="-mx-4 flex list-none snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 wide:grid-cols-3">
         {items.map(({ id, value }) => {
           const copy = (k: "benefit" | "example" | "unit") => t(`calc.hub.featured.${id as "pace"}.${k}`);
           return (
-            <CardGridItem key={id}>
+            <li key={id} className="flex w-[78%] shrink-0 snap-start flex-col scroll-mx-4 sm:w-auto sm:shrink [&>*]:flex-1">
               <ToolCard
                 href={`${basePath}/${calcById(id).slug}`}
                 title={t(`calc.calculators.${id}.name`)}
@@ -33,10 +32,10 @@ export function FeaturedCalcs({ basePath }: { basePath: string }) {
                 exampleUnit={copy("unit")}
                 icon={<Icon name={ICON[id] ?? "calculators"} size={20} />}
               />
-            </CardGridItem>
+            </li>
           );
         })}
-      </CardGrid>
+      </ul>
     </section>
   );
 }
