@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { addDays } from "@wydolni/core/calendar";
+import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { weightTrendCard } from "@wydolni/core/weight-trend-card";
 import { patternsCard } from "@wydolni/core/patterns-card";
+import { toAdaptDay } from "@/components/plan/adapt";
+import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
+import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
+import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -27,13 +31,16 @@ import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
 async function load(today: string) {
   const r = goalRepos();
-  const [trends, goal, runs] = await Promise.all([
+  const [trends, goal, runs, planRows] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     r.goals.activeOf("weight"),
     planRepos().plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
+    planRepos().plan.listRange(startOfWeek(today), addDays(startOfWeek(today), 6)),
   ]);
-  return { ...trends, runs, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
+
+const weekdayShort = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("pl-PL", { weekday: "short", timeZone: "UTC" });
 
 const unit = (key: "kg" | "kcal" | "steps" | "h" | "bpm" | "ms" | "pts") => t(`goals.trends.unit.${key}`);
 
@@ -52,7 +59,10 @@ export function TrendsScreen() {
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
+  const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date) });
+  const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
+  const sleep = sleepConsistency(days, today);
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
   // TDEE tygodniowe na dni tygodnia (tylko wynik z Twoich danych — wzór nie jest „trendem”).
@@ -206,6 +216,20 @@ export function TrendsScreen() {
         </ButtonLink>
       </div>
 
+      {deltas.length > 0 ? (
+        <Card className="flex flex-col gap-2" data-testid="week-deltas">
+          <SectionTitle>{t("goals.trends.deltas.title")}</SectionTitle>
+          <ul className="flex flex-wrap gap-2">
+            {deltas.map((d) => (
+              <li key={d.key} className="rounded-pill border border-line px-3 py-1 text-sm text-ink">
+                {t(`goals.trends.deltas.${d.key}`, weekDeltaParams(d, fmt))}
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted">{t("goals.trends.deltas.note")}</p>
+        </Card>
+      ) : null}
+
       <Card className="flex flex-col gap-3">
         <SectionTitle>{t("goals.trends.insights")}</SectionTitle>
         {insights.length > 0 ? (
@@ -223,6 +247,28 @@ export function TrendsScreen() {
         <p className="text-sm text-muted">{t("goals.trends.insightsNote")}</p>
       </Card>
 
+      <Card className="flex flex-col gap-2" data-testid="week-consistency">
+        <SectionTitle>{t("goals.trends.consistency.title")}</SectionTitle>
+        {consistency ? (
+          <>
+            <p className="text-md text-ink">
+              {t(`goals.trends.consistency.${weekSentenceKind(consistency)}`, { planned: consistency.planned, done: consistency.finished })}
+            </p>
+            <ul className="flex flex-wrap gap-2" aria-label={t("goals.trends.consistency.listLabel")}>
+              {consistency.sessions.map((s) => (
+                <li key={s.id} className="rounded-md border border-line px-2 py-1 text-sm text-ink">
+                  <span className="capitalize">{weekdayShort(s.date)}</span> · {t(`goals.trends.consistency.${s.state}`)}
+                </li>
+              ))}
+            </ul>
+            {consistency.extraRuns > 0 ? <p className="text-sm text-muted">{t("goals.trends.consistency.extra", { count: consistency.extraRuns })}</p> : null}
+            <p className="text-sm text-muted">{t("goals.trends.consistency.note")}</p>
+          </>
+        ) : (
+          <p className="text-md text-muted">{t("goals.trends.consistency.empty")}</p>
+        )}
+      </Card>
+
       {volume ? (
         <Card className="flex flex-col gap-1" data-testid="volume-vs-usual">
           <SectionTitle>{t("goals.trends.volume.title")}</SectionTitle>
@@ -230,6 +276,19 @@ export function TrendsScreen() {
             {t(`goals.trends.volume.${volume.label}`, { pct: volume.pct, km: fmt(volume.km, 1), usual: fmt(volume.usualKm, 1) })}
           </p>
           <p className="text-sm text-muted">{t("goals.trends.volume.basis", { usual: fmt(volume.usualKm, 1), count: volume.windows })}</p>
+        </Card>
+      ) : null}
+
+      {sleep ? (
+        <Card className="flex flex-col gap-1" data-testid="sleep-consistency">
+          <SectionTitle>{t("goals.trends.sleepConsistency.title")}</SectionTitle>
+          <p className="text-md text-ink">
+            {t("goals.trends.sleepConsistency.line", { avg: fmt(sleep.averageHours, 1), nights: sleep.nights, spread: sleep.spreadMinutes })}
+          </p>
+          {sleep.shorterNights && sleep.usualHours !== null ? (
+            <p className="text-md text-ink">{t("goals.trends.sleepConsistency.shorter", { count: sleep.shorterNights, usual: fmt(sleep.usualHours, 1) })}</p>
+          ) : null}
+          <p className="text-sm text-muted">{t("goals.trends.sleepConsistency.note")}</p>
         </Card>
       ) : null}
 

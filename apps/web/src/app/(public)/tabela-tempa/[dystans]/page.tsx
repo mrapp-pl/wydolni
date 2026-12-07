@@ -20,6 +20,7 @@ import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 // Zamknięta lista adresów: nieznany adres → HTTP 404 z `noindex`.
 // Przy budowie tylko wybrane adresy (lib/prerender.ts); pozostałe renderują się przy pierwszym wejściu i trafiają do pamięci ISR.
@@ -161,7 +162,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
       <PaceTablePrintSheet title={title} rows={rows} />
       {def.ultra ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.ultra.splitsTitle")}</h2>
+          <SectionTitle size="lg">{tc("calc.paceTable.ultra.splitsTitle")}</SectionTitle>
           <Card>
             <ScrollRegion label={tc("calc.paceTable.ultra.splitsCaption")}>
               <table className="w-full text-md">
@@ -194,7 +195,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
       ) : null}
       <p className="max-w-prose text-xs text-muted">{tc("calc.paceTable.disclaimer")}</p>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.linksTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {links.map((l) => (
             <li key={l.href}>
@@ -206,7 +207,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
         </ul>
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.others")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.others")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {PACE_TABLE_DISTANCES.filter((d) => d.slug !== def.slug).map((d) => (
             <li key={d.slug}>

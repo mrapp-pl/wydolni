@@ -35,12 +35,15 @@ export const footerAboutNav: { href: string; label: MessageKey; plain?: boolean 
   { href: "/pomoz", label: "help.footerLink" },
 ];
 
+/** Kalendarz dnia (ux-kierunek §4, slot 2) mieszka pod `/app/zywienie/kalendarz` — adres bez zmian. */
+const CALENDAR_HREF = "/app/zywienie/kalendarz";
 const dashboard: NavItem = { href: "/app", label: "nav.dashboard", icon: "dashboard" };
 const plan: NavItem = { href: "/app/plan", label: "nav.plan", icon: "plan" };
 const activities: NavItem = { href: "/app/dziennik", label: "nav.journal", icon: "run" };
 const races: NavItem = { href: "/app/starty", label: "nav.races", icon: "races" };
 const shoes: NavItem = { href: "/app/buty", label: "nav.shoes", icon: "shoes" };
 const nutrition: NavItem = { href: "/app/zywienie", label: "nav.nutrition", icon: "nutrition" };
+const calendar: NavItem = { href: CALENDAR_HREF, label: "nav.calendar", icon: "plan" };
 const goals: NavItem = { href: "/app/cele", label: "nav.goals", icon: "goals" };
 const trends: NavItem = { href: "/app/trendy", label: "nav.trends", icon: "trends" };
 const calculators: NavItem = { href: "/app/kalkulatory", label: "nav.calculators", icon: "calculators" };
@@ -83,10 +86,10 @@ function baseNav(type: UserType): PanelNavigation {
   if (type === "lifestyle") {
     return {
       tabs: [dashboard, nutrition, activities],
-      more: [goals, trends, calculators, profile, connections, settings],
+      more: [calendar, goals, trends, calculators, profile, connections, settings],
       groups: [
         { label: null, items: [dashboard] },
-        { label: "nav.groupHealth", items: [nutrition, goals, trends] },
+        { label: "nav.groupHealth", items: [nutrition, calendar, goals, trends] },
         { label: "nav.groupMove", items: [activities] },
         tools,
       ],
@@ -97,19 +100,23 @@ function baseNav(type: UserType): PanelNavigation {
     return {
       // Decyzja 77: biegacz zachowuje Plan na pasku, dopóki nie dojdzie Kalendarz (wtedy zajmie to miejsce).
       tabs: [dashboard, plan, nutrition, activities],
-      more: [goals, races, shoes, trends, calculators, profile, connections, settings],
-      groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [goals, nutrition, trends] }, tools],
+      more: [calendar, goals, races, shoes, trends, calculators, profile, connections, settings],
+      groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [nutrition, calendar, goals, trends] }, tools],
     };
   }
   return {
     tabs: [dashboard, nutrition, activities],
-    more: [plan, goals, races, trends, shoes, calculators, profile, connections, settings],
-    groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [nutrition, goals, trends] }, tools],
+    more: [plan, calendar, goals, races, trends, shoes, calculators, profile, connections, settings],
+    groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [nutrition, calendar, goals, trends] }, tools],
   };
 }
 
-export const isActive = (pathname: string, href: string) =>
-  href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(`${href}/`);
+export const isActive = (pathname: string, href: string) => {
+  if (href === "/app") return pathname === "/app";
+  // Kalendarz leży pod adresem Jedzenia, ale to osobny cel menu: nie zapalaj obu naraz.
+  if (href === "/app/zywienie" && isActive(pathname, CALENDAR_HREF)) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
+};
 
 /** Czy na tej ścieżce pokazać link „← Więcej”: tylko gdy ścieżka jest w „Więcej” (a nie np. dolną zakładką). */
 export const showsBackToMore = (pathname: string, more: NavItem[]) => more.some((item) => isActive(pathname, item.href));
@@ -121,6 +128,7 @@ export const navDescription: Record<string, MessageKey> = {
   "/app/starty": "nav.desc.races",
   "/app/buty": "nav.desc.shoes",
   "/app/zywienie": "nav.desc.nutrition",
+  [CALENDAR_HREF]: "nav.desc.calendar",
   "/app/cele": "nav.desc.goals",
   "/app/trendy": "nav.desc.trends",
   "/app/kalkulatory": "nav.desc.calculators",

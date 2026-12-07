@@ -21,6 +21,16 @@ export const plDashboard = {
       plain: "tygodnie z treningiem z rzędu",
       comebackValue: "Witaj z powrotem",
       comebackSub: "seria czeka — wystarczy jeden trening w tym tygodniu",
+      explain: {
+        action: "Jak działa seria?",
+        title: "Jak działa seria i tarcza",
+        rule: "Seria liczy tygodnie, w których był choć jeden trening. Co {count} takie tygodnie zdobywasz tarczę.",
+        shieldReady: "Tarcza czeka: jeśli jakiś tydzień zostanie pusty, uratuje serię (jedna naraz).",
+        shieldUsed: "Tarcza już raz uratowała serię. Kolejną zdobędziesz po {count} tygodniach z treningiem.",
+        shieldNone: "Tarczę zdobędziesz po {count} tygodniach z treningiem z rzędu.",
+        currentWeek: "Bieżący tydzień bez treningu niczego nie psuje — on jeszcze trwa.",
+        comebackStart: "Przerwy się zdarzają. Jeden trening w tym tygodniu zaczyna nową serię.",
+      },
     },
     weekKm: {
       label: "Bieganie · tydzień",
@@ -152,6 +162,11 @@ export const plDashboard = {
     result: "Propozycja na dziś",
     timer: "Otwórz timer marszobiegu",
   },
+  yesterdayNudge: {
+    text: "Wczoraj jest puste — dodać teraz?",
+    open: "Otwórz wczoraj",
+    dismiss: "Zamknij",
+  },
   firstRun: {
     progress: "Krok {n} z {total}",
     question: "Od czego zaczynamy?",
@@ -251,6 +266,14 @@ export const plDashboard = {
       QUALITY_DECLINE: "Spadek jakości kolejnych akcentów",
       LOAD_SPIKE: "Gwałtowny wzrost obciążenia treningowego",
       LOAD_HIGH: "Wysokie obciążenie treningowe",
+    },
+    breakdown: {
+      title: "Jak to policzono",
+      flagged: "odbiega od Twojej normy",
+      rhr: { vsBaseline: "Tętno spoczynkowe: {value} dziś, Twoja norma {baseline}", today: "Tętno spoczynkowe: {value} dziś (za mało danych na Twoją normę)", noData: "Tętno spoczynkowe: brak danych" },
+      hrv: { vsBaseline: "HRV: {value} dziś, Twoja norma {baseline}", today: "HRV: {value} dziś (za mało danych na Twoją normę)", noData: "HRV: brak danych" },
+      sleep: { vsBaseline: "Sen: {value} h", today: "Sen: {value} h", noData: "Sen: brak danych" },
+      load: { vsBaseline: "Obciążenie treningowe", today: "Obciążenie treningowe", noData: "Obciążenie treningowe: nie uwzględniono" },
     },
     none: "Zapisz dziś sen, tętno spoczynkowe albo HRV, a pokażemy gotowość na dziś.",
     note: "To wskazówka treningowa na podstawie Twoich danych, nie diagnoza.",

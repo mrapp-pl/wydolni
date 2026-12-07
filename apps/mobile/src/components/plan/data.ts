@@ -27,8 +27,10 @@ export function useLocalData<T>(load: (today: string) => Promise<T>, key = "") {
   useEffect(() => {
     loadRef.current = load;
   });
-  const [state, setState] = useState<{ data: T; today: string } | null>(null);
+  const [state, setState] = useState<{ data: T; today: string; updatedAt: number } | null>(null);
   const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [tick, setTick] = useState(0);
   const todayRef = useRef<string | null>(null);
   // Zmiana klucza (np. tydzień) albo reload() tworzy nowy efekt fokusu, więc dane wczytują się od nowa.
@@ -44,7 +46,8 @@ export function useLocalData<T>(load: (today: string) => Promise<T>, key = "") {
           if (!alive) return;
           todayRef.current = today;
           setFailed(false);
-          setState({ data, today });
+          setRefreshFailed(false);
+          setState({ data, today, updatedAt: Date.now() });
         },
         () => {
           if (alive) setFailed(true);
@@ -55,6 +58,22 @@ export function useLocalData<T>(load: (today: string) => Promise<T>, key = "") {
       };
     }, [token]),
   );
+  /** Pull-to-refresh: wczytuje od nowa, a przy błędzie zostawia poprzednie dane (tylko `refreshFailed`). */
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    const today = todayLocal();
+    try {
+      const data = await loadRef.current(today);
+      todayRef.current = today;
+      setFailed(false);
+      setRefreshFailed(false);
+      setState({ data, today, updatedAt: Date.now() });
+    } catch {
+      setRefreshFailed(true);
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
   const reload = useCallback(() => {
     setFailed(false);
     setTick((n) => n + 1);
@@ -65,7 +84,7 @@ export function useLocalData<T>(load: (today: string) => Promise<T>, key = "") {
     });
     return () => sub.remove();
   }, []);
-  return { data: state?.data ?? null, today: state?.today ?? null, failed, reload };
+  return { data: state?.data ?? null, today: state?.today ?? null, failed, reload, refresh, refreshing, refreshFailed, updatedAt: state?.updatedAt ?? null };
 }
 
 export interface Athlete {

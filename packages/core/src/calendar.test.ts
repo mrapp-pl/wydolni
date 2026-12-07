@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   dayChanged,
+  followToday,
   addMonths,
   daysBetween,
   isIsoDate,
@@ -82,5 +83,12 @@ describe("calendar", () => {
     expect(dayChanged("2026-12-02", "2026-12-03")).toBe(true);
     expect(dayChanged("2026-12-03", "2026-12-03")).toBe(false);
     expect(dayChanged(null, "2026-12-03")).toBe(false);
+  });
+
+  it("followToday: po północy przechodzi na nowy dzień tylko z dawnego „dzisiaj”", () => {
+    expect(followToday("2026-12-06", "2026-12-06", "2026-12-07")).toBe("2026-12-07");
+    expect(followToday("2026-12-01", "2026-12-06", "2026-12-07")).toBe("2026-12-01"); // wybrany świadomie
+    expect(followToday("2026-12-06", "2026-12-06", "2026-12-06")).toBe("2026-12-06");
+    expect(followToday("2026-12-06", null, "2026-12-07")).toBe("2026-12-06");
   });
 });

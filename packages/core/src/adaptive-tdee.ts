@@ -203,6 +203,31 @@ export function adaptiveTdee(days: EnergyDay[], options: AdaptiveTdeeOptions): A
   };
 }
 
+export type TdeeConfidenceLevel = "low" | "medium" | "high";
+
+export interface TdeeConfidence {
+  level: TdeeConfidenceLevel;
+  /** około tylu dni z wagą i dziennikiem brakuje do liczenia z Twoich danych (0 = wystarczy) */
+  moreDays: number;
+}
+
+/** Szeroki przedział (połowa > 15% wyniku) obniża „wysoką” pewność do „średniej” (np. mocno skaczące wagi). */
+const NOISY_HALF_WIDTH = 0.15;
+
+/**
+ * Jak bardzo ufać szacunkowi zapotrzebowania. low = tylko wzór (za mało danych), medium = dane z domieszką wzoru
+ * albo rozrzucone, high = praktycznie same dane. `moreDays` to dolna granica: ważenie i dziennik dopisują się
+ * najwyżej raz dziennie, więc brakuje co najmniej tylu dni, ile wynosi największy z braków.
+ */
+export function tdeeConfidence(tdee: AdaptiveTdee): TdeeConfidence {
+  const { weighIns, intakeDays, spanDays } = tdee.missing;
+  const moreDays = Math.ceil(Math.max(weighIns, intakeDays, spanDays));
+  if (tdee.source === "formula" || tdee.source === "none") return { level: "low", moreDays };
+  const halfWidth = tdee.tdee !== null && tdee.low !== null && tdee.high !== null && tdee.tdee > 0 ? (tdee.high - tdee.low) / 2 / tdee.tdee : 0;
+  const level = tdee.source === "adaptive" && halfWidth <= NOISY_HALF_WIDTH ? "high" : "medium";
+  return { level, moreDays: 0 };
+}
+
 // --- prognoza celu ----------------------------------------------------------------
 
 /** Prognozy dalsze niż 3 lata nie mają sensu (pokazujemy „brak prognozy”). */

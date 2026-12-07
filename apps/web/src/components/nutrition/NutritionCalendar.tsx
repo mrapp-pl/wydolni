@@ -13,10 +13,12 @@ import { Card } from "@/components/ui/Card";
 import { DaySheet } from "@/components/ui/DaySheet";
 import { Icon } from "@/components/ui/Icon";
 import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
+import { Loading } from "@/components/plan/ui";
 import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
 import { useToday } from "./ui";
+import { WeekRampTag } from "./WeekRampTag";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
@@ -42,7 +44,8 @@ function cellLabel(c: NutritionCalendarCell): string {
   if (!c.logged) return `${date}. ${t("nutrition.calendar.notLogged")}`;
   const parts = [date, t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) })];
   if (c.targetKcal !== null) parts.push(t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) }));
-  if (c.status) parts.push(t(`nutrition.calendar.status.${c.status}`));
+  if (c.open) parts.push(t("nutrition.calendar.status.open"));
+  else if (c.status) parts.push(t(`nutrition.calendar.status.${c.status}`));
   if (c.trained) parts.push(t("nutrition.calendar.trained"));
   return parts.join(". ");
 }
@@ -58,7 +61,8 @@ function dayLines(c: NutritionCalendarCell): string[] {
   const lines: string[] = [];
   if (c.logged) {
     lines.push(t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) }) + (c.targetKcal !== null ? ` · ${t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) })}` : ""));
-    if (c.status) lines.push(t(`nutrition.calendar.status.${c.status}`));
+    if (c.open) lines.push(t("nutrition.calendar.status.open"));
+    else if (c.status) lines.push(t(`nutrition.calendar.status.${c.status}`));
   } else lines.push(t("nutrition.calendar.notLogged"));
   if (c.training) lines.push(t(`nutrition.calendar.training.${c.training}`));
   if (c.weightKg !== null) lines.push(t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }));
@@ -77,7 +81,7 @@ export function NutritionCalendar() {
   const month = focus ? startOfMonth(focus) : null;
   const repos = useRepos();
   const { states } = useConsents();
-  const data = useMonthData(repos, month, states ? states.health_data.granted : null, today);
+  const { data, error, retry } = useMonthData(repos, month, states ? states.health_data.granted : null, today);
 
   const nav = "inline-flex min-h-9 min-w-9 items-center justify-center rounded-pill bg-lane text-ink hover:bg-line pointer-coarse:min-h-11 pointer-coarse:min-w-11";
   const step = (dir: -1 | 1) => {
@@ -130,9 +134,7 @@ export function NutritionCalendar() {
       <ConsentGate purpose="nutrition_data">
         <Card>
           {!data ? (
-            <p className="text-sm text-muted" role="status">
-              {t("common.loading")}
-            </p>
+            <Loading text={t("common.loading")} error={error} onRetry={retry} />
           ) : (
             <div className="flex flex-col gap-3">
               <p className="text-sm text-muted" role="status">
@@ -154,6 +156,7 @@ export function NutritionCalendar() {
                   { value: "month", label: t("nutrition.calendar.view.month") },
                 ]}
               />
+              {view === "week" && focus ? <WeekRampTag repos={repos} focus={focus} today={today} /> : null}
               {view === "week" ? (
                 <ul className="flex flex-col gap-1.5" aria-label={label}>
                   {(focus ? (calendarWeekOf(data, focus) ?? []) : []).map((c) => (
@@ -225,6 +228,7 @@ export function NutritionCalendar() {
                 <li>{t("nutrition.calendar.legend.onTarget")}</li>
                 <li>{t("nutrition.calendar.legend.under")}</li>
                 <li>{t("nutrition.calendar.legend.over")}</li>
+                <li>{t("nutrition.calendar.legend.open")}</li>
                 <li>{t("nutrition.calendar.legend.trained")}</li>
               </ul>
             </div>

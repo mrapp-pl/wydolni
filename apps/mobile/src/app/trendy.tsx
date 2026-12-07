@@ -1,17 +1,21 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { addDays } from "@wydolni/core/calendar";
+import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
+import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
+import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
 import { TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
 import { radius, space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
+import { WeekConsistencyCard } from "@/components/goals/WeekConsistencyCard";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { Chips, fmt } from "@/components/nutrition/parts";
@@ -25,12 +29,14 @@ import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
 async function load(today: string) {
-  const [trends, goal, runs] = await Promise.all([
+  const weekStart = startOfWeek(today);
+  const [trends, goal, runs, planRows] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
+    planRepos.plan.listRange(weekStart, addDays(weekStart, 6)),
   ]);
-  return { ...trends, runs, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -115,6 +121,7 @@ function TrendsScreen() {
   const tdeePicture = energyPicture(days, data.body, today).tdee;
   const formula = tdeePicture.formula;
   const tdeeView = tdeeEstimateView(tdeePicture);
+  const tdeeTrust = tdeeConfidence(tdeePicture);
   const missingItems = [
     tdeePicture.missing.weighIns > 0 ? tp("goals.weight.missingWeighIns", tdeePicture.missing.weighIns) : null,
     tdeePicture.missing.intakeDays > 0 ? tp("goals.weight.missingIntake", tdeePicture.missing.intakeDays) : null,
@@ -125,7 +132,9 @@ function TrendsScreen() {
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const weekObs = trendsObservations({ days, runs: runDays, today });
+  const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
+  const sleep = sleepConsistency(days, today);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const forecast = forecastText(weightCard.forecast, today);
   const signed = (v: number, digits: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v), digits)}`;
@@ -157,6 +166,17 @@ function TrendsScreen() {
           {t("goals.trends.week.note")}
         </AppText>
       </Card>
+      {deltas.length > 0 ? (
+        <Card>
+          <AppText variant="title">{t("goals.trends.deltas.title")}</AppText>
+          {deltas.map((d) => (
+            <AppText key={d.key}>• {t(`goals.trends.deltas.${d.key}`, weekDeltaParams(d, fmt))}</AppText>
+          ))}
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.deltas.note")}
+          </AppText>
+        </Card>
+      ) : null}
       <Card>
         <AppText variant="title">{t("goals.trends.insights")}</AppText>
         {insights.length > 0 ? insights.map((i) => <AppText key={i.code}>• {i.message}</AppText>) : <AppText tone="muted">{t("goals.trends.insightsNone")}</AppText>}
@@ -164,6 +184,21 @@ function TrendsScreen() {
           {t("goals.trends.insightsNote")}
         </AppText>
       </Card>
+      <WeekConsistencyCard planRows={data.planRows} runDates={data.runs.map((r) => r.date)} today={today} />
+      {sleep ? (
+        <Card>
+          <AppText variant="title">{t("goals.trends.sleepConsistency.title")}</AppText>
+          <AppText>
+            {t("goals.trends.sleepConsistency.line", { avg: fmt(sleep.averageHours, 1), nights: sleep.nights, spread: sleep.spreadMinutes })}
+          </AppText>
+          {sleep.shorterNights && sleep.usualHours !== null ? (
+            <AppText>{t("goals.trends.sleepConsistency.shorter", { count: sleep.shorterNights, usual: fmt(sleep.usualHours, 1) })}</AppText>
+          ) : null}
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.sleepConsistency.note")}
+          </AppText>
+        </Card>
+      ) : null}
       {volume ? (
         <Card>
           <AppText variant="title">{t("goals.trends.volume.title")}</AppText>
@@ -226,6 +261,10 @@ function TrendsScreen() {
               {tdeeView.low !== null && tdeeView.high !== null
                 ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdeeView.low, 0), high: fmt(tdeeView.high, 0) })}`
                 : ""}
+            </AppText>
+            <AppText variant="caption" tone="muted">
+              {t(`goals.weight.confidence.${tdeeTrust.level}` as MessageKey)}
+              {tdeeTrust.moreDays > 0 ? ` · ${tp("goals.weight.confidence.moreDays", tdeeTrust.moreDays)}` : ""}
             </AppText>
           </>
         ) : (

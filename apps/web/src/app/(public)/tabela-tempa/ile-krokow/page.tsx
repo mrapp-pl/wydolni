@@ -7,12 +7,12 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
-import { Card } from "@/components/ui/Card";
+import { DataTable } from "@/components/ui/DataTable";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
-import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 export const STEPS_TABLE_PATH = "/tabela-tempa/ile-krokow";
 const url = absoluteUrl(STEPS_TABLE_PATH);
@@ -67,33 +67,11 @@ export default function Page() {
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={k("lead")} />
       <FreeNote />
-      <Card>
-        <ScrollRegion label={k("caption")}>
-          <table className="w-full text-md">
-            <caption className="pb-2 text-left text-sm font-semibold text-ink">{k("caption")}</caption>
-            <thead>
-              <tr className="border-b border-line text-left text-sm text-muted">
-                <th scope="col" className="py-2 pr-3 font-medium">{k("colStep")}</th>
-                {STEPS_TABLE_DISTANCES.map((d) => (
-                  <th key={d.id} scope="col" className="py-2 pr-3 font-medium">{columnLabel(d.id)}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.stepM} className="border-b border-line last:border-0">
-                  <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">
-                    {formatDecimal(r.stepM, 1)}
-                  </th>
-                  {r.steps.map((v, i) => (
-                    <td key={STEPS_TABLE_DISTANCES[i]!.id} className="py-2 pr-3 tabular-nums text-ink">{formatInt(v)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollRegion>
-      </Card>
+      <DataTable
+        caption={k("caption")}
+        headers={[k("colStep"), ...STEPS_TABLE_DISTANCES.map((d) => columnLabel(d.id))]}
+        rows={rows.map((r) => ({ key: r.stepM, cells: [formatDecimal(r.stepM, 1), ...r.steps.map((v) => formatInt(v))] }))}
+      />
       <div className="print:hidden">
         <CopyCodeButton
           code={tableToTsv(
@@ -107,7 +85,7 @@ export default function Page() {
       </div>
       <p className="max-w-prose text-xs text-muted">{k("disclaimer")}</p>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{k("faqTitle")}</h2>
+        <SectionTitle size="lg">{k("faqTitle")}</SectionTitle>
         {faq.map((f) => (
           <div key={f.q}>
             <h3 className="text-md font-semibold text-ink">{f.q}</h3>
@@ -116,7 +94,7 @@ export default function Page() {
         ))}
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.linksTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {links.map((l) => (
             <li key={l.href}>

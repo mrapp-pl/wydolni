@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { normalizeClockTime } from "@wydolni/core/race-day";
 import type { FuelIntake } from "@wydolni/core/fueling";
-import { goalCheck } from "@wydolni/core/goal-check";
-import { longRunReadiness } from "@wydolni/core/long-run-readiness";
+import { raceGoalCards } from "@wydolni/core/race-goal-cards";
 import { raceBlockSummary, raceStrategy } from "@wydolni/core/race-hub";
 import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
 import { taperPreview } from "@wydolni/core/taper";
@@ -86,16 +85,16 @@ export function RaceHub({ id }: { id: string }) {
     race.priority === "A" && !finished
       ? taperPreview({ raceDate: race.race_date, today, days: hub.planDays, level: athlete.level })
       : null;
-  // „Próba generalna”: tylko maraton z celem A, od 8 tygodni do startu.
-  const readiness =
-    race.priority === "A" && !finished && race.goal_time_s && Math.abs(km - 42.195) < 0.5 && days > 0 && days <= 56
-      ? longRunReadiness(hub.recentRuns, race.goal_time_s, today)
-      : null;
-  // „Czy cel jest realny?”: pozostałe dystanse 3–25 km z celem (maraton ma własną próbę generalną), start jeszcze przed nami.
-  const goalCheckResult =
-    !finished && race.goal_time_s && days > 0 && km <= 25
-      ? goalCheck(hub.recentRuns, { distanceKm: km, timeS: race.goal_time_s }, today)
-      : null;
+  // Marathon: "dress rehearsal"; other distances up to 25 km: "is the goal realistic?" (gate in core, shared with the phone).
+  const { readiness, goalCheck: goalCheckResult } = raceGoalCards({
+    priority: race.priority,
+    finished,
+    goalS: race.goal_time_s ?? null,
+    distanceKm: km,
+    days,
+    today,
+    runs: hub.recentRuns,
+  });
   const byId = new Map(hub.products.map((p) => [p.id, p]));
   const intakeLabel = (x: FuelIntake) => `${formatKm(x.km)} km · ${productName(byId.get(x.productId))} · ${x.carbsG} g`;
   const timeValue = time ?? pacing.startTime ?? "";

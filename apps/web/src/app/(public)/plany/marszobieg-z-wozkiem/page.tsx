@@ -7,6 +7,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const HUB = { name: t("plany.crumb"), path: "/plany" } as const;
 const PLAN_LINKS = [
@@ -77,7 +78,7 @@ export default function StrollerPlanPage() {
         faq={{ title: tc("plans.stroller.faqTitle"), items: FAQ }}
       >
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc("plans.stroller.effortTitle")}</h2>
+          <SectionTitle size="lg">{tc("plans.stroller.effortTitle")}</SectionTitle>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-md text-ink">
             <li>{tc("plans.stroller.effortBrisk")}</li>
             <li>{tc("plans.stroller.effortRun")}</li>
@@ -85,7 +86,7 @@ export default function StrollerPlanPage() {
           </ul>
         </section>
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc("plans.stroller.howTitle")}</h2>
+          <SectionTitle size="lg">{tc("plans.stroller.howTitle")}</SectionTitle>
           <p className="text-md text-ink">{tc("plans.stroller.howBody")}</p>
         </section>
         <Card>

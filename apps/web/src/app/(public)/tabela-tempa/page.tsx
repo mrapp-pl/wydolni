@@ -9,6 +9,7 @@ import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const title = tc("calc.paceTable.hub.title");
 const description = tc("calc.paceTable.hub.description");
@@ -80,7 +81,7 @@ export default function PaceTablesHubPage() {
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={tc("calc.paceTable.hub.lead")} />
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.hub.byDistanceTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.hub.byDistanceTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {distances.map((e) => (
             <li key={e.href}>
@@ -90,7 +91,7 @@ export default function PaceTablesHubPage() {
         </ul>
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.hub.byTimeTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.hub.byTimeTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {times.map((e) => (
             <li key={e.href}>
@@ -100,7 +101,7 @@ export default function PaceTablesHubPage() {
         </ul>
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.hub.byPaceTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.hub.byPaceTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {paces.map((e) => (
             <li key={e.href}>
@@ -110,7 +111,7 @@ export default function PaceTablesHubPage() {
         </ul>
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.hub.trackTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.hub.trackTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {trackLinks.map((e) => (
             <li key={e.href}>
@@ -121,7 +122,7 @@ export default function PaceTablesHubPage() {
       </section>
       <p className="max-w-prose text-xs text-muted">{tc("calc.paceTable.hub.disclaimer")}</p>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.linksTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {calcLinks.map((l) => (
             <li key={l.href}>

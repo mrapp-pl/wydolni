@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { weekDates } from "@wydolni/core/calendar";
-import { MIN_LOGGED_DAYS_FOR_SUMMARY } from "@wydolni/core/nutrition-week";
+import { pluralPl } from "@wydolni/core/text";
 import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -56,7 +56,7 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
     return (
       <Card className="flex flex-col gap-2" aria-labelledby="week-summary-title">
         <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
-        <p className="text-sm text-ink">{t("nutrition.weekSummary.notEnough", { logged: current.logged, total: current.total, min: MIN_LOGGED_DAYS_FOR_SUMMARY })}</p>
+        <p className="text-sm text-ink">{t("nutrition.weekSummary.notEnoughMore", { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })}</p>
       </Card>
     );
   }

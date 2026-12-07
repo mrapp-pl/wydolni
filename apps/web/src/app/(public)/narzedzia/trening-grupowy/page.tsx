@@ -10,6 +10,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from 
 import { TOOL_SPACE } from "@/components/calc/ToolSpace";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/narzedzia/trening-grupowy";
 
@@ -52,7 +53,7 @@ export default function GroupSessionPage() {
         </Suspense>
       </Card>
       <section className="flex max-w-prose flex-col gap-2 print:hidden">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.groupSession.seoHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.groupSession.seoHeading")}</SectionTitle>
         <p className="text-md text-ink">{t("calc.groupSession.seoText")}</p>
         <p className="text-md text-ink">
           <Link href="/narzedzia/stoper-interwalow" className="underline">{t("calc.intervalTimer.timerLink")}</Link>

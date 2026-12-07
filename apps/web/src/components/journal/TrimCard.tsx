@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useMemo, useState } from "react";
 import { prepareSamples, summarizeActivity, type ActivitySample, type ActivitySport } from "@wydolni/core/activity-model";
 import { trimActivity } from "@wydolni/core/activity-trim";
@@ -44,10 +45,7 @@ export function TrimCard({ title, sport, startedAt, localDate, source, samples }
 
   return (
     <Card className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-ink">{t("journal.detail.trim.title")}</h2>
-        <p className="text-sm text-muted">{t("journal.detail.trim.note")}</p>
-      </header>
+      <SectionTitle size="lg" note={t("journal.detail.trim.note")}>{t("journal.detail.trim.title")}</SectionTitle>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm text-ink">
           {t("journal.detail.trim.from")}: <span className="font-numeric">{formatKm(startM)}</span>

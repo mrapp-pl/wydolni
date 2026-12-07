@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { PrintOpen } from "@/components/ui/PrintOpen";
 import { formatDayLong, formatMonthYear } from "@/lib/format-day";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/zmiany";
 /** Entries shown openly (each is ~900 px at 390 px, so 2 keeps the page near 2.4k px); older ones sit by month under a disclosure, all stay in the HTML. */
@@ -47,7 +48,7 @@ function EntryCard({ e }: { e: ChangelogEntry }) {
   return (
     <li id={e.id}>
       <Card as="div">
-        <h2 className="text-lg font-semibold text-ink">{e.title}</h2>
+        <SectionTitle size="lg">{e.title}</SectionTitle>
         <p className="mt-0.5 text-sm text-muted">
           <time dateTime={e.date}>{formatDayLong(e.date)}</time>
           {e.fromUsers ? <> · {t("changes.fromUsers")}</> : null}

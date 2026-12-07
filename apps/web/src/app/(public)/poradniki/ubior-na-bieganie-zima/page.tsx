@@ -7,6 +7,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/ubior-na-bieganie-zima";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -83,7 +84,7 @@ type SectionName = "rule" | "wind" | "rain" | "layers" | "sources";
 function Section({ name, params }: { name: SectionName; params?: Record<string, string | number> }) {
   return (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{tc(`guides.winterOutfit.${name}Title`)}</h2>
+      <SectionTitle size="lg">{tc(`guides.winterOutfit.${name}Title`)}</SectionTitle>
       <p className="text-md text-ink">{tc(`guides.winterOutfit.${name}Body`, params)}</p>
     </section>
   );
@@ -121,7 +122,7 @@ export default function WinterOutfitGuidePage() {
         params={{ temp: WIND_EXAMPLE.tempC, wind: WIND_EXAMPLE.windKmh, feels: fmt(w.feels), dress: fmt(w.dress) }}
       />
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.winterOutfit.tableTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.winterOutfit.tableTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.winterOutfit.tableBody")}</p>
       </section>
       <Card>

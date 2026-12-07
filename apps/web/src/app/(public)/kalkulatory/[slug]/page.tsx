@@ -16,11 +16,11 @@ import { RelatedContent } from "@/components/site/RelatedContent";
 import { relatedForCalculator } from "@wydolni/core/related-content";
 import { Card } from "@/components/ui/Card";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { calcReportUrl } from "@/lib/feedback-links";
 import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 // Zamknięta lista adresów, przy budowie tylko wybrane (lib/prerender.ts), reszta przy pierwszym wejściu → ISR. Parametry czytamy
 // od razu, bez <Suspense>. `ensureStatic = "navigation"`: nieznany adres nie dostaje od razu powłoki strony
@@ -81,7 +81,7 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
       </Disclosure>
       {entry.id === "trainingPaces" ? <ThresholdPaceExplainer /> : null}
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.faq.title")}</h2>
+        <SectionTitle size="lg">{t("calc.faq.title")}</SectionTitle>
         {faq.map((f) => (
           <div key={f.q}>
             <h3 className="text-md font-semibold text-ink">{f.q}</h3>

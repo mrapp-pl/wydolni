@@ -45,6 +45,7 @@ export type ObservationRule =
   | "VOLUME_UP"
   | "VOLUME_DOWN"
   | "WEIGHT_CHANGE"
+  | "PROTEIN_SPREAD"
   | "LOAD_STEADY"
   | "CONSISTENT"
   | "NUTRITION_ON_TARGET";
@@ -59,6 +60,7 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "VOLUME_UP",
   "VOLUME_DOWN",
   "WEIGHT_CHANGE",
+  "PROTEIN_SPREAD",
   "LOAD_STEADY",
   "CONSISTENT",
   "NUTRITION_ON_TARGET",
@@ -83,6 +85,8 @@ export interface WeekObservationsInput {
   nutrition?: { loggedDays: number; avgKcal: number; targetKcal: number } | null;
   /** from `weightTrend()` */
   weight?: WeightTrend | null;
+  /** from `proteinSpreadObservation()`; null/undefined = not enough data or well spread */
+  proteinSpread?: { days: number; dominantDays: number } | null;
 }
 
 const obs = (rule: ObservationRule, params: Record<string, number> = {}): Observation => ({
@@ -161,6 +165,8 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
     else if (Math.abs(w.changeKg) >= R.weightChangeKg) found.push(obs("WEIGHT_CHANGE", { changeKg: w.changeKg }));
   }
 
+  if (input.proteinSpread) found.push(obs("PROTEIN_SPREAD", { days: input.proteinSpread.days, dominantDays: input.proteinSpread.dominantDays }));
+
   return found
     .sort((a, b) => OBSERVATION_PRIORITY.indexOf(a.rule) - OBSERVATION_PRIORITY.indexOf(b.rule))
     .slice(0, 3);
@@ -173,6 +179,8 @@ export interface NutritionWeekObservationsInput {
   runs: { km: number; prevKm: number | null; runDays: number };
   /** weekly load, oldest first, ending with a finished week (see `weeklyLoadTotals`) */
   weeklyLoads?: readonly (number | null)[];
+  /** from `proteinSpreadObservation()` */
+  proteinSpread?: { days: number; dominantDays: number } | null;
 }
 
 /** Observations for the weekly nutrition card: up to 3, in `OBSERVATION_PRIORITY` order; empty when data is thin. */
@@ -183,6 +191,7 @@ export function nutritionWeekObservations(input: NutritionWeekObservationsInput)
     volume: { km: runs.km, prevKm: runs.prevKm },
     runDays: runs.runDays,
     weeklyLoads: input.weeklyLoads,
+    proteinSpread: input.proteinSpread,
     nutrition:
       summary.avgTargetKcal !== null
         ? { loggedDays: summary.loggedDays, avgKcal: summary.avgKcal, targetKcal: summary.avgTargetKcal }

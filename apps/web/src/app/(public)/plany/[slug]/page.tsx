@@ -15,6 +15,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { Card } from "@/components/ui/Card";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -101,7 +102,7 @@ export default async function PlanPage({ params }: Props) {
         related={relatedForDistanceKm(spec.distanceKm)}
       >
       <Card className="flex flex-col gap-2">
-        <h2 className="text-md font-semibold text-ink">{txt(slug, "forWhoHeading")}</h2>
+        <SectionTitle>{txt(slug, "forWhoHeading")}</SectionTitle>
         {txt(slug, "forWhoText")
           .split("\n\n")
           .map((p) => (
@@ -112,7 +113,7 @@ export default async function PlanPage({ params }: Props) {
       </Card>
 
       <Card className="flex flex-col gap-3">
-        <h2 className="text-md font-semibold text-ink">{txt(slug, "weeksHeading")}</h2>
+        <SectionTitle>{txt(slug, "weeksHeading")}</SectionTitle>
         <p className="max-w-prose text-md text-ink">{txt(slug, "weeksText")}</p>
         <dl className="grid grid-cols-1 gap-2 text-md sm:grid-cols-2">
           {[
@@ -130,7 +131,7 @@ export default async function PlanPage({ params }: Props) {
       </Card>
 
       <Card className="flex flex-col gap-3">
-        <h2 className="text-md font-semibold text-ink">{t("plany.common.exampleHeading")}</h2>
+        <SectionTitle>{t("plany.common.exampleHeading")}</SectionTitle>
         <p className="max-w-prose text-sm text-muted">
           {t("plany.common.exampleLead", { week: plan.exampleWeek, weeks: plan.weeks, km: km(plan.volumeKm) })}
         </p>
@@ -163,7 +164,7 @@ export default async function PlanPage({ params }: Props) {
       </Card>
 
       <Card className="flex flex-col gap-2">
-        <h2 className="text-md font-semibold text-ink">{t("plany.common.restHeading")}</h2>
+        <SectionTitle>{t("plany.common.restHeading")}</SectionTitle>
         <p className="max-w-prose text-md text-ink">
           {t("plany.common.restText", {
             runDays: tp("plany.common.dayCount", plan.days.length),
@@ -174,12 +175,12 @@ export default async function PlanPage({ params }: Props) {
       </Card>
 
       <Card className="flex flex-col gap-2">
-        <h2 className="text-md font-semibold text-ink">{t("plany.common.howHeading")}</h2>
+        <SectionTitle>{t("plany.common.howHeading")}</SectionTitle>
         <p className="max-w-prose text-md text-ink">{t("plany.common.howText")}</p>
       </Card>
 
       <Card className="flex flex-col items-start gap-3">
-        <h2 className="text-md font-semibold text-ink">{t("plany.common.ctaHeading")}</h2>
+        <SectionTitle>{t("plany.common.ctaHeading")}</SectionTitle>
         <p className="max-w-prose text-md text-ink">{t("plany.common.ctaText")}</p>
         <ButtonLink href="/app/plan">{t("plany.common.ctaButton")}</ButtonLink>
         {goalHref && (

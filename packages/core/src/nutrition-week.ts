@@ -1,10 +1,14 @@
 // Weekly nutrition summary: plain numbers about how the week went (no advice). Pure functions, no I/O.
 
+import { addDays } from "./local-day";
+
 /** One day of a week as the summary needs it. `logged` = at least one meal was entered that day. */
 export interface NutritionWeekDay {
   /** local date YYYY-MM-DD */
   date: string;
   logged: boolean;
+  /** today, still being logged: counted as logged for coverage but left out of averages and checks */
+  open?: boolean;
   eatenKcal: number;
   eatenProteinG: number;
   eatenCarbsG: number;
@@ -37,15 +41,39 @@ export const MIN_LOGGED_DAYS_FOR_SUMMARY = 3;
 /** Protein per kg is an average over the week, so it needs a little more data than the rest of the summary. */
 export const MIN_LOGGED_DAYS_FOR_PROTEIN = 4;
 
+export interface LoggingCoverage {
+  /** distinct logged days in the 7 days ending today (today included) */
+  last7: number;
+  /** distinct logged days in the 14 days ending today */
+  last14: number;
+  /** how many more logged days the weekly summary needs; 0 once enough */
+  missingForSummary: number;
+}
+
+/**
+ * Neutral logging coverage for "3 of 7 days logged" lines. `loggedDays` are local YYYY-MM-DD dates with at least one
+ * meal (duplicates and dates outside the window are ignored); `today` is the local date. Counts only; no judgement.
+ */
+export function loggingCoverage(loggedDays: Iterable<string>, today: string): LoggingCoverage {
+  const set = new Set(loggedDays);
+  const count = (n: number) => {
+    let c = 0;
+    for (let i = 0; i < n; i++) if (set.has(addDays(today, -i))) c += 1;
+    return c;
+  };
+  const last7 = count(7);
+  return { last7, last14: count(14), missingForSummary: Math.max(0, MIN_LOGGED_DAYS_FOR_SUMMARY - last7) };
+}
+
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
 /**
- * Summarises a week of nutrition. Returns null when fewer than `MIN_LOGGED_DAYS_FOR_SUMMARY` days were logged —
+ * Summarises a week of nutrition. Returns null when fewer than `MIN_LOGGED_DAYS_FOR_SUMMARY` finished days were logged (an `open` day is ignored) —
  * an empty day is "not logged", never "ate nothing", so unlogged days never lower the averages.
  */
 export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weightKg?: number | null): WeeklyNutritionSummary | null {
-  const logged = days.filter((d) => d.logged);
+  const logged = days.filter((d) => d.logged && d.open !== true);
   if (logged.length < MIN_LOGGED_DAYS_FOR_SUMMARY) return null;
 
   const avgKcal = mean(logged.map((d) => clean(d.eatenKcal)));
@@ -60,4 +88,51 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
   const hardDays = hard.length > 0 ? { met: hard.filter((d) => clean(d.eatenCarbsG) >= (d.carbsMinG as number)).length, total: hard.length } : null;
 
   return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays };
+}
+
+/** One logged item as the protein-spread check needs it. `slot` = the meal it belongs to (breakfast, lunch, …). */
+export interface ProteinSpreadMeal {
+  slot: string;
+  proteinG: number;
+  /** a rough estimate (e.g. a photo guess); such items are left out of the check */
+  lowConfidence?: boolean;
+}
+
+export interface ProteinSpread {
+  /** days with at least MIN_MEALS_FOR_SPREAD meals that carry protein */
+  days: number;
+  /** of those, days where the largest meal holds more than SPREAD_DOMINANT_SHARE of the day's protein */
+  dominantDays: number;
+}
+
+/** A day needs at least this many protein-carrying meals before its spread says anything. */
+export const MIN_MEALS_FOR_SPREAD = 3;
+/** At least this many such days in the week are needed to say anything about the pattern. */
+export const MIN_DAYS_FOR_SPREAD = 4;
+/** The largest meal holding more than this share of the day's protein counts as "one dominant meal". */
+export const SPREAD_DOMINANT_SHARE = 0.5;
+
+/**
+ * Whether protein tends to land in one meal. Takes the logged items of each day (an empty day is "not logged" and
+ * skipped). Returns a result only when the pattern holds on most qualifying days (strictly more than half) and there
+ * are at least `MIN_DAYS_FOR_SPREAD` of them; otherwise null — thin or balanced data stays silent.
+ */
+export function proteinSpreadObservation(days: readonly (readonly ProteinSpreadMeal[])[]): ProteinSpread | null {
+  let counted = 0;
+  let dominant = 0;
+  for (const items of days) {
+    const bySlot = new Map<string, number>();
+    for (const m of items) {
+      if (m.lowConfidence) continue;
+      const g = clean(m.proteinG);
+      if (g > 0) bySlot.set(m.slot, (bySlot.get(m.slot) ?? 0) + g);
+    }
+    if (bySlot.size < MIN_MEALS_FOR_SPREAD) continue;
+    const values = [...bySlot.values()];
+    const total = values.reduce((a, b) => a + b, 0);
+    counted += 1;
+    if (Math.max(...values) / total > SPREAD_DOMINANT_SHARE) dominant += 1;
+  }
+  if (counted < MIN_DAYS_FOR_SPREAD || dominant * 2 <= counted) return null;
+  return { days: counted, dominantDays: dominant };
 }

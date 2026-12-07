@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
-import { ADAPTIVE, adaptiveTdee, forecastDate, goalForecast, linearFit, weightTrendSeries, type EnergyDay } from "./adaptive-tdee";
+import { ADAPTIVE, adaptiveTdee, tdeeConfidence, forecastDate, goalForecast, linearFit, weightTrendSeries, type EnergyDay } from "./adaptive-tdee";
 
 /** Deterministyczny generator liczb pseudolosowych (mulberry32). */
 function rng(seed: number) {
@@ -161,5 +161,50 @@ describe("prognoza celu", () => {
     expect(f.onTrack).toBe(true);
     expect(goalForecast({ direction: "lose", currentKg: 80, targetKg: 75, plannedWeeklyChangeKg: -0.4, trendKgPerWeek: 0.1, today: "2026-11-02" }).onTrack).toBe(false);
     expect(goalForecast({ direction: "maintain", currentKg: 80, targetKg: 80, plannedWeeklyChangeKg: 0, trendKgPerWeek: 0.1, today: "2026-11-02" }).onTrack).toBe(true);
+  });
+});
+
+describe("tdeeConfidence", () => {
+  const end = "2026-11-02";
+  it("brak danych: niska pewność, brakuje pełnego okna", () => {
+    const c = tdeeConfidence(adaptiveTdee([], { end, formulaTdee: 2500 }));
+    expect(c.level).toBe("low");
+    expect(c.moreDays).toBe(ADAPTIVE.minSpanDays);
+  });
+
+  it("brak danych i brak wzoru: też niska", () => {
+    expect(tdeeConfidence(adaptiveTdee([], { end })).level).toBe("low");
+  });
+
+  it("mało danych: niska, brakuje największego z braków", () => {
+    const days = synthetic({ days: 5, tdee: 2500, intake: 2500, startKg: 80, end });
+    const tdee = adaptiveTdee(days, { end, formulaTdee: 2500 });
+    const c = tdeeConfidence(tdee);
+    expect(c.level).toBe("low");
+    expect(c.moreDays).toBe(Math.max(tdee.missing.weighIns, tdee.missing.intakeDays, tdee.missing.spanDays));
+    expect(c.moreDays).toBeGreaterThan(0);
+  });
+
+  it("dziury w dzienniku: dni bez wpisu liczą się do braków", () => {
+    const days = synthetic({ days: 28, tdee: 2500, intake: 2500, startKg: 80, end, skipIntake: (i) => i % 4 !== 0 });
+    const tdee = adaptiveTdee(days, { end, formulaTdee: 2500 });
+    const c = tdeeConfidence(tdee);
+    expect(c.level).toBe("low");
+    expect(c.moreDays).toBe(tdee.missing.intakeDays);
+  });
+
+  it("dość danych: średnia lub wysoka, nic nie brakuje", () => {
+    const days = synthetic({ days: 28, tdee: 2500, intake: 2300, startKg: 80, end });
+    const c = tdeeConfidence(adaptiveTdee(days, { end, formulaTdee: 2500 }));
+    expect(["medium", "high"]).toContain(c.level);
+    expect(c.moreDays).toBe(0);
+  });
+
+  it("wysoki rozrzut wag nie daje „wysokiej” pewności", () => {
+    const days = synthetic({ days: 28, tdee: 2500, intake: 2300, startKg: 80, end }).map((d, i) => ({
+      ...d,
+      weightKg: (d.weightKg ?? 80) + (i % 2 === 0 ? 3 : -3),
+    }));
+    expect(tdeeConfidence(adaptiveTdee(days, { end })).level).not.toBe("high");
   });
 });

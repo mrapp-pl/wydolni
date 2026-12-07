@@ -3,15 +3,17 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { addDays } from "@wydolni/core/local-day";
+import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { type AmountUnit, amountUnits } from "@wydolni/core/meals";
 import { MEAL_TYPES, mealToItem, type Food, type Meal, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import { foodEntry, type MealGroup } from "@wydolni/data/nutrition-day";
 import { space } from "@wydolni/ui-tokens";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { useToast } from "@/components/ui/Toast";
 import { Chips, Row, fmt, readNumber } from "./parts";
 
 const UNITS: readonly string[] = ["g", "serving", "piece"];
@@ -107,11 +109,35 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
   const [templateName, setTemplateName] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  const toast = useToast();
 
   async function copyYesterday() {
-    const count = await repo.copyMeals(addDays(day, -1), day, { fromType: copyWhat === "all" ? null : copyWhat });
-    setStatus(count > 0 ? t("nutrition.meals.copied", { count }) : t("nutrition.meals.copyNothing"));
+    const ids = await repo.copyMealsTracked(addDays(day, -1), day, { fromType: copyWhat === "all" ? null : copyWhat });
+    const count = ids.length;
+    setStatus(count > 0 ? tp("nutrition.meals.copied", count) : t("nutrition.meals.copyNothing"));
+    if (count > 0) {
+      toast.show({
+        message: tp("nutrition.meals.copied", count),
+        undoLabel: t("common.undo"),
+        onUndo: () =>
+          void repo.removeMeals(ids).then(() => {
+            setStatus(null);
+            onSaved();
+          }),
+      });
+    }
     onSaved();
+  }
+
+  function removeMeal(m: Meal) {
+    void repo.removeMeal(m.id).then(() => {
+      toast.show({
+        message: t("nutrition.meals.removed", { name: m.name }),
+        undoLabel: t("common.undo"),
+        onUndo: () => void repo.addMeal({ ...mealToItem(m), day: m.day, meal_type: m.meal_type }).then(onSaved),
+      });
+      onSaved();
+    });
   }
 
   async function saveTemplate(group: MealGroup) {
@@ -127,25 +153,20 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
       <AppText variant="title">{t("nutrition.meals.title")}</AppText>
       {groups.length === 0 ? <AppText tone="muted">{t("nutrition.meals.empty")}</AppText> : null}
       {groups.map((g) => {
-        const reasons = g.score?.reasons.filter((r) => r.effect !== 0 || r.code === "preWorkout" || r.code === "sugarNatural") ?? [];
+        const reasons = mealBalanceNotes(g.score);
         return (
           <View key={g.type} style={{ gap: space.xs }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <AppText variant="label" style={{ flex: 1 }}>
                 {t(`nutrition.meals.types.${g.type}`)}
               </AppText>
-              {g.score ? (
-                <AppText variant="number" accessibilityLabel={t("nutrition.meals.scoreLabel", { value: g.score.score })}>
-                  {t("nutrition.meals.score", { value: g.score.score })}
-                </AppText>
-              ) : null}
               <AppText variant="number" tone="muted" numberOfLines={1}>
                 {t("nutrition.kcal", { value: fmt(g.totals.kcal, 0) })}
               </AppText>
             </View>
             {reasons.length > 0 ? (
               <AppText variant="caption" tone="muted">
-                {reasons.map((r) => t(`nutrition.quality.reasons.${r.code}`)).join(" · ")}
+                {reasons.map((code) => t(`nutrition.quality.reasons.${code}`)).join(" · ")}
               </AppText>
             ) : null}
             {g.meals.map((m) =>
@@ -169,7 +190,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
                   onEdit={() => setEditing(m.id)}
                   editLabel={t("nutrition.meals.edit", { name: m.name })}
                   removeLabel={t("nutrition.removeItem", { name: m.name })}
-                  onRemove={() => void repo.removeMeal(m.id).then(onSaved)}
+                  onRemove={() => removeMeal(m)}
                 />
               ),
             )}

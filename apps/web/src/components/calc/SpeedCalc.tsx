@@ -27,6 +27,7 @@ import {
   UnitSwitch,
 } from "./fields";
 import { ResultEmpty, ResultHero, ResultList, ResultTable } from "./results";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 type Mode = "pace" | "speed" | "ms";
 
@@ -177,7 +178,7 @@ export function SpeedKmhTable({ unit = "km" }: { unit?: DistanceUnit }) {
   const unitLabel = unit === "mi" ? t("calc.common.perMi") : t("calc.common.perKm");
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{t("calc.calculators.speed.kmhTitle")}</h2>
+      <SectionTitle size="lg">{t("calc.calculators.speed.kmhTitle")}</SectionTitle>
       <p className="max-w-prose text-md text-muted">{t("calc.calculators.speed.kmhLead")}</p>
       <ResultTable
         caption={t("calc.calculators.speed.kmhCaption")}
@@ -212,7 +213,7 @@ export function SpeedKmhTable({ unit = "km" }: { unit?: DistanceUnit }) {
 export function TreadmillGoalsTable() {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{t("calc.calculators.speed.goalsTitle")}</h2>
+      <SectionTitle size="lg">{t("calc.calculators.speed.goalsTitle")}</SectionTitle>
       <p className="max-w-prose text-md text-muted">{t("calc.calculators.speed.goalsLead")}</p>
       <ResultTable
         caption={t("calc.calculators.speed.goalsCaption")}

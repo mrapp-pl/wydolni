@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { weeklyNutritionSummary, type NutritionWeekDay } from "./nutrition-week";
 import { OBSERVATION_RULES as R, loadRampPct, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
 import type { WeightTrend } from "./wellness";
 
@@ -165,4 +166,27 @@ describe("weeklyLoadTotals", () => {
   it("sums minutes × RPE per Monday-based week and marks empty weeks null", () => {
     expect(weeklyLoadTotals([a("2026-11-09", 3600), a("2026-11-15", 1800), a("2026-11-23", 3600)], "2026-11-09", 3)).toEqual([450, null, 300]);
   });
+});
+
+describe("PROTEIN_SPREAD observation", () => {
+  const summary = { loggedDays: 5, avgKcal: 2000, avgTargetKcal: null };
+  it("is added when the spread result is present and absent otherwise", () => {
+    const withSpread = nutritionWeekObservations({ summary, runs: { km: 0, prevKm: null, runDays: 0 }, proteinSpread: { days: 5, dominantDays: 4 } });
+    expect(withSpread.map((o) => o.rule)).toEqual(["PROTEIN_SPREAD"]);
+    expect(withSpread[0]?.params).toEqual({ days: 5, dominantDays: 4 });
+    expect(nutritionWeekObservations({ summary, runs: { km: 0, prevKm: null, runDays: 0 }, proteinSpread: null })).toEqual([]);
+  });
+});
+
+describe("nutrition observations and an open day", () => {
+  const d = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({ date: `2026-12-0${n}`, logged: true, eatenKcal: 2200, eatenProteinG: 120, eatenCarbsG: 250, targetKcal: 2200, hard: false, carbsMinG: null, ...over });
+  const rulesFor = (days: NutritionWeekDay[]) => {
+    const summary = weeklyNutritionSummary(days, 70);
+    return summary ? nutritionWeekObservations({ summary, runs: { km: 0, prevKm: null, runDays: 0 } }).map((o) => o.rule) : [];
+  };
+
+  it("three full days plus a partial today give no NUTRITION_UNDER", () => {
+    expect(rulesFor([d(1), d(2), d(3), d(4, { open: true, eatenKcal: 400 })])).not.toContain("NUTRITION_UNDER");
+  });
+
 });

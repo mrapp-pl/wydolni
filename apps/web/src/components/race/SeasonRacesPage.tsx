@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SeasonRaceList } from "@/components/race/SeasonRaceList";
 import { InShort } from "@/components/article/InShort";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
-import { formatDayLong } from "@/lib/format-day";
 import { FreeNote } from "@/components/site/FreeNote";
 
 

@@ -13,6 +13,7 @@ import type { Athlete } from "@/components/plan/data";
 import { repos } from "@/components/plan/data";
 import { applyChanges, toAdaptDay } from "@/components/plan/adapt";
 import { unitPaceText } from "@/components/plan/format";
+import { WorkoutExport } from "@/components/plan/WorkoutExport";
 import { isRaceDay } from "@/components/plan/PlanDayCard";
 import { Badge, SectionTitle } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -121,6 +122,7 @@ function Workout({
           <p className="text-xs text-muted">{t("dashboard.minimum.hint")}</p>
         </div>
       ) : null}
+      {row.status === "planned" && !race ? <WorkoutExport row={row} athlete={athlete} /> : null}
       {row.status === "planned" ? (
         <div>
           <Button

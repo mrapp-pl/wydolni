@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { getStore } from "@/lib/data";
 import { Notice } from "@/components/ui/Notice";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 type Phase = { kind: "idle" } | { kind: "running"; done: number; total: number } | { kind: "error" };
 
@@ -56,7 +57,7 @@ export function MigrationCard({
   if (pending.total === 0) {
     return (
       <Wrapper className={wrapperClass} data-testid="migration-held">
-        <h2 className="text-lg font-semibold text-ink">{t("auth.account.migrate.heldTitle")}</h2>
+        <SectionTitle size="lg">{t("auth.account.migrate.heldTitle")}</SectionTitle>
         <p className="max-w-prose text-md text-muted">{tp("auth.account.migrate.held", held)}</p>
       </Wrapper>
     );
@@ -64,7 +65,7 @@ export function MigrationCard({
 
   return (
     <Wrapper className={wrapperClass} data-testid="migration-card">
-      <h2 className="text-lg font-semibold text-ink">{t("auth.account.migrate.title")}</h2>
+      <SectionTitle size="lg">{t("auth.account.migrate.title")}</SectionTitle>
       <p className="max-w-prose text-md text-muted">
         {t("auth.account.migrate.lead", { records: tp("settings.data.records", pending.total) })}
       </p>

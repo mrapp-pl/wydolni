@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TrendDay } from "@wydolni/core/trends";
-import { readinessView } from "./readiness-model";
+import { readinessSignals, readinessView } from "./readiness-model";
 
 const TODAY = "2026-12-06";
 const dayOffset = (n: number) => new Date(Date.UTC(2026, 11, 6 - n)).toISOString().slice(0, 10);
@@ -38,5 +38,16 @@ describe("readinessView", () => {
   it("has low confidence without a personal baseline", () => {
     const view = readinessView([{ day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }], TODAY);
     expect(view).toMatchObject({ kind: "ready", confidence: "low" });
+  });
+});
+
+describe("readinessSignals", () => {
+  it("is empty without an entry for today", () => {
+    expect(readinessSignals(baseline, TODAY)).toEqual([]);
+  });
+
+  it("lists all four signals, missing ones as noData", () => {
+    const rows = readinessSignals([...baseline, { day: TODAY, rhr: 70, hrv: null, sleepHours: 8 }], TODAY);
+    expect(rows.map((r) => [r.key, r.state])).toEqual([["rhr", "flagged"], ["hrv", "noData"], ["sleep", "ok"], ["load", "noData"]]);
   });
 });

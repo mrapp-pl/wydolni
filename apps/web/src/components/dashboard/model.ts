@@ -11,7 +11,7 @@ import { HABIT_DEFAULTS } from "@wydolni/core/habits";
 import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
-import { isRecapWindow, weekRecap, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
+import { isRecapWindow, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, userTypeFrom } from "@wydolni/data/goals";
 import { planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import type { UserType } from "@wydolni/data/profile";
@@ -198,6 +198,8 @@ export interface TileModel {
   href: string;
   /** stan celu, gdy da się go nazwać (zawsze z ikoną, nie samym kolorem) */
   status?: "ok" | "warn";
+  /** optional tap-to-explain text (already translated): a short title and 2–3 plain lines */
+  explain?: { action: string; title: string; lines: string[] };
 }
 
 const last7 = (goals: GoalsData, today: string) => {
@@ -242,6 +244,7 @@ export function buildTiles(data: DashboardData, today: string, granted: GrantedC
     const streak = streakSummary(data.activeDates, today);
     if (streak.kind !== "none") {
       const note = streakShieldNote(streak);
+      const explainer = streakExplainer(streak);
       const sub =
         note === "comeback"
           ? t("dashboard.tiles.streak.comebackSub")
@@ -260,6 +263,9 @@ export function buildTiles(data: DashboardData, today: string, granted: GrantedC
         sub,
         fraction: null,
         href: "/app/plan",
+        ...(explainer
+          ? { explain: { action: t("dashboard.tiles.streak.explain.action"), title: t("dashboard.tiles.streak.explain.title"), lines: explainer.lines.map((line) => t(`dashboard.tiles.streak.explain.${line}`, { count: explainer.shieldEvery })) } }
+          : {}),
       });
     }
 

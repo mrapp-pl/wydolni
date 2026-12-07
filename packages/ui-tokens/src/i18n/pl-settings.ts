@@ -34,6 +34,14 @@ export const plSettings = {
       shareTitle: "Kopia danych Wydolni",
       error: "Nie udało się przygotować pliku. Spróbuj ponownie.",
       shareUnavailable: "Na tym urządzeniu nie można udostępnić pliku.",
+      more: {
+        title: "Inne eksporty",
+        csvTitle: "Treningi (CSV)",
+        csvLead: "Wszystkie treningi z dziennika w jednym pliku CSV — do arkusza kalkulacyjnego.",
+        csvEmpty: "Dziennik jest pusty, więc nie ma jeszcze czego pobrać.",
+        xlsxTitle: "Miesiąc w arkuszu (XLSX)",
+        xlsxLead: "Wybrany miesiąc: kalorie, waga, trening i plan. Plik powstaje na tym urządzeniu.",
+      },
     },
     delete: {
       title: "Usuń dane",
@@ -68,6 +76,16 @@ export const plSettings = {
     statusSoon: "Wkrótce",
     statusOff: "Niedostępne",
     sync: "Bez synchronizacji — ręcznie",
+    imported: {
+      title: "Co już zaimportowano",
+      empty: "Nic jeszcze nie zaimportowano. Gdy wczytasz plik z zegarka, zobaczysz tu, skąd pochodzą dane i kiedy je dodano.",
+      source: { garmin: "Garmin (eksport)", health: "Apple Health / Health Connect", fit: "Pliki FIT", gpx: "Pliki GPX" },
+      last: "Ostatni import: {date}",
+      stale: "Ostatni import ze źródła „{source}” był {days} dni temu. Wczytaj nowszy plik, jeśli chcesz mieć aktualne dane.",
+      staleAction: "Przejdź do importu",
+      staleDismiss: "Ukryj",
+      counts: "Treningi: {workouts} · noce snu: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} · waga: {weight}",
+    },
     garminImport: {
       title: "Import z Garmin: sen, tętno spoczynkowe, HRV",
       lead: "Wybierz pliki JSON z eksportu konta Garmin (np. …_sleepData.json, UDSFile_….json, …_healthStatusData.json). Pliki są czytane w tej przeglądarce i nigdzie nie wysyłane. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
@@ -86,6 +104,7 @@ export const plSettings = {
       saving: "Zapisuję…",
       saved: "Zapisano {days} dni. Zobaczysz je w Żywieniu, na ekranie Dziś i w Trendach.",
       saveError: "Nie udało się zapisać danych w tym urządzeniu. Spróbuj ponownie.",
+      implausible: "Pominięte jako nietypowe wartości — {field}: {count}",
       field: { sleep_minutes: "sen", resting_hr: "tętno spoczynkowe", hrv_ms: "HRV", weight_kg: "waga", steps: "kroki" },
       reason: {
         not_an_object: "wpis nie jest obiektem",

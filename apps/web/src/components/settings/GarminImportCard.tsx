@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useMemo, useRef, useState } from "react";
 import { groupGarminFiles, previewGarminWellness, type HealthImportPreview, type PreviewField } from "@wydolni/core/health-import-preview";
 import { createWellnessRepo } from "@wydolni/data/wellness";
@@ -75,9 +76,7 @@ export function GarminImportCard() {
   return (
     <Card aria-labelledby="garmin-import-title">
       <div className="flex flex-col gap-3 p-4">
-        <h2 id="garmin-import-title" className="text-lg font-semibold text-ink">
-          {t("settings.connections.garminImport.title")}
-        </h2>
+        <SectionTitle size="lg" id="garmin-import-title">{t("settings.connections.garminImport.title")}</SectionTitle>
         <p className="text-sm text-muted">{t("settings.connections.garminImport.lead")}</p>
         <div>
           <Button variant="secondary" size="sm" onClick={() => input.current?.click()} disabled={busy}>
@@ -112,6 +111,7 @@ export function GarminImportCard() {
 function Preview({ preview, unrecognized, onConfirm, onCancel }: { preview: HealthImportPreview; unrecognized: string[]; onConfirm: () => void; onCancel: () => void }) {
   const p = "settings.connections.garminImport";
   const skippedLines = Object.entries(preview.skipped).map(([reason, count]) => `${t(`${p}.reason.${reason}` as MessageKey)}: ${count}`);
+  const implausibleLines = (Object.entries(preview.implausible) as [PreviewField, number][]).map(([f, count]) => t(`${p}.implausible` as MessageKey, { field: fieldName(f), count }));
   const listed = preview.overwrites.slice(0, MAX_LISTED_DAYS).map((o) => `${o.day} (${o.fields.map(fieldName).join(", ")})`);
   return (
     <div className="flex flex-col gap-3">
@@ -136,7 +136,7 @@ function Preview({ preview, unrecognized, onConfirm, onCancel }: { preview: Heal
         <details className="text-sm text-muted">
           <summary className="min-h-11 cursor-pointer py-2">{t(`${p}.skippedTitle` as MessageKey, { count: preview.skippedTotal })}</summary>
           <ul className="list-disc pl-5">
-            {skippedLines.map((line) => (
+            {[...skippedLines, ...implausibleLines].map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>

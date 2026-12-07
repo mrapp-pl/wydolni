@@ -67,6 +67,14 @@ export function WorkoutExport({ row, athlete }: { row: PlanDayRow; athlete: Athl
           </select>
         ) : null}
       </div>
+      <details className="text-sm text-muted">
+        <summary className="min-h-10 cursor-pointer py-2 text-ink">{t("plan.workout.helpTitle")}</summary>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>{t("plan.workout.helpGarmin")}</li>
+          <li>{t("plan.workout.helpOthers")}</li>
+          <li>{t("plan.workout.helpNote")}</li>
+        </ul>
+      </details>
       {state === "done" ? (
         <p className="text-sm text-muted" role="status">
           {t("plan.workout.done")}

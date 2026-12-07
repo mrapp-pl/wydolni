@@ -12,10 +12,10 @@ import { CARD_SURFACE } from "@/components/ui/Card";
 function Tile({ tile }: { tile: TileModel }) {
   const pct = tile.fraction === null ? null : Math.round(Math.min(1, Math.max(0, tile.fraction)) * 100);
   return (
-    <li className="min-w-0">
+    <li className="flex min-w-0 flex-col gap-1">
       <Link
         href={tile.href}
-        className={`${CARD_SURFACE} flex h-full min-w-0 flex-col gap-2 p-3 transition-colors hover:border-muted sm:p-4`}
+        className={`${CARD_SURFACE} flex min-w-0 flex-1 flex-col gap-2 p-3 transition-colors hover:border-muted sm:p-4`}
       >
         <span className="flex min-w-0 items-center gap-2">
           <DomainIcon domain={tile.domain} icon={tile.icon} />
@@ -31,7 +31,7 @@ function Tile({ tile }: { tile: TileModel }) {
               {tile.status ? (
                 <Icon name={tile.status === "ok" ? "check" : "alert"} size={14} className={tile.status === "ok" ? "shrink-0 text-ok" : "shrink-0 text-warn"} />
               ) : null}
-              <span className="line-clamp-3">{tile.sub}</span>
+              <span>{tile.sub}</span>
             </span>
           </span>
           {pct !== null ? (
@@ -41,6 +41,17 @@ function Tile({ tile }: { tile: TileModel }) {
           ) : null}
         </span>
       </Link>
+      {tile.explain ? (
+        <details className="px-1 text-xs text-muted">
+          <summary className="flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center font-medium text-ink">{tile.explain.action}</summary>
+          <div className="flex flex-col gap-1 pb-2">
+            <p className="font-medium text-ink">{tile.explain.title}</p>
+            {tile.explain.lines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        </details>
+      ) : null}
     </li>
   );
 }

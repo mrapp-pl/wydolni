@@ -6,6 +6,7 @@ import { SEARCH_MAX_RESULTS, searchEntries, type SearchEntry, type SearchKind } 
 import { Card } from "@/components/ui/Card";
 import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 type PluralForms = { one: string; few: string; many: string; other: string };
 
@@ -93,11 +94,11 @@ export function SiteSearch({ entries, labels, popular = [] }: { entries: readonl
             <li key={`${r.kind}:${r.href}`}>
               <Card as="div" className={CARD_LINKED}>
                 <p className="text-xs font-medium text-muted">{labels.kinds[r.kind]}</p>
-                <h2 className="text-lg font-semibold text-ink">
+                <SectionTitle size="lg">
                   <Link href={r.href} className={CARD_LINK}>
                     {r.title}
                   </Link>
-                </h2>
+                </SectionTitle>
                 {r.description ? <p className="mt-1 text-md text-ink">{r.description}</p> : null}
               </Card>
             </li>

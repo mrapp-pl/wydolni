@@ -56,3 +56,47 @@ describe("previewGarminWellness", () => {
     expect(e).toMatchObject({ days: 0, from: null, to: null, skippedTotal: 0, overwrites: [] });
   });
 });
+
+describe("health import preview edge cases", () => {
+  it("classifies Windows paths and upper-case names", () => {
+    expect(classifyGarminFile("DI_CONNECT\\DI-Connect-Wellness\\2026_SLEEPDATA.JSON")).toBe("sleep");
+    expect(classifyGarminFile("UDSFile_x.JSON")).toBe("summaries");
+  });
+  it("counts new days and never flags an empty existing value as an overwrite", () => {
+    const p = previewGarminWellness({ summaries: [{ calendarDate: "2026-12-05", restingHeartRate: 55 }, { calendarDate: "2026-12-04", restingHeartRate: 54 }] }, [{ day: "2026-12-04", steps: 8000 }]);
+    expect(p.rows.map((r) => r.day)).toEqual(["2026-12-04", "2026-12-05"]);
+    expect(p.newDays).toBe(1);
+    expect(p.overwrites).toEqual([]);
+  });
+});
+
+describe("implausible values per metric", () => {
+  const T = "2026-12-01T07:00:00+01:00";
+  const rec = (id: string, kind: "resting_hr" | "hrv" | "weight", v: number) =>
+    kind === "resting_hr" ? ({ kind, source: "apple_health", id, at: T, bpm: v } as const)
+    : kind === "hrv" ? ({ kind, source: "apple_health", id, at: T, ms: v } as const)
+    : ({ kind, source: "apple_health", id, at: T, value: v, unit: "kg" } as const);
+
+  it("accepts boundary values and rejects just outside, counted per metric", () => {
+    const ok = [rec("a", "resting_hr", 25), rec("b", "resting_hr", 130), rec("c", "hrv", 5), rec("d", "hrv", 300), rec("e", "weight", 20), rec("f", "weight", 300)];
+    const p0 = buildHealthImportPreview(ok, [], []);
+    expect(p0.skippedTotal).toBe(0);
+    expect(p0.implausible).toEqual({});
+    const bad = [rec("g", "resting_hr", 24), rec("h", "resting_hr", 131), rec("i", "hrv", 4), rec("j", "hrv", 301), rec("k", "weight", 7), rec("l", "weight", 301)];
+    const p1 = buildHealthImportPreview(bad, [], []);
+    expect(p1.days).toBe(0);
+    expect(p1.implausible).toEqual({ resting_hr: 2, hrv_ms: 2, weight_kg: 2 });
+    expect(p1.skipped.out_of_range).toBe(6);
+  });
+  it("covers sleep duration and steps", () => {
+    const sleep = (id: string, minutes: number) => ({ kind: "sleep" as const, source: "health_connect", id, start: "2026-12-01T00:00:00Z", end: new Date(Date.parse("2026-12-01T00:00:00Z") + minutes * 60_000).toISOString() });
+    const steps = (id: string, count: number) => ({ kind: "steps" as const, source: "health_connect", id, start: "2026-12-01T08:00:00Z", end: "2026-12-01T09:00:00Z", count });
+    const p = buildHealthImportPreview([sleep("s1", 19), sleep("s2", 20), sleep("s3", 1200), sleep("s4", 1201), steps("t1", 100_000), steps("t2", 100_001)], [], []);
+    expect(p.implausible).toEqual({ sleep_minutes: 2, steps: 1 });
+    expect(p.fieldCounts).toMatchObject({ sleep_minutes: 1, steps: 1 });
+  });
+  it("counts implausible Garmin rows by file", () => {
+    const p = previewGarminWellness({ summaries, hrv: [{ calendarDate: "2026-12-02", hrvSummary: { lastNightAvg: 400 } }] }, []);
+    expect(p.implausible).toEqual({ resting_hr: 1, hrv_ms: 1 });
+  });
+});
