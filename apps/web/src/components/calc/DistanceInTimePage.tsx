@@ -13,6 +13,7 @@ import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 type Minutes = (typeof DISTANCE_IN_TIME_MINUTES)[number];
 
@@ -126,7 +127,7 @@ export function DistanceInTimePage({ minutes }: { minutes: Minutes }) {
         <ul className="flex flex-wrap gap-2">
           {links.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+              <Link href={l.href} className={PILL_LINK}>
                 {l.label}
               </Link>
             </li>
@@ -138,7 +139,7 @@ export function DistanceInTimePage({ minutes }: { minutes: Minutes }) {
         <ul className="flex flex-wrap gap-2">
           {DISTANCE_IN_TIME_MINUTES.filter((m) => m !== minutes).map((m) => (
             <li key={m}>
-              <Link href={pathOf(m)} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+              <Link href={pathOf(m)} className={PILL_LINK}>
                 {tc("calc.paceTable.distanceInTime.linkTimeName", { minutes: m })}
               </Link>
             </li>

@@ -4,6 +4,7 @@ import { RELATED_MAX, type RelatedRef } from "@wydolni/core/related-content";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 const g = (key: string) => () => tc(`guides.${key}.title` as ContentKey);
 
@@ -116,7 +117,7 @@ export function RelatedContent({ refs, exclude }: { refs: readonly RelatedRef[];
       <ul className="flex flex-wrap gap-2">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+            <Link href={l.href} className={PILL_LINK}>
               {l.label}
             </Link>
           </li>

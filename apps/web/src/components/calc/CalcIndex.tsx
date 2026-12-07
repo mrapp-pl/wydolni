@@ -11,6 +11,7 @@ import { ListLink } from "@/components/ui/ListLink";
 import { CalcSearch } from "./CalcSearch";
 import { CALC_CATEGORY } from "./categories";
 import { CALCULATORS, calcPath, type CalcEntry } from "./registry";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 /**
  * Pasek przełączania kalkulatorów: wszystkie osiem pod ręką, jedno kliknięcie zamiast powrotu do listy.
@@ -145,7 +146,7 @@ export function RelatedCalcs({ basePath, entry }: { basePath: string; entry: Cal
   );
 }
 
-const pill = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+const pill = PILL_LINK;
 
 /** „Tempo pod cel”: linki do wszystkich /tempo/* generowane z RACE_TARGETS + hub /tempo (lista kalkulatorów). */
 export function TempoTargetsLinks() {

@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 const PATH = "/tabela-tempa/m-s-na-min-km";
 const FROM_MS = 2;
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
   },
 };
 
-const pillClass = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+const pillClass = PILL_LINK;
 
 export default function MsToPacePage() {
   const rows = msPaceTable(FROM_MS, TO_MS, STEP_MS).map((r) => ({

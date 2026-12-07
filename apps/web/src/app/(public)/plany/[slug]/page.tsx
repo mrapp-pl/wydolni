@@ -16,6 +16,7 @@ import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout
 import { Card } from "@/components/ui/Card";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -197,7 +198,7 @@ export default async function PlanPage({ params }: Props) {
         <ul className="flex flex-wrap gap-2">
           {seeAlsoLinks.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+              <Link href={l.href} className={PILL_LINK}>
                 {l.label}
               </Link>
             </li>

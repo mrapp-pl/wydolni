@@ -10,6 +10,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, C
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 const title = tc("calc.paceTable.hub.title");
 const description = tc("calc.paceTable.hub.description");
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   openGraph: { title, description, url: absoluteUrl("/tabela-tempa"), locale: "pl_PL", type: "website", images: [OG_IMAGE] },
 };
 
-const pill = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+const pill = PILL_LINK;
 
 /** Wszystkie podstrony huba: [adres, nazwa] — jedno źródło dla listy linków i ItemList JSON-LD. */
 function hubEntries() {

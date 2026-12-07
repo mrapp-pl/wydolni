@@ -8,6 +8,7 @@ import { formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcField, CalcLayout, numberValue, PaceField, paceValue, Segmented, UnitSwitch } from "./fields";
 import { ResultEmpty, ResultHero, ResultTable } from "./results";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 type Mode = "distance" | "pace";
 
@@ -69,7 +70,7 @@ export function MilesCalc() {
           <PopularDistances />
           <Link
             href={`/tabela-tempa/${MILE_PACE_TABLE_SLUG}`}
-            className="flex min-h-11 w-fit items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line"
+            className={`${PILL_LINK} w-fit`}
           >
             {t("calc.calculators.milesKm.paceTableLink")}
           </Link>
