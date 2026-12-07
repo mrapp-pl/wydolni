@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { weekDates } from "@wydolni/core/calendar";
 import { pluralPl } from "@wydolni/core/text";
 import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
+import type { RunRestIntake } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
@@ -30,6 +31,22 @@ function FuelRows({ rows }: { rows: FuelRow[] }) {
         ))}
       </ul>
       <p className="text-sm text-muted">{hint}</p>
+    </>
+  );
+}
+
+function RunRestRows({ data }: { data: RunRestIntake }) {
+  const diff = Math.abs(data.diff.kcal) < 50 ? "same" : data.diff.kcal > 0 ? "more" : "less";
+  const line = (a: RunRestIntake["run"]) => ({ kcal: fmt(a.kcal, 0), carbs: fmt(a.carbsG, 0), protein: fmt(a.proteinG, 0) });
+  return (
+    <>
+      <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.runRest.title")}</h3>
+      <ul className="flex flex-col gap-1 text-sm text-ink">
+        <li>{t("nutrition.weekSummary.runRest.run", line(data.run))}</li>
+        <li>{t("nutrition.weekSummary.runRest.rest", line(data.rest))}</li>
+        <li>{t(`nutrition.weekSummary.runRest.${diff}`, { kcal: fmt(Math.abs(data.diff.kcal), 0) })}</li>
+      </ul>
+      <p className="text-sm text-muted">{t("nutrition.weekSummary.runRest.basis", { runDays: data.runDays, restDays: data.restDays })}</p>
     </>
   );
 }
@@ -86,6 +103,7 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
           <li key={l}>{l}</li>
         ))}
       </ul>
+      {current?.runRest ? <RunRestRows data={current.runRest} /> : null}
       {current && current.fuel.length > 0 ? <FuelRows rows={current.fuel} /> : null}
       {current && current.observations.length > 0 ? (
         <>
