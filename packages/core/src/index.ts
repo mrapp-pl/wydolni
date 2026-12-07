@@ -11,6 +11,7 @@ export * from "./rules";
 export * from "./nutrition";
 export * from "./recovery";
 export * from "./readiness";
+export * from "./signal-baseline";
 export * from "./week-observations";
 export * from "./week-deltas";
 export * from "./records";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TrendDay } from "@wydolni/core/trends";
 import type { LoadStatus } from "@wydolni/core/training-load";
-import { readinessSignals, readinessView } from "./readiness-model";
+import { readinessSignals, readinessView, usualSignals } from "./readiness-model";
 
 const TODAY = "2026-12-06";
 const dayOffset = (n: number) => new Date(Date.UTC(2026, 11, 6 - n)).toISOString().slice(0, 10);
@@ -67,5 +67,18 @@ describe("readinessSignals with training load", () => {
 
   it("keeps the load row noData without load", () => {
     expect(readinessSignals([...baseline, today], TODAY).find((r) => r.key === "load")?.state).toBe("noData");
+  });
+});
+
+describe("usualSignals", () => {
+  it("maps TrendDay rows to today vs the 28-day median and hides signals not logged today", () => {
+    const r = usualSignals([...baseline, { day: TODAY, rhr: 53, sleepHours: 7 }], TODAY);
+    expect(r.map((s) => s.key)).toEqual(["rhr", "sleep"]);
+    expect(r[0]).toMatchObject({ state: "ok", usual: 50, diff: 3, direction: "above" });
+    expect(r[1]).toMatchObject({ usual: 8, diff: 1, direction: "below" });
+  });
+
+  it("is empty without an entry for today", () => {
+    expect(usualSignals(baseline, TODAY)).toEqual([]);
   });
 });

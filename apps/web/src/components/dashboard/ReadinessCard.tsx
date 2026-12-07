@@ -6,7 +6,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { readinessSignals, readinessView } from "./readiness-model";
+import { readinessSignals, readinessView, usualSignals } from "./readiness-model";
 
 /**
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: rendered only on the
@@ -15,6 +15,7 @@ import { readinessSignals, readinessView } from "./readiness-model";
 export function ReadinessCard({ days, today, recentLoad }: { days: readonly TrendDay[]; today: string; recentLoad?: LoadStatus | null }) {
   const view = readinessView(days, today, recentLoad);
   const signals = readinessSignals(days, today, recentLoad);
+  const usual = usualSignals(days, today);
   return (
     <Card className="flex flex-col gap-2" aria-labelledby="readiness-title">
       <div id="readiness-title">
@@ -54,6 +55,21 @@ export function ReadinessCard({ days, today, recentLoad }: { days: readonly Tren
                 </li>
               ))}
             </ul>
+            {usual.length > 0 ? (
+              <>
+                <p className="mt-2 font-medium">{t("dashboard.readiness.usual.title")}</p>
+                <ul className="flex flex-col gap-1">
+                  {usual.map((s) => (
+                    <li key={s.key}>
+                      {t(`dashboard.readiness.usual.${s.key}.${s.direction ?? "noBaseline"}`, {
+                        diff: String(s.diff ?? "").replace(".", ","),
+                        usual: String(s.usual ?? "").replace(".", ","),
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
           </details>
           <p className="text-sm text-muted">{t("dashboard.readiness.note")}</p>
         </>

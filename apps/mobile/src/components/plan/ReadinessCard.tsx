@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { readinessBreakdown, readinessView } from "@wydolni/core/readiness";
+import { signalVsBaseline } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { WellnessRow } from "@wydolni/core/wellness";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -17,6 +18,7 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
   const [showAll, setShowAll] = useState(false);
   const view = readinessView(rows, today, recentLoad);
   const signals = readinessBreakdown(rows, today, recentLoad) ?? [];
+  const usual = signalVsBaseline(rows, today).filter((s) => s.state !== "noToday");
   return (
     <Card>
       <AppText variant="title">{t("dashboard.readiness.title")}</AppText>
@@ -51,6 +53,16 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
                 </AppText>
               ))
             : null}
+          {showAll && usual.length > 0 ? (
+            <>
+              <AppText accessibilityRole="header">{t("dashboard.readiness.usual.title")}</AppText>
+              {usual.map((s) => (
+                <AppText key={s.key}>
+                  • {t(`dashboard.readiness.usual.${s.key}.${s.direction ?? "noBaseline"}`, { diff: String(s.diff ?? "").replace(".", ","), usual: String(s.usual ?? "").replace(".", ",") })}
+                </AppText>
+              ))}
+            </>
+          ) : null}
           <AppText tone="muted" variant="caption">{t("dashboard.readiness.note")}</AppText>
         </>
       )}

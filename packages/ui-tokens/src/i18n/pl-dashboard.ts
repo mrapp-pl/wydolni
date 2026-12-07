@@ -275,6 +275,12 @@ export const plDashboard = {
       sleep: { vsBaseline: "Sen: {value} h", today: "Sen: {value} h", noData: "Sen: brak danych" },
       load: { vsBaseline: "Obciążenie treningowe", today: "Obciążenie treningowe", noData: "Obciążenie treningowe: nie uwzględniono" },
     },
+    usual: {
+      title: "Dziś na tle Twojej normy (mediana z 28 dni)",
+      rhr: { above: "Tętno spoczynkowe: o {diff} bpm wyżej niż zwykle ({usual} bpm)", below: "Tętno spoczynkowe: o {diff} bpm niżej niż zwykle ({usual} bpm)", same: "Tętno spoczynkowe: tak jak zwykle ({usual} bpm)", noBaseline: "Tętno spoczynkowe: za mało dni z pomiarem na Twoją normę (potrzeba 14)" },
+      hrv: { above: "HRV: o {diff} ms wyżej niż zwykle ({usual} ms)", below: "HRV: o {diff} ms niżej niż zwykle ({usual} ms)", same: "HRV: tak jak zwykle ({usual} ms)", noBaseline: "HRV: za mało dni z pomiarem na Twoją normę (potrzeba 14)" },
+      sleep: { above: "Sen: o {diff} h dłużej niż zwykle ({usual} h)", below: "Sen: o {diff} h krócej niż zwykle ({usual} h)", same: "Sen: tak jak zwykle ({usual} h)", noBaseline: "Sen: za mało dni z zapisem na Twoją normę (potrzeba 14)" },
+    },
     none: "Zapisz dziś sen, tętno spoczynkowe albo HRV, a pokażemy gotowość na dziś.",
     note: "To wskazówka treningowa na podstawie Twoich danych, nie diagnoza.",
   },
