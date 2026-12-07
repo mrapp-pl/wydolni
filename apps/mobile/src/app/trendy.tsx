@@ -4,6 +4,7 @@ import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
+import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
@@ -121,6 +122,7 @@ function TrendsScreen() {
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const weekObs = trendsObservations({ days, runs: runDays, today });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
+  const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const records = monthRecords(data.monthRuns, today);
   const sleep = sleepConsistency(days, today);
@@ -164,6 +166,17 @@ function TrendsScreen() {
           ))}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.deltas.note")}
+          </AppText>
+        </Card>
+      ) : null}
+      {months.length > 0 ? (
+        <Card testID="month-deltas">
+          <AppText variant="title">{t("goals.trends.month.title")}</AppText>
+          {months.map((d) => (
+            <AppText key={d.key}>• {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}</AppText>
+          ))}
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.month.note")}
           </AppText>
         </Card>
       ) : null}
