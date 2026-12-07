@@ -39,15 +39,22 @@ function weekLabel(week: NutritionCalendarCell[] | null): string {
   return t("nutrition.calendar.weekRange", { from: f(week[0]!.date), to: f(week[6]!.date) });
 }
 
-function cellLabel(c: NutritionCalendarCell): string {
+function cellLabel(c: NutritionCalendarCell, health: boolean): string {
   const date = new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${c.date}T00:00:00Z`));
-  if (!c.logged) return `${date}. ${t("nutrition.calendar.notLogged")}`;
+  const marks = health ? [c.weightKg !== null ? t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }) : t("nutrition.calendar.weightNotLogged"), t(c.sleepLogged ? "nutrition.calendar.sleepLogged" : "nutrition.calendar.sleepNotLogged")] : [];
+  if (!c.logged) return [date, t("nutrition.calendar.notLogged"), ...marks].join(". ");
   const parts = [date, t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) })];
   if (c.targetKcal !== null) parts.push(t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) }));
   if (c.open) parts.push(t("nutrition.calendar.status.open"));
   else if (c.status) parts.push(t(`nutrition.calendar.status.${c.status}`));
   if (c.trained) parts.push(t("nutrition.calendar.trained"));
+  parts.push(...marks);
   return parts.join(". ");
+}
+
+/** Status mark: filled = logged, outline only = not logged (never a "0"). The words live in the cell label and the day sheet. */
+function Dot({ filled }: { filled: boolean }) {
+  return <span className={["inline-block size-1.5 rounded-pill border border-ink", filled ? "bg-ink" : "bg-transparent"].join(" ")} />;
 }
 
 const TRAINING_MARK = { done: "●", planned: "○", missed: "✕" } as const;
@@ -57,7 +64,7 @@ function dayTitle(date: string): string {
 }
 
 /** Text lines of one day (also the day sheet content); every state has a word, not only a colour or shape. */
-function dayLines(c: NutritionCalendarCell): string[] {
+function dayLines(c: NutritionCalendarCell, health: boolean): string[] {
   const lines: string[] = [];
   if (c.logged) {
     lines.push(t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) }) + (c.targetKcal !== null ? ` · ${t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) })}` : ""));
@@ -83,6 +90,7 @@ export function NutritionCalendar() {
   const month = focus ? startOfMonth(focus) : null;
   const repos = useRepos();
   const { states } = useConsents();
+  const health = states?.health_data.granted === true;
   const { data, error, retry } = useMonthData(repos, month, states ? states.health_data.granted : null, today);
 
   const nav = "inline-flex min-h-9 min-w-9 items-center justify-center rounded-pill bg-lane text-ink hover:bg-line pointer-coarse:min-h-11 pointer-coarse:min-w-11";
@@ -186,7 +194,7 @@ export function NutritionCalendar() {
                       >
                         <span className="font-semibold first-letter:uppercase">{dayTitle(c.date)}</span>
                         <span className="flex flex-col items-end text-xs">
-                          {dayLines(c).map((line) => (
+                          {dayLines(c, health).map((line) => (
                             <span key={line}>{line}</span>
                           ))}
                         </span>
@@ -213,7 +221,7 @@ export function NutritionCalendar() {
                         setPickedDay(c.date);
                         setSheetDay(c.date);
                       }}
-                      aria-label={cellLabel(c)}
+                      aria-label={cellLabel(c, health)}
                       aria-current={c.date === today ? "date" : undefined}
                       className={[
                         "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong pointer-coarse:min-h-14",
@@ -231,8 +239,13 @@ export function NutritionCalendar() {
                       </span>
                       <span aria-hidden="true" className="h-3 leading-none text-move">
                         {c.training ? TRAINING_MARK[c.training] : ""}
-                        {c.weightKg !== null ? "·" : ""}
                       </span>
+                      {health ? (
+                        <span aria-hidden="true" className="flex h-2 items-center gap-1">
+                          <Dot filled={c.weightKg !== null} />
+                          <Dot filled={c.sleepLogged} />
+                        </span>
+                      ) : null}
                     </button>
                   ))}
                 </div>
@@ -243,6 +256,7 @@ export function NutritionCalendar() {
                 <li>{t("nutrition.calendar.legend.over")}</li>
                 <li>{t("nutrition.calendar.legend.open")}</li>
                 <li>{t("nutrition.calendar.legend.trained")}</li>
+                {health ? <li>{t("nutrition.calendar.legend.marks")}</li> : null}
               </ul>
             </div>
           )}
@@ -252,7 +266,7 @@ export function NutritionCalendar() {
         {sheetCell ? (
           <div className="flex flex-col gap-3">
             <ul className="flex flex-col gap-1 text-sm text-ink">
-              {dayLines(sheetCell).map((line) => (
+              {dayLines(sheetCell, health).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>

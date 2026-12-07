@@ -55,8 +55,10 @@ async function loadMonth(repos: Repos, date: string, health: boolean, today: str
           planDays: planDays ? planDays.filter((p) => weekDates(day).includes(p.day)) : null,
         },
       });
-      const weight = wellness.find((w) => w.day === day)?.weight_kg ?? null;
-      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight });
+      const wellnessDay = wellness.find((w) => w.day === day);
+      const weight = wellnessDay?.weight_kg ?? null;
+      const sleepLogged = (wellnessDay?.sleep_minutes ?? 0) > 0;
+      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight, sleepLogged });
     }
   }
   return nutritionCalendarMonth(date, facts, today);

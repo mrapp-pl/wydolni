@@ -191,3 +191,13 @@ describe("calendarWeekSummary", () => {
     expect(m.weeks.flat().find((c) => c.date === "2026-12-01")!.plannedTitle).toBeNull();
   });
 });
+
+describe("sleepLogged marker (#1383)", () => {
+  it("is true only for days flagged in the facts", () => {
+    const m = nutritionCalendarMonth("2026-12-01", new Map([["2026-12-01", f(1800, 2000, { sleepLogged: true })], ["2026-12-02", f(1800, 2000)]]));
+    const cells = m.weeks.flat();
+    expect(cells.find((c) => c.date === "2026-12-01")!.sleepLogged).toBe(true);
+    expect(cells.find((c) => c.date === "2026-12-02")!.sleepLogged).toBe(false);
+    expect(cells.find((c) => c.date === "2026-12-03")!.sleepLogged).toBe(false);
+  });
+});

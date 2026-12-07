@@ -12,6 +12,8 @@ export interface NutritionDayFacts {
   /** a planned workout exists for the day (done or not); with `trained` false and a past date it counts as missed */
   trainingPlanned?: boolean;
   weightKg?: number | null;
+  /** a sleep entry exists for the day (marker only; no value is shown) */
+  sleepLogged?: boolean;
   /** short headline of the planned session (plan-day title), shown in rows and the day sheet */
   plannedTitle?: string | null;
   /** planned distance in metres, when the plan day has one */
@@ -34,6 +36,7 @@ export interface NutritionCalendarCell {
   /** done = trained, missed = planned in the past and not done, planned = planned today or later, null = no plan */
   training: TrainingMarker | null;
   weightKg: number | null;
+  sleepLogged: boolean;
   /** planned session headline (trimmed, null when the plan day has no title) */
   plannedTitle: string | null;
   /** planned distance in metres (null when absent or not a positive number) */
@@ -103,6 +106,7 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         trained: f?.trained === true,
         training: trainingMarker(d, f, today),
         weightKg: f?.weightKg != null && Number.isFinite(f.weightKg) ? f.weightKg : null,
+        sleepLogged: f?.sleepLogged === true,
         plannedTitle: f?.plannedTitle?.trim() ? f.plannedTitle.trim() : null,
         plannedDistanceM: f?.plannedDistanceM != null && Number.isFinite(f.plannedDistanceM) && f.plannedDistanceM > 0 ? f.plannedDistanceM : null,
       };
