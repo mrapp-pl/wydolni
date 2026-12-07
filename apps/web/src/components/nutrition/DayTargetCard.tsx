@@ -95,7 +95,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
             {model.energySource === "goal" ? (
               <>
                 {" · "}
-                <Link href="/app/cele" className="font-semibold text-ink underline-offset-2 hover:underline">
+                <Link href="/app/cele" className="inline-flex min-h-10 items-center font-semibold text-ink underline-offset-2 hover:underline pointer-coarse:min-h-11">
                   {t("nutrition.target.fromGoal")}
                 </Link>
               </>

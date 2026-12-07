@@ -153,7 +153,7 @@ function WeightGoalForm({ data, week, today, current, onSaved, onCancel }: { dat
       });
       onSaved();
     } catch (err) {
-      setError(err instanceof GoalValidationError ? err.message : t("goals.weight.save"));
+      setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
     }
   }
 

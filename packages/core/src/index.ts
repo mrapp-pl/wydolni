@@ -12,6 +12,7 @@ export * from "./nutrition";
 export * from "./recovery";
 export * from "./readiness";
 export * from "./week-observations";
+export * from "./week-deltas";
 export * from "./records";
 export * from "./record-share";
 export * from "./taper";

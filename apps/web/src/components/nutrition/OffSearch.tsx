@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fetchWithTimeout } from "@wydolni/core/fetch-timeout";
 import { OFF, offProductPage, type OffFood } from "@wydolni/core/off";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -43,7 +44,7 @@ export function useOffSearch() {
     if (q.length < 2 || state.kind === "loading") return;
     setState({ kind: "loading" });
     try {
-      const res = await fetch(`/api/off?q=${encodeURIComponent(q)}`);
+      const res = await fetchWithTimeout(fetch, `/api/off?q=${encodeURIComponent(q)}`);
       if (res.status === 429) {
         setState({ kind: "error", message: t("nutrition.off.rateLimited") });
         return;

@@ -259,7 +259,7 @@ export const plNutrition = {
     searching: "Szukam…",
     hint: "Szukamy po kliknięciu „Szukaj” (baza Open Food Facts ma limit zapytań).",
     empty: "Nic nie znaleziono. Spróbuj innej nazwy albo dodaj produkt ręcznie.",
-    error: "Wyszukiwarka Open Food Facts nie odpowiada. Spróbuj za chwilę.",
+    error: "Wyszukiwarka Open Food Facts nie odpowiada (słabe połączenie?). Spróbuj za chwilę.",
     rateLimited: "Za dużo wyszukiwań w krótkim czasie. Odczekaj minutę.",
     per100: "{kcal} kcal na 100 g",
     pick: "Wybierz",
