@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { groupByWeek, weekStartOf } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
@@ -20,6 +20,9 @@ import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } f
 import { wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
 import { LoadCard } from "./LoadCard";
+import { WeekEffortCard } from "./WeekEffortCard";
+import { createProfileRepo } from "@wydolni/data/profile";
+import { getStore } from "@/lib/data";
 import { ManualForm } from "./ManualForm";
 import { DuplicatesCard } from "./DuplicatesCard";
 import { ConsistencyCard } from "./ConsistencyCard";
@@ -60,6 +63,7 @@ const noSubscription = () => () => {};
 export function JournalScreen() {
   const router = useRouter();
   const { repo, rows, error, reload } = useActivities();
+  const profileRepo = useMemo(() => createProfileRepo(getStore()), []);
   // Skrót z pulpitu (`/app/dziennik#dodaj`) otwiera formularz; hash znamy dopiero w przeglądarce (prerender: zamknięty).
   const linked = useSyncExternalStore(noSubscription, () => wantsManualForm(window.location.hash), () => false);
   const [manualChoice, setManual] = useState<boolean | null>(null);
@@ -142,6 +146,7 @@ export function JournalScreen() {
         <DuplicatesCard repo={repo} rows={rows} onChanged={reload} />
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
+        <WeekEffortCard repo={repo} profile={profileRepo} rows={rows} today={todayLocal()} />
         {weeks.map((week) => (
           <Card key={week.weekStart} className="offscreen-skip flex flex-col gap-2" aria-labelledby={`week-${week.weekStart}`}>
             <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-2">
