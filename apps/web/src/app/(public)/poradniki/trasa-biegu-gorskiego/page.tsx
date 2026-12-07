@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { formatDecimal, kmEffort } from "@wydolni/core/calculators";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
