@@ -148,6 +148,7 @@ export const plSettings = {
     wellnessCsvImport: {
       title: "Import CSV: waga, sen, tętno spoczynkowe, HRV",
       lead: "Wybierz plik CSV z aplikacji wagi albo z własnego arkusza (kolumny np. „Data”, „Waga”, „Sen”, „Tętno spoczynkowe”, „HRV”; polskie lub angielskie nagłówki). Plik jest czytany w tej przeglądarce i nigdzie nie wysyłany. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      leadPhone: "Wybierz plik CSV z aplikacji wagi albo z własnego arkusza (kolumny np. „Data”, „Waga”, „Sen”, „Tętno spoczynkowe”, „HRV”; polskie lub angielskie nagłówki). Plik jest czytany w telefonie i nigdzie nie wysyłany. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
       choose: "Wybierz plik CSV",
       fields: "Waga: {weight} · sen: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} (liczba dni)",
       tooBig: "Plik jest za duży (limit: 2 MB).",
