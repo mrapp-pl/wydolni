@@ -291,6 +291,13 @@ export const plJournal = {
     noZones: "Żeby zobaczyć czas w strefach, ustaw w profilu maksymalne tętno albo tętno progowe.",
     setup: "Ustaw strefy tętna",
   },
+  efficiency: {
+    title: "Tempo na jedno uderzenie serca",
+    higher: "Wyższa niż w Twoich ostatnich biegach na podobnym dystansie (o {pct}%): więcej tempa przy tym samym tętnie.",
+    lower: "Niższa niż w Twoich ostatnich biegach na podobnym dystansie (o {pct}%): mniej tempa przy tym samym tętnie.",
+    similar: "Podobna do Twoich ostatnich biegów na podobnym dystansie.",
+    basis: "Porównanie z {count} biegami z ostatnich 90 dni (dystans ±25%). Na wynik wpływają też upał, sen, kawa i trasa; to opis, nie ocena.",
+  },
   efforts: {
     title: "Najlepsze odcinki w tym treningu",
     note: "Najszybsze okna w jednym biegu: 5 km, 10 km oraz 20 i 30 minut.",
