@@ -6,6 +6,10 @@ import type { Tables } from "@wydolni/db";
 export interface CalendarTrainingFacts {
   trained: boolean;
   trainingPlanned: boolean;
+  /** headline of the first planned (non-skipped) plan day with a title, else null */
+  plannedTitle: string | null;
+  /** distance of the first planned plan day that has one, else null */
+  plannedDistanceM: number | null;
 }
 
 type ActivityLite = Pick<Tables<"activities">, "local_date" | "sport">;
@@ -21,5 +25,8 @@ export function calendarTrainingFacts(
   const trainingPlanned = plan.some(
     (p) => p.status !== "skipped" && ((p.planned_distance_m ?? 0) > 0 || (p.title ?? "").trim() !== "" || p.catalog_unit_id != null),
   );
-  return { trained, trainingPlanned };
+  const planned = plan.filter((p) => p.status !== "skipped");
+  const plannedTitle = planned.map((p) => (p.title ?? "").trim()).find((x) => x !== "") ?? null;
+  const plannedDistanceM = planned.map((p) => p.planned_distance_m ?? 0).find((m) => m > 0) ?? null;
+  return { trained, trainingPlanned, plannedTitle, plannedDistanceM };
 }

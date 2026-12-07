@@ -12,6 +12,10 @@ export interface NutritionDayFacts {
   /** a planned workout exists for the day (done or not); with `trained` false and a past date it counts as missed */
   trainingPlanned?: boolean;
   weightKg?: number | null;
+  /** short headline of the planned session (plan-day title), shown in rows and the day sheet */
+  plannedTitle?: string | null;
+  /** planned distance in metres, when the plan day has one */
+  plannedDistanceM?: number | null;
 }
 
 export interface NutritionCalendarCell {
@@ -30,6 +34,10 @@ export interface NutritionCalendarCell {
   /** done = trained, missed = planned in the past and not done, planned = planned today or later, null = no plan */
   training: TrainingMarker | null;
   weightKg: number | null;
+  /** planned session headline (trimmed, null when the plan day has no title) */
+  plannedTitle: string | null;
+  /** planned distance in metres (null when absent or not a positive number) */
+  plannedDistanceM: number | null;
 }
 
 export type TrainingMarker = "done" | "missed" | "planned";
@@ -95,6 +103,8 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         trained: f?.trained === true,
         training: trainingMarker(d, f, today),
         weightKg: f?.weightKg != null && Number.isFinite(f.weightKg) ? f.weightKg : null,
+        plannedTitle: f?.plannedTitle?.trim() ? f.plannedTitle.trim() : null,
+        plannedDistanceM: f?.plannedDistanceM != null && Number.isFinite(f.plannedDistanceM) && f.plannedDistanceM > 0 ? f.plannedDistanceM : null,
       };
     }),
   );
@@ -104,6 +114,36 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
 /** The Monday-first week row of a month grid that contains `date`, or null when the grid does not include it. */
 export function calendarWeekOf(month: NutritionCalendarMonth, date: string): NutritionCalendarCell[] | null {
   return month.weeks.find((w) => w.some((c) => c.date === date)) ?? null;
+}
+
+/** Same numbers as the month summary, for the seven days of the visible week only (today stays out of the average). */
+export interface NutritionCalendarWeekSummary {
+  loggedDays: number;
+  onTargetDays: number;
+  averageKcal: number | null;
+  /** days of the week with a planned session that is not done yet */
+  plannedSessions: number;
+}
+
+/** Summary of the visible week row: counts only the cells passed in, whatever month they belong to. */
+export function calendarWeekSummary(week: readonly NutritionCalendarCell[]): NutritionCalendarWeekSummary {
+  let loggedDays = 0;
+  let onTargetDays = 0;
+  let kcalSum = 0;
+  let closedDays = 0;
+  let plannedSessions = 0;
+  for (const c of week) {
+    if (c.logged) {
+      loggedDays += 1;
+      if (!c.open) {
+        closedDays += 1;
+        kcalSum += c.eatenKcal;
+      }
+      if (c.status === "onTarget") onTargetDays += 1;
+    }
+    if (c.training === "planned") plannedSessions += 1;
+  }
+  return { loggedDays, onTargetDays, averageKcal: closedDays > 0 ? Math.round(kcalSum / closedDays) : null, plannedSessions };
 }
 
 /** Width of the per-day kcal bar as a 0..1 fraction of the day target (capped at 1; 0 when there is no target or nothing logged). */

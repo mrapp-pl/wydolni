@@ -39,7 +39,7 @@ async function loadMonth(repos: Repos, date: string, health: boolean, today: str
   for (const week of grid) {
     for (const day of week) {
       const e = eaten.get(day);
-      const { trained, trainingPlanned } = calendarTrainingFacts(day, activities, planDays);
+      const { trained, trainingPlanned, plannedTitle, plannedDistanceM } = calendarTrainingFacts(day, activities, planDays);
       const resolved = resolveNutritionDay({
         day,
         settings,
@@ -56,7 +56,7 @@ async function loadMonth(repos: Repos, date: string, health: boolean, today: str
         },
       });
       const weight = wellness.find((w) => w.day === day)?.weight_kg ?? null;
-      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, weightKg: weight });
+      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight });
     }
   }
   return nutritionCalendarMonth(date, facts, today);

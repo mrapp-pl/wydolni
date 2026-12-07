@@ -23,6 +23,11 @@ describe("calendarTrainingFacts (#1395)", () => {
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ status: "skipped", title: "x" })]).trainingPlanned).toBe(false);
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ title: "  " })]).trainingPlanned).toBe(false);
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ day: "2026-12-07", title: "x" })]).trainingPlanned).toBe(false);
-    expect(calendarTrainingFacts("2026-12-06", null, null)).toEqual({ trained: false, trainingPlanned: false });
+    expect(calendarTrainingFacts("2026-12-06", null, null)).toEqual({ trained: false, trainingPlanned: false, plannedTitle: null, plannedDistanceM: null });
+  });
+  it("returns the planned headline and distance of a non-skipped day (#1396)", () => {
+    const r = calendarTrainingFacts("2026-12-06", [], [plan({ status: "skipped", title: "Skipped" }), plan({ title: " Easy ", planned_distance_m: 8000 })]);
+    expect(r.plannedTitle).toBe("Easy");
+    expect(r.plannedDistanceM).toBe(8000);
   });
 });

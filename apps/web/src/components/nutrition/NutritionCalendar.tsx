@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { addMonths, startOfMonth } from "@wydolni/core/calendar";
 import { addDays } from "@wydolni/core/local-day";
-import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, kcalBarFraction } from "@wydolni/core/nutrition-calendar";
+import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, calendarWeekSummary, kcalBarFraction } from "@wydolni/core/nutrition-calendar";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
@@ -65,6 +65,8 @@ function dayLines(c: NutritionCalendarCell): string[] {
     else if (c.status) lines.push(t(`nutrition.calendar.status.${c.status}`));
   } else lines.push(t("nutrition.calendar.notLogged"));
   if (c.training) lines.push(t(`nutrition.calendar.training.${c.training}`));
+  const plan = [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x): x is string => x !== null);
+  if (plan.length > 0) lines.push(t("nutrition.calendar.plannedSession", { title: plan.join(" · ") }));
   if (c.weightKg !== null) lines.push(t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }));
   return lines;
 }
@@ -127,6 +129,23 @@ export function NutritionCalendar() {
       pendingFocus.current = null;
     }
   }, [data, view]);
+  const visibleWeek = view === "week" && data && focus ? calendarWeekOf(data, focus) : null;
+  const weekSummary = visibleWeek ? calendarWeekSummary(visibleWeek) : null;
+  const shown = weekSummary ?? data?.summary ?? null;
+  const statusLine = !shown
+    ? ""
+    : [
+        shown.loggedDays === 0
+          ? t(visibleWeek ? "nutrition.calendar.weekEmpty" : "nutrition.calendar.empty")
+          : t(visibleWeek ? "nutrition.calendar.weekSummary" : "nutrition.calendar.summary", {
+              logged: String(shown.loggedDays),
+              onTarget: String(shown.onTargetDays),
+              average: fmt(shown.averageKcal ?? 0, 0),
+            }),
+        weekSummary && weekSummary.plannedSessions > 0 ? t("nutrition.calendar.weekSessions", { count: String(weekSummary.plannedSessions) }) : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
   const sheetCell = data && sheetDay ? (data.weeks.flat().find((c) => c.date === sheetDay) ?? null) : null;
 
   return (
@@ -138,13 +157,7 @@ export function NutritionCalendar() {
           ) : (
             <div className="flex flex-col gap-3">
               <p className="text-sm text-muted" role="status">
-                {data.summary.loggedDays === 0
-                  ? t("nutrition.calendar.empty")
-                  : t("nutrition.calendar.summary", {
-                      logged: String(data.summary.loggedDays),
-                      onTarget: String(data.summary.onTargetDays),
-                      average: fmt(data.summary.averageKcal ?? 0, 0),
-                    })}
+                {statusLine}
               </p>
               <SegmentedRadio
                 label={t("nutrition.calendar.view.label")}
