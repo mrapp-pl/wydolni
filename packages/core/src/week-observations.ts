@@ -5,7 +5,7 @@
 import { addDays } from "./calendar";
 import { dayRange } from "./local-day";
 import { isLongOrHardSession } from "./recovery-meal";
-import { type WeekendPattern } from "./nutrition-week";
+import { type DayTypeIntake, type WeekendPattern } from "./nutrition-week";
 import { round1 } from "./round";
 import { type LoadActivity, loadSeries, loadStatus, sessionLoad } from "./training-load";
 import type { TrendDay } from "./trends";
@@ -57,6 +57,8 @@ export type ObservationRule =
   | "WEIGHT_CHANGE"
   | "WEEKEND_HIGHER"
   | "WEEKEND_LOWER"
+  | "HARD_DAYS_MORE"
+  | "HARD_DAYS_LESS"
   | "PROTEIN_SPREAD"
   | "LOAD_STEADY"
   | "CONSISTENT"
@@ -77,6 +79,8 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "PROTEIN_SPREAD",
   "WEEKEND_HIGHER",
   "WEEKEND_LOWER",
+  "HARD_DAYS_MORE",
+  "HARD_DAYS_LESS",
   "LOAD_STEADY",
   "CONSISTENT",
   "NUTRITION_ON_TARGET",
@@ -109,6 +113,8 @@ export interface WeekObservationsInput {
   longRunDominance?: LongRunDominance | null;
   /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
   weekendPattern?: WeekendPattern | null;
+  /** from `dayTypeIntake()`; null/undefined = thin data or no clear difference */
+  dayTypeIntake?: DayTypeIntake | null;
 }
 
 export interface LongRunDominance {
@@ -245,6 +251,17 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
     );
   }
 
+  const dt = input.dayTypeIntake;
+  if (dt) {
+    found.push(
+      obs(dt.diffKcal > 0 ? "HARD_DAYS_MORE" : "HARD_DAYS_LESS", {
+        kcal: Math.abs(dt.diffKcal),
+        hardDays: dt.hardDays,
+        easyDays: dt.easyDays,
+      }),
+    );
+  }
+
   return found
     .sort((a, b) => OBSERVATION_PRIORITY.indexOf(a.rule) - OBSERVATION_PRIORITY.indexOf(b.rule))
     .slice(0, 3);
@@ -263,6 +280,8 @@ export interface NutritionWeekObservationsInput {
   longRunDominance?: LongRunDominance | null;
   /** from `weekendPattern()` over the last ~4 weeks */
   weekendPattern?: WeekendPattern | null;
+  /** from `dayTypeIntake()` over the last ~4 weeks */
+  dayTypeIntake?: DayTypeIntake | null;
 }
 
 /** Observations for the weekly nutrition card: up to 3, in `OBSERVATION_PRIORITY` order; empty when data is thin. */
@@ -276,6 +295,7 @@ export function nutritionWeekObservations(input: NutritionWeekObservationsInput)
     proteinSpread: input.proteinSpread,
     longRunDominance: input.longRunDominance,
     weekendPattern: input.weekendPattern,
+    dayTypeIntake: input.dayTypeIntake,
     nutrition:
       summary.avgTargetKcal !== null
         ? { loggedDays: summary.loggedDays, avgKcal: summary.avgKcal, targetKcal: summary.avgTargetKcal }

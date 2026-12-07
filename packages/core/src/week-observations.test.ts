@@ -270,3 +270,20 @@ describe("longRunDominance", () => {
     expect(out[2]).toEqual({ rule: "LONG_RUN_DOMINATES", messageKey: "weekObs.LONG_RUN_DOMINATES", params: { pct: 53, longestKm: 10, totalKm: 19 } });
   });
 });
+
+describe("hard-day intake observations", () => {
+  const summary = { loggedDays: 5, avgKcal: 2000, avgTargetKcal: null };
+  const runs = { km: 0, prevKm: null, runDays: 0 };
+  const base = { hardDays: 4, easyDays: 9, hardAvgKcal: 2500, easyAvgKcal: 2200 };
+  it("adds HARD_DAYS_MORE / HARD_DAYS_LESS with absolute kcal", () => {
+    const more = nutritionWeekObservations({ summary, runs, dayTypeIntake: { ...base, diffKcal: 300 } });
+    expect(more.map((o) => o.rule)).toEqual(["HARD_DAYS_MORE"]);
+    expect(more[0]?.params).toEqual({ kcal: 300, hardDays: 4, easyDays: 9 });
+    const less = nutritionWeekObservations({ summary, runs, dayTypeIntake: { ...base, diffKcal: -250 } });
+    expect(less.map((o) => o.rule)).toEqual(["HARD_DAYS_LESS"]);
+    expect(less[0]?.params.kcal).toBe(250);
+  });
+  it("is absent without a pattern", () => {
+    expect(nutritionWeekObservations({ summary, runs, dayTypeIntake: null })).toEqual([]);
+  });
+});
