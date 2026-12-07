@@ -9,6 +9,7 @@ vi.mock("@/components/journal/useJournal", () => ({ useActivities: () => ({ rows
 vi.mock("@/components/legal/ConsentGate", () => ({
   ConsentGate: ({ children }: { children: React.ReactNode }) => (state.nutritionGranted ? <>{children}</> : null),
 }));
+vi.mock("@/components/settings/DailyExportCard", () => ({ DailyExportCard: () => <div data-testid="daily-form" /> }));
 vi.mock("@/components/nutrition/ExportCard", () => ({ ExportCard: () => <div data-testid="xlsx-form" /> }));
 vi.mock("@/components/nutrition/model", () => ({ useRepos: () => ({}) }));
 vi.mock("@/components/nutrition/ui", () => ({ useToday: () => "2026-12-07" }));
