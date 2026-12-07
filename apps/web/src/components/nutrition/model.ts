@@ -7,6 +7,7 @@ import type { DayQuality } from "@wydolni/core/meal-score";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { type DayKind, type DayTargetResult, type Nutrients, type Per100g, mealTotals, parseRecipeIngredients, recipePerServing, recipeTotals } from "@wydolni/core/meals";
+import { type ProteinDistribution, proteinDistribution } from "@wydolni/core/nutrition-week";
 import { type WeightTrend, personalThresholds, recoveryForDay, weightTrend } from "@wydolni/core/wellness";
 import type { RecoveryAssessment } from "@wydolni/core/recovery";
 import {
@@ -191,6 +192,8 @@ export interface DayModel {
   baseline: { rhr?: number; hrv?: number };
   /** carbs vs the target before today's or tomorrow's key session (null = nothing to say) */
   fuelHint: FuelHint | null;
+  /** protein per meal slot; `dominant` is set only for a finished day (today is never judged) */
+  proteinSpread: ProteinDistribution | null;
 }
 
 /** Wszystkie wyliczenia dnia (cel, bilans, ocena, woda, trend wagi, regeneracja) — tylko przez @wydolni/core i data. */
@@ -220,6 +223,10 @@ export function computeDay(data: DayData): DayModel {
     recovery: recoveryForDay(data.wellness, data.day, thresholds),
     baseline: { rhr: thresholds.rhrBaseline, hrv: thresholds.hrvBaseline },
     fuelHint: fuelHintForDay(data, r, data.meals),
+    proteinSpread: proteinDistribution(
+      data.meals.map((m) => ({ slot: m.meal_type, proteinG: m.protein_g ?? 0 })),
+      data.day < localDay(),
+    ),
   };
 }
 
