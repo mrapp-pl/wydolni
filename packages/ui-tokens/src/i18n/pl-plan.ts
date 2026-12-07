@@ -439,6 +439,11 @@ export const plPlan = {
   },
   ical: {
     export: "Plan do kalendarza (.ics)",
-    done: "Pobrano plik kalendarza: {count} wpisów.",
+    done: {
+      one: "Pobrano plik kalendarza: {count} wpis.",
+      few: "Pobrano plik kalendarza: {count} wpisy.",
+      many: "Pobrano plik kalendarza: {count} wpisów.",
+      other: "Pobrano plik kalendarza: {count} wpisu.",
+    },
   },
 } as const;

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { dedupeNutritionCsvEntries, mapNutritionCsv, NUTRITION_CSV_MAX_BYTES, type NutritionCsvResult } from "@wydolni/core/nutrition-csv";
 import type { FoodLogEntry } from "@wydolni/core/food-log";
 import { MEAL_TYPES } from "@wydolni/data/nutrition";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey, type PluralKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
@@ -100,7 +100,7 @@ export function CsvImportCard({ repos, onSaved }: { repos: Repos; onSaved?: () =
       <div aria-live="polite" className="flex flex-col gap-3">
         {state.kind === "error" ? <Notice tone="bad">{state.message}</Notice> : null}
         {state.kind === "saving" ? <p className="text-sm text-muted">{t(`${p}.saving` as MessageKey)}</p> : null}
-        {state.kind === "saved" ? <Notice tone="ok">{t(`${p}.saved` as MessageKey, { count: state.count })}</Notice> : null}
+        {state.kind === "saved" ? <Notice tone="ok">{tp(`${p}.saved` as PluralKey, state.count)}</Notice> : null}
         {state.kind === "preview" ? <Preview state={state} onConfirm={() => void confirm(state.fresh)} onCancel={() => setState({ kind: "idle" })} /> : null}
       </div>
     </Card>
@@ -128,7 +128,7 @@ function Preview({ state, onConfirm, onCancel }: { state: Extract<State, { kind:
           </div>
         </>
       )}
-      {duplicates > 0 ? <p className="text-sm text-muted">{t(`${p}.duplicates` as MessageKey, { count: duplicates })}</p> : null}
+      {duplicates > 0 ? <p className="text-sm text-muted">{tp(`${p}.duplicates` as PluralKey, duplicates)}</p> : null}
       {result.errors.length > 0 ? (
         <details className="text-sm text-muted">
           <summary className="min-h-11 cursor-pointer py-2">{t(`${p}.skippedTitle` as MessageKey, { count: result.errors.length })}</summary>
@@ -140,7 +140,7 @@ function Preview({ state, onConfirm, onCancel }: { state: Extract<State, { kind:
         </details>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        {fresh.length > 0 ? <Button onClick={onConfirm}>{t(`${p}.confirm` as MessageKey, { count: fresh.length })}</Button> : null}
+        {fresh.length > 0 ? <Button onClick={onConfirm}>{tp(`${p}.confirm` as PluralKey, fresh.length)}</Button> : null}
         <Button variant="ghost" onClick={onCancel}>
           {t(`${p}.cancel` as MessageKey)}
         </Button>

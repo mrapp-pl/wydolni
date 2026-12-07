@@ -4,7 +4,7 @@ import { dedupeNutritionCsvEntries, mapNutritionCsv, NUTRITION_CSV_MAX_BYTES, ty
 import type { FoodLogEntry } from "@wydolni/core/food-log";
 import { createNutritionRepo, MEAL_TYPES } from "@wydolni/data/nutrition";
 import { space } from "@wydolni/ui-tokens";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey, type PluralKey } from "@wydolni/ui-tokens/i18n";
 import { store } from "@/lib/data";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -78,7 +78,7 @@ export function NutritionCsvImportCard({ onSaved }: { onSaved?: () => void } = {
       <View accessibilityLiveRegion="polite" style={{ gap: space.md }}>
         {busy ? <AppText tone="muted">{t(`${P}.saving` as MessageKey)}</AppText> : null}
         {state.kind === "error" ? <ErrorText>{state.message}</ErrorText> : null}
-        {state.kind === "saved" ? <AppText tone="ok" accessibilityLiveRegion="polite">{t(`${P}.saved` as MessageKey, { count: state.count })}</AppText> : null}
+        {state.kind === "saved" ? <AppText tone="ok" accessibilityLiveRegion="polite">{tp(`${P}.saved` as PluralKey, state.count)}</AppText> : null}
         {state.kind === "preview" ? <Preview state={state} onConfirm={() => void confirm(state.fresh)} onCancel={() => setState({ kind: "idle" })} /> : null}
       </View>
     </Card>
@@ -104,7 +104,7 @@ function Preview({ state, onConfirm, onCancel }: { state: Extract<State, { kind:
           ))}
         </>
       )}
-      {duplicates > 0 ? <AppText tone="muted">{t(`${P}.duplicates` as MessageKey, { count: duplicates })}</AppText> : null}
+      {duplicates > 0 ? <AppText tone="muted">{tp(`${P}.duplicates` as PluralKey, duplicates)}</AppText> : null}
       {result.errors.length > 0 ? (
         <View>
           <AppText tone="muted">{t(`${P}.skippedTitle` as MessageKey, { count: result.errors.length })}</AppText>
@@ -113,7 +113,7 @@ function Preview({ state, onConfirm, onCancel }: { state: Extract<State, { kind:
           ))}
         </View>
       ) : null}
-      {fresh.length > 0 ? <Button label={t(`${P}.confirm` as MessageKey, { count: fresh.length })} onPress={onConfirm} /> : null}
+      {fresh.length > 0 ? <Button label={tp(`${P}.confirm` as PluralKey, fresh.length)} onPress={onConfirm} /> : null}
       <Button variant="ghost" label={t(`${P}.cancel` as MessageKey)} onPress={onCancel} />
     </View>
   );

@@ -41,10 +41,10 @@ describe("CsvImportCard", () => {
     expect(host.textContent).toContain("posiłki do dodania: 2");
     expect(host.textContent).toContain("Pominięte wiersze: 1");
     expect(addMeal).not.toHaveBeenCalled();
-    const btn = [...host.querySelectorAll("button")].find((b) => b.textContent === "Dodaj 2 posiłków")!;
+    const btn = [...host.querySelectorAll("button")].find((b) => b.textContent === "Dodaj 2 posiłki")!;
     await act(async () => btn.click());
     expect(addMeal).toHaveBeenCalledTimes(2);
-    expect(host.textContent).toContain("Dodano 2 posiłków");
+    expect(host.textContent).toContain("Dodano 2 posiłki");
     expect(onSaved).toHaveBeenCalled();
   });
   it("adds nothing when every row is already logged", async () => {

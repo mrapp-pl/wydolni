@@ -4,7 +4,7 @@ import { type HealthImportPreview, type PreviewField, wellnessValuesFromRow } fr
 import { previewWellnessCsv, type WellnessCsvRowError } from "@wydolni/core/wellness-csv";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey, type PluralKey } from "@wydolni/ui-tokens/i18n";
 import { store } from "@/lib/data";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -104,7 +104,7 @@ function Preview({ preview, errors, onConfirm, onCancel }: { preview: HealthImpo
       {preview.overwrites.length > 0 ? (
         <Notice>
           <AppText>
-            {t(`${G}.overwrites` as MessageKey, { count: preview.overwrites.length, list: listed.join("; ") })}
+            {tp(`${G}.overwrites` as PluralKey, preview.overwrites.length, { list: listed.join("; ") })}
             {preview.overwrites.length > LISTED_DAYS ? t(`${G}.overwritesMore` as MessageKey) : ""}
           </AppText>
         </Notice>
