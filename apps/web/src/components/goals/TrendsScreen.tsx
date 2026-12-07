@@ -22,6 +22,7 @@ import { dayLabel } from "@/components/plan/format";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
+import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -242,8 +243,10 @@ export function TrendsScreen() {
           <SectionTitle>{t("goals.trends.deltas.title")}</SectionTitle>
           <ul className="flex flex-wrap gap-2">
             {deltas.map((d) => (
-              <li key={d.key} className="rounded-pill border border-line px-3 py-1 text-sm text-ink">
-                {t(`goals.trends.deltas.${d.key}`, weekDeltaParams(d, fmt))}
+              <li key={d.key}>
+                <Badge tone="neutral" className="whitespace-normal font-medium">
+                  {t(`goals.trends.deltas.${d.key}`, weekDeltaParams(d, fmt))}
+                </Badge>
               </li>
             ))}
           </ul>
