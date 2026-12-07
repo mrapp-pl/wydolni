@@ -24,6 +24,7 @@ import { CalcLayout, clockValue, DistanceField, distanceKm, PaceField, paceValue
 import { NextStepPlan } from "./NextStepPlan";
 import { paceExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultList, ResultNote, ResultTable } from "./results";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 export function PaceCalc() {
   const [unit, setUnit] = useState<DistanceUnit>("km");
@@ -112,7 +113,7 @@ export function PaceCalc() {
             </Disclosure>
             <div className="flex max-w-md flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-md font-semibold text-ink">{t("calc.calculators.pace.splits")}</h2>
+                <SectionTitle>{t("calc.calculators.pace.splits")}</SectionTitle>
                 <Segmented
                   label={t("calc.calculators.pace.splitsStep")}
                   hideLabel

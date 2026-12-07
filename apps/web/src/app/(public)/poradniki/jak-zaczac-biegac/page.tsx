@@ -6,6 +6,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/jak-zaczac-biegac";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -60,7 +61,7 @@ type SectionName = "runWalk" | "freq" | "gear" | "pace" | "sources";
 function Section({ name }: { name: SectionName }) {
   return (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{tc(`guides.startRunning.${name}Title`)}</h2>
+      <SectionTitle size="lg">{tc(`guides.startRunning.${name}Title`)}</SectionTitle>
       <p className="text-md text-ink">{tc(`guides.startRunning.${name}Body`)}</p>
     </section>
   );
@@ -104,7 +105,7 @@ export default function StartRunningGuidePage() {
       <Section name="gear" />
       <Section name="pace" />
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.startRunning.mistakesTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.startRunning.mistakesTitle")}</SectionTitle>
         <ul className="list-disc pl-5 text-md text-ink">
           {(["m1", "m2", "m3", "m4"] as const).map((k) => (
             <li key={k}>{tc(`guides.startRunning.mistakes.${k}`)}</li>

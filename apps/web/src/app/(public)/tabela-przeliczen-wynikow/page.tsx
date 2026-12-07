@@ -10,6 +10,7 @@ import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/tabela-przeliczen-wynikow";
 const TITLE = t("calc.conversion.title");
@@ -84,7 +85,7 @@ export default function ConversionTablePage() {
         />
       </Card>
       <Card>
-        <h2 className="text-lg font-semibold text-ink">{t("calc.conversion.hmTitle")}</h2>
+        <SectionTitle size="lg">{t("calc.conversion.hmTitle")}</SectionTitle>
         <p className="mt-1 max-w-prose text-md text-muted">{t("calc.conversion.hmLead")}</p>
         <ResultTable
           caption={t("calc.conversion.hmCaption")}
@@ -99,13 +100,13 @@ export default function ConversionTablePage() {
         </Link>
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.conversion.formulaTitle")}</h2>
+        <SectionTitle size="lg">{t("calc.conversion.formulaTitle")}</SectionTitle>
         <p className="text-md text-ink">{t("calc.conversion.formulaBody")}</p>
         <h2 className="mt-2 text-lg font-semibold text-ink">{t("calc.conversion.limitsTitle")}</h2>
         <p className="text-md text-ink">{t("calc.conversion.limitsBody")}</p>
       </section>
       <Card>
-        <h2 className="text-lg font-semibold text-ink">{t("calc.conversion.ctaTitle")}</h2>
+        <SectionTitle size="lg">{t("calc.conversion.ctaTitle")}</SectionTitle>
         <p className="mt-1 text-md text-muted">{t("calc.conversion.ctaBody")}</p>
         <Link href="/kalkulatory/prognoza-wyniku" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent underline">
           {t("calc.conversion.ctaLink")}

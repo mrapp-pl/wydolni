@@ -11,6 +11,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = `/tabela-tempa/${MILE_PACE_TABLE_SLUG}`;
 
@@ -97,7 +98,7 @@ export default function MileTablePage() {
       </div>
       <p className="max-w-prose text-xs text-muted">{tc("calc.paceTable.mileTable.disclaimer")}</p>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.mileTable.faqTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.mileTable.faqTitle")}</SectionTitle>
         {faq.map((f) => (
           <div key={f.q}>
             <h3 className="text-md font-semibold text-ink">{f.q}</h3>
@@ -106,7 +107,7 @@ export default function MileTablePage() {
         ))}
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.linksTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {links.map((l) => (
             <li key={l.href}>
