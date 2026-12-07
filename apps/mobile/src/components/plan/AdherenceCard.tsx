@@ -8,7 +8,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Row } from "@/components/ui/Row";
-import { applyShortenChanges, shortenText, toAdaptDay } from "./adapt";
+import { applyChanges, changeText, toAdaptDay } from "./adapt";
 import { repos } from "./data";
 
 const DISMISS_KEY = "wydolni.adherence.dismissed";
@@ -61,7 +61,7 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
   async function apply() {
     setError(false);
     try {
-      await applyShortenChanges(changes, rows ?? []);
+      await applyChanges(changes, rows ?? []);
       setVersion((v) => v + 1);
       onApplied();
     } catch {
@@ -73,7 +73,7 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
     <Card>
       <AppText variant="title">{t("plan.adapt.adherence.title")}</AppText>
       <AppText tone="muted">{t(info ? "plan.adapt.adherence.repeat" : "plan.adapt.adherence.reduce")}</AppText>
-      {info ? null : changes.map((c) => (c.action === "shorten" ? <AppText key={c.id}>• {shortenText(c, byId.get(c.id))}</AppText> : null))}
+      {info ? null : changes.map((c) => <AppText key={c.id}>• {changeText(c, byId.get(c.id))}</AppText>)}
       {error ? <AppText tone="muted">{t("plan.day.changeError")}</AppText> : null}
       {info ? (
         <Button label={t("plan.adapt.adherence.ok")} variant="secondary" onPress={dismiss} />
