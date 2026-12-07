@@ -5,7 +5,7 @@ import { addDays, weekDates } from "@wydolni/core/calendar";
 import { isOpenDay, localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
-import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { type Observation, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import type { NutritionRepo } from "./nutrition";
@@ -46,7 +46,10 @@ export async function loadWeekSummary(
 ): Promise<WeekSummaryResult> {
   const dates = weekDates(data.day);
   const [from, to] = [dates[0] ?? data.day, dates[6] ?? data.day];
-  const [mealsByDay, activities, prevActivities, rampActivities, goal] = await Promise.all([
+  // Weekend vs weekday needs ~4 weeks of meals: the 3 weeks before the shown one, then the shown week itself.
+  const earlierDates = Array.from({ length: 21 }, (_, i) => addDays(from, i - 21));
+  const [earlierMeals, mealsByDay, activities, prevActivities, rampActivities, goal] = await Promise.all([
+    Promise.all(earlierDates.map((d) => nutrition.mealsForDay(d))),
     Promise.all(dates.map((d) => nutrition.mealsForDay(d))),
     nutrition.activitiesBetween(from, to),
     nutrition.activitiesBetween(addDays(from, -7), addDays(from, -1)),
@@ -113,11 +116,17 @@ export async function loadWeekSummary(
   const weeklyLoads = rampActivities
     ? weeklyLoadTotals(rampRows.map((a) => ({ date: a.local_date, durationS: a.duration_s ?? 0, rpe: a.rpe, sport: a.sport })), rampFirst, 4)
     : undefined;
+  // Today's partial log is left out (not logged yet is not the same as a low day).
+  const patternDays = [...earlierDates, ...dates].map((date, i) => {
+    const meals = (i < 21 ? earlierMeals[i] : mealsByDay[i - 21]) ?? [];
+    return { date, logged: meals.length > 0 && date < today, eatenKcal: mealTotals(meals).kcal };
+  });
   const observations = value
     ? nutritionWeekObservations({
         summary: value,
         weeklyLoads,
         proteinSpread: proteinSpreadObservation(mealsByDay.map((ms) => ms.map((m) => ({ slot: m.meal_type, proteinG: m.protein_g ?? 0 })))),
+        weekendPattern: weekendPattern(patternDays),
         runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },
       })
     : [];
