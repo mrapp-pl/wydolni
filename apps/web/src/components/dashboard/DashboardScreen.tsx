@@ -259,7 +259,9 @@ export function DashboardScreen() {
 
           {showRun && !data.hasUpcomingPlan ? <FirstPlanCard /> : null}
 
-          {wantFood ? <YesterdayNudgeCard repos={nutritionRepos} today={today} /> : null}
+          {wantFood ? (
+            <YesterdayNudgeCard repos={nutritionRepos} today={today} />
+          ) : null}
 
           <div className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <TodayCard
