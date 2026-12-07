@@ -245,6 +245,16 @@ export const plGoals = {
       note: "Opis zapisów z Twojego planu i dziennika, nie ocena.",
       openPlan: "Otwórz plan",
     },
+    records: {
+      title: "Ten miesiąc na tle poprzedniego",
+      days: "Dni z biegiem: {current} (poprzedni miesiąc: {previous})",
+      km: "Dystans: {current} km (poprzedni miesiąc: {previous} km)",
+      longest: "Najdłuższy bieg: {km} km ({date})",
+      best: "To Twój najdłuższy bieg w zapisanej historii.",
+      note: "Tylko Twoje wpisy z dziennika, widoczne tylko dla Ciebie. To porównanie, nie ocena.",
+      empty: "Po dwóch biegach w tym miesiącu zobaczysz tu porównanie z poprzednim.",
+      listLabel: "Rekordy miesiąca",
+    },
     missed: {
       title: "Bez wpisu w tym tygodniu",
       lead: "Treningi z planu, które minęły bez wpisu, i spokojna propozycja, co z nimi zrobić. Nic nie zmienia się bez Twojej zgody.",

@@ -10,6 +10,7 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { trendsObservations } from "@wydolni/core/week-observations";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
+import { monthRecords } from "@wydolni/core/month-records";
 import { weekMissed } from "@wydolni/core/week-missed";
 import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
@@ -34,13 +35,14 @@ import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
 async function load(today: string) {
   const r = goalRepos();
-  const [trends, goal, runs, planRows] = await Promise.all([
+  const [trends, goal, runs, planRows, monthRuns] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     r.goals.activeOf("weight"),
     planRepos().plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos().plan.listRange(startOfWeek(today), addDays(startOfWeek(today), 6)),
+    planRepos().plan.executedRuns(addDays(today, -400), today),
   ]);
-  return { ...trends, runs, planRows, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 const weekdayShort = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("pl-PL", { weekday: "short", timeZone: "UTC" });
@@ -63,6 +65,7 @@ export function TrendsScreen() {
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date) });
+  const records = monthRecords(data.monthRuns, today);
   const weekObs = trendsObservations({ days, runs: runDays, today });
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: data.runs.filter((r) => r.distanceKm > 0 || r.durationS > 0).map((r) => r.date) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
@@ -288,6 +291,24 @@ export function TrendsScreen() {
         )}
       </Card>
 
+      <Card className="flex flex-col gap-2" data-testid="month-records">
+        <SectionTitle>{t("goals.trends.records.title")}</SectionTitle>
+        {records ? (
+          <>
+            <ul className="flex flex-col gap-1 text-md text-ink" aria-label={t("goals.trends.records.listLabel")}>
+              <li>{t("goals.trends.records.days", { current: records.current.trainingDays, previous: records.previous.trainingDays })}</li>
+              <li>{t("goals.trends.records.km", { current: fmt(records.current.distanceKm, 1), previous: fmt(records.previous.distanceKm, 1) })}</li>
+              <li>
+                {t("goals.trends.records.longest", { km: fmt(records.current.longestKm, 1), date: records.current.longestDate ? dayLabel(records.current.longestDate) : "" })}
+                {records.longestIsPersonalBest ? ` ${t("goals.trends.records.best")}` : ""}
+              </li>
+            </ul>
+            <p className="text-sm text-muted">{t("goals.trends.records.note")}</p>
+          </>
+        ) : (
+          <p className="text-md text-muted">{t("goals.trends.records.empty")}</p>
+        )}
+      </Card>
       {missed.length > 0 ? (
         <Card className="flex flex-col gap-2" data-testid="week-missed">
           <SectionTitle>{t("goals.trends.missed.title")}</SectionTitle>
