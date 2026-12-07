@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { ChartPoint } from "@wydolni/core/activity-analysis";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { activityChartLabel } from "./chart-label";
@@ -89,7 +90,7 @@ export function ActivityChart({ points }: { points: ChartPoint[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const maxKm = points[points.length - 1]?.km ?? 0;
   const panels = (["pace", "hr", "ele"] as const).map((k) => buildPanel(points, k)).filter((p): p is Panel => p !== null);
-  if (!panels.length || maxKm <= 0) return <p className="text-md text-muted">{t("journal.detail.chartEmpty")}</p>;
+  if (!panels.length || maxKm <= 0) return <EmptyState icon="trends" text={t("journal.detail.chartEmpty")} />;
 
   const indexAt = (km: number) => {
     let lo = 0;
