@@ -20,12 +20,12 @@ Legend: **EmptyState** = shared `components/ui/EmptyState` (icon, one sentence, 
 | `/app/trendy` | `TrendsScreen` | EmptyState | → `/app` | yes | OK | — |
 | `/app/tydzien` | `WeekView` | EmptyState "no plan" | → `/app/plan` | yes | OK | — |
 | `/app/plan` | `PlanView`, `WeekEmpty` | EmptyState | yes | yes | OK | — |
-| `/app/cele` | `GoalsScreen`, `Habits` | EmptyState for habits | yes | **no** | Gap: add `loading.tsx` | UX/Content (#1363) |
-| `/app/buty` | `ShoesScreen` | EmptyState page variant | yes (add shoe) | **no** | Gap: add `loading.tsx` | UX/Content (#1363) |
-| `/app/starty` | `RacesView` | EmptyState page variant | yes (add race) | **no** | Gap: add `loading.tsx` | UX/Content (#1363) |
+| `/app/cele` | `GoalsScreen`, `Habits` | EmptyState for habits | yes | yes (#PR) | Gap: add `loading.tsx` | UX/Content (#1363) |
+| `/app/buty` | `ShoesScreen` | EmptyState page variant | yes (add shoe) | yes (#PR) | Gap: add `loading.tsx` | UX/Content (#1363) |
+| `/app/starty` | `RacesView` | EmptyState page variant | yes (add race) | yes (#PR) | Gap: add `loading.tsx` | UX/Content (#1363) |
 | `/app/trener` | `CoachScreen` | EmptyState, no action | none | **no** | Gap, low: AI is fail-closed, check the text does not promise a coach while AI is off | UX/Tools |
 | `/app/asystent` | `AssistantScreen` | disclosure, no empty list | n/a | **no** | OK | — |
-| `/app/profil` | `ProfileView` | history EmptyState | none (form is the action) | **no** | OK | — |
+| `/app/profil` | `ProfileView` | history EmptyState | none (form is the action) | yes (#PR) | OK | — |
 | `/app/polaczenia` | Connections page | list of providers, no data list | n/a | yes | OK; imported-data summary has its own plain empty line | — |
 | `/app/ustawienia` | `SettingsView`, `ImportedDataSummary` | plain "none" lines | none | yes | OK (settings is not a data screen) | — |
 | `/app/wiecej` | menu | n/a | n/a | **no** | OK (static) | — |
