@@ -34,12 +34,19 @@ export interface WeeklyNutritionSummary {
   avgProteinGPerKg: number | null;
   /** logged hard days that reached the lower carbohydrate bound; null when no logged hard day has a range */
   hardDays: { met: number; total: number } | null;
+  /** logged days with a target whose intake is within ±`IN_RANGE_TOLERANCE` of that day's target; null when too few such days */
+  inRange: { within: number; total: number } | null;
 }
 
 /** Below this many logged days the summary would be misleading, so it is not shown. */
 export const MIN_LOGGED_DAYS_FOR_SUMMARY = 3;
 /** Protein per kg is an average over the week, so it needs a little more data than the rest of the summary. */
 export const MIN_LOGGED_DAYS_FOR_PROTEIN = 4;
+
+/** A day counts as "within range" when intake is within this fraction of the day's kcal target (inclusive). */
+export const IN_RANGE_TOLERANCE = 0.1;
+/** Logged days with a target needed before "N of M days within range" is shown (fewer would be anecdote). */
+export const MIN_LOGGED_DAYS_FOR_IN_RANGE = 4;
 
 export interface LoggingCoverage {
   /** distinct logged days in the 7 days ending today (today included) */
@@ -76,6 +83,21 @@ export function loggingCoverageLine(loggedDays: Iterable<string>, today: string)
   return last7 > 0 ? { logged: last7, total: 7 } : null;
 }
 
+/**
+ * Consistency, not average: how many logged days landed within ±`tolerance` of that day's kcal target. Unlogged and
+ * `open` days are left out of the denominator, as are days without a target. Null with fewer than
+ * `MIN_LOGGED_DAYS_FOR_IN_RANGE` countable days (and so hidden without a target).
+ */
+export function daysInRange(
+  days: readonly NutritionWeekDay[],
+  tolerance: number = IN_RANGE_TOLERANCE,
+): { within: number; total: number } | null {
+  const counted = days.filter((d) => d.logged && d.open !== true && d.targetKcal !== null && Number.isFinite(d.targetKcal) && d.targetKcal > 0);
+  if (counted.length < MIN_LOGGED_DAYS_FOR_IN_RANGE) return null;
+  const within = counted.filter((d) => Math.abs(clean(d.eatenKcal) - (d.targetKcal as number)) <= (d.targetKcal as number) * tolerance + 1e-9).length;
+  return { within, total: counted.length };
+}
+
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
@@ -98,7 +120,7 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
   const hard = logged.filter((d) => d.hard && d.carbsMinG !== null && Number.isFinite(d.carbsMinG));
   const hardDays = hard.length > 0 ? { met: hard.filter((d) => clean(d.eatenCarbsG) >= (d.carbsMinG as number)).length, total: hard.length } : null;
 
-  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays };
+  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days) };
 }
 
 /** One logged item as the protein-spread check needs it. `slot` = the meal it belongs to (breakfast, lunch, …). */

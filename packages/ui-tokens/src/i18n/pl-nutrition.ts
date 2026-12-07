@@ -395,6 +395,7 @@ export const plNutrition = {
     diffUnder: "O {kcal} kcal poniżej celu",
     diffOn: "W okolicach celu",
     protein: "Białko średnio {value} g/kg",
+    inRange: "Dni w granicach ±10% celu kcal: {within} z {total}",
     hardDays: "Dni akcentów z minimum węglowodanów: {met} z {total}",
     note: "Liczymy tylko dni, w których coś zapisano.",
     fuel: {
