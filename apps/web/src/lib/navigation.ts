@@ -10,7 +10,7 @@ export const siteNav: NavItem[] = [
   { href: "/poradniki", label: "nav.guides", icon: "blog" },
   { href: "/kalkulatory", label: "nav.calculators", icon: "calculators" },
   { href: "/plany", label: "nav.plansShort", icon: "plan" },
-  { href: "/narzedzia", label: "nav.tools", icon: "settings" },
+  { href: "/narzedzia", label: "nav.tools", icon: "tools" },
   { href: "/starty", label: "nav.races", icon: "races" },
 ];
 
