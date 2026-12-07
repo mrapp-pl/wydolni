@@ -18,6 +18,7 @@ const base: NutritionCalendarCell = {
   plannedTitle: null,
   plannedDistanceM: null,
   races: [],
+  keyDayCarbs: null,
 };
 
 describe("cellLabel", () => {
@@ -45,5 +46,16 @@ describe("cellLabel", () => {
     const label = cellLabel({ ...base, races: [{ name: "Półmaraton Warszawski", distanceM: 21097.5, status: "planned" }, { name: "Cross", distanceM: 5000, status: "dns" }] }, false);
     expect(label).toContain("start: Półmaraton Warszawski, 21,1 km");
     expect(label).toContain("start: Cross, 5 km (bez startu)");
+  });
+});
+
+describe("cellLabel key day carbs", () => {
+  const logged = { ...base, logged: true, eatenKcal: 2600, targetKcal: 2700, status: "onTarget" as const };
+  it("says in words whether a key day reached the carbohydrate range", () => {
+    expect(cellLabel({ ...logged, keyDayCarbs: "met" }, false)).toContain("węglowodany w zalecanym zakresie");
+    expect(cellLabel({ ...logged, keyDayCarbs: "low" }, false)).toContain("węglowodany poniżej zalecanego zakresu");
+  });
+  it("adds nothing on other days", () => {
+    expect(cellLabel(logged, false)).not.toContain("dzień kluczowy");
   });
 });

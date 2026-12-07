@@ -104,6 +104,7 @@ function CalendarBody() {
           ? t(weekSummary ? "nutrition.calendar.weekEmpty" : "nutrition.calendar.empty")
           : t(weekSummary ? "nutrition.calendar.weekSummary" : "nutrition.calendar.summary", { logged: String(shown.loggedDays), onTarget: String(shown.onTargetDays), average: fmt(shown.averageKcal ?? 0, 0) }),
         weekSummary && weekSummary.plannedSessions > 0 ? t("nutrition.calendar.weekSessions", { count: String(weekSummary.plannedSessions) }) : "",
+        !weekSummary && data && data.summary.keyDays.total > 0 ? t("nutrition.calendar.keyDaysSummary", { met: String(data.summary.keyDays.met), total: String(data.summary.keyDays.total) }) : "",
       ]
         .filter(Boolean)
         .join(" ");
@@ -206,6 +207,7 @@ function CalendarBody() {
                       <AppText variant="caption" importantForAccessibility="no-hide-descendants" style={{ height: 16 }}>
                         {cell.training ? TRAINING_MARK[cell.training] : ""}
                         {cell.races.length > 0 ? "⚑" : ""}
+                        {cell.keyDayCarbs ? t(`nutrition.calendar.keyDayMark.${cell.keyDayCarbs}`) : ""}
                       </AppText>
                     </Pressable>
                   ))}

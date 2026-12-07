@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOpenDay } from "./local-day";
-import { calendarGridMove, dayRaces, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
+import { calendarGridMove, dayRaces, keyDayCarbsStatus, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
 
 const f = (eatenKcal: number, targetKcal: number | null, extra: Partial<NutritionDayFacts> = {}): NutritionDayFacts => ({ eatenKcal, mealCount: 3, targetKcal, ...extra });
 
@@ -12,7 +12,7 @@ describe("nutritionCalendarMonth", () => {
     expect(m.weeks[0]![0]!.inMonth).toBe(false);
     expect(m.weeks[0]![1]!.inMonth).toBe(true);
     expect(m.weeks.every((w) => w.length === 7)).toBe(true);
-    expect(m.summary).toEqual({ loggedDays: 0, onTargetDays: 0, averageKcal: null });
+    expect(m.summary).toEqual({ loggedDays: 0, onTargetDays: 0, averageKcal: null, keyDays: { met: 0, total: 0 } });
   });
 
   it("classifies days against the target and summarises only logged days of the month", () => {
@@ -28,7 +28,7 @@ describe("nutritionCalendarMonth", () => {
     expect(cells.get("2026-12-02")).toMatchObject({ status: "under", trained: true });
     expect(cells.get("2026-12-03")).toMatchObject({ status: "over", weightKg: 70.4 });
     expect(cells.get("2026-11-30")).toMatchObject({ logged: true, inMonth: false });
-    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 1, averageKcal: 2033 });
+    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 1, averageKcal: 2033, keyDays: { met: 0, total: 0 } });
   });
 
   it("keeps status null without a target and ignores invalid or empty days", () => {
@@ -136,7 +136,7 @@ describe("open day (today)", () => {
     const today = m.weeks.flat().find((c) => c.date === "2026-12-03")!;
     expect(today).toMatchObject({ open: true, logged: true, status: null, eatenKcal: 450, targetKcal: 2000 });
     expect(kcalBarFraction(today)).toBeGreaterThan(0);
-    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 2, averageKcal: 2050 });
+    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 2, averageKcal: 2050, keyDays: { met: 0, total: 0 } });
   });
 
   it("leaves past days unchanged and works without a target or with an unknown today", () => {
@@ -261,5 +261,55 @@ describe("dayRaces", () => {
       { name: "Ącki", distanceM: 10000, status: "dnf" },
     ]);
     expect(out.map((r) => r.name)).toEqual(["Alfa", "Beta", "Ącki", "Zeta"]);
+  });
+});
+
+describe("key day carbs", () => {
+  const today = "2026-06-20";
+  const month = (extra: Record<string, NutritionDayFacts>) => nutritionCalendarMonth("2026-06-10", new Map(Object.entries(extra)), today);
+  const cellOf = (m: ReturnType<typeof month>, date: string) => m.weeks.flat().find((c) => c.date === date)!;
+
+  it("shows met / low on closed key days and counts them in the month summary", () => {
+    const m = month({
+      "2026-06-10": f(2500, 2600, { keyDayCarbs: "met" }),
+      "2026-06-12": f(1800, 2600, { keyDayCarbs: "low" }),
+      "2026-06-14": f(2400, 2600, { keyDayCarbs: "met" }),
+    });
+    expect(cellOf(m, "2026-06-10").keyDayCarbs).toBe("met");
+    expect(cellOf(m, "2026-06-12").keyDayCarbs).toBe("low");
+    expect(m.summary.keyDays).toEqual({ met: 2, total: 3 });
+  });
+
+  it("shows nothing for today (open), non-key days and days without food", () => {
+    const m = month({
+      [today]: f(1000, 2600, { keyDayCarbs: "low" }),
+      "2026-06-11": f(2000, 2600),
+      "2026-06-12": { eatenKcal: 0, mealCount: 0, targetKcal: 2600, keyDayCarbs: "low" },
+    });
+    expect(cellOf(m, today).keyDayCarbs).toBeNull();
+    expect(cellOf(m, "2026-06-11").keyDayCarbs).toBeNull();
+    expect(cellOf(m, "2026-06-12").keyDayCarbs).toBeNull();
+    expect(m.summary.keyDays).toEqual({ met: 0, total: 0 });
+  });
+
+  it("does not count key days from neighbouring months in the summary", () => {
+    const m = month({ "2026-07-01": f(2500, 2600, { keyDayCarbs: "met" }), "2026-06-02": f(2500, 2600, { keyDayCarbs: "met" }) });
+    expect(cellOf(m, "2026-07-01").keyDayCarbs).toBe("met");
+    expect(m.summary.keyDays).toEqual({ met: 1, total: 1 });
+  });
+});
+
+describe("keyDayCarbsStatus", () => {
+  it("uses the weekly fuel-check rule (80% of the lower bound is met)", () => {
+    expect(keyDayCarbsStatus("2026-06-10", "long", { kcal: 2500, carbsG: 400 }, 500)).toBe("met");
+    expect(keyDayCarbsStatus("2026-06-10", "long", { kcal: 2500, carbsG: 399 }, 500)).toBe("low");
+    expect(keyDayCarbsStatus("2026-06-10", "race", { kcal: 2500, carbsG: null }, 500)).toBe("low");
+  });
+  it("returns null for non-key days, no food, or no target", () => {
+    expect(keyDayCarbsStatus("2026-06-10", "easy", { kcal: 2500, carbsG: 600 }, 500)).toBeNull();
+    expect(keyDayCarbsStatus("2026-06-10", null, { kcal: 2500, carbsG: 600 }, 500)).toBeNull();
+    expect(keyDayCarbsStatus("2026-06-10", "quality", null, 500)).toBeNull();
+    expect(keyDayCarbsStatus("2026-06-10", "quality", { kcal: 0, carbsG: 0 }, 500)).toBeNull();
+    expect(keyDayCarbsStatus("2026-06-10", "quality", { kcal: 2500, carbsG: 600 }, null)).toBeNull();
   });
 });
