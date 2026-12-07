@@ -12,6 +12,7 @@ import { checkNumber, fmt, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
 import { Kcal, SectionTitle, Segmented } from "./ui";
 import { Notice } from "@/components/ui/Notice";
+import { Caption } from "@/components/ui/Caption";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -31,7 +32,7 @@ export const kindLabel = (kind: DayKind) => t(`nutrition.dayKind.${kind}`);
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "warn" }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <span className="text-xs font-medium text-muted">{label}</span>
+      <Caption>{label}</Caption>
       <Kcal value={value} className={["text-lg font-semibold sm:text-xl", tone === "warn" ? "text-warn" : "text-ink"].join(" ")} />
     </div>
   );

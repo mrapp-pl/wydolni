@@ -17,6 +17,7 @@ import { repos } from "@/components/plan/data";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { ShoeSelect } from "./controls";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { DropZone } from "@/components/ui/DropZone";
 import { expandInputs, type ImportFailure, type ImportInput } from "./batch-import";
 import { activityTitle, shortDate } from "./format";
 
@@ -250,26 +251,13 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
   }
 
   function onDrop(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setDragging(false);
     void handle(event.dataTransfer.files);
   }
 
   return (
     <Card className="flex flex-col gap-3">
       {/* Jedna zwarta strefa: przeciągnij plik albo wybierz — bez osobnego nagłówka i objaśnień nad polem. */}
-      <div
-        onDragOver={(event) => {
-          event.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-        className={[
-          "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-control border border-dashed px-4 py-3 transition-colors",
-          dragging ? "border-accent bg-accent-soft" : "border-muted/50",
-        ].join(" ")}
-      >
+      <DropZone dragging={dragging} onDragActive={setDragging} onFiles={onDrop} emphasis="muted" className="justify-between">
         <p className="flex items-center gap-2 text-sm text-ink">
           <Icon name="watch" size={18} className="shrink-0 text-muted" />
           {t("journal.import.drop")}
@@ -292,7 +280,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
             event.currentTarget.value = "";
           }}
         />
-      </div>
+      </DropZone>
       <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
         <input type="checkbox" checked={merge} onChange={(event) => setMerge(event.currentTarget.checked)} className="size-5 accent-accent" />
         {t("journal.import.merge")}

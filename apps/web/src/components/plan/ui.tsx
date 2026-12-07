@@ -3,6 +3,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "../ui/Button";
 import { PanelSkeleton, type PanelSkeletonVariant } from "../ui/Skeleton";
+import { Caption } from "@/components/ui/Caption";
 
 // Drobne elementy modułu planu (wspólne komponenty UI zostają nietknięte).
 
@@ -74,7 +75,7 @@ export function Checkbox({ label, error, ...props }: ComponentProps<"input"> & {
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-xs font-medium text-muted">{label}</span>
+      <Caption>{label}</Caption>
       <span className="text-xl font-semibold text-ink">{value}</span>
       {sub ? <span className="text-sm text-muted">{sub}</span> : null}
     </div>
