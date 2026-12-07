@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weeklyNutritionSummary } from "./nutrition-week";
+import { addDays, isoWeekday } from "./calendar";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -175,5 +176,37 @@ describe("daysInRange", () => {
     expect(daysInRange(days, 0.1)).toEqual({ within: 3, total: 4 });
     expect(weeklyNutritionSummary(days, 70)?.inRange).toEqual({ within: 3, total: 4 });
     expect(weeklyNutritionSummary(days.slice(0, 3), 70)?.inRange).toBeNull();
+  });
+});
+
+describe("weekendPattern", () => {
+  // 2026-11-02 is a Monday; 4 weeks = 28 days, Sat/Sun are every 6th/7th day.
+  const mk = (kcal: (wd: number) => number, skip: (date: string) => boolean = () => false) =>
+    Array.from({ length: 28 }, (_, i) => {
+      const date = addDays("2026-11-02", i);
+      return { date, logged: !skip(date), eatenKcal: kcal(isoWeekday(date)) };
+    });
+
+  it("reports a higher weekend with named values", () => {
+    const r = weekendPattern(mk((wd) => (wd >= 6 ? 2600 : 2000)));
+    expect(r).toEqual({ weekendDays: 8, weekdayDays: 20, weekendAvgKcal: 2600, weekdayAvgKcal: 2000, diffPct: 30 });
+  });
+  it("reports a lower weekend as a negative difference", () => {
+    expect(weekendPattern(mk((wd) => (wd >= 6 ? 1500 : 2000)))?.diffPct).toBe(-25);
+  });
+  it("is null below the difference threshold, and exactly at it passes", () => {
+    expect(weekendPattern(mk((wd) => (wd >= 6 ? 2290 : 2000)))).toBeNull(); // +14.5%
+    expect(weekendPattern(mk((wd) => (wd >= 6 ? 2300 : 2000)))?.diffPct).toBe(15);
+  });
+  it("never counts unlogged days as zero and needs enough weekend days", () => {
+    const sat = (d: string) => isoWeekday(d) === 7; // drop all Sundays -> 4 weekend days left, still >= 3
+    expect(weekendPattern(mk((wd) => (wd >= 6 ? 2600 : 2000), sat))?.weekendAvgKcal).toBe(2600);
+    const fewWeekend = (d: string) => isoWeekday(d) >= 6 && d > "2026-11-09";
+    expect(weekendPattern(mk((wd) => (wd >= 6 ? 2600 : 2000), fewWeekend))).toBeNull(); // 2 weekend days
+  });
+  it("needs 8 logged weekdays", () => {
+    const kcal = (wd: number) => (wd >= 6 ? 2600 : 2000);
+    expect(weekendPattern(mk(kcal, (d) => isoWeekday(d) <= 5 && d > "2026-11-10"))).toBeNull(); // 7 weekdays
+    expect(weekendPattern(mk(kcal, (d) => isoWeekday(d) <= 5 && d > "2026-11-11"))).not.toBeNull(); // 8 weekdays
   });
 });
