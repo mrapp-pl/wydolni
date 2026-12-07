@@ -68,9 +68,9 @@ export const plNutrition = {
     race: "Start",
   },
   fuelHint: {
-    todayLow: "Dziś {kind}: węglowodany {logged} z {target} g. Rozważ więcej węglowodanów przed treningiem.",
+    todayLow: "Dziś {kind}: węglowodany {logged} z {target} g.",
     todayOk: "Dziś {kind}: węglowodany {logged} z {target} g — cel w zasięgu.",
-    tomorrow: "Jutro {kind}: cel to min. {target} g węglowodanów, dziś zapisano {logged} g. Rozważ węglowodany w kolejnych posiłkach.",
+    tomorrow: "Jutro {kind}: cel to min. {target} g węglowodanów, dziś zapisano {logged} g.",
   },
   target: {
     title: "Bilans dnia",
