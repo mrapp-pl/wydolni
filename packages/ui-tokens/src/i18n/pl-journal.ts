@@ -49,6 +49,7 @@ export const plJournal = {
     pick: "Importuj plik FIT/GPX/TCX",
     hint: "Plik z treningiem (.fit, .gpx lub .tcx) wyeksportujesz z aplikacji zegarka. Zapisujemy tylko odczytane dane treningu, nie sam plik.",
     reading: "Czytam plik…",
+    helpSummary: "Skąd wziąć plik?",
     hintBatch: "Możesz wybrać kilka plików naraz albo archiwum .zip z eksportu Garmin („Export Your Data”). Duplikaty pominiemy, a cały import da się cofnąć.",
     batch: {
       progress: "Wczytano {done} z {total}…",
@@ -174,6 +175,14 @@ export const plJournal = {
     last12Value: "{count} z 12",
     running: "Seria trwa — tydzień po tygodniu.",
     missed: "Ostatni tydzień bez biegu. Zdarza się — wróć, kiedy poczujesz, że to dobry moment.",
+  },
+  duplicates: {
+    title: "Możliwe duplikaty",
+    lead: "Te treningi zaczęły się w odstępie kilku minut i mają niemal ten sam dystans — być może to jeden bieg z dwóch źródeł. Nic nie usuwamy bez Twojej decyzji.",
+    keepBoth: "Zostaw oba",
+    keepThis: "Zostaw ten, usuń drugi",
+    removed: "Usunięto duplikat.",
+    failed: "Nie udało się usunąć. Spróbuj ponownie.",
   },
   load: {
     title: "Forma i zmęczenie",
