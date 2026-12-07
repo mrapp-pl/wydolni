@@ -18,6 +18,7 @@ import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
 import { useToday } from "./ui";
+import { CatchUpStrip } from "./CatchUpStrip";
 import { CalendarEmptyAction } from "./CalendarEmptyAction";
 import { WeekRampTag } from "./WeekRampTag";
 
@@ -54,8 +55,10 @@ export function cellLabel(c: NutritionCalendarCell, health: boolean): string {
   if (c.targetKcal !== null) parts.push(t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) }));
   if (c.open) parts.push(t("nutrition.calendar.status.open"));
   else if (c.status) parts.push(t(`nutrition.calendar.status.${c.status}`));
+  if (c.completeness === "partial") parts.push(t("nutrition.calendar.partial"));
   if (training) parts.push(training);
   else if (c.trained) parts.push(t("nutrition.calendar.trained"));
+  if (c.keyDayCarbs) parts.push(t(`nutrition.calendar.keyDay.${c.keyDayCarbs}`));
   parts.push(...races, ...marks);
   return parts.join(". ");
 }
@@ -80,15 +83,22 @@ function dayLines(c: NutritionCalendarCell, health: boolean): string[] {
     lines.push(t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) }) + (c.targetKcal !== null ? ` · ${t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) })}` : ""));
     if (c.open) lines.push(t("nutrition.calendar.status.open"));
     else if (c.status) lines.push(t(`nutrition.calendar.status.${c.status}`));
+    if (c.completeness === "partial") lines.push(t("nutrition.calendar.partial"));
   } else lines.push(t("nutrition.calendar.notLogged"));
   if (c.training) lines.push(t(`nutrition.calendar.training.${c.training}`));
   const plan = [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x): x is string => x !== null);
   if (plan.length > 0) lines.push(t("nutrition.calendar.plannedSession", { title: plan.join(" · ") }));
+  if (c.keyDayCarbs) lines.push(t(`nutrition.calendar.keyDay.${c.keyDayCarbs}`));
   lines.push(...raceLines(c));
   if (c.weightKg !== null) lines.push(t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }));
   else if (health) lines.push(t("nutrition.calendar.weightNotLogged"));
   if (health) lines.push(t(c.sleepLogged ? "nutrition.calendar.sleepLogged" : "nutrition.calendar.sleepNotLogged"));
   return lines;
+}
+
+/** "Sleep: 7,2 h, usually 6,8 h" for each wellness value of the day that has enough history; neutral wording only. */
+export function usualLines(c: NutritionCalendarCell): string[] {
+  return (c.usual ?? []).filter((u) => u.value !== undefined && u.usual !== undefined).map((u) => t(`nutrition.calendar.usual.${u.key}`, { value: fmt(u.value!, u.key === "sleep" || u.key === "weight" ? 1 : 0), usual: fmt(u.usual!, u.key === "sleep" || u.key === "weight" ? 1 : 0) }));
 }
 
 /** Month view of the nutrition log: eaten kcal vs the day target, training marker, tap a day to open its log. */
@@ -163,7 +173,9 @@ export function NutritionCalendar() {
               onTarget: String(shown.onTargetDays),
               average: fmt(shown.averageKcal ?? 0, 0),
             }),
+        shown.partialDays > 0 ? t("nutrition.calendar.partialNote", { count: String(shown.partialDays) }) : "",
         weekSummary && weekSummary.plannedSessions > 0 ? t("nutrition.calendar.weekSessions", { count: String(weekSummary.plannedSessions) }) : "",
+        !weekSummary && data && data.summary.keyDays.total > 0 ? t("nutrition.calendar.keyDaysSummary", { met: String(data.summary.keyDays.met), total: String(data.summary.keyDays.total) }) : "",
       ]
         .filter(Boolean)
         .join(" ");
@@ -186,6 +198,7 @@ export function NutritionCalendar() {
               <p className="text-sm text-muted" role="status">
                 {statusLine}
               </p>
+              {today ? <CatchUpStrip repos={repos} today={today} health={health} onOpenDay={setSheetDay} /> : null}
               <CalendarEmptyAction empty={shown?.loggedDays === 0} />
               <SegmentedRadio
                 label={t("nutrition.calendar.view.label")}
@@ -256,7 +269,7 @@ export function NutritionCalendar() {
                         >
                           <span className="font-semibold">{Number(c.date.slice(8))}</span>
                           <span aria-hidden="true" className="tabular-nums">
-                            {c.logged ? fmt(c.eatenKcal, 0) : ""}
+                            {c.logged ? `${c.completeness === "partial" ? "~" : ""}${fmt(c.eatenKcal, 0)}` : ""}
                           </span>
                           <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-pill bg-line">
                             <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.round(kcalBarFraction(c) * 100)}%` }} />
@@ -264,6 +277,7 @@ export function NutritionCalendar() {
                           <span aria-hidden="true" className="h-3 leading-none text-move">
                             {c.training ? TRAINING_MARK[c.training] : ""}
                             {c.races.length > 0 ? <span className={c.races.some((r) => r.status === "planned") ? "" : "opacity-50"}>⚑</span> : null}
+                            {c.keyDayCarbs ? <span className="ml-0.5 text-xs font-semibold">{t(`nutrition.calendar.keyDayMark.${c.keyDayCarbs}`)}</span> : null}
                           </span>
                           {health ? (
                             <span aria-hidden="true" className="flex h-2 items-center gap-1">
@@ -282,6 +296,7 @@ export function NutritionCalendar() {
                 <li>{t("nutrition.calendar.legend.under")}</li>
                 <li>{t("nutrition.calendar.legend.over")}</li>
                 <li>{t("nutrition.calendar.legend.open")}</li>
+                <li>{t("nutrition.calendar.legend.partial")}</li>
                 <li>{t("nutrition.calendar.legend.trained")}</li>
                 <li>{t("nutrition.calendar.legend.race")}</li>
                 {health ? <li>{t("nutrition.calendar.legend.marks")}</li> : null}
@@ -294,7 +309,7 @@ export function NutritionCalendar() {
         {sheetCell ? (
           <div className="flex flex-col gap-3">
             <ul className="flex flex-col gap-1 text-sm text-ink">
-              {dayLines(sheetCell, health).map((line) => (
+              {[...dayLines(sheetCell, health), ...(health ? usualLines(sheetCell) : [])].map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>

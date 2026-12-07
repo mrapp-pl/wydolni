@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOpenDay } from "./local-day";
-import { calendarGridMove, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
+import { PARTIAL_DAY_MAX_MEALS, PARTIAL_DAY_MAX_RATIO, calendarGridMove, dayCompleteness, keyDayCarbsStatus, dayRaces, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
 
 const f = (eatenKcal: number, targetKcal: number | null, extra: Partial<NutritionDayFacts> = {}): NutritionDayFacts => ({ eatenKcal, mealCount: 3, targetKcal, ...extra });
 
@@ -12,7 +12,7 @@ describe("nutritionCalendarMonth", () => {
     expect(m.weeks[0]![0]!.inMonth).toBe(false);
     expect(m.weeks[0]![1]!.inMonth).toBe(true);
     expect(m.weeks.every((w) => w.length === 7)).toBe(true);
-    expect(m.summary).toEqual({ loggedDays: 0, onTargetDays: 0, averageKcal: null });
+    expect(m.summary).toEqual({ loggedDays: 0, onTargetDays: 0, averageKcal: null, partialDays: 0, keyDays: { met: 0, total: 0 } });
   });
 
   it("classifies days against the target and summarises only logged days of the month", () => {
@@ -28,7 +28,7 @@ describe("nutritionCalendarMonth", () => {
     expect(cells.get("2026-12-02")).toMatchObject({ status: "under", trained: true });
     expect(cells.get("2026-12-03")).toMatchObject({ status: "over", weightKg: 70.4 });
     expect(cells.get("2026-11-30")).toMatchObject({ logged: true, inMonth: false });
-    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 1, averageKcal: 2033 });
+    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 1, averageKcal: 2033, partialDays: 0, keyDays: { met: 0, total: 0 } });
   });
 
   it("keeps status null without a target and ignores invalid or empty days", () => {
@@ -136,7 +136,7 @@ describe("open day (today)", () => {
     const today = m.weeks.flat().find((c) => c.date === "2026-12-03")!;
     expect(today).toMatchObject({ open: true, logged: true, status: null, eatenKcal: 450, targetKcal: 2000 });
     expect(kcalBarFraction(today)).toBeGreaterThan(0);
-    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 2, averageKcal: 2050 });
+    expect(m.summary).toEqual({ loggedDays: 3, onTargetDays: 2, averageKcal: 2050, partialDays: 0, keyDays: { met: 0, total: 0 } });
   });
 
   it("leaves past days unchanged and works without a target or with an unknown today", () => {
@@ -171,7 +171,7 @@ describe("calendarWeekSummary", () => {
 
   it("reports a week with data as having data even when other weeks are empty", () => {
     expect(calendarWeekSummary(calendarWeekOf(m, "2026-12-09")!).loggedDays).toBe(1);
-    expect(calendarWeekSummary(calendarWeekOf(m, "2026-12-16")!)).toEqual({ loggedDays: 0, onTargetDays: 0, averageKcal: null, plannedSessions: 0 });
+    expect(calendarWeekSummary(calendarWeekOf(m, "2026-12-16")!)).toEqual({ loggedDays: 0, onTargetDays: 0, averageKcal: null, partialDays: 0, plannedSessions: 0 });
   });
 
   it("leaves today out of the average and counts sessions still ahead", () => {
@@ -233,5 +233,70 @@ describe("races on the calendar", () => {
     const facts = new Map<string, NutritionDayFacts>([["2027-03-01", { eatenKcal: 0, mealCount: 0, targetKcal: null, races: [{ name: "Far", distanceM: 10000, status: "planned" }] }]]);
     const m = nutritionCalendarMonth("2026-12-01", facts);
     expect(m.weeks.flat().every((c) => c.races.length === 0)).toBe(true);
+  });
+});
+
+describe("dayRaces", () => {
+  it("returns an empty list for missing input", () => {
+    expect(dayRaces(undefined)).toEqual([]);
+    expect(dayRaces([])).toEqual([]);
+  });
+
+  it("drops nameless races, trims names and nulls non-positive or non-finite distances", () => {
+    const out = dayRaces([
+      { name: "  ", distanceM: 5000, status: "planned" },
+      { name: " Bieg A ", distanceM: 0, status: "finished" },
+      { name: "Bieg B", distanceM: Number.NaN, status: "finished" },
+      { name: "Bieg C", distanceM: -10, status: "dns" },
+    ]);
+    expect(out.map((r) => r.name)).toEqual(["Bieg A", "Bieg B", "Bieg C"]);
+    expect(out.every((r) => r.distanceM === null)).toBe(true);
+  });
+
+  it("orders planned first, then longer distance, then name", () => {
+    const out = dayRaces([
+      { name: "Zeta", distanceM: 10000, status: "finished" },
+      { name: "Beta", distanceM: 5000, status: "planned" },
+      { name: "Alfa", distanceM: 21097, status: "planned" },
+      { name: "Ącki", distanceM: 10000, status: "dnf" },
+    ]);
+    expect(out.map((r) => r.name)).toEqual(["Alfa", "Beta", "Ącki", "Zeta"]);
+  });
+});
+
+describe("dayCompleteness", () => {
+  const day = (over: Partial<Parameters<typeof dayCompleteness>[0]> = {}) => ({ logged: true, open: false, mealCount: 1, ratio: 0.3, ...over });
+
+  it("empty when nothing is logged", () => {
+    expect(dayCompleteness(day({ logged: false }))).toBe("empty");
+  });
+
+  it("partial below the ratio threshold with few meals, boundary stays likely", () => {
+    expect(dayCompleteness(day({ ratio: PARTIAL_DAY_MAX_RATIO - 0.01 }))).toBe("partial");
+    expect(dayCompleteness(day({ ratio: PARTIAL_DAY_MAX_RATIO }))).toBe("likely");
+  });
+
+  it("many meals, no target or an open day are never flagged", () => {
+    expect(dayCompleteness(day({ mealCount: PARTIAL_DAY_MAX_MEALS }))).toBe("partial");
+    expect(dayCompleteness(day({ mealCount: PARTIAL_DAY_MAX_MEALS + 1 }))).toBe("likely");
+    expect(dayCompleteness(day({ ratio: null }))).toBe("likely");
+    expect(dayCompleteness(day({ open: true }))).toBe("likely");
+  });
+
+  it("is on the cells and counted in the month and week summaries (empty week: zero)", () => {
+    const facts = new Map<string, NutritionDayFacts>([
+      ["2026-12-01", { eatenKcal: 500, mealCount: 1, targetKcal: 2000 }],
+      ["2026-12-02", { eatenKcal: 2000, mealCount: 3, targetKcal: 2000 }],
+      ["2026-12-03", { eatenKcal: 400, mealCount: 4, targetKcal: 2000 }],
+    ]);
+    const m = nutritionCalendarMonth("2026-12-01", facts, "2026-12-20");
+    const cell = (d: string) => m.weeks.flat().find((c) => c.date === d);
+    expect(cell("2026-12-01")?.completeness).toBe("partial");
+    expect(cell("2026-12-02")?.completeness).toBe("likely");
+    expect(cell("2026-12-03")?.completeness).toBe("likely");
+    expect(cell("2026-12-04")?.completeness).toBe("empty");
+    expect(m.summary.partialDays).toBe(1);
+    expect(calendarWeekSummary(calendarWeekOf(m, "2026-12-01") ?? []).partialDays).toBe(1);
+    expect(nutritionCalendarMonth("2026-12-01", new Map(), null).summary.partialDays).toBe(0);
   });
 });

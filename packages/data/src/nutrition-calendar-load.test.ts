@@ -51,4 +51,26 @@ describe("loadMonth", () => {
     ]);
     expect(cells.filter((c) => c.races.length > 0)).toHaveLength(1);
   });
+
+  it("marks closed key days with the carbohydrate check and ignores today and easy days", async () => {
+    const store = memoryStore();
+    const nutrition = createNutritionRepo(store);
+    const wellness = createWellnessRepo(store);
+    await nutrition.saveSettings({ sex: "male", birth_year: 1990, height_cm: 180, weight_kg: 70, deficit_per_day: 0 });
+    await nutrition.saveDay("2026-12-02", { kind: "long" });
+    await nutrition.saveDay("2026-12-03", { kind: "long" });
+    await nutrition.saveDay("2026-12-04", { kind: "easy" });
+    await nutrition.saveDay("2026-12-07", { kind: "long" });
+    await nutrition.addMeal({ day: "2026-12-02", meal_type: "lunch", name: "Makaron", kcal: 2600, carbs_g: 700 });
+    await nutrition.addMeal({ day: "2026-12-03", meal_type: "lunch", name: "Jajka", kcal: 600, carbs_g: 10 });
+    await nutrition.addMeal({ day: "2026-12-04", meal_type: "lunch", name: "Obiad", kcal: 800, carbs_g: 10 });
+    await nutrition.addMeal({ day: "2026-12-07", meal_type: "lunch", name: "Obiad", kcal: 800, carbs_g: 10 });
+    const month = await loadMonth({ store, nutrition, wellness }, "2026-12-07", false, "2026-12-07");
+    const cell = (d: string) => month.weeks.flat().find((c) => c.date === d)!;
+    expect(cell("2026-12-02").keyDayCarbs).toBe("met");
+    expect(cell("2026-12-03").keyDayCarbs).toBe("low");
+    expect(cell("2026-12-04").keyDayCarbs).toBeNull();
+    expect(cell("2026-12-07").keyDayCarbs).toBeNull();
+    expect(month.summary.keyDays).toEqual({ met: 1, total: 2 });
+  });
 });
