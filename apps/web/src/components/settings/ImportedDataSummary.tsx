@@ -51,7 +51,10 @@ export function ImportedDataSummary() {
           </div>
         )}
         {rows.length === 0 ? (
-          <p className="text-sm text-muted">{t(`${p}.empty` as MessageKey)}</p>
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted">{t(`${p}.empty` as MessageKey)}</p>
+            <a href="#garmin-import-title" className="text-sm font-semibold text-ink underline">{t(`${p}.emptyAction` as MessageKey)}</a>
+          </div>
         ) : (
           <ul className="flex flex-col gap-3">
             {rows.map((r) => (
