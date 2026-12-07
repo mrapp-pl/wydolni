@@ -280,3 +280,42 @@ export function weekendPattern(days: readonly { date: string; logged: boolean; e
     diffPct: Math.round(diff * 100),
   };
 }
+
+/** Hard-day vs easy-day intake needs this many logged days in each group. */
+export const MIN_DAYS_PER_DAY_TYPE_GROUP = 3;
+/** Smallest relative difference between the two means worth a note (fraction of the easy-day mean). */
+export const DAY_TYPE_DIFF_MIN = 0.05;
+
+export interface DayTypeIntake {
+  hardDays: number;
+  easyDays: number;
+  hardAvgKcal: number;
+  easyAvgKcal: number;
+  /** hard minus easy, rounded kcal (signed) */
+  diffKcal: number;
+}
+
+/**
+ * Compares mean intake on hard/long-session days with days without one over a window (the caller passes ~28 days).
+ * Only finished, logged days count (`open` and unlogged days are left out — never zero kcal). Returns null with fewer
+ * than `MIN_DAYS_PER_DAY_TYPE_GROUP` days in either group, or when the difference is below `DAY_TYPE_DIFF_MIN`.
+ */
+export function dayTypeIntake(
+  days: readonly { logged: boolean; open?: boolean; eatenKcal: number; hard: boolean }[],
+): DayTypeIntake | null {
+  const counted = days.filter((d) => d.logged && d.open !== true && Number.isFinite(d.eatenKcal) && d.eatenKcal > 0);
+  const hard = counted.filter((d) => d.hard);
+  const easy = counted.filter((d) => !d.hard);
+  if (hard.length < MIN_DAYS_PER_DAY_TYPE_GROUP || easy.length < MIN_DAYS_PER_DAY_TYPE_GROUP) return null;
+  const hardAvg = mean(hard.map((d) => d.eatenKcal));
+  const easyAvg = mean(easy.map((d) => d.eatenKcal));
+  const diff = Math.round((hardAvg / easyAvg - 1) * 1e6) / 1e6; // rounded so exactly 5% is not lost to float error
+  if (Math.abs(diff) < DAY_TYPE_DIFF_MIN) return null;
+  return {
+    hardDays: hard.length,
+    easyDays: easy.length,
+    hardAvgKcal: Math.round(hardAvg),
+    easyAvgKcal: Math.round(easyAvg),
+    diffKcal: Math.round(hardAvg) - Math.round(easyAvg),
+  };
+}

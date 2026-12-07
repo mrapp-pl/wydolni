@@ -21,6 +21,7 @@ import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { H1_CLASS } from "@/components/ui/layout";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
+import { HrZonesCard } from "./HrZonesCard";
 import { getStore } from "@/lib/data";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { RaceReviewCard } from "./RaceReviewCard";
@@ -294,6 +295,7 @@ export function ActivityDetail({ id }: { id: string }) {
         </Section>
       ) : null}
 
+      <HrZonesCard samples={samples} profile={profileRepo} />
       <BestEffortsCard source={a.source} samples={samples} />
       <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />
 
