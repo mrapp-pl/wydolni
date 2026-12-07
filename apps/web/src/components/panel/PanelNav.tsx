@@ -56,7 +56,7 @@ function Sidebar({ pathname }: { pathname: string | null }) {
   );
 }
 
-/** Dolne zakładki (wąski ekran): cztery pozycje trybu + „Więcej”. `pathname` null = bez aktywnej pozycji. */
+/** Dolne zakładki (wąski ekran): Dziś, Kalendarz, Jedzenie, Dziennik + „Więcej”. `pathname` null = bez aktywnej pozycji. */
 function TabBar({ pathname }: { pathname: string | null }) {
   const nav = usePanelNav();
   const active = (href: string) => pathname !== null && isActive(pathname, href);
