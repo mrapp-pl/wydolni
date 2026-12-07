@@ -222,7 +222,13 @@ function TrendsScreen() {
             {t("goals.trends.sleepConsistency.note")}
           </AppText>
         </Card>
-      ) : null}
+      ) : (
+        <Card testID="sleep-consistency-empty">
+          <AppText variant="title">{t("goals.trends.sleepConsistency.emptyTitle")}</AppText>
+          <AppText>{t("goals.trends.sleepConsistency.empty")}</AppText>
+          <TextLink label={t("goals.trends.sleepConsistency.emptyLink")} onPress={() => router.push("/kalendarz")} />
+        </Card>
+      )}
       {volume ? (
         <Card>
           <AppText variant="title">{t("goals.trends.volume.title")}</AppText>
