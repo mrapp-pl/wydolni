@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weeklyNutritionSummary } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -142,5 +142,38 @@ describe("loggingCoverageLine", () => {
   });
   it("is hidden with no logged days", () => {
     expect(loggingCoverageLine([], "2026-12-07")).toBeNull();
+  });
+});
+
+describe("daysInRange", () => {
+  const at = (n: number, eatenKcal: number, over: Partial<NutritionWeekDay> = {}) => day(n, { eatenKcal, targetKcal: 2000, ...over });
+
+  it("counts days within the tolerance, inclusive at the boundary", () => {
+    const lo = 2000 * (1 - IN_RANGE_TOLERANCE);
+    const hi = 2000 * (1 + IN_RANGE_TOLERANCE);
+    expect(daysInRange([at(1, lo), at(2, hi), at(3, lo - 1), at(4, hi + 1), at(5, 2000)])).toEqual({ within: 3, total: 5 });
+  });
+
+  it("is hidden below the minimum number of countable days", () => {
+    expect(MIN_LOGGED_DAYS_FOR_IN_RANGE).toBe(4);
+    expect(daysInRange([at(1, 2000), at(2, 2000), at(3, 2000)])).toBeNull();
+    expect(daysInRange([at(1, 2000), at(2, 2000), at(3, 2000), at(4, 2000)])).toEqual({ within: 4, total: 4 });
+  });
+
+  it("leaves unlogged, open and target-less days out of the denominator", () => {
+    const days = [at(1, 2000), at(2, 2000), at(3, 1000), at(4, 2000), at(5, 0, { logged: false }), at(6, 1000, { open: true }), at(7, 2000, { targetKcal: null })];
+    expect(daysInRange(days)).toEqual({ within: 3, total: 4 });
+  });
+
+  it("is null without any target", () => {
+    expect(daysInRange([1, 2, 3, 4, 5].map((n) => at(n, 2000, { targetKcal: null })))).toBeNull();
+  });
+
+  it("accepts a custom tolerance and is exposed on the weekly summary", () => {
+    const days = [at(1, 1850), at(2, 2000), at(3, 2150), at(4, 2400)];
+    expect(daysInRange(days, 0.05)).toEqual({ within: 1, total: 4 });
+    expect(daysInRange(days, 0.1)).toEqual({ within: 3, total: 4 });
+    expect(weeklyNutritionSummary(days, 70)?.inRange).toEqual({ within: 3, total: 4 });
+    expect(weeklyNutritionSummary(days.slice(0, 3), 70)?.inRange).toBeNull();
   });
 });
