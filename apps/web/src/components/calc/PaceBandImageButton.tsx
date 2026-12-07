@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { PaceScenario } from "@wydolni/core/calculators";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { Button } from "@/components/ui/Button";
 
 /** "Download as image": renders the plan scenario to a canvas PNG sized for a phone lock screen. Works offline, no dependency. */
