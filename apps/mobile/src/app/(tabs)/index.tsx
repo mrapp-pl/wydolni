@@ -19,6 +19,7 @@ import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
+import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
@@ -152,6 +153,7 @@ export default function TodayScreen() {
           { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=water") },
         ]}
       />
+      <TodayFoodCard today={today} />
       <YesterdayNudgeCard today={today} />
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
       {data.athlete.zones.t10k === null ? (

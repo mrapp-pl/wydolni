@@ -1,0 +1,144 @@
+import { useCallback, useEffect, useState } from "react";
+import { router } from "expo-router";
+import { View } from "react-native";
+import { addDays } from "@wydolni/core/calendar";
+import { dayBalance, mealTotals } from "@wydolni/core/meals";
+import { WATER, waterProgress } from "@wydolni/core/water";
+import { createConsentsRepo } from "@wydolni/data/consents";
+import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
+import { createNutritionRepo } from "@wydolni/data/nutrition";
+import { resolveNutritionDay } from "@wydolni/data/nutrition-day";
+import { createWellnessRepo } from "@wydolni/data/wellness";
+import { space } from "@wydolni/ui-tokens";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { store } from "@/lib/data";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Bar, fmt } from "./parts";
+
+const nutrition = createNutritionRepo(store);
+const wellness = createWellnessRepo(store);
+const consents = createConsentsRepo(store);
+
+interface FoodToday {
+  eatenKcal: number;
+  targetKcal: number | null;
+  remaining: number | null;
+  ratio: number;
+  proteinEaten: number;
+  proteinTarget: number | null;
+  waterMl: number;
+  waterTargetMl: number;
+}
+
+async function loadFoodToday(today: string): Promise<FoodToday | null> {
+  // Nutrition diary is health data (art. 9 GDPR): no card without the nutrition consent.
+  if (!(await consents.isGranted("nutrition_data"))) return null;
+  const health = await consents.isGranted("health_data");
+  const [meals, waterMl, settings, profile, nutritionDay, planDays, activities, wellnessRows, goal, week] = await Promise.all([
+    nutrition.mealsForDay(today),
+    nutrition.waterFor(today),
+    nutrition.getSettings(),
+    nutrition.profileBody(),
+    nutrition.getDay(today),
+    nutrition.planDaysFor(today),
+    nutrition.activitiesFor(today),
+    health ? wellness.range(addDays(today, -35), today) : Promise.resolve([]),
+    health ? activeGoalEnergy(store, today) : Promise.resolve(null),
+    nutrition.weekFor(today),
+  ]);
+  // Same day model as the Food screen, so both show one number.
+  const resolved = resolveNutritionDay({
+    day: today,
+    settings,
+    profile,
+    nutritionDay,
+    planDays,
+    activities,
+    wellness: wellnessRows,
+    goalKcalChange: goalChangeOn(goal, today),
+    goalFrom: goal?.from ?? null,
+    week,
+  });
+  const eaten = mealTotals(meals);
+  const balance = resolved.target ? dayBalance(resolved.target.kcal, eaten.kcal) : null;
+  return {
+    eatenKcal: eaten.kcal,
+    targetKcal: resolved.target?.kcal ?? null,
+    remaining: balance?.remaining ?? null,
+    ratio: balance?.ratio ?? 0,
+    proteinEaten: eaten.proteinG,
+    proteinTarget: resolved.target?.macros.proteinG ?? null,
+    waterMl,
+    waterTargetMl: resolved.waterTargetMl,
+  };
+}
+
+/**
+ * Compact "how much can I still eat" card for the phone Today screen (parity with the web Today food section):
+ * kcal eaten / target / left, protein progress and a water quick-add. Numbers come from the same day model as the
+ * Food screen; hidden without the nutrition consent or when loading fails (the card is optional).
+ */
+export function TodayFoodCard({ today }: { today: string }) {
+  const [food, setFood] = useState<FoodToday | null>(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    loadFoodToday(today).then(
+      (loaded) => alive && setFood(loaded),
+      () => alive && setFood(null),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [today, version]);
+
+  const addWater = useCallback(
+    (ml: number) => {
+      void nutrition.addWater(today, ml).then(() => setVersion((v) => v + 1), () => undefined);
+    },
+    [today],
+  );
+
+  if (!food) return null;
+  const water = waterProgress(food.waterMl, food.waterTargetMl);
+  const over = food.remaining !== null && food.remaining < 0;
+  const quickMl = WATER.glassMl;
+
+  return (
+    <Card>
+      <AppText variant="title">{t("dashboard.todayFood.title")}</AppText>
+      <AppText variant="numberLarge" accessibilityLiveRegion="polite">
+        {food.targetKcal !== null ? `${fmt(food.eatenKcal, 0)} / ${fmt(food.targetKcal, 0)} ${t("dashboard.tiles.kcal.unit")}` : t("dashboard.todayFood.eaten", { kcal: fmt(food.eatenKcal, 0) })}
+      </AppText>
+      {food.targetKcal !== null && food.remaining !== null ? (
+        <View style={{ gap: space.xs }}>
+          <Bar value={food.ratio} tone={over ? "warn" : "accent"} />
+          <AppText tone="muted">
+            {over ? t("dashboard.tiles.kcal.over", { kcal: fmt(-food.remaining, 0) }) : t("dashboard.tiles.kcal.left", { kcal: fmt(food.remaining, 0) })}
+          </AppText>
+        </View>
+      ) : null}
+      {food.proteinTarget !== null && food.proteinTarget > 0 ? (
+        <View style={{ gap: space.xs }}>
+          <Bar value={food.proteinEaten / food.proteinTarget} />
+          <AppText tone="muted">{t("dashboard.todayFood.protein", { eaten: fmt(food.proteinEaten, 0), target: fmt(food.proteinTarget, 0) })}</AppText>
+        </View>
+      ) : null}
+      <View style={{ gap: space.xs }}>
+        {water.target > 0 ? <Bar value={water.ratio} /> : null}
+        <AppText tone="muted" accessibilityLiveRegion="polite">
+          {water.target > 0
+            ? t("dashboard.todayFood.water", { ml: fmt(water.ml, 0), target: fmt(water.target, 0) })
+            : t("dashboard.todayFood.waterNoTarget", { ml: fmt(water.ml, 0) })}
+        </AppText>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        <Button label={t("nutrition.water.add", { ml: quickMl })} variant="secondary" accessibilityLabel={t("nutrition.water.addLabel", { ml: quickMl })} onPress={() => addWater(quickMl)} />
+        <Button label={t("dashboard.todayFood.open")} variant="secondary" onPress={() => router.navigate("/zywienie")} />
+      </View>
+    </Card>
+  );
+}
