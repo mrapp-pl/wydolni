@@ -27,7 +27,7 @@ type State =
 const fieldName = (f: PreviewField) => t(`${P}.field.${f}` as MessageKey);
 
 /** Podgląd i potwierdzenie importu plików wellness z Garmin. Pliki czytane w telefonie; przed „Zapisz” nic nie trafia do bazy. */
-export function GarminImportCard() {
+export function GarminImportCard({ onSaved }: { onSaved?: () => void } = {}) {
   const [state, setState] = useState<State>({ kind: "idle" });
 
   async function pick() {
@@ -52,6 +52,7 @@ export function GarminImportCard() {
     try {
       for (const row of preview.rows) await repo.saveDay(row.day, wellnessValuesFromRow(row), "garmin");
       setState({ kind: "saved", days: preview.days });
+      onSaved?.();
     } catch {
       setState({ kind: "error", message: t(`${P}.saveError` as MessageKey) });
     }
