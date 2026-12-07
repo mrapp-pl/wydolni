@@ -23,6 +23,7 @@ import { store } from "@/lib/data";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { WeekBars } from "@/components/goals/WeekBars";
 import { LoadCard } from "@/components/journal/LoadCard";
+import { WeekEffortCard } from "@/components/journal/WeekEffortCard";
 import { WeekConsistencyCard } from "@/components/goals/WeekConsistencyCard";
 import { WeekMissedCard } from "@/components/goals/WeekMissedCard";
 import { ConsentGate } from "@/components/legal/ConsentGate";
@@ -206,6 +207,7 @@ function TrendsScreen() {
         </Card>
       ) : null}
       <WeekMissedCard planRows={data.planRows} runs={data.runs} today={today} />
+      <WeekEffortCard rows={data.activities} today={today} />
       <LoadCard rows={data.activities} today={today} />
       {sleep ? (
         <Card>
