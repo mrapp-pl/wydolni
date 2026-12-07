@@ -123,3 +123,36 @@ export function previewGarminWellness(files: GarminWellnessFiles, existing: read
   const parsed = parseGarminWellnessExport(files);
   return buildHealthImportPreview(parsed.records, parsed.skipped, existing);
 }
+
+export interface GarminTextPreview {
+  preview: HealthImportPreview;
+  /** Files that were not valid JSON. */
+  unreadable: string[];
+  /** Valid JSON that is not a Garmin wellness file. */
+  unrecognized: string[];
+}
+
+/** Raw text of picked Garmin files → one preview. Corrupt files are named, not fatal (the phone picks several files at once). */
+export function previewGarminTexts(files: ReadonlyArray<{ name: string; text: string }>, existing: readonly WellnessRow[]): GarminTextPreview {
+  const parsed: Array<{ name: string; json: unknown }> = [];
+  const unreadable: string[] = [];
+  for (const f of files) {
+    try {
+      parsed.push({ name: f.name, json: JSON.parse(f.text) as unknown });
+    } catch {
+      unreadable.push(f.name);
+    }
+  }
+  const { grouped, unrecognized } = groupGarminFiles(parsed);
+  return { preview: previewGarminWellness(grouped, existing), unreadable, unrecognized };
+}
+
+/** Only the fields present in an imported row, ready for the wellness repo (never writes `null` over an existing value). */
+export function wellnessValuesFromRow(row: ImportedWellnessRow): Partial<Record<PreviewField, number>> {
+  const out: Partial<Record<PreviewField, number>> = {};
+  for (const f of FIELDS) {
+    const v = row[f];
+    if (has(v)) out[f] = v;
+  }
+  return out;
+}

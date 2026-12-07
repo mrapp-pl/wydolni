@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildHealthImportPreview, classifyGarminFile, groupGarminFiles, previewGarminWellness } from "./health-import-preview";
+import { buildHealthImportPreview, classifyGarminFile, groupGarminFiles, previewGarminTexts, previewGarminWellness, wellnessValuesFromRow } from "./health-import-preview";
 
 const summaries = [
   { calendarDate: "2026-12-01", restingHeartRate: 50 },
@@ -98,5 +98,22 @@ describe("implausible values per metric", () => {
   it("counts implausible Garmin rows by file", () => {
     const p = previewGarminWellness({ summaries, hrv: [{ calendarDate: "2026-12-02", hrvSummary: { lastNightAvg: 400 } }] }, []);
     expect(p.implausible).toEqual({ resting_hr: 1, hrv_ms: 1 });
+  });
+});
+
+describe("previewGarminTexts / wellnessValuesFromRow", () => {
+  it("names corrupt and unrecognised files and still previews the rest", () => {
+    const r = previewGarminTexts(
+      [
+        { name: "UDSFile_1.json", text: JSON.stringify(summaries) },
+        { name: "broken_sleepData.json", text: "{ nope" },
+        { name: "notes.json", text: "{}" },
+      ],
+      [],
+    );
+    expect(r.unreadable).toEqual(["broken_sleepData.json"]);
+    expect(r.unrecognized).toEqual(["notes.json"]);
+    expect(r.preview.days).toBe(2);
+    expect(wellnessValuesFromRow(r.preview.rows[0]!)).toEqual({ resting_hr: 50 });
   });
 });
