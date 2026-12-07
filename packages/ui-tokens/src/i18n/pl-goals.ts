@@ -243,6 +243,16 @@ export const plGoals = {
       note: "Opis zapisów z Twojego planu i dziennika, nie ocena.",
       openPlan: "Otwórz plan",
     },
+    missed: {
+      title: "Bez wpisu w tym tygodniu",
+      lead: "Treningi z planu, które minęły bez wpisu, i spokojna propozycja, co z nimi zrobić. Nic nie zmienia się bez Twojej zgody.",
+      move: "{day}, {km} km — można przenieść na {to}",
+      skip: "{day}, {km} km — można odpuścić",
+      time: "{day}, {minutes} min — można odpuścić",
+      moveTime: "{day}, {minutes} min — można przenieść na {to}",
+      listLabel: "Treningi bez wpisu",
+      open: "Zobacz propozycję w planie",
+    },
     volume: {
       title: "Ostatnie 7 dni biegania",
       lighter: "{pct}% mniej km niż zwykle ({km} km)",
