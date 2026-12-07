@@ -18,6 +18,7 @@ import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
 import { useToday } from "./ui";
+import { WeekRampTag } from "./WeekRampTag";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
@@ -155,6 +156,7 @@ export function NutritionCalendar() {
                   { value: "month", label: t("nutrition.calendar.view.month") },
                 ]}
               />
+              {view === "week" && focus ? <WeekRampTag repos={repos} focus={focus} today={today} /> : null}
               {view === "week" ? (
                 <ul className="flex flex-col gap-1.5" aria-label={label}>
                   {(focus ? (calendarWeekOf(data, focus) ?? []) : []).map((c) => (
