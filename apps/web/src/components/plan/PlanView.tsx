@@ -16,7 +16,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ArrowButton } from "./ArrowButton";
 import { choiceToSessions, loadSessionsChoice, saveSessionsChoice, type SessionsChoice } from "./availability";
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
-import { dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
+import { dayButtonLabel, dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
 import { GeneratorPanel } from "./GeneratorPanel";
 import { FeelingPanel, MissedCard } from "./AdaptPanel";
 import { AvailablePanel } from "./AvailablePanel";
@@ -343,15 +343,19 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
             const executed = data.executed.find((e) => e.date === date);
             const isToday = date === today;
             const isSelected = date === selected;
-            const label = [
-              `${weekdayLong(date)} ${dayMonth(date)}`,
-              ...(rows.length === 0 ? [t("plan.week.rest")] : []),
-              ...rows.map(
-                (r) => `${isRaceDay(r) ? t("plan.day.race") : (catalogCodeFromId(r.catalog_unit_id) ?? r.title ?? "")} ${formatKm(planDayKm(r))} km, ${t(`plan.status.${r.status}`)}`,
-              ),
-              ...(executed ? [t("plan.day.executed", { km: formatKm(executed.distanceKm) })] : []),
-              ...(droppedDates.has(date) ? [t("plan.week.available.skippedMark")] : []),
-            ].join("; ");
+            const label = dayButtonLabel({
+              date,
+              rows: rows.map((r) => ({
+                code: isRaceDay(r) ? t("plan.day.race") : (catalogCodeFromId(r.catalog_unit_id) ?? (r.planned_distance_m ? "–" : "MB")),
+                amount: amount(r, true),
+                detail: `${isRaceDay(r) ? t("plan.day.race") : (catalogCodeFromId(r.catalog_unit_id) ?? r.title ?? "")} ${formatKm(planDayKm(r))} km, ${t(`plan.status.${r.status}`)}`,
+              })),
+              rest: t("plan.week.rest"),
+              extras: [
+                ...(executed ? [t("plan.day.executed", { km: formatKm(executed.distanceKm) })] : []),
+                ...(droppedDates.has(date) ? [t("plan.week.available.skippedMark")] : []),
+              ],
+            });
             return (
               <li key={date} className="min-w-0" aria-current={isToday ? "date" : undefined}>
                 <button
@@ -371,11 +375,13 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
                     <span className={["text-xs font-semibold wide:text-sm", weekDayTone(isToday, isSelected, "text-ink")].join(" ")}>
                       {weekdayShort(date).replace(".", "")}
                     </span>
+                    {" "}
                     <span className={["font-numeric text-xs wide:text-sm", isToday ? "font-semibold" : "", weekDayTone(isToday, isSelected, "text-muted")].join(" ")}>
                       <span className="wide:hidden">{Number(date.slice(8))}</span>
                       <span className="hidden wide:inline">{shortDate(date)}</span>
                     </span>
                   </span>
+                  {" "}
                   {rows.map((row) => {
                     const skipped = row.status === "skipped" || droppedDates.has(row.day);
                     const head = planDayHeadline(row, raceName(row.race_id));
@@ -389,6 +395,7 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
                             {amount(row, false)}
                           </span>
                         </span>
+                        {" "}
                         <span className={["font-numeric text-xs text-ink wide:hidden", skipped ? "line-through" : ""].join(" ")}>{amount(row, true)}</span>
                         <span className="hidden max-w-full text-xs text-muted wide:line-clamp-2">{head.catalog?.name ?? head.text}</span>
                       </span>
