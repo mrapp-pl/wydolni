@@ -15,6 +15,7 @@ import { BackfillCard } from "./BackfillCard";
 import { DateNav } from "./DateNav";
 import { DayTargetCard, FuelHintLine } from "./DayTargetCard";
 import { ExportCard } from "./ExportCard";
+import { CsvImportCard } from "./CsvImportCard";
 import { FoodsCard } from "./FoodsCard";
 import { MealsCard } from "./MealsCard";
 import { computeDay, useDayData, useRepos } from "./model";
@@ -101,6 +102,7 @@ export function NutritionScreen() {
               {data.settings ? (
                 <SettingsCard settings={data.settings} profile={data.profile} day={day} repos={repos} onSaved={reload} goalDriven={model.energySource === "goal"} />
               ) : null}
+              <CsvImportCard repos={repos} onSaved={reload} />
               <ExportCard day={day} repos={repos} />
             </div>
           </div>

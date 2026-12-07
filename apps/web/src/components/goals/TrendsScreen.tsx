@@ -6,10 +6,12 @@ import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { weightTrendCard } from "@wydolni/core/weight-trend-card";
+import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { trendsObservations } from "@wydolni/core/week-observations";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
+import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
 import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/week-missed";
 import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
@@ -22,6 +24,7 @@ import { dayLabel } from "@/components/plan/format";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
+import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -30,6 +33,7 @@ import { goalRepos, HISTORY_DAYS } from "./model";
 import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
 import { WeightTrendCard } from "./WeightTrendCard";
+import { IntakeWeightCard } from "./IntakeWeightCard";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
@@ -68,7 +72,9 @@ export function TrendsScreen() {
   const weekObs = trendsObservations({ days, runs: runDays, today });
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
+  const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
+  const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const sleep = sleepConsistency(days, today);
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
@@ -242,12 +248,30 @@ export function TrendsScreen() {
           <SectionTitle>{t("goals.trends.deltas.title")}</SectionTitle>
           <ul className="flex flex-wrap gap-2">
             {deltas.map((d) => (
-              <li key={d.key} className="rounded-pill border border-line px-3 py-1 text-sm text-ink">
-                {t(`goals.trends.deltas.${d.key}`, weekDeltaParams(d, fmt))}
+              <li key={d.key}>
+                <Badge tone="neutral" className="whitespace-normal font-medium">
+                  {t(`goals.trends.deltas.${d.key}`, weekDeltaParams(d, fmt))}
+                </Badge>
               </li>
             ))}
           </ul>
           <p className="text-sm text-muted">{t("goals.trends.deltas.note")}</p>
+        </Card>
+      ) : null}
+
+      {months.length > 0 ? (
+        <Card className="flex flex-col gap-2" data-testid="month-deltas">
+          <SectionTitle>{t("goals.trends.month.title")}</SectionTitle>
+          <ul className="flex flex-wrap gap-2">
+            {months.map((d) => (
+              <li key={d.key}>
+                <Badge tone="neutral" className="whitespace-normal font-medium">
+                  {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted">{t("goals.trends.month.note")}</p>
         </Card>
       ) : null}
 
@@ -355,6 +379,7 @@ export function TrendsScreen() {
       ) : null}
 
       <WeightTrendCard model={weightCard} today={today} />
+      {intakeWeight.show ? <IntakeWeightCard line={intakeWeight} /> : null}
 
       <Card className="flex flex-col gap-2" data-testid="patterns-card">
         <details className="group">

@@ -5,7 +5,7 @@
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
-import { rankFoods as rankLoggedFoods } from "@wydolni/core/food-log";
+import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import type { AmountUnit } from "@wydolni/core/meals";
 import { scaleTemplateItems, uniqueTemplateName } from "@wydolni/core/meal-template";
 import { personalPortions, portionEventsFromMeals, type PersonalPortion } from "@wydolni/core/personal-portions";
@@ -374,6 +374,17 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
         ids.push(row.id);
       }
       return ids;
+    },
+
+    /**
+     * The user's logged entries from 60 days before `day` up to 30 days after it, as plain log entries.
+     * Feeds the "copy from…" picker (which days have meals) and the "already added" check; nothing is stored.
+     */
+    async copyLog(day: string): Promise<FoodLogEntry[]> {
+      const from = addDays(day, -COPY_SOURCE_DAYS);
+      const to = addDays(day, 30);
+      const rows = await meals.list((r) => mine(r) && r.day >= from && r.day <= to);
+      return rows.map((r) => ({ day: r.day, mealType: r.meal_type, foodId: r.food_id ?? r.recipe_id ?? null, name: r.name, grams: r.grams, kcal: r.kcal ?? 0 }));
     },
 
     /** Usuwa wskazane wpisy (cofnięcie kopii); inne wpisy dnia zostają nietknięte. */

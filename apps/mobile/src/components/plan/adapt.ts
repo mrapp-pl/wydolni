@@ -3,7 +3,7 @@
 
 import type { AdaptChange, AdaptDay } from "@wydolni/core/plan-adapt";
 import { formatKm } from "@wydolni/core/plan-week";
-import { catalogCodeFromId, catalogUnitId, planDayHeadline, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import { adaptChangePatch, catalogCodeFromId, planDayHeadline, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { repos } from "./data";
 import { dayLabel } from "./format";
@@ -63,38 +63,9 @@ export async function applyChanges(changes: readonly AdaptChange[], rows: readon
     const row = byId.get(change.id);
     if (!row || change.action === "keep") continue;
     const athlete_note = note(change, row);
-    if (change.action === "skip") await repos.plan.update(row.id, { status: "skipped", athlete_note });
-    else if (change.action === "move") await repos.plan.update(row.id, { day: change.toDate, athlete_note });
-    else if (change.action === "minimum")
-      await repos.plan.update(row.id, {
-        ...(change.unit ? { catalog_unit_id: catalogUnitId(change.unit) } : {}),
-        title: t("plan.adapt.minimumTitle"),
-        description: null,
-        planned_distance_m: null,
-        planned_duration_s: change.durationS,
-        intensity: null,
-        hr_limit: null,
-        athlete_note,
-      });
-    else if (change.action === "ease")
-      await repos.plan.update(row.id, {
-        catalog_unit_id: catalogUnitId(change.unit),
-        title: null,
-        description: null,
-        planned_distance_m: change.distanceKm > 0 ? Math.round(change.distanceKm * 1000) : null,
-        planned_duration_s: change.durationS > 0 ? change.durationS : null,
-        intensity: null,
-        hr_limit: null,
-        athlete_note,
-      });
-    else
-      await repos.plan.update(row.id, {
-        title: null,
-        planned_distance_m: change.distanceKm > 0 ? Math.round(change.distanceKm * 1000) : row.planned_distance_m,
-        planned_duration_s: change.durationS > 0 ? change.durationS : row.planned_duration_s,
-        intensity: null,
-        athlete_note,
-      });
+    const patch = adaptChangePatch(change, row, { note: athlete_note, minimumTitle: t("plan.adapt.minimumTitle") });
+    if (!patch) continue;
+    await repos.plan.update(row.id, patch);
     count += 1;
   }
   return count;

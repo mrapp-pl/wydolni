@@ -5,7 +5,7 @@
 import { addDays } from "./calendar";
 import { dayRange } from "./local-day";
 import { isLongOrHardSession } from "./recovery-meal";
-import { type WeekendPattern } from "./nutrition-week";
+import { type DayTypeIntake, type WeekendPattern } from "./nutrition-week";
 import { round1 } from "./round";
 import { type LoadActivity, loadSeries, loadStatus, sessionLoad } from "./training-load";
 import type { TrendDay } from "./trends";
@@ -38,12 +38,17 @@ export const OBSERVATION_RULES = {
   rampDeload: 0.15,
   /** days looked back (including today) for pairs of hard days in a row */
   hardPairWindowDays: 14,
+  /** share of the week's distance in the longest run above which one run dominates the week (fraction, strictly above) */
+  longRunShare: 0.5,
+  /** runs needed in the week before the long-run share is judged (with fewer, one long run is simply the plan) */
+  longRunMinRuns: 3,
 } as const;
 
 export type ObservationRule =
   | "LOAD_SPIKE"
   | "LOAD_RAMP"
   | "HARD_DAYS_BACK_TO_BACK"
+  | "LONG_RUN_DOMINATES"
   | "WEIGHT_LOSS_FAST"
   | "NUTRITION_UNDER"
   | "NUTRITION_OVER"
@@ -52,6 +57,8 @@ export type ObservationRule =
   | "WEIGHT_CHANGE"
   | "WEEKEND_HIGHER"
   | "WEEKEND_LOWER"
+  | "HARD_DAYS_MORE"
+  | "HARD_DAYS_LESS"
   | "PROTEIN_SPREAD"
   | "LOAD_STEADY"
   | "CONSISTENT"
@@ -62,6 +69,7 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "LOAD_SPIKE",
   "LOAD_RAMP",
   "HARD_DAYS_BACK_TO_BACK",
+  "LONG_RUN_DOMINATES",
   "WEIGHT_LOSS_FAST",
   "NUTRITION_UNDER",
   "NUTRITION_OVER",
@@ -71,6 +79,8 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "PROTEIN_SPREAD",
   "WEEKEND_HIGHER",
   "WEEKEND_LOWER",
+  "HARD_DAYS_MORE",
+  "HARD_DAYS_LESS",
   "LOAD_STEADY",
   "CONSISTENT",
   "NUTRITION_ON_TARGET",
@@ -99,8 +109,34 @@ export interface WeekObservationsInput {
   proteinSpread?: { days: number; dominantDays: number } | null;
   /** from `hardDayPairs()`; 0/undefined = none */
   hardDayPairs?: number;
+  /** from `longRunDominance()`; null/undefined = not applicable or the week is not over */
+  longRunDominance?: LongRunDominance | null;
   /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
   weekendPattern?: WeekendPattern | null;
+  /** from `dayTypeIntake()`; null/undefined = thin data or no clear difference */
+  dayTypeIntake?: DayTypeIntake | null;
+}
+
+export interface LongRunDominance {
+  /** longest run as a percentage of the week's distance, rounded */
+  sharePct: number;
+  longestKm: number;
+  totalKm: number;
+}
+
+/**
+ * One run holding most of the week's distance. Judged only for a finished week (`weekOver`) with at least
+ * `longRunMinRuns` runs; the share must be strictly above `longRunShare` (exactly 50% stays silent).
+ * Invalid or non-positive distances are ignored. Returns null when the rule does not apply.
+ */
+export function longRunDominance(runKm: readonly number[], weekOver: boolean): LongRunDominance | null {
+  if (!weekOver) return null;
+  const km = runKm.filter((k) => Number.isFinite(k) && k > 0);
+  if (km.length < OBSERVATION_RULES.longRunMinRuns) return null;
+  const total = km.reduce((sum, k) => sum + k, 0);
+  const longest = Math.max(...km);
+  if (longest / total <= OBSERVATION_RULES.longRunShare) return null;
+  return { sharePct: Math.round((longest / total) * 100), longestKm: round1(longest), totalKm: round1(total) };
 }
 
 const obs = (rule: ObservationRule, params: Record<string, number> = {}): Observation => ({
@@ -199,6 +235,9 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
 
   if ((input.hardDayPairs ?? 0) >= 1) found.push(obs("HARD_DAYS_BACK_TO_BACK", { pairs: input.hardDayPairs as number }));
 
+  const lr = input.longRunDominance;
+  if (lr) found.push(obs("LONG_RUN_DOMINATES", { pct: lr.sharePct, longestKm: lr.longestKm, totalKm: lr.totalKm }));
+
   if (input.proteinSpread) found.push(obs("PROTEIN_SPREAD", { days: input.proteinSpread.days, dominantDays: input.proteinSpread.dominantDays }));
 
   const wp = input.weekendPattern;
@@ -208,6 +247,17 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
         pct: Math.abs(wp.diffPct),
         weekendKcal: wp.weekendAvgKcal,
         weekdayKcal: wp.weekdayAvgKcal,
+      }),
+    );
+  }
+
+  const dt = input.dayTypeIntake;
+  if (dt) {
+    found.push(
+      obs(dt.diffKcal > 0 ? "HARD_DAYS_MORE" : "HARD_DAYS_LESS", {
+        kcal: Math.abs(dt.diffKcal),
+        hardDays: dt.hardDays,
+        easyDays: dt.easyDays,
       }),
     );
   }
@@ -226,8 +276,12 @@ export interface NutritionWeekObservationsInput {
   weeklyLoads?: readonly (number | null)[];
   /** from `proteinSpreadObservation()` */
   proteinSpread?: { days: number; dominantDays: number } | null;
+  /** from `longRunDominance()` (finished weeks only) */
+  longRunDominance?: LongRunDominance | null;
   /** from `weekendPattern()` over the last ~4 weeks */
   weekendPattern?: WeekendPattern | null;
+  /** from `dayTypeIntake()` over the last ~4 weeks */
+  dayTypeIntake?: DayTypeIntake | null;
 }
 
 /** Observations for the weekly nutrition card: up to 3, in `OBSERVATION_PRIORITY` order; empty when data is thin. */
@@ -239,7 +293,9 @@ export function nutritionWeekObservations(input: NutritionWeekObservationsInput)
     runDays: runs.runDays,
     weeklyLoads: input.weeklyLoads,
     proteinSpread: input.proteinSpread,
+    longRunDominance: input.longRunDominance,
     weekendPattern: input.weekendPattern,
+    dayTypeIntake: input.dayTypeIntake,
     nutrition:
       summary.avgTargetKcal !== null
         ? { loggedDays: summary.loggedDays, avgKcal: summary.avgKcal, targetKcal: summary.avgTargetKcal }

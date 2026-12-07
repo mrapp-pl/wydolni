@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { weeklyNutritionSummary, type NutritionWeekDay } from "./nutrition-week";
-import { OBSERVATION_RULES as R, hardDayPairs, loadRampPct, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
+import { OBSERVATION_RULES as R, hardDayPairs, loadRampPct, longRunDominance, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
 import type { WeightTrend } from "./wellness";
 
 const base = { loggedDays: 5 };
@@ -242,5 +242,48 @@ describe("weekend pattern observations", () => {
   });
   it("is absent without a pattern", () => {
     expect(nutritionWeekObservations({ summary, runs, weekendPattern: null })).toEqual([]);
+  });
+});
+
+describe("longRunDominance", () => {
+  it("fires strictly above 50% of the week's distance", () => {
+    expect(longRunDominance([10, 5, 4], true)).toEqual({ sharePct: 53, longestKm: 10, totalKm: 19 });
+    expect(longRunDominance([10, 5, 5], true)).toBeNull(); // exactly 50%
+    expect(longRunDominance([10.1, 5, 5], true)).not.toBeNull();
+  });
+
+  it("needs at least 3 runs and a finished week", () => {
+    expect(longRunDominance([20, 3], true)).toBeNull();
+    expect(longRunDominance([20, 3, 2], false)).toBeNull();
+    expect(longRunDominance([], true)).toBeNull();
+  });
+
+  it("ignores invalid distances", () => {
+    expect(longRunDominance([12, 0, Number.NaN, -3], true)).toBeNull();
+    expect(longRunDominance([12, 3, 2, Number.NaN], true)?.sharePct).toBe(71);
+  });
+
+  it("becomes an observation with params, ranked after hard-day pairs", () => {
+    const lr = longRunDominance([10, 5, 4], true);
+    const out = weekObservations({ loggedDays: 5, hardDayPairs: 1, longRunDominance: lr, acuteChronic: 1.6 });
+    expect(out.map((o) => o.rule)).toEqual(["LOAD_SPIKE", "HARD_DAYS_BACK_TO_BACK", "LONG_RUN_DOMINATES"]);
+    expect(out[2]).toEqual({ rule: "LONG_RUN_DOMINATES", messageKey: "weekObs.LONG_RUN_DOMINATES", params: { pct: 53, longestKm: 10, totalKm: 19 } });
+  });
+});
+
+describe("hard-day intake observations", () => {
+  const summary = { loggedDays: 5, avgKcal: 2000, avgTargetKcal: null };
+  const runs = { km: 0, prevKm: null, runDays: 0 };
+  const base = { hardDays: 4, easyDays: 9, hardAvgKcal: 2500, easyAvgKcal: 2200 };
+  it("adds HARD_DAYS_MORE / HARD_DAYS_LESS with absolute kcal", () => {
+    const more = nutritionWeekObservations({ summary, runs, dayTypeIntake: { ...base, diffKcal: 300 } });
+    expect(more.map((o) => o.rule)).toEqual(["HARD_DAYS_MORE"]);
+    expect(more[0]?.params).toEqual({ kcal: 300, hardDays: 4, easyDays: 9 });
+    const less = nutritionWeekObservations({ summary, runs, dayTypeIntake: { ...base, diffKcal: -250 } });
+    expect(less.map((o) => o.rule)).toEqual(["HARD_DAYS_LESS"]);
+    expect(less[0]?.params.kcal).toBe(250);
+  });
+  it("is absent without a pattern", () => {
+    expect(nutritionWeekObservations({ summary, runs, dayTypeIntake: null })).toEqual([]);
   });
 });
