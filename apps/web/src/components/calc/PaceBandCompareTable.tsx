@@ -1,6 +1,6 @@
 import { formatDistance, type PaceBandComparison } from "@wydolni/core/calculators";
 import { formatDuration } from "@wydolni/core/time";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
 /** Signed gap "+1:30" / "−0:45" / "0:00" for a difference in whole seconds. */

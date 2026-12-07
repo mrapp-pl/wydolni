@@ -6,7 +6,7 @@ import { z } from "zod";
 import { raceDistanceKm, paceBandScenarios, comparePaceBands, PACE_BAND_STEPS_KM, paceBandStepFor, type PaceBandStepKm, type RaceDistanceId } from "@wydolni/core/calculators";
 import { paceBandImageName } from "@wydolni/core/pace-band-image";
 import { formatDuration } from "@wydolni/core/time";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
 import { PaceBandImageButton, type PaceBandImageTexts } from "./PaceBandImageButton";
