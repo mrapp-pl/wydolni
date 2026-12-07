@@ -271,6 +271,8 @@ export interface CopySourceDay {
   count: number;
   /** meal types logged that day, in first-seen order */
   mealTypes: string[];
+  /** total kcal logged that day (rounded), so the picker can show what a copy would bring */
+  kcal: number;
 }
 
 /** How far back the "copy from…" picker looks. */
@@ -285,12 +287,35 @@ export function copySourceDays(entries: readonly FoodLogEntry[], day: string, li
   const byDay = new Map<string, CopySourceDay>();
   for (const e of entries) {
     if (e.day >= day || e.day < from) continue;
-    const found = byDay.get(e.day) ?? { day: e.day, count: 0, mealTypes: [] };
+    const found = byDay.get(e.day) ?? { day: e.day, count: 0, mealTypes: [], kcal: 0 };
     found.count += 1;
+    found.kcal += cleanKcal(e.kcal);
     if (!found.mealTypes.includes(e.mealType)) found.mealTypes.push(e.mealType);
     byDay.set(e.day, found);
   }
-  return [...byDay.values()].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0)).slice(0, Math.max(0, limit));
+  return [...byDay.values()]
+    .map((d) => ({ ...d, kcal: Math.round(d.kcal) }))
+    .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0))
+    .slice(0, Math.max(0, limit));
+}
+
+function cleanKcal(kcal: number): number {
+  return Number.isFinite(kcal) && kcal > 0 ? kcal : 0;
+}
+
+/**
+ * What copying `mealTypes` of `fromDay` would add: number of entries and their kcal (rounded). `mealTypes` null means
+ * the whole day; an empty list means nothing is copied.
+ */
+export function copyPreview(entries: readonly FoodLogEntry[], fromDay: string, mealTypes: readonly string[] | null = null): { count: number; kcal: number } {
+  let count = 0;
+  let kcal = 0;
+  for (const e of entries) {
+    if (e.day !== fromDay || (mealTypes !== null && !mealTypes.includes(e.mealType))) continue;
+    count += 1;
+    kcal += cleanKcal(e.kcal);
+  }
+  return { count, kcal: Math.round(kcal) };
 }
 
 /**
