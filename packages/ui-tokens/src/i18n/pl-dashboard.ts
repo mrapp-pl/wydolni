@@ -162,14 +162,6 @@ export const plDashboard = {
     result: "Propozycja na dziś",
     timer: "Otwórz timer marszobiegu",
   },
-  todayFood: {
-    title: "Jedzenie dziś",
-    open: "Otwórz dziennik żywienia",
-    eaten: "{kcal} kcal zjedzone",
-    protein: "Białko: {eaten} z {target} g",
-    water: "Woda: {ml} z {target} ml",
-    waterNoTarget: "Woda: {ml} ml",
-  },
   yesterdayNudge: {
     text: "Wczoraj jest puste — dodać teraz?",
     open: "Otwórz wczoraj",

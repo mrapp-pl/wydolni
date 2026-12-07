@@ -109,9 +109,9 @@ export function TodayFoodCard({ today }: { today: string }) {
 
   return (
     <Card>
-      <AppText variant="title">{t("dashboard.todayFood.title")}</AppText>
+      <AppText variant="title">{t("dashboard.tiles.kcal.label")}</AppText>
       <AppText variant="numberLarge" accessibilityLiveRegion="polite">
-        {food.targetKcal !== null ? `${fmt(food.eatenKcal, 0)} / ${fmt(food.targetKcal, 0)} ${t("dashboard.tiles.kcal.unit")}` : t("dashboard.todayFood.eaten", { kcal: fmt(food.eatenKcal, 0) })}
+        {food.targetKcal !== null ? `${fmt(food.eatenKcal, 0)} / ${fmt(food.targetKcal, 0)} ${t("dashboard.tiles.kcal.unit")}` : `${fmt(food.eatenKcal, 0)} ${t("dashboard.tiles.kcal.unit")}`}
       </AppText>
       {food.targetKcal !== null && food.remaining !== null ? (
         <View style={{ gap: space.xs }}>
@@ -124,20 +124,20 @@ export function TodayFoodCard({ today }: { today: string }) {
       {food.proteinTarget !== null && food.proteinTarget > 0 ? (
         <View style={{ gap: space.xs }}>
           <Bar value={food.proteinEaten / food.proteinTarget} />
-          <AppText tone="muted">{t("dashboard.todayFood.protein", { eaten: fmt(food.proteinEaten, 0), target: fmt(food.proteinTarget, 0) })}</AppText>
+          <AppText tone="muted">{`${t("nutrition.macros.protein")}: ${fmt(food.proteinEaten, 0)} / ${fmt(food.proteinTarget, 0)} g`}</AppText>
         </View>
       ) : null}
       <View style={{ gap: space.xs }}>
         {water.target > 0 ? <Bar value={water.ratio} /> : null}
         <AppText tone="muted" accessibilityLiveRegion="polite">
           {water.target > 0
-            ? t("dashboard.todayFood.water", { ml: fmt(water.ml, 0), target: fmt(water.target, 0) })
-            : t("dashboard.todayFood.waterNoTarget", { ml: fmt(water.ml, 0) })}
+            ? `${t("nutrition.water.title")}: ${t("nutrition.water.progress", { ml: fmt(water.ml, 0), target: fmt(water.target, 0) })}`
+            : `${t("nutrition.water.title")}: ${fmt(water.ml, 0)} ml`}
         </AppText>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         <Button label={t("nutrition.water.add", { ml: quickMl })} variant="secondary" accessibilityLabel={t("nutrition.water.addLabel", { ml: quickMl })} onPress={() => addWater(quickMl)} />
-        <Button label={t("dashboard.todayFood.open")} variant="secondary" onPress={() => router.navigate("/zywienie")} />
+        <Button label={t("nutrition.quickLog.meal")} variant="secondary" onPress={() => router.navigate("/zywienie?focus=meal")} />
       </View>
     </Card>
   );
