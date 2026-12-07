@@ -48,6 +48,7 @@ import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal } from "./AddMeal";
 import { ExportCard, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
+import { BackfillCard } from "./BackfillCard";
 import { WeekCard } from "./WeekCard";
 import { Bar, Chips, Note, dayLabel, fmt, readNumber } from "./parts";
 
@@ -348,6 +349,7 @@ export function NutritionDay() {
         </View>
       ) : null}
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
+      {day === localDay() ? <BackfillCard today={day} nutrition={repos.nutrition} onPick={setDay} /> : null}
       <QuickLogRow
         accessibilityLabel={t("nutrition.quickLog.label")}
         actions={[
