@@ -14,6 +14,7 @@ export * from "./readiness";
 export * from "./signal-baseline";
 export * from "./week-observations";
 export * from "./week-deltas";
+export * from "./month-deltas";
 export * from "./records";
 export * from "./record-share";
 export * from "./taper";
