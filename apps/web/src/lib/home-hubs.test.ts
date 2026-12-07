@@ -21,6 +21,11 @@ describe("home hubs and picks", () => {
     }
   });
 
+  it("gives each pick the same icon as its hub, never a title initial", () => {
+    expect(HOME_PICKS.map((p) => p.icon)).toEqual(["blog", "calculators"]);
+    for (const p of HOME_PICKS) expect(HOME_HUBS.some((h) => h.icon === p.icon)).toBe(true);
+  });
+
   it("every address points to an existing public page", () => {
     for (const { href } of [...HOME_HUBS, ...HOME_PICKS]) {
       const calc = href.match(/^\/kalkulatory\/(.+)$/);

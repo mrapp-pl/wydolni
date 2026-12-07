@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
-import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/co-zabrac-na-zawody-biegowe";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -74,7 +74,7 @@ export default function RaceChecklistGuidePage() {
       >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc(`guides.raceChecklist.${s}Title` as ContentKey)}</h2>
+          <SectionTitle size="lg">{tc(`guides.raceChecklist.${s}Title` as ContentKey)}</SectionTitle>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-md text-ink">
             {ITEMS.map((n) => (
               <li key={n}>{tc(`guides.raceChecklist.${s}.i${n}` as ContentKey)}</li>

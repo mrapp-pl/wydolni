@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useEffect, useMemo, useState } from "react";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
 import { importFreshness, summarizeImportSources, type ImportSourceSummary } from "@wydolni/core/import-sources";
@@ -35,7 +36,7 @@ export function ImportedDataSummary() {
   return (
     <Card>
       <section aria-labelledby="imported-title" className="flex flex-col gap-3">
-        <h2 id="imported-title" className="text-md font-semibold text-ink">{t(`${p}.title` as MessageKey)}</h2>
+        <SectionTitle id="imported-title">{t(`${p}.title` as MessageKey)}</SectionTitle>
         {stale.length > 0 && (
           <div role="status" className="flex flex-col gap-2 rounded-control border border-line p-3">
             {stale.map((f) => (
@@ -50,7 +51,10 @@ export function ImportedDataSummary() {
           </div>
         )}
         {rows.length === 0 ? (
-          <p className="text-sm text-muted">{t(`${p}.empty` as MessageKey)}</p>
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted">{t(`${p}.empty` as MessageKey)}</p>
+            <a href="#garmin-import-title" className="text-sm font-semibold text-ink underline">{t(`${p}.emptyAction` as MessageKey)}</a>
+          </div>
         ) : (
           <ul className="flex flex-col gap-3">
             {rows.map((r) => (

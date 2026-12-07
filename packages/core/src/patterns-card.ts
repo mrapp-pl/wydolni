@@ -2,7 +2,6 @@
 // runs into one item per pair (sleep -> next-day pace, intake -> weight change). It only states co-occurrence;
 // there is no field about cause, advice or diagnosis. The UI writes the wording from `kind`/`state`/`direction`.
 
-import { addDays } from "./calendar";
 import {
   CORRELATION_MIN_PAIRS,
   CORRELATION_STRENGTH,
@@ -89,6 +88,3 @@ export function patternsCard(days: readonly PatternDay[], runs: readonly Pattern
   const intakeWeight = correlate(intakeVsWeightChange(kcalByDay, wellness));
   return [item("sleepPace", sleepPace), item("intakeWeight", intakeWeight)];
 }
-
-/** Earliest day worth loading runs from (kept in step with the trends history window). */
-export const patternsRunsFrom = (today: string, historyDays: number) => addDays(today, -(historyDays - 1));

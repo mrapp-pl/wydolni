@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 const src = readFileSync(join(__dirname, "../../../../mobile/src/app/(tabs)/cele.tsx"), "utf8");
 
 describe("mobile habit removal", () => {
-  it("asks for confirmation before removing a habit", () => {
-    expect(src).toMatch(/Alert\.alert\(t\("goals\.habits\.confirmRemove"/);
-    expect(src).toMatch(/style: "cancel"/);
+  it("removes at once and offers an undo toast instead of a confirm dialog", () => {
+    expect(src).toMatch(/habits\.removeWithSnapshot\(/);
+    expect(src).toMatch(/undoLabel: t\("common\.undo"\)/);
+    expect(src).toMatch(/habits\.restore\(snapshot\)/);
+    expect(src).not.toMatch(/Alert\.alert\(t\("goals\.habits\.confirmRemove"/);
   });
 
   it("shows an error instead of failing silently", () => {

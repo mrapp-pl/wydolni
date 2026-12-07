@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { View } from "react-native";
+import { formatMonthLabel } from "@wydolni/core/calendar";
 import { DAY_QUALITY, type DayQuality } from "@wydolni/core/meal-score";
 import { WATER, waterProgress, waterRange, waterStrip } from "@wydolni/core/water";
 import { radius, space } from "@wydolni/ui-tokens";
@@ -180,14 +181,7 @@ function shiftMonth(month: string, n: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-function monthLabel(month: string): string {
-  const [y, m] = month.split("-").map(Number);
-  try {
-    return new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, 1)));
-  } catch {
-    return month;
-  }
-}
+const monthLabel = formatMonthLabel;
 
 export function ExportCard({ day }: { day: string }) {
   const [month, setMonth] = useState(day.slice(0, 7));

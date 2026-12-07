@@ -64,6 +64,37 @@ export function weeklyBarsLabel(
   return text.whole(items.join("; "));
 }
 
+export interface WeeklyBarsView {
+  /** bar heights 0..1 (min → max), null = week without a measurement; all 0.5 when the series is flat */
+  fractions: (number | null)[];
+  /** range under `FLAT_RANGE_SHARE` of the mean: draw flat bars instead of exaggerating noise */
+  flat: boolean;
+  first: number | null;
+  last: number | null;
+  /** last − first known weekly mean; null with fewer than two known weeks */
+  change: number | null;
+}
+
+/** A weekly series whose max − min is below this share of its mean is drawn flat. */
+export const FLAT_RANGE_SHARE = 0.03;
+
+/** Layout numbers for the weekly bar chart; the UI only draws them and prints first → last (change). */
+export function weeklyBarsView(weekly: (number | null)[]): WeeklyBarsView {
+  const known = weekly.filter((v): v is number => v !== null);
+  if (known.length === 0) return { fractions: weekly.map(() => null), flat: true, first: null, last: null, change: null };
+  const min = Math.min(...known);
+  const max = Math.max(...known);
+  const avg = mean(known);
+  const flat = max === min || (avg !== 0 && (max - min) / Math.abs(avg) < FLAT_RANGE_SHARE);
+  return {
+    fractions: weekly.map((v) => (v === null ? null : flat ? 0.5 : (v - min) / (max - min))),
+    flat,
+    first: known[0]!,
+    last: known[known.length - 1]!,
+    change: known.length >= 2 ? known[known.length - 1]! - known[0]! : null,
+  };
+}
+
 export interface SeriesSummary {
   count: number;
   average: number | null;

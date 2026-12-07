@@ -8,6 +8,7 @@ import { formatKm, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumb
 import { catalogCodeFromId, phaseFromDb, planDayHeadline, planDayKm, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
 import type { RaceRow } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import type { BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { downloadCalendar } from "@/components/race/ical";
@@ -20,6 +21,7 @@ import { GeneratorPanel } from "./GeneratorPanel";
 import { FeelingPanel, MissedCard } from "./AdaptPanel";
 import { AvailablePanel } from "./AvailablePanel";
 import { PausePanel } from "./PausePanel";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { WeekEmpty } from "./WeekEmpty";
 import { RunWalkPanel } from "./RunWalkPanel";
 import { PrintWeek } from "./PrintWeek";
@@ -101,30 +103,34 @@ export function PlanView() {
             reload();
           }}
         />
-        <FeelingPanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
-        <AvailablePanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
-        <PausePanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
+        <Disclosure summary={t("plan.adapt.menu")}>
+          <div className="flex flex-col gap-3">
+            <FeelingPanel
+              today={today}
+              onApplied={() => {
+                setView("week");
+                setAnchor(null);
+                reload();
+              }}
+            />
+            <AvailablePanel
+              today={today}
+              onApplied={() => {
+                setView("week");
+                setAnchor(null);
+                reload();
+              }}
+            />
+            <PausePanel
+              today={today}
+              onApplied={() => {
+                setView("week");
+                setAnchor(null);
+                reload();
+              }}
+            />
+          </div>
+        </Disclosure>
         <PlanSummaryCard today={today} />
         <MissedCard today={today} onApplied={reload} />
         <RunWalkPanel
@@ -205,13 +211,13 @@ export function PlanView() {
 // --- tydzień --------------------------------------------------------------------------------
 
 /** Plakietka jednostki w komórce dnia: akcent pełnym kolorem ruchu, długi bieg jaśniej, start tuszem, reszta neutralnie. */
-function unitBadgeClass(row: PlanDayRow): string {
-  if (isRaceDay(row)) return "bg-ink text-bg";
+function unitBadgeTone(row: PlanDayRow): BadgeTone {
+  if (isRaceDay(row)) return "ink";
   const code = catalogCodeFromId(row.catalog_unit_id);
   const unit = code ? getUnit(code) : undefined;
-  if (unit?.long) return "bg-move/22 text-ink";
-  if (unit?.quality) return "bg-move text-on-accent";
-  return "border border-line bg-surface text-ink";
+  if (unit?.long) return "moveTint";
+  if (unit?.quality) return "moveStrong";
+  return "outline";
 }
 
 /**
@@ -376,9 +382,9 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
                     return (
                       <span key={row.id} className="flex max-w-full min-w-0 flex-col items-center gap-0.5 wide:items-start">
                         <span className="flex max-w-full items-center gap-1.5">
-                          <span className={`rounded-pill px-1.5 text-xs font-semibold ${unitBadgeClass(row)}`}>
+                          <Badge size="xs" tone={unitBadgeTone(row)} className="font-semibold">
                             {isRaceDay(row) ? t("plan.day.race") : (catalogCodeFromId(row.catalog_unit_id) ?? (row.planned_distance_m ? "–" : "MB"))}
-                          </span>
+                          </Badge>
                           <span className={["hidden font-numeric text-sm font-semibold text-ink wide:inline", skipped ? "line-through" : ""].join(" ")}>
                             {amount(row, false)}
                           </span>

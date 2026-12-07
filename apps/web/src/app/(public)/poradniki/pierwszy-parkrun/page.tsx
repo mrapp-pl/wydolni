@@ -7,6 +7,7 @@ import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/pierwszy-parkrun";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -84,7 +85,7 @@ export default function FirstParkrunGuidePage() {
       >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc(`guides.parkrun.${s}Title`)}</h2>
+          <SectionTitle size="lg">{tc(`guides.parkrun.${s}Title`)}</SectionTitle>
           <p className="text-md text-ink">{tc(`guides.parkrun.${s}Body`)}</p>
         </section>
       ))}
@@ -97,7 +98,7 @@ export default function FirstParkrunGuidePage() {
         <p className="mt-2 text-md text-ink">{tc("guides.parkrun.timesNote")}</p>
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.parkrun.afterTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.parkrun.afterTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.parkrun.afterBody")}</p>
       </section>
       </ArticleLayout>

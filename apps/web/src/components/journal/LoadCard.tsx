@@ -1,8 +1,8 @@
 "use client";
 
 import { addDays } from "@wydolni/core/calendar";
-import { loadSeries, loadStatus, type LoadActivity } from "@wydolni/core/training-load";
-import type { ActivityRow } from "@wydolni/data/activities";
+import { loadSeries, loadStatus } from "@wydolni/core/training-load";
+import { toLoadActivity, type ActivityRow } from "@wydolni/data/activities";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { TrendChart } from "@/components/goals/TrendChart";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
@@ -13,10 +13,6 @@ import { Notice } from "@/components/ui/Notice";
 
 /** Pokazany okres (dni) — 12 tygodni. */
 const RANGE_DAYS = 84;
-
-export function toLoadActivity(a: ActivityRow): LoadActivity {
-  return { date: a.local_date, durationS: a.duration_s ?? 0, rpe: a.rpe, sport: a.sport, unitCode: a.catalog_unit_code };
-}
 
 /** „Forma i zmęczenie”: trzy liczby, opis słowny z core, wykres kondycji i zmęczenia z 12 tygodni. */
 export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today: string }) {

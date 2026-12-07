@@ -11,13 +11,20 @@ import { addDays, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
 import { formatPace } from "@wydolni/core/time";
 import { lastWeekRecapView, lastWeekStart, streakExplainer, streakShieldNote, streakSummary, weekRecap, type RecapDay } from "@wydolni/core/week-recap";
+import { raceCountdownShareText, weekShareCard, weekShareText } from "@wydolni/core/week-share";
 import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
 import { raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { LastWeekCard } from "@/components/plan/LastWeekCard";
+import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
+import { AdherenceCard } from "@/components/plan/AdherenceCard";
+import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
+import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
+import { ShareTextButton } from "@/components/plan/ShareTextButton";
+import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
 import { Badge } from "@/components/ui/Badge";
@@ -28,6 +35,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
@@ -66,6 +74,7 @@ async function load(today: string) {
     history,
     activeDates: recent.map((e) => e.date),
     pastExecuted: recent,
+    loadDays: recent.map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: futurePlan.length > 0,
     wellnessRows,
     lastDays,
@@ -78,6 +87,7 @@ export default function TodayScreen() {
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
   const [firstRunSkipped, setFirstRunSkipped] = useState<boolean | null>(null);
   const [streakHelpOpen, setStreakHelpOpen] = useState(false);
+  const [icsNote, setIcsNote] = useState<string | null>(null);
   useEffect(() => {
     readFirstRunDismissed().then(setFirstRunSkipped, () => setFirstRunSkipped(false));
   }, []);
@@ -90,6 +100,7 @@ export default function TodayScreen() {
   }
   const todays = data.days.filter((d) => d.day === today);
   const doneToday = data.executed.find((e) => e.date === today);
+  const icsCandidates = todays.filter((d) => !isRaceDay(d) && !doneToday);
   const next = data.upcoming[0];
   const prediction = next ? predictionFor(next, athleteBasis(data.athlete.zonesRow), data.history) : null;
   const n = weekNumbers(
@@ -148,6 +159,8 @@ export default function TodayScreen() {
   });
   const streak = streakSummary(data.activeDates, today);
   const streakHelp = streakExplainer(streak);
+  const weekCard = weekShareCard(recap, streak.kind === "running" ? streak.weeks : 0);
+  const raceShareText = next ? raceCountdownShareText(daysBetween(today, next.race_date)) : null;
   const weekHasData = data.days.length > 0 || data.executed.length > 0;
 
   const firstRun = firstRunSkipped === false && isFirstRun(data, data.kcalToday);
@@ -169,7 +182,8 @@ export default function TodayScreen() {
           { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=water") },
         ]}
       />
-      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} /> : null}
+      <YesterdayNudgeCard today={today} />
+      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
       {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
       {data.athlete.zones.t10k === null ? (
         <Card>
@@ -177,6 +191,7 @@ export default function TodayScreen() {
           <Button label={t("plan.today.openProfile")} variant="secondary" onPress={() => router.navigate("/wiecej/profil")} />
         </Card>
       ) : null}
+      <AdherenceCard today={today} onApplied={reload} />
       <Card>
         <AppText variant="title">{t("plan.today.planned")}</AppText>
         {todays.length > 0 ? (
@@ -197,7 +212,27 @@ export default function TodayScreen() {
             action={<Button label={t("plan.today.openPlan")} variant="secondary" onPress={() => router.navigate("/plan")} />}
           />
         )}
+        {icsCandidates.length > 0 ? (
+          <Button
+            label={t("plan.today.icsShare")}
+            variant="secondary"
+            onPress={async () => {
+              const result = await sharePlanWeekIcs(icsCandidates, { from: today, to: today });
+              setIcsNote(
+                result.kind === "empty"
+                  ? t("plan.today.icsEmpty")
+                  : result.kind === "unavailable"
+                    ? t("plan.week.ics.unavailable")
+                    : result.kind === "error"
+                      ? t("plan.week.ics.error")
+                      : null,
+              );
+            }}
+          />
+        ) : null}
+        {icsNote ? <ErrorText>{icsNote}</ErrorText> : null}
       </Card>
+      <ReluctanceCard />
       <Card>
         <AppText variant="title">{t("plan.today.nextRace")}</AppText>
         {next ? (
@@ -212,6 +247,7 @@ export default function TodayScreen() {
             <AppText tone="muted">
               {dayLabel(next.race_date)} · {formatKm(raceKm(next), 2)} km
             </AppText>
+            {raceShareText ? <ShareTextButton label={t("plan.today.shareRace")} text={raceShareText} /> : null}
             {prediction ? (
               <AppText>
                 {t("races.card.prediction")}: {formatTimeRange(prediction.range)} ·{" "}
@@ -242,6 +278,7 @@ export default function TodayScreen() {
             {streak.kind === "running" && streakShieldNote(streak) === "ready" ? <AppText tone="muted">{t("plan.today.streakShieldReady")}</AppText> : null}
             {streak.kind === "running" && streakShieldNote(streak) === "used" ? <AppText tone="muted">{t("plan.today.streakShieldUsed", { count: streak.shieldsUsed })}</AppText> : null}
             {streak.kind === "comeback" ? <AppText tone="muted">{t("plan.today.streakComeback")}</AppText> : null}
+            {weekCard ? <ShareTextButton label={t("plan.today.shareWeek")} text={weekShareText(weekCard)} /> : null}
             {streakHelp ? (
               <>
                 <Button

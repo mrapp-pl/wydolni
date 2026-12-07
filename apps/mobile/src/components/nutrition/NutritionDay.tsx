@@ -2,10 +2,11 @@
 // ulubione, skaner kodów, szybkie kcal), jakość dnia, woda, eksport miesięczny i dane do wyliczeń.
 // Liczenie wyłącznie przez @wydolni/core; dane w trybie lokalnym (AsyncStorage) przez @wydolni/data.
 
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RefreshControl, View } from "react-native";
-import { addDays, localDay } from "@wydolni/core/local-day";
+import { AppState, RefreshControl, View } from "react-native";
+import { followToday } from "@wydolni/core/calendar";
+import { addDays, isDay, localDay } from "@wydolni/core/local-day";
 import { DAY_KINDS, carbsTargetLabel, dayBalance, mealTotals } from "@wydolni/core/meals";
 import { WATER } from "@wydolni/core/water";
 import { weightTrend } from "@wydolni/core/wellness";
@@ -21,6 +22,7 @@ import {
   type NutritionWeek,
   type ProfileBody,
 } from "@wydolni/data/nutrition";
+import { fuelHintForDay } from "@wydolni/data/fuel-hint";
 import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
 import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
@@ -34,7 +36,10 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
+import { SyncBadge } from "@/components/ui/SyncBadge";
 import { useToast } from "@/components/ui/Toast";
+import { usePendingDelete } from "@/lib/usePendingDelete";
+import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
@@ -45,6 +50,7 @@ import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal } from "./AddMeal";
 import { ExportCard, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
+import { BackfillCard } from "./BackfillCard";
 import { WeekCard } from "./WeekCard";
 import { Bar, Chips, Note, dayLabel, fmt, readNumber } from "./parts";
 
@@ -186,8 +192,53 @@ export function NutritionDay() {
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  // Delete = hide at once + 5 s „Cofnij”; the server delete runs when the window ends, the app goes to background or the screen closes.
+  const pendingMeals = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload);
+  const removeMeal = useCallback(
+    (m: Meal) => {
+      pendingMeals.schedule(m.id);
+      toast.show({
+        message: t("nutrition.meals.removed", { name: m.name }),
+        undoLabel: t("common.undo"),
+        durationMs: PENDING_DELETE_MS,
+        onUndo: () => pendingMeals.undo(m.id),
+      });
+    },
+    [pendingMeals, toast],
+  );
+  // „Dzisiaj” z chwili ostatniego sprawdzenia: po północy użytkownik, który oglądał dzisiejszy dzień, przechodzi na nowy.
+  const todayRef = useRef(day);
+  const mounted = useRef(false);
+  const syncToday = useCallback(() => {
+    if (!mounted.current) {
+      mounted.current = true; // first focus: the initial load is already running
+      return;
+    }
+    const now = localDay();
+    const prev = todayRef.current;
+    todayRef.current = now;
+    setDay((viewed) => followToday(viewed, prev, now));
+    reload(); // data may have changed elsewhere; old data stays on screen until the new arrives
+  }, [reload]);
+  useFocusEffect(
+    useCallback(() => {
+      syncToday();
+    }, [syncToday]),
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (status) => {
+      if (status === "active") syncToday();
+    });
+    return () => sub.remove();
+  }, [syncToday]);
   // Skok z „Szybkiego dodawania” (Dziś): ?focus=meal|water przewija do sekcji, gdy dane są już wczytane.
-  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const { focus, day: dayParam } = useLocalSearchParams<{ focus?: string; day?: string }>();
+  // Skok z karty „Wczoraj jest puste” (Dziś): ?day=YYYY-MM-DD otwiera ten dzień (tylko poprawna data, nie z przyszłości).
+  const [seenDayParam, setSeenDayParam] = useState<string | undefined>(undefined);
+  if (dayParam !== seenDayParam) {
+    setSeenDayParam(dayParam);
+    if (typeof dayParam === "string" && isDay(dayParam) && dayParam <= localDay()) setDay(dayParam);
+  }
   const scrollRef = useRef<ScreenHandle>(null);
   const sectionY = useRef<Record<string, number>>({});
   const scrolledFor = useRef<string | null>(null);
@@ -285,10 +336,12 @@ export function NutritionDay() {
   // Typ dnia, km, waga i cel tak samo jak na web (rok i wzrost z profilu, jeśli są).
   const resolved = resolveNutritionDay(data);
   const { kind, planKind, target } = resolved;
-  const groups = mealGroups(data.meals, data.foods, kind);
-  const { score, quality } = dayQualityOf(data.meals, groups);
-  const eaten = mealTotals(data.meals);
+  const meals = withoutPending(data.meals, pendingMeals.state);
+  const groups = mealGroups(meals, data.foods, kind);
+  const { score, quality } = dayQualityOf(meals, groups);
+  const eaten = mealTotals(meals);
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
+  const fuelHint = fuelHintForDay(data, resolved, meals);
 
   return (
     <Screen
@@ -303,8 +356,17 @@ export function NutritionDay() {
         </AppText>
         <Button label="›" variant="secondary" accessibilityLabel={t("nutrition.date.next")} onPress={() => setDay(addDays(day, 1))} />
       </View>
-      {updatedAt !== null ? <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
+      {updatedAt !== null ? (
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.sm }}>
+          <SyncBadge
+            state={refreshFailed ? "offline" : "synced"}
+            labels={{ synced: t("common.syncSynced"), queued: (count) => t("common.syncQueued", { count }), offline: t("common.syncOffline") }}
+          />
+          <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} />
+        </View>
+      ) : null}
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
+      {day === localDay() ? <BackfillCard today={day} nutrition={repos.nutrition} onPick={setDay} /> : null}
       <QuickLogRow
         accessibilityLabel={t("nutrition.quickLog.label")}
         actions={[
@@ -320,6 +382,16 @@ export function NutritionDay() {
             await repos.nutrition.saveSettings(s);
             reload();
           }}
+        />
+      ) : null}
+
+      {fuelHint ? (
+        <Note
+          text={t(`nutrition.fuelHint.${fuelHint.when === "tomorrow" ? "tomorrow" : fuelHint.status === "low" ? "todayLow" : "todayOk"}`, {
+            kind: t(`nutrition.dayKind.${fuelHint.kind}`).toLowerCase(),
+            logged: fmt(fuelHint.carbsLoggedG, 0),
+            target: fmt(fuelHint.carbsTargetG, 0),
+          })}
         />
       ) : null}
 
@@ -383,7 +455,7 @@ export function NutritionDay() {
         ) : null}
       </Card>
 
-      <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} />
+      <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
 
       <View onLayout={(e) => (sectionY.current.meal = e.nativeEvent.layout.y)}>
         <AddMeal data={data} repo={repos.nutrition} onSaved={reload} />

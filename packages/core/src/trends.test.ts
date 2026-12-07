@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, dayRange } from "./calendar";
 import { adaptiveTdee } from "./adaptive-tdee";
-import { tdeeEstimateView, buildTrendSeries, comparePeriods, compareGroups, rollingMean, summarize, trendInsights, weeklyBarsLabel, weeklyMeans, type TrendDay } from "./trends";
+import { tdeeEstimateView, buildTrendSeries, comparePeriods, compareGroups, rollingMean, summarize, trendInsights, weeklyBarsLabel, weeklyBarsView, weeklyMeans, type TrendDay } from "./trends";
 
 describe("rollingMean", () => {
   it("średnia z dni z pomiarem, min. 3 pomiary w oknie", () => {
@@ -155,5 +155,23 @@ describe("tdeeEstimateView", () => {
   it("no data and no formula: no number", () => {
     const v = tdeeEstimateView(adaptiveTdee([], { end: day0 }));
     expect(v).toMatchObject({ state: "not-enough-data", value: null, source: "none" });
+  });
+});
+
+describe("weeklyBarsView", () => {
+  it("scales min to max and reports first, last and change", () => {
+    const v = weeklyBarsView([70, null, 75, 72]);
+    expect(v.flat).toBe(false);
+    expect(v.fractions).toEqual([0, null, 1, 0.4]);
+    expect([v.first, v.last, v.change]).toEqual([70, 72, 2]);
+  });
+  it("draws a range under 3% of the mean flat", () => {
+    const v = weeklyBarsView([80, 80.2, 79.9, 80.1]);
+    expect(v.flat).toBe(true);
+    expect(v.fractions).toEqual([0.5, 0.5, 0.5, 0.5]);
+  });
+  it("handles empty, single and all-null series", () => {
+    expect(weeklyBarsView([null, null])).toMatchObject({ flat: true, first: null, change: null });
+    expect(weeklyBarsView([5])).toMatchObject({ flat: true, first: 5, last: 5, change: null });
   });
 });

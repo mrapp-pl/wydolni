@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import type { NutritionCalendarCell } from "@wydolni/core/nutrition-calendar";
+import { cellLabel } from "./NutritionCalendar";
+
+const base: NutritionCalendarCell = {
+  date: "2026-12-07",
+  inMonth: true,
+  logged: false,
+  eatenKcal: 0,
+  targetKcal: null,
+  open: false,
+  status: null,
+  ratio: null,
+  trained: false,
+  training: null,
+  weightKg: null,
+  sleepLogged: false,
+  plannedTitle: null,
+  plannedDistanceM: null,
+};
+
+describe("cellLabel", () => {
+  it("says the day was not logged instead of reading a zero", () => {
+    expect(cellLabel(base, false)).toContain("Brak zapisanych");
+  });
+
+  it("announces kcal, the target and the status of a logged day", () => {
+    const label = cellLabel({ ...base, logged: true, eatenKcal: 2100, targetKcal: 2200, status: "onTarget" }, false);
+    expect(label).toContain("2100");
+    expect(label).toContain("2200");
+    expect(label.split(". ").length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("announces a planned or missed session even when nothing was logged", () => {
+    expect(cellLabel({ ...base, training: "planned" }, false)).toContain("trening zaplanowany");
+    expect(cellLabel({ ...base, training: "missed" }, false)).toContain("trening niezrealizowany");
+  });
+
+  it("announces a done session on a logged day", () => {
+    expect(cellLabel({ ...base, logged: true, eatenKcal: 1800, trained: true, training: "done" }, false)).toContain("trening zrobiony");
+  });
+});

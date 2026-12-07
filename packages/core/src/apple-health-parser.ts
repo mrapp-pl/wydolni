@@ -340,3 +340,13 @@ export function parseAppleHealthExport(xml: string, limits: AppleHealthLimits = 
   p.push(xml);
   return p.finish();
 }
+
+/** Largest `export.xml` (uncompressed bytes) the app reads; a multi-year export is typically 100–400 MB. */
+export const MAX_APPLE_EXPORT_MB = 1024;
+
+/** The main `export.xml` among ZIP entries (not `export_cda.xml`, not the workout-route GPX files). Picks the shallowest, then largest. */
+export function findAppleExportEntry<T extends { name: string; size: number; isDirectory: boolean }>(entries: readonly T[]): T | null {
+  const hits = entries.filter((e) => !e.isDirectory && /(^|[\\/])export\.xml$/i.test(e.name));
+  hits.sort((a, b) => a.name.split(/[\\/]/).length - b.name.split(/[\\/]/).length || b.size - a.size);
+  return hits[0] ?? null;
+}

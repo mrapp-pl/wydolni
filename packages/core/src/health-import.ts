@@ -5,7 +5,7 @@
 import { type ActivitySport, warsawLocalDate } from "./activity-model";
 import { type WellnessRow } from "./wellness";
 
-export const HEALTH_SOURCES = ["apple_health", "health_connect", "garmin_export"] as const;
+export const HEALTH_SOURCES = ["apple_health", "health_connect", "garmin_export", "csv_import"] as const;
 export type HealthSource = (typeof HEALTH_SOURCES)[number];
 
 export type HealthRecord =

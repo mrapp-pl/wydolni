@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { addDays, isDay } from "@wydolni/core/local-day";
+import { copyOverlap, copySourceDays, defaultCopySource, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { MEAL_TYPES, mealToItem, type LastMeal, type Meal, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { dayLabel } from "@/components/plan/format";
 import { Card } from "@/components/ui/Card";
@@ -33,44 +34,120 @@ function reasonsText(group: MealGroup): string | null {
   return notes.length > 0 ? notes.map((code) => t(`nutrition.quality.reasons.${code}`)).join(" · ") : null;
 }
 
-/** Kopiowanie z innego dnia (domyślnie z wczoraj) albo z tego dnia na inny: cały dzień albo jedna pora. */
+/**
+ * Copy from another day onto this one (or from this day onto another): pick a day that has meals (preselected: the
+ * same weekday last week, else yesterday), tick the meal types, and confirm when the copy would duplicate entries.
+ */
 function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: (message: string, undoIds?: string[]) => void }) {
+  const [log, setLog] = useState<FoodLogEntry[] | null>(null);
   const [direction, setDirection] = useState<"from" | "to">("from");
-  const [other, setOther] = useState(addDays(day, -1));
-  const [what, setWhat] = useState<"all" | MealType>("all");
+  const [picked, setPicked] = useState("");
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [confirming, setConfirming] = useState(false);
 
-  function changeDirection(next: "from" | "to") {
-    setDirection(next);
-    setOther(addDays(day, next === "from" ? -1 : 1));
+  useEffect(() => {
+    let active = true;
+    void repos.nutrition.copyLog(day).then((entries) => active && setLog(entries));
+    return () => {
+      active = false;
+    };
+  }, [repos, day]);
+
+  const sources = useMemo(() => copySourceDays(log ?? [], day), [log, day]);
+  const other = direction === "from" ? (sources.some((s) => s.day === picked) ? picked : (defaultCopySource(sources, day) ?? "")) : picked || addDays(day, 1);
+  const fromDay = direction === "from" ? other : day;
+  const toDay = direction === "from" ? day : other;
+  const present = MEAL_TYPES.filter((type) => (log ?? []).some((e) => e.day === fromDay && e.mealType === type));
+  const chosen = present.filter((type) => !skipped.includes(type));
+  const valid = isDay(other) && other !== day && chosen.length > 0;
+  const overlap = valid ? copyOverlap(log ?? [], fromDay, toDay, chosen) : 0;
+
+  function reset(next: { direction?: "from" | "to"; picked?: string }) {
+    if (next.direction) setDirection(next.direction);
+    setPicked(next.picked ?? "");
+    setSkipped([]);
+    setConfirming(false);
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!isDay(other) || other === day) return;
-    const [fromDay, toDay] = direction === "from" ? [other, day] : [day, other];
-    const ids = await repos.nutrition.copyMealsTracked(fromDay, toDay, { fromType: what === "all" ? null : what });
+  async function copy() {
+    const ids: string[] = [];
+    for (const type of chosen) ids.push(...(await repos.nutrition.copyMealsTracked(fromDay, toDay, { fromType: type })));
     if (ids.length === 0) return onDone(t("nutrition.meals.copyNothing"));
-    onDone(direction === "from" ? t("nutrition.meals.copied", { count: ids.length }) : t("nutrition.meals.copiedTo", { count: ids.length, day: other }), ids);
+    onDone(direction === "from" ? tp("nutrition.meals.copied", ids.length) : tp("nutrition.meals.copiedTo", ids.length, { day: other }), ids);
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!valid) return;
+    if (overlap > 0 && !confirming) return setConfirming(true);
+    void copy();
+  }
+
+  if (log === null) return null;
+  if (direction === "from" && sources.length === 0) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-control border border-line p-4">
+        <p role="status" className="text-md text-muted">
+          {t("nutrition.meals.copyNoSources")}
+        </p>
+        <Button variant="secondary" onClick={() => reset({ direction: "to" })}>
+          {t("nutrition.meals.copyDirTo")}
+        </Button>
+      </div>
+    );
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-end gap-3 rounded-control border border-line p-4" aria-label={t("nutrition.meals.copyDay")}>
-      <Select label={t("nutrition.meals.copyDirection")} value={direction} onChange={(e) => changeDirection(e.target.value as "from" | "to")} className="min-w-0 basis-56">
-        <option value="from">{t("nutrition.meals.copyDirFrom")}</option>
-        <option value="to">{t("nutrition.meals.copyDirTo")}</option>
-      </Select>
-      <Field label={t(direction === "from" ? "nutrition.meals.copyFrom" : "nutrition.meals.copyTo")} type="date" value={other} max={direction === "from" ? day : undefined} onChange={(e) => setOther(e.target.value)} className="min-w-0 basis-44" />
-      <Select label={t("nutrition.meals.copyWhat")} value={what} onChange={(e) => setWhat(e.target.value as "all" | MealType)} className="min-w-0 basis-48">
-        <option value="all">{t("nutrition.meals.copyAll")}</option>
-        {MEAL_TYPES.map((type) => (
-          <option key={type} value={type}>
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-control border border-line p-4" aria-label={t("nutrition.meals.copyDay")}>
+      <div className="flex flex-wrap items-end gap-3">
+        <Select label={t("nutrition.meals.copyDirection")} value={direction} onChange={(e) => reset({ direction: e.target.value as "from" | "to" })} className="min-w-0 basis-56">
+          <option value="from">{t("nutrition.meals.copyDirFrom")}</option>
+          <option value="to">{t("nutrition.meals.copyDirTo")}</option>
+        </Select>
+        {direction === "from" ? (
+          <Select label={t("nutrition.meals.copyPickDay")} value={other} onChange={(e) => reset({ picked: e.target.value })} className="min-w-0 basis-56">
+            {sources.map((s) => (
+              <option key={s.day} value={s.day}>
+                {t("nutrition.meals.copyDayOption", { day: dayLabel(s.day), entries: tp("nutrition.meals.copyEntries", s.count) })}
+              </option>
+            ))}
+          </Select>
+        ) : (
+          <Field label={t("nutrition.meals.copyTo")} type="date" value={other} onChange={(e) => reset({ picked: e.target.value })} className="min-w-0 basis-44" />
+        )}
+      </div>
+      <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+        <legend className="text-sm font-medium text-ink">{t("nutrition.meals.copyWhichMeals")}</legend>
+        {present.map((type) => (
+          <label key={type} className="flex min-h-11 items-center gap-2 text-md text-ink">
+            <input
+              type="checkbox"
+              checked={!skipped.includes(type)}
+              onChange={(e) => {
+                setSkipped(e.target.checked ? skipped.filter((s) => s !== type) : [...skipped, type]);
+                setConfirming(false);
+              }}
+              className="size-5 accent-accent"
+            />
             {t(`nutrition.meals.types.${type}`)}
-          </option>
+          </label>
         ))}
-      </Select>
-      <Button type="submit" variant="secondary">
-        {t("nutrition.meals.copySubmit")}
-      </Button>
+      </fieldset>
+      {present.length > 0 && chosen.length === 0 ? (
+        <p role="status" className="text-sm text-muted">
+          {t("nutrition.meals.copyPickMeal")}
+        </p>
+      ) : null}
+      {confirming ? (
+        <p role="alert" className="text-md text-ink">
+          {tp("nutrition.meals.copyAlready", overlap)}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="secondary" disabled={!valid}>
+          {confirming ? t("nutrition.meals.copyAnyway") : t("nutrition.meals.copySubmit")}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -172,7 +249,7 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
 
   async function copyYesterday() {
     const count = await repos.nutrition.copyMeals(addDays(data.day, -1), data.day);
-    setStatus(count > 0 ? t("nutrition.meals.copied", { count }) : t("nutrition.meals.copyNothing"));
+    setStatus(count > 0 ? tp("nutrition.meals.copied", count) : t("nutrition.meals.copyNothing"));
     onSaved();
   }
 

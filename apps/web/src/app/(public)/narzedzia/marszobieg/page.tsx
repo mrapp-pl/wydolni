@@ -11,6 +11,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from 
 import { TOOL_SPACE, ToolSpace } from "@/components/calc/ToolSpace";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/narzedzia/marszobieg";
 
@@ -58,7 +59,7 @@ export default function RunWalkDayPage() {
         </Suspense>
       </Card>
       <section className="flex max-w-prose flex-col gap-2 print:hidden">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.runWalkDay.seoHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.runWalkDay.seoHeading")}</SectionTitle>
         <p className="text-md text-ink">{t("calc.runWalkDay.seoText")}</p>
       </section>
       <Link href="/plany/marszobieg-z-wozkiem" className="inline-flex min-h-11 items-center font-semibold text-accent underline print:hidden">

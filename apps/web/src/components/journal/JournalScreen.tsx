@@ -21,6 +21,7 @@ import { wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
 import { LoadCard } from "./LoadCard";
 import { ManualForm } from "./ManualForm";
+import { DuplicatesCard } from "./DuplicatesCard";
 import { ConsistencyCard } from "./ConsistencyCard";
 import { useActivities } from "./useJournal";
 import { Loading } from "@/components/plan/ui";
@@ -114,7 +115,7 @@ export function JournalScreen() {
       ) : null}
 
       {rows === null ? (
-        <Loading text={t("journal.loading")} error={error} onRetry={reload} />
+        <Loading text={t("journal.loading")} error={error} onRetry={reload} skeleton="list" />
       ) : rows.length === 0 ? (
         <>
         <Card>
@@ -138,6 +139,7 @@ export function JournalScreen() {
       ) : (
         <>
         <ImportCard repo={repo} onImported={reload} />
+        <DuplicatesCard repo={repo} rows={rows} onChanged={reload} />
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
         {weeks.map((week) => (

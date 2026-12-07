@@ -114,6 +114,16 @@ describe("createPlanRepo", () => {
     expect(await plan.executed("2026-11-01", "2026-11-30")).toEqual([
       { date: "2026-11-02", distanceKm: 13, durationS: 6000, count: 2 },
     ]);
+    // executedRuns: osobne wpisy bez sumowania, bez jazdy rowerem, ze źródłem (do wykluczenia Stravy)
+    await activities.insert({ ...base, local_date: "2026-12-01", distance_m: 5000, sport: "treadmill", source: "strava" });
+    expect(await plan.executedRuns("2026-11-01", "2026-11-30")).toEqual([
+      { date: "2026-11-02", distanceKm: 10, durationS: 3000, source: "manual" },
+      { date: "2026-11-02", distanceKm: 3, durationS: 3000, source: "manual" },
+    ]);
+    expect(await plan.executedRuns("2026-12-01", "2026-12-31")).toEqual([
+      { date: "2026-12-01", distanceKm: 5, durationS: 3000, source: "strava" },
+    ]);
+    expect(await plan.executedRuns("2027-01-01", "2027-01-31")).toEqual([]);
   });
 });
 

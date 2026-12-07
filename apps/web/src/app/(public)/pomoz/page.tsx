@@ -14,6 +14,7 @@ import { formatDayLong } from "@/lib/format-day";
 import { readCityPages } from "@/lib/city-catalog-files";
 import { editOnGithubUrl } from "@/lib/content-source";
 import { CITY_RECIPE_URL, CONTRIBUTING_PR_URL, HELP_PATHS, newCityFileUrl, PR_PATHS } from "@/lib/help-paths";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/pomoz";
 const TITLE = t("help.title");
@@ -57,7 +58,7 @@ export default function HelpPage() {
         {HELP_PATHS.map((p) => (
           <li key={p.id}>
             <Card as="div">
-              <h2 className="text-lg font-semibold text-ink">{t(`help.paths.${p.id}.title`)}</h2>
+              <SectionTitle size="lg">{t(`help.paths.${p.id}.title`)}</SectionTitle>
               <p className="mt-1 text-md text-ink">{t(`help.paths.${p.id}.text`)}</p>
               <p className="mt-2">
                 <a

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type NutritionWeekDay, type ProteinSpreadMeal, proteinSpreadObservation, weeklyNutritionSummary } from "./nutrition-week";
+import { addDays as addDaysCal, isoWeekday } from "./calendar";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, weekendPattern, weeklyMicros, weeklyNutritionSummary } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -102,5 +103,182 @@ describe("proteinSpreadObservation", () => {
   it("sums items of the same meal and treats exactly 50% as not dominant", () => {
     const split = [meal("lunch", 20), meal("lunch", 20), meal("breakfast", 20), meal("dinner", 20)];
     expect(proteinSpreadObservation([split, split, split, split])).toBeNull();
+  });
+});
+
+describe("loggingCoverage", () => {
+  it("counts distinct logged days in the last 7 and 14 days and what the summary still needs", () => {
+    expect(loggingCoverage([], "2026-12-06")).toEqual({ last7: 0, last14: 0, missingForSummary: 3 });
+    const c = loggingCoverage(["2026-12-06", "2026-12-06", "2026-12-04", "2026-11-29", "2026-11-23"], "2026-12-06");
+    expect(c).toEqual({ last7: 2, last14: 4, missingForSummary: 1 });
+    expect(loggingCoverage(["2026-12-06", "2026-12-05", "2026-12-04"], "2026-12-06").missingForSummary).toBe(0);
+  });
+
+  it("uses the 7-day window boundary exactly and ignores future dates", () => {
+    expect(loggingCoverage(["2026-11-30", "2026-11-29", "2026-12-07"], "2026-12-06")).toMatchObject({ last7: 1, last14: 2 });
+  });
+});
+
+describe("weeklyNutritionSummary with an open day", () => {
+  it("ignores today's partial log in averages and thresholds", () => {
+    const days = [day(1), day(2), day(3), day(4, { open: true, eatenKcal: 400 })];
+    const s = weeklyNutritionSummary(days, 70);
+    expect(s?.loggedDays).toBe(3);
+    expect(s?.totalDays).toBe(4);
+    expect(s?.avgKcal).toBeCloseTo(2000);
+    expect(s?.avgDiffKcal).toBeCloseTo(-200);
+  });
+
+  it("needs three finished days: two plus a partial today is not enough", () => {
+    expect(weeklyNutritionSummary([day(1), day(2), day(3, { open: true, eatenKcal: 400 })], 70)).toBeNull();
+  });
+});
+
+describe("loggingCoverageLine", () => {
+  it("counts distinct logged days in the 7 days ending today", () => {
+    expect(loggingCoverageLine(["2026-12-07", "2026-12-07", "2026-12-05", "2026-12-01"], "2026-12-07")).toEqual({ logged: 3, total: 7 });
+  });
+  it("ignores days outside the window", () => {
+    expect(loggingCoverageLine(["2026-11-30", "2026-12-08"], "2026-12-07")).toBeNull();
+  });
+  it("is hidden with no logged days", () => {
+    expect(loggingCoverageLine([], "2026-12-07")).toBeNull();
+  });
+});
+
+describe("daysInRange", () => {
+  const at = (n: number, eatenKcal: number, over: Partial<NutritionWeekDay> = {}) => day(n, { eatenKcal, targetKcal: 2000, ...over });
+
+  it("counts days within the tolerance, inclusive at the boundary", () => {
+    const lo = 2000 * (1 - IN_RANGE_TOLERANCE);
+    const hi = 2000 * (1 + IN_RANGE_TOLERANCE);
+    expect(daysInRange([at(1, lo), at(2, hi), at(3, lo - 1), at(4, hi + 1), at(5, 2000)])).toEqual({ within: 3, total: 5 });
+  });
+
+  it("is hidden below the minimum number of countable days", () => {
+    expect(MIN_LOGGED_DAYS_FOR_IN_RANGE).toBe(4);
+    expect(daysInRange([at(1, 2000), at(2, 2000), at(3, 2000)])).toBeNull();
+    expect(daysInRange([at(1, 2000), at(2, 2000), at(3, 2000), at(4, 2000)])).toEqual({ within: 4, total: 4 });
+  });
+
+  it("leaves unlogged, open and target-less days out of the denominator", () => {
+    const days = [at(1, 2000), at(2, 2000), at(3, 1000), at(4, 2000), at(5, 0, { logged: false }), at(6, 1000, { open: true }), at(7, 2000, { targetKcal: null })];
+    expect(daysInRange(days)).toEqual({ within: 3, total: 4 });
+  });
+
+  it("is null without any target", () => {
+    expect(daysInRange([1, 2, 3, 4, 5].map((n) => at(n, 2000, { targetKcal: null })))).toBeNull();
+  });
+
+  it("accepts a custom tolerance and is exposed on the weekly summary", () => {
+    const days = [at(1, 1850), at(2, 2000), at(3, 2150), at(4, 2400)];
+    expect(daysInRange(days, 0.05)).toEqual({ within: 1, total: 4 });
+    expect(daysInRange(days, 0.1)).toEqual({ within: 3, total: 4 });
+    expect(weeklyNutritionSummary(days, 70)?.inRange).toEqual({ within: 3, total: 4 });
+    expect(weeklyNutritionSummary(days.slice(0, 3), 70)?.inRange).toBeNull();
+  });
+});
+
+describe("weekendPattern", () => {
+  // 2026-11-02 is a Monday; 4 weeks = 28 days, Sat/Sun are every 6th/7th day.
+  const mk = (kcal: (wd: number) => number, skip: (date: string) => boolean = () => false) =>
+    Array.from({ length: 28 }, (_, i) => {
+      const date = addDaysCal("2026-11-02", i);
+      return { date, logged: !skip(date), eatenKcal: kcal(isoWeekday(date)) };
+    });
+
+  it("reports a higher weekend with named values", () => {
+    const r = weekendPattern(mk((wd) => (wd >= 6 ? 2600 : 2000)));
+    expect(r).toEqual({ weekendDays: 8, weekdayDays: 20, weekendAvgKcal: 2600, weekdayAvgKcal: 2000, diffPct: 30 });
+  });
+  it("reports a lower weekend as a negative difference", () => {
+    expect(weekendPattern(mk((wd) => (wd >= 6 ? 1500 : 2000)))?.diffPct).toBe(-25);
+  });
+  it("is null below the difference threshold, and exactly at it passes", () => {
+    expect(weekendPattern(mk((wd) => (wd >= 6 ? 2290 : 2000)))).toBeNull(); // +14.5%
+    expect(weekendPattern(mk((wd) => (wd >= 6 ? 2300 : 2000)))?.diffPct).toBe(15);
+  });
+  it("never counts unlogged days as zero and needs enough weekend days", () => {
+    const sat = (d: string) => isoWeekday(d) === 7; // drop all Sundays -> 4 weekend days left, still >= 3
+    expect(weekendPattern(mk((wd) => (wd >= 6 ? 2600 : 2000), sat))?.weekendAvgKcal).toBe(2600);
+    const fewWeekend = (d: string) => isoWeekday(d) >= 6 && d > "2026-11-09";
+    expect(weekendPattern(mk((wd) => (wd >= 6 ? 2600 : 2000), fewWeekend))).toBeNull(); // 2 weekend days
+  });
+  it("needs 8 logged weekdays", () => {
+    const kcal = (wd: number) => (wd >= 6 ? 2600 : 2000);
+    expect(weekendPattern(mk(kcal, (d) => isoWeekday(d) <= 5 && d > "2026-11-10"))).toBeNull(); // 7 weekdays
+    expect(weekendPattern(mk(kcal, (d) => isoWeekday(d) <= 5 && d > "2026-11-11"))).not.toBeNull(); // 8 weekdays
+  });
+});
+
+describe("proteinDistribution", () => {
+  const m = (slot: string, proteinG: number, lowConfidence = false): ProteinSpreadMeal => ({ slot, proteinG, lowConfidence });
+
+  it("sums grams per slot and flags one slot above 60%", () => {
+    const out = proteinDistribution([m("lunch", 40), m("lunch", 20), m("dinner", 20), m("breakfast", 20)], true);
+    expect(out?.totalG).toBe(100);
+    expect(out?.bySlot).toEqual([{ slot: "lunch", proteinG: 60 }, { slot: "dinner", proteinG: 20 }, { slot: "breakfast", proteinG: 20 }]);
+    expect(out?.dominant).toBeNull(); // exactly 60% is not flagged
+    expect(proteinDistribution([m("lunch", 61), m("dinner", 39)], true)?.dominant).toEqual({ slot: "lunch", sharePct: 61 });
+  });
+
+  it("does not flag a day with fewer than 2 meals or under 40 g", () => {
+    expect(proteinDistribution([m("lunch", 80)], true)?.dominant).toBeNull();
+    expect(proteinDistribution([m("lunch", 30), m("dinner", 9)], true)?.dominant).toBeNull(); // 39 g
+    expect(proteinDistribution([m("lunch", 30), m("dinner", 10)], true)?.dominant).toEqual({ slot: "lunch", sharePct: 75 }); // 40 g
+  });
+
+  it("never judges a day that is not over", () => {
+    const out = proteinDistribution([m("breakfast", 70), m("lunch", 10)], false);
+    expect(out?.totalG).toBe(80);
+    expect(out?.dominant).toBeNull();
+  });
+
+  it("ignores low-confidence items and invalid grams; no protein -> null", () => {
+    expect(proteinDistribution([m("lunch", 50, true), m("dinner", 30), m("snack", 20)], true)?.dominant).toBeNull();
+    expect(proteinDistribution([m("lunch", Number.NaN), m("dinner", -5)], true)).toBeNull();
+    expect(proteinDistribution([], true)).toBeNull();
+  });
+});
+
+describe("weeklyMicros", () => {
+  const mk = (fiberG: number | null, sodiumMg: number | null, extra: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
+    date: "2026-12-01", logged: true, eatenKcal: 2000, eatenProteinG: 100, eatenCarbsG: 250, targetKcal: null, hard: false, carbsMinG: null, fiberG, sodiumMg, ...extra,
+  });
+  it("averages days that have values and reports how many", () => {
+    const r = weeklyMicros([mk(20, 2000), mk(30, 2500), mk(25, null), mk(15, 1500), mk(null, null), mk(10, 3000)]);
+    expect(r.fiber).toEqual({ avgG: 20, days: 5, referenceG: 25 });
+    expect(r.sodium).toEqual({ avgMg: 2250, days: 4, referenceMg: 2300 });
+  });
+  it("is null per nutrient with fewer than 4 days of values, never zero-filled", () => {
+    const r = weeklyMicros([mk(20, 2000), mk(30, null), mk(25, null), mk(null, 1500), mk(null, null)]);
+    expect(r.fiber).toBeNull();
+    expect(r.sodium).toBeNull();
+  });
+  it("ignores unlogged and open days", () => {
+    const r = weeklyMicros([mk(20, 2000), mk(20, 2000), mk(20, 2000), mk(20, 2000, { logged: false }), mk(20, 2000, { open: true })]);
+    expect(r.fiber).toBeNull();
+  });
+});
+
+describe("dayTypeIntake", () => {
+  const mk = (n: number, kcal: number, hard: boolean) => Array.from({ length: n }, () => ({ logged: true, eatenKcal: kcal, hard }));
+  it("compares hard and easy logged days", () => {
+    expect(dayTypeIntake([...mk(4, 2500, true), ...mk(5, 2200, false)])).toEqual({ hardDays: 4, easyDays: 5, hardAvgKcal: 2500, easyAvgKcal: 2200, diffKcal: 300 });
+    expect(dayTypeIntake([...mk(3, 1900, true), ...mk(3, 2200, false)])?.diffKcal).toBe(-300);
+  });
+  it("needs 3 logged days in each group", () => {
+    expect(dayTypeIntake([...mk(2, 2800, true), ...mk(6, 2200, false)])).toBeNull();
+    expect(dayTypeIntake([...mk(6, 2800, true), ...mk(2, 2200, false)])).toBeNull();
+  });
+  it("leaves out unlogged, open and zero-kcal days", () => {
+    const noise = [{ logged: false, eatenKcal: 0, hard: true }, { logged: true, open: true, eatenKcal: 300, hard: false }, { logged: true, eatenKcal: 0, hard: true }];
+    expect(dayTypeIntake([...mk(3, 2500, true), ...mk(3, 2200, false), ...noise])?.hardDays).toBe(3);
+    expect(dayTypeIntake([...mk(2, 2500, true), ...mk(3, 2200, false), ...noise])).toBeNull();
+  });
+  it("stays silent for ties and differences under 5%", () => {
+    expect(dayTypeIntake([...mk(3, 2200, true), ...mk(3, 2200, false)])).toBeNull();
+    expect(dayTypeIntake([...mk(3, 2300, true), ...mk(3, 2200, false)])).toBeNull();
+    expect(dayTypeIntake([...mk(3, 2310, true), ...mk(3, 2200, false)])).not.toBeNull();
   });
 });

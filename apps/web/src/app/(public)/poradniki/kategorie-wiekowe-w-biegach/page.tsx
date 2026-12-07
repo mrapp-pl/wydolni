@@ -8,6 +8,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/kategorie-wiekowe-w-biegach";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -72,10 +73,10 @@ export default function AgeCategoriesGuidePage() {
         faq={{ title: tc("guides.ageCategories.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.ageCategories.whatTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.ageCategories.whatTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.ageCategories.whatBody")}</p>
       </section>
-      <h2 className="text-lg font-semibold text-ink">{tc("guides.ageCategories.tableTitle")}</h2>
+      <SectionTitle size="lg">{tc("guides.ageCategories.tableTitle")}</SectionTitle>
       <Card>
         <ScrollRegion label={tc("guides.ageCategories.tableCaption")}>
           <table className="w-full text-md">
@@ -101,7 +102,7 @@ export default function AgeCategoriesGuidePage() {
       </Card>
       <p className="max-w-prose text-sm text-muted">{tc("guides.ageCategories.tableNote")}</p>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.ageCategories.thinkTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.ageCategories.thinkTitle")}</SectionTitle>
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {(["t1", "t2", "t3"] as const).map((k) => (
             <li key={k} className="text-md text-ink">{tc(`guides.ageCategories.think.${k}`)}</li>

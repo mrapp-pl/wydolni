@@ -3,7 +3,11 @@ import {
   applyTemplate,
   copyDay,
   copyMeal,
+  copyOverlap,
+  copySourceDays,
+  defaultCopySource,
   copyYesterday,
+  fitsRemaining,
   parseMealTemplate,
   rankFoods,
   templateFromEntries,
@@ -132,5 +136,100 @@ describe("meal templates", () => {
     ]) {
       expect(parseMealTemplate(bad).ok).toBe(false);
     }
+  });
+});
+
+describe("copy to a later day", () => {
+  it("copies forward with grams and macros kept, leaving the target day's entries to the caller (append only)", () => {
+    const entries = [
+      e("2026-12-07", "lunch", "rice", { grams: 180, kcal: 230, proteinG: 4, carbsG: 50, fatG: 1 }),
+      e("2026-12-08", "lunch", "soup"),
+    ];
+    const out = copyDay(entries, "2026-12-07", "2026-12-08");
+    expect(out).toEqual([e("2026-12-08", "lunch", "rice", { grams: 180, kcal: 230, proteinG: 4, carbsG: 50, fatG: 1 })]);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]?.day).toBe("2026-12-07");
+  });
+
+  it("copies a single meal type to another day", () => {
+    const entries = [e("2026-12-07", "lunch", "rice"), e("2026-12-07", "dinner", "pasta")];
+    expect(copyMeal(entries, { day: "2026-12-07", mealType: "dinner" }, { day: "2026-12-09" }).map((x) => x.name)).toEqual(["pasta"]);
+  });
+});
+
+describe("fitsRemaining", () => {
+  const today = "2026-12-05";
+  const many = (name: string, kcal: number, protein: number, n = 3) =>
+    Array.from({ length: n }, (_, i) => e(`2026-12-0${i + 1}`, "dinner", name, { kcal, proteinG: protein }));
+
+  it("returns nothing without history", () => {
+    expect(fitsRemaining([], { kcal: 800, proteinG: 40 }, { today })).toEqual([]);
+  });
+  it("returns nothing when the remainder is not meaningful", () => {
+    expect(fitsRemaining(many("jogurt", 90, 8), { kcal: 60 }, { today })).toEqual([]);
+  });
+  it("ignores foods with fewer than 3 own entries", () => {
+    expect(fitsRemaining(many("rzadkie", 200, 10, 2), { kcal: 800 }, { today })).toEqual([]);
+  });
+  it("never suggests a portion above the remaining kcal", () => {
+    const entries = [...many("pizza", 900, 30), ...many("jogurt", 150, 8)];
+    expect(fitsRemaining(entries, { kcal: 400 }, { today }).map((i) => i.name)).toEqual(["jogurt"]);
+  });
+  it("puts protein-bringing foods first while protein is missing", () => {
+    const entries = [...many("jablko", 80, 0), ...many("twarog", 150, 25), ...many("skyr", 120, 20)];
+    const names = fitsRemaining(entries, { kcal: 500, proteinG: 40 }, { today }).map((i) => i.name);
+    expect(names.slice(0, 2).sort()).toEqual(["skyr", "twarog"]);
+    expect(names[2]).toBe("jablko");
+  });
+  it("respects the limit", () => {
+    const entries = [...many("a", 100, 1), ...many("b", 100, 1), ...many("c", 100, 1), ...many("d", 100, 1)];
+    expect(fitsRemaining(entries, { kcal: 500 }, { today, limit: 2 })).toHaveLength(2);
+  });
+});
+
+describe("copy from any earlier day", () => {
+  const e = (day: string, mealType: string, name: string, kcal = 100, grams: number | null = 100): FoodLogEntry => ({ day, mealType, foodId: null, name, grams, kcal });
+  const log = [
+    e("2026-12-07", "breakfast", "Oats"),
+    e("2026-12-06", "lunch", "Rice"),
+    e("2026-12-04", "breakfast", "Egg"),
+    e("2026-12-04", "dinner", "Pasta"),
+    e("2026-12-04", "dinner", "Salad"),
+    e("2026-09-01", "lunch", "Too old"),
+    e("2026-12-08", "lunch", "Future"),
+  ];
+
+  it("lists only earlier days with meals, newest first, within the window", () => {
+    const days = copySourceDays(log, "2026-12-07");
+    expect(days.map((d) => d.day)).toEqual(["2026-12-06", "2026-12-04"]);
+    expect(days[1]).toEqual({ day: "2026-12-04", count: 3, mealTypes: ["breakfast", "dinner"] });
+  });
+
+  it("honours the limit and returns nothing for an empty log", () => {
+    expect(copySourceDays(log, "2026-12-07", 1)).toHaveLength(1);
+    expect(copySourceDays([], "2026-12-07")).toEqual([]);
+  });
+
+  it("preselects the same weekday last week, then yesterday, then the newest day", () => {
+    const withWeek = copySourceDays([...log, e("2026-11-30", "lunch", "Soup")], "2026-12-07");
+    expect(defaultCopySource(withWeek, "2026-12-07")).toBe("2026-11-30");
+    expect(defaultCopySource(copySourceDays(log, "2026-12-07"), "2026-12-07")).toBe("2026-12-06");
+    expect(defaultCopySource(copySourceDays(log, "2026-12-12"), "2026-12-12")).toBe("2026-12-08");
+    expect(defaultCopySource([], "2026-12-07")).toBeNull();
+  });
+
+  it("reports what a copy would duplicate", () => {
+    const after = [...log, e("2026-12-07", "dinner", "Pasta"), e("2026-12-07", "dinner", "Salad", 100, 100)];
+    expect(copyOverlap(after, "2026-12-04", "2026-12-07", ["dinner"])).toBe(2);
+    expect(copyOverlap(after, "2026-12-04", "2026-12-07", ["breakfast"])).toBe(0);
+    expect(copyOverlap(after, "2026-12-04", "2026-12-07", ["breakfast", "dinner"])).toBe(2);
+    expect(copyOverlap(after, "2026-12-04", "2026-12-07", [])).toBe(0);
+    expect(copyOverlap(after, "2026-12-07", "2026-12-07", ["dinner"])).toBe(0);
+  });
+
+  it("does not count a different portion as already added, and matches one-to-one", () => {
+    const twice = [e("2026-12-01", "lunch", "Rice", 100, 150), e("2026-12-01", "lunch", "Rice", 100, 150), e("2026-12-07", "lunch", "Rice", 100, 150)];
+    expect(copyOverlap(twice, "2026-12-01", "2026-12-07", ["lunch"])).toBe(1);
+    expect(copyOverlap([e("2026-12-01", "lunch", "Rice", 100, 150), e("2026-12-07", "lunch", "Rice", 100, 200)], "2026-12-01", "2026-12-07", ["lunch"])).toBe(0);
   });
 });

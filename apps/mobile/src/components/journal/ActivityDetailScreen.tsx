@@ -1,7 +1,7 @@
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert, View } from "react-native";
-import { DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
+import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
 import { canExportGpx } from "@wydolni/core/activity-gpx-export";
 import { getUnit } from "@wydolni/core/catalog";
 import { attempt as tryAsync } from "@wydolni/data/attempt";
@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
+import { ElevationProfile } from "@/components/ui/ElevationProfile";
 import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { Screen } from "@/components/ui/Screen";
 import { Stat as UiStat } from "@/components/ui/Stat";
@@ -125,6 +126,10 @@ export function ActivityDetailScreen({ id }: { id: string }) {
 
   // Brand motif from the user's own recording: pace per full km (the same rule as the web activity screen).
   const rhythmPaces = analysis ? analysis.splits.filter((x) => !x.partial).map((x) => x.paceSPerKm) : [];
+
+  // Altitude samples of the same recording (the web screen draws the same motif); null when the file has none.
+  const eleSamples = useMemo(() => (samples?.length ? chartSeries(samples, { windowS: 45 }).flatMap((p) => (p.ele === null ? [] : [p.ele])) : []), [samples]);
+  const eleRange = eleSamples.length >= 2 ? { min: Math.round(Math.min(...eleSamples)), max: Math.round(Math.max(...eleSamples)) } : null;
 
   if (failed) {
     return (
@@ -242,6 +247,15 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           <PaceRhythm paces={rhythmPaces} label={t("journal.detail.rhythmLabel")} />
           <AppText variant="caption" tone="muted">
             {t("journal.detail.rhythmCaption")}
+          </AppText>
+        </View>
+      ) : null}
+
+      {eleRange ? (
+        <View style={{ gap: space.xs }}>
+          <ElevationProfile samples={eleSamples} label={t("journal.detail.profileLabel")} />
+          <AppText variant="caption" tone="muted">
+            {t("journal.detail.profileCaption", { min: eleRange.min, max: eleRange.max })}
           </AppText>
         </View>
       ) : null}

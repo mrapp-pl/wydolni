@@ -42,6 +42,8 @@ export interface DashboardData {
   weekBeforeKm: number;
   /** dni z bieganiem w ostatnich 26 tygodniach (seria tygodni) */
   activeDates: string[];
+  /** run time per day over the last 26 weeks (input for the readiness load signal) */
+  loadDays: { date: string; durationS: number }[];
   /** czy jest jakikolwiek plan od dziś na 4 tygodnie (bez niego pulpit proponuje pierwszy plan) */
   hasUpcomingPlan: boolean;
 }
@@ -71,6 +73,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     lastWeek: { days: lastDays, executed: lastExecuted },
     weekBeforeKm,
     activeDates: [...history, ...executed].map((e) => e.date),
+    loadDays: [...history, ...executed].map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: upcoming.length > 0,
   };
 }
