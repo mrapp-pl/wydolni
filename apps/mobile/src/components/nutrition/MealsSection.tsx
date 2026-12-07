@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
+import { CopyFromDay } from "./CopyFromDay";
 import { Chips, Row, fmt, readNumber } from "./parts";
 
 const UNITS: readonly string[] = ["g", "serving", "piece"];
@@ -155,10 +156,12 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
   async function copyAcross(direction: "fromYesterday" | "toTomorrow") {
     const [fromDay, toDay] = direction === "fromYesterday" ? [addDays(day, -1), day] : [day, addDays(day, 1)];
     const ids = await repo.copyMealsTracked(fromDay, toDay, { fromType: copyWhat === "all" ? null : copyWhat });
-    const count = ids.length;
-    const done = direction === "fromYesterday" ? tp("nutrition.meals.copied", count) : tp("nutrition.meals.copiedTo", count, { day: toDay });
-    setStatus(count > 0 ? done : t("nutrition.meals.copyNothing"));
-    if (count > 0) {
+    finishCopy(ids, direction === "fromYesterday" ? tp("nutrition.meals.copied", ids.length) : tp("nutrition.meals.copiedTo", ids.length, { day: toDay }));
+  }
+
+  function finishCopy(ids: string[], done: string) {
+    setStatus(ids.length > 0 ? done : t("nutrition.meals.copyNothing"));
+    if (ids.length > 0) {
       toast.show({
         message: done,
         undoLabel: t("common.undo"),
@@ -260,6 +263,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
         />
         <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyAcross("fromYesterday")} />
         <Button label={t("nutrition.meals.copyToTomorrow")} variant="secondary" onPress={() => void copyAcross("toTomorrow")} />
+        <CopyFromDay day={day} repo={repo} what={copyWhat} onCopied={(ids) => finishCopy(ids, tp("nutrition.meals.copied", ids.length))} />
       </View>
       {status ? (
         <AppText accessibilityLiveRegion="polite">{status}</AppText>

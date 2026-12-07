@@ -4,6 +4,7 @@ import {
   copyDay,
   copyMeal,
   copyOverlap,
+  copyPreview,
   copySourceDays,
   defaultCopySource,
   copyYesterday,
@@ -202,7 +203,7 @@ describe("copy from any earlier day", () => {
   it("lists only earlier days with meals, newest first, within the window", () => {
     const days = copySourceDays(log, "2026-12-07");
     expect(days.map((d) => d.day)).toEqual(["2026-12-06", "2026-12-04"]);
-    expect(days[1]).toEqual({ day: "2026-12-04", count: 3, mealTypes: ["breakfast", "dinner"] });
+    expect(days[1]).toEqual({ day: "2026-12-04", count: 3, mealTypes: ["breakfast", "dinner"], kcal: 300 });
   });
 
   it("honours the limit and returns nothing for an empty log", () => {
@@ -216,6 +217,19 @@ describe("copy from any earlier day", () => {
     expect(defaultCopySource(copySourceDays(log, "2026-12-07"), "2026-12-07")).toBe("2026-12-06");
     expect(defaultCopySource(copySourceDays(log, "2026-12-12"), "2026-12-12")).toBe("2026-12-08");
     expect(defaultCopySource([], "2026-12-07")).toBeNull();
+  });
+
+  it("previews the entries and kcal a copy would add", () => {
+    expect(copyPreview(log, "2026-12-04")).toEqual({ count: 3, kcal: 300 });
+    expect(copyPreview(log, "2026-12-04", ["dinner"])).toEqual({ count: 2, kcal: 200 });
+    expect(copyPreview(log, "2026-12-04", [])).toEqual({ count: 0, kcal: 0 });
+    expect(copyPreview(log, "2026-11-01")).toEqual({ count: 0, kcal: 0 });
+    expect(copyPreview([e("2026-12-01", "lunch", "A", 150.4), e("2026-12-01", "lunch", "B", Number.NaN)], "2026-12-01")).toEqual({ count: 2, kcal: 150 });
+  });
+
+  it("sums the kcal of each source day, ignoring invalid values", () => {
+    const days = copySourceDays([e("2026-12-01", "lunch", "A", 120.6), e("2026-12-01", "dinner", "B", -5)], "2026-12-07");
+    expect(days[0]?.kcal).toBe(121);
   });
 
   it("reports what a copy would duplicate", () => {
