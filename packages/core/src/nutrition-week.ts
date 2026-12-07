@@ -200,7 +200,7 @@ export function weekendPattern(days: readonly { date: string; logged: boolean; e
   const wkAvg = mean(weekend.map((d) => d.eatenKcal));
   const wdAvg = mean(weekday.map((d) => d.eatenKcal));
   if (wdAvg <= 0) return null;
-  const diff = wkAvg / wdAvg - 1;
+  const diff = Math.round((wkAvg / wdAvg - 1) * 1e6) / 1e6; // rounded so exactly 15% is not lost to float error
   if (Math.abs(diff) < WEEKEND_DIFF_MIN) return null;
   return {
     weekendDays: weekend.length,
