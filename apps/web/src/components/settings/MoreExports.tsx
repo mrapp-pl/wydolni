@@ -12,6 +12,7 @@ import { ExportCard } from "@/components/nutrition/ExportCard";
 import { useRepos } from "@/components/nutrition/model";
 import { useToday } from "@/components/nutrition/ui";
 import { Button } from "@/components/ui/Button";
+import { DailyExportCard } from "@/components/settings/DailyExportCard";
 import { downloadBlob } from "@/lib/download";
 import { getStore } from "@/lib/data";
 
@@ -67,6 +68,7 @@ export function MoreExports() {
       </div>
       {/* Ta sama zgoda co na ekranie Żywienie: bez niej arkusz (jedzenie, waga) się nie pokazuje. */}
       <ConsentGate purpose="nutrition_data" fallback={null}>
+        <DailyExportCard repos={repos} activities={rows} />
         {day ? (
           <div className="flex flex-col gap-2">
             <h5 className="text-sm font-semibold text-ink">{t("settings.data.export.more.xlsxTitle")}</h5>
