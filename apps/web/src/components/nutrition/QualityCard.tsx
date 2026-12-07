@@ -85,6 +85,15 @@ export function QualityCard({ model }: { model: DayModel }) {
           />
         </ul>
       ) : null}
+      {!empty && model.proteinSpread.concentrated && model.proteinSpread.top ? (
+        <p className="text-sm text-ink">
+          {t("nutrition.quality.proteinSpread", {
+            share: fmt(model.proteinSpread.top.share * 100, 0),
+            value: fmt(model.proteinSpread.top.proteinG, 0),
+            meal: t(`nutrition.meals.types.${model.proteinSpread.top.slot}`).toLowerCase(),
+          })}
+        </p>
+      ) : null}
       {!empty && missing > 0 ? <p className="text-xs text-muted">{t("nutrition.quality.missing", { count: missing })}</p> : null}
       <details className="text-xs text-muted">
         <summary className="flex min-h-9 cursor-pointer items-center font-medium pointer-coarse:min-h-11">{t("nutrition.quality.noteTitle")}</summary>

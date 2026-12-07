@@ -7,6 +7,7 @@ import type { DayQuality } from "@wydolni/core/meal-score";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { type DayKind, type DayTargetResult, type Nutrients, type Per100g, mealTotals, parseRecipeIngredients, recipePerServing, recipeTotals } from "@wydolni/core/meals";
+import { type ProteinSpread, proteinSpread } from "@wydolni/core/protein-spread";
 import { type WeightTrend, personalThresholds, recoveryForDay, weightTrend } from "@wydolni/core/wellness";
 import type { RecoveryAssessment } from "@wydolni/core/recovery";
 import {
@@ -182,6 +183,8 @@ export interface DayModel {
   eaten: Nutrients;
   /** posiłki w porach dnia z sumą i oceną 1–10 */
   groups: MealGroup[];
+  /** protein per meal slot; `concentrated` is never true for a day in progress */
+  proteinSpread: ProteinSpread<MealGroup["type"]>;
   dayScore: number | null;
   quality: DayQuality;
   waterTargetMl: number;
@@ -212,6 +215,10 @@ export function computeDay(data: DayData): DayModel {
     deficitShift: r.deficitShift,
     eaten: mealTotals(data.meals),
     groups,
+    proteinSpread: proteinSpread(
+      groups.map((g) => ({ slot: g.type, proteinG: g.totals.proteinG })),
+      data.day < localDay(new Date()),
+    ),
     dayScore: score,
     quality,
     waterTargetMl: r.waterTargetMl,
