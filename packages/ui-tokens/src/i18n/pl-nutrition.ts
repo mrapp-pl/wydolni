@@ -9,6 +9,7 @@ export const plNutrition = {
   removeItem: "Usuń: {name}",
   cancel: "Anuluj",
   kcal: "{value} kcal",
+  kcalUnit: "kcal",
   grams: "{value} g",
   macroLine: "B {protein} g · W {carbs} g · T {fat} g",
   quickLog: { label: "Szybkie dodawanie", meal: "Posiłek", water: "Woda", weight: "Waga", feeling: "Samopoczucie", calendar: "Kalendarz" },
