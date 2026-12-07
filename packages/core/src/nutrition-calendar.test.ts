@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOpenDay } from "./local-day";
-import { calendarGridMove, calendarWeekOf, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
+import { calendarGridMove, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
 
 const f = (eatenKcal: number, targetKcal: number | null, extra: Partial<NutritionDayFacts> = {}): NutritionDayFacts => ({ eatenKcal, mealCount: 3, targetKcal, ...extra });
 
@@ -152,5 +152,52 @@ describe("open day (today)", () => {
     expect(isOpenDay("2026-12-03", "2026-12-03")).toBe(true);
     expect(isOpenDay("2026-12-02", "2026-12-03")).toBe(false);
     expect(isOpenDay("2026-12-03", null)).toBe(false);
+  });
+});
+
+describe("calendarWeekSummary", () => {
+  const facts = new Map<string, NutritionDayFacts>([
+    ["2026-12-01", f(2000, 2000)],
+    ["2026-12-02", f(1500, 2000, { trainingPlanned: true, plannedTitle: "  Easy  ", plannedDistanceM: 8000 })],
+    ["2026-12-09", f(1800, 2000)],
+  ]);
+  const m = nutritionCalendarMonth("2026-12-01", facts, "2026-12-03");
+
+  it("counts only the seven visible days, not the month", () => {
+    const w = calendarWeekSummary(calendarWeekOf(m, "2026-12-01")!);
+    expect(w).toMatchObject({ loggedDays: 2, onTargetDays: 1, averageKcal: 1750 });
+    expect(m.summary.loggedDays).toBe(3);
+  });
+
+  it("reports a week with data as having data even when other weeks are empty", () => {
+    expect(calendarWeekSummary(calendarWeekOf(m, "2026-12-09")!).loggedDays).toBe(1);
+    expect(calendarWeekSummary(calendarWeekOf(m, "2026-12-16")!)).toEqual({ loggedDays: 0, onTargetDays: 0, averageKcal: null, plannedSessions: 0 });
+  });
+
+  it("leaves today out of the average and counts sessions still ahead", () => {
+    const open = nutritionCalendarMonth("2026-12-01", new Map([...facts, ["2026-12-03", f(500, 2000)]]), "2026-12-03");
+    const w = calendarWeekSummary(calendarWeekOf(open, "2026-12-03")!);
+    expect(w.loggedDays).toBe(3);
+    expect(w.averageKcal).toBe(1750);
+    expect(w.plannedSessions).toBe(0); // the planned day is in the past: missed, not ahead
+    const ahead = nutritionCalendarMonth("2026-12-01", facts, "2026-12-01");
+    expect(calendarWeekSummary(calendarWeekOf(ahead, "2026-12-01")!).plannedSessions).toBe(1);
+  });
+
+  it("carries the planned headline and distance on the cell", () => {
+    const cell = m.weeks.flat().find((c) => c.date === "2026-12-02")!;
+    expect(cell.plannedTitle).toBe("Easy");
+    expect(cell.plannedDistanceM).toBe(8000);
+    expect(m.weeks.flat().find((c) => c.date === "2026-12-01")!.plannedTitle).toBeNull();
+  });
+});
+
+describe("sleepLogged marker (#1383)", () => {
+  it("is true only for days flagged in the facts", () => {
+    const m = nutritionCalendarMonth("2026-12-01", new Map([["2026-12-01", f(1800, 2000, { sleepLogged: true })], ["2026-12-02", f(1800, 2000)]]));
+    const cells = m.weeks.flat();
+    expect(cells.find((c) => c.date === "2026-12-01")!.sleepLogged).toBe(true);
+    expect(cells.find((c) => c.date === "2026-12-02")!.sleepLogged).toBe(false);
+    expect(cells.find((c) => c.date === "2026-12-03")!.sleepLogged).toBe(false);
   });
 });
