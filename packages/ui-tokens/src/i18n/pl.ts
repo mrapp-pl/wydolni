@@ -37,14 +37,14 @@ export const pl = {
     description: "Polska platforma biegowa: plan pod start, dziennik, kalkulatory, żywienie i buty.",
   },
   pwa: {
-    shortcuts: { today: "Dziś", plan: "Plan", workout: "Dodaj trening", walkRun: "Marszobieg" },
+    shortcuts: { today: "Dziś", nutrition: "Jedzenie", plan: "Plan", workout: "Dodaj trening" },
     offline: "Brak internetu — pokazujemy ostatnio zapisaną wersję. Dane z tego urządzenia działają normalnie.",
     offlineTitle: "Brak połączenia",
     offlineText: "Tej strony nie ma jeszcze w pamięci telefonu. Otwórz ją raz z internetem, a potem zadziała także bez niego.",
     offlineBack: "Wróć do pulpitu",
     offlineHintsTitle: "Co zwykle działa bez internetu",
     offlineHintsLead: "Strony, które już się na tym telefonie otwierały, wracają z pamięci. Dane zapisane w aplikacji są na urządzeniu.",
-    offlineHints: { calculators: "Kalkulatory", journal: "Dziennik", plan: "Plan" },
+    offlineHints: { nutrition: "Jedzenie", calculators: "Kalkulatory", journal: "Dziennik", plan: "Plan" },
     install: {
       title: "Zainstaluj aplikację",
       text: "Wydolni na ekranie głównym otwiera się jak zwykła aplikacja i działa szybciej.",
@@ -281,6 +281,14 @@ export const pl = {
     more: {
       title: "Więcej",
       lead: "Pozostałe moduły i ustawienia konta.",
+      whatsNew: {
+        title: "Co nowego",
+        changes: "Co nowego",
+        changesLead: "Zmiany, które trafiły do aplikacji.",
+        roadmap: "Plan rozwoju",
+        roadmapLead: "Nad czym pracujemy dalej.",
+        newDot: "nowości",
+      },
     },
     nutrition: {
       title: "Jedzenie",
@@ -374,6 +382,9 @@ export const pl = {
     },
     updatedEarlier: "Zaktualizowano dawniej niż dobę temu",
     refreshFailed: "Nie udało się odświeżyć. Pokazujemy ostatnio wczytane dane.",
+    syncSynced: "Zsynchronizowano",
+    syncQueued: "W kolejce do zapisu: {count}",
+    syncOffline: "Bez połączenia",
     backToStart: "Wróć na start",
     screenErrorLead: "Ten ekran nie mógł się wyświetlić. Spróbuj ponownie albo wróć na start.",
     screenNotFoundLead: "Takiego ekranu nie ma w aplikacji. Wróć na start.",

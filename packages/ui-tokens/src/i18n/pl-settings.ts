@@ -34,6 +34,15 @@ export const plSettings = {
       shareTitle: "Kopia danych Wydolni",
       error: "Nie udało się przygotować pliku. Spróbuj ponownie.",
       shareUnavailable: "Na tym urządzeniu nie można udostępnić pliku.",
+      more: {
+        title: "Inne eksporty",
+        csvTitle: "Treningi (CSV)",
+        csvLead: "Wszystkie treningi z dziennika w jednym pliku CSV — do arkusza kalkulacyjnego.",
+        csvEmpty: "Dziennik jest pusty, więc nie ma jeszcze czego pobrać.",
+        xlsxTitle: "Miesiąc w arkuszu (XLSX)",
+        xlsxLead: "Wybrany miesiąc: kalorie, waga, trening i plan. Plik powstaje na tym urządzeniu.",
+        phoneHint: "Arkusz miesiąca (XLSX) pobierzesz w zakładce Jedzenie, w karcie „Miesiąc w arkuszu (XLSX)”.",
+      },
     },
     delete: {
       title: "Usuń dane",
@@ -81,6 +90,8 @@ export const plSettings = {
     garminImport: {
       title: "Import z Garmin: sen, tętno spoczynkowe, HRV",
       lead: "Wybierz pliki JSON z eksportu konta Garmin (np. …_sleepData.json, UDSFile_….json, …_healthStatusData.json). Pliki są czytane w tej przeglądarce i nigdzie nie wysyłane. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      leadPhone: "Wybierz pliki JSON z eksportu konta Garmin zapisane w telefonie (np. …_sleepData.json, UDSFile_….json, …_healthStatusData.json). Pliki są czytane w telefonie i nigdzie nie wysyłane, a kopia robocza jest od razu usuwana. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      unreadable: "Nie udało się odczytać plików (to nie jest poprawny JSON): {names}.",
       choose: "Wybierz pliki",
       confirm: "Zapisz {days} dni",
       cancel: "Odrzuć podgląd",
@@ -109,6 +120,28 @@ export const plSettings = {
         strava_not_allowed: "dane ze Stravy są wyłączone",
         bad_id: "brak identyfikatora",
         bad_time: "błędny czas",
+        bad_value: "błędna wartość",
+        bad_unit: "nieobsługiwana jednostka",
+      },
+    },
+    appleImport: {
+      title: "Import z Apple Health: kroki, sen, tętno spoczynkowe, HRV, waga",
+      lead: "W aplikacji Zdrowie na iPhonie wybierz profil → „Eksportuj wszystkie dane zdrowotne”, a potem wskaż tutaj plik ZIP albo export.xml. Plik jest czytany w tej przeglądarce kawałkami i nigdzie nie wysyłany; duży eksport może potrwać kilkadziesiąt sekund. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia. Treningi z tego pliku na razie nie są wczytywane.",
+      choose: "Wybierz plik eksportu",
+      reading: "Czytam plik… {percent}%",
+      fields: "Kroki: {steps} · sen: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} · waga: {weight} (liczba dni)",
+      noData: "W tym pliku nie znaleźliśmy użytecznych danych o krokach, śnie, tętnie spoczynkowym, HRV ani wadze.",
+      errors: {
+        TOO_BIG: "Plik jest za duży do wczytania w przeglądarce (limit: 600 MB). Spróbuj wyeksportować mniej danych.",
+        NO_EXPORT_XML: "W archiwum nie ma pliku export.xml. Wybierz ZIP z aplikacji Zdrowie albo sam plik export.xml.",
+        CORRUPT: "Nie udało się odczytać pliku — wygląda na uszkodzony lub niepełny.",
+        UNSUPPORTED: "To nie jest eksport z aplikacji Zdrowie (oczekujemy pliku ZIP albo export.xml).",
+      },
+      parseErrors: {
+        oversized_tag: "Plik zawiera nietypowo długi wpis, więc go odrzuciliśmy.",
+        unsafe_dtd: "Plik zawiera niebezpieczne definicje XML, więc go odrzuciliśmy.",
+        too_many_elements: "Plik ma zbyt wiele wpisów, żeby wczytać go w całości.",
+        bad_nesting: "Struktura pliku jest nietypowa, więc go odrzuciliśmy.",
       },
     },
     rows: {

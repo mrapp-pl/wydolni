@@ -39,7 +39,7 @@ export function YearScreen() {
   const { rows, error, reload } = useActivities();
   const [picked, setPicked] = useState<number | null>(null);
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  if (!rows) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!rows) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="list" />;
 
   const today = todayLocal();
   const activities = rows.map(toYearActivity);

@@ -3,6 +3,7 @@
 // Liczby pochodzą z `weekRecap`; tu tylko wybór pól i tekst do wyświetlenia.
 
 import { formatKm } from "./plan-week";
+import { pluralPl } from "./text";
 import type { WeekRecap } from "./week-recap";
 
 /** Wszystko, co może trafić na obraz. Test pilnuje, żeby ta lista się nie rozrosła o dane zdrowotne. */
@@ -30,4 +31,23 @@ export function weekShareCard(recap: WeekRecap, streakWeeks: number): WeekShareC
     longestKm: recap.longestKm > 0 ? formatKm(recap.longestKm) : null,
     streakWeeks: Number.isInteger(streakWeeks) && streakWeeks >= 2 ? streakWeeks : null,
   };
+}
+
+/**
+ * Plain-text version of the week card for the phone share sheet. Built only from the closed card fields
+ * (no heart rate, weight, kcal, map or Strava-derived data) and carries no link.
+ */
+export function weekShareText(card: WeekShareCard): string {
+  const sessions = `${card.sessions} ${pluralPl(card.sessions, "trening", "treningi", "treningów")}`;
+  const parts = [`${sessions}, ${card.km} km`];
+  if (card.longestKm) parts.push(`najdłuższy bieg ${card.longestKm} km`);
+  if (card.streakWeeks !== null) parts.push(`${card.streakWeeks} ${pluralPl(card.streakWeeks, "tydzień", "tygodnie", "tygodni")} biegania z rzędu`);
+  return `Mój tydzień biegowy: ${parts.join(", ")}.`;
+}
+
+/** Plain-text race countdown for the share sheet; null for a race in the past or a non-integer day count. */
+export function raceCountdownShareText(days: number): string | null {
+  if (!Number.isInteger(days) || days < 0) return null;
+  if (days === 0) return "Dziś mój start!";
+  return `Do mojego startu zostało ${days} ${pluralPl(days, "dzień", "dni", "dni")}.`;
 }

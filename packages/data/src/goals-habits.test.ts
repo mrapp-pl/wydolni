@@ -86,6 +86,24 @@ describe("createHabitsRepo", () => {
   });
 });
 
+describe("habit undo", () => {
+  it("removeWithSnapshot + restore przywraca nawyk, jego wartości i odhaczenia", async () => {
+    const habits = createHabitsRepo(memoryStore());
+    const a = await habits.add({ name: "Woda", kind: "water", target: 2000 });
+    await habits.setChecked(a.id, "2026-11-01", true);
+    await habits.setChecked(a.id, "2026-11-02", true);
+    const snap = await habits.removeWithSnapshot(a.id);
+    expect(snap).not.toBeNull();
+    expect(await habits.list()).toEqual([]);
+    expect(await habits.logs.list()).toEqual([]);
+    const back = await habits.restore(snap!);
+    expect(back).toMatchObject({ name: "Woda", kind: "water", target: 2000, active: true });
+    const status = (await habits.statusFor("2026-11-02", "2026-10-01"))[0]!;
+    expect(status).toMatchObject({ checked: true, streak: { current: 2 } });
+    expect(await habits.removeWithSnapshot("nie-ma")).toBeNull();
+  });
+});
+
 describe("createTrendsReader", () => {
   it("łączy wellness_days i sumy posiłków; ciało z „Dane do wyliczeń”", async () => {
     const store = memoryStore();

@@ -10,13 +10,59 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { getStore } from "@/lib/data";
+import { formatKm } from "@wydolni/core/plan-week";
+import { suggestPlannedSession } from "@wydolni/core/plan-match";
+import { planDayHeadline, planDayKm } from "@wydolni/data/plan";
+import { repos } from "@/components/plan/data";
+import { toAdaptDay } from "@/components/plan/adapt";
 import { ShoeSelect } from "./controls";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { DropZone } from "@/components/ui/DropZone";
 import { expandInputs, type ImportFailure, type ImportInput } from "./batch-import";
 import { activityTitle, shortDate } from "./format";
 
+/** A pending planned session proposed for a just-imported run; `state` follows the user's answer. */
+interface PlanMatch {
+  rowId: string;
+  what: string;
+  state: "ask" | "confirmed" | "failed" | "dismissed";
+}
+
+const matchDismissKey = (activityId: string) => `wydolni:plan-match-dismissed:${activityId}`;
+
+function matchDismissed(activityId: string): boolean {
+  try {
+    return window.localStorage.getItem(matchDismissKey(activityId)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberMatchDismissed(activityId: string) {
+  try {
+    window.localStorage.setItem(matchDismissKey(activityId), "1");
+  } catch {
+    // no storage (private mode): the question stays hidden until the next visit
+  }
+}
+
+/** The planned session on the run's local day that fits it, unless the user already said no for this activity. */
+async function findPlanMatch(activity: { id: string; local_date: string; distance_m: number | null; sport: string }): Promise<PlanMatch | null> {
+  if (activity.sport !== "run" || matchDismissed(activity.id)) return null;
+  try {
+    const rows = await repos().plan.listRange(activity.local_date, activity.local_date);
+    const hit = suggestPlannedSession({ date: activity.local_date, distanceKm: (activity.distance_m ?? 0) / 1000 }, rows.map(toAdaptDay));
+    const row = hit ? rows.find((r) => r.id === hit.id) : undefined;
+    if (!row) return null;
+    const head = planDayHeadline(row);
+    return { rowId: row.id, what: row.title?.trim() || head.catalog?.name || `${formatKm(planDayKm(row))} km`, state: "ask" };
+  } catch {
+    return null;
+  }
+}
+
 type Result =
-  | { kind: "added"; id: string; title: string; shoeId: string | null }
+  | { kind: "added"; id: string; title: string; shoeId: string | null; match: PlanMatch | null }
   | { kind: "duplicate"; id: string; date: string }
   | { kind: "error"; message: string };
 
@@ -98,7 +144,7 @@ async function importFiles(repo: ActivitiesRepo, files: ImportInput[], shoes: Sh
     const added = result.activity;
     const shoeId = shoes ? suggestShoeId(shoes, await repo.list(), { sport: added.sport }, added.id) : null;
     if (shoeId) await repo.update(added.id, { shoe_id: shoeId });
-    return { kind: "added", id: added.id, title: activityTitle(added), shoeId };
+    return { kind: "added", id: added.id, title: activityTitle(added), shoeId, match: await findPlanMatch(added) };
   } catch (error) {
     return { kind: "error", message: t(`journal.import.errors.${errorCode(error)}` as MessageKey) };
   }
@@ -183,27 +229,35 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     onImported();
   }
 
+  async function answerMatch(index: number, id: string, confirm: boolean) {
+    const current = results[index];
+    if (!current || current.kind !== "added" || !current.match) return;
+    const { rowId } = current.match;
+    const set = (state: PlanMatch["state"]) =>
+      setResults((rs) => rs.map((r, i) => (i === index && r.kind === "added" && r.match ? { ...r, match: { ...r.match, state } } : r)));
+    if (!confirm) {
+      rememberMatchDismissed(id);
+      set("dismissed");
+      return;
+    }
+    try {
+      await repos().plan.setStatus(rowId, "done");
+      await repo.update(id, { plan_day_id: rowId });
+      set("confirmed");
+      onImported();
+    } catch {
+      set("failed");
+    }
+  }
+
   function onDrop(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setDragging(false);
     void handle(event.dataTransfer.files);
   }
 
   return (
     <Card className="flex flex-col gap-3">
       {/* Jedna zwarta strefa: przeciągnij plik albo wybierz — bez osobnego nagłówka i objaśnień nad polem. */}
-      <div
-        onDragOver={(event) => {
-          event.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-        className={[
-          "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-control border border-dashed px-4 py-3 transition-colors",
-          dragging ? "border-accent bg-accent-soft" : "border-muted/50",
-        ].join(" ")}
-      >
+      <DropZone dragging={dragging} onDragActive={setDragging} onFiles={onDrop} emphasis="muted" className="justify-between">
         <p className="flex items-center gap-2 text-sm text-ink">
           <Icon name="watch" size={18} className="shrink-0 text-muted" />
           {t("journal.import.drop")}
@@ -226,7 +280,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
             event.currentTarget.value = "";
           }}
         />
-      </div>
+      </DropZone>
       <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
         <input type="checkbox" checked={merge} onChange={(event) => setMerge(event.currentTarget.checked)} className="size-5 accent-accent" />
         {t("journal.import.merge")}
@@ -265,6 +319,28 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
               <Link href={`/app/dziennik/${r.id}`} className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline">
                 {t("journal.import.open")}
               </Link>
+              {r.kind === "added" && r.match && r.match.state !== "dismissed" ? (
+                <div className="mt-1 flex basis-full flex-wrap items-center gap-2">
+                  {r.match.state === "confirmed" ? (
+                    <span>{t("journal.import.match.confirmed")}</span>
+                  ) : (
+                    <>
+                      <span>{t("journal.import.match.question", { what: r.match.what })}</span>
+                      <Button size="sm" variant="secondary" onClick={() => void answerMatch(i, r.id, true)}>
+                        {t("journal.import.match.confirm")}
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => void answerMatch(i, r.id, false)}>
+                        {t("journal.import.match.dismiss")}
+                      </Button>
+                      {r.match.state === "failed" ? (
+                        <span role="alert" className="basis-full text-bad">
+                          {t("journal.import.match.error")}
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+              ) : null}
               {r.kind === "added" && shoes ? (
                 <ShoeSelect
                   shoes={shoes}

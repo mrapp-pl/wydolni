@@ -12,7 +12,7 @@ function files(dir: string): string[] {
 }
 
 describe("mobile UI primitives live in components/ui (one place, like the web)", () => {
-  it.each(["Badge", "Segmented", "Row", "Notice", "Stat", "StepFlow", "QuickLogRow", "ProgressMeter", "PortionStepper"])("%s exists in components/ui", (name) => {
+  it.each(["Badge", "Segmented", "Row", "Notice", "Stat", "StepFlow", "QuickLogRow", "ProgressMeter", "PortionStepper", "ElevationProfile", "PaceRhythm", "RouteLine"])("%s exists in components/ui", (name) => {
     expect(existsSync(join(root, `components/ui/${name}.tsx`))).toBe(true);
   });
 
@@ -79,5 +79,13 @@ describe("mobile UI primitives live in components/ui (one place, like the web)",
     expect(peek).toMatch(/t\("calc\.common\.peekShow"\)/);
     expect(readFileSync(join(root, "components/calc/parts.tsx"), "utf8")).toMatch(/useCalcPeekPublish/);
     expect(readFileSync(join(root, "app/(tabs)/wiecej/kalkulator/[id].tsx"), "utf8")).toMatch(/<CalcPeekFrame>/);
+  });
+});
+
+describe("SyncBadge is used where a phone screen can show stale data", () => {
+  it("NutritionDay shows the sync state next to the freshness line, with Polish text from translations", () => {
+    const src = readFileSync(join(root, "components/nutrition/NutritionDay.tsx"), "utf8");
+    expect(src).toMatch(/<SyncBadge[\s\S]*refreshFailed \? "offline" : "synced"/);
+    expect(src).toMatch(/common\.syncOffline/);
   });
 });

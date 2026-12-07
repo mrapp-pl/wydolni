@@ -55,7 +55,7 @@ function DishInfo({ food }: { food: GenericFood }) {
   if (!dish) return null;
   return (
     <details className="px-1 pb-2 text-sm text-muted">
-      <summary className="cursor-pointer">{t("nutrition.add.dishServing", { label: dish.servingLabel, kcal: fmt(dish.kcal, 0) })}</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center">{t("nutrition.add.dishServing", { label: dish.servingLabel, kcal: fmt(dish.kcal, 0) })}</summary>
       <p className="mt-1 font-semibold">{t("nutrition.add.dishIngredients")}</p>
       <ul className="list-inside list-disc">
         {dish.ingredients.map((x) => (

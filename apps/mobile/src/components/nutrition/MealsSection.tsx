@@ -8,7 +8,7 @@ import { type AmountUnit, amountUnits } from "@wydolni/core/meals";
 import { MEAL_TYPES, mealToItem, type Food, type Meal, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import { foodEntry, type MealGroup } from "@wydolni/data/nutrition-day";
 import { space } from "@wydolni/ui-tokens";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -103,7 +103,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   );
 }
 
-export function MealsSection({ day, groups, foods, repo, onSaved }: { day: string; groups: MealGroup[]; foods: Food[]; repo: NutritionRepo; onSaved: () => void }) {
+export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { day: string; groups: MealGroup[]; foods: Food[]; repo: NutritionRepo; onSaved: () => void; onRemove: (meal: Meal) => void }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [copyWhat, setCopyWhat] = useState<"all" | MealType>("all");
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
@@ -111,36 +111,24 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
   const [status, setStatus] = useState<string | null>(null);
   const toast = useToast();
 
-  async function copyYesterday() {
-    const before = new Set((await repo.mealsForDay(day)).map((m) => m.id));
-    const count = await repo.copyMeals(addDays(day, -1), day, { fromType: copyWhat === "all" ? null : copyWhat });
-    setStatus(count > 0 ? t("nutrition.meals.copied", { count }) : t("nutrition.meals.copyNothing"));
+  async function copyAcross(direction: "fromYesterday" | "toTomorrow") {
+    const [fromDay, toDay] = direction === "fromYesterday" ? [addDays(day, -1), day] : [day, addDays(day, 1)];
+    const ids = await repo.copyMealsTracked(fromDay, toDay, { fromType: copyWhat === "all" ? null : copyWhat });
+    const count = ids.length;
+    const done = direction === "fromYesterday" ? tp("nutrition.meals.copied", count) : tp("nutrition.meals.copiedTo", count, { day: toDay });
+    setStatus(count > 0 ? done : t("nutrition.meals.copyNothing"));
     if (count > 0) {
       toast.show({
-        message: t("nutrition.meals.copied", { count }),
+        message: done,
         undoLabel: t("common.undo"),
         onUndo: () =>
-          void repo
-            .mealsForDay(day)
-            .then((now) => Promise.all(now.filter((m) => !before.has(m.id)).map((m) => repo.removeMeal(m.id))))
-            .then(() => {
-              setStatus(null);
-              onSaved();
-            }),
+          void repo.removeMeals(ids).then(() => {
+            setStatus(null);
+            onSaved();
+          }),
       });
     }
     onSaved();
-  }
-
-  function removeMeal(m: Meal) {
-    void repo.removeMeal(m.id).then(() => {
-      toast.show({
-        message: t("nutrition.meals.removed", { name: m.name }),
-        undoLabel: t("common.undo"),
-        onUndo: () => void repo.addMeal({ ...mealToItem(m), day: m.day, meal_type: m.meal_type }).then(onSaved),
-      });
-      onSaved();
-    });
   }
 
   async function saveTemplate(group: MealGroup) {
@@ -154,7 +142,12 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
   return (
     <Card>
       <AppText variant="title">{t("nutrition.meals.title")}</AppText>
-      {groups.length === 0 ? <AppText tone="muted">{t("nutrition.meals.empty")}</AppText> : null}
+      {groups.length === 0 ? (
+        <View style={{ gap: space.sm }}>
+          <AppText tone="muted">{t("nutrition.meals.empty")}</AppText>
+          <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyAcross("fromYesterday")} />
+        </View>
+      ) : null}
       {groups.map((g) => {
         const reasons = mealBalanceNotes(g.score);
         return (
@@ -193,7 +186,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
                   onEdit={() => setEditing(m.id)}
                   editLabel={t("nutrition.meals.edit", { name: m.name })}
                   removeLabel={t("nutrition.removeItem", { name: m.name })}
-                  onRemove={() => removeMeal(m)}
+                  onRemove={() => onRemove(m)}
                 />
               ),
             )}
@@ -224,7 +217,8 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
           value={copyWhat}
           onChange={setCopyWhat}
         />
-        <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyYesterday()} />
+        <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyAcross("fromYesterday")} />
+        <Button label={t("nutrition.meals.copyToTomorrow")} variant="secondary" onPress={() => void copyAcross("toTomorrow")} />
       </View>
       {status ? (
         <AppText accessibilityLiveRegion="polite">{status}</AppText>

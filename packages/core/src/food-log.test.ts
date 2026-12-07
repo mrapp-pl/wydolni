@@ -4,6 +4,7 @@ import {
   copyDay,
   copyMeal,
   copyYesterday,
+  fitsRemaining,
   parseMealTemplate,
   rankFoods,
   templateFromEntries,
@@ -132,5 +133,53 @@ describe("meal templates", () => {
     ]) {
       expect(parseMealTemplate(bad).ok).toBe(false);
     }
+  });
+});
+
+describe("copy to a later day", () => {
+  it("copies forward with grams and macros kept, leaving the target day's entries to the caller (append only)", () => {
+    const entries = [
+      e("2026-12-07", "lunch", "rice", { grams: 180, kcal: 230, proteinG: 4, carbsG: 50, fatG: 1 }),
+      e("2026-12-08", "lunch", "soup"),
+    ];
+    const out = copyDay(entries, "2026-12-07", "2026-12-08");
+    expect(out).toEqual([e("2026-12-08", "lunch", "rice", { grams: 180, kcal: 230, proteinG: 4, carbsG: 50, fatG: 1 })]);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]?.day).toBe("2026-12-07");
+  });
+
+  it("copies a single meal type to another day", () => {
+    const entries = [e("2026-12-07", "lunch", "rice"), e("2026-12-07", "dinner", "pasta")];
+    expect(copyMeal(entries, { day: "2026-12-07", mealType: "dinner" }, { day: "2026-12-09" }).map((x) => x.name)).toEqual(["pasta"]);
+  });
+});
+
+describe("fitsRemaining", () => {
+  const today = "2026-12-05";
+  const many = (name: string, kcal: number, protein: number, n = 3) =>
+    Array.from({ length: n }, (_, i) => e(`2026-12-0${i + 1}`, "dinner", name, { kcal, proteinG: protein }));
+
+  it("returns nothing without history", () => {
+    expect(fitsRemaining([], { kcal: 800, proteinG: 40 }, { today })).toEqual([]);
+  });
+  it("returns nothing when the remainder is not meaningful", () => {
+    expect(fitsRemaining(many("jogurt", 90, 8), { kcal: 60 }, { today })).toEqual([]);
+  });
+  it("ignores foods with fewer than 3 own entries", () => {
+    expect(fitsRemaining(many("rzadkie", 200, 10, 2), { kcal: 800 }, { today })).toEqual([]);
+  });
+  it("never suggests a portion above the remaining kcal", () => {
+    const entries = [...many("pizza", 900, 30), ...many("jogurt", 150, 8)];
+    expect(fitsRemaining(entries, { kcal: 400 }, { today }).map((i) => i.name)).toEqual(["jogurt"]);
+  });
+  it("puts protein-bringing foods first while protein is missing", () => {
+    const entries = [...many("jablko", 80, 0), ...many("twarog", 150, 25), ...many("skyr", 120, 20)];
+    const names = fitsRemaining(entries, { kcal: 500, proteinG: 40 }, { today }).map((i) => i.name);
+    expect(names.slice(0, 2).sort()).toEqual(["skyr", "twarog"]);
+    expect(names[2]).toBe("jablko");
+  });
+  it("respects the limit", () => {
+    const entries = [...many("a", 100, 1), ...many("b", 100, 1), ...many("c", 100, 1), ...many("d", 100, 1)];
+    expect(fitsRemaining(entries, { kcal: 500 }, { today, limit: 2 })).toHaveLength(2);
   });
 });

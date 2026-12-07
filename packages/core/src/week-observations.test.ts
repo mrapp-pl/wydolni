@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { OBSERVATION_RULES as R, loadRampPct, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
+import { weeklyNutritionSummary, type NutritionWeekDay } from "./nutrition-week";
+import { OBSERVATION_RULES as R, hardDayPairs, loadRampPct, longRunDominance, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
 import type { WeightTrend } from "./wellness";
 
 const base = { loggedDays: 5 };
@@ -174,5 +175,115 @@ describe("PROTEIN_SPREAD observation", () => {
     expect(withSpread.map((o) => o.rule)).toEqual(["PROTEIN_SPREAD"]);
     expect(withSpread[0]?.params).toEqual({ days: 5, dominantDays: 4 });
     expect(nutritionWeekObservations({ summary, runs: { km: 0, prevKm: null, runDays: 0 }, proteinSpread: null })).toEqual([]);
+  });
+});
+
+describe("nutrition observations and an open day", () => {
+  const d = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({ date: `2026-12-0${n}`, logged: true, eatenKcal: 2200, eatenProteinG: 120, eatenCarbsG: 250, targetKcal: 2200, hard: false, carbsMinG: null, ...over });
+  const rulesFor = (days: NutritionWeekDay[]) => {
+    const summary = weeklyNutritionSummary(days, 70);
+    return summary ? nutritionWeekObservations({ summary, runs: { km: 0, prevKm: null, runDays: 0 } }).map((o) => o.rule) : [];
+  };
+
+  it("three full days plus a partial today give no NUTRITION_UNDER", () => {
+    expect(rulesFor([d(1), d(2), d(3), d(4, { open: true, eatenKcal: 400 })])).not.toContain("NUTRITION_UNDER");
+  });
+
+});
+
+describe("hardDayPairs", () => {
+  const today = "2026-12-07";
+  const long = (date: string) => ({ date, durationMin: 90 });
+  const easy = (date: string) => ({ date, durationMin: 30, rpe: 3 });
+
+  it("counts a pair of hard days in a row", () => {
+    expect(hardDayPairs([long("2026-12-05"), long("2026-12-06")], today)).toBe(1);
+  });
+
+  it("a triple is two pairs", () => {
+    expect(hardDayPairs([long("2026-12-04"), long("2026-12-05"), long("2026-12-06")], today)).toBe(2);
+  });
+
+  it("a rest or easy day in between breaks the pair", () => {
+    expect(hardDayPairs([long("2026-12-04"), long("2026-12-06")], today)).toBe(0);
+    expect(hardDayPairs([long("2026-12-04"), easy("2026-12-05"), long("2026-12-06")], today)).toBe(0);
+  });
+
+  it("ignores sessions of unknown intensity and two sessions on one day count once", () => {
+    expect(hardDayPairs([long("2026-12-05"), { date: "2026-12-06", durationMin: 0 }], today)).toBe(0);
+    expect(hardDayPairs([long("2026-12-05"), long("2026-12-05"), long("2026-12-06")], today)).toBe(1);
+  });
+
+  it("empty history and the 14-day window edge", () => {
+    expect(hardDayPairs([], today)).toBe(0);
+    expect(hardDayPairs([long("2026-11-24"), long("2026-11-25")], today)).toBe(1);
+    expect(hardDayPairs([long("2026-11-23"), long("2026-11-24")], today)).toBe(0);
+  });
+
+  it("feeds the observation only when at least one pair exists", () => {
+    expect(rules({ ...base, hardDayPairs: 0 })).toEqual([]);
+    expect(weekObservations({ ...base, hardDayPairs: 2 })[0]).toEqual({
+      rule: "HARD_DAYS_BACK_TO_BACK", messageKey: "weekObs.HARD_DAYS_BACK_TO_BACK", params: { pairs: 2 },
+    });
+  });
+});
+
+describe("weekend pattern observations", () => {
+  const summary = { loggedDays: 5, avgKcal: 2000, avgTargetKcal: null };
+  const runs = { km: 0, prevKm: null, runDays: 0 };
+  const base = { weekendDays: 8, weekdayDays: 20, weekendAvgKcal: 2600, weekdayAvgKcal: 2000 };
+  it("adds WEEKEND_HIGHER / WEEKEND_LOWER with absolute percent", () => {
+    const hi = nutritionWeekObservations({ summary, runs, weekendPattern: { ...base, diffPct: 30 } });
+    expect(hi.map((o) => o.rule)).toEqual(["WEEKEND_HIGHER"]);
+    expect(hi[0]?.params).toEqual({ pct: 30, weekendKcal: 2600, weekdayKcal: 2000 });
+    const lo = nutritionWeekObservations({ summary, runs, weekendPattern: { ...base, weekendAvgKcal: 1500, diffPct: -25 } });
+    expect(lo.map((o) => o.rule)).toEqual(["WEEKEND_LOWER"]);
+    expect(lo[0]?.params.pct).toBe(25);
+  });
+  it("is absent without a pattern", () => {
+    expect(nutritionWeekObservations({ summary, runs, weekendPattern: null })).toEqual([]);
+  });
+});
+
+describe("longRunDominance", () => {
+  it("fires strictly above 50% of the week's distance", () => {
+    expect(longRunDominance([10, 5, 4], true)).toEqual({ sharePct: 53, longestKm: 10, totalKm: 19 });
+    expect(longRunDominance([10, 5, 5], true)).toBeNull(); // exactly 50%
+    expect(longRunDominance([10.1, 5, 5], true)).not.toBeNull();
+  });
+
+  it("needs at least 3 runs and a finished week", () => {
+    expect(longRunDominance([20, 3], true)).toBeNull();
+    expect(longRunDominance([20, 3, 2], false)).toBeNull();
+    expect(longRunDominance([], true)).toBeNull();
+  });
+
+  it("ignores invalid distances", () => {
+    expect(longRunDominance([12, 0, Number.NaN, -3], true)).toBeNull();
+    expect(longRunDominance([12, 3, 2, Number.NaN], true)?.sharePct).toBe(71);
+  });
+
+  it("becomes an observation with params, ranked after hard-day pairs", () => {
+    const lr = longRunDominance([10, 5, 4], true);
+    const out = weekObservations({ loggedDays: 5, hardDayPairs: 1, longRunDominance: lr, acuteChronic: 1.6 });
+    expect(out.map((o) => o.rule)).toEqual(["LOAD_SPIKE", "HARD_DAYS_BACK_TO_BACK", "LONG_RUN_DOMINATES"]);
+    expect(out[2]).toEqual({ rule: "LONG_RUN_DOMINATES", messageKey: "weekObs.LONG_RUN_DOMINATES", params: { pct: 53, longestKm: 10, totalKm: 19 } });
+  });
+});
+
+describe("hard-day intake observations", () => {
+  const summary = { loggedDays: 5, avgKcal: 2000, avgTargetKcal: null };
+  const runs = { km: 0, prevKm: null, runDays: 0 };
+  const base = { hardDays: 4, easyDays: 9, hardAvgKcal: 2500, easyAvgKcal: 2200 };
+  it("adds HARD_DAYS_MORE / HARD_DAYS_LESS with absolute kcal", () => {
+    const more = nutritionWeekObservations({ summary, runs, dayTypeIntake: { ...base, diffKcal: 300 } });
+    expect(more.map((o) => o.rule)).toEqual(["HARD_DAYS_MORE"]);
+    expect(more[0]?.params).toEqual({ kcal: 300, hardDays: 4, easyDays: 9 });
+    const less = nutritionWeekObservations({ summary, runs, dayTypeIntake: { ...base, diffKcal: -250 } });
+    expect(less.map((o) => o.rule)).toEqual(["HARD_DAYS_LESS"]);
+    expect(less[0]?.params.kcal).toBe(250);
+  });
+  it("is absent without a pattern", () => {
+    expect(nutritionWeekObservations({ summary, runs, dayTypeIntake: null })).toEqual([]);
   });
 });

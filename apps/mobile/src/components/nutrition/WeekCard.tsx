@@ -1,11 +1,12 @@
 // Week card on the phone nutrition tab: same numbers as the web card (@wydolni/core via loadWeekSummary).
 // Neutral wording; under the minimum of logged days it only says how many more are needed.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import { fuelHintKey } from "@wydolni/core/fuel-check";
 import { MIN_LOGGED_DAYS_FOR_SUMMARY } from "@wydolni/core/nutrition-week";
+import { pluralPl } from "@wydolni/core/text";
 import type { NutritionRepo } from "@wydolni/data/nutrition";
 import { type WeekSummaryInput, type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import type { KeyValueStore } from "@wydolni/data/store";
@@ -14,6 +15,8 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { LoadErrorState } from "@/components/ui/LoadErrorState";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { dayLabel, dayShort, fmt } from "./parts";
 
 interface Props {
@@ -29,6 +32,8 @@ interface Props {
 export function WeekCard({ day, nutrition, store, input, health }: Props) {
   const [anchor, setAnchor] = useState(day);
   const [result, setResult] = useState<WeekSummaryResult | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const dates = weekDates(anchor);
   const first = dates[0] ?? anchor;
@@ -36,13 +41,24 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    void loadWeekSummary(nutrition, store, { ...input, day: anchor }, health).then((r) => {
-      if (!cancelled) setResult(r);
-    });
+    loadWeekSummary(nutrition, store, { ...input, day: anchor }, health)
+      .then((r) => {
+        if (cancelled) return;
+        setFailed(false);
+        setResult(r);
+      })
+      .catch(() => {
+        // Local storage can be briefly unavailable: show an error with retry instead of a blank card.
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [nutrition, store, input, anchor, health]);
+  }, [nutrition, store, input, anchor, health, attempt]);
+  const retry = useCallback(() => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  }, []);
 
   const current = result && result.week === first ? result : null;
   const s = current?.value ?? null;
@@ -53,6 +69,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
           ? t("nutrition.weekSummary.avgKcal", { kcal: fmt(s.avgKcal, 0), target: fmt(s.avgTargetKcal, 0) })
           : t("nutrition.weekSummary.avgKcalNoTarget", { kcal: fmt(s.avgKcal, 0) }),
         diff === null ? null : Math.abs(diff) < 50 ? t("nutrition.weekSummary.diffOn") : diff > 0 ? t("nutrition.weekSummary.diffOver", { kcal: fmt(diff, 0) }) : t("nutrition.weekSummary.diffUnder", { kcal: fmt(-diff, 0) }),
+        s.inRange === null ? null : t("nutrition.weekSummary.inRange", { within: s.inRange.within, total: s.inRange.total }),
         s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
         s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
       ].filter((l): l is string => l !== null)
@@ -70,9 +87,18 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
         </AppText>
         <Button label="›" variant="secondary" accessibilityLabel={t("nutrition.weekSummary.next")} onPress={() => setAnchor(addDays(first, 7))} />
       </View>
-      {!current ? null : s ? (
+      {failed ? (
+        <LoadErrorState onRetry={retry} />
+      ) : !current ? (
+        <LoadingState />
+      ) : s ? (
         <>
           <AppText variant="number">{t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}</AppText>
+          {current.coverage7 ? (
+            <AppText variant="caption" tone="muted">
+              {t("nutrition.weekSummary.coverage7", current.coverage7)}
+            </AppText>
+          ) : null}
           {lines.map((l) => (
             <AppText key={l}>{l}</AppText>
           ))}
@@ -105,11 +131,18 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
           </AppText>
         </>
       ) : (
-        <AppText>
-          {current.logged > 0
-            ? t("nutrition.weekSummary.notEnough", { logged: current.logged, total: current.total, min: MIN_LOGGED_DAYS_FOR_SUMMARY })
+        <>
+          {current.coverage7 ? (
+            <AppText variant="caption" tone="muted">
+              {t("nutrition.weekSummary.coverage7", current.coverage7)}
+            </AppText>
+          ) : null}
+          <AppText>
+            {current.logged > 0
+            ? t("nutrition.weekSummary.notEnoughMore", { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })
             : t("nutrition.weekSummary.logMore", { n: MIN_LOGGED_DAYS_FOR_SUMMARY })}
-        </AppText>
+          </AppText>
+        </>
       )}
     </Card>
   );

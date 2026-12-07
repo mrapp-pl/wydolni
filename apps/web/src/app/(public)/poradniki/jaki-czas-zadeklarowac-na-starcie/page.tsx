@@ -11,6 +11,7 @@ import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/jaki-czas-zadeklarowac-na-starcie";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -109,10 +110,10 @@ export default function DeclaredTimeGuidePage() {
         faq={{ title: tc("guides.declaredTime.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.declaredTime.whatTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.declaredTime.whatTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.declaredTime.whatBody")}</p>
       </section>
-      <h2 className="text-lg font-semibold text-ink">{tc("guides.declaredTime.predictTitle")}</h2>
+      <SectionTitle size="lg">{tc("guides.declaredTime.predictTitle")}</SectionTitle>
       <Card>
         <ScrollRegion label={predictCaption}>
           <table className="w-full text-md">
@@ -140,7 +141,7 @@ export default function DeclaredTimeGuidePage() {
       </Card>
       <p className="max-w-prose text-sm text-muted">{tc("guides.declaredTime.predictNote")}</p>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.declaredTime.netTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.declaredTime.netTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.declaredTime.netBody")}</p>
       </section>
       <Card>
@@ -167,7 +168,7 @@ export default function DeclaredTimeGuidePage() {
         </ScrollRegion>
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.declaredTime.thinkTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.declaredTime.thinkTitle")}</SectionTitle>
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {(["t1", "t2", "t3"] as const).map((k) => (
             <li key={k} className="text-md text-ink">{tc(`guides.declaredTime.think.${k}`)}</li>

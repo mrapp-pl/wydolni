@@ -322,6 +322,7 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
   const favorites = localCollection<FoodFavorite>(store, "food_favorites", options);
   const templates = localCollection<MealTemplate>(store, "meal_templates", options);
   const water = localCollection<WaterDay>(store, "water_days", options);
+  let waterQueue: Promise<void> = Promise.resolve();
 
   return {
     meals,
@@ -447,12 +448,18 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
 
     /** Dodaje pozycje szablonu do dnia (do pory szablonu albo wskazanej); zwraca liczbę dodanych wpisów. */
     async applyTemplate(id: string, day: string, mealType?: MealType | null, scale = 1) {
+      return (await this.applyTemplateTracked(id, day, mealType, scale)).length;
+    },
+
+    /** Like `applyTemplate`, but returns the ids of the new entries so exactly this application can be undone. */
+    async applyTemplateTracked(id: string, day: string, mealType?: MealType | null, scale = 1) {
       const template = await templates.get(id);
-      if (!template) return 0;
+      if (!template) return [];
       const items = scaleTemplateItems(parseTemplateItems(template.items), scale);
       const type = mealType ?? template.meal_type ?? "snack";
-      for (const item of items) await meals.insert(mealRow({ ...item, day, meal_type: type }));
-      return items.length;
+      const ids: string[] = [];
+      for (const item of items) ids.push((await meals.insert(mealRow({ ...item, day, meal_type: type }))).id);
+      return ids;
     },
 
     /** Renames a template; the name is normalised and made unique among the user's other templates. Returns the saved name ("" = rejected). */
@@ -471,22 +478,33 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     },
 
     async waterFor(day: string): Promise<number> {
-      return (await water.list((w) => mine(w) && w.day === day))[0]?.ml ?? 0;
+      const rows = await water.list((w) => mine(w) && w.day === day);
+      return rows.reduce((sum, w) => sum + w.ml, 0);
     },
 
     /** Stored water values for days in [from, to] (days without a row are absent). */
     async waterBetween(from: string, to: string): Promise<{ day: string; ml: number }[]> {
       const rows = await water.list((w) => mine(w) && w.day >= from && w.day <= to);
-      return rows.map((w) => ({ day: w.day, ml: w.ml }));
+      const byDay = new Map<string, number>();
+      for (const w of rows) byDay.set(w.day, (byDay.get(w.day) ?? 0) + w.ml);
+      return [...byDay].map(([day, ml]) => ({ day, ml }));
     },
 
     /** Dodaje (albo odejmuje) wodę w danym dniu; zwraca nowy stan w ml (0…10 000). */
-    async addWater(day: string, deltaMl: number): Promise<number> {
-      const current = (await water.list((w) => mine(w) && w.day === day))[0];
-      const ml = addWaterMl(current?.ml ?? 0, deltaMl);
-      if (current) await water.update(current.id, { ml });
-      else await water.insert({ user_id: LOCAL_USER_ID, day, ml });
-      return ml;
+    addWater(day: string, deltaMl: number): Promise<number> {
+      // Serialised per repo: two quick taps must not both read "no row" and insert twice.
+      const run = waterQueue.then(async () => {
+        const rows = await water.list((w) => mine(w) && w.day === day);
+        const [current, ...extra] = rows;
+        const ml = addWaterMl(rows.reduce((sum, w) => sum + w.ml, 0), deltaMl);
+        if (current) {
+          await water.update(current.id, { ml });
+          for (const dup of extra) await water.remove(dup.id);
+        } else await water.insert({ user_id: LOCAL_USER_ID, day, ml });
+        return ml;
+      });
+      waterQueue = run.then(() => undefined, () => undefined);
+      return run;
     },
 
     /** Własne produkty użytkownika (także zapisane z Open Food Facts), alfabetycznie. */

@@ -155,3 +155,33 @@ export function karvonenZones(hrmax: number, hrRest: number): KarvonenZone[] | n
     pctMax,
   }));
 }
+
+export type HrBandCode = "easy" | "steady" | "threshold" | "hard";
+export const HR_BAND_CODES: readonly HrBandCode[] = ["easy", "steady", "threshold", "hard"];
+
+export interface HrBand {
+  code: HrBandCode;
+  /** inclusive bounds in bpm; null = open on that side */
+  min: number | null;
+  max: number | null;
+}
+
+/**
+ * Four disjoint, gap-free heart-rate bands for "time in zones" on an activity (#1550). The named zones overlap
+ * (E/L, Q/THM/T10K/I), so shares of time would not add up; the bands cut the range at the tops of E, Z2 and Q instead:
+ * easy ≤ E.max, steady up to Z2.max, threshold up to Q.max, hard above. Null when the set lacks E, Z2 or Q or their
+ * tops are not increasing.
+ */
+export function hrBands(set: HrZoneSet | null | undefined): HrBand[] | null {
+  const top = (code: HrZoneCode) => set?.zones.find((z) => z.code === code)?.max ?? null;
+  const e = top("E");
+  const z2 = top("Z2");
+  const q = top("Q");
+  if (e === null || z2 === null || q === null || !(e < z2 && z2 < q)) return null;
+  return [
+    { code: "easy", min: null, max: e },
+    { code: "steady", min: e + 1, max: z2 },
+    { code: "threshold", min: z2 + 1, max: q },
+    { code: "hard", min: q + 1, max: null },
+  ];
+}

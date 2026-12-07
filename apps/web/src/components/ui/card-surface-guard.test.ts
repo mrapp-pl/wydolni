@@ -32,3 +32,23 @@ describe("danger panel", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("section headings", () => {
+  it("h2 of a card or page block uses SectionTitle, not a hand-written type role", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<h2 className="text-(?:lg|md) font-semibold text-ink">/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("pill labels", () => {
+  it("text pills are Badge, not a hand-written <span> with rounded-pill and padding", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<(?:span|li)[^>]*className="[^"]*rounded-pill[^"]*\bpx-[0-9.]+/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});

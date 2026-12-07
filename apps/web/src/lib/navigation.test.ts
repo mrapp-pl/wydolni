@@ -105,6 +105,12 @@ describe("stałe menu", () => {
     expect(siteNav.map((i) => i.href)).toEqual(["/poradniki", "/kalkulatory", "/plany", "/narzedzia", "/starty"]);
     expect(moreTab.href).toBe("/app/wiecej");
   });
+
+  it("each public hub has its own icon, and none reuses the panel Settings icon", () => {
+    const icons = siteNav.map((i) => i.icon);
+    expect(new Set(icons).size).toBe(icons.length);
+    expect(icons).not.toContain("settings");
+  });
 });
 
 describe("moreGroups", () => {

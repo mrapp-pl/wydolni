@@ -2,11 +2,12 @@
 // All numbers come from @wydolni/core; this file only gathers the inputs.
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
-import { localDay } from "@wydolni/core/local-day";
+import { isOpenDay, localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
-import { type NutritionWeekDay, type WeeklyNutritionSummary, proteinSpreadObservation, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
-import { type Observation, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
+import { isLongOrHardSession } from "@wydolni/core/recovery-meal";
+import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import { type Observation, longRunDominance, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import type { NutritionRepo } from "./nutrition";
 import { RUN_SPORTS, type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
@@ -32,6 +33,10 @@ export interface WeekSummaryResult {
   fuel: FuelRow[];
   logged: number;
   total: number;
+  /** how many more logged days of this week the summary needs; 0 once it is shown */
+  missing: number;
+  /** neutral "N of the last 7 days" line; only for the week that contains today, null while nothing is logged */
+  coverage7: LoggingCoverageLine | null;
 }
 
 export async function loadWeekSummary(
@@ -42,13 +47,27 @@ export async function loadWeekSummary(
 ): Promise<WeekSummaryResult> {
   const dates = weekDates(data.day);
   const [from, to] = [dates[0] ?? data.day, dates[6] ?? data.day];
-  const [mealsByDay, activities, prevActivities, rampActivities, goal] = await Promise.all([
+  // Weekend vs weekday needs ~4 weeks of meals: the 3 weeks before the shown one, then the shown week itself.
+  const earlierDates = Array.from({ length: 21 }, (_, i) => addDays(from, i - 21));
+  const [earlierMeals, mealsByDay, activities, prevActivities, rampActivities, goal] = await Promise.all([
+    Promise.all(earlierDates.map((d) => nutrition.mealsForDay(d))),
     Promise.all(dates.map((d) => nutrition.mealsForDay(d))),
     nutrition.activitiesBetween(from, to),
     nutrition.activitiesBetween(addDays(from, -7), addDays(from, -1)),
     nutrition.activitiesBetween(addDays(from, -28), addDays(from, -1)),
     health && data.goalFrom !== null ? activeGoalEnergy(store, localDay()) : Promise.resolve(null),
   ]);
+  const today = localDay();
+  // The last 7 days ending today can start in the previous week: read those meals separately (local reads only).
+  const coverageDates = from <= today && today <= to ? Array.from({ length: 7 }, (_, i) => addDays(today, -i)) : [];
+  const coverageLogged = new Set<string>();
+  await Promise.all(
+    coverageDates.map(async (d) => {
+      const idx = dates.indexOf(d);
+      const meals = idx >= 0 ? (mealsByDay[idx] ?? []) : await nutrition.mealsForDay(d);
+      if (meals.length > 0) coverageLogged.add(d);
+    }),
+  );
   let weightKg: number | null = null;
   const fuelInputs: FuelDayInput[] = [];
   const days: NutritionWeekDay[] = dates.map((date, i) => {
@@ -71,13 +90,14 @@ export async function loadWeekSummary(
       fuelInputs.push({
         day: date,
         kind: resolved.kind,
-        logged: meals.length > 0 ? { kcal: eaten.kcal, carbsG: eaten.carbsG, proteinG: eaten.proteinG } : null,
+        logged: meals.length > 0 && !isOpenDay(date, today) ? { kcal: eaten.kcal, carbsG: eaten.carbsG, proteinG: eaten.proteinG } : null,
         target: fuelTargetFromMacros(resolved.target.macros),
       });
     }
     return {
       date,
       logged: meals.length > 0,
+      open: isOpenDay(date, today),
       eatenKcal: eaten.kcal,
       eatenProteinG: eaten.proteinG,
       eatenCarbsG: eaten.carbsG,
@@ -90,20 +110,35 @@ export async function loadWeekSummary(
   const runList = (activities ?? []).filter((a) => RUN_SPORTS.has(a.sport));
   const km = (list: typeof runList) => list.reduce((sum, a) => sum + (a.distance_m ?? 0) / 1000, 0);
   // The previous week is comparable only once this week is over.
-  const weekOver = to < localDay();
+  const weekOver = to < today;
   // Load ramp: 4 finished weeks only (the shown week counts once it is over); a partial week would look like a drop.
   const rampFirst = weekOver ? addDays(from, -21) : addDays(from, -28);
   const rampRows = weekOver ? [...(rampActivities ?? []), ...(activities ?? [])] : (rampActivities ?? []);
   const weeklyLoads = rampActivities
     ? weeklyLoadTotals(rampRows.map((a) => ({ date: a.local_date, durationS: a.duration_s ?? 0, rpe: a.rpe, sport: a.sport })), rampFirst, 4)
     : undefined;
+  // Today's partial log is left out (not logged yet is not the same as a low day).
+  const patternDays = [...earlierDates, ...dates].map((date, i) => {
+    const meals = (i < 21 ? earlierMeals[i] : mealsByDay[i - 21]) ?? [];
+    return { date, logged: meals.length > 0 && date < today, eatenKcal: mealTotals(meals).kcal };
+  });
+  // Hard day = a long or hard session (same rule as the recovery-meal check) that day; needs activities for the window.
+  const hardDates = new Set(
+    [...(rampActivities ?? []), ...(activities ?? [])]
+      .filter((a) => isLongOrHardSession({ startMin: 0, durationMin: (a.duration_s ?? 0) / 60, distanceKm: a.distance_m === null ? null : a.distance_m / 1000, rpe: a.rpe }))
+      .map((a) => a.local_date),
+  );
+  const dayTypes = rampActivities && activities ? dayTypeIntake(patternDays.map((d) => ({ ...d, hard: hardDates.has(d.date) }))) : null;
   const observations = value
     ? nutritionWeekObservations({
         summary: value,
         weeklyLoads,
+        longRunDominance: longRunDominance(runList.map((a) => (a.distance_m ?? 0) / 1000), weekOver),
         proteinSpread: proteinSpreadObservation(mealsByDay.map((ms) => ms.map((m) => ({ slot: m.meal_type, proteinG: m.protein_g ?? 0 })))),
+        weekendPattern: weekendPattern(patternDays),
+        dayTypeIntake: dayTypes,
         runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },
       })
     : [];
-  return { week: from, value, observations, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length };
+  return { week: from, value, observations, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: loggingCoverage(days.filter((d) => d.logged).map((d) => d.date), to).missingForSummary, coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null };
 }

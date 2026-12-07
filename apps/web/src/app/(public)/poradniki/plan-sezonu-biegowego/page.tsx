@@ -7,6 +7,7 @@ import { relatedForGuide } from "@wydolni/core/related-content";
 import { MIN_WEEKS_BETWEEN_A, seasonLoad, type SeasonRace, type SeasonReason } from "@wydolni/core/season";
 import { TAPER_SHARES } from "@wydolni/core/taper";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/plan-sezonu-biegowego";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -109,12 +110,12 @@ export default function SeasonPlanGuidePage() {
       >
         {SECTIONS.map((s) => (
           <section key={s} className="flex max-w-prose flex-col gap-2">
-            <h2 className="text-lg font-semibold text-ink">{tc(`guides.seasonPlan.${s}Title` as ContentKey)}</h2>
+            <SectionTitle size="lg">{tc(`guides.seasonPlan.${s}Title` as ContentKey)}</SectionTitle>
             <p className="text-md text-ink">{tc(`guides.seasonPlan.${s}Body` as ContentKey, params)}</p>
           </section>
         ))}
         <Card className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc("guides.seasonPlan.exampleTitle")}</h2>
+          <SectionTitle size="lg">{tc("guides.seasonPlan.exampleTitle")}</SectionTitle>
           <p className="max-w-prose text-md text-ink">
             {tc("guides.seasonPlan.exampleBody", { b: plDate(EXAMPLE_RACES[0]!.date), a: plDate(EXAMPLE_RACES[1]!.date) })}
           </p>

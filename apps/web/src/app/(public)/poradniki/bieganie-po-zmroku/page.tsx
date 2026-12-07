@@ -6,6 +6,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/bieganie-po-zmroku";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -57,7 +58,7 @@ type SectionName = "light" | "seen" | "route" | "pace" | "tell" | "sound" | "sou
 function Section({ name, params }: { name: SectionName; params?: Record<string, string | number> }) {
   return (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{tc(`guides.darkRun.${name}Title`)}</h2>
+      <SectionTitle size="lg">{tc(`guides.darkRun.${name}Title`)}</SectionTitle>
       <p className="text-md text-ink">{tc(`guides.darkRun.${name}Body`, params)}</p>
     </section>
   );

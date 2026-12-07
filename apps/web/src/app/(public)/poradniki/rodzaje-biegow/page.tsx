@@ -4,6 +4,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/rodzaje-biegow";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -75,7 +76,7 @@ export default function RunTypesGuidePage() {
       >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc(`guides.runTypes.${s}Title` as ContentKey)}</h2>
+          <SectionTitle size="lg">{tc(`guides.runTypes.${s}Title` as ContentKey)}</SectionTitle>
           <p className="text-md text-ink">{tc(`guides.runTypes.${s}Body` as ContentKey)}</p>
         </section>
       ))}

@@ -12,8 +12,19 @@ import { checkNumber, fmt, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
 import { Kcal, SectionTitle, Segmented } from "./ui";
 import { Notice } from "@/components/ui/Notice";
+import { Caption } from "@/components/ui/Caption";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
+
+/** One neutral line before a key session; hidden when core has nothing to say. */
+export function FuelHintLine({ hint }: { hint: NonNullable<DayModel["fuelHint"]> }) {
+  const key = hint.when === "tomorrow" ? "tomorrow" : hint.status === "low" ? "todayLow" : "todayOk";
+  return (
+    <Notice tone="info">
+      {t(`nutrition.fuelHint.${key}`, { kind: kindLabel(hint.kind).toLowerCase(), logged: fmt(hint.carbsLoggedG, 0), target: fmt(hint.carbsTargetG, 0) })}
+    </Notice>
+  );
+}
 
 export const kindLabel = (kind: DayKind) => t(`nutrition.dayKind.${kind}`);
 
@@ -21,7 +32,7 @@ export const kindLabel = (kind: DayKind) => t(`nutrition.dayKind.${kind}`);
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "warn" }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <span className="text-xs font-medium text-muted">{label}</span>
+      <Caption>{label}</Caption>
       <Kcal value={value} className={["text-lg font-semibold sm:text-xl", tone === "warn" ? "text-warn" : "text-ink"].join(" ")} />
     </div>
   );
@@ -95,7 +106,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
             {model.energySource === "goal" ? (
               <>
                 {" · "}
-                <Link href="/app/cele" className="font-semibold text-ink underline-offset-2 hover:underline">
+                <Link href="/app/cele" className="inline-flex min-h-10 items-center font-semibold text-ink underline-offset-2 hover:underline pointer-coarse:min-h-11">
                   {t("nutrition.target.fromGoal")}
                 </Link>
               </>

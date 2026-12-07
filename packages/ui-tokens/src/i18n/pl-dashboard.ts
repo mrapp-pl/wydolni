@@ -162,6 +162,11 @@ export const plDashboard = {
     result: "Propozycja na dziś",
     timer: "Otwórz timer marszobiegu",
   },
+  yesterdayNudge: {
+    text: "Wczoraj jest puste — dodać teraz?",
+    open: "Otwórz wczoraj",
+    dismiss: "Zamknij",
+  },
   firstRun: {
     progress: "Krok {n} z {total}",
     question: "Od czego zaczynamy?",
@@ -261,6 +266,20 @@ export const plDashboard = {
       QUALITY_DECLINE: "Spadek jakości kolejnych akcentów",
       LOAD_SPIKE: "Gwałtowny wzrost obciążenia treningowego",
       LOAD_HIGH: "Wysokie obciążenie treningowe",
+    },
+    breakdown: {
+      title: "Jak to policzono",
+      flagged: "odbiega od Twojej normy",
+      rhr: { vsBaseline: "Tętno spoczynkowe: {value} dziś, Twoja norma {baseline}", today: "Tętno spoczynkowe: {value} dziś (za mało danych na Twoją normę)", noData: "Tętno spoczynkowe: brak danych" },
+      hrv: { vsBaseline: "HRV: {value} dziś, Twoja norma {baseline}", today: "HRV: {value} dziś (za mało danych na Twoją normę)", noData: "HRV: brak danych" },
+      sleep: { vsBaseline: "Sen: {value} h", today: "Sen: {value} h", noData: "Sen: brak danych" },
+      load: { vsBaseline: "Obciążenie treningowe", today: "Obciążenie treningowe", noData: "Obciążenie treningowe: nie uwzględniono" },
+    },
+    usual: {
+      title: "Dziś na tle Twojej normy (mediana z 28 dni)",
+      rhr: { above: "Tętno spoczynkowe: o {diff} bpm wyżej niż zwykle ({usual} bpm)", below: "Tętno spoczynkowe: o {diff} bpm niżej niż zwykle ({usual} bpm)", same: "Tętno spoczynkowe: tak jak zwykle ({usual} bpm)", noBaseline: "Tętno spoczynkowe: za mało dni z pomiarem na Twoją normę (potrzeba 14)" },
+      hrv: { above: "HRV: o {diff} ms wyżej niż zwykle ({usual} ms)", below: "HRV: o {diff} ms niżej niż zwykle ({usual} ms)", same: "HRV: tak jak zwykle ({usual} ms)", noBaseline: "HRV: za mało dni z pomiarem na Twoją normę (potrzeba 14)" },
+      sleep: { above: "Sen: o {diff} h dłużej niż zwykle ({usual} h)", below: "Sen: o {diff} h krócej niż zwykle ({usual} h)", same: "Sen: tak jak zwykle ({usual} h)", noBaseline: "Sen: za mało dni z zapisem na Twoją normę (potrzeba 14)" },
     },
     none: "Zapisz dziś sen, tętno spoczynkowe albo HRV, a pokażemy gotowość na dziś.",
     note: "To wskazówka treningowa na podstawie Twoich danych, nie diagnoza.",

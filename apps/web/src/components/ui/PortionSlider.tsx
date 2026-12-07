@@ -18,6 +18,7 @@ export function PortionSlider({
   max = 1000,
   step = 10,
   unit = "g",
+  formatValue,
 }: {
   label: string;
   value: number;
@@ -28,9 +29,12 @@ export function PortionSlider({
   max?: number;
   step?: number;
   unit?: string;
+  /** Optional display text for the value (e.g. "2,4 km"); defaults to `{value} {unit}`. */
+  formatValue?: (value: number) => string;
 }) {
   const id = useId();
   const clamped = Math.min(max, Math.max(min, value));
+  const text = formatValue ? formatValue(clamped) : `${clamped} ${unit}`;
   const nudge = (dir: 1 | -1) => onChange(stepPortion(clamped, dir, { step, min, max }));
   const btn =
     "btn-press inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-lane text-lg font-semibold text-ink hover:bg-line disabled:pointer-events-none disabled:text-muted";
@@ -41,7 +45,7 @@ export function PortionSlider({
           {label}
         </label>
         <output htmlFor={id} className="text-md font-semibold tabular-nums text-ink">
-          {clamped} {unit}
+          {text}
         </output>
       </div>
       <div className="flex items-center gap-2">
@@ -56,7 +60,7 @@ export function PortionSlider({
           step={step}
           value={clamped}
           onChange={(e) => onChange(Number(e.target.value))}
-          aria-valuetext={`${clamped} ${unit}`}
+          aria-valuetext={text}
           className="h-11 min-w-0 flex-1 cursor-pointer accent-accent"
         />
         <button type="button" className={btn} aria-label={increaseLabel} disabled={clamped >= max} onClick={() => nudge(1)}>

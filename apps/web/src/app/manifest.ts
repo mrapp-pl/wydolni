@@ -25,9 +25,9 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: t("pwa.shortcuts.today"), url: "/app" },
+      { name: t("pwa.shortcuts.nutrition"), url: "/app/zywienie" },
       { name: t("pwa.shortcuts.plan"), url: "/app/plan" },
       { name: t("pwa.shortcuts.workout"), url: "/app/dziennik" },
-      { name: t("pwa.shortcuts.walkRun"), url: "/narzedzia/marszobieg" },
     ],
   };
 }

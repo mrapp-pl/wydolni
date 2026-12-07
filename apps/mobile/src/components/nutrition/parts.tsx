@@ -1,6 +1,7 @@
 // Drobne elementy ekranów żywienia i butów na telefonie (wspólne komponenty UI zostają nietknięte).
 
 import { Pressable, View } from "react-native";
+import { formatDayLabel, weekdayShort } from "@wydolni/core/calendar";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { AppText } from "@/components/ui/AppText";
 import { useAppTheme } from "@/theme";
@@ -27,24 +28,12 @@ export function readNumber(text: string, min: number, max: number): number | nul
 
 /** Data dnia "YYYY-MM-DD" → „pon., 2 listopada” (bez przesunięć strefy). */
 export function dayLabel(day: string): string {
-  const [y, m, d] = day.split("-").map(Number);
-  try {
-    return new Intl.DateTimeFormat("pl-PL", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" }).format(
-      new Date(Date.UTC(y!, m! - 1, d!)),
-    );
-  } catch {
-    return day;
-  }
+  return formatDayLabel(day, "weekdayDateShort");
 }
 
 /** Short weekday only ("pon."), for dense strips. */
 export function dayShort(day: string): string {
-  const [y, m, d] = day.split("-").map(Number);
-  try {
-    return new Intl.DateTimeFormat("pl-PL", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, d!)));
-  } catch {
-    return day;
-  }
+  return weekdayShort(day);
 }
 
 type Option<T extends string> = { value: T; label: string };
