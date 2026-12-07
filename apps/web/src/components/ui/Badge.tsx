@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type BadgeTone = "neutral" | "muted" | "outline" | "accent" | "ok" | "warn" | "bad" | "move" | "food" | "body" | "rest";
+export type BadgeTone = "neutral" | "muted" | "outline" | "accent" | "ok" | "warn" | "bad" | "move" | "food" | "body" | "rest" | "ink" | "moveStrong" | "moveTint";
 export type BadgeSize = "sm" | "xs";
 
 // Literal class names so Tailwind sees them. ok/warn/bad must always come with a word (or icon) — colour is never the only signal.
@@ -16,6 +16,10 @@ const TONES: Record<BadgeTone, string> = {
   food: "bg-food-soft text-food",
   body: "bg-body-soft text-body",
   rest: "bg-rest-soft text-rest",
+  // Plan unit markers: race day (solid ink), quality session (solid area colour), long run (area track, ink text).
+  ink: "bg-ink text-bg",
+  moveStrong: "bg-move text-on-accent",
+  moveTint: "bg-move/22 text-ink",
 };
 
 const SIZES: Record<BadgeSize, string> = { sm: "px-2 py-0.5 text-sm font-semibold", xs: "px-2 py-0.5 text-xs font-medium" };
