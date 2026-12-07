@@ -21,6 +21,7 @@ import { PrintButton } from "@/components/ui/PrintButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 // Zamknięta lista adresów: nieznany adres → HTTP 404 z `noindex`.
 // Przy budowie tylko wybrane adresy (lib/prerender.ts); pozostałe renderują się przy pierwszym wejściu i trafiają do pamięci ISR.
@@ -199,7 +200,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
         <ul className="flex flex-wrap gap-2">
           {links.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+              <Link href={l.href} className={PILL_LINK}>
                 {l.label}
               </Link>
             </li>
@@ -211,7 +212,7 @@ export default async function PaceTablePage({ params }: PageProps<"/tabela-tempa
         <ul className="flex flex-wrap gap-2">
           {PACE_TABLE_DISTANCES.filter((d) => d.slug !== def.slug).map((d) => (
             <li key={d.slug}>
-              <Link href={`/tabela-tempa/${d.slug}`} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+              <Link href={`/tabela-tempa/${d.slug}`} className={PILL_LINK}>
                 {tc(key(d.slug, "name"))}
               </Link>
             </li>

@@ -4,6 +4,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { Icon } from "@/components/ui/Icon";
 import { CALC_GOALS, calcsForGoal, goalOf } from "./goals";
 import { calcById, type CalcId } from "./registry";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 /** Back to the goal the tool belongs to on the hub (replaces the old strip of ~80 pills). `basePath` = /kalkulatory or /app/kalkulatory. */
 export function CalcBackToGoal({ basePath, id }: { basePath: string; id: CalcId }) {
@@ -35,7 +36,7 @@ export function AllCalcsGroups({ basePath }: { basePath: string }) {
             <ul className="flex flex-wrap gap-2">
               {calcsForGoal(g).map((id) => (
                 <li key={id}>
-                  <Link href={`${basePath}/${calcById(id).slug}`} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+                  <Link href={`${basePath}/${calcById(id).slug}`} className={PILL_LINK}>
                     {t(`calc.tabs.${id}`)}
                   </Link>
                 </li>

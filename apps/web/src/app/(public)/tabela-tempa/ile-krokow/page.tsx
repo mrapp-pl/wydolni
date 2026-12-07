@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 export const STEPS_TABLE_PATH = "/tabela-tempa/ile-krokow";
 const url = absoluteUrl(STEPS_TABLE_PATH);
@@ -98,7 +99,7 @@ export default function Page() {
         <ul className="flex flex-wrap gap-2">
           {links.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+              <Link href={l.href} className={PILL_LINK}>
                 {l.label}
               </Link>
             </li>

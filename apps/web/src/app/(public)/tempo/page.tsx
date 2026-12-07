@@ -16,6 +16,7 @@ import { HubHeader } from "@/components/ui/HubHeader";
 import { H2_CLASS, PAGE_STACK } from "@/components/ui/layout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { SearchField } from "@/components/ui/SearchField";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 const title = tc("calc.tempoHub.title");
 const description = tc("calc.tempoHub.description");
@@ -170,7 +171,7 @@ export default function TempoHubPage() {
         <ul className="flex flex-wrap gap-2">
           {calcLinks.slice(3).map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+              <Link href={l.href} className={PILL_LINK}>
                 {l.label}
               </Link>
             </li>
@@ -186,7 +187,7 @@ export default function TempoHubPage() {
           <ul className="flex flex-wrap gap-2">
             {RACE_TARGETS.map((r) => (
               <li key={r.slug}>
-                <Link href={`/tempo/${r.slug}`} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+                <Link href={`/tempo/${r.slug}`} className={PILL_LINK}>
                   {targetName(r.slug)}
                 </Link>
               </li>

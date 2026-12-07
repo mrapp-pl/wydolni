@@ -52,3 +52,13 @@ describe("pill labels", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("pill links", () => {
+  it("soft navigation pills use PILL_LINK, not a copy of its class string", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => readFileSync(f, "utf8").includes("flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium"))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});

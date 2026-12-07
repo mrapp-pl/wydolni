@@ -12,8 +12,9 @@ import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
-const pillClass = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+const pillClass = PILL_LINK;
 const key = (field: string) => `calc.paceTable.trackTime.${field}` as ContentKey;
 
 /** Texts of a single-distance track page; every number comes from core. */
