@@ -18,6 +18,7 @@ import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
 import { useToday } from "./ui";
+import { CalendarEmptyAction } from "./CalendarEmptyAction";
 import { WeekRampTag } from "./WeekRampTag";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -169,6 +170,7 @@ export function NutritionCalendar() {
               <p className="text-sm text-muted" role="status">
                 {statusLine}
               </p>
+              <CalendarEmptyAction empty={shown?.loggedDays === 0} />
               <SegmentedRadio
                 label={t("nutrition.calendar.view.label")}
                 hideLabel
