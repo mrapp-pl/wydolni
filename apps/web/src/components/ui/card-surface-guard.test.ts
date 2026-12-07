@@ -32,3 +32,13 @@ describe("danger panel", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("section headings", () => {
+  it("h2 of a card or page block uses SectionTitle, not a hand-written type role", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<h2 className="text-(?:lg|md) font-semibold text-ink">/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});

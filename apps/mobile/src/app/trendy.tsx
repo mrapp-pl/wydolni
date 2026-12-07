@@ -6,6 +6,7 @@ import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
+import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
@@ -131,6 +132,7 @@ function TrendsScreen() {
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const weekObs = trendsObservations({ days, runs: runDays, today });
+  const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const sleep = sleepConsistency(days, today);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
@@ -164,6 +166,17 @@ function TrendsScreen() {
           {t("goals.trends.week.note")}
         </AppText>
       </Card>
+      {deltas.length > 0 ? (
+        <Card>
+          <AppText variant="title">{t("goals.trends.deltas.title")}</AppText>
+          {deltas.map((d) => (
+            <AppText key={d.key}>• {t(`goals.trends.deltas.${d.key}`, weekDeltaParams(d, fmt))}</AppText>
+          ))}
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.deltas.note")}
+          </AppText>
+        </Card>
+      ) : null}
       <Card>
         <AppText variant="title">{t("goals.trends.insights")}</AppText>
         {insights.length > 0 ? insights.map((i) => <AppText key={i.code}>• {i.message}</AppText>) : <AppText tone="muted">{t("goals.trends.insightsNone")}</AppText>}

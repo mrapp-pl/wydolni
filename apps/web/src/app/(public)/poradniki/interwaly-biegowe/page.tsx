@@ -9,6 +9,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/interwaly-biegowe";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -96,11 +97,11 @@ export default function IntervalsGuidePage() {
         faq={{ title: tc("guides.intervals.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.intervals.whatTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.intervals.whatTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.intervals.whatBody")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.intervals.setsTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.intervals.setsTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.intervals.setsBody")}</p>
       </section>
       <Card>
@@ -123,7 +124,7 @@ export default function IntervalsGuidePage() {
         />
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.intervals.timesTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.intervals.timesTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.intervals.timesBody")}</p>
       </section>
       <Card>
@@ -140,15 +141,15 @@ export default function IntervalsGuidePage() {
         />
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.intervals.whenTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.intervals.whenTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.intervals.whenBody")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.intervals.howTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.intervals.howTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.intervals.howBody")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.intervals.sourcesTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.intervals.sourcesTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.intervals.sourcesBody")}</p>
       </section>
       </ArticleLayout>

@@ -9,6 +9,7 @@ import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/dlugie-wybieganie";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -88,10 +89,10 @@ export default function LongRunGuidePage() {
         faq={{ title: tc("guides.longRun.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.longRun.whatTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.longRun.whatTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.longRun.whatBody")}</p>
       </section>
-      <h2 className="text-lg font-semibold text-ink">{tc("guides.longRun.tableTitle")}</h2>
+      <SectionTitle size="lg">{tc("guides.longRun.tableTitle")}</SectionTitle>
       <Card>
         <ScrollRegion label={caption}>
           <table className="w-full text-md">
@@ -117,7 +118,7 @@ export default function LongRunGuidePage() {
       </Card>
       <p className="max-w-prose text-sm text-muted">{tc("guides.longRun.tableNote")}</p>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.longRun.thinkTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.longRun.thinkTitle")}</SectionTitle>
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {(["t1", "t2", "t3"] as const).map((k) => (
             <li key={k} className="text-md text-ink">{tc(`guides.longRun.think.${k}`)}</li>

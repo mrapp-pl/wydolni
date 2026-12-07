@@ -4,6 +4,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/nie-dostalem-numeru";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -72,7 +73,7 @@ export default function RaceResultsGuidePage() {
       >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc(`guides.noBib.${s}Title`)}</h2>
+          <SectionTitle size="lg">{tc(`guides.noBib.${s}Title`)}</SectionTitle>
           <p className="text-md text-ink">{tc(`guides.noBib.${s}Body`)}</p>
         </section>
       ))}

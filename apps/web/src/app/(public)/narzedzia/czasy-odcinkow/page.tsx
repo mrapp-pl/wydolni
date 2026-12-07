@@ -9,6 +9,7 @@ import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/narzedzia/czasy-odcinkow";
 
@@ -45,7 +46,7 @@ export default function IntervalTimesPage() {
         </Suspense>
       </Card>
       <section className="flex max-w-prose flex-col gap-2 print:hidden">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.intervalTimes.seoHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.intervalTimes.seoHeading")}</SectionTitle>
         <p className="text-md text-ink">{t("calc.intervalTimes.seoText")}</p>
         <p className="text-md text-ink">
           <Link href="/narzedzia/stoper-interwalow" className="inline-flex min-h-10 items-center underline pointer-coarse:min-h-11">{t("calc.intervalTimer.timerLink")}</Link>

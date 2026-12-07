@@ -7,6 +7,7 @@ import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/tapering-przed-maratonem";
 
@@ -57,7 +58,7 @@ export default function TaperingGuidePage() {
     <p className="text-md text-ink">{tc(`guides.tapering.${key}` as "guides.tapering.whatBody")}</p>
   );
   const heading = (key: string) => (
-    <h2 className="text-lg font-semibold text-ink">{tc(`guides.tapering.${key}` as "guides.tapering.whatTitle")}</h2>
+    <SectionTitle size="lg">{tc(`guides.tapering.${key}` as "guides.tapering.whatTitle")}</SectionTitle>
   );
 
   return (

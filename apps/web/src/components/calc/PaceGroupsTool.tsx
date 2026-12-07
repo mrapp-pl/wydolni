@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { useTransientState } from "@/components/ui/useTransientState";
 import { CalcField, SelectField } from "./fields";
 import { CARD_SURFACE } from "@/components/ui/Card";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const groupOptions = Array.from({ length: PACE_GROUPS_MAX - PACE_GROUPS_MIN + 1 }, (_, i) => String(PACE_GROUPS_MIN + i)).map((value) => ({ value, label: value }));
 
@@ -110,7 +111,7 @@ export function PaceGroupsTool() {
           <ul className="grid gap-4 sm:grid-cols-2">
             {split.map((g) => (
               <li key={g.label} className={`${CARD_SURFACE} flex flex-col gap-2 p-4`}>
-                <h2 className="text-lg font-semibold text-ink">{t("calc.paceGroups.groupHeading", { label: g.label })}</h2>
+                <SectionTitle size="lg">{t("calc.paceGroups.groupHeading", { label: g.label })}</SectionTitle>
                 <p className="font-numeric text-md text-ink">
                   {g.paceLabel ? t("calc.paceGroups.paceLine", { pace: g.paceLabel }) : null}
                 </p>

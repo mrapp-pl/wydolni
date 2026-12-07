@@ -6,13 +6,14 @@ import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { calcExample } from "./examples";
 import type { CalcEntry } from "./registry";
 import { ResultTable } from "./results";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const paragraphs = (text: string) => text.split("\n\n");
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-md font-semibold text-ink">{title}</h2>
+      <SectionTitle>{title}</SectionTitle>
       {children}
     </section>
   );
@@ -35,7 +36,7 @@ export function CalcMethodLead({ entry }: { entry: CalcEntry }) {
   const [lead] = paragraphs(tc(`calc.calculators.${entry.id}.method`));
   return (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{t("calc.common.method")}</h2>
+      <SectionTitle size="lg">{t("calc.common.method")}</SectionTitle>
       <p className="text-md text-ink">{lead}</p>
     </section>
   );

@@ -1,7 +1,11 @@
 // Neutral "vs last week" deltas for the weekly report: up to four chips, shown only when both weeks have enough data.
 // No good/bad judgement here (weight and kcal changes are not "better" or "worse"); rounding goes through core helpers.
 
+import { addDays } from "./calendar";
+import { dayRange } from "./local-day";
 import { round1 } from "./round";
+import type { TrendDay } from "./trends";
+import { weightTrend } from "./wellness";
 
 export const WEEK_DELTA_RULES = {
   /** logged days with kcal needed in each week to compare average intake */
@@ -63,4 +67,47 @@ export function weekDeltas(current: WeekSnapshot | null | undefined, previous: W
     out.push(delta("weightKg", current.weightTrendKg, previous.weightTrendKg, 1, false));
   }
   return out;
+}
+
+export interface TrendsWeekDeltasInput {
+  days: readonly TrendDay[];
+  runs: readonly { date: string; distanceKm: number }[];
+  /** last day of the current 7-day window (local `YYYY-MM-DD`) */
+  today: string;
+}
+
+const num = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+
+function snapshot(input: TrendsWeekDeltasInput, end: string): WeekSnapshot {
+  const window = new Set(dayRange(end, 7));
+  const rows = input.days.filter((d) => window.has(d.day));
+  const kcal = rows.map((d) => d.intakeKcal).filter(num).filter((v) => v > 0);
+  const sleep = rows.map((d) => d.sleepHours).filter(num).filter((v) => v > 0);
+  const weight = weightTrend(
+    input.days.map((d) => ({ day: d.day, weight_kg: d.weightKg })),
+    end,
+    7,
+  );
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  return {
+    kcalDays: kcal.length,
+    avgKcal: mean(kcal),
+    runKm: input.runs.filter((r) => window.has(r.date)).reduce((s, r) => s + r.distanceKm, 0),
+    sleepNights: sleep.length,
+    avgSleepHours: mean(sleep),
+    weightEntries: weight.points.length,
+    weightTrendKg: weight.average,
+  };
+}
+
+/** Deltas for the Trends screens: the last 7 days against the 7 before them (weight uses the weekly average). */
+export function trendsWeekDeltas(input: TrendsWeekDeltasInput): WeekDelta[] {
+  return weekDeltas(snapshot(input, input.today), snapshot(input, addDays(input.today, -7)));
+}
+
+/** Display params for one delta chip: signed difference and optional percent (`, +9%`); `fmt` formats numbers per locale. */
+export function weekDeltaParams(d: WeekDelta, fmt: (n: number, digits: number) => string): { value: string; delta: string; pct: string } {
+  const digits = d.key === "kcal" ? 0 : 1;
+  const sign = (n: number, dg: number) => (n > 0 ? `+${fmt(n, dg)}` : n < 0 ? `−${fmt(Math.abs(n), dg)}` : fmt(0, dg));
+  return { value: fmt(d.current, digits), delta: sign(d.diff, digits), pct: d.pct === null ? "" : `, ${sign(d.pct, 0)}%` };
 }

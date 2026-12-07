@@ -13,6 +13,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { PrintFooter } from "@/components/site/PrintFooter";
 import { Button } from "@/components/ui/Button";
 import { SelectField, fieldClass } from "./fields";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const STORAGE_KEY = "wydolni.startBag.v1";
 const CUSTOM_SLOTS = 3;
@@ -105,7 +106,7 @@ export function StartBagTool({ initialDistance = "hm" }: { initialDistance?: Sta
 
       {START_CHECKLIST_PHASES.map((phase) => (
         <section key={phase} aria-label={t(`calc.startBag.phase.${phase}`)} className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold text-ink">{t(`calc.startBag.phase.${phase}`)}</h2>
+          <SectionTitle size="lg">{t(`calc.startBag.phase.${phase}`)}</SectionTitle>
           <ul className="flex flex-col">
             {items
               .filter((i) => i.phase === phase)
@@ -127,7 +128,7 @@ export function StartBagTool({ initialDistance = "hm" }: { initialDistance?: Sta
       ))}
 
       <section aria-label={t("calc.startBag.custom")} className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.startBag.custom")}</h2>
+        <SectionTitle size="lg">{t("calc.startBag.custom")}</SectionTitle>
         {Array.from({ length: CUSTOM_SLOTS }, (_, n) => (
           <input
             key={n}

@@ -7,6 +7,7 @@ import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/comp
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/profil-wysokosciowy-trasy";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -53,7 +54,7 @@ type SectionName = "read" | "grade" | "effort" | "tool" | "sources";
 function Section({ name }: { name: SectionName }) {
   return (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{tc(`guides.elevationProfile.${name}Title`)}</h2>
+      <SectionTitle size="lg">{tc(`guides.elevationProfile.${name}Title`)}</SectionTitle>
       <p className="text-md text-ink">{tc(`guides.elevationProfile.${name}Body`)}</p>
     </section>
   );
@@ -90,7 +91,7 @@ export default function ElevationProfileGuidePage() {
       <Section name="read" />
       <Section name="grade" />
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.elevationProfile.exampleTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.elevationProfile.exampleTitle")}</SectionTitle>
         <p className="text-md text-ink">
           {tc("guides.elevationProfile.exampleBody", {
             grade: String(gradePercent),

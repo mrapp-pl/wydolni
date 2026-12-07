@@ -5,6 +5,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/pierwszy-maraton";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -76,31 +77,31 @@ export default function FirstMarathonGuidePage() {
         faq={{ title: tc("guides.firstMarathon.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstMarathon.s1Title")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstMarathon.s1Title")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstMarathon.s1Body")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstMarathon.s2Title")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstMarathon.s2Title")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstMarathon.s2Body")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstMarathon.s3Title")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstMarathon.s3Title")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstMarathon.s3Body")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstMarathon.s4Title")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstMarathon.s4Title")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstMarathon.s4Body")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstMarathon.s5Title")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstMarathon.s5Title")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstMarathon.s5Body")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstMarathon.s6Title")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstMarathon.s6Title")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstMarathon.s6Body")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstMarathon.s7Title")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstMarathon.s7Title")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstMarathon.s7Body")}</p>
       </section>
       </ArticleLayout>
