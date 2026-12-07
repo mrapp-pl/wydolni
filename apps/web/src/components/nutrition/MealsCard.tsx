@@ -34,6 +34,12 @@ function reasonsText(group: MealGroup): string | null {
   return notes.length > 0 ? notes.map((code) => t(`nutrition.quality.reasons.${code}`)).join(" · ") : null;
 }
 
+/** What is left of today's target (kcal and protein); null without a target. */
+function remainingOf(model: DayModel): { kcal: number; proteinG: number } | null {
+  if (!model.target) return null;
+  return { kcal: model.target.kcal - model.eaten.kcal, proteinG: model.target.macros.proteinG - model.eaten.proteinG };
+}
+
 /**
  * Copy from another day onto this one (or from this day onto another): pick a day that has meals (preselected: the
  * same weekday last week, else yesterday), tick the meal types, and confirm when the copy would duplicate entries.
@@ -280,7 +286,7 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
         />
       ) : null}
 
-      {adding ? <AddMealForm data={data} repos={repos} onClose={() => setAdding(false)} onSaved={onSaved} /> : null}
+      {adding ? <AddMealForm data={data} repos={repos} remaining={remainingOf(model)} onClose={() => setAdding(false)} onSaved={onSaved} /> : null}
 
       {status ? (
         <p role="status" className="flex flex-wrap items-center gap-3 text-md text-ink">
