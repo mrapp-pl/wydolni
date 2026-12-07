@@ -12,12 +12,14 @@ describe("panelNav", () => {
     expect(nav.groups[0]?.items[0]?.href).toBe("/app");
   });
 
-  it.each(["lifestyle", "both"] as const)("%s: pasek to Dziś, Jedzenie, Dziennik", (type) => {
-    expect(panelNav(type).tabs.map((i) => i.href)).toEqual(["/app", "/app/zywienie", "/app/dziennik"]);
+  it.each(types)("%s: pasek to Dziś, Kalendarz, Jedzenie, Dziennik (jak w aplikacji, §4)", (type) => {
+    expect(panelNav(type).tabs.map((i) => i.href)).toEqual(["/app", "/app/zywienie/kalendarz", "/app/zywienie", "/app/dziennik"]);
   });
 
-  it("runner (decyzja 77): Plan zostaje na pasku do czasu Kalendarza", () => {
-    expect(panelNav("runner").tabs.map((i) => i.href)).toEqual(["/app", "/app/plan", "/app/zywienie", "/app/dziennik"]);
+  it.each(["runner", "both"] as const)("%s: Plan wypadł z paska, ale jest pierwszy w „Więcej” (decyzja 77)", (type) => {
+    const nav = panelNav(type);
+    expect(nav.tabs.map((i) => i.href)).not.toContain("/app/plan");
+    expect(nav.more[0]?.href).toBe("/app/plan");
   });
 
   it.each(types)("%s: pasek + „Więcej” nie dublują pozycji", (type) => {
@@ -26,11 +28,11 @@ describe("panelNav", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
-  it.each(types)("%s: Kalendarz jest w menu i w „Więcej”, a Jedzenie nie świeci na jego stronie", (type) => {
+  it.each(types)("%s: Kalendarz jest w menu i na pasku, a Jedzenie nie świeci na jego stronie", (type) => {
     const nav = panelNav(type);
     const cal = "/app/zywienie/kalendarz";
     expect(nav.groups.flatMap((g) => g.items.map((i) => i.href))).toContain(cal);
-    expect(nav.more.map((i) => i.href)).toContain(cal);
+    expect(nav.tabs.map((i) => i.href)).toContain(cal);
     expect(isActive(cal, cal)).toBe(true);
     expect(isActive(cal, "/app/zywienie")).toBe(false);
     expect(isActive("/app/zywienie", "/app/zywienie")).toBe(true);
@@ -161,9 +163,10 @@ describe("showsBackToMore (#1057)", () => {
     for (const type of types) expect(showsBackToMore("/app/zywienie", panelNav(type).more), type).toBe(false);
   });
 
-  it("pulpit, Plan biegacza i zakładki dolnego paska nie mają linku", () => {
+  it("pulpit i zakładki dolnego paska (w tym Kalendarz) nie mają linku; Plan biegacza już ma", () => {
     expect(showsBackToMore("/app", panelNav("runner").more)).toBe(false);
-    expect(showsBackToMore("/app/plan", panelNav("runner").more)).toBe(false);
+    expect(showsBackToMore("/app/zywienie/kalendarz", panelNav("runner").more)).toBe(false);
+    expect(showsBackToMore("/app/plan", panelNav("runner").more)).toBe(true);
     expect(showsBackToMore("/app/dziennik", panelNav("runner").more)).toBe(false);
   });
 });

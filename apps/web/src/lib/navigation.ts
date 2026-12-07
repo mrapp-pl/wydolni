@@ -56,7 +56,7 @@ const coach: NavItem = { href: "/app/trener", label: "nav.coach", icon: "coach" 
 export const moreTab: NavItem = { href: "/app/wiecej", label: "nav.more", icon: "more" };
 
 export interface PanelNavigation {
-  /** Dolny pasek na telefonie: Dziś · Jedzenie · Dziennik + „Więcej” (tryb biegacza: także Plan, do czasu Kalendarza — decyzja 77). */
+  /** Dolny pasek na telefonie: Dziś · Kalendarz · Jedzenie · Dziennik + „Więcej” — ten sam co w aplikacji (ux-kierunek §4, decyzje 69, 77). */
   tabs: NavItem[];
   /** Zawartość „Więcej” (wszystko poza paskiem). */
   more: NavItem[];
@@ -85,8 +85,8 @@ function baseNav(type: UserType): PanelNavigation {
   const tools: NavGroup = { label: "nav.groupTools", items: [calculators, profile, connections, settings] };
   if (type === "lifestyle") {
     return {
-      tabs: [dashboard, nutrition, activities],
-      more: [calendar, goals, trends, calculators, profile, connections, settings],
+      tabs: [dashboard, calendar, nutrition, activities],
+      more: [goals, trends, calculators, profile, connections, settings],
       groups: [
         { label: null, items: [dashboard] },
         { label: "nav.groupHealth", items: [nutrition, calendar, goals, trends] },
@@ -98,15 +98,15 @@ function baseNav(type: UserType): PanelNavigation {
   const training: NavGroup = { label: "nav.groupTraining", items: [plan, activities, races, shoes] };
   if (type === "runner") {
     return {
-      // Decyzja 77: biegacz zachowuje Plan na pasku, dopóki nie dojdzie Kalendarz (wtedy zajmie to miejsce).
-      tabs: [dashboard, plan, nutrition, activities],
-      more: [calendar, goals, races, shoes, trends, calculators, profile, connections, settings],
+      // Decyzja 77: Kalendarz zajął miejsce Planu na pasku; Plan jest na początku „Więcej” i pod kartą treningu na „Dziś”.
+      tabs: [dashboard, calendar, nutrition, activities],
+      more: [plan, goals, races, shoes, trends, calculators, profile, connections, settings],
       groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [nutrition, calendar, goals, trends] }, tools],
     };
   }
   return {
-    tabs: [dashboard, nutrition, activities],
-    more: [plan, calendar, goals, races, trends, shoes, calculators, profile, connections, settings],
+    tabs: [dashboard, calendar, nutrition, activities],
+    more: [plan, goals, races, trends, shoes, calculators, profile, connections, settings],
     groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [nutrition, calendar, goals, trends] }, tools],
   };
 }
