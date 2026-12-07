@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartSeries, detectIntervals, hrDrift, splits, timeInHrBands, timeInHrZones } from "./activity-analysis";
+import { chartSeries, detectIntervals, hrDrift, hrBandsView, splits, timeInHrBands, timeInHrZones } from "./activity-analysis";
 import { syntheticSamples, type SyntheticSegment } from "./activity-fixtures";
 import { hrBands, hrZonesFromHrmax, resolveHrZones } from "./zones";
 
@@ -195,5 +195,32 @@ describe("hrBands / timeInHrBands (#1550)", () => {
   it("reports no time when the samples have no heart rate", () => {
     const r = timeInHrBands(syntheticSamples([{ durationS: 300, speed: 3 }]), resolveHrZones({ hrmax: 190 }))!;
     expect(r.totalS).toBe(0);
+  });
+});
+
+describe("hrBandsView (#1644)", () => {
+  const withHr = syntheticSamples([
+    { durationS: 600, speed: 3, hr: [130, 130] },
+    { durationS: 300, speed: 4, hr: [185, 185] },
+  ]);
+  const set = resolveHrZones({ hrmax: 190, lthr: 172 });
+  it("shows four bands with bpm ranges and time", () => {
+    const v = hrBandsView(withHr, set, "file");
+    expect(v.kind).toBe("bands");
+    if (v.kind !== "bands") return;
+    expect(v.rows.map((r) => r.code)).toEqual(["easy", "steady", "threshold", "hard"]);
+    expect(v.rows[0]).toMatchObject({ min: null, max: 154 });
+    expect(v.rows[3]).toMatchObject({ min: 177, max: null });
+    expect(Math.round(v.rows[0]!.seconds / 100)).toBe(6);
+  });
+  it("is hidden without heart rate", () => {
+    expect(hrBandsView(syntheticSamples([{ durationS: 300, speed: 3 }]), set).kind).toBe("hidden");
+    expect(hrBandsView(undefined, set).kind).toBe("hidden");
+  });
+  it("prompts for zones when the profile has none", () => {
+    expect(hrBandsView(withHr, null).kind).toBe("noZones");
+  });
+  it("excludes Strava rows", () => {
+    expect(hrBandsView(withHr, set, "strava").kind).toBe("hidden");
   });
 });
