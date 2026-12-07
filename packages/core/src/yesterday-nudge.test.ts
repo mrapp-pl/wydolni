@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { yesterdayNudge } from "./yesterday-nudge";
+import { addDays } from "./calendar";
 
 const today = "2026-12-07";
 
@@ -31,5 +32,16 @@ describe("yesterdayNudge", () => {
   it("rolls over month and year boundaries", () => {
     const r = yesterdayNudge({ today: "2027-01-01", loggedDays: ["2026-12-30", "2026-12-29", "2026-12-28"] });
     expect(r).toEqual({ show: true, date: "2026-12-31" });
+  });
+});
+
+describe("yesterdayNudge window", () => {
+  it("counts exactly the seven days before today (the window clients load), across a month boundary", () => {
+    const day = "2026-12-03";
+    const window = Array.from({ length: 7 }, (_, i) => addDays(day, -(i + 1)));
+    expect(window[0]).toBe("2026-12-02");
+    expect(window[6]).toBe("2026-11-26");
+    expect(yesterdayNudge({ today: day, loggedDays: window.slice(1, 4) }).show).toBe(true);
+    expect(yesterdayNudge({ today: day, loggedDays: [...window.slice(1, 3), "2026-11-25"] }).show).toBe(false);
   });
 });
