@@ -14,6 +14,13 @@ export const plNutrition = {
   quickLog: { label: "Szybkie dodawanie", meal: "Posiłek", water: "Woda", weight: "Waga", feeling: "Samopoczucie", calendar: "Kalendarz" },
   calendar: {
     title: "Kalendarz żywienia",
+    catchUp: {
+      label: "Do uzupełnienia",
+      title: "Do uzupełnienia z ostatnich dni",
+      open: "{day}: {missing}",
+      missing: { nutrition: "posiłki", weight: "waga", sleep: "sen" },
+      dismiss: "Ukryj na dziś",
+    },
     open: "Kalendarz",
     monthNav: "Wybór miesiąca",
     prev: "Poprzedni miesiąc",
