@@ -38,6 +38,8 @@ export const OBSERVATION_RULES = {
   rampDeload: 0.15,
   /** days looked back (including today) for pairs of hard days in a row */
   hardPairWindowDays: 14,
+  /** consecutive local days with a logged activity (ending today or yesterday) that earn the "no rest day" note */
+  noRestStreakDays: 7,
   /** share of the week's distance in the longest run above which one run dominates the week (fraction, strictly above) */
   longRunShare: 0.5,
   /** runs needed in the week before the long-run share is judged (with fewer, one long run is simply the plan) */
@@ -54,6 +56,7 @@ export type ObservationRule =
   | "LOAD_SPIKE"
   | "LOAD_RAMP"
   | "HARD_DAYS_BACK_TO_BACK"
+  | "NO_REST_DAYS"
   | "LONG_RUN_DOMINATES"
   | "WEIGHT_LOSS_FAST"
   | "NUTRITION_UNDER"
@@ -76,6 +79,7 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "LOAD_SPIKE",
   "LOAD_RAMP",
   "HARD_DAYS_BACK_TO_BACK",
+  "NO_REST_DAYS",
   "LONG_RUN_DOMINATES",
   "WEIGHT_LOSS_FAST",
   "NUTRITION_UNDER",
@@ -119,6 +123,8 @@ export interface WeekObservationsInput {
   sleepShort?: SleepShort | null;
   /** from `hardDayPairs()`; 0/undefined = none */
   hardDayPairs?: number;
+  /** from `trainingStreakDays()`; 0/undefined = none */
+  trainingStreak?: number;
   /** from `longRunDominance()`; null/undefined = not applicable or the week is not over */
   longRunDominance?: LongRunDominance | null;
   /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
@@ -236,6 +242,22 @@ export function hardDayPairs(
   return pairs;
 }
 
+/**
+ * Length of the unbroken run of local days with at least one logged activity, counted back from `today`.
+ * A streak still counts when today has no activity yet but yesterday does; one that ended 2+ days ago is 0.
+ * Invalid dates are ignored and several activities on one day count once.
+ */
+export function trainingStreakDays(dates: readonly string[], today: string): number {
+  const days = new Set(dates);
+  let day = days.has(today) ? today : addDays(today, -1);
+  let streak = 0;
+  while (days.has(day) && streak < 366) {
+    streak++;
+    day = addDays(day, -1);
+  }
+  return streak;
+}
+
 export function weekObservations(input: WeekObservationsInput): Observation[] {
   const R = OBSERVATION_RULES;
   if (!Number.isFinite(input.loggedDays) || input.loggedDays < R.minLoggedDays) return [];
@@ -280,6 +302,8 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   }
 
   if ((input.hardDayPairs ?? 0) >= 1) found.push(obs("HARD_DAYS_BACK_TO_BACK", { pairs: input.hardDayPairs as number }));
+
+  if ((input.trainingStreak ?? 0) >= R.noRestStreakDays) found.push(obs("NO_REST_DAYS", { days: input.trainingStreak as number }));
 
   const lr = input.longRunDominance;
   if (lr) found.push(obs("LONG_RUN_DOMINATES", { pct: lr.sharePct, longestKm: lr.longestKm, totalKm: lr.totalKm }));
@@ -384,6 +408,10 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
     runDays: runDays.size,
     hardDayPairs: hardDayPairs(
       input.runs.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm })),
+      input.today,
+    ),
+    trainingStreak: trainingStreakDays(
+      input.runs.map((r) => r.date),
       input.today,
     ),
     weight: weightTrend(

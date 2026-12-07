@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { addDays } from "./calendar";
 import { weeklyNutritionSummary, type NutritionWeekDay } from "./nutrition-week";
-import { OBSERVATION_RULES as R, hardDayPairs, loadRampPct, longRunDominance, sleepBelowBaseline, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
+import { OBSERVATION_RULES as R, hardDayPairs, loadRampPct, longRunDominance, sleepBelowBaseline, trainingStreakDays, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
 import type { WeightTrend } from "./wellness";
 
 const base = { loggedDays: 5 };
@@ -225,6 +226,44 @@ describe("hardDayPairs", () => {
     expect(weekObservations({ ...base, hardDayPairs: 2 })[0]).toEqual({
       rule: "HARD_DAYS_BACK_TO_BACK", messageKey: "weekObs.HARD_DAYS_BACK_TO_BACK", params: { pairs: 2 },
     });
+  });
+});
+
+describe("trainingStreakDays and NO_REST_DAYS", () => {
+  const today = "2026-12-07";
+  const run = (n: number, from = today) => Array.from({ length: n }, (_, i) => addDays(from, -i));
+
+  it("counts consecutive days back from today, or from yesterday when today is empty", () => {
+    expect(trainingStreakDays(run(7), today)).toBe(7);
+    expect(trainingStreakDays(run(7, "2026-12-06"), today)).toBe(7);
+    expect(trainingStreakDays([], today)).toBe(0);
+  });
+
+  it("a gap day resets the streak and a streak ended 2+ days ago is 0", () => {
+    expect(trainingStreakDays([...run(3), ...run(5, "2026-12-03")], today)).toBe(3);
+    expect(trainingStreakDays(run(9, "2026-12-05"), today)).toBe(0);
+  });
+
+  it("counts several activities on one day once", () => {
+    expect(trainingStreakDays([today, today, "2026-12-06"], today)).toBe(2);
+  });
+
+  it("fires from 7 days, not at 6", () => {
+    expect(rules({ ...base, trainingStreak: R.noRestStreakDays - 1 })).toEqual([]);
+    expect(weekObservations({ ...base, trainingStreak: 7 })[0]).toEqual({
+      rule: "NO_REST_DAYS", messageKey: "weekObs.NO_REST_DAYS", params: { days: 7 },
+    });
+  });
+
+  it("ranks after hard-day pairs and the cap of 3 holds", () => {
+    const out = weekObservations({ ...base, trainingStreak: 9, hardDayPairs: 1, acuteChronic: 1.6, runDays: 5 });
+    expect(out.map((o) => o.rule)).toEqual(["LOAD_SPIKE", "HARD_DAYS_BACK_TO_BACK", "NO_REST_DAYS"]);
+  });
+
+  it("feeds trendsObservations from runs", () => {
+    const runs = run(8).map((date) => ({ date, distanceKm: 3, durationS: 1200 }));
+    const out = trendsObservations({ days: [], runs, today });
+    expect(out.some((o) => o.rule === "NO_REST_DAYS" && o.params.days === 8)).toBe(true);
   });
 });
 
