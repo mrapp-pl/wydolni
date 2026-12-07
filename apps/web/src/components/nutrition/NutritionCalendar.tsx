@@ -54,6 +54,7 @@ export function cellLabel(c: NutritionCalendarCell, health: boolean): string {
   if (c.targetKcal !== null) parts.push(t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) }));
   if (c.open) parts.push(t("nutrition.calendar.status.open"));
   else if (c.status) parts.push(t(`nutrition.calendar.status.${c.status}`));
+  if (c.completeness === "partial") parts.push(t("nutrition.calendar.partial"));
   if (training) parts.push(training);
   else if (c.trained) parts.push(t("nutrition.calendar.trained"));
   parts.push(...races, ...marks);
@@ -80,6 +81,7 @@ function dayLines(c: NutritionCalendarCell, health: boolean): string[] {
     lines.push(t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) }) + (c.targetKcal !== null ? ` · ${t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) })}` : ""));
     if (c.open) lines.push(t("nutrition.calendar.status.open"));
     else if (c.status) lines.push(t(`nutrition.calendar.status.${c.status}`));
+    if (c.completeness === "partial") lines.push(t("nutrition.calendar.partial"));
   } else lines.push(t("nutrition.calendar.notLogged"));
   if (c.training) lines.push(t(`nutrition.calendar.training.${c.training}`));
   const plan = [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x): x is string => x !== null);
@@ -163,6 +165,7 @@ export function NutritionCalendar() {
               onTarget: String(shown.onTargetDays),
               average: fmt(shown.averageKcal ?? 0, 0),
             }),
+        shown.partialDays > 0 ? t("nutrition.calendar.partialNote", { count: String(shown.partialDays) }) : "",
         weekSummary && weekSummary.plannedSessions > 0 ? t("nutrition.calendar.weekSessions", { count: String(weekSummary.plannedSessions) }) : "",
       ]
         .filter(Boolean)
@@ -256,7 +259,7 @@ export function NutritionCalendar() {
                         >
                           <span className="font-semibold">{Number(c.date.slice(8))}</span>
                           <span aria-hidden="true" className="tabular-nums">
-                            {c.logged ? fmt(c.eatenKcal, 0) : ""}
+                            {c.logged ? `${c.completeness === "partial" ? "~" : ""}${fmt(c.eatenKcal, 0)}` : ""}
                           </span>
                           <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-pill bg-line">
                             <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.round(kcalBarFraction(c) * 100)}%` }} />
@@ -282,6 +285,7 @@ export function NutritionCalendar() {
                 <li>{t("nutrition.calendar.legend.under")}</li>
                 <li>{t("nutrition.calendar.legend.over")}</li>
                 <li>{t("nutrition.calendar.legend.open")}</li>
+                <li>{t("nutrition.calendar.legend.partial")}</li>
                 <li>{t("nutrition.calendar.legend.trained")}</li>
                 <li>{t("nutrition.calendar.legend.race")}</li>
                 {health ? <li>{t("nutrition.calendar.legend.marks")}</li> : null}

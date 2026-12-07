@@ -103,6 +103,7 @@ function CalendarBody() {
         shown.loggedDays === 0
           ? t(weekSummary ? "nutrition.calendar.weekEmpty" : "nutrition.calendar.empty")
           : t(weekSummary ? "nutrition.calendar.weekSummary" : "nutrition.calendar.summary", { logged: String(shown.loggedDays), onTarget: String(shown.onTargetDays), average: fmt(shown.averageKcal ?? 0, 0) }),
+        shown.partialDays > 0 ? t("nutrition.calendar.partialNote", { count: String(shown.partialDays) }) : "",
         weekSummary && weekSummary.plannedSessions > 0 ? t("nutrition.calendar.weekSessions", { count: String(weekSummary.plannedSessions) }) : "",
       ]
         .filter(Boolean)
