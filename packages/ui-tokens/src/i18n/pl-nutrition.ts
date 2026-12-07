@@ -21,6 +21,8 @@ export const plNutrition = {
     empty: "W tym miesiącu nie ma jeszcze zapisanych posiłków. Dotknij dnia, żeby dodać pierwszy.",
     summary: "Zapisane dni: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
     notLogged: "Brak zapisanych posiłków",
+    partial: "możliwe, że zapisane częściowo",
+    partialNote: "{count} z tych dni wygląda na zapisane częściowo, więc średnia może być niższa niż w rzeczywistości.",
     ofTarget: "cel {value} kcal",
     trained: "dzień z treningiem",
     training: { done: "trening zrobiony", missed: "trening niezrealizowany", planned: "trening zaplanowany" },
@@ -54,7 +56,7 @@ export const plNutrition = {
       link: "Dostosuj plan",
     },
     status: { onTarget: "w celu", under: "poniżej celu", over: "powyżej celu", open: "dzień w trakcie" },
-    legend: { onTarget: "Zielony: w celu (±5%)", under: "Żółty: poniżej celu", over: "Czerwony: powyżej celu", open: "Bez koloru: dzisiaj, dzień w trakcie", trained: "● trening zrobiony · ○ zaplanowany · ✕ niezrealizowany", race: "⚑ start (zapisany w kalendarzu startów)", marks: "Dwa kółka: waga i sen — pełne = zapisane, sam obrys = brak zapisu" },
+    legend: { onTarget: "Zielony: w celu (±5%)", under: "Żółty: poniżej celu", over: "Czerwony: powyżej celu", open: "Bez koloru: dzisiaj, dzień w trakcie", partial: "~ przy liczbie kcal: dzień mógł być zapisany tylko częściowo", trained: "● trening zrobiony · ○ zaplanowany · ✕ niezrealizowany", race: "⚑ start (zapisany w kalendarzu startów)", marks: "Dwa kółka: waga i sen — pełne = zapisane, sam obrys = brak zapisu" },
     weekday: { mon: "Pn", tue: "Wt", wed: "Śr", thu: "Cz", fri: "Pt", sat: "So", sun: "Nd" },
   },
   date: {

@@ -183,6 +183,6 @@ describe("nutrition calendar — date edges", () => {
         ["2026-12-04", f(2000)],
       ]),
     );
-    expect(m.summary).toEqual({ loggedDays: 1, onTargetDays: 1, averageKcal: 2000, keyDays: { met: 0, total: 0 } });
+    expect(m.summary).toEqual({ loggedDays: 1, onTargetDays: 1, averageKcal: 2000, partialDays: 0, keyDays: { met: 0, total: 0 } });
   });
 });

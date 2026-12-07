@@ -35,10 +35,30 @@ export interface CalendarRace {
   status: "planned" | "finished" | "dns" | "dnf";
 }
 
+/** A logged day with intake below this share of the day target (and few meals) is shown as "probably partly logged". */
+export const PARTIAL_DAY_MAX_RATIO = 0.5;
+/** ...and only when at most this many meals were logged (three or more meals are taken as a complete log of a light day). */
+export const PARTIAL_DAY_MAX_MEALS = 2;
+
+export type DayCompleteness = "empty" | "partial" | "likely";
+
+/**
+ * How complete the log of one day probably is: nothing logged = "empty"; a finished day with a known target, intake
+ * below `PARTIAL_DAY_MAX_RATIO` of it and at most `PARTIAL_DAY_MAX_MEALS` meals = "partial"; everything else
+ * (no target, today still open, many meals) = "likely". A guess for wording only: never judges the user.
+ */
+export function dayCompleteness(day: { logged: boolean; open: boolean; mealCount: number; ratio: number | null }): DayCompleteness {
+  if (!day.logged) return "empty";
+  if (day.open || day.ratio === null) return "likely";
+  return day.ratio < PARTIAL_DAY_MAX_RATIO && day.mealCount <= PARTIAL_DAY_MAX_MEALS ? "partial" : "likely";
+}
+
 export interface NutritionCalendarCell {
   date: string;
   inMonth: boolean;
   logged: boolean;
+  /** empty / partial / likely complete, see `dayCompleteness` */
+  completeness: DayCompleteness;
   eatenKcal: number;
   targetKcal: number | null;
   /** today: still being logged, so no status is given and the day stays out of the month summary averages */
@@ -91,6 +111,8 @@ export interface NutritionCalendarMonth {
     averageKcal: number | null;
     /** closed key days of the month with a carbohydrate check; null `met` count shown only when `total` > 0 */
     keyDays: KeyDayCarbsCount;
+    /** logged days of the month that look partly logged (they are still inside the average) */
+    partialDays: number;
   };
 }
 
@@ -114,6 +136,7 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
   let closedDays = 0;
   let keyMet = 0;
   let keyTotal = 0;
+  let partialDays = 0;
   const weeks = monthGrid(month).map((week) =>
     week.map((d): NutritionCalendarCell => {
       const f = facts.get(d);
@@ -123,8 +146,10 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
       const open = isOpenDay(d, today);
       const balance = valid && target !== null && !open ? dayBalance(target, f.eatenKcal) : null;
       const ratio = valid && target !== null ? dayBalance(target, f.eatenKcal).ratio : null;
+      const completeness = dayCompleteness({ logged: valid, open, mealCount: f?.mealCount ?? 0, ratio });
       if (inMonth && valid) {
         loggedDays += 1;
+        if (completeness === "partial") partialDays += 1;
         if (!open) {
           closedDays += 1;
           kcalSum += f.eatenKcal;
@@ -140,6 +165,7 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         date: d,
         inMonth,
         logged: valid,
+        completeness,
         eatenKcal: valid ? Math.round(f.eatenKcal) : 0,
         targetKcal: target === null ? null : Math.round(target),
         open,
@@ -156,7 +182,7 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
       };
     }),
   );
-  return { month, weeks, summary: { loggedDays, onTargetDays, averageKcal: closedDays > 0 ? Math.round(kcalSum / closedDays) : null, keyDays: { met: keyMet, total: keyTotal } } };
+  return { month, weeks, summary: { loggedDays, onTargetDays, averageKcal: closedDays > 0 ? Math.round(kcalSum / closedDays) : null, partialDays, keyDays: { met: keyMet, total: keyTotal } } };
 }
 
 /** The Monday-first week row of a month grid that contains `date`, or null when the grid does not include it. */
@@ -169,6 +195,8 @@ export interface NutritionCalendarWeekSummary {
   loggedDays: number;
   onTargetDays: number;
   averageKcal: number | null;
+  /** logged days of the week that look partly logged */
+  partialDays: number;
   /** days of the week with a planned session that is not done yet */
   plannedSessions: number;
 }
@@ -180,9 +208,11 @@ export function calendarWeekSummary(week: readonly NutritionCalendarCell[]): Nut
   let kcalSum = 0;
   let closedDays = 0;
   let plannedSessions = 0;
+  let partialDays = 0;
   for (const c of week) {
     if (c.logged) {
       loggedDays += 1;
+      if (c.completeness === "partial") partialDays += 1;
       if (!c.open) {
         closedDays += 1;
         kcalSum += c.eatenKcal;
@@ -191,7 +221,7 @@ export function calendarWeekSummary(week: readonly NutritionCalendarCell[]): Nut
     }
     if (c.training === "planned") plannedSessions += 1;
   }
-  return { loggedDays, onTargetDays, averageKcal: closedDays > 0 ? Math.round(kcalSum / closedDays) : null, plannedSessions };
+  return { loggedDays, onTargetDays, averageKcal: closedDays > 0 ? Math.round(kcalSum / closedDays) : null, partialDays, plannedSessions };
 }
 
 /** Width of the per-day kcal bar as a 0..1 fraction of the day target (capped at 1; 0 when there is no target or nothing logged). */

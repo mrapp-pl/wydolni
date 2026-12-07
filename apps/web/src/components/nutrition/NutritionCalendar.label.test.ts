@@ -6,6 +6,7 @@ const base: NutritionCalendarCell = {
   date: "2026-12-07",
   inMonth: true,
   logged: false,
+  completeness: "empty",
   eatenKcal: 0,
   targetKcal: null,
   open: false,
@@ -57,5 +58,13 @@ describe("cellLabel key day carbs", () => {
   });
   it("adds nothing on other days", () => {
     expect(cellLabel(logged, false)).not.toContain("dzień kluczowy");
+  });
+});
+
+describe("cellLabel partly logged", () => {
+  it("says a partly logged day may be incomplete, and not otherwise", () => {
+    const logged = { ...base, logged: true, eatenKcal: 500, targetKcal: 2000 };
+    expect(cellLabel({ ...logged, completeness: "partial" }, false)).toContain("możliwe, że zapisane częściowo");
+    expect(cellLabel({ ...logged, completeness: "likely" }, false)).not.toContain("częściowo");
   });
 });
