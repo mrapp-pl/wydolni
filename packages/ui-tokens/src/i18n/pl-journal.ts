@@ -205,6 +205,11 @@ export const plJournal = {
     spike: "Obciążenie z ostatniego tygodnia jest ponad 1,5 raza wyższe niż średnio z 4 tygodni — takie skoki zwiększają ryzyko kontuzji.",
     estimated: { one: "{count} trening bez Twojej oceny wysiłku — przyjęliśmy szacunek z rodzaju treningu.", few: "{count} treningi bez Twojej oceny wysiłku — przyjęliśmy szacunek z rodzaju treningu.", many: "{count} treningów bez Twojej oceny wysiłku — przyjęliśmy szacunek z rodzaju treningu.", other: "{count} treningu bez Twojej oceny wysiłku — przyjęliśmy szacunek z rodzaju treningu." },
     estimatedHint: "Oceń je w szczegółach treningu, żeby wynik był dokładniejszy.",
+    monotony: {
+      even: "Obciążenie ostatnich dni było równe, bez wyraźnie lżejszych dni (monotonia {value}).",
+      evenFlat: "Obciążenie ostatnich dni było takie samo każdego dnia.",
+      varied: "Obciążenie ostatnich dni było zróżnicowane — są dni cięższe i lżejsze (monotonia {value}).",
+    },
     note: "Wskazówka treningowa, nie ocena zdrowia.",
   },
   year: {

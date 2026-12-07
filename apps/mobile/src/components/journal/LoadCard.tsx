@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { addDays } from "@wydolni/core/calendar";
 import { loadSeries, loadStatus } from "@wydolni/core/training-load";
+import { weekMonotony } from "@wydolni/core/training-monotony";
 import { weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
 import { toLoadActivity, type ActivityRow } from "@wydolni/data/activities";
 import { space } from "@wydolni/ui-tokens";
@@ -20,6 +21,7 @@ export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today:
   const series = loadSeries(rows.map(toLoadActivity), addDays(today, -(RANGE_DAYS - 1)), today);
   const status = loadStatus(series);
   const showNumbers = status.state !== "noData";
+  const monotony = showNumbers ? weekMonotony(series.points.map((p) => p.load)) : null;
   const bars = (key: "fitness" | "fatigue") => {
     const weekly = weeklyMeans(series.points.map((p) => p[key]));
     return { weekly, label: weeklyBarsLabel(weekly, { format: (v) => fmt(v, 0), noData: "–", item: (n, v) => `${n}: ${v}`, whole: (w) => `${t(`journal.load.${key}`)}: ${w}` }) };
@@ -39,6 +41,11 @@ export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today:
         </>
       ) : null}
       <AppText>{t(`journal.load.state.${status.state}`)}</AppText>
+      {monotony ? (
+        <AppText testID="load-monotony">
+          {monotony.monotony === null ? t("journal.load.monotony.evenFlat") : t(`journal.load.monotony.${monotony.label}`, { value: fmt(monotony.monotony, 1) })}
+        </AppText>
+      ) : null}
       {status.spike ? <AppText tone="muted">{t("journal.load.spike")}</AppText> : null}
       {showNumbers
         ? (["fitness", "fatigue"] as const).map((key) => {
