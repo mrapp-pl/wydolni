@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdaptDay } from "./plan-adapt";
-import { loggedRunDates, missedSentenceKind, weekMissed } from "./week-missed";
+import { loggedRunDates, missedSentenceKind, moveOptions, weekMissed } from "./week-missed";
 
 // 2026-12-07 is a Monday. S1 = interval session (quality), E1 = easy run; check catalog codes used elsewhere.
 const day = (id: string, date: string, unit: string | null, status: AdaptDay["status"] = "planned", distanceKm = 8): AdaptDay => ({
@@ -60,5 +60,53 @@ describe("weekMissed", () => {
       { date: "2026-12-09", distanceKm: 0, durationS: 0 },
     ];
     expect(loggedRunDates(runs)).toEqual(["2026-12-07", "2026-12-08"]);
+  });
+});
+
+describe("moveOptions", () => {
+  const race = (id: string, date: string): AdaptDay => ({ ...day(id, date, null), kind: "race" });
+
+  it("lists free days from today to Sunday, ok first, never a day with a session or race", () => {
+    // Mon missed key session; Wed E1, Sat race. Today = Tue.
+    const days = [day("q", "2026-12-07", "K3"), day("e", "2026-12-09", "E1"), race("r", "2026-12-12")];
+    const o = moveOptions(days, { today: "2026-12-08" });
+    expect(o.map((x) => x.date)).not.toContain("2026-12-09");
+    expect(o.map((x) => x.date)).not.toContain("2026-12-12");
+    expect(o).toEqual([
+      { date: "2026-12-08", flag: "ok" },
+      { date: "2026-12-10", flag: "ok" },
+      { date: "2026-12-11", flag: "adjacent-hard" },
+      { date: "2026-12-13", flag: "adjacent-hard" },
+    ]);
+  });
+
+  it("flags days next to a planned or done hard session", () => {
+    const days = [day("l", "2026-12-10", "K3"), day("d", "2026-12-07", "K3", "done")];
+    const o = moveOptions(days, { today: "2026-12-08" });
+    expect(o.find((x) => x.date === "2026-12-08")!.flag).toBe("adjacent-hard"); // after a done quality day
+    expect(o.find((x) => x.date === "2026-12-09")!.flag).toBe("adjacent-hard"); // before a planned one
+    expect(o.find((x) => x.date === "2026-12-12")!.flag).toBe("ok");
+  });
+
+  it("does not treat a missed (not done) hard session as tiring", () => {
+    const o = moveOptions([day("q", "2026-12-07", "K3")], { today: "2026-12-08" });
+    expect(o.every((x) => x.flag === "ok")).toBe(true);
+  });
+
+  it("returns all free days flagged when every one is next to a hard day", () => {
+    const days = [day("a", "2026-12-09", "K3"), day("b", "2026-12-11", "K3"), day("c", "2026-12-13", "K3")];
+    const o = moveOptions(days, { today: "2026-12-08" });
+    expect(o.map((x) => x.date)).toEqual(["2026-12-08", "2026-12-10", "2026-12-12"]);
+    expect(o.every((x) => x.flag === "adjacent-hard")).toBe(true);
+  });
+
+  it("is empty when no free day is left and ignores skipped plan days as occupying", () => {
+    expect(moveOptions([day("a", "2026-12-13", "E1")], { today: "2026-12-13" })).toEqual([]);
+    expect(moveOptions([day("a", "2026-12-13", "E1", "skipped")], { today: "2026-12-13" })).toEqual([{ date: "2026-12-13", flag: "ok" }]);
+  });
+
+  it("leaves the weekMissed suggestion unchanged (regression)", () => {
+    const r = weekMissed([day("q", "2026-12-07", "K3")], { today: "2026-12-09" });
+    expect(r[0]!.action).toBe("move");
   });
 });

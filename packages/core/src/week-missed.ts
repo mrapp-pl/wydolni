@@ -3,7 +3,7 @@
 // plan days — no new data, no AI. Wording lives in translation files; this only returns codes and numbers.
 
 import { addDays, startOfWeek } from "./calendar";
-import { type AdaptDay, adaptAfterMissed } from "./plan-adapt";
+import { type AdaptDay, adaptAfterMissed, isHard } from "./plan-adapt";
 
 export type MissedAction = "move" | "skip";
 
@@ -59,4 +59,36 @@ export function missedSentenceKind(m: Pick<MissedSession, "distanceKm" | "toDate
 /** Dates on which the journal holds a real run (distance or time above zero) — those days are never "missed". */
 export function loggedRunDates(runs: readonly { date: string; distanceKm: number; durationS: number }[]): string[] {
   return runs.filter((r) => r.distanceKm > 0 || r.durationS > 0).map((r) => r.date);
+}
+
+export interface MoveOption {
+  date: string;
+  /** `adjacent-hard`: the day before or after is a quality session, long run or race (done, or still planned). */
+  flag: "ok" | "adjacent-hard";
+}
+
+/**
+ * Days of the current week (today through Sunday) to which a missed session could be moved, `ok` days first, then by
+ * date. A day with a planned session or race is never offered. When every free day is next to a hard day they are all
+ * returned flagged `adjacent-hard` — the option is not hidden, the UI decides how to word it. Empty = no free day left.
+ * Does not change what `weekMissed` suggests; it only lists the alternatives.
+ */
+export function moveOptions(days: readonly AdaptDay[], input: { today: string; doneDates?: readonly string[] }): MoveOption[] {
+  const done = new Set(input.doneDates ?? []);
+  const sunday = addDays(startOfWeek(input.today), 6);
+  const occupied = new Map<string, AdaptDay>();
+  for (const d of days) if (d.status !== "skipped" && d.date >= input.today) occupied.set(d.date, d);
+  // Past days count as hard only when the hard session was really done (a missed one did not tire the runner).
+  const pastHard = new Set(days.filter((d) => d.date < input.today && (d.status === "done" || d.status === "changed" || done.has(d.date)) && isHard(d)).map((d) => d.date));
+  const hardOn = (date: string) => {
+    if (date < input.today) return pastHard.has(date);
+    const d = occupied.get(date);
+    return d !== undefined && isHard(d);
+  };
+  const out: MoveOption[] = [];
+  for (let date = input.today; date <= sunday; date = addDays(date, 1)) {
+    if (occupied.has(date)) continue;
+    out.push({ date, flag: hardOn(addDays(date, -1)) || hardOn(addDays(date, 1)) ? "adjacent-hard" : "ok" });
+  }
+  return [...out.filter((o) => o.flag === "ok"), ...out.filter((o) => o.flag === "adjacent-hard")];
 }
