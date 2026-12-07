@@ -241,6 +241,7 @@ export const plGoals = {
       listLabel: "Treningi tygodnia",
       empty: "Nie ma planu na ten tydzień. Gdy go dodasz, zobaczysz tu, co zostało zrobione.",
       note: "Opis zapisów z Twojego planu i dziennika, nie ocena.",
+      openPlan: "Otwórz plan",
     },
     volume: {
       title: "Ostatnie 7 dni biegania",
