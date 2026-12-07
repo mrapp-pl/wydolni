@@ -16,6 +16,7 @@ import { raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
+import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
@@ -29,6 +30,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
@@ -74,6 +76,7 @@ export default function TodayScreen() {
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
   const [firstRunSkipped, setFirstRunSkipped] = useState<boolean | null>(null);
   const [streakHelpOpen, setStreakHelpOpen] = useState(false);
+  const [icsNote, setIcsNote] = useState<string | null>(null);
   useEffect(() => {
     readFirstRunDismissed().then(setFirstRunSkipped, () => setFirstRunSkipped(false));
   }, []);
@@ -86,6 +89,7 @@ export default function TodayScreen() {
   }
   const todays = data.days.filter((d) => d.day === today);
   const doneToday = data.executed.find((e) => e.date === today);
+  const icsCandidates = todays.filter((d) => !isRaceDay(d) && !doneToday);
   const next = data.upcoming[0];
   const prediction = next ? predictionFor(next, athleteBasis(data.athlete.zonesRow), data.history) : null;
   const n = weekNumbers(
@@ -169,6 +173,25 @@ export default function TodayScreen() {
             action={<Button label={t("plan.today.openPlan")} variant="secondary" onPress={() => router.navigate("/plan")} />}
           />
         )}
+        {icsCandidates.length > 0 ? (
+          <Button
+            label={t("plan.today.icsShare")}
+            variant="secondary"
+            onPress={async () => {
+              const result = await sharePlanWeekIcs(icsCandidates, { from: today, to: today });
+              setIcsNote(
+                result.kind === "empty"
+                  ? t("plan.today.icsEmpty")
+                  : result.kind === "unavailable"
+                    ? t("plan.week.ics.unavailable")
+                    : result.kind === "error"
+                      ? t("plan.week.ics.error")
+                      : null,
+              );
+            }}
+          />
+        ) : null}
+        {icsNote ? <ErrorText>{icsNote}</ErrorText> : null}
       </Card>
       <ReluctanceCard />
       <Card>
