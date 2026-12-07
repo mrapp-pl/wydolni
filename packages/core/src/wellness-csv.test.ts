@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapWellnessCsv, previewWellnessCsv, WELLNESS_CSV_MAX_ROWS } from "./wellness-csv";
+import { mapWellnessCsv, previewWellnessCsv, WELLNESS_CSV_MAX_ROWS, wellnessToCsv } from "./wellness-csv";
 
 describe("mapWellnessCsv", () => {
   it("imports weight from a PL file with Data;Waga and decimal commas", () => {
@@ -61,5 +61,34 @@ describe("mapWellnessCsv", () => {
     expect(p.preview.rows[0]?.weight_kg).toBe(72);
     expect(p.preview.overwrites).toEqual([{ day: "2026-12-01", fields: ["weight_kg"] }]);
     expect(p.preview.newDays).toBe(0);
+  });
+});
+
+describe("wellnessToCsv", () => {
+  const rows = [
+    { day: "2026-12-02", weight_kg: 72.1, sleep_minutes: 405, resting_hr: 51, hrv_ms: 66 },
+    { day: "2026-12-01", weight_kg: 72.4, sleep_minutes: null, resting_hr: null, hrv_ms: null },
+    { day: "2026-12-03", weight_kg: null, sleep_minutes: null, resting_hr: null, hrv_ms: null, steps: 9000 },
+  ];
+
+  it("writes a BOM, the import header, decimal commas and sorted days, skipping empty days", () => {
+    const csv = wellnessToCsv(rows);
+    expect(csv.startsWith("﻿data;waga kg;sen h;tętno spoczynkowe bpm;HRV ms")).toBe(true);
+    expect(csv.trim().split("\r\n").slice(1)).toEqual(["2026-12-01;72,4;;;", "2026-12-02;72,1;6:45;51;66"]);
+  });
+
+  it("round-trips: re-import has no errors and changes nothing", () => {
+    const csv = wellnessToCsv(rows);
+    const result = mapWellnessCsv(csv);
+    expect(result.fileError).toBeNull();
+    expect(result.errors).toEqual([]);
+    const p = previewWellnessCsv(csv, rows);
+    expect(p.errors).toEqual([]);
+    expect(p.preview.days).toBe(2);
+    expect(p.preview.overwrites).toEqual([]);
+  });
+
+  it("returns only the header for an empty log", () => {
+    expect(wellnessToCsv([])).toBe("\uFEFFdata;waga kg;sen h;tętno spoczynkowe bpm;HRV ms\r\n");
   });
 });
