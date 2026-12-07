@@ -2,7 +2,7 @@
 // Wstawki: {nazwa}. Liczebniki: obiekt { one, few, many, other } + tp() (np. 1 bieg, 2 biegi, 5 biegów).
 
 import { plCalc } from "./pl-calc";
-import { plEmbed, plFieldCommon } from "./pl-calc-shared";
+import { plEmbed, plFieldCommon, plPrintFooter } from "./pl-calc-shared";
 import { plJournal } from "./pl-journal";
 import { plPlan } from "./pl-plan";
 import { plPlany } from "./pl-plany";
@@ -133,7 +133,7 @@ export const pl = {
       nextStep: "Następny krok",
       more: "Więcej narzędzi i poradników",
     },
-    printFooter: "Wydolni — za darmo, bez konta: {url}",
+    printFooter: plPrintFooter,
     meta: {
       title: "Darmowa aplikacja biegowa: plan, dziennik i kalkulatory",
       description:
