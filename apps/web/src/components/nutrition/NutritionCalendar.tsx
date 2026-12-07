@@ -133,7 +133,7 @@ export function NutritionCalendar() {
       <ConsentGate purpose="nutrition_data">
         <Card>
           {!data ? (
-            <Loading text={t("common.loading")} error={error} onRetry={retry} />
+            <Loading text={t("common.loading")} error={error} onRetry={retry} skeleton="calendar" />
           ) : (
             <div className="flex flex-col gap-3">
               <p className="text-sm text-muted" role="status">

@@ -114,7 +114,7 @@ export function JournalScreen() {
       ) : null}
 
       {rows === null ? (
-        <Loading text={t("journal.loading")} error={error} onRetry={reload} />
+        <Loading text={t("journal.loading")} error={error} onRetry={reload} skeleton="list" />
       ) : rows.length === 0 ? (
         <>
         <Card>
