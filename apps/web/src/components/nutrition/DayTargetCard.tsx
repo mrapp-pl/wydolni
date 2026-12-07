@@ -26,6 +26,39 @@ export function FuelHintLine({ hint }: { hint: NonNullable<DayModel["fuelHint"]>
   );
 }
 
+/** Fibre, sugar and sodium totals for the day: values and coverage only, no targets or judgement. */
+export function ExtrasLine({ extras }: { extras: DayModel["extras"] }) {
+  if (extras.meals === 0) return null;
+  const rows = [
+    { key: "fiber", label: t("nutrition.extras.fiber"), total: extras.fiberG, unit: "g" },
+    { key: "sugar", label: t("nutrition.extras.sugar"), total: extras.sugarG, unit: "g" },
+    { key: "sodium", label: t("nutrition.extras.sodium"), total: extras.sodiumMg, unit: "mg" },
+  ] as const;
+  if (rows.every((r) => r.total.value === null)) return null;
+  return (
+    <div className="flex flex-col gap-1 border-t border-line pt-3" aria-label={t("nutrition.extras.title")} role="group">
+      <dl className="grid grid-cols-3 gap-2">
+        {rows.map((r) => (
+          <div key={r.key} className="flex min-w-0 flex-col">
+            <dt><Caption>{r.label}</Caption></dt>
+            <dd className="font-numeric text-lg font-semibold text-ink">
+              {r.total.value === null ? (
+                <span className="text-sm font-normal text-muted">{t("nutrition.extras.noData")}</span>
+              ) : (
+                t(r.unit === "g" ? "nutrition.extras.gramsValue" : "nutrition.extras.mgValue", { value: fmt(r.total.value, r.unit === "g" ? 1 : 0) })
+              )}
+            </dd>
+            {r.total.value !== null && r.total.covered < extras.meals ? (
+              <span className="text-xs text-muted">{t("nutrition.extras.coverage", { covered: r.total.covered, total: extras.meals })}</span>
+            ) : null}
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted">{t("nutrition.extras.note")}</p>
+    </div>
+  );
+}
+
 export const kindLabel = (kind: DayKind) => t(`nutrition.dayKind.${kind}`);
 
 /** Liczba kcal bez łamania linii: na wąskim ekranie mniejsza czcionka, jednostka drobniej obok. */
@@ -143,6 +176,8 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
       ) : (
         <Notice>{data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")}</Notice>
       )}
+
+      <ExtrasLine extras={model.extras} />
 
       <div className="flex flex-col gap-2 border-t border-line pt-3">
         <Segmented

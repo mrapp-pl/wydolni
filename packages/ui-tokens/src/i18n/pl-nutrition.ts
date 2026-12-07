@@ -137,6 +137,17 @@ export const plNutrition = {
     groupLabel: "Makroskładniki",
     referenceNote: "Białko, tłuszcz i węglowodany liczymy od masy {kg} kg (BMI 25), nie od całej masy ciała.",
   },
+  extras: {
+    title: "Błonnik, cukry i sód",
+    fiber: "Błonnik",
+    sugar: "Cukry",
+    sodium: "Sód",
+    gramsValue: "{value} g",
+    mgValue: "{value} mg",
+    noData: "brak danych",
+    coverage: "{covered} z {total} posiłków ma tę wartość",
+    note: "Suma tylko z posiłków, które mają tę wartość; reszta nie jest liczona jako zero.",
+  },
   meals: {
     title: "Posiłki",
     empty: "Nic jeszcze nie zapisano tego dnia.",
