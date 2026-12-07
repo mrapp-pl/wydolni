@@ -37,6 +37,13 @@ describe("linkowanie /tempo/*", () => {
     expect(html.match(/<details/g)?.length).toBe(1);
   });
 
+  it("powiązane strony: lista wszystkich kalkulatorów jest w tym samym jedynym rozwinięciu", () => {
+    const html = renderToStaticMarkup(<RelatedPages allCalcs={<span>wszystkie</span>} allCalcsCount={80} />);
+    expect(html.match(/<details/g)?.length).toBe(1);
+    expect(html.split("<details")[1]).toContain("wszystkie");
+    expect(html).toMatch(/\(\d{2,}\)/);
+  });
+
   it("sekcja „Tabele tempa” linkuje do każdej strony tabel opisowym tekstem", () => {
     const html = renderToStaticMarkup(<PaceTablesLinks />);
     expect(PACE_TABLE_DISTANCES.length).toBeGreaterThanOrEqual(15);

@@ -20,6 +20,14 @@ export function CalcBackToGoal({ basePath, id }: { basePath: string; id: CalcId 
 export function AllCalcsDisclosure({ basePath }: { basePath: string }) {
   return (
     <Disclosure summary={t("calc.hub.allTitle")}>
+      <AllCalcsGroups basePath={basePath} />
+    </Disclosure>
+  );
+}
+
+/** The grouped list of every calculator without its own disclosure — for embedding in another disclosure (one "more" control per page). */
+export function AllCalcsGroups({ basePath }: { basePath: string }) {
+  return (
       <div className="flex flex-col gap-4">
         {CALC_GOALS.map((g) => (
           <section key={g} className="flex flex-col gap-2">
@@ -36,6 +44,5 @@ export function AllCalcsDisclosure({ basePath }: { basePath: string }) {
           </section>
         ))}
       </div>
-    </Disclosure>
   );
 }

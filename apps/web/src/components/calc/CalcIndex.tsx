@@ -249,7 +249,18 @@ const FEATURED_PAGES = 3;
  * pogrupowana pod jednym rozwinięciem (wszystkie linki zostają w HTML). `guides` — poradniki i hasła słownika
  * („Zobacz też”) wchodzą do tego samego rozwinięcia zamiast osobnego bloku.
  */
-export function RelatedPages({ extra = [], guides = [] }: { extra?: readonly { href: string; label: string }[]; guides?: readonly { href: string; label: string }[] }) {
+export function RelatedPages({
+  extra = [],
+  guides = [],
+  allCalcs,
+  allCalcsCount = 0,
+}: {
+  extra?: readonly { href: string; label: string }[];
+  guides?: readonly { href: string; label: string }[];
+  /** Every calculator by goal — shown inside the same single disclosure, after the page groups. */
+  allCalcs?: ReactNode;
+  allCalcsCount?: number;
+}) {
   type Link_ = { href: string; label: string };
   const candidates: Link_[] = [
     ...extra,
@@ -287,7 +298,7 @@ export function RelatedPages({ extra = [], guides = [] }: { extra?: readonly { h
   ]
     .map((g) => ({ ...g, links: g.links.filter((l) => !shown.has(l.href)) }))
     .filter((g) => g.links.length > 0);
-  const hidden = groups.reduce((n, g) => n + g.links.length, 0);
+  const hidden = groups.reduce((n, g) => n + g.links.length, 0) + (allCalcs ? allCalcsCount : 0);
   return (
     <section aria-labelledby="related-pages" className="flex flex-col gap-3">
       <h2 id="related-pages" className="text-md font-semibold text-ink">
@@ -317,6 +328,12 @@ export function RelatedPages({ extra = [], guides = [] }: { extra?: readonly { h
                 </ul>
               </div>
             ))}
+            {allCalcs ? (
+              <div className="flex flex-col gap-3">
+                <p className="text-sm font-semibold text-ink">{t("calc.hub.allTitle")}</p>
+                {allCalcs}
+              </div>
+            ) : null}
           </div>
         </Disclosure>
       ) : null}
