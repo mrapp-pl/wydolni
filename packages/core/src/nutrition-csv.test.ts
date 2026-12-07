@@ -101,6 +101,24 @@ describe("mapNutritionCsv", () => {
   });
 });
 
+describe("mapNutritionCsv: Cronometer-style export", () => {
+  const CRON = [
+    "Day,Time,Group,Food Name,Amount,Energy (kcal),Protein (g),Carbs (g),Fat (g)",
+    "2026-12-03,08:00,Breakfast,Oats,60 g,229,8.1,40,4.2",
+    "2026-12-03,13:00,Lunch,Bread,1 slice,80,3,15,1",
+    "2026-12-03,15:00,Uncategorized,Apple,150g,78,0.4,20,0.2",
+    "2026-12-03,20:00,Snacks,Nuts,30,180,5,6,16",
+  ].join("\n");
+
+  it("maps Group to meal types and Amount to grams without row errors", () => {
+    const r = mapNutritionCsv(CRON);
+    expect(r.fileError).toBeNull();
+    expect(r.errors).toEqual([]);
+    expect(r.entries.map((e) => e.mealType)).toEqual(["breakfast", "lunch", "snack", "snack"]);
+    expect(r.entries.map((e) => e.grams)).toEqual([60, null, 150, null]);
+  });
+});
+
 describe("dedupeNutritionCsvEntries", () => {
   const entries = mapNutritionCsv(PL).entries;
   it("keeps everything when the log is empty", () => {

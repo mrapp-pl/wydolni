@@ -40,9 +40,9 @@ type Field = "day" | "mealType" | "name" | "grams" | "energy" | "protein" | "car
 
 const ALIASES: Record<Field, readonly string[]> = {
   day: ["data", "dzien", "date", "day"],
-  mealType: ["posilek", "pora", "rodzaj posilku", "meal", "meal type", "mealtype"],
+  mealType: ["posilek", "pora", "rodzaj posilku", "meal", "meal type", "mealtype", "group", "meal group"],
   name: ["nazwa", "produkt", "name", "food", "food name", "item"],
-  grams: ["ilosc g", "gramy", "waga g", "porcja g", "grams", "amount g", "weight g", "quantity g"],
+  grams: ["ilosc g", "gramy", "waga g", "porcja g", "grams", "amount g", "weight g", "quantity g", "amount"],
   energy: ["kalorie", "kalorie kcal", "energia", "energia kcal", "energia kj", "kcal", "kj", "calories", "calories kcal", "energy", "energy kcal", "energy kj"],
   protein: ["bialko", "bialko g", "protein", "protein g", "proteins"],
   carbs: ["weglowodany", "weglowodany g", "carbs", "carbs g", "carbohydrates", "carbohydrate g", "carbohydrates g"],
@@ -64,6 +64,14 @@ const MEAL_ALIASES: Record<string, (typeof MEAL_TYPES)[number]> = {
   snack: "snack",
   snacks: "snack",
 };
+
+/** "100 g" / "100,5g" → grams; anything else (other unit, plain number, empty, out of range) → null. */
+function mixedUnitGrams(raw: string): number | null {
+  const t = raw.trim();
+  if (!/^\d+([.,]\d+)?\s*g$/i.test(t)) return null;
+  const v = Number(t.replace(/\s*g$/i, "").replace(",", "."));
+  return v >= 0 && v <= MAX_GRAMS ? v : null;
+}
 
 function mealTypeFrom(raw: string | undefined): FoodLogEntry["mealType"] {
   if (raw === undefined) return "snack";
@@ -151,7 +159,10 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
       }
       return v;
     };
-    const grams = optional("grams", MAX_GRAMS);
+    // A bare "Amount" column mixes units ("100 g", "1 slice"): only an explicit grams value counts, other units mean "unknown".
+    const gramsRaw = cell(r, "grams");
+    const gramsFromMixedUnits = index.grams !== undefined && normalized[index.grams] === "amount";
+    const grams = gramsFromMixedUnits ? mixedUnitGrams(gramsRaw ?? "") : optional("grams", MAX_GRAMS);
     const protein = optional("protein", MAX_GRAMS);
     const carbs = optional("carbs", MAX_GRAMS);
     const fat = optional("fat", MAX_GRAMS);
