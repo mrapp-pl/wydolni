@@ -9,7 +9,10 @@ const FILES = readdirSync(DIR).filter((f) => f.endsWith(".tsx") && !f.endsWith("
 
 describe("kolejność nagłówków w komponentach kalkulatorów", () => {
   it.each(FILES)("%s nie przeskakuje poziomów", (file) => {
-    const levels = [...readFileSync(join(DIR, file), "utf8").matchAll(/<h([1-6])[\s>]/g)].map((m) => Number(m[1]));
+    // `<SectionTitle>` renders an `h2`, so it counts as level 2.
+    const levels = [...readFileSync(join(DIR, file), "utf8").matchAll(/<h([1-6])[\s>]|<(SectionTitle)[\s>]/g)].map((m) =>
+      m[2] ? 2 : Number(m[1]),
+    );
     let previous = 1;
     for (const level of levels) {
       expect(level, `${file}: <h${level}> po <h${previous}>`).toBeLessThanOrEqual(previous + 1);

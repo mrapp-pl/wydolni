@@ -1,6 +1,7 @@
 // Open Food Facts na telefonie — wyłącznie przez serwer Wydolni (`/api/off`: User-Agent, limity, bez logów zapytań).
 // Adres serwera z EXPO_PUBLIC_API_URL; bez niego wyszukiwarka OFF i skaner są niedostępne (tryb lokalny).
 
+import { fetchWithTimeout } from "@wydolni/core/fetch-timeout";
 import type { OffFood } from "@wydolni/core/off";
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
@@ -16,7 +17,7 @@ export async function offLookup(query: string): Promise<OffLookup> {
   const q = query.trim();
   if (q.length < 2) return { kind: "ok", products: [] };
   try {
-    const res = await fetch(`${API_URL}/api/off?q=${encodeURIComponent(q)}`, { headers: { Accept: "application/json" } });
+    const res = await fetchWithTimeout(fetch, `${API_URL}/api/off?q=${encodeURIComponent(q)}`, { headers: { Accept: "application/json" } });
     if (res.status === 429) return { kind: "rateLimited" };
     if (!res.ok) return { kind: "error" };
     const body = (await res.json()) as { products?: OffFood[] };

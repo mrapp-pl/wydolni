@@ -1,10 +1,14 @@
 // Weekly nutrition summary: plain numbers about how the week went (no advice). Pure functions, no I/O.
 
+import { addDays } from "./local-day";
+
 /** One day of a week as the summary needs it. `logged` = at least one meal was entered that day. */
 export interface NutritionWeekDay {
   /** local date YYYY-MM-DD */
   date: string;
   logged: boolean;
+  /** today, still being logged: counted as logged for coverage but left out of averages and checks */
+  open?: boolean;
   eatenKcal: number;
   eatenProteinG: number;
   eatenCarbsG: number;
@@ -37,15 +41,39 @@ export const MIN_LOGGED_DAYS_FOR_SUMMARY = 3;
 /** Protein per kg is an average over the week, so it needs a little more data than the rest of the summary. */
 export const MIN_LOGGED_DAYS_FOR_PROTEIN = 4;
 
+export interface LoggingCoverage {
+  /** distinct logged days in the 7 days ending today (today included) */
+  last7: number;
+  /** distinct logged days in the 14 days ending today */
+  last14: number;
+  /** how many more logged days the weekly summary needs; 0 once enough */
+  missingForSummary: number;
+}
+
+/**
+ * Neutral logging coverage for "3 of 7 days logged" lines. `loggedDays` are local YYYY-MM-DD dates with at least one
+ * meal (duplicates and dates outside the window are ignored); `today` is the local date. Counts only; no judgement.
+ */
+export function loggingCoverage(loggedDays: Iterable<string>, today: string): LoggingCoverage {
+  const set = new Set(loggedDays);
+  const count = (n: number) => {
+    let c = 0;
+    for (let i = 0; i < n; i++) if (set.has(addDays(today, -i))) c += 1;
+    return c;
+  };
+  const last7 = count(7);
+  return { last7, last14: count(14), missingForSummary: Math.max(0, MIN_LOGGED_DAYS_FOR_SUMMARY - last7) };
+}
+
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
 /**
- * Summarises a week of nutrition. Returns null when fewer than `MIN_LOGGED_DAYS_FOR_SUMMARY` days were logged —
+ * Summarises a week of nutrition. Returns null when fewer than `MIN_LOGGED_DAYS_FOR_SUMMARY` finished days were logged (an `open` day is ignored) —
  * an empty day is "not logged", never "ate nothing", so unlogged days never lower the averages.
  */
 export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weightKg?: number | null): WeeklyNutritionSummary | null {
-  const logged = days.filter((d) => d.logged);
+  const logged = days.filter((d) => d.logged && d.open !== true);
   if (logged.length < MIN_LOGGED_DAYS_FOR_SUMMARY) return null;
 
   const avgKcal = mean(logged.map((d) => clean(d.eatenKcal)));

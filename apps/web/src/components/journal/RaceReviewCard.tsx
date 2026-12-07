@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useEffect, useState } from "react";
 import type { Split } from "@wydolni/core/activity-analysis";
 import { pacingPlan } from "@wydolni/core/race-plan";
@@ -43,10 +44,7 @@ export function RaceReviewCard({ activityId, source, splits }: { activityId: str
   const { review, raceName } = loaded;
   return (
     <Card className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-ink">{t("journal.raceReview.title")}</h2>
-        <p className="text-sm text-muted">{t("journal.raceReview.note", { race: raceName })}</p>
-      </header>
+      <SectionTitle size="lg" note={t("journal.raceReview.note", { race: raceName })}>{t("journal.raceReview.title")}</SectionTitle>
       <ul className="flex max-w-prose flex-col gap-1 text-md text-ink">
         {review.summary.map((line) => (
           <li key={line}>{line}</li>

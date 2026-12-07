@@ -7,6 +7,7 @@ import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/narzedzia/grupy-tempa";
 
@@ -40,7 +41,7 @@ export default function PaceGroupsPage() {
         <PaceGroupsTool />
       </Card>
       <section className="flex max-w-prose flex-col gap-2 print:hidden">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.paceGroups.seoHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.paceGroups.seoHeading")}</SectionTitle>
         <p className="text-md text-ink">{t("calc.paceGroups.seoText")}</p>
         <p className="text-md text-ink">
           <Link href="/narzedzia/trening-grupowy" className="underline">{t("calc.groupSession.title")}</Link>

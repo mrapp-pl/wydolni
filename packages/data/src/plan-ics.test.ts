@@ -56,4 +56,12 @@ describe("planRangeToIcs", () => {
     expect(planRangeToIcs([day({ day: "2026-12-20" })], week, "Wydolni", now)).toBeNull();
     expect(planRangeToIcs([], week, "Wydolni", now)).toBeNull();
   });
+
+  it("supports a single-day range (today's session)", () => {
+    const days = [day({ id: "a", day: "2026-12-06", title: "Today 8 km" }), day({ id: "b", day: "2026-12-07", title: "Tomorrow" })];
+    const result = planRangeToIcs(days, { from: "2026-12-06", to: "2026-12-06" }, "Wydolni", now);
+    expect(result?.eventCount).toBe(1);
+    expect(result?.ics).toContain("Today 8 km");
+    expect(result?.ics).not.toContain("Tomorrow");
+  });
 });

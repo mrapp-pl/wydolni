@@ -7,7 +7,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
-import { Card } from "@/components/ui/Card";
+import { Loading } from "@/components/plan/ui";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
@@ -46,16 +46,12 @@ export function NutritionScreen() {
   const day = picked ?? (fromLink && isDay(fromLink) ? fromLink : today);
   const repos = useRepos();
   const { states } = useConsents();
-  const { data, reload } = useDayData(repos, day, states ? states.health_data.granted : null);
+  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null);
 
   if (!day || !data) {
     return (
       <PanelPage title={t("panel.nutrition.title")} backToMore>
-        <Card>
-          <p className="text-sm text-muted" role="status">
-            {t("common.loading")}
-          </p>
-        </Card>
+        <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />
       </PanelPage>
     );
   }
@@ -63,8 +59,11 @@ export function NutritionScreen() {
   const model = computeDay(data);
 
   return (
-    <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={setPicked} />} backToMore>
-      <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
+    <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={(d) => setPicked(d === today ? null : d)} />} backToMore>
+      {/* The chips jump to cards that sit behind the consents, so they only show once both are granted. */}
+      {states?.nutrition_data.granted && states.health_data.granted ? (
+        <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
+      ) : null}
 
       <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col gap-4">

@@ -5,7 +5,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { readinessView } from "./readiness-model";
+import { readinessSignals, readinessView } from "./readiness-model";
 
 /**
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: rendered only on the
@@ -13,6 +13,7 @@ import { readinessView } from "./readiness-model";
  */
 export function ReadinessCard({ days, today }: { days: readonly TrendDay[]; today: string }) {
   const view = readinessView(days, today);
+  const signals = readinessSignals(days, today);
   return (
     <Card className="flex flex-col gap-2" aria-labelledby="readiness-title">
       <div id="readiness-title">
@@ -38,6 +39,20 @@ export function ReadinessCard({ days, today }: { days: readonly TrendDay[]; toda
                 ))}
               </ul>
             )}
+          </details>
+          <details className="text-sm text-ink">
+            <summary className="min-h-11 cursor-pointer py-3 font-medium">{t("dashboard.readiness.breakdown.title")}</summary>
+            <ul className="flex flex-col gap-1">
+              {signals.map((s) => (
+                <li key={s.key}>
+                  {t(`dashboard.readiness.breakdown.${s.key}.${s.state === "noData" ? "noData" : s.baseline === undefined ? "today" : "vsBaseline"}`, {
+                    value: s.value ?? "",
+                    baseline: s.baseline ?? "",
+                  })}
+                  {s.state === "flagged" ? ` — ${t("dashboard.readiness.breakdown.flagged")}` : ""}
+                </li>
+              ))}
+            </ul>
           </details>
           <p className="text-sm text-muted">{t("dashboard.readiness.note")}</p>
         </>

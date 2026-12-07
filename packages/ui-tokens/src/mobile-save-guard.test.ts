@@ -8,6 +8,7 @@ const FORMS: { file: string; saving: RegExp }[] = [
   { file: "components/shoes/ShoesList.tsx", saving: /disabled=\{saving\}/ },
   { file: "app/(tabs)/cele.tsx", saving: /disabled=\{saving \|\|/ },
   { file: "components/race/RaceHubScreen.tsx", saving: /disabled=\{ownSaving\}/ },
+  { file: "components/nutrition/AddMeal.tsx", saving: /disabled=\{saving\}/ },
 ];
 
 describe("mobile add-forms save guard", () => {

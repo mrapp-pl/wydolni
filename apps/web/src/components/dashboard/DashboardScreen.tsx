@@ -29,6 +29,7 @@ import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { ReadinessCard } from "./ReadinessCard";
+import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
 import {
@@ -261,6 +262,8 @@ export function DashboardScreen() {
           {showRun && data.hasUpcomingPlan && !breakShown ? (
             <AdherenceCard today={today} onApplied={reload} />
           ) : null}
+
+          {wantFood ? <YesterdayNudgeCard repos={nutritionRepos} today={today} /> : null}
 
           <div className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <TodayCard

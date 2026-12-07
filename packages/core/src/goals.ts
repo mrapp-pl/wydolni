@@ -10,7 +10,6 @@ export type GoalKind = "weight" | "steps" | "sleep" | "weeklyKm" | "raceTime";
 export const GOAL_KINDS: readonly GoalKind[] = ["weight", "steps", "sleep", "weeklyKm", "raceTime"];
 
 export type WeightDirection = "lose" | "gain" | "maintain";
-export const WEIGHT_DIRECTIONS: readonly WeightDirection[] = ["lose", "gain", "maintain"];
 
 /** Energia w 1 kg masy ciała (przybliżenie do prognoz). */
 export const KCAL_PER_KG = 7700;

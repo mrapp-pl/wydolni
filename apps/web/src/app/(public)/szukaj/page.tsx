@@ -7,7 +7,7 @@ import { GLOSSARY, glossarySlug } from "@wydolni/core/glossary";
 import { PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
 import { raceSearchEntries } from "@wydolni/core/race-search";
 import type { SearchEntry } from "@wydolni/core/site-search";
-import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { CALCULATORS } from "@/components/calc/registry";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SiteSearch } from "@/components/site/SiteSearch";

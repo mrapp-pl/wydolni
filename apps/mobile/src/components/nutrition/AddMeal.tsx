@@ -1,7 +1,7 @@
 // Dodawanie posiłku na telefonie: jedna wyszukiwarka (własne produkty od razu, Open Food Facts na żądanie przez serwer),
 // ulubione i ostatnie, skaner kodów, szablony, szybkie kcal; ilość w g / porcjach / sztukach.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
 import { warsawHour } from "@wydolni/core/activity-model";
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { PortionStepper } from "@/components/ui/PortionStepper";
+import { useToast } from "@/components/ui/Toast";
 import { useAppTheme } from "@/theme";
 import { BarcodeScanner, OffAttribution } from "./BarcodeScanner";
 import { offAvailable, offLookup } from "./offClient";
@@ -82,6 +83,7 @@ function FoodRow({ food, favorite, onPick, onToggle }: { food: Food; favorite: b
 
 export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: NutritionRepo; onSaved: () => void }) {
   const { c } = useAppTheme();
+  const toast = useToast();
   const [mealType, setMealType] = useState<MealType>(defaultMealType);
   const [templateScale, setTemplateScale] = useState("1");
   const [source, setSource] = useState<Source>("search");
@@ -94,6 +96,9 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   const [scanner, setScanner] = useState(false);
   const [tried, setTried] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const savingRef = useRef(false); // synchronous guard: two taps before the state re-render
 
   const [eatAgain, setEatAgain] = useState<Food[]>([]);
   const { day } = data;
@@ -160,7 +165,13 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     onSaved();
   }
 
-  function done(name: string) {
+  /** Confirms a save with a shared toast whose "Undo" removes exactly the entries just added. */
+  function confirmWithUndo(message: string, ids: readonly string[]) {
+    toast.show({ message, undoLabel: t("common.undo"), onUndo: () => void repo.removeMeals(ids).then(() => { setStatus(null); onSaved(); }) });
+  }
+
+  function done(name: string, ids: readonly string[]) {
+    confirmWithUndo(t("nutrition.add.added", { name }), ids);
     setStatus(t("nutrition.add.added", { name }));
     setPicked(null);
     setTried(false);
@@ -168,19 +179,35 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     onSaved();
   }
 
+  /** One write at a time; a rejected write keeps the form values and shows the shared save error. */
   async function submit() {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      await save();
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  async function save() {
     setTried(true);
     if (source === "search" && picked?.kind === "food") {
       if (!entry) return;
-      await repo.addMeal({ day: data.day, meal_type: mealType, name: picked.food.name, ...entry });
-      done(picked.food.name);
+      const row = await repo.addMeal({ day: data.day, meal_type: mealType, name: picked.food.name, ...entry });
+      done(picked.food.name, [row.id]);
     } else if (source === "search" && picked?.kind === "off") {
       if (a === null || Number.isNaN(a)) return;
       const saved = await repo.addFood(offToFoodInput(picked.food));
       const e = foodEntry(saved, a, "g");
       if (!e) return;
-      await repo.addMeal({ day: data.day, meal_type: mealType, name: saved.name, ...e });
-      done(saved.name);
+      const row = await repo.addMeal({ day: data.day, meal_type: mealType, name: saved.name, ...e });
+      done(saved.name, [row.id]);
     } else if (source === "quick") {
       const k = readNumber(quick.kcal, 0, 10000);
       const p = readNumber(quick.protein, 0, 1000);
@@ -188,8 +215,8 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
       const f = readNumber(quick.fat, 0, 1000);
       if (k === null || [k, p, c, f].some((v) => Number.isNaN(v))) return;
       const name = quick.name.trim() || t("nutrition.add.quickDefaultName");
-      await repo.addMeal({ day: data.day, meal_type: mealType, name, kcal: k, protein_g: p, carbs_g: c, fat_g: f });
-      done(name);
+      const row = await repo.addMeal({ day: data.day, meal_type: mealType, name, kcal: k, protein_g: p, carbs_g: c, fat_g: f });
+      done(name, [row.id]);
     }
   }
 
@@ -265,7 +292,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
                 : t("nutrition.kcal", { value: fmt(offPreview!.kcal, 0) })}
             </AppText>
           ) : null}
-          <Button label={picked.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")} onPress={() => void submit()} />
+          <Button label={picked.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")} onPress={() => void submit()} disabled={saving} />
           <Button label={t("nutrition.off.change")} variant="ghost" onPress={() => setPicked(null)} />
         </View>
       ) : null}
@@ -451,8 +478,9 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
                   variant="secondary"
                   accessibilityLabel={t("nutrition.add.addTemplateItem", { name: tpl.name })}
                   onPress={() =>
-                    void repo.applyTemplate(tpl.id, data.day, mealType, Number(templateScale)).then(() => {
+                    void repo.applyTemplateTracked(tpl.id, data.day, mealType, Number(templateScale)).then((ids) => {
                       setStatus(t("nutrition.add.templateAdded", { name: tpl.name }));
+                      if (ids.length > 0) confirmWithUndo(t("nutrition.add.templateAdded", { name: tpl.name }), ids);
                       onSaved();
                     })
                   }
@@ -482,8 +510,14 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
             </View>
           </View>
           <Field label={t("nutrition.add.quickName")} value={quick.name} onChangeText={(v) => setQuick({ ...quick, name: v })} />
-          <Button label={t("nutrition.add.submit")} onPress={() => void submit()} />
+          <Button label={t("nutrition.add.submit")} onPress={() => void submit()} disabled={saving} />
         </>
+      ) : null}
+
+      {saveFailed ? (
+        <AppText tone="bad" accessibilityLiveRegion="polite">
+          {t("common.saveError")}
+        </AppText>
       ) : null}
 
       {status ? (

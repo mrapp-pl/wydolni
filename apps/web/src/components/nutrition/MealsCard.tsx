@@ -5,7 +5,7 @@ import { addDays, isDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { MEAL_TYPES, mealToItem, type LastMeal, type Meal, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { dayLabel } from "@/components/plan/format";
 import { Card } from "@/components/ui/Card";
@@ -50,7 +50,7 @@ function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: 
     const [fromDay, toDay] = direction === "from" ? [other, day] : [day, other];
     const ids = await repos.nutrition.copyMealsTracked(fromDay, toDay, { fromType: what === "all" ? null : what });
     if (ids.length === 0) return onDone(t("nutrition.meals.copyNothing"));
-    onDone(direction === "from" ? t("nutrition.meals.copied", { count: ids.length }) : t("nutrition.meals.copiedTo", { count: ids.length, day: other }), ids);
+    onDone(direction === "from" ? tp("nutrition.meals.copied", ids.length) : tp("nutrition.meals.copiedTo", ids.length, { day: other }), ids);
   }
 
   return (
@@ -172,7 +172,7 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
 
   async function copyYesterday() {
     const count = await repos.nutrition.copyMeals(addDays(data.day, -1), data.day);
-    setStatus(count > 0 ? t("nutrition.meals.copied", { count }) : t("nutrition.meals.copyNothing"));
+    setStatus(count > 0 ? tp("nutrition.meals.copied", count) : t("nutrition.meals.copyNothing"));
     onSaved();
   }
 

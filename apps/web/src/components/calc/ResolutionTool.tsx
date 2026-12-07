@@ -14,6 +14,7 @@ import { useTransientState } from "@/components/ui/useTransientState";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { resolutionImage } from "./resolutionImage";
 import { CalcField, LiveAnnounce, SelectField, fieldClass, numberValue } from "./fields-base";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const monthLabel = (ym: string): string =>
   new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ym}-15T12:00:00Z`));
@@ -108,7 +109,7 @@ export function ResolutionTool({ messages }: { messages: ScopedMessages }) {
         {result && !result.ok ? <p role="alert" className="text-md text-bad">{t(`plany.resolution.issues.${result.issue}` as MessageKey)}</p> : null}
         {result?.ok ? (
           <>
-            <h2 className="text-lg font-semibold text-ink">{t("plany.resolution.resultTitle")}</h2>
+            <SectionTitle size="lg">{t("plany.resolution.resultTitle")}</SectionTitle>
             <p aria-hidden="true" className="max-w-prose text-md text-ink">
               {t(result.tooAmbitious ? "plany.resolution.summaryTight" : "plany.resolution.summaryOk", { weeks: tp("plany.resolution.weeks", result.weeksAvailable), km: km(result.reachedKm) })}
             </p>
@@ -159,7 +160,7 @@ export function ResolutionTool({ messages }: { messages: ScopedMessages }) {
       </div>
       {result?.ok ? <p className="max-w-prose text-sm text-muted">{t("plany.resolution.card.hint")}</p> : null}
       <nav aria-label={t("plany.resolution.nextTitle")} className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-ink">{t("plany.resolution.nextTitle")}</h2>
+        <SectionTitle size="lg">{t("plany.resolution.nextTitle")}</SectionTitle>
         <ul className="list-none p-0 text-md">
           <li><Link href="/plan-na-cel" className="inline-flex min-h-11 items-center underline">{t("plany.resolution.goalPlan")}</Link></li>
           <li><Link href="/kalkulatory/cel-roczny" className="inline-flex min-h-11 items-center underline">{t("plany.resolution.annualGoal")}</Link></li>

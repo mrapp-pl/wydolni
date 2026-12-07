@@ -2,9 +2,10 @@
 // ulubione, skaner kodów, szybkie kcal), jakość dnia, woda, eksport miesięczny i dane do wyliczeń.
 // Liczenie wyłącznie przez @wydolni/core; dane w trybie lokalnym (AsyncStorage) przez @wydolni/data.
 
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RefreshControl, View } from "react-native";
+import { AppState, RefreshControl, View } from "react-native";
+import { followToday } from "@wydolni/core/calendar";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import { DAY_KINDS, carbsTargetLabel, dayBalance, mealTotals } from "@wydolni/core/meals";
 import { WATER } from "@wydolni/core/water";
@@ -186,6 +187,31 @@ export function NutritionDay() {
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  // „Dzisiaj” z chwili ostatniego sprawdzenia: po północy użytkownik, który oglądał dzisiejszy dzień, przechodzi na nowy.
+  const todayRef = useRef(day);
+  const mounted = useRef(false);
+  const syncToday = useCallback(() => {
+    if (!mounted.current) {
+      mounted.current = true; // first focus: the initial load is already running
+      return;
+    }
+    const now = localDay();
+    const prev = todayRef.current;
+    todayRef.current = now;
+    setDay((viewed) => followToday(viewed, prev, now));
+    reload(); // data may have changed elsewhere; old data stays on screen until the new arrives
+  }, [reload]);
+  useFocusEffect(
+    useCallback(() => {
+      syncToday();
+    }, [syncToday]),
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (status) => {
+      if (status === "active") syncToday();
+    });
+    return () => sub.remove();
+  }, [syncToday]);
   // Skok z „Szybkiego dodawania” (Dziś): ?focus=meal|water przewija do sekcji, gdy dane są już wczytane.
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const scrollRef = useRef<ScreenHandle>(null);

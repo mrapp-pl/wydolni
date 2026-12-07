@@ -5,6 +5,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/pierwszy-bieg-na-50-km";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -74,7 +75,7 @@ export default function GuideFirst50kPage() {
       >
         {SECTIONS.map((s) => (
           <section key={s} className="flex max-w-prose flex-col gap-2">
-            <h2 className="text-lg font-semibold text-ink">{tc(`guides.first50k.${s}Title` as ContentKey)}</h2>
+            <SectionTitle size="lg">{tc(`guides.first50k.${s}Title` as ContentKey)}</SectionTitle>
             <p className="text-md text-ink">{tc(`guides.first50k.${s}Body` as ContentKey)}</p>
           </section>
         ))}

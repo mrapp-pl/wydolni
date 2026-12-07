@@ -38,6 +38,14 @@ export function dayChanged(storedDay: string | null, currentDay: string = todayL
   return storedDay !== null && storedDay !== currentDay;
 }
 
+/**
+ * Który dzień pokazać po wznowieniu aplikacji lub powrocie na ekran: jeśli użytkownik oglądał „dzisiaj” z chwili wczytania
+ * i minęła północ, przechodzimy na nowe „dzisiaj”; świadomie wybrany inny dzień zostaje bez zmian.
+ */
+export function followToday(viewedDay: string, loadedToday: string | null, currentDay: string = todayLocal()): string {
+  return loadedToday !== null && loadedToday !== currentDay && viewedDay === loadedToday ? currentDay : viewedDay;
+}
+
 /** Dzisiejsza data w strefie aplikacji (domyślnie Europe/Warsaw). */
 export function todayLocal(now: Date = new Date(), timeZone: string = APP_TIME_ZONE): string {
   if (Number.isNaN(now.getTime())) throw new Error("Niepoprawna data bieżąca");

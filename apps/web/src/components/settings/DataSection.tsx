@@ -21,6 +21,7 @@ import { Field } from "@/components/ui/Field";
 import { useAccount } from "@/lib/account";
 import { getStore } from "@/lib/data";
 import { Notice } from "@/components/ui/Notice";
+import { MoreExports } from "./MoreExports";
 
 type Counts = Record<LocalCollectionName, number>;
 
@@ -145,6 +146,7 @@ export function DataSection({ onDeleted }: { onDeleted: () => void }) {
           {t("settings.data.export.action")}
         </Button>
         {notice("export")}
+        <MoreExports />
       </div>
 
       <div className="flex flex-col gap-3 border-t border-line pt-6">

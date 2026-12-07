@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { formatDecimal, kmEffort } from "@wydolni/core/calculators";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/trasa-biegu-gorskiego";
 
@@ -58,7 +58,7 @@ export default function TrailRouteGuidePage() {
     body: "gainBody" | "effortBody" | "paceBody" | "cutoffBody" | "sourcesBody",
   ) => (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{t(`trailGuide.${title}`)}</h2>
+      <SectionTitle size="lg">{t(`trailGuide.${title}`)}</SectionTitle>
       <p className="text-md text-ink">{t(`trailGuide.${body}`)}</p>
     </section>
   );
@@ -108,7 +108,7 @@ export default function TrailRouteGuidePage() {
         {section("paceTitle", "paceBody")}
         {section("cutoffTitle", "cutoffBody")}
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{t("trailGuide.mistakesTitle")}</h2>
+          <SectionTitle size="lg">{t("trailGuide.mistakesTitle")}</SectionTitle>
           <ul className="list-disc pl-5 text-md text-ink">
             {([1, 2, 3] as const).map((n) => (
               <li key={n}>{t(`trailGuide.mistakes.m${n}`)}</li>

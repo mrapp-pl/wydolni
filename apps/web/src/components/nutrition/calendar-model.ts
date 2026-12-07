@@ -7,7 +7,8 @@ import { addDays, localDay } from "@wydolni/core/local-day";
 import { monthGrid, weekDates } from "@wydolni/core/calendar";
 import { type NutritionCalendarMonth, type NutritionDayFacts, nutritionCalendarMonth } from "@wydolni/core/nutrition-calendar";
 import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
-import { RUN_SPORTS, resolveNutritionDay } from "@wydolni/data/nutrition-day";
+import { calendarTrainingFacts } from "@wydolni/data/calendar-training";
+import { resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { Repos } from "./model";
 
 async function loadMonth(repos: Repos, date: string, health: boolean, today: string | null): Promise<NutritionCalendarMonth> {
@@ -38,8 +39,7 @@ async function loadMonth(repos: Repos, date: string, health: boolean, today: str
   for (const week of grid) {
     for (const day of week) {
       const e = eaten.get(day);
-      const trained = (activities ?? []).some((a) => a.local_date === day && RUN_SPORTS.has(a.sport)) || (planDays ?? []).some((p) => p.day === day && p.status === "done");
-      const trainingPlanned = (planDays ?? []).some((p) => p.day === day && p.status !== "skipped" && (p.planned_distance_m ?? 0) > 0);
+      const { trained, trainingPlanned, plannedTitle, plannedDistanceM } = calendarTrainingFacts(day, activities, planDays);
       const resolved = resolveNutritionDay({
         day,
         settings,
@@ -55,25 +55,38 @@ async function loadMonth(repos: Repos, date: string, health: boolean, today: str
           planDays: planDays ? planDays.filter((p) => weekDates(day).includes(p.day)) : null,
         },
       });
-      const weight = wellness.find((w) => w.day === day)?.weight_kg ?? null;
-      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, weightKg: weight });
+      const wellnessDay = wellness.find((w) => w.day === day);
+      const weight = wellnessDay?.weight_kg ?? null;
+      const sleepLogged = (wellnessDay?.sleep_minutes ?? 0) > 0;
+      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight, sleepLogged });
     }
   }
   return nutritionCalendarMonth(date, facts, today);
 }
 
-/** Month data + reload; null while loading or when the month changes. */
+/** Month data + retry; `data` is null while loading, when the month changes or after a failed load (`error`). */
 export function useMonthData(repos: Repos, month: string | null, health: boolean | null, today: string | null) {
-  const [state, setState] = useState<{ month: string; data: NutritionCalendarMonth } | null>(null);
+  const [state, setState] = useState<{ month: string; data: NutritionCalendarMonth | null; failed: boolean } | null>(null);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     if (!month || health === null) return;
     let cancelled = false;
-    void loadMonth(repos, month, health, today).then((data) => {
-      if (!cancelled) setState({ month, data });
-    });
+    void loadMonth(repos, month, health, today).then(
+      (data) => {
+        if (!cancelled) setState({ month, data, failed: false });
+      },
+      () => {
+        if (!cancelled) setState({ month, data: null, failed: true });
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [repos, month, health, today]);
-  return state && state.month === month ? state.data : null;
+  }, [repos, month, health, today, version]);
+  const current = state && state.month === month ? state : null;
+  const retry = () => {
+    setState(null);
+    setVersion((v) => v + 1);
+  };
+  return { data: current?.data ?? null, error: current?.failed ?? false, retry };
 }

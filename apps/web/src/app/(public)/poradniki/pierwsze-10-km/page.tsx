@@ -6,6 +6,7 @@ import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/pierwsze-10-km";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -76,7 +77,7 @@ export default function First10kGuidePage() {
       >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc(`guides.first10k.${s}Title`)}</h2>
+          <SectionTitle size="lg">{tc(`guides.first10k.${s}Title`)}</SectionTitle>
           <p className="text-md text-ink">{tc(`guides.first10k.${s}Body`)}</p>
         </section>
       ))}

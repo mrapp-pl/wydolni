@@ -136,6 +136,7 @@ export const plGoals = {
     raceOnTrack: "Prognoza mieści się w celu",
     raceGap: "brakuje {value}",
     noPrediction: "Prognoza pojawi się po uzupełnieniu wyniku w Profilu.",
+    saveError: "Nie udało się zapisać celu. Spróbuj ponownie.",
     errors: {
       time: "Wpisz czas w formacie g:mm:ss albo mm:ss.",
       race: "Wybierz start.",
@@ -240,6 +241,7 @@ export const plGoals = {
       listLabel: "Treningi tygodnia",
       empty: "Nie ma planu na ten tydzień. Gdy go dodasz, zobaczysz tu, co zostało zrobione.",
       note: "Opis zapisów z Twojego planu i dziennika, nie ocena.",
+      openPlan: "Otwórz plan",
     },
     volume: {
       title: "Ostatnie 7 dni biegania",
@@ -283,6 +285,14 @@ export const plGoals = {
       title: "Ten tydzień",
       none: "Za mało danych na obserwacje. Zapisz coś z co najmniej 3 dni tygodnia (trening, wagę, sen albo kroki).",
       note: "To obserwacje z Twoich zapisów, nie ocena zdrowia.",
+    },
+    deltas: {
+      title: "Na tle poprzedniego tygodnia",
+      kcal: "Średnio kcal: {value} ({delta} kcal{pct})",
+      runKm: "Bieganie: {value} km ({delta} km{pct})",
+      sleepHours: "Sen: {value} h ({delta} h{pct})",
+      weightKg: "Waga (średnia): {value} kg ({delta} kg{pct})",
+      note: "Ostatnie 7 dni wobec 7 dni wcześniej, tylko tam, gdzie w obu tygodniach jest dość zapisów.",
     },
     insightsNone: "Za mało danych na zależności — potrzebujemy co najmniej 5 dni w każdej grupie (np. krótszy i dłuższy sen).",
     insightsNote: "To obserwacje z Twoich zapisów, nie diagnoza.",
