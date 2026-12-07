@@ -201,3 +201,37 @@ describe("sleepLogged marker (#1383)", () => {
     expect(cells.find((c) => c.date === "2026-12-03")!.sleepLogged).toBe(false);
   });
 });
+
+describe("races on the calendar", () => {
+  const cell = (m: ReturnType<typeof nutritionCalendarMonth>, d: string) => m.weeks.flat().find((c) => c.date === d)!;
+
+  it("shows two races on one day, planned first then the longer one, and ignores nameless ones", () => {
+    const facts = new Map<string, NutritionDayFacts>([
+      [
+        "2026-12-13",
+        {
+          ...f(0, 2000),
+          races: [
+            { name: "  5 km parkrun ", distanceM: 5000, status: "planned" },
+            { name: "Półmaraton", distanceM: 21097.5, status: "planned" },
+            { name: "Old one", distanceM: 10000, status: "finished" },
+            { name: "  ", distanceM: 10000, status: "planned" },
+          ],
+        },
+      ],
+    ]);
+    const races = cell(nutritionCalendarMonth("2026-12-01", facts), "2026-12-13").races;
+    expect(races.map((r) => r.name)).toEqual(["Półmaraton", "5 km parkrun", "Old one"]);
+  });
+
+  it("keeps non-planned races (muted by the UI, not hidden) and drops a bad distance to null", () => {
+    const facts = new Map<string, NutritionDayFacts>([["2026-12-06", { eatenKcal: 0, mealCount: 0, targetKcal: null, races: [{ name: "Cross", distanceM: Number.NaN, status: "dns" }] }]]);
+    expect(cell(nutritionCalendarMonth("2026-12-01", facts), "2026-12-06").races).toEqual([{ name: "Cross", distanceM: null, status: "dns" }]);
+  });
+
+  it("has no races for a day without any and for a race outside the grid", () => {
+    const facts = new Map<string, NutritionDayFacts>([["2027-03-01", { eatenKcal: 0, mealCount: 0, targetKcal: null, races: [{ name: "Far", distanceM: 10000, status: "planned" }] }]]);
+    const m = nutritionCalendarMonth("2026-12-01", facts);
+    expect(m.weeks.flat().every((c) => c.races.length === 0)).toBe(true);
+  });
+});

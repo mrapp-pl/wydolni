@@ -3,12 +3,13 @@
 
 import { addDays, localDay } from "@wydolni/core/local-day";
 import { monthGrid, weekDates } from "@wydolni/core/calendar";
-import { type NutritionCalendarMonth, type NutritionDayFacts, nutritionCalendarMonth } from "@wydolni/core/nutrition-calendar";
+import { type CalendarRace, type NutritionCalendarMonth, type NutritionDayFacts, nutritionCalendarMonth } from "@wydolni/core/nutrition-calendar";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import { calendarTrainingFacts } from "./calendar-training";
 import { resolveNutritionDay } from "./nutrition-day";
 import type { NutritionRepo } from "./nutrition";
 import type { KeyValueStore } from "./store";
+import { createRacesRepo } from "./races";
 import type { WellnessRepo } from "./wellness";
 
 /** The repos the loader reads; both apps build them from their own store. */
@@ -22,6 +23,14 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
   const grid = monthGrid(date);
   const from = grid[0]![0]!;
   const to = grid[grid.length - 1]![6]!;
+  const raceRows = await createRacesRepo(repos.store).list();
+  const racesByDay = new Map<string, CalendarRace[]>();
+  for (const r of raceRows) {
+    if (r.race_date < from || r.race_date > to) continue;
+    const list = racesByDay.get(r.race_date) ?? [];
+    list.push({ name: r.name, distanceM: r.distance_m, status: r.status });
+    racesByDay.set(r.race_date, list);
+  }
   const [meals, nutritionDays, planDays, activities, settings, profile, wellness, goal] = await Promise.all([
     repos.nutrition.mealsBetween(from, to),
     repos.nutrition.nutritionDaysBetween(from, to),
@@ -65,7 +74,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
       const wellnessDay = wellness.find((w) => w.day === day);
       const weight = wellnessDay?.weight_kg ?? null;
       const sleepLogged = (wellnessDay?.sleep_minutes ?? 0) > 0;
-      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight, sleepLogged });
+      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight, sleepLogged, races: racesByDay.get(day) });
     }
   }
   return nutritionCalendarMonth(date, facts, today);

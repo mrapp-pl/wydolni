@@ -205,6 +205,7 @@ function CalendarBody() {
                       </View>
                       <AppText variant="caption" importantForAccessibility="no-hide-descendants" style={{ height: 16 }}>
                         {cell.training ? TRAINING_MARK[cell.training] : ""}
+                        {cell.races.length > 0 ? "⚑" : ""}
                       </AppText>
                     </Pressable>
                   ))}
@@ -213,7 +214,7 @@ function CalendarBody() {
             </View>
           )}
           <View style={{ gap: space.xs }}>
-            {(["onTarget", "under", "over", "open", "trained"] as const).map((k) => (
+            {(["onTarget", "under", "over", "open", "trained", "race"] as const).map((k) => (
               <AppText key={k} variant="caption" tone="muted">
                 {t(`nutrition.calendar.legend.${k}`)}
               </AppText>

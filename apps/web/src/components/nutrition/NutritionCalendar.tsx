@@ -35,19 +35,28 @@ function weekLabel(week: NutritionCalendarCell[] | null): string {
   return t("nutrition.calendar.weekRange", { from: f(week[0]!.date), to: f(week[6]!.date) });
 }
 
+/** Races of the day as words: "start: name, 10 km"; a race that is not planned any more says its status instead of hiding. */
+export function raceLines(c: NutritionCalendarCell): string[] {
+  return c.races.map((r) => {
+    const base = r.distanceM !== null ? t("nutrition.calendar.race", { name: r.name, km: fmt(r.distanceM / 1000, 1) }) : t("nutrition.calendar.raceNoKm", { name: r.name });
+    return r.status === "planned" ? base : `${base} (${t(`nutrition.calendar.raceStatus.${r.status}`)})`;
+  });
+}
+
 /** One spoken label per cell: date, kcal vs target, status, training (done / planned / missed), weight and sleep marks. */
 export function cellLabel(c: NutritionCalendarCell, health: boolean): string {
   const date = formatDayLabel(c.date, "weekdayDate");
   const training = c.training ? t(`nutrition.calendar.training.${c.training}`) : null;
   const marks = health ? [c.weightKg !== null ? t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }) : t("nutrition.calendar.weightNotLogged"), t(c.sleepLogged ? "nutrition.calendar.sleepLogged" : "nutrition.calendar.sleepNotLogged")] : [];
-  if (!c.logged) return [date, t("nutrition.calendar.notLogged"), ...(training ? [training] : []), ...marks].join(". ");
+  const races = raceLines(c);
+  if (!c.logged) return [date, t("nutrition.calendar.notLogged"), ...(training ? [training] : []), ...races, ...marks].join(". ");
   const parts = [date, t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) })];
   if (c.targetKcal !== null) parts.push(t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) }));
   if (c.open) parts.push(t("nutrition.calendar.status.open"));
   else if (c.status) parts.push(t(`nutrition.calendar.status.${c.status}`));
   if (training) parts.push(training);
   else if (c.trained) parts.push(t("nutrition.calendar.trained"));
-  parts.push(...marks);
+  parts.push(...races, ...marks);
   return parts.join(". ");
 }
 
@@ -55,6 +64,8 @@ export function cellLabel(c: NutritionCalendarCell, health: boolean): string {
 function Dot({ filled }: { filled: boolean }) {
   return <span className={["inline-block size-1.5 rounded-pill border border-ink", filled ? "bg-ink" : "bg-transparent"].join(" ")} />;
 }
+/** Today is marked with an inset ring so the keyboard focus outline (same accent colour) stays distinguishable. */
+const TODAY_MARK = "ring-2 ring-inset ring-accent";
 
 const TRAINING_MARK = { done: "●", planned: "○", missed: "✕" } as const;
 
@@ -73,6 +84,7 @@ function dayLines(c: NutritionCalendarCell, health: boolean): string[] {
   if (c.training) lines.push(t(`nutrition.calendar.training.${c.training}`));
   const plan = [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x): x is string => x !== null);
   if (plan.length > 0) lines.push(t("nutrition.calendar.plannedSession", { title: plan.join(" · ") }));
+  lines.push(...raceLines(c));
   if (c.weightKg !== null) lines.push(t("nutrition.calendar.weight", { value: fmt(c.weightKg, 1) }));
   else if (health) lines.push(t("nutrition.calendar.weightNotLogged"));
   if (health) lines.push(t(c.sleepLogged ? "nutrition.calendar.sleepLogged" : "nutrition.calendar.sleepNotLogged"));
@@ -197,7 +209,7 @@ export function NutritionCalendar() {
                         className={[
                           "flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm",
                           c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
-                          c.date === today ? "outline outline-2 outline-accent" : "",
+                          c.date === today ? TODAY_MARK : "",
                         ].join(" ")}
                       >
                         <span className="font-semibold first-letter:uppercase">{dayTitle(c.date)}</span>
@@ -236,10 +248,10 @@ export function NutritionCalendar() {
                           aria-label={cellLabel(c, health)}
                           aria-current={c.date === today ? "date" : undefined}
                           className={[
-                            "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong pointer-coarse:min-h-14",
+                            "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-14",
                             c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
                             c.inMonth ? "" : "opacity-40",
-                            c.date === today ? "outline outline-2 outline-accent" : "",
+                            c.date === today ? TODAY_MARK : "",
                           ].join(" ")}
                         >
                           <span className="font-semibold">{Number(c.date.slice(8))}</span>
@@ -251,6 +263,7 @@ export function NutritionCalendar() {
                           </span>
                           <span aria-hidden="true" className="h-3 leading-none text-move">
                             {c.training ? TRAINING_MARK[c.training] : ""}
+                            {c.races.length > 0 ? <span className={c.races.some((r) => r.status === "planned") ? "" : "opacity-50"}>⚑</span> : null}
                           </span>
                           {health ? (
                             <span aria-hidden="true" className="flex h-2 items-center gap-1">
@@ -270,6 +283,7 @@ export function NutritionCalendar() {
                 <li>{t("nutrition.calendar.legend.over")}</li>
                 <li>{t("nutrition.calendar.legend.open")}</li>
                 <li>{t("nutrition.calendar.legend.trained")}</li>
+                <li>{t("nutrition.calendar.legend.race")}</li>
                 {health ? <li>{t("nutrition.calendar.legend.marks")}</li> : null}
               </ul>
             </div>

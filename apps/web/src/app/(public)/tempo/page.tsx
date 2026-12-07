@@ -43,20 +43,21 @@ function PaceTable({ name, rows }: { name: string; rows: readonly TempoHubRow[] 
         <caption className="sr-only">{name}</caption>
         <thead>
           <tr className="border-b border-line text-left text-sm text-muted">
-            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colTarget")}</th>
-            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colPace")}</th>
-            <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.tempoHub.colSpeed")}</th>
+            <th scope="col" className="py-2 pr-2 font-medium sm:pr-3">{tc("calc.tempoHub.colTarget")}</th>
+            <th scope="col" className="py-2 pr-2 font-medium sm:pr-3">{tc("calc.tempoHub.colPace")}</th>
+            <th scope="col" className="hidden py-2 pr-3 font-medium sm:table-cell">{tc("calc.tempoHub.colSpeed")}</th>
             <th scope="col" className="py-2 font-medium">{tc("calc.tempoHub.colPage")}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.targetSeconds} data-search-text={`${name} ${r.time} ${r.pace}`} className="border-b border-line last:border-0">
-              <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.time}</th>
-              <td className="py-2 pr-3 tabular-nums text-ink">
+              <th scope="row" className="py-2 pr-2 text-left sm:pr-3 font-semibold tabular-nums text-ink">{r.time}</th>
+              <td className="py-2 pr-2 tabular-nums text-ink sm:pr-3">
                 {r.pace} {tc("calc.tempoHub.paceUnit")}
               </td>
-              <td className="py-2 pr-3 tabular-nums text-ink">{formatDecimal(r.speedKmh, 1)}</td>
+              {/* Hidden below 640 px so the "Details" link column is not clipped in the scroller (320 px); still in the HTML. */}
+              <td className="hidden py-2 pr-3 tabular-nums text-ink sm:table-cell">{formatDecimal(r.speedKmh, 1)}</td>
               <td className="py-2">
                 {r.slug ? (
                   <Link href={`/tempo/${r.slug}`} className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">

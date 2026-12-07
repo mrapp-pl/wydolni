@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createNutritionRepo } from "./nutrition";
 import { loadMonth } from "./nutrition-calendar-load";
+import { createRacesRepo } from "./races";
 import { memoryStore } from "./store";
 import { createWellnessRepo } from "./wellness";
 
@@ -31,5 +32,23 @@ describe("loadMonth", () => {
     expect(without.weeks.flat().find((c) => c.date === "2026-12-03")?.weightKg).toBeNull();
     const withConsent = await loadMonth({ store, nutrition, wellness }, "2026-12-03", true, "2026-12-07");
     expect(withConsent.weeks.flat().find((c) => c.date === "2026-12-03")?.weightKg).toBe(70);
+  });
+
+  it("puts saved races on their day (any status) and ignores races outside the grid", async () => {
+    const store = memoryStore();
+    const nutrition = createNutritionRepo(store);
+    const wellness = createWellnessRepo(store);
+    const races = createRacesRepo(store);
+    await races.add({ name: "Bieg Mikołajkowy", raceDate: "2026-12-06", distanceKm: 10, priority: "B" });
+    const done = await races.add({ name: "Parkrun", raceDate: "2026-12-06", distanceKm: 5, priority: "C" });
+    await races.update(done.id, { status: "finished" });
+    await races.add({ name: "Daleki start", raceDate: "2027-03-01", distanceKm: 42.195, priority: "A" });
+    const month = await loadMonth({ store, nutrition, wellness }, "2026-12-07", false, "2026-12-07");
+    const cells = month.weeks.flat();
+    expect(cells.find((c) => c.date === "2026-12-06")?.races).toEqual([
+      { name: "Bieg Mikołajkowy", distanceM: 10000, status: "planned" },
+      { name: "Parkrun", distanceM: 5000, status: "finished" },
+    ]);
+    expect(cells.filter((c) => c.races.length > 0)).toHaveLength(1);
   });
 });
