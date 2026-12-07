@@ -12,7 +12,7 @@ function files(dir: string): string[] {
 }
 
 describe("mobile UI primitives live in components/ui (one place, like the web)", () => {
-  it.each(["Badge", "Segmented", "Row", "Notice", "Stat", "StepFlow", "QuickLogRow", "ProgressMeter", "PortionStepper"])("%s exists in components/ui", (name) => {
+  it.each(["Badge", "Segmented", "Row", "Notice", "Stat", "StepFlow", "QuickLogRow", "ProgressMeter", "PortionStepper", "ElevationProfile", "PaceRhythm", "RouteLine"])("%s exists in components/ui", (name) => {
     expect(existsSync(join(root, `components/ui/${name}.tsx`))).toBe(true);
   });
 
