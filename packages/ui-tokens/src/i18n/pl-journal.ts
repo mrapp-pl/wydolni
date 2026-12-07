@@ -291,6 +291,14 @@ export const plJournal = {
     noZones: "Żeby zobaczyć czas w strefach, ustaw w profilu maksymalne tętno albo tętno progowe.",
     setup: "Ustaw strefy tętna",
   },
+  weekEffort: {
+    title: "Wysiłek w tym tygodniu",
+    note: "Z tętna zapisanego w treningach i Twoich stref z profilu; treningi bez tętna są pomijane. Opis, nie cel.",
+    mostlyEasy: "Większość tego tygodnia to spokojny wysiłek: {easy}% czasu w strefie spokojnej, {hard}% w progu i mocno.",
+    mostlyHard: "W tym tygodniu sporo czasu było w progu i mocno: {hard}% czasu, a {easy}% w strefie spokojnej.",
+    mixed: "Ten tydzień był mieszany: {easy}% czasu w strefie spokojnej, {hard}% w progu i mocno.",
+    basis: "Na podstawie treningów z tętnem: {count}.",
+  },
   efforts: {
     title: "Najlepsze odcinki w tym treningu",
     note: "Najszybsze okna w jednym biegu: 5 km, 10 km oraz 20 i 30 minut.",
