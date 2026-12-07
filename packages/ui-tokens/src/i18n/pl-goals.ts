@@ -221,6 +221,8 @@ export const plGoals = {
     hrv: "HRV",
     mood: "Nastrój",
     energy: "Energia",
+    startNow: "{start} → {now} ({change})",
+    flatNote: "Prawie bez zmian — słupki wyrównane.",
     average: "średnio {value}",
     change: "zmiana {value}",
     vsPrevious: "{value} wobec poprzednich {count} tyg.",
