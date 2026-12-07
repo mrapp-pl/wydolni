@@ -412,3 +412,15 @@ export function mealTypeForHour(hour: number): "breakfast" | "second_breakfast" 
   if (hour < 21) return "dinner";
   return "snack";
 }
+
+/**
+ * Nutrient columns of a logged meal rescaled from `fromServings` to `toServings` (e.g. a recipe meal edited
+ * from 1 to 2 servings). Works from the meal's own stored values, so it does not need the recipe or its foods.
+ * Missing (null) values stay null; a non-positive `fromServings` or `toServings` returns the values unchanged.
+ */
+export function rescaleMealValues<T extends MealValues>(values: T, fromServings: number | null, toServings: number): T {
+  if (fromServings === null || !(fromServings > 0) || !(toServings > 0)) return values;
+  const f = toServings / fromServings;
+  const scale = (v: number | null) => (v === null ? null : round1(v * f));
+  return { ...values, kcal: scale(values.kcal), protein_g: scale(values.protein_g), carbs_g: scale(values.carbs_g), fat_g: scale(values.fat_g) };
+}

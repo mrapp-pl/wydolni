@@ -9,6 +9,7 @@ import {
   dayKindToNutrition,
   carbsTargetLabel,
   dayTarget,
+  rescaleMealValues,
   isDeficitExemptKind,
   mealTotals,
   parseRecipeIngredients,
@@ -330,5 +331,21 @@ describe("cukry, błonnik i sód", () => {
         { sugarG: 2.5, fiberG: null, sodiumMg: null },
       ]),
     ).toEqual({ sugarG: 3.5, fiberG: null, sodiumMg: 100 });
+  });
+});
+
+describe("rescaleMealValues", () => {
+  const meal = { kcal: 400, protein_g: 20, carbs_g: 50, fat_g: 10.5 };
+  it("scales all macros by the servings ratio", () => {
+    expect(rescaleMealValues(meal, 1, 2)).toEqual({ kcal: 800, protein_g: 40, carbs_g: 100, fat_g: 21 });
+    expect(rescaleMealValues(meal, 2, 1)).toEqual({ kcal: 200, protein_g: 10, carbs_g: 25, fat_g: 5.3 });
+  });
+  it("keeps null macros null and extra fields untouched", () => {
+    expect(rescaleMealValues({ ...meal, protein_g: null, name: "x" }, 1, 1.5)).toEqual({ kcal: 600, protein_g: null, carbs_g: 75, fat_g: 15.8, name: "x" });
+  });
+  it("returns values unchanged for unusable servings", () => {
+    expect(rescaleMealValues(meal, null, 2)).toBe(meal);
+    expect(rescaleMealValues(meal, 0, 2)).toBe(meal);
+    expect(rescaleMealValues(meal, 1, 0)).toBe(meal);
   });
 });
