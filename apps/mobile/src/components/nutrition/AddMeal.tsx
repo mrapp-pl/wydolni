@@ -23,9 +23,10 @@ import { useToast } from "@/components/ui/Toast";
 import { useAppTheme } from "@/theme";
 import { BarcodeScanner, OffAttribution } from "./BarcodeScanner";
 import { offAvailable, offLookup } from "./offClient";
+import { MyFoods } from "./MyFoods";
 import { Chips, Note, fmt, readNumber } from "./parts";
 
-type Source = "search" | "templates" | "quick";
+type Source = "search" | "templates" | "quick" | "foods";
 
 export interface AddMealData {
   day: string;
@@ -233,7 +234,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
       <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={setMealType} />
       <Chips
         label={t("nutrition.add.source")}
-        options={(["search", "templates", "quick"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
+        options={(["search", "templates", "quick", "foods"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
         value={source}
         onChange={(s) => {
           setSource(s);
@@ -491,6 +492,8 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
           </>
         )
       ) : null}
+
+      {source === "foods" ? <MyFoods foods={data.foods} repo={repo} onChanged={onSaved} /> : null}
 
       {source === "quick" ? (
         <>
