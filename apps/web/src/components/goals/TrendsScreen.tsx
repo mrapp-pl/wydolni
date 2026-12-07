@@ -17,7 +17,7 @@ import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/we
 import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
-import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
+import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useConsents } from "@/components/legal/useConsents";
 import { dayLabel } from "@/components/plan/format";
@@ -191,11 +191,10 @@ export function TrendsScreen() {
 
   // Porównanie ze średnią z poprzedniego okresu o tej samej długości (null = za mało pomiarów w którymś z nich).
   const comparisonLine = (metric: TrendMetric, digits: number, unitText: string) => {
-    const c = comparePeriods(days, metric, { end: today, weeks });
-    if (!c) return null;
-    const rounded = Number(c.delta.toFixed(digits));
-    if (rounded === 0) return t("goals.trends.vsPreviousSame", { count: weeks });
-    return t("goals.trends.vsPrevious", { value: `${fmtSigned(rounded, digits)} ${unitText}`, count: weeks });
+    const view = periodComparisonView(comparePeriods(days, metric, { end: today, weeks }), digits);
+    if (!view) return null;
+    if (view.kind === "same") return t("goals.trends.vsPreviousSame", { count: weeks });
+    return t("goals.trends.vsPrevious", { value: `${fmtSigned(view.delta, digits)} ${unitText}`, count: weeks });
   };
 
   const longestRange = Math.max(...TREND_RANGES) as TrendRange;
