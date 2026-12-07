@@ -23,6 +23,7 @@ import { Stat as UiStat } from "@/components/ui/Stat";
 import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
+import { HrBandsCard } from "./HrBandsCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { shareActivityGpx } from "./exportGpx";
 import { ShoePicker } from "./ShoePicker";
@@ -284,6 +285,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           />
         </Section>
       ) : null}
+
+      <HrBandsCard source={a.source} samples={samples} />
 
       {a.source !== "strava" ? (
         <Section title={t("journal.efforts.title")} note={t("journal.efforts.note")}>

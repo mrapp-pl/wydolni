@@ -608,6 +608,34 @@ export function timeInHrBands(samples: readonly ActivitySample[], set: HrZoneSet
   return bands ? timeInHrZones(samples, bands, options) : null;
 }
 
+// ── "Time in heart-rate bands" card model (#1644) ─────────────────────────────
+
+export interface HrBandsRow {
+  code: "easy" | "steady" | "threshold" | "hard";
+  /** lower bpm bound, null = open */
+  min: number | null;
+  /** upper bpm bound, null = open */
+  max: number | null;
+  seconds: number;
+  /** share of heart-rate time, 0–1 */
+  share: number;
+}
+
+/** What the activity-detail card shows: nothing, a prompt to set zones, or four bands with bpm ranges. */
+export type HrBandsView = { kind: "hidden" } | { kind: "noZones" } | { kind: "bands"; rows: HrBandsRow[]; totalS: number };
+
+/**
+ * Shared card model for web and phone. Hidden for Strava rows and recordings without heart rate; a prompt when the
+ * profile has no usable zones; otherwise the four disjoint bands with their bpm ranges (never colour only).
+ */
+export function hrBandsView(samples: readonly ActivitySample[] | undefined, set: HrZoneSet | null | undefined, source?: string): HrBandsView {
+  if (source === "strava" || !samples?.some((s) => s.hr !== undefined)) return { kind: "hidden" };
+  const bands = hrBands(set);
+  const time = timeInHrBands(samples, set);
+  if (!bands || !time || time.totalS <= 0) return time && time.totalS <= 0 ? { kind: "hidden" } : { kind: "noZones" };
+  return { kind: "bands", totalS: time.totalS, rows: bands.map((b, i) => ({ code: b.code, min: b.min, max: b.max, seconds: time.zones[i]!.seconds, share: time.zones[i]!.share })) };
+}
+
 // ── Weekly easy vs hard time share (#1619) ───────────────────────────────────
 
 /** Fewer activities with heart-rate zone data than this and the weekly picture is not shown. */
