@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { DayQuality } from "@wydolni/core/meal-score";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
-import { type DayKind, type DayTargetResult, type Nutrients, type Per100g, mealTotals, parseRecipeIngredients, recipePerServing, recipeTotals } from "@wydolni/core/meals";
+import { type DayExtrasTotals, type DayKind, type DayTargetResult, type Nutrients, type Per100g, dayExtrasTotals, mealTotals, parseRecipeIngredients, recipePerServing, recipeTotals } from "@wydolni/core/meals";
 import { type ProteinDistribution, proteinDistribution } from "@wydolni/core/nutrition-week";
 import { type WeightTrend, personalThresholds, recoveryForDay, weightTrend } from "@wydolni/core/wellness";
 import type { RecoveryAssessment } from "@wydolni/core/recovery";
@@ -183,6 +183,8 @@ export interface DayModel {
   /** deficyt z dni akcentu przeniesiony na dni wolne i spokojne (null = bez przenoszenia) */
   deficitShift: DeficitShift | null;
   eaten: Nutrients;
+  /** sugar, fibre and sodium from the day's meals that carry them (values only) */
+  extras: DayExtrasTotals;
   /** posiłki w porach dnia z sumą i oceną 1–10 */
   groups: MealGroup[];
   dayScore: number | null;
@@ -218,6 +220,7 @@ export function computeDay(data: DayData): DayModel {
     energySource: r.energySource,
     deficitShift: r.deficitShift,
     eaten: mealTotals(data.meals),
+    extras: dayExtrasTotals(data.meals),
     groups,
     dayScore: score,
     quality,
