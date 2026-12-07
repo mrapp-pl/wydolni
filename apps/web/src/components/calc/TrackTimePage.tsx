@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const pillClass = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
 const key = (field: string) => `calc.paceTable.trackTime.${field}` as ContentKey;
@@ -106,7 +107,7 @@ export function TrackTimePage({ distanceM }: { distanceM: TrackTimePageDistanceM
       </div>
       <p className="max-w-prose text-xs text-muted">{tc(key("disclaimer"))}</p>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc(key("faqTitle"))}</h2>
+        <SectionTitle size="lg">{tc(key("faqTitle"))}</SectionTitle>
         {faq.map((f) => (
           <div key={f.q}>
             <h3 className="text-md font-semibold text-ink">{f.q}</h3>
@@ -115,7 +116,7 @@ export function TrackTimePage({ distanceM }: { distanceM: TrackTimePageDistanceM
         ))}
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.linksTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {links.map((l) => (
             <li key={l.href}>

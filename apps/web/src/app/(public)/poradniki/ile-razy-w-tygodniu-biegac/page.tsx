@@ -10,6 +10,7 @@ import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/ile-razy-w-tygodniu-biegac";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -81,10 +82,10 @@ export default function RunsPerWeekGuidePage() {
         faq={{ title: tc("guides.runsPerWeek.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.runsPerWeek.whatTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.runsPerWeek.whatTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.runsPerWeek.whatBody")}</p>
       </section>
-      <h2 className="text-lg font-semibold text-ink">{tc("guides.runsPerWeek.tableTitle")}</h2>
+      <SectionTitle size="lg">{tc("guides.runsPerWeek.tableTitle")}</SectionTitle>
       <Card>
         <ScrollRegion label={caption}>
           <table className="w-full text-md">
@@ -112,7 +113,7 @@ export default function RunsPerWeekGuidePage() {
       </Card>
       <p className="max-w-prose text-sm text-muted">{tc("guides.runsPerWeek.tableNote")}</p>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.runsPerWeek.thinkTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.runsPerWeek.thinkTitle")}</SectionTitle>
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {(["t1", "t2", "t3"] as const).map((k) => (
             <li key={k} className="text-md text-ink">{tc(`guides.runsPerWeek.think.${k}`)}</li>

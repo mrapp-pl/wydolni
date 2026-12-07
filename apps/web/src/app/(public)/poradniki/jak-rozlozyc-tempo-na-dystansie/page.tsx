@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/jak-rozlozyc-tempo-na-dystansie";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -88,10 +89,10 @@ export default function PacingSplitsGuidePage() {
         faq={{ title: tc("guides.pacingSplits.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.pacingSplits.whatTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.pacingSplits.whatTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.pacingSplits.whatBody", { percent: SPLIT_STRATEGY_PERCENT })}</p>
       </section>
-      <h2 className="text-lg font-semibold text-ink">{tc("guides.pacingSplits.tableTitle")}</h2>
+      <SectionTitle size="lg">{tc("guides.pacingSplits.tableTitle")}</SectionTitle>
       {EXAMPLES.map((ex) => {
         const caption = tc("guides.pacingSplits.tableCaption", {
           distance: tc(`guides.pacingSplits.${ex.key}`, { time: formatDuration(ex.timeSeconds) }),
@@ -128,7 +129,7 @@ export default function PacingSplitsGuidePage() {
       })}
       <p className="max-w-prose text-sm text-muted">{tc("guides.pacingSplits.tableNote")}</p>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.pacingSplits.thinkTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.pacingSplits.thinkTitle")}</SectionTitle>
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {(["t1", "t2", "t3"] as const).map((k) => (
             <li key={k} className="text-md text-ink">{tc(`guides.pacingSplits.think.${k}`)}</li>

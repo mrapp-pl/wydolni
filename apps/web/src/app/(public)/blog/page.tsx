@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { jsonLdHtml, OG_IMAGE } from "@/components/calc/seo";
 import { getPublishedPosts, siteUrl } from "@/lib/blog";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 // Pusty blog (sam EmptyState) = cienka strona: poza wyszukiwarką, dopóki nie ma pierwszego wpisu.
 export function generateMetadata(): Metadata {
@@ -52,7 +53,7 @@ export default function BlogPage() {
             <EmptyState icon="blog" text={t("site.sections.blog.empty")} />
           </Card>
           <Card className="flex flex-col gap-1">
-            <h2 className="text-md font-semibold text-ink">{t("site.sections.blog.nextTitle")}</h2>
+            <SectionTitle>{t("site.sections.blog.nextTitle")}</SectionTitle>
             <p className="max-w-prose text-sm text-muted">{t("site.sections.blog.nextText")}</p>
             <Link href="/poradniki" className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline underline-offset-2">
               {t("site.sections.blog.nextLink")}

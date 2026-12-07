@@ -10,6 +10,7 @@ import { GoalTile, type GoalTone } from "@/components/ui/GoalTile";
 import { HubHeader } from "@/components/ui/HubHeader";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { FEATURED_TOOLS, TOOLS, TOOL_MOMENTS, toolSummary, type ToolMoment } from "@/lib/tools";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const GROUP_TITLE: Record<ToolMoment, string> = {
   before: "calc.index.toolsGroupBefore",
@@ -106,7 +107,7 @@ export default function ToolsIndexPage() {
           ))}
         </CardGrid>
       </section>
-      <h2 className="text-lg font-semibold text-ink">{t("calc.index.toolsAllTitle")}</h2>
+      <SectionTitle size="lg">{t("calc.index.toolsAllTitle")}</SectionTitle>
     </div>
   );
   return (

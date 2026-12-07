@@ -23,6 +23,7 @@ import { NextStepPlan } from "./NextStepPlan";
 import { ShareResult, useLinkState } from "./share";
 import { predictExample } from "@wydolni/core/calc-examples";
 import { ResultEmpty, ResultHero, ResultList, ResultNote, ResultTable } from "./results";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const nameOf = (km: number) => {
   const d = RACE_DISTANCES.find((r) => Math.abs(r.km - km) < 1e-6);
@@ -121,7 +122,7 @@ export function PredictCalc() {
             ) : null}
             {cross ? (
               <div aria-live="polite" className="flex flex-col gap-3">
-                <h2 className="text-md font-semibold text-ink">{t("calc.calculators.predict.cross.title")}</h2>
+                <SectionTitle>{t("calc.calculators.predict.cross.title")}</SectionTitle>
                 <ResultNote tone={cross.agreement === "wide" ? "warn" : "muted"}>
                   {t("calc.calculators.predict.cross.spread").replace("{value}", formatDecimal(cross.spreadPct, 1))}
                   {" — "}

@@ -10,6 +10,7 @@ import { buttonClasses } from "@/components/ui/button-styles";
 import { CARD_LINK, CARD_LINKED } from "@/components/ui/card-link";
 import { RACE_SUGGEST_URL } from "@/lib/feedback-links";
 import { formatDayLong } from "@/lib/format-day";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 /**
  * Race cards of a season page (May long weekend, 11 November, New Year): one list, one card, one empty state,
@@ -35,11 +36,11 @@ export function SeasonRaceList({ races, emptyText }: { races: readonly CatalogRa
       {races.map((r) => (
         <li key={r.id}>
           <Card as="div" className={CARD_LINKED}>
-            <h2 className="text-lg font-semibold text-ink">
+            <SectionTitle size="lg">
               <Link href={`/starty/${r.id}`} className={CARD_LINK}>
                 {r.name}
               </Link>
-            </h2>
+            </SectionTitle>
             <p className="mt-0.5 text-sm text-muted">
               <time dateTime={r.date}>{formatDayLong(r.date)}</time> · {r.city}
             </p>
