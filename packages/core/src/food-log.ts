@@ -201,3 +201,65 @@ export function applyTemplate(template: MealTemplate, day: string, mealType?: st
   const type = mealType ?? template.mealType ?? "snack";
   return template.items.map((item) => ({ ...item, day, mealType: type }));
 }
+
+/** Minimum number of the user's own log entries before a food may be suggested as "fits the rest of today". */
+export const FITS_MIN_ENTRIES = 3;
+/** Remaining kcal below which no suggestion is made (the remainder is not meaningful). */
+export const FITS_MIN_REMAINING_KCAL = 100;
+
+export interface FitsRemainingOptions {
+  /** day `YYYY-MM-DD`, local */
+  today: string;
+  hour?: number;
+  mealType?: string;
+  /** default 3 */
+  limit?: number;
+}
+
+export interface FitsRemainingItem {
+  key: string;
+  foodId: string | null;
+  name: string;
+  count: number;
+  /** usual portion (median grams from the user's own entries), null if never logged with a weight */
+  grams: number | null;
+  /** median kcal / protein of the user's own entries of this food (one usual portion) */
+  kcal: number;
+  proteinG: number | null;
+}
+
+/**
+ * Usual foods whose usual portion fits what is left of today: only the user's own foods (>= FITS_MIN_ENTRIES entries),
+ * never a portion above the remaining kcal. Foods that bring protein while protein is still missing come first,
+ * otherwise the order of `rankFoods` (frequency × recency) is kept. Empty when the remainder is not meaningful.
+ */
+export function fitsRemaining(
+  entries: readonly FoodLogEntry[],
+  remaining: { kcal: number; proteinG?: number | null },
+  options: FitsRemainingOptions,
+): FitsRemainingItem[] {
+  if (!Number.isFinite(remaining.kcal) || remaining.kcal < FITS_MIN_REMAINING_KCAL) return [];
+  const byKey = new Map<string, FoodLogEntry[]>();
+  for (const e of entries) {
+    if (!e.name.trim() || !Number.isFinite(e.kcal) || e.kcal <= 0) continue;
+    const k = foodKey(e);
+    const list = byKey.get(k);
+    if (list) list.push(e);
+    else byKey.set(k, [e]);
+  }
+  const needProtein = remaining.proteinG !== undefined && remaining.proteinG !== null && remaining.proteinG > 5;
+  const out: FitsRemainingItem[] = [];
+  for (const r of rankFoods(entries, options)) {
+    const own = byKey.get(r.key) ?? [];
+    if (own.length < FITS_MIN_ENTRIES) continue;
+    const kcal = median(own.map((e) => e.kcal));
+    if (kcal === null || kcal <= 0 || kcal > remaining.kcal) continue;
+    const prot = median(own.flatMap((e) => (e.proteinG !== null && e.proteinG !== undefined && e.proteinG >= 0 ? [e.proteinG] : [])));
+    out.push({ key: r.key, foodId: r.foodId, name: r.name, count: own.length, grams: r.typicalGrams, kcal: Math.round(kcal), proteinG: prot });
+  }
+  if (needProtein) {
+    const withProtein = (i: FitsRemainingItem) => (i.proteinG !== null && i.proteinG >= 5 ? 0 : 1);
+    out.sort((a, b) => withProtein(a) - withProtein(b)); // stable: keeps ranking inside each group
+  }
+  return out.slice(0, Math.max(0, options.limit ?? 3));
+}
