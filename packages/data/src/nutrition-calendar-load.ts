@@ -3,6 +3,7 @@
 
 import { addDays, localDay } from "@wydolni/core/local-day";
 import { monthGrid, weekDates } from "@wydolni/core/calendar";
+import { dayVsUsual } from "@wydolni/core/signal-baseline";
 import { type CalendarRace, type NutritionCalendarMonth, type NutritionDayFacts, nutritionCalendarMonth } from "@wydolni/core/nutrition-calendar";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import { calendarTrainingFacts } from "./calendar-training";
@@ -74,7 +75,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
       const wellnessDay = wellness.find((w) => w.day === day);
       const weight = wellnessDay?.weight_kg ?? null;
       const sleepLogged = (wellnessDay?.sleep_minutes ?? 0) > 0;
-      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight, sleepLogged, races: racesByDay.get(day) });
+      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight, sleepLogged, races: racesByDay.get(day), usual: dayVsUsual(wellness, day) });
     }
   }
   return nutritionCalendarMonth(date, facts, today);

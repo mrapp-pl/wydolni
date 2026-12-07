@@ -1,6 +1,7 @@
 import { addMonths, isIsoDate, monthGrid, startOfMonth } from "./calendar";
 import { addDays, isOpenDay } from "./local-day";
 import { type BalanceStatus, dayBalance } from "./meals";
+import type { DaySignalVsUsual } from "./signal-baseline";
 
 /** What the log knows about one day; `targetKcal` is null when the day target cannot be computed (no profile). */
 export interface NutritionDayFacts {
@@ -20,6 +21,8 @@ export interface NutritionDayFacts {
   plannedDistanceM?: number | null;
   /** saved races on this day (any status) */
   races?: readonly CalendarRace[];
+  /** the day's logged wellness values next to the user's usual (`dayVsUsual`); empty or absent when not enough history */
+  usual?: readonly DaySignalVsUsual[];
 }
 
 /** A saved race on a calendar day (own data); `status` other than "planned" is shown muted, never hidden. */
@@ -66,6 +69,8 @@ export interface NutritionCalendarCell {
   training: TrainingMarker | null;
   weightKg: number | null;
   sleepLogged: boolean;
+  /** the day's wellness values vs the user's usual; only present when there is something to show */
+  usual?: DaySignalVsUsual[];
   /** planned session headline (trimmed, null when the plan day has no title) */
   plannedTitle: string | null;
   /** planned distance in metres (null when absent or not a positive number) */
@@ -156,6 +161,7 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         plannedTitle: f?.plannedTitle?.trim() ? f.plannedTitle.trim() : null,
         plannedDistanceM: f?.plannedDistanceM != null && Number.isFinite(f.plannedDistanceM) && f.plannedDistanceM > 0 ? f.plannedDistanceM : null,
         races: dayRaces(f?.races),
+        ...(f?.usual && f.usual.length > 0 ? { usual: [...f.usual] } : {}),
       };
     }),
   );

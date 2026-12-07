@@ -93,6 +93,11 @@ function dayLines(c: NutritionCalendarCell, health: boolean): string[] {
   return lines;
 }
 
+/** "Sleep: 7,2 h, usually 6,8 h" for each wellness value of the day that has enough history; neutral wording only. */
+export function usualLines(c: NutritionCalendarCell): string[] {
+  return (c.usual ?? []).filter((u) => u.value !== undefined && u.usual !== undefined).map((u) => t(`nutrition.calendar.usual.${u.key}`, { value: fmt(u.value!, u.key === "sleep" || u.key === "weight" ? 1 : 0), usual: fmt(u.usual!, u.key === "sleep" || u.key === "weight" ? 1 : 0) }));
+}
+
 /** Month view of the nutrition log: eaten kcal vs the day target, training marker, tap a day to open its log. */
 export function NutritionCalendar() {
   const today = useToday();
@@ -298,7 +303,7 @@ export function NutritionCalendar() {
         {sheetCell ? (
           <div className="flex flex-col gap-3">
             <ul className="flex flex-col gap-1 text-sm text-ink">
-              {dayLines(sheetCell, health).map((line) => (
+              {[...dayLines(sheetCell, health), ...(health ? usualLines(sheetCell) : [])].map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
