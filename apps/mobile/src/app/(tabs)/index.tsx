@@ -10,12 +10,13 @@ import { store } from "@/lib/data";
 import { addDays, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
 import { formatPace } from "@wydolni/core/time";
-import { streakExplainer, streakShieldNote, streakSummary, weekRecap } from "@wydolni/core/week-recap";
+import { lastWeekRecapView, lastWeekStart, streakExplainer, streakShieldNote, streakSummary, weekRecap, type RecapDay } from "@wydolni/core/week-recap";
 import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
 import { raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
+import { LastWeekCard } from "@/components/plan/LastWeekCard";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
@@ -42,7 +43,8 @@ async function load(today: string) {
   const week = weekDates(today);
   // Readiness uses sleep / resting HR / HRV: health data, shown only with the health consent.
   const health = await consents.isGranted("health_data");
-  const [athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday, wellnessRows] = await Promise.all([
+  const lastStart = lastWeekStart(today);
+  const [athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday, wellnessRows, lastDays] = await Promise.all([
     loadAthlete(today),
     repos.plan.listRange(week[0]!, week[6]!),
     repos.plan.executed(week[0]!, week[6]!),
@@ -52,7 +54,9 @@ async function load(today: string) {
     repos.plan.executed(addDays(week[0]!, -26 * 7), week[6]!),
     repos.plan.listRange(today, addDays(today, 120)),
     nutrition.mealsForDay(today),
-    health ? wellness.range(addDays(today, -35), today) : Promise.resolve(null),
+    // 45 days: the last-week recap compares with a 28-day baseline before that week (up to 13 days back).
+    health ? wellness.range(addDays(today, -45), today) : Promise.resolve(null),
+    repos.plan.listRange(lastStart, addDays(lastStart, 6)),
   ]);
   return {
     athlete,
@@ -61,8 +65,10 @@ async function load(today: string) {
     upcoming,
     history,
     activeDates: recent.map((e) => e.date),
+    pastExecuted: recent,
     hasUpcomingPlan: futurePlan.length > 0,
     wellnessRows,
+    lastDays,
     kcalToday: mealsToday.reduce((sum, m) => sum + (m.kcal ?? 0), 0),
   };
 }
@@ -116,6 +122,30 @@ export default function TodayScreen() {
     })),
     today,
   );
+  const lastStart = lastWeekStart(today);
+  const lastPlanned = new Map<string, { distanceKm: number; durationS: number; skipped: boolean }>();
+  for (const d of data.lastDays) {
+    const cur = lastPlanned.get(d.day);
+    lastPlanned.set(d.day, {
+      distanceKm: (cur?.distanceKm ?? 0) + planDayKm(d),
+      durationS: (cur?.durationS ?? 0) + (d.planned_duration_s ?? 0),
+      skipped: d.status === "skipped" && (cur?.skipped ?? true),
+    });
+  }
+  const pastByDay = new Map(data.pastExecuted.map((e) => [e.date, e]));
+  const lastRecapDays: RecapDay[] = Array.from({ length: 7 }, (_, i) => addDays(lastStart, i)).map((date) => ({
+    date,
+    planned: lastPlanned.get(date) ?? null,
+    done: pastByDay.get(date) ?? null,
+  }));
+  const weekBeforeStart = addDays(lastStart, -7);
+  const lastWeek = lastWeekRecapView({
+    today,
+    days: lastRecapDays,
+    weekBeforeKm: data.pastExecuted.filter((e) => e.date >= weekBeforeStart && e.date < lastStart).reduce((sum, e) => sum + e.distanceKm, 0),
+    activeDates: data.activeDates,
+    wellness: data.wellnessRows,
+  });
   const streak = streakSummary(data.activeDates, today);
   const streakHelp = streakExplainer(streak);
   const weekHasData = data.days.length > 0 || data.executed.length > 0;
@@ -140,6 +170,7 @@ export default function TodayScreen() {
         ]}
       />
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} /> : null}
+      {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
       {data.athlete.zones.t10k === null ? (
         <Card>
           <AppText>{t("plan.today.profileHint")}</AppText>
