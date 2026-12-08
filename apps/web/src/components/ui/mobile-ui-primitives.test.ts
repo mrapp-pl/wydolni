@@ -83,9 +83,19 @@ describe("mobile UI primitives live in components/ui (one place, like the web)",
 });
 
 describe("SyncBadge is used where a phone screen can show stale data", () => {
-  it("NutritionDay shows the sync state next to the freshness line, with Polish text from translations", () => {
-    const src = readFileSync(join(root, "components/nutrition/NutritionDay.tsx"), "utf8");
+  it("RefreshStatus shows the sync state next to the freshness line, with Polish text from translations", () => {
+    const src = readFileSync(join(root, "components/ui/RefreshStatus.tsx"), "utf8");
     expect(src).toMatch(/<SyncBadge[\s\S]*refreshFailed \? "offline" : "synced"/);
     expect(src).toMatch(/common\.syncOffline/);
+    expect(src).toMatch(/<UpdatedLine/);
+  });
+
+  it.each([
+    ["Jedzenie", "components/nutrition/NutritionDay.tsx"],
+    ["Today", "app/(tabs)/index.tsx"],
+  ])("%s uses the shared RefreshStatus instead of a bare freshness line", (_name, file) => {
+    const src = readFileSync(join(root, file), "utf8");
+    expect(src).toMatch(/<RefreshStatus updatedAt=\{updatedAt\} refreshFailed=\{refreshFailed\} \/>/);
+    expect(src).not.toMatch(/<UpdatedLine/);
   });
 });

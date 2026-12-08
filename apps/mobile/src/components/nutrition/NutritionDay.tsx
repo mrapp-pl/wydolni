@@ -38,7 +38,7 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
-import { SyncBadge } from "@/components/ui/SyncBadge";
+import { RefreshStatus } from "@/components/ui/RefreshStatus";
 import { useToast } from "@/components/ui/Toast";
 import { usePendingDelete } from "@/lib/usePendingDelete";
 import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
@@ -47,7 +47,6 @@ import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutritio
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
-import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal } from "./AddMeal";
@@ -370,15 +369,7 @@ export function NutritionDay() {
         </AppText>
         <Button label="›" variant="secondary" accessibilityLabel={t("nutrition.date.next")} onPress={() => setDay(addDays(day, 1))} />
       </View>
-      {updatedAt !== null ? (
-        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.sm }}>
-          <SyncBadge
-            state={refreshFailed ? "offline" : "synced"}
-            labels={{ synced: t("common.syncSynced"), queued: (count) => t("common.syncQueued", { count }), offline: t("common.syncOffline") }}
-          />
-          <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} />
-        </View>
-      ) : null}
+      {updatedAt !== null ? <RefreshStatus updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
       {day === localDay() ? <BackfillCard today={day} nutrition={repos.nutrition} onPick={setDay} /> : null}
       <QuickLogRow

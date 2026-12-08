@@ -41,7 +41,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { Screen } from "@/components/ui/Screen";
-import { UpdatedLine } from "@/components/ui/UpdatedLine";
+import { RefreshStatus } from "@/components/ui/RefreshStatus";
 import { useAppTheme } from "@/theme";
 
 const nutrition = createNutritionRepo(store);
@@ -173,7 +173,7 @@ export default function TodayScreen() {
         <AppText tone="muted">
           {weekdayLong(today)}, {dayMonth(today)}
         </AppText>
-        {updatedAt !== null ? <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
+        {updatedAt !== null ? <RefreshStatus updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       </View>
       {firstRun ? <FirstRunCard userType={mode} onDismiss={() => setFirstRunSkipped(true)} /> : null}
       <QuickLogRow
