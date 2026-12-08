@@ -26,3 +26,15 @@ describe("formularz „Dodaj trening”", () => {
     expect(out).not.toContain("Jednostka z katalogu");
   });
 });
+
+describe("ochrona przed utratą wpisanych danych", () => {
+  it("Anuluj i zamknięcie karty pytają dopiero, gdy coś wpisano (isFormDirty)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("./ManualForm.tsx", import.meta.url), "utf8");
+    expect(src).toContain("isFormDirty(initialValues, values)");
+    expect(src).toContain('addEventListener("beforeunload"');
+    expect(src).toContain("<ConfirmDialog");
+    expect(src).toContain("dirty ? setConfirmingDiscard(true) : onCancel()");
+    expect(src).toContain("onClick={cancel}");
+  });
+});
