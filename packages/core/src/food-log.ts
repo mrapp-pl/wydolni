@@ -2,7 +2,7 @@
 // Czyste funkcje na strukturalnym typie wpisu — pasują do wiersza `meals` bez importu warstwy danych.
 // Bez zapisu i bez nowych tabel: wywołujący sam zapisuje wynik.
 
-import { addDays } from "./calendar";
+import { addDays, isIsoDate } from "./calendar";
 import { mealTypeForHour } from "./meals";
 import { round1 } from "./round";
 
@@ -351,4 +351,67 @@ export function copyOverlap(entries: readonly FoodLogEntry[], fromDay: string, t
     }
   }
   return overlap;
+}
+
+/** Longest and shortest source range the multi-day copy accepts. */
+export const MIN_COPY_RANGE_DAYS = 2;
+export const MAX_COPY_RANGE_DAYS = 7;
+
+/** One source day of a multi-day copy and what happens to it. */
+export interface RangeCopyDay {
+  fromDay: string;
+  toDay: string;
+  /** entries on the source day that would be copied */
+  count: number;
+  /** their kcal (rounded) */
+  kcal: number;
+  /** entries the target day already holds */
+  existing: number;
+  /** true when the day is left out because the target already has entries (mode "skip") */
+  skipped: boolean;
+}
+
+export interface RangeCopyPlan {
+  /** Source days that have meals, in date order; days without meals are not listed. */
+  days: RangeCopyDay[];
+  /** Entries that would be created (skipped days not counted). */
+  entries: number;
+  /** Days that would receive entries. */
+  copiedDays: number;
+  /** Days left out because the target already has entries. */
+  skippedDays: number;
+  /** Days that would receive entries on top of existing ones (mode "merge"). */
+  mergedDays: number;
+}
+
+/**
+ * Plan of copying `days` (2–7) consecutive days starting at `fromStart` onto the days starting at `toStart`; day i goes to
+ * `toStart + i`, so meal types and weekdays shift together. Source days without meals are left out. A target day that
+ * already holds entries is skipped (`onExisting: "skip"`) or topped up (`"merge"`). Computed from the snapshot, so
+ * overlapping ranges copy the original entries. Invalid input (bad dates, length outside 2–7, same start) gives an empty plan.
+ */
+export function planRangeCopy(
+  entries: readonly FoodLogEntry[],
+  range: { fromStart: string; days: number; toStart: string; onExisting: "skip" | "merge" },
+): RangeCopyPlan {
+  const plan: RangeCopyPlan = { days: [], entries: 0, copiedDays: 0, skippedDays: 0, mergedDays: 0 };
+  const { fromStart, days, toStart, onExisting } = range;
+  if (!isIsoDate(fromStart) || !isIsoDate(toStart) || fromStart === toStart) return plan;
+  if (!Number.isInteger(days) || days < MIN_COPY_RANGE_DAYS || days > MAX_COPY_RANGE_DAYS) return plan;
+  for (let i = 0; i < days; i += 1) {
+    const fromDay = addDays(fromStart, i);
+    const toDay = addDays(toStart, i);
+    const { count, kcal } = copyPreview(entries, fromDay);
+    if (count === 0) continue;
+    const existing = entries.reduce((n, e) => (e.day === toDay ? n + 1 : n), 0);
+    const skipped = existing > 0 && onExisting === "skip";
+    plan.days.push({ fromDay, toDay, count, kcal, existing, skipped });
+    if (skipped) plan.skippedDays += 1;
+    else {
+      plan.entries += count;
+      plan.copiedDays += 1;
+      if (existing > 0) plan.mergedDays += 1;
+    }
+  }
+  return plan;
 }

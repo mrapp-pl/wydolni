@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { addDays, isDay } from "@wydolni/core/local-day";
-import { copyOverlap, copySourceDays, defaultCopySource, type FoodLogEntry } from "@wydolni/core/food-log";
+import { copyOverlap, copySourceDays, defaultCopySource, MAX_COPY_RANGE_DAYS, MIN_COPY_RANGE_DAYS, planRangeCopy, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { MEAL_TYPES, mealToItem, type LastMeal, type Meal, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
@@ -59,7 +59,7 @@ function remainingOf(model: DayModel): { kcal: number; proteinG: number } | null
  */
 export function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: (message: string, undoIds?: string[]) => void }) {
   const [log, setLog] = useState<FoodLogEntry[] | null>(null);
-  const [direction, setDirection] = useState<"from" | "to">("from");
+  const [direction, setDirection] = useState<"from" | "to" | "range">("from");
   const [picked, setPicked] = useState("");
   const [skipped, setSkipped] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
@@ -87,7 +87,7 @@ export function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; o
   const valid = isDay(other) && other !== day && chosen.length > 0;
   const overlap = valid ? copyOverlap(log ?? [], fromDay, toDay, chosen) : 0;
 
-  function reset(next: { direction?: "from" | "to"; picked?: string }) {
+  function reset(next: { direction?: "from" | "to" | "range"; picked?: string }) {
     if (next.direction) setDirection(next.direction);
     setPicked(next.picked ?? "");
     setSkipped([]);
@@ -150,13 +150,19 @@ export function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; o
     );
   }
 
+  const directionSelect = (
+    <Select label={t("nutrition.meals.copyDirection")} value={direction} onChange={(e) => reset({ direction: e.target.value as "from" | "to" | "range" })} className="min-w-0 basis-56">
+      <option value="from">{t("nutrition.meals.copyDirFrom")}</option>
+      <option value="to">{t("nutrition.meals.copyDirTo")}</option>
+      <option value="range">{t("nutrition.meals.copyDirRange")}</option>
+    </Select>
+  );
+  if (direction === "range") return <RangeCopyForm day={day} log={log} repos={repos} onDone={onDone} directionSelect={directionSelect} />;
+
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-control border border-line p-4" aria-label={t("nutrition.meals.copyDay")}>
       <div className="flex flex-wrap items-end gap-3">
-        <Select label={t("nutrition.meals.copyDirection")} value={direction} onChange={(e) => reset({ direction: e.target.value as "from" | "to" })} className="min-w-0 basis-56">
-          <option value="from">{t("nutrition.meals.copyDirFrom")}</option>
-          <option value="to">{t("nutrition.meals.copyDirTo")}</option>
-        </Select>
+        {directionSelect}
         {direction === "from" ? (
           <Select label={t("nutrition.meals.copyPickDay")} value={other} onChange={(e) => reset({ picked: e.target.value })} className="min-w-0 basis-56">
             {sources.map((s) => (
@@ -204,6 +210,101 @@ export function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; o
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="secondary" disabled={!valid}>
           {confirming ? t("nutrition.meals.copyAnyway") : t("nutrition.meals.copySubmit")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Copy 2–7 consecutive days onto the days starting at a chosen date: meal types and times stay, days that already
+ * have entries are skipped or topped up (the user picks and sees which), a failure rolls the new entries back, and
+ * `onDone` gets the new ids so the parent can offer an undo. The plan comes from `planRangeCopy` in core.
+ */
+function RangeCopyForm({ day, log, repos, onDone, directionSelect }: { day: string; log: FoodLogEntry[]; repos: Repos; onDone: (message: string, undoIds?: string[]) => void; directionSelect: ReactNode }) {
+  const [fromStart, setFromStart] = useState(addDays(day, -7));
+  const [days, setDays] = useState(7);
+  const [toStart, setToStart] = useState(day);
+  const [onExisting, setOnExisting] = useState<"skip" | "merge">("skip");
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const plan = useMemo(() => planRangeCopy(log, { fromStart, days, toStart, onExisting }), [log, fromStart, days, toStart, onExisting]);
+  const valid = isDay(fromStart) && isDay(toStart) && fromStart !== toStart;
+
+  async function copy() {
+    setFailed(false);
+    setBusy(true);
+    const ids: string[] = [];
+    try {
+      for (const d of plan.days) if (!d.skipped) ids.push(...(await repos.nutrition.copyMealsTracked(d.fromDay, d.toDay)));
+    } catch {
+      // All or nothing: take back what this run already added, so a retry does not duplicate it.
+      await repos.nutrition.removeMeals(ids).catch(() => undefined);
+      setFailed(true);
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
+    if (ids.length === 0) return onDone(t("nutrition.meals.copyNothing"));
+    onDone(tp("nutrition.meals.copiedRange", ids.length, { days: plan.copiedDays }), ids);
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (plan.entries > 0 && !busy) void copy();
+      }}
+      className="flex flex-col gap-3 rounded-control border border-line p-4"
+      aria-label={t("nutrition.meals.copyDay")}
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        {directionSelect}
+        <Field label={t("nutrition.meals.copyRangeFrom")} type="date" value={fromStart} onChange={(e) => setFromStart(e.target.value)} className="min-w-0 basis-44" />
+        <Select label={t("nutrition.meals.copyRangeDays")} value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="min-w-0 basis-32">
+          {Array.from({ length: MAX_COPY_RANGE_DAYS - MIN_COPY_RANGE_DAYS + 1 }, (_, i) => MIN_COPY_RANGE_DAYS + i).map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </Select>
+        <Field label={t("nutrition.meals.copyRangeTo")} type="date" value={toStart} onChange={(e) => setToStart(e.target.value)} className="min-w-0 basis-44" />
+      </div>
+      <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+        <legend className="text-sm font-medium text-ink">{t("nutrition.meals.copyRangeExisting")}</legend>
+        {(["skip", "merge"] as const).map((mode) => (
+          <label key={mode} className="flex min-h-11 items-center gap-2 text-md text-ink">
+            <input type="radio" name="range-existing" checked={onExisting === mode} onChange={() => setOnExisting(mode)} className="size-5 accent-accent" />
+            {t(`nutrition.meals.copyRangeExisting_${mode}`)}
+          </label>
+        ))}
+      </fieldset>
+      {!valid ? (
+        <p role="status" className="text-sm text-muted">
+          {t("nutrition.meals.copyRangeInvalid")}
+        </p>
+      ) : plan.days.length === 0 ? (
+        <p role="status" className="text-sm text-muted">
+          {t("nutrition.meals.copyRangeEmpty")}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-md text-ink" aria-label={t("nutrition.meals.copyRangePlan")}>
+          {plan.days.map((d) => (
+            <li key={d.fromDay}>
+              {t("nutrition.meals.copyRangeRow", { from: dayLabel(d.fromDay), to: dayLabel(d.toDay), entries: tp("nutrition.meals.copyEntries", d.count) })}
+              {d.skipped ? ` — ${t("nutrition.meals.copyRangeSkipped")}` : d.existing > 0 ? ` — ${t("nutrition.meals.copyRangeMerged")}` : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+      {failed ? (
+        <p role="alert" className="text-md text-ink">
+          {t("nutrition.meals.copyFailed")}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="secondary" disabled={!valid || plan.entries === 0 || busy}>
+          {t("nutrition.meals.copySubmit")}
         </Button>
       </div>
     </form>
