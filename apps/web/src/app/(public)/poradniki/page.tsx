@@ -9,7 +9,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { HubHeader } from "@/components/ui/HubHeader";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { OpenOnHash } from "@/components/ui/OpenOnHash";
-import { H2_CLASS, PAGE_STACK } from "@/components/ui/layout";
+import { H2_CLASS } from "@/components/ui/layout";
 import { SearchField } from "@/components/ui/SearchField";
 import { metadata as m11 } from "./bieg-noworoczny/page";
 import { metadata as m0 } from "./interwaly-biegowe/page";
