@@ -39,7 +39,7 @@ export function RaceReviewCard({ activityId, source, splits }: { activityId: str
   if (!loaded) return null;
   const { review, raceName } = loaded;
   const cell = (text: string, flex: number, header = false, first = false) => (
-    <AppText variant={header ? "caption" : "number"} tone={header ? "muted" : "ink"} style={{ flex, textAlign: first ? "left" : "right" }} numberOfLines={1}>
+    <AppText variant={header ? "caption" : "number"} tone={header ? "muted" : "ink"} style={{ flex, textAlign: first ? "left" : "right" }} numberOfLines={header ? undefined : 1} adjustsFontSizeToFit={!header}>
       {text}
     </AppText>
   );
