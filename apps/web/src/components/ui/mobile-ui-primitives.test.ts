@@ -65,7 +65,7 @@ describe("mobile UI primitives live in components/ui (one place, like the web)",
     const src = readFileSync(join(root, "components/ui/PortionStepper.tsx"), "utf8");
     expect(src).toMatch(/stepPortion/);
     expect(src).toMatch(/width: layout\.touch/);
-    expect(src).toMatch(/height: layout\.touch/);
+    expect(src).toMatch(/minHeight: layout\.touch/);
     expect(src).toMatch(/accessibilityRole="adjustable"/);
     expect(src).toMatch(/onAccessibilityAction/);
     expect(src).not.toMatch(/from "@react-native-community\/slider"/);
