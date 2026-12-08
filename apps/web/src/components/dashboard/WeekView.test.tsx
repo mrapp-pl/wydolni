@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { t } from "@wydolni/ui-tokens/i18n";
 import { dayAriaLabel, dayHref } from "./WeekView";
 
 const day = (over = {}) => ({ date: "2026-12-02", plannedKm: 0, doneKm: 0, isToday: false, missed: false, ...over });
@@ -22,5 +23,11 @@ describe("WeekView day rows", () => {
   it("links a day with a run to the journal and the rest to the plan", () => {
     expect(dayHref(day({ doneKm: 3 }))).toBe("/app/dziennik");
     expect(dayHref(day({ plannedKm: 3 }))).toBe("/app/plan");
+  });
+});
+
+describe("WeekView print", () => {
+  it("has a Polish print button label", () => {
+    expect(t("dashboard.week.print")).toBe("Drukuj / zapisz jako PDF");
   });
 });

@@ -6,6 +6,7 @@ import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/pierwszy-start-na-5-km";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -70,7 +71,7 @@ export default function FirstRace5kGuidePage() {
         faq={{ title: tc("guides.firstRace5k.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstRace5k.weekTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstRace5k.weekTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstRace5k.weekBody")}</p>
       </section>
       <Card>
@@ -81,11 +82,11 @@ export default function FirstRace5kGuidePage() {
         />
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstRace5k.paceTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstRace5k.paceTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstRace5k.paceBody")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstRace5k.sourcesTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstRace5k.sourcesTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstRace5k.sourcesBody")}</p>
       </section>
       </ArticleLayout>

@@ -9,7 +9,9 @@ export function CardGrid({ children, "aria-label": ariaLabel, twoUpOnPhone = fal
   );
 }
 
-/** `fillRow` makes an odd last item span two columns, so a 2- or 3-column grid has no orphan cell. `searchText` opts the item into `SearchField` filtering (becomes `data-search-text`). */
-export function CardGridItem({ children, searchText, fillRow = false }: { children: ReactNode; searchText?: string; fillRow?: boolean }) {
-  return <li data-search-text={searchText} className={`flex flex-col [&>*]:flex-1${fillRow ? " col-span-2" : ""}`}>{children}</li>;
+/** `fillRow` makes an odd last item span two columns (`"sm"`: only from the `sm` breakpoint, for grids that are one column on a phone), so a 2- or 3-column grid has no orphan cell. `searchText` opts the item into `SearchField` filtering (becomes `data-search-text`). */
+export function CardGridItem({ children, searchText, fillRow = false }: { children: ReactNode; searchText?: string; fillRow?: boolean | "sm" }) {
+  // `"sm"`: for one-column-on-phone grids — spanning from the phone would add an implicit column there.
+  const span = fillRow === "sm" ? " sm:col-span-2" : fillRow ? " col-span-2" : "";
+  return <li data-search-text={searchText} className={`flex flex-col [&>*]:flex-1${span}`}>{children}</li>;
 }

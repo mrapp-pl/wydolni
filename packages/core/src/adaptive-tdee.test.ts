@@ -208,3 +208,150 @@ describe("tdeeConfidence", () => {
     expect(tdeeConfidence(adaptiveTdee(days, { end })).level).not.toBe("high");
   });
 });
+
+describe("adaptiveTdee — messy real-world logs", () => {
+  const END = "2026-11-02";
+  const base = () => synthetic({ days: 28, tdee: 2500, intake: 2000, startKg: 82, seed: 7, end: END });
+
+  it("sparse log: weigh-ins every ~4 days never give a number from data alone", () => {
+    const sparse = base().map((d, i) => (i % 4 === 0 ? d : { ...d, weightKg: null }));
+    const r = adaptiveTdee(sparse, { end: END, formulaTdee: 2300 });
+    expect(r.source).toBe("formula");
+    expect(r.adaptive).toBeNull();
+    expect(r.tdee).toBe(2300);
+    expect(r.missing.weighIns).toBeGreaterThan(0);
+  });
+
+  it("sparse log without a formula: 'none', never a number", () => {
+    const sparse = base().map((d, i) => (i % 4 === 0 ? d : { ...d, weightKg: null }));
+    const r = adaptiveTdee(sparse, { end: END });
+    expect(r.source).toBe("none");
+    expect(r.tdee).toBeNull();
+    expect(r.low).toBeNull();
+    expect(r.high).toBeNull();
+  });
+
+  it("a gap of several days in the middle does not break a log that is still long enough", () => {
+    const gappy = base().map((d, i) => (i >= 10 && i < 15 ? { ...d, weightKg: null, intakeKcal: null } : d));
+    const r = adaptiveTdee(gappy, { end: END, formulaTdee: 2300 });
+    expect(r.weighIns).toBe(23);
+    expect(r.intakeDays).toBe(23);
+    expect(r.source).not.toBe("formula");
+    expect(r.tdee).toBeGreaterThan(2200);
+    expect(r.tdee).toBeLessThan(2800);
+  });
+
+  it("order of entries does not matter", () => {
+    const days = base();
+    const shuffled = [...days].reverse();
+    expect(adaptiveTdee(shuffled, { end: END, formulaTdee: 2300 })).toEqual(adaptiveTdee(days, { end: END, formulaTdee: 2300 }));
+  });
+
+  it("entries after the window end or before its start are ignored", () => {
+    const days = base();
+    const noise: EnergyDay[] = [
+      { day: addDays(END, 3), weightKg: 120, intakeKcal: 9000 },
+      { day: addDays(END, -60), weightKg: 40, intakeKcal: 500 },
+    ];
+    expect(adaptiveTdee([...days, ...noise], { end: END, formulaTdee: 2300 })).toEqual(adaptiveTdee(days, { end: END, formulaTdee: 2300 }));
+  });
+
+  it("two weigh-ins on one day count as one weigh-in day, not two", () => {
+    // 4 distinct days (spanning 14 days) with two weigh-ins each = 8 rows, but only 4 weigh-in days.
+    const rows: EnergyDay[] = [];
+    for (const i of [0, 4, 9, 14]) {
+      const day = addDays(END, -27 + i);
+      rows.push({ day, weightKg: 80, intakeKcal: 2000 });
+      rows.push({ day, weightKg: 80.2, intakeKcal: 2000 });
+    }
+    const r = adaptiveTdee(rows, { end: END, formulaTdee: 2300 });
+    expect(r.weighIns).toBe(4);
+    expect(r.source).toBe("formula");
+  });
+
+  it("two weigh-ins on one day are averaged for the fit", () => {
+    const days = base();
+    const doubled: EnergyDay[] = days.flatMap((d) => [
+      { ...d, weightKg: (d.weightKg as number) - 0.3 },
+      { day: d.day, weightKg: (d.weightKg as number) + 0.3, intakeKcal: null },
+    ]);
+    const a = adaptiveTdee(doubled, { end: END, formulaTdee: 2300 });
+    const b = adaptiveTdee(days, { end: END, formulaTdee: 2300 });
+    expect(a.weighIns).toBe(b.weighIns);
+    expect(a.trendKgPerWeek).toBeCloseTo(b.trendKgPerWeek as number, 6);
+  });
+
+  it("one water-weight spike (+3 kg) moves the estimate by far less than 300 kcal", () => {
+    const days = base();
+    const clean = adaptiveTdee(days, { end: END, formulaTdee: 2300 });
+    const spiked = days.map((d, i) => (i === 20 ? { ...d, weightKg: (d.weightKg as number) + 3 } : d));
+    const r = adaptiveTdee(spiked, { end: END, formulaTdee: 2300 });
+    expect(Math.abs((r.tdee as number) - (clean.tdee as number))).toBeLessThan(300);
+  });
+
+  it("a spike widens the interval compared with the clean log", () => {
+    const days = base();
+    const clean = adaptiveTdee(days, { end: END });
+    const spiked = adaptiveTdee(days.map((d, i) => (i === 20 ? { ...d, weightKg: (d.weightKg as number) + 3 } : d)), { end: END });
+    expect((spiked.high as number) - (spiked.low as number)).toBeGreaterThan((clean.high as number) - (clean.low as number));
+  });
+
+  it("days with a single logged meal (tiny intake) do not turn into a number outside the plausible range", () => {
+    const days = base().map((d) => ({ ...d, intakeKcal: 150 }));
+    const r = adaptiveTdee(days, { end: END, formulaTdee: 2300 });
+    expect(r.source).toBe("formula");
+    expect(r.tdee).toBe(2300);
+  });
+
+  it("zero-kcal days are treated as not logged, not as fasting", () => {
+    const days = base().map((d, i) => (i % 2 === 0 ? { ...d, intakeKcal: 0 } : d));
+    const r = adaptiveTdee(days, { end: END, formulaTdee: 2300 });
+    expect(r.intakeDays).toBe(14);
+    expect(r.avgIntakeKcal as number).toBeGreaterThan(1500);
+  });
+
+  it("a long flat period: weight steady, intake equals TDEE → estimate close to intake", () => {
+    const days = synthetic({ days: 28, tdee: 2400, intake: 2400, startKg: 75, seed: 3, end: END });
+    const r = adaptiveTdee(days, { end: END, formulaTdee: 2400 });
+    expect(Math.abs((r.trendKgPerWeek as number))).toBeLessThan(0.3);
+    expect(Math.abs((r.tdee as number) - 2400)).toBeLessThan(250);
+  });
+
+  it("non-finite weights and intakes are ignored, never propagated as NaN", () => {
+    const days = base().map((d, i) => (i === 5 ? { ...d, weightKg: Number.NaN, intakeKcal: Number.POSITIVE_INFINITY } : d));
+    const r = adaptiveTdee(days, { end: END, formulaTdee: 2300 });
+    expect(Number.isFinite(r.tdee as number)).toBe(true);
+    expect(Number.isFinite(r.low as number)).toBe(true);
+    expect(r.weighIns).toBe(27);
+  });
+});
+
+describe("weightTrendSeries — messy input", () => {
+  it("duplicate days are averaged and out-of-order input gives the same series", () => {
+    const rows: EnergyDay[] = [
+      { day: "2026-11-03", weightKg: 80.4 },
+      { day: "2026-11-01", weightKg: 80 },
+      { day: "2026-11-01", weightKg: 81 },
+      { day: "2026-11-02", weightKg: null },
+    ];
+    const s = weightTrendSeries(rows);
+    expect(s.map((p) => p.day)).toEqual(["2026-11-01", "2026-11-02", "2026-11-03"]);
+    expect(s[0]!.weightKg).toBeCloseTo(80.5, 9);
+    expect(weightTrendSeries([...rows].reverse())).toEqual(s);
+  });
+
+  it("days without any weight give a null trend until the first weigh-in", () => {
+    const s = weightTrendSeries([
+      { day: "2026-11-01", intakeKcal: 2000 },
+      { day: "2026-11-03", weightKg: 70 },
+    ]);
+    expect(s.map((p) => p.trendKg)).toEqual([null, null, 70]);
+  });
+
+  it("an outlier moves the smoothed trend by at most alpha × jump", () => {
+    const rows: EnergyDay[] = Array.from({ length: 10 }, (_, i) => ({ day: addDays("2026-11-01", i), weightKg: i === 5 ? 83 : 80 }));
+    const s = weightTrendSeries(rows);
+    expect(s[4]!.trendKg).toBeCloseTo(80, 9);
+    expect(s[5]!.trendKg).toBeCloseTo(80 + ADAPTIVE.emaAlpha * 3, 9);
+  });
+});

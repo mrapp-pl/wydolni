@@ -2,6 +2,7 @@
 // Liczenie (podsumowanie, redukcja strumienia, data dnia w Polsce) robi @wydolni/core (prepareImport) —
 // repozytorium tylko zapisuje wynik. Plik źródłowy FIT/GPX NIE jest przechowywany w trybie lokalnym.
 
+import type { LoadActivity } from "@wydolni/core/training-load";
 import type { ActivityImport, ActivityLap, ActivitySample, ActivitySport, RouteEndpoints } from "@wydolni/core/activity-model";
 import type { Tables } from "@wydolni/db";
 import { localCollection, type CollectionOptions } from "./collection";
@@ -271,4 +272,9 @@ export async function loadActivityList(repo: Pick<ActivitiesRepo, "list">): Prom
   } catch {
     return null;
   }
+}
+
+/** Activity row -> input of the training-load maths in core (shared by web and phone). */
+export function toLoadActivity(a: Pick<ActivityRow, "local_date" | "duration_s" | "rpe" | "sport" | "catalog_unit_code">): LoadActivity {
+  return { date: a.local_date, durationS: a.duration_s ?? 0, rpe: a.rpe ?? null, sport: a.sport, unitCode: a.catalog_unit_code };
 }

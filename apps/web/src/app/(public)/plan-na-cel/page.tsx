@@ -8,6 +8,7 @@ import { ToolSpace } from "@/components/calc/ToolSpace";
 import { Card } from "@/components/ui/Card";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/plan-na-cel";
 
@@ -43,7 +44,7 @@ export default function GoalPlanPage() {
       </Card>
       <HealthDisclaimer kind="general" />
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{t("plany.goal.explainHeading")}</h2>
+        <SectionTitle size="lg">{t("plany.goal.explainHeading")}</SectionTitle>
         <p className="text-md text-ink">{t("plany.goal.explainText")}</p>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />

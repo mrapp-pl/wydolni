@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/ile-tygodni-przygotowan";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -55,7 +56,7 @@ type SectionName = "caveat" | "sources";
 function Section({ name }: { name: SectionName }) {
   return (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{tc(`guides.planWeeks.${name}Title`)}</h2>
+      <SectionTitle size="lg">{tc(`guides.planWeeks.${name}Title`)}</SectionTitle>
       <p className="text-md text-ink">{tc(`guides.planWeeks.${name}Body`)}</p>
     </section>
   );
@@ -89,7 +90,7 @@ export default function PlanWeeksGuidePage() {
         faq={{ title: tc("guides.planWeeks.faqTitle"), items: FAQ }}
       >
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.planWeeks.tableTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.planWeeks.tableTitle")}</SectionTitle>
         <Card>
           <ScrollRegion label={caption}>
             <table className="w-full text-md">
@@ -123,7 +124,7 @@ export default function PlanWeeksGuidePage() {
       </section>
       <Section name="caveat" />
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.planWeeks.toolTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.planWeeks.toolTitle")}</SectionTitle>
         <Card>
           <PlanStartLoader
             showLabel={tc("guides.planWeeks.showTool")}

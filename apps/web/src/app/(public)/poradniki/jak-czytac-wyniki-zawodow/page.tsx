@@ -9,6 +9,7 @@ import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/jak-czytac-wyniki-zawodow";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -102,12 +103,12 @@ export default function RaceResultsGuidePage() {
       >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc(`guides.raceResults.${s}Title`)}</h2>
+          <SectionTitle size="lg">{tc(`guides.raceResults.${s}Title`)}</SectionTitle>
           <p className="text-md text-ink">{tc(`guides.raceResults.${s}Body`)}</p>
         </section>
       ))}
       <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.raceResults.exampleTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.raceResults.exampleTitle")}</SectionTitle>
         <ResultTable
           caption={tc("guides.raceResults.exampleCaption")}
           columns={[{ label: tc("guides.raceResults.colItem") }, { label: tc("guides.raceResults.colValue") }]}
@@ -116,7 +117,7 @@ export default function RaceResultsGuidePage() {
         <p className="mt-2 text-md text-ink">{tc("guides.raceResults.exampleNote")}</p>
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.raceResults.whyTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.raceResults.whyTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.raceResults.whyBody")}</p>
       </section>
       </ArticleLayout>

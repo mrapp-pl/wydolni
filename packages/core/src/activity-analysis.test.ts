@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { chartSeries, detectIntervals, hrDrift, splits, timeInHrZones } from "./activity-analysis";
+import { chartSeries, detectIntervals, hrDrift, hrBandsView, splits, timeInHrBands, timeInHrZones } from "./activity-analysis";
 import { syntheticSamples, type SyntheticSegment } from "./activity-fixtures";
-import { hrZonesFromHrmax } from "./zones";
+import { hrBands, hrZonesFromHrmax, resolveHrZones } from "./zones";
 
 const pace = (sPerKm: number) => 1000 / sPerKm;
 
@@ -162,5 +162,65 @@ describe("timeInHrZones", () => {
     const result = timeInHrZones(samples, hrZonesFromHrmax(190));
     expect(result.totalS).toBe(600);
     expect(result.zones.some((z) => z.seconds === 600)).toBe(true);
+  });
+});
+
+describe("hrBands / timeInHrBands (#1550)", () => {
+  it("cuts disjoint bands at the tops of E, Z2 and Q", () => {
+    expect(hrBands(resolveHrZones({ hrmax: 190, lthr: 172 }))).toEqual([
+      { code: "easy", min: null, max: 154 },
+      { code: "steady", min: 155, max: 162 },
+      { code: "threshold", min: 163, max: 176 },
+      { code: "hard", min: 177, max: null },
+    ]);
+  });
+  it("works from HRmax alone and returns null without zones", () => {
+    const b = hrBands(resolveHrZones({ hrmax: 190 }))!;
+    expect(b.map((x) => x.code)).toEqual(["easy", "steady", "threshold", "hard"]);
+    for (let i = 1; i < b.length; i++) expect(b[i]!.min).toBe(b[i - 1]!.max! + 1);
+    expect(hrBands(null)).toBeNull();
+    expect(hrBands({ source: "hrmax", zones: [] })).toBeNull();
+  });
+  it("shares add up to 1 and nothing falls outside", () => {
+    const samples = syntheticSamples([
+      { durationS: 600, speed: 3, hr: [130, 130] },
+      { durationS: 300, speed: 3.5, hr: [158, 158] },
+      { durationS: 300, speed: 4, hr: [185, 185] },
+    ]);
+    const r = timeInHrBands(samples, resolveHrZones({ hrmax: 190, lthr: 172 }))!;
+    expect(r.outsideS).toBe(0);
+    expect(r.zones.reduce((s, z) => s + z.share, 0)).toBeCloseTo(1, 6);
+    expect(r.zones.map((z) => Math.round(z.seconds / 100))).toEqual([6, 3, 0, 3]);
+  });
+  it("reports no time when the samples have no heart rate", () => {
+    const r = timeInHrBands(syntheticSamples([{ durationS: 300, speed: 3 }]), resolveHrZones({ hrmax: 190 }))!;
+    expect(r.totalS).toBe(0);
+  });
+});
+
+describe("hrBandsView (#1644)", () => {
+  const withHr = syntheticSamples([
+    { durationS: 600, speed: 3, hr: [130, 130] },
+    { durationS: 300, speed: 4, hr: [185, 185] },
+  ]);
+  const set = resolveHrZones({ hrmax: 190, lthr: 172 });
+  it("shows four bands with bpm ranges and time", () => {
+    const v = hrBandsView(withHr, set, "file");
+    expect(v.kind).toBe("bands");
+    if (v.kind !== "bands") return;
+    expect(v.rows.map((r) => r.code)).toEqual(["easy", "steady", "threshold", "hard"]);
+    expect(v.rows[0]).toMatchObject({ min: null, max: 154 });
+    expect(v.rows[3]).toMatchObject({ min: 177, max: null });
+    expect(Math.round(v.rows[0]!.seconds / 100)).toBe(6);
+  });
+  it("is hidden without heart rate", () => {
+    expect(hrBandsView(syntheticSamples([{ durationS: 300, speed: 3 }]), set).kind).toBe("hidden");
+    expect(hrBandsView(undefined, set).kind).toBe("hidden");
+  });
+  it("prompts for zones when the profile has none", () => {
+    expect(hrBandsView(withHr, null).kind).toBe("noZones");
+  });
+  it("excludes Strava rows", () => {
+    expect(hrBandsView(withHr, set, "strava").kind).toBe("hidden");
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useEffect, useState } from "react";
 import { detectWins, type SmallWin } from "@wydolni/core/small-wins";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
@@ -29,7 +30,7 @@ export function SmallWinCard({ repo, activityId }: { repo: Pick<ActivitiesRepo, 
   if (!win) return null;
   return (
     <Card className="flex flex-col gap-1" role="status">
-      <h2 className="text-lg font-semibold text-ink">{t("journal.win.title")}</h2>
+      <SectionTitle size="lg">{t("journal.win.title")}</SectionTitle>
       <p className="text-md text-ink">{winText(win)}</p>
     </Card>
   );

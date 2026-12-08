@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
+import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
 import { groupByWeek, sliceWeeks, weekStartOf } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
@@ -15,10 +16,13 @@ import { ErrorText } from "@/components/ui/ErrorText";
 import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
+import { useToast } from "@/components/ui/Toast";
 import { useStorageNote } from "@/lib/account";
+import { usePendingDelete } from "@/lib/usePendingDelete";
 import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
 import { pickAndImport, type ImportResult } from "./importFile";
+import { DuplicatesCard } from "./DuplicatesCard";
 import { ManualForm } from "./ManualForm";
 import { useActivities } from "./useJournal";
 
@@ -103,7 +107,15 @@ export function JournalScreen() {
   const [results, setResults] = useState<ImportResult[]>([]);
   const storageNote = useStorageNote();
   const [visibleWeeks, setVisibleWeeks] = useState(WEEKS_PER_PAGE);
-  const { shown: weeks, hasMore } = sliceWeeks(rows ? groupByWeek(rows) : [], visibleWeeks);
+  const toast = useToast();
+  // Removing a duplicate = hide at once + 5 s „Cofnij”; the real delete runs when the window ends or the screen closes.
+  const pendingRemoval = usePendingDelete((id) => repo.remove(id), reload);
+  const visibleRows = useMemo(() => rows?.filter((r) => !pendingRemoval.state.pending.includes(r.id)) ?? null, [rows, pendingRemoval.state.pending]);
+  const { shown: weeks, hasMore } = sliceWeeks(visibleRows ? groupByWeek(visibleRows) : [], visibleWeeks);
+  const removeDuplicate = (drop: ActivityRow) => {
+    pendingRemoval.schedule(drop.id);
+    toast.show({ message: t("journal.duplicates.removed"), undoLabel: t("common.undo"), durationMs: PENDING_DELETE_MS, onUndo: () => pendingRemoval.undo(drop.id) });
+  };
   const thisWeek = rows ? weekStartOf(todayLocal()) : null;
   const open = (id: string) => router.push({ pathname: "/dziennik/[id]", params: { id } });
 
@@ -160,6 +172,7 @@ export function JournalScreen() {
         </Card>
       ) : (
         <>
+        <DuplicatesCard rows={visibleRows ?? rows} onKeepOnly={removeDuplicate} />
         {weeks.map((week) => (
           <Card key={week.weekStart} style={{ gap: 0 }}>
             <View

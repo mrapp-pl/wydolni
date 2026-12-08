@@ -4,8 +4,9 @@
 
 import { type ActivitySport, warsawLocalDate } from "./activity-model";
 import { type WellnessRow } from "./wellness";
+import { sportFromKey } from "./sport-map";
 
-export const HEALTH_SOURCES = ["apple_health", "health_connect", "garmin_export"] as const;
+export const HEALTH_SOURCES = ["apple_health", "health_connect", "garmin_export", "csv_import"] as const;
 export type HealthSource = (typeof HEALTH_SOURCES)[number];
 
 export type HealthRecord =
@@ -22,6 +23,7 @@ export type RejectReason =
   | "bad_id"
   | "bad_time"
   | "bad_range"
+  | "bad_unit"
   | "out_of_range"
   | "duplicate";
 
@@ -64,25 +66,9 @@ export const HEALTH_LIMITS = {
 
 const LB_TO_KG = 0.45359237;
 
-const SPORTS: Record<string, ActivitySport> = {
-  running: "run",
-  run: "run",
-  trail_running: "trail_run",
-  treadmill_running: "treadmill",
-  walking: "walk",
-  walk: "walk",
-  hiking: "hike",
-  hike: "hike",
-  cycling: "ride",
-  biking: "ride",
-  swimming: "swim",
-  strength_training: "strength",
-  traditional_strength_training: "strength",
-};
-
 /** Nazwa sportu z platformy → nasz sport; nieznane → "other". */
 export function mapHealthSport(raw: string): ActivitySport {
-  return SPORTS[raw.trim().toLowerCase().replace(/[\s-]+/g, "_")] ?? "other";
+  return sportFromKey(raw);
 }
 
 const isoMs = (iso: string): number | null => {
@@ -194,6 +180,7 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
       case "weight": {
         const t = isoMs(r.at);
         if (t === null) { reject(r, "bad_time"); continue; }
+        if (r.unit !== "kg" && r.unit !== "lb" && r.unit !== "g") { reject(r, "bad_unit"); continue; }
         const kg = r.unit === "lb" ? r.value * LB_TO_KG : r.unit === "g" ? r.value / 1000 : r.value;
         if (!within(kg, HEALTH_LIMITS.weightKg)) { reject(r, "out_of_range"); continue; }
         setLatest(warsawLocalDate(r.at), src, "weight_kg", round1(kg), t);

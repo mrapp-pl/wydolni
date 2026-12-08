@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDistanceRecord, personalRecords, type RecordActivity } from "./records";
+import { isDistanceRecord, personalRecords, prTimeline, type RecordActivity } from "./records";
 
 const run = (id: string, date: string, km: number, min: number, extra: Partial<RecordActivity> = {}): RecordActivity => ({
   id,
@@ -50,5 +50,41 @@ describe("personalRecords", () => {
   it("isDistanceRecord rozpoznaje rekord", () => {
     expect(isDistanceRecord(all[1]!, all)).toBe("10k");
     expect(isDistanceRecord(all[0]!, all)).toBeNull();
+  });
+});
+
+describe("prTimeline", () => {
+  const run = (id: string, date: string, distance_m: number, duration_s: number, extra: Partial<RecordActivity> = {}): RecordActivity => ({
+    id, local_date: date, started_at: `${date}T07:00:00Z`, sport: "run", distance_m, duration_s, ...extra,
+  });
+
+  it("adds a point only for strictly better efforts, oldest first", () => {
+    const acts = [
+      run("c", "2026-03-01", 5000, 1500),
+      run("a", "2025-01-01", 5000, 1600),
+      run("b", "2025-06-01", 5000, 1650),
+      run("d", "2026-05-01", 5000, 1500),
+      run("e", "2026-08-01", 5020, 1450),
+    ];
+    expect(prTimeline(acts, "5k").map((p) => [p.activityId, p.durationS])).toEqual([["a", 1600], ["c", 1500], ["e", 1450]]);
+  });
+
+  it("collapses a duplicate import before building the line", () => {
+    const acts = [
+      run("a", "2026-01-01", 5000, 1600),
+      run("a2", "2026-01-01", 5010, 1590, { started_at: "2026-01-01T07:01:00Z" }),
+    ];
+    expect(prTimeline(acts, "5k").map((p) => p.activityId)).toEqual(["a"]);
+  });
+
+  it("ignores Strava, walks, other distances and missing data", () => {
+    const acts = [
+      run("s", "2026-01-01", 5000, 1000, { source: "strava" }),
+      run("w", "2026-01-02", 5000, 1000, { sport: "walk" }),
+      run("x", "2026-01-03", 6000, 1000),
+      run("n", "2026-01-04", 5000, 0),
+    ];
+    expect(prTimeline(acts, "5k")).toEqual([]);
+    expect(prTimeline([], "10k")).toEqual([]);
   });
 });

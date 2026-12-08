@@ -20,7 +20,8 @@ export function Checkbox({ checked, onChange, label, accessibilityLabel, disable
     <View
       style={{
         width: label ? 22 : layout.touch,
-        height: label ? 22 : layout.touch,
+        height: label ? 22 : undefined,
+        minHeight: label ? undefined : layout.touch,
         borderRadius: label ? radius.control / 2 : radius.control,
         borderWidth: label ? 2 : borderWidth.hairline,
         borderColor: checked ? c.ink : c.lineStrong,

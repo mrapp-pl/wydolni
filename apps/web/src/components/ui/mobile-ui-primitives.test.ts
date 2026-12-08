@@ -12,7 +12,7 @@ function files(dir: string): string[] {
 }
 
 describe("mobile UI primitives live in components/ui (one place, like the web)", () => {
-  it.each(["Badge", "Segmented", "Row", "Notice", "Stat", "StepFlow", "QuickLogRow", "ProgressMeter", "PortionStepper"])("%s exists in components/ui", (name) => {
+  it.each(["Badge", "Segmented", "Row", "Notice", "Stat", "StepFlow", "QuickLogRow", "ProgressMeter", "PortionStepper", "ElevationProfile", "PaceRhythm", "RouteLine"])("%s exists in components/ui", (name) => {
     expect(existsSync(join(root, `components/ui/${name}.tsx`))).toBe(true);
   });
 
@@ -65,7 +65,7 @@ describe("mobile UI primitives live in components/ui (one place, like the web)",
     const src = readFileSync(join(root, "components/ui/PortionStepper.tsx"), "utf8");
     expect(src).toMatch(/stepPortion/);
     expect(src).toMatch(/width: layout\.touch/);
-    expect(src).toMatch(/height: layout\.touch/);
+    expect(src).toMatch(/minHeight: layout\.touch/);
     expect(src).toMatch(/accessibilityRole="adjustable"/);
     expect(src).toMatch(/onAccessibilityAction/);
     expect(src).not.toMatch(/from "@react-native-community\/slider"/);
@@ -79,5 +79,23 @@ describe("mobile UI primitives live in components/ui (one place, like the web)",
     expect(peek).toMatch(/t\("calc\.common\.peekShow"\)/);
     expect(readFileSync(join(root, "components/calc/parts.tsx"), "utf8")).toMatch(/useCalcPeekPublish/);
     expect(readFileSync(join(root, "app/(tabs)/wiecej/kalkulator/[id].tsx"), "utf8")).toMatch(/<CalcPeekFrame>/);
+  });
+});
+
+describe("SyncBadge is used where a phone screen can show stale data", () => {
+  it("RefreshStatus shows the sync state next to the freshness line, with Polish text from translations", () => {
+    const src = readFileSync(join(root, "components/ui/RefreshStatus.tsx"), "utf8");
+    expect(src).toMatch(/<SyncBadge[\s\S]*refreshFailed \? "offline" : "synced"/);
+    expect(src).toMatch(/common\.syncOffline/);
+    expect(src).toMatch(/<UpdatedLine/);
+  });
+
+  it.each([
+    ["Jedzenie", "components/nutrition/NutritionDay.tsx"],
+    ["Today", "app/(tabs)/index.tsx"],
+  ])("%s uses the shared RefreshStatus instead of a bare freshness line", (_name, file) => {
+    const src = readFileSync(join(root, file), "utf8");
+    expect(src).toMatch(/<RefreshStatus updatedAt=\{updatedAt\} refreshFailed=\{refreshFailed\} \/>/);
+    expect(src).not.toMatch(/<UpdatedLine/);
   });
 });

@@ -1,28 +1,13 @@
-import { useId, type ComponentProps, type ReactNode } from "react";
+import { useId, type ComponentProps } from "react";
 import { CATALOG, UNIT_CATEGORIES, type UnitCategory } from "@wydolni/core/catalog";
 import { shoeChoices, shoeName, type Shoe } from "@wydolni/data/shoes";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { controlClass } from "@/components/ui/control";
+import { Select } from "@/components/ui/Select";
 
-// Pola dziennika w stylu ui/Field (select i pole wieloliniowe nie ma we wspólnych komponentach).
+// Pola dziennika: lista wyboru to wspólny `ui/Select`, pole wieloliniowe dzieli wygląd z `ui/Field` (`controlClass`).
 
-const control =
-  "min-h-10 pointer-coarse:min-h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0";
-
-type SelectFieldProps = ComponentProps<"select"> & { label: string; children: ReactNode };
-
-export function SelectField({ label, className, children, ...props }: SelectFieldProps) {
-  const id = useId();
-  return (
-    <div className={["flex flex-col gap-1", className].filter(Boolean).join(" ")}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
-        {label}
-      </label>
-      <select id={id} className={control} {...props}>
-        {children}
-      </select>
-    </div>
-  );
-}
+export const SelectField = Select;
 
 type TextAreaFieldProps = ComponentProps<"textarea"> & { label: string };
 
@@ -33,7 +18,7 @@ export function TextAreaField({ label, className, ...props }: TextAreaFieldProps
       <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
-      <textarea id={id} rows={3} className={`${control} py-2`} {...props} />
+      <textarea id={id} rows={3} className={controlClass({ className: "w-full py-2" })} {...props} />
     </div>
   );
 }

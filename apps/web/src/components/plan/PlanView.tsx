@@ -8,6 +8,7 @@ import { formatKm, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumb
 import { catalogCodeFromId, phaseFromDb, planDayHeadline, planDayKm, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
 import type { RaceRow } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import type { BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { downloadCalendar } from "@/components/race/ical";
@@ -15,11 +16,12 @@ import { Icon } from "@/components/ui/Icon";
 import { ArrowButton } from "./ArrowButton";
 import { choiceToSessions, loadSessionsChoice, saveSessionsChoice, type SessionsChoice } from "./availability";
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
-import { dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
+import { dayButtonLabel, dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
 import { GeneratorPanel } from "./GeneratorPanel";
 import { FeelingPanel, MissedCard } from "./AdaptPanel";
 import { AvailablePanel } from "./AvailablePanel";
 import { PausePanel } from "./PausePanel";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { WeekEmpty } from "./WeekEmpty";
 import { RunWalkPanel } from "./RunWalkPanel";
 import { PrintWeek } from "./PrintWeek";
@@ -101,30 +103,34 @@ export function PlanView() {
             reload();
           }}
         />
-        <FeelingPanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
-        <AvailablePanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
-        <PausePanel
-          today={today}
-          onApplied={() => {
-            setView("week");
-            setAnchor(null);
-            reload();
-          }}
-        />
+        <Disclosure summary={t("plan.adapt.menu")}>
+          <div className="flex flex-col gap-3">
+            <FeelingPanel
+              today={today}
+              onApplied={() => {
+                setView("week");
+                setAnchor(null);
+                reload();
+              }}
+            />
+            <AvailablePanel
+              today={today}
+              onApplied={() => {
+                setView("week");
+                setAnchor(null);
+                reload();
+              }}
+            />
+            <PausePanel
+              today={today}
+              onApplied={() => {
+                setView("week");
+                setAnchor(null);
+                reload();
+              }}
+            />
+          </div>
+        </Disclosure>
         <PlanSummaryCard today={today} />
         <MissedCard today={today} onApplied={reload} />
         <RunWalkPanel
@@ -205,13 +211,13 @@ export function PlanView() {
 // --- tydzień --------------------------------------------------------------------------------
 
 /** Plakietka jednostki w komórce dnia: akcent pełnym kolorem ruchu, długi bieg jaśniej, start tuszem, reszta neutralnie. */
-function unitBadgeClass(row: PlanDayRow): string {
-  if (isRaceDay(row)) return "bg-ink text-bg";
+function unitBadgeTone(row: PlanDayRow): BadgeTone {
+  if (isRaceDay(row)) return "ink";
   const code = catalogCodeFromId(row.catalog_unit_id);
   const unit = code ? getUnit(code) : undefined;
-  if (unit?.long) return "bg-move/22 text-ink";
-  if (unit?.quality) return "bg-move text-on-accent";
-  return "border border-line bg-surface text-ink";
+  if (unit?.long) return "moveTint";
+  if (unit?.quality) return "moveStrong";
+  return "outline";
 }
 
 /**
@@ -337,15 +343,19 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
             const executed = data.executed.find((e) => e.date === date);
             const isToday = date === today;
             const isSelected = date === selected;
-            const label = [
-              `${weekdayLong(date)} ${dayMonth(date)}`,
-              ...(rows.length === 0 ? [t("plan.week.rest")] : []),
-              ...rows.map(
-                (r) => `${isRaceDay(r) ? t("plan.day.race") : (catalogCodeFromId(r.catalog_unit_id) ?? r.title ?? "")} ${formatKm(planDayKm(r))} km, ${t(`plan.status.${r.status}`)}`,
-              ),
-              ...(executed ? [t("plan.day.executed", { km: formatKm(executed.distanceKm) })] : []),
-              ...(droppedDates.has(date) ? [t("plan.week.available.skippedMark")] : []),
-            ].join("; ");
+            const label = dayButtonLabel({
+              date,
+              rows: rows.map((r) => ({
+                code: isRaceDay(r) ? t("plan.day.race") : (catalogCodeFromId(r.catalog_unit_id) ?? (r.planned_distance_m ? "–" : "MB")),
+                amount: amount(r, true),
+                detail: `${isRaceDay(r) ? t("plan.day.race") : (catalogCodeFromId(r.catalog_unit_id) ?? r.title ?? "")} ${formatKm(planDayKm(r))} km, ${t(`plan.status.${r.status}`)}`,
+              })),
+              rest: t("plan.week.rest"),
+              extras: [
+                ...(executed ? [t("plan.day.executed", { km: formatKm(executed.distanceKm) })] : []),
+                ...(droppedDates.has(date) ? [t("plan.week.available.skippedMark")] : []),
+              ],
+            });
             return (
               <li key={date} className="min-w-0" aria-current={isToday ? "date" : undefined}>
                 <button
@@ -365,24 +375,27 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
                     <span className={["text-xs font-semibold wide:text-sm", weekDayTone(isToday, isSelected, "text-ink")].join(" ")}>
                       {weekdayShort(date).replace(".", "")}
                     </span>
+                    {" "}
                     <span className={["font-numeric text-xs wide:text-sm", isToday ? "font-semibold" : "", weekDayTone(isToday, isSelected, "text-muted")].join(" ")}>
                       <span className="wide:hidden">{Number(date.slice(8))}</span>
                       <span className="hidden wide:inline">{shortDate(date)}</span>
                     </span>
                   </span>
+                  {" "}
                   {rows.map((row) => {
                     const skipped = row.status === "skipped" || droppedDates.has(row.day);
                     const head = planDayHeadline(row, raceName(row.race_id));
                     return (
                       <span key={row.id} className="flex max-w-full min-w-0 flex-col items-center gap-0.5 wide:items-start">
                         <span className="flex max-w-full items-center gap-1.5">
-                          <span className={`rounded-pill px-1.5 text-xs font-semibold ${unitBadgeClass(row)}`}>
+                          <Badge size="xs" tone={unitBadgeTone(row)} className="font-semibold">
                             {isRaceDay(row) ? t("plan.day.race") : (catalogCodeFromId(row.catalog_unit_id) ?? (row.planned_distance_m ? "–" : "MB"))}
-                          </span>
+                          </Badge>
                           <span className={["hidden font-numeric text-sm font-semibold text-ink wide:inline", skipped ? "line-through" : ""].join(" ")}>
                             {amount(row, false)}
                           </span>
                         </span>
+                        {" "}
                         <span className={["font-numeric text-xs text-ink wide:hidden", skipped ? "line-through" : ""].join(" ")}>{amount(row, true)}</span>
                         <span className="hidden max-w-full text-xs text-muted wide:line-clamp-2">{head.catalog?.name ?? head.text}</span>
                       </span>

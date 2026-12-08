@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { syntheticSamples } from "@wydolni/core/activity-fixtures";
 import { prepareImport, type ParsedActivity } from "@wydolni/core/activity-model";
-import { createActivitiesRepo, loadActivityDetail, loadActivityList } from "./activities";
+import { createActivitiesRepo, loadActivityDetail, loadActivityList, toLoadActivity } from "./activities";
 import { LOCAL_USER_ID } from "./index";
 import { memoryStore } from "./store";
 
@@ -171,5 +171,23 @@ describe("loadActivityList", () => {
     expect(await loadActivityList(flaky)).toBeNull();
     fail = false;
     expect(await loadActivityList(flaky)).toEqual([]);
+  });
+});
+
+describe("toLoadActivity", () => {
+  it("maps an activity row to the training-load input", () => {
+    expect(toLoadActivity({ local_date: "2026-12-01", duration_s: 3600, rpe: 6, sport: "run", catalog_unit_code: "easy" })).toEqual({
+      date: "2026-12-01",
+      durationS: 3600,
+      rpe: 6,
+      sport: "run",
+      unitCode: "easy",
+    });
+  });
+
+  it("treats a missing duration as 0 and keeps a missing RPE as null", () => {
+    const a = toLoadActivity({ local_date: "2026-12-01", duration_s: null, rpe: null, sport: "ride", catalog_unit_code: null });
+    expect(a.durationS).toBe(0);
+    expect(a.rpe).toBeNull();
   });
 });

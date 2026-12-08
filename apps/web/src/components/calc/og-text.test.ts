@@ -6,7 +6,6 @@ import { GLOSSARY } from "@wydolni/core/glossary";
 import { PLAN_PAGES, PUBLISHED_PLAN_SLUGS } from "@wydolni/core/plan-page";
 import { raceDistanceLabel } from "@wydolni/core/race-catalog";
 import { readRaceCatalog } from "@/lib/race-catalog-files";
-import type { MessageKey } from "@wydolni/ui-tokens/i18n";
 import { asciiFold, calcOgLines, cityOgLines, glossaryOgLines, planOgLines, raceOgLines, stripMarkup, truncateWords } from "./og-text";
 import { CALCULATORS } from "./registry";
 

@@ -11,6 +11,7 @@ import { Loading } from "@/components/plan/ui";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PrintButton } from "@/components/ui/PrintButton";
 import { loadDashboard } from "./model";
 
 const kmText = (key: "dashboard.week.legendPlanned" | "dashboard.week.legendDone", km: number) => `${t(key)} ${formatKm(km)} km`;
@@ -86,16 +87,21 @@ export function WeekView() {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm font-semibold text-ink">
-        {view.plannedKm > 0
-          ? t("dashboard.week.summary", { done: formatKm(view.doneKm), planned: formatKm(view.plannedKm) })
-          : t("dashboard.week.summaryNoPlan", { done: formatKm(view.doneKm) })}
-      </p>
-      <ul aria-label={t("dashboard.week.title")} className="grid grid-cols-1 gap-2 md:grid-cols-7">
-        {view.days.map((day) => (
-          <DayRow key={day.date} day={day} />
-        ))}
-      </ul>
+      <div className="print-area flex flex-col gap-3">
+        <p className="text-sm font-semibold text-ink">
+          {view.plannedKm > 0
+            ? t("dashboard.week.summary", { done: formatKm(view.doneKm), planned: formatKm(view.plannedKm) })
+            : t("dashboard.week.summaryNoPlan", { done: formatKm(view.doneKm) })}
+        </p>
+        <ul aria-label={t("dashboard.week.title")} className="grid grid-cols-1 gap-2 md:grid-cols-7">
+          {view.days.map((day) => (
+            <DayRow key={day.date} day={day} />
+          ))}
+        </ul>
+      </div>
+      <div>
+        <PrintButton label={t("dashboard.week.print")} />
+      </div>
     </div>
   );
 }

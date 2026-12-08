@@ -16,7 +16,7 @@ describe("manifest PWA", () => {
 
   it("skróty prowadzą do istniejących tras w zakresie aplikacji, bez duplikatów", () => {
     const urls = (m.shortcuts ?? []).map((s) => s.url);
-    expect(urls).toContain("/narzedzia/marszobieg");
+    expect(urls).toEqual(["/app", "/app/zywienie", "/app/plan", "/app/dziennik"]);
     expect(new Set(urls).size).toBe(urls.length);
     for (const u of urls) expect(u.startsWith("/")).toBe(true);
   });

@@ -9,6 +9,7 @@ import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/narzedzia/tabliczka-tempa";
 
@@ -47,7 +48,7 @@ export default function PaceBandPage() {
         </Suspense>
       </Card>
       <section className="flex max-w-prose flex-col gap-2 print:hidden">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.paceBand.seoHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.paceBand.seoHeading")}</SectionTitle>
         <p className="text-md text-ink">{t("calc.paceBand.seoText")}</p>
       </section>
       <ToolFaq items={faq} />

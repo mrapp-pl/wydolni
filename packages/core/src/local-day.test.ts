@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayRange, daysBetween, isDay, localDay } from "./local-day";
+import { addDays, dayRange, daysBetween, isDay, localDay, mealDayChoices, parseMealDay } from "./local-day";
 
 describe("localDay", () => {
   it("dzień w Warszawie, nie w UTC (23:30 UTC = już następny dzień)", () => {
@@ -32,5 +32,25 @@ describe("arytmetyka dni", () => {
     expect(isDay("2026-11-02")).toBe(true);
     expect(isDay("2026-02-31")).toBe(false);
     expect(isDay("2026-11-2")).toBe(false);
+  });
+});
+
+describe("dzień posiłku (przeniesienie wpisu)", () => {
+  it("mealDayChoices: dziś, wczoraj, przedwczoraj — także przez granicę roku", () => {
+    expect(mealDayChoices("2026-11-02")).toEqual([
+      { offset: 0, day: "2026-11-02" },
+      { offset: -1, day: "2026-11-01" },
+      { offset: -2, day: "2026-10-31" },
+    ]);
+    expect(mealDayChoices("2027-01-01").map((c) => c.day)).toEqual(["2027-01-01", "2026-12-31", "2026-12-30"]);
+  });
+
+  it("parseMealDay: poprawna data (z białymi znakami) przechodzi, reszta to null", () => {
+    expect(parseMealDay("2026-11-02")).toBe("2026-11-02");
+    expect(parseMealDay(" 2026-11-02 ")).toBe("2026-11-02");
+    expect(parseMealDay("")).toBeNull();
+    expect(parseMealDay("2026-02-31")).toBeNull();
+    expect(parseMealDay("2026-2-3")).toBeNull();
+    expect(parseMealDay("jutro")).toBeNull();
   });
 });

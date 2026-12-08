@@ -134,8 +134,13 @@ export function adaptiveTdee(days: EnergyDay[], options: AdaptiveTdeeOptions): A
   const windowDays = options.windowDays ?? ADAPTIVE.windowDays;
   const from = addDays(options.end, -(windowDays - 1));
   const inWindow = days.filter((d) => d.day >= from && d.day <= options.end);
-  const weights = inWindow.filter((d) => has(d.weightKg)).map((d) => ({ x: daysBetween(from, d.day), y: d.weightKg as number }));
-  const intakes = inWindow.map((d) => d.intakeKcal).filter((v): v is number => has(v) && v > 0);
+  // Kilka pomiarów jednego dnia = jeden punkt (średnia); kolejność wejścia nie wpływa na wynik.
+  const weightsByDay = new Map<string, number[]>();
+  for (const d of inWindow) if (has(d.weightKg)) weightsByDay.set(d.day, [...(weightsByDay.get(d.day) ?? []), d.weightKg]);
+  const weights = [...weightsByDay.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([day, values]) => ({ x: daysBetween(from, day), y: values.reduce((a, b) => a + b, 0) / values.length }));
+  const intakes = [...inWindow].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0)).map((d) => d.intakeKcal).filter((v): v is number => has(v) && v > 0);
   const span = weights.length > 0 ? Math.max(...weights.map((w) => w.x)) - Math.min(...weights.map((w) => w.x)) : 0;
   const formula = has(options.formulaTdee) && options.formulaTdee > 0 ? options.formulaTdee : null;
 

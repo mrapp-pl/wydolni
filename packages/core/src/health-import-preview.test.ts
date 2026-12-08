@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildHealthImportPreview, classifyGarminFile, groupGarminFiles, previewGarminWellness } from "./health-import-preview";
+import { createAppleHealthParser } from "./apple-health-parser";
+import { buildHealthImportPreview, classifyGarminFile, groupGarminFiles, previewAppleHealth, previewGarminTexts, previewGarminWellness, wellnessValuesFromRow } from "./health-import-preview";
 
 const summaries = [
   { calendarDate: "2026-12-01", restingHeartRate: 50 },
@@ -98,5 +99,54 @@ describe("implausible values per metric", () => {
   it("counts implausible Garmin rows by file", () => {
     const p = previewGarminWellness({ summaries, hrv: [{ calendarDate: "2026-12-02", hrvSummary: { lastNightAvg: 400 } }] }, []);
     expect(p.implausible).toEqual({ resting_hr: 1, hrv_ms: 1 });
+  });
+});
+
+describe("previewAppleHealth", () => {
+  const xml = [
+    '<HealthData>',
+    '<Record type="HKQuantityTypeIdentifierRestingHeartRate" sourceName="Watch" unit="count/min" startDate="2026-12-01 07:00:00 +0100" endDate="2026-12-01 07:00:00 +0100" value="52"/>',
+    '<Record type="HKQuantityTypeIdentifierRestingHeartRate" sourceName="Watch" unit="count/min" startDate="2026-12-02 07:00:00 +0100" endDate="2026-12-02 07:00:00 +0100" value="55"/>',
+    '<Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Scale" unit="kg" startDate="2026-12-02 08:00:00 +0100" endDate="2026-12-02 08:00:00 +0100" value="70.5"/>',
+    '<Record type="HKQuantityTypeIdentifierStepCount" sourceName="Strava" unit="count" startDate="2026-12-02 09:00:00 +0100" endDate="2026-12-02 09:10:00 +0100" value="900"/>',
+    '<Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Scale" unit="stone" startDate="2026-12-03 08:00:00 +0100" endDate="2026-12-03 08:00:00 +0100" value="11"/>',
+    '</HealthData>',
+  ].join("\n");
+
+  it("reports days, overwrites and skip reasons, parsing in small chunks", () => {
+    const parser = createAppleHealthParser();
+    for (let i = 0; i < xml.length; i += 37) parser.push(xml.slice(i, i + 37));
+    const p = previewAppleHealth(parser.finish(), [{ day: "2026-12-02", resting_hr: 50 }]);
+    expect(p.days).toBe(2);
+    expect(p.from).toBe("2026-12-01");
+    expect(p.to).toBe("2026-12-02");
+    expect(p.newDays).toBe(1);
+    expect(p.overwrites).toEqual([{ day: "2026-12-02", fields: ["resting_hr"] }]);
+    expect(p.fieldCounts.weight_kg).toBe(1);
+    expect(p.skipped).toEqual({ strava_not_allowed: 1, bad_unit: 1 });
+    expect(p.skippedTotal).toBe(2);
+  });
+
+  it("counts skips that did not fit the parser's list", () => {
+    const p = previewAppleHealth({ records: [], skipped: [{ type: "StepCount", reason: "bad_unit" }], skippedOverflow: 4 }, []);
+    expect(p.skippedTotal).toBe(5);
+    expect(p.days).toBe(0);
+  });
+});
+
+describe("previewGarminTexts / wellnessValuesFromRow", () => {
+  it("names corrupt and unrecognised files and still previews the rest", () => {
+    const r = previewGarminTexts(
+      [
+        { name: "UDSFile_1.json", text: JSON.stringify(summaries) },
+        { name: "broken_sleepData.json", text: "{ nope" },
+        { name: "notes.json", text: "{}" },
+      ],
+      [],
+    );
+    expect(r.unreadable).toEqual(["broken_sleepData.json"]);
+    expect(r.unrecognized).toEqual(["notes.json"]);
+    expect(r.preview.days).toBe(2);
+    expect(wellnessValuesFromRow(r.preview.rows[0]!)).toEqual({ resting_hr: 50 });
   });
 });

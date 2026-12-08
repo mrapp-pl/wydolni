@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterRaceIds } from "./race-filter";
+import { filterRaceIds, raceFilterHaystack } from "./race-filter";
 
 describe("filterRaceIds", () => {
   const r = (id: string, name: string, city: string, distancesKm: number[]) => ({ id, name, city, distancesKm });
@@ -30,5 +30,11 @@ describe("filterRaceIds", () => {
   it("combines text and distance", () => {
     expect(filterRaceIds(list, "lodz", 5)).toEqual([]);
     expect(filterRaceIds(list, "lodz", 21)).toEqual(["a"]);
+  });
+});
+
+describe("raceFilterHaystack", () => {
+  it("joins name and city, lowercased and without diacritics", () => {
+    expect(raceFilterHaystack({ name: "Półmaraton Łódzki", city: "Łódź" })).toBe("polmaraton lodzki lodz");
   });
 });

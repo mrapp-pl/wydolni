@@ -20,10 +20,10 @@ export function FeaturedCalcs({ basePath }: { basePath: string }) {
         {t("calc.hub.featuredTitle")}
       </h2>
       <CardGrid>
-        {items.map(({ id, value }) => {
+        {items.map(({ id, value }, i) => {
           const copy = (k: "benefit" | "example" | "unit") => t(`calc.hub.featured.${id as "pace"}.${k}`);
           return (
-            <CardGridItem key={id}>
+            <CardGridItem key={id} fillRow={items.length % 2 === 1 && i === items.length - 1 ? "sm" : false}>
               <ToolCard
                 href={`${basePath}/${calcById(id).slug}`}
                 title={t(`calc.calculators.${id}.name`)}

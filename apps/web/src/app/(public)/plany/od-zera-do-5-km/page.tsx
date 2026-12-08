@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { RunWalkIcsTool } from "@/components/plan/RunWalkIcsTool";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const HUB = { name: t("plany.crumb"), path: "/plany" } as const;
 const PLAN_LINKS = [
@@ -87,7 +88,7 @@ export default function ZeroTo5kPlanPage() {
       >
         {sections.map(([h, b]) => (
           <section key={h} className="flex max-w-prose flex-col gap-2">
-            <h2 className="text-lg font-semibold text-ink">{tc(`plans.zero5k.${h}`)}</h2>
+            <SectionTitle size="lg">{tc(`plans.zero5k.${h}`)}</SectionTitle>
             <p className="text-md text-ink">{tc(`plans.zero5k.${b}`)}</p>
           </section>
         ))}
@@ -112,12 +113,12 @@ export default function ZeroTo5kPlanPage() {
           <p className="mt-2 text-md text-muted">{tc("plans.zero5k.finalNote")}</p>
         </Card>
         <Card>
-          <h2 className="text-lg font-semibold text-ink">{t("plans.zero5k.ics.title")}</h2>
+          <SectionTitle size="lg">{t("plans.zero5k.ics.title")}</SectionTitle>
           <p className="mb-3 mt-1 max-w-prose text-md text-ink">{t("plans.zero5k.ics.lead")}</p>
           <RunWalkIcsTool messages={pickMessages(["plans.zero5k.ics", "plan.monthGenitive"])} />
         </Card>
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc("plans.zero5k.sourcesTitle")}</h2>
+          <SectionTitle size="lg">{tc("plans.zero5k.sourcesTitle")}</SectionTitle>
           <p className="text-md text-ink">{tc("plans.zero5k.sourcesBody")}</p>
         </section>
       </ArticleLayout>

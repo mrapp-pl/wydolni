@@ -8,6 +8,7 @@ import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/bieznia-lekkoatletyczna";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -84,7 +85,7 @@ export default function TrackGuidePage() {
         faq={{ title: tc("guides.track.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.track.lapsTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.track.lapsTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.track.lapsBody")}</p>
       </section>
       <Card>
@@ -96,11 +97,11 @@ export default function TrackGuidePage() {
         <p className="mt-2 text-md text-ink">{tc("guides.track.tableNote")}</p>
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.track.lanesTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.track.lanesTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.track.lanesBody")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.track.sessionTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.track.sessionTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.track.sessionBody", { laps: EXAMPLE_REPS, km: exampleKm })}</p>
       </section>
       </ArticleLayout>
