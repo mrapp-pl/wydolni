@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trendChartFullLabel, trendChartLabel } from "./chart-label";
+import { trendChartFullLabel, trendChartLabel, trendChartRows } from "./chart-label";
 
 const f = (v: number) => `${v} kg`;
 
@@ -29,5 +29,27 @@ describe("trendChartFullLabel", () => {
   });
   it("jedna seria = to samo co trendChartLabel", () => {
     expect(trendChartFullLabel("Waga", [{ label: "Waga", values: [80, 81] }], f)).toBe(trendChartLabel("Waga", [80, 81], f));
+  });
+});
+
+describe("trendChartRows", () => {
+  const dl = (d: string) => d.slice(5);
+  it("jeden wiersz na dzień z wartością, wszystkie serie w wierszu, puste dni pomijane", () => {
+    const rows = trendChartRows(
+      ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"],
+      [
+        { label: "Waga", values: [80, null, null, 81] },
+        { label: "Średnia", values: [null, null, 80.5, 80.7] },
+      ],
+      f,
+      dl,
+    );
+    expect(rows).toEqual(["12-01: Waga 80 kg", "12-03: Średnia 80.5 kg", "12-04: Waga 81 kg; Średnia 80.7 kg"]);
+  });
+  it("liczba wierszy = liczba dni z co najmniej jedną wartością", () => {
+    expect(trendChartRows(["a", "b"], [{ label: "X", values: [null, null] }], f, dl)).toEqual([]);
+  });
+  it("krótki opis serii głównej mieści się w ok. 120 znakach", () => {
+    expect(trendChartLabel("Waga", [80.5, 81.25, 79.75], (v) => `${v} kg`).length).toBeLessThanOrEqual(120);
   });
 });

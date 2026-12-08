@@ -396,6 +396,7 @@ export const plJournal = {
     chartHr: "Tętno",
     chartEle: "Wysokość",
     chartAxisEnd: "{km} km",
+    chartData: "Wartości wykresu co kilometr",
     chartHint: "Najedź na wykres (albo użyj strzałek), żeby zobaczyć wartości w punkcie.",
     chartEmpty: "Ten trening nie ma zapisu przebiegu (wpis ręczny albo plik bez punktów).",
     splits: "Splity co 1 km",

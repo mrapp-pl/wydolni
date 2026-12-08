@@ -5,7 +5,7 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { shortDate } from "@/components/plan/format";
 import { nextChartIndex } from "@/lib/chart-keys";
-import { trendChartFullLabel } from "./chart-label";
+import { trendChartLabel, trendChartRows } from "./chart-label";
 import { EmptyState } from "@/components/ui/EmptyState";
 
 // Wykres dzienny jak w dzienniku: cicha siatka (3 linie), na osiach tylko pierwsza i ostatnia wartość,
@@ -118,7 +118,7 @@ export function TrendChart({ title, days, series, format, zeroBased, domain, hue
       <div
         role="img"
         tabIndex={0}
-        aria-label={trendChartFullLabel(title, series, format)}
+        aria-label={trendChartLabel(title, series[0]?.values ?? [], format)}
         onPointerMove={onMove}
         onPointerDown={onMove}
         onPointerLeave={() => setHover(null)}
@@ -194,6 +194,12 @@ export function TrendChart({ title, days, series, format, zeroBased, domain, hue
           ))}
         </ul>
       ) : null}
+      {/* Wartości dla czytnika ekranu — poza `role="img"`, bo jego dzieci są dla czytnika niewidoczne. */}
+      <ul className="sr-only" aria-label={t("goals.trends.chartData", { metric: title })}>
+        {trendChartRows(days, series, format, shortDate).map((row) => (
+          <li key={row}>{row}</li>
+        ))}
+      </ul>
     </figure>
   );
 }
