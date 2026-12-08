@@ -101,6 +101,32 @@ describe("createActivitiesRepo", () => {
     expect(await repo.streams.list()).toEqual([]);
   });
 
+  it("cofnięcie usunięcia przywraca aktywność i strumień z tą samą treścią", async () => {
+    const { repo } = setup();
+    const { activity, stream } = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const edited = await repo.update(activity.id, { catalog_unit_code: "V2", notes: "Mocno", shoe_id: "buty-1" });
+    await repo.remove(activity.id);
+    expect(await repo.list()).toEqual([]);
+    const restored = await repo.restore(edited, stream);
+    expect(restored.activity.id).not.toBe(activity.id);
+    expect(restored.activity).toMatchObject({ started_at: edited.started_at, local_date: edited.local_date, title: edited.title, distance_m: edited.distance_m, duration_s: edited.duration_s, catalog_unit_code: "V2", notes: "Mocno", shoe_id: "buty-1" });
+    const detail = await repo.getStream(restored.activity.id);
+    expect(detail?.samples).toEqual(stream.samples);
+    expect(detail?.laps).toEqual(stream.laps);
+    expect(await repo.list()).toHaveLength(1);
+    expect(await repo.streams.list()).toHaveLength(1);
+  });
+
+  it("cofnięcie usunięcia ręcznego wpisu (bez strumienia)", async () => {
+    const { repo } = setup();
+    const manual = await repo.addManual({ started_at: "2026-11-03T06:00:00.000Z", local_date: "2026-11-03", distance_m: 5000, duration_s: 1500 });
+    await repo.remove(manual.id);
+    const restored = await repo.restore(manual, null);
+    expect(restored.stream).toBeNull();
+    expect(restored.activity).toMatchObject({ distance_m: 5000, duration_s: 1500, source: "manual" });
+    expect(await repo.list()).toHaveLength(1);
+  });
+
   it("eksport i wyczyszczenie dziennika", async () => {
     const { repo } = setup();
     await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));

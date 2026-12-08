@@ -362,6 +362,8 @@ export const plJournal = {
     deleteNo: "Nie",
     deleteError: "Nie udało się usunąć treningu. Spróbuj ponownie.",
     deleteTitle: "Usunąć trening?",
+    deleted: "Usunięto trening.",
+    restoreError: "Nie udało się przywrócić treningu. Spróbuj dodać go ponownie.",
     unitSave: "Zapisz jednostkę",
     privacy: "Start i meta trasy są oznaczone — przy przyszłym udostępnianiu ukryjemy ich okolice.",
   },
