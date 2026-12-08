@@ -19,6 +19,7 @@ import { elevationShape, ElevationProfile } from "@/components/ui/ElevationProfi
 import { Metric, MetricList } from "@/components/ui/Metric";
 import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { H1_CLASS } from "@/components/ui/layout";
+import { rememberRemovedActivity } from "@/lib/removed-activity";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { HrZonesCard } from "./HrZonesCard";
@@ -238,7 +239,11 @@ export function ActivityDetail({ id }: { id: string }) {
   }
 
   async function remove() {
-    if (await del.run(() => repo.remove(a!.id))) router.push("/app/dziennik");
+    const removed = { activity: a!, stream: data?.stream ?? null };
+    if (await del.run(() => repo.remove(removed.activity.id))) {
+      rememberRemovedActivity(removed);
+      router.push("/app/dziennik");
+    }
   }
 
   const laps = data.stream?.laps ?? [];
