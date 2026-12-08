@@ -62,3 +62,13 @@ describe("pill links", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("form controls", () => {
+  it("selects are the shared Select and text inputs use controlClass, not a copy of the control surface", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<select[^>]*className="[^"]*rounded-control border/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});
