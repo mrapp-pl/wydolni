@@ -9,7 +9,7 @@ import { clearRemovedActivity, getRemovedActivity, subscribeRemovedActivity } fr
 const none = () => null;
 
 /** "Training deleted — Undo" on the journal list, right after a delete on the detail page (live region). */
-export function RemovedActivityNotice({ repo, onRestored }: { repo: ActivitiesRepo; onRestored: () => void }) {
+export function UndoRemovedActivity({ repo, onRestored }: { repo: ActivitiesRepo; onRestored: () => void }) {
   const removed = useSyncExternalStore(subscribeRemovedActivity, getRemovedActivity, none);
   const [failed, setFailed] = useState(false);
 

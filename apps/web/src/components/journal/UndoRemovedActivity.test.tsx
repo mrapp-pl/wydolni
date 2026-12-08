@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActivitiesRepo, ActivityRow } from "@wydolni/data/activities";
 import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
 import { clearRemovedActivity, rememberRemovedActivity } from "@/lib/removed-activity";
-import { RemovedActivityNotice } from "./RemovedActivityNotice";
+import { UndoRemovedActivity } from "./UndoRemovedActivity";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -14,11 +14,11 @@ const activity = { id: "a1", title: "Bieg" } as unknown as ActivityRow;
 function mount(restore: ActivitiesRepo["restore"], onRestored = vi.fn()) {
   const host = document.createElement("div");
   document.body.append(host);
-  act(() => createRoot(host).render(<RemovedActivityNotice repo={{ restore } as unknown as ActivitiesRepo} onRestored={onRestored} />));
+  act(() => createRoot(host).render(<UndoRemovedActivity repo={{ restore } as unknown as ActivitiesRepo} onRestored={onRestored} />));
   return { host, onRestored };
 }
 
-describe("RemovedActivityNotice", () => {
+describe("UndoRemovedActivity", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => {
     clearRemovedActivity();
