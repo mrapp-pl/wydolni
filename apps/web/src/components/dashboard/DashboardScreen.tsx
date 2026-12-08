@@ -160,7 +160,7 @@ export function DashboardScreen() {
 
   if (!data || !today || !states)
     return (
-      <Loading text={t("common.loading")} error={error} onRetry={reload} />
+      <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />
     );
 
   const granted = grantedFrom(states);

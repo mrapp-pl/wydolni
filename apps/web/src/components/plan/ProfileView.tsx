@@ -26,7 +26,7 @@ export function ProfileView() {
     const athlete = await loadAthlete(day);
     return { ...athlete, history: await repos().profile.history() };
   });
-  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="form" />;
   return (
     <>
       <BasicsForm key={data.profile ? "saved" : "new"} profile={data.profile} today={today} onSaved={reload} />
