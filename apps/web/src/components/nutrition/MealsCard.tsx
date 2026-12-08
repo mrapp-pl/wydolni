@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/Button";
 import { dayLabel } from "@/components/plan/format";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
+import { useSave } from "@/components/ui/useSave";
 import { AddMealForm } from "./AddMealForm";
 import { fmt } from "./format";
 import { MealEditForm } from "./MealEditForm";
@@ -233,31 +235,42 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
   const [status, setStatus] = useState<string | null>(null);
   const [undoIds, setUndoIds] = useState<string[]>([]);
 
+  // One write at a time (double taps are ignored); a failed write shows an error and refreshes nothing.
+  const { busy, error: saveFailed, run } = useSave();
+
   async function undoCopy() {
-    await repos.nutrition.removeMeals(undoIds);
-    setUndoIds([]);
-    setStatus(null);
-    onSaved();
+    await run(async () => {
+      await repos.nutrition.removeMeals(undoIds);
+      setUndoIds([]);
+      setStatus(null);
+      onSaved();
+    });
   }
 
   async function remove(id: string) {
-    await repos.nutrition.removeMeal(id);
-    onSaved();
+    await run(async () => {
+      await repos.nutrition.removeMeal(id);
+      onSaved();
+    });
   }
 
   async function addLast(item: LastMeal, when: string) {
-    await repos.nutrition.copyMeals(item.fromDay, data.day, { fromType: item.type });
-    setStatus(t("nutrition.meals.lastAdded", { meal: t(`nutrition.meals.types.${item.type}`), when }));
-    onSaved();
+    await run(async () => {
+      await repos.nutrition.copyMeals(item.fromDay, data.day, { fromType: item.type });
+      setStatus(t("nutrition.meals.lastAdded", { meal: t(`nutrition.meals.types.${item.type}`), when }));
+      onSaved();
+    });
   }
 
   // Pory już zapisane tego dnia nie są podpowiadane; najwyżej cztery, w kolejności pór dnia.
   const lastMeals = data.lastMeals.filter((l) => !model.groups.some((g) => g.type === l.type)).slice(0, 4);
 
   async function copyYesterday() {
-    const count = await repos.nutrition.copyMeals(addDays(data.day, -1), data.day);
-    setStatus(count > 0 ? tp("nutrition.meals.copied", count) : t("nutrition.meals.copyNothing"));
-    onSaved();
+    await run(async () => {
+      const count = await repos.nutrition.copyMeals(addDays(data.day, -1), data.day);
+      setStatus(count > 0 ? tp("nutrition.meals.copied", count) : t("nutrition.meals.copyNothing"));
+      onSaved();
+    });
   }
 
   return (
@@ -300,12 +313,14 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
         </p>
       ) : null}
 
+      {saveFailed ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
+
       {model.groups.length === 0 ? (
         <EmptyState
           icon="nutrition"
           text={t("nutrition.meals.empty")}
           action={
-            <Button variant="secondary" onClick={() => void copyYesterday()}>
+            <Button variant="secondary" disabled={busy} onClick={() => void copyYesterday()}>
               {t("nutrition.meals.copyFromYesterday")}
             </Button>
           }
@@ -352,7 +367,7 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
                         <SmallButton onClick={() => setEditing(m.id)} aria-label={t("nutrition.meals.edit", { name: m.name })}>
                           <EditIcon />
                         </SmallButton>
-                        <SmallButton onClick={() => void remove(m.id)} aria-label={t("nutrition.removeItem", { name: m.name })}>
+                        <SmallButton disabled={busy} onClick={() => void remove(m.id)} aria-label={t("nutrition.removeItem", { name: m.name })}>
                           <RemoveIcon />
                         </SmallButton>
                       </li>
