@@ -41,6 +41,7 @@ import { Screen } from "@/components/ui/Screen";
 import { useToast } from "@/components/ui/Toast";
 import { useAppTheme } from "@/theme";
 import { round1 } from "@wydolni/core/round";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 const dateLong = (day: string, today: string) => (day.slice(0, 4) === today.slice(0, 4) ? dayMonth(day) : `${dayMonth(day)} ${day.slice(0, 4)}`);
 
@@ -58,7 +59,7 @@ function WeightForm({ goals, today, onDone }: { goals: GoalsData; today: string;
   const body = goals.data.body!;
   const currentKg = energyPicture(goals.data.days, body, today).currentKg!;
   const [direction, setDirection] = useState<WeightDirection>(goals.weight?.direction ?? "lose");
-  const [target, setTarget] = useState(goals.weight ? String(goals.weight.row.target_value).replace(".", ",") : "");
+  const [target, setTarget] = useState(goals.weight ? formatDecimalTrim(goals.weight.row.target_value, 2) : "");
   const [rate, setRate] = useState(String(goals.weight?.row.rate_pct_per_week ?? defaultRatePct("lose")));
   const [error, setError] = useState<string | null>(null);
   const rates = direction === "gain" ? GAIN_RATE_OPTIONS : LOSS_RATE_OPTIONS;
@@ -290,7 +291,7 @@ function SimpleGoalsCard({ goals, today, reload, health }: { goals: GoalsData; t
                   variant="secondary"
                   onPress={() => {
                     setEditing(kind);
-                    setValue(row ? String(row.target_value).replace(".", ",") : "");
+                    setValue(row ? formatDecimalTrim(row.target_value, 2) : "");
                     setError(null);
                   }}
                 />

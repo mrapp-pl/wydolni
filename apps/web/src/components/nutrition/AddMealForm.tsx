@@ -25,6 +25,7 @@ import { OffAttribution } from "./OffSearch";
 import { EditIcon, Kcal, RemoveIcon, Segmented, Select, SmallButton } from "./ui";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 type Source = "ai" | "search" | "line" | "templates" | "recipe" | "quick";
 const SOURCES: readonly Source[] = ["search", "line", "templates", "recipe", "quick"];
@@ -349,7 +350,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
             <Select label={t("nutrition.add.templateScale")} value={String(templateScale)} onChange={(e) => setTemplateScale(Number(e.target.value))} className="max-w-48">
               {TEMPLATE_SCALE_STEPS.map((step) => (
                 <option key={step} value={step}>
-                  {t("nutrition.add.templateScaleOption", { factor: String(step).replace(".", ",") })}
+                  {t("nutrition.add.templateScaleOption", { factor: formatDecimalTrim(step, 2) })}
                 </option>
               ))}
             </Select>

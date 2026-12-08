@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { ButtonLink } from "@/components/ui/Button";
 import { readinessInputsHint, readinessRule, readinessSignals, readinessView, usualSignals } from "./readiness-model";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 /**
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: rendered only on the
@@ -79,8 +80,8 @@ export function ReadinessCard({ days, today, recentLoad }: { days: readonly Tren
                   {usual.map((s) => (
                     <li key={s.key}>
                       {t(`dashboard.readiness.usual.${s.key}.${s.direction ?? "noBaseline"}`, {
-                        diff: String(s.diff ?? "").replace(".", ","),
-                        usual: String(s.usual ?? "").replace(".", ","),
+                        diff: s.diff === undefined ? "" : formatDecimalTrim(s.diff, 1),
+                        usual: s.usual === undefined ? "" : formatDecimalTrim(s.usual, 1),
                       })}
                     </li>
                   ))}

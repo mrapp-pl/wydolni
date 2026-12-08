@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -28,5 +28,14 @@ describe("shared formatting helpers", () => {
       expect(src, p).not.toMatch(/function (cellLabel|dayLines|raceLines|raceWeekCarbsLine)\b/);
       expect(src, p).not.toContain("nutrition.calendar.notLogged");
     }
+  });
+
+  it("has one Polish decimal formatter and no hand-rolled comma in daily-use screens (#1859)", () => {
+    expect(read("packages/core/src/activity-format.ts")).not.toMatch(/export function formatDecimal\b/);
+    expect(read("packages/core/src/calculators.ts").match(/export function formatDecimal\b/g)).toHaveLength(1);
+    const dirs = ["apps/web/src/components/nutrition", "apps/web/src/components/dashboard", "apps/web/src/components/journal", "apps/web/src/components/plan", "apps/mobile/src/components/nutrition", "apps/mobile/src/components/plan"];
+    const files = ["apps/mobile/src/app/(tabs)/cele.tsx", "apps/mobile/src/app/(tabs)/wiecej/profil.tsx", "packages/core/src/goals.ts", "packages/core/src/plan-week.ts", "packages/core/src/plan-summary.ts"];
+    for (const d of dirs) for (const f of readdirSync(join(root, d), { recursive: true }) as string[]) if (/\.tsx?$/.test(f) && !/\.test\./.test(f)) files.push(`${d}/${f}`);
+    for (const f of files) expect(read(f), f).not.toMatch(/\.replace\(\s*"\."\s*,\s*","\s*\)/);
   });
 });

@@ -20,6 +20,7 @@ import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { loadAthlete, repos, useLocalData } from "./data";
 import { dayMonth, parseDecimal, parseIntOrNull, parseTime } from "./format";
 import { Badge, Checkbox, Loading, SectionTitle, Select } from "./ui";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 export function ProfileView() {
   const { data, today, error, reload } = useLocalData(async (day) => {
@@ -164,7 +165,7 @@ export function ZonesForm({ current, today, onSaved }: { current: ZonesRow | nul
   const b = stored.basis;
   const [kind, setKind] = useState<BasisKind>(b?.kind ?? "none");
   const [time, setTime] = useState(b && b.kind !== "test30" ? formatDuration(b.timeSeconds) : "");
-  const [distance, setDistance] = useState(b?.kind === "test30" ? String(b.distanceKm).replace(".", ",") : "");
+  const [distance, setDistance] = useState(b?.kind === "test30" ? formatDecimalTrim(b.distanceKm, 3) : "");
   const [beginner, setBeginner] = useState(b?.kind === "test30" ? Boolean(b.beginner) : false);
   const [hrmax, setHrmax] = useState(current?.hr_max ? String(current.hr_max) : "");
   const [lthr, setLthr] = useState(current?.lthr ? String(current.lthr) : "");

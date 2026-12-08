@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAppTheme } from "@/theme";
 import { dayLabel, weekdayShort } from "./format";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
-const fmt1 = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
+const fmt1 = (n: number) => formatDecimalTrim(n, 1);
 const signed = (n: number) => (n > 0 ? `+${fmt1(n)}` : n < 0 ? `−${fmt1(Math.abs(n))}` : fmt1(0));
 
 /**
