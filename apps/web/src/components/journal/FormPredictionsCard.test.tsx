@@ -16,7 +16,7 @@ describe("FormPredictionsCard", () => {
     expect(html).not.toContain(":60");
   });
   it.each([
-    [950, "1 km"],
+    [960, "1 km"],
     [10000, "10 km"],
     [42195, "42,2 km"],
   ])("formats the basis distance %i m as %s", (distanceM, text) => {

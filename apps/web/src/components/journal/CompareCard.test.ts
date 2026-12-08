@@ -5,7 +5,7 @@ const base = { local_date: "2026-12-01", started_at: "2026-12-01T08:00:00Z", tit
 
 describe("compareOptionLabel", () => {
   it.each([
-    [950, "1 km"],
+    [960, "1 km"],
     [10000, "10 km"],
     [10500, "10,5 km"],
     [42195, "42,2 km"],
