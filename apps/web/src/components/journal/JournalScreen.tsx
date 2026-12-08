@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
-import { filterActivities, JOURNAL_PERIODS, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
+import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
@@ -14,6 +14,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterChip } from "@/components/ui/FilterChip";
+import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { Icon } from "@/components/ui/Icon";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { useStorageNote } from "@/lib/account";
@@ -79,8 +80,9 @@ export function JournalScreen() {
   // Filtr tylko w pamięci (bez zapisu). Okres liczony od dziś, więc dopiero po wczytaniu danych.
   const [sport, setSport] = useState<ActivitySport | null>(null);
   const [period, setPeriod] = useState<JournalPeriod>("all");
-  const filtered = rows ? filterActivities(rows, { sports: sport ? [sport] : [], ...periodRange(period, todayLocal()) }) : [];
-  const filterActive = sport !== null || period !== "all";
+  const [query, setQuery] = useState("");
+  const filtered = rows ? filterActivities(rows, { sports: sport ? [sport] : [], query, ...periodRange(period, todayLocal()) }) : [];
+  const filterActive = sport !== null || period !== "all" || journalQuery(query) !== null;
   const allWeeks = rows ? groupByWeek(filtered) : [];
   const [visibleWeeks, setVisibleWeeks] = useState(WEEKS_PER_PAGE);
   const [revealed, setRevealed] = useState(0);
@@ -183,7 +185,7 @@ export function JournalScreen() {
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
         <WeekEffortCard repo={repo} profile={profileRepo} rows={rows} today={todayLocal()} />
-        <JournalFilter sports={sportsInRows(rows)} sport={sport} period={period} shown={filtered.length} onSport={(v) => { setSport(v); resetPaging(); }} onPeriod={(v) => { setPeriod(v); resetPaging(); }} />
+        <JournalFilter sports={sportsInRows(rows)} sport={sport} period={period} shown={filtered.length} query={query} onQuery={(v) => { setQuery(v); resetPaging(); }} onSport={(v) => { setSport(v); resetPaging(); }} onPeriod={(v) => { setPeriod(v); resetPaging(); }} />
         {filtered.length === 0 && filterActive ? (
           <Card>
             <EmptyState
@@ -197,6 +199,7 @@ export function JournalScreen() {
                   onClick={() => {
                     setSport(null);
                     setPeriod("all");
+                    setQuery("");
                     resetPaging();
                   }}
                 >
@@ -246,6 +249,8 @@ export function JournalFilter({
   sport,
   period,
   shown,
+  query,
+  onQuery,
   onSport,
   onPeriod,
 }: {
@@ -253,12 +258,32 @@ export function JournalFilter({
   sport: ActivitySport | null;
   period: JournalPeriod;
   shown: number;
+  /** Text search over title and note; omit both to hide the field. */
+  query?: string;
+  onQuery?: (q: string) => void;
   onSport: (s: ActivitySport | null) => void;
   onPeriod: (p: JournalPeriod) => void;
 }) {
   const showSports = sports.length > 1;
   return (
     <section aria-label={t("journal.filter.title")} className="flex flex-col gap-2">
+      {onQuery ? (
+        <div role="search" className="flex flex-col gap-1">
+          <label htmlFor="journal-search" className="text-sm font-semibold text-ink">
+            {t("journal.filter.search")}
+          </label>
+          <input
+            id="journal-search"
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            value={query ?? ""}
+            placeholder={t("journal.filter.searchPlaceholder")}
+            onChange={(e) => onQuery(e.target.value)}
+            className={SEARCH_INPUT_CLASS}
+          />
+        </div>
+      ) : null}
       {showSports ? (
         <div role="group" aria-label={t("journal.filter.sports")} className="flex flex-wrap gap-2">
           <FilterChip pressed={sport === null} onClick={() => onSport(null)}>

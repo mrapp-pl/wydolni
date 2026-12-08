@@ -13,8 +13,11 @@ export const plJournal = {
     all: "Wszystkie",
     periods: { "4weeks": "4 tygodnie", year: "Ten rok", all: "Cały czas" },
     emptyTitle: "Brak treningów dla tego filtra",
-    empty: "Zmień sport albo okres, żeby zobaczyć treningi.",
     clear: "Wyczyść filtr",
+    search: "Szukaj w tytułach i notatkach",
+    searchPlaceholder: "np. zawody, kontuzja, trasa",
+    searchClear: "Wyczyść wyszukiwanie",
+    empty: "Zmień sport, okres albo szukaną frazę, żeby zobaczyć treningi.",
     shown: { one: "Pokazano {count} trening.", few: "Pokazano {count} treningi.", many: "Pokazano {count} treningów.", other: "Pokazano {count} treningu." },
   },
   week: {
