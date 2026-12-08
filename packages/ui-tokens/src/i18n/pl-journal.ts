@@ -461,6 +461,7 @@ export const plJournal = {
       toMore: "Koniec: później",
       result: "Po przycięciu: {distance} km w {duration}, tempo {pace}/km.",
       download: "Pobierz przycięty GPX",
+      share: "Zapisz lub udostępnij przycięty GPX",
       errRange: "Początek musi być przed końcem.",
       errFew: "Za mało punktów w tym fragmencie. Poszerz zakres.",
     },

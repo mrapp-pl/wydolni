@@ -29,6 +29,7 @@ import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { HrBandsCard } from "./HrBandsCard";
 import { RaceReviewCard } from "./RaceReviewCard";
 import { SmallWinCard } from "./SmallWinCard";
+import { TrimCard } from "./TrimCard";
 import { shareActivityGpx } from "./exportGpx";
 import { ShoePicker } from "./ShoePicker";
 import { useToast } from "@/components/ui/Toast";
@@ -406,6 +407,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
       <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} />
 
       <BestEffortsCard source={a.source} samples={samples} />
+
+      <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />
 
       {data.stream?.privacy_zone_pending ? (
         <AppText variant="caption" tone="muted">
