@@ -482,13 +482,18 @@ export function NutritionDay() {
           perKg={resolved.waterMlPerKg}
           weightKg={resolved.weightKg}
           strip={{ day, rows: data.waterRows, trainingDates: data.trainingDates }}
-          onAdd={(delta) =>
-            void repos.nutrition.addWater(day, delta).then(() => {
-              // Dodanie wody: potwierdzenie z „Cofnij” (odejmuje dokładnie tyle, ile dodano).
-              if (delta > 0) toast.show({ message: t("nutrition.water.added", { ml: delta }), undoLabel: t("common.undo"), onUndo: () => void repos.nutrition.addWater(day, -delta).then(reload) });
-              return reload();
-            })
-          }
+          onAdd={async (delta) => {
+            // A failed write rejects, so the card shows the error and the total stays unchanged.
+            await repos.nutrition.addWater(day, delta);
+            // Dodanie wody: potwierdzenie z „Cofnij” (odejmuje dokładnie tyle, ile dodano).
+            if (delta > 0)
+              toast.show({
+                message: t("nutrition.water.added", { ml: delta }),
+                undoLabel: t("common.undo"),
+                onUndo: () => void repos.nutrition.addWater(day, -delta).then(reload, () => toast.show({ message: t("common.saveError") })),
+              });
+            await reload();
+          }}
         />
       </View>
 

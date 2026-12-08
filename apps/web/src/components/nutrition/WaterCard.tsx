@@ -10,6 +10,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SectionTitle } from "./ui";
 import { WaterStrip } from "./WaterStrip";
 import { Notice } from "@/components/ui/Notice";
+import { useSave } from "@/components/ui/useSave";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -18,9 +19,11 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
   const progress = waterProgress(data.waterMl, model.waterTargetMl);
   const range = model.weightKg !== null ? waterRange(model.weightKg) : null;
 
+  const { busy, error, run } = useSave();
+
   async function add(ml: number) {
-    await repos.nutrition.addWater(data.day, ml);
-    onSaved();
+    // Refresh only after a successful write, so the total never shows an unsaved amount.
+    if (await run(() => repos.nutrition.addWater(data.day, ml))) onSaved();
   }
 
   return (
@@ -39,6 +42,7 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
             .join(" · ")}
         </p>
       </div>
+      {error ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
       {progress.reached ? (
         <Notice tone="ok">
           {t("nutrition.water.reached")}
@@ -46,11 +50,11 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
       ) : null}
       <div className="flex flex-wrap gap-2">
         {WATER.quickAddMl.map((ml) => (
-          <Button key={ml} variant="secondary" size="sm" onClick={() => void add(ml)} aria-label={t("nutrition.water.addLabel", { ml })}>
+          <Button key={ml} variant="secondary" size="sm" onClick={() => void add(ml)} disabled={busy} aria-label={t("nutrition.water.addLabel", { ml })}>
             {t("nutrition.water.add", { ml })}
           </Button>
         ))}
-        <Button variant="ghost" size="sm" onClick={() => void add(-WATER.glassMl)} disabled={data.waterMl <= 0} aria-label={t("nutrition.water.undoLabel")}>
+        <Button variant="ghost" size="sm" onClick={() => void add(-WATER.glassMl)} disabled={busy || data.waterMl <= 0} aria-label={t("nutrition.water.undoLabel")}>
           {t("nutrition.water.undo")}
         </Button>
       </div>

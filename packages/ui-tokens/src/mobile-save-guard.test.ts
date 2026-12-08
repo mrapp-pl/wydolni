@@ -33,3 +33,21 @@ describe("mobile add-forms save guard", () => {
     });
   }
 });
+
+// Water quick-add (#1804): a failed write must show an error, never be swallowed, and taps must not race.
+describe("mobile water add guard", () => {
+  const cards = ["components/nutrition/DayExtras.tsx", "components/nutrition/TodayFoodCard.tsx"];
+  for (const file of cards) {
+    it(`${file} disables water buttons while saving and shows common.saveError`, () => {
+      const text = readFileSync(join(ROOT, file), "utf8");
+      expect(text).toMatch(/disabled=\{(waterSaving|saving)/);
+      expect(text).toContain('t("common.saveError")');
+    });
+  }
+  it("TodayFoodCard no longer swallows addWater errors", () => {
+    expect(readFileSync(join(ROOT, "components/nutrition/TodayFoodCard.tsx"), "utf8")).not.toContain("() => undefined");
+  });
+  it("NutritionDay hands the water card a promise so failures reach it", () => {
+    expect(readFileSync(join(ROOT, "components/nutrition/NutritionDay.tsx"), "utf8")).toMatch(/onAdd=\{async \(delta\)/);
+  });
+});

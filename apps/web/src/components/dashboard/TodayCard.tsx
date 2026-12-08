@@ -23,6 +23,8 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { DomainIcon } from "./charts";
 import type { FoodTodayData } from "./model";
 import { Caption } from "@/components/ui/Caption";
+import { Notice } from "@/components/ui/Notice";
+import { useSave } from "@/components/ui/useSave";
 
 /** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
 function approxDurationText(seconds: number | null): string | null {
@@ -146,9 +148,10 @@ function Workout({
  * Jedzenie na dziś: zjedzone / cel z paskiem, makroskładniki, dzisiejsze posiłki i woda z szybkim dodaniem.
  * Liczby z modelu dnia żywienia — te same co na ekranie „Żywienie”.
  */
-export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; primary: boolean; onAddWater: (ml: number) => void }) {
+export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; primary: boolean; onAddWater: (ml: number) => void | Promise<void> }) {
   const { kcal, macros, meals, water } = food;
   const waterState = waterProgress(water.ml, water.target);
+  const { busy: waterBusy, error: waterError, run: runWater } = useSave();
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
@@ -219,13 +222,14 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
             </span>
             <span className="flex gap-1.5">
               {WATER.quickAddMl.map((ml) => (
-                <Button key={ml} variant="secondary" size="sm" onClick={() => onAddWater(ml)} aria-label={t("nutrition.water.addLabel", { ml })}>
+                <Button key={ml} variant="secondary" size="sm" onClick={() => void runWater(() => Promise.resolve(onAddWater(ml)))} disabled={waterBusy} aria-label={t("nutrition.water.addLabel", { ml })}>
                   {t("nutrition.water.add", { ml })}
                 </Button>
               ))}
             </span>
           </div>
           {waterState.target > 0 ? <ProgressBar domain="body" fraction={waterState.ratio} label={t("dashboard.today.water")} /> : null}
+          {waterError ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
         </div>
       </div>
     </div>
@@ -255,7 +259,7 @@ export function TodayCard({
   showWorkout: boolean;
   /** null = bez sekcji jedzenia (tryb biegacza, brak zgody albo dzień jeszcze się wczytuje) */
   food: FoodTodayData | null;
-  onAddWater: (ml: number) => void;
+  onAddWater: (ml: number) => void | Promise<void>;
   onChanged: () => void;
 }) {
   return (

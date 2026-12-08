@@ -76,11 +76,26 @@ export function WaterCard({
   targetMl: number;
   perKg: number;
   weightKg: number | null;
-  onAdd: (delta: number) => void;
+  onAdd: (delta: number) => Promise<void>;
   strip: Omit<StripProps, "targetMl">;
 }) {
   const p = waterProgress(ml, targetMl);
   const range = weightKg !== null ? waterRange(weightKg) : null;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+  // One write at a time; a failed write shows an error and leaves the total unchanged.
+  const add = (delta: number) => {
+    if (saving) return;
+    setSaving(true);
+    setError(false);
+    onAdd(delta).then(
+      () => setSaving(false),
+      () => {
+        setSaving(false);
+        setError(true);
+      },
+    );
+  };
   return (
     <Card>
       <AppText variant="title">{t("nutrition.water.title")}</AppText>
@@ -91,12 +106,13 @@ export function WaterCard({
       <AppText variant="caption" tone="muted">
         {[t("nutrition.water.glasses", { count: p.glasses }), p.target > 0 && !p.reached ? t("nutrition.water.remaining", { ml: fmt(p.remaining, 0) }) : null].filter(Boolean).join(" · ")}
       </AppText>
+      {error ? <Note text={t("common.saveError")} tone="bad" /> : null}
       {p.reached ? <Note text={t("nutrition.water.reached")} tone="ok" /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {WATER.quickAddMl.map((v) => (
-          <Button key={v} label={t("nutrition.water.add", { ml: v })} variant="secondary" accessibilityLabel={t("nutrition.water.addLabel", { ml: v })} onPress={() => onAdd(v)} />
+          <Button key={v} label={t("nutrition.water.add", { ml: v })} variant="secondary" accessibilityLabel={t("nutrition.water.addLabel", { ml: v })} disabled={saving} onPress={() => add(v)} />
         ))}
-        <Button label={t("nutrition.water.undo")} variant="ghost" disabled={ml <= 0} accessibilityLabel={t("nutrition.water.undoLabel")} onPress={() => onAdd(-WATER.glassMl)} />
+        <Button label={t("nutrition.water.undo")} variant="ghost" disabled={saving || ml <= 0} accessibilityLabel={t("nutrition.water.undoLabel")} onPress={() => add(-WATER.glassMl)} />
       </View>
       <WaterStrip {...strip} targetMl={targetMl} />
       <AppText variant="caption" tone="muted">
