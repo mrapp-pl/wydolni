@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { parseClock } from "@wydolni/core/calculators";
 import { nearestPaceIndex } from "@wydolni/core/pace-table";
 import { paceRowId } from "./pace-row-id";
+import { controlClass } from "@/components/ui/control";
 
 export interface PaceFinderRow {
   paceSecPerKm: number;
@@ -22,7 +23,6 @@ export interface PaceFinderLabels {
 }
 
 // Bez `Field` i `fields-base`: oba ciągną słownik `pl` do paczki klienta (budżet JS stron tabel).
-const inputClass = "min-h-11 rounded-control border bg-surface px-3 text-md text-ink font-numeric placeholder:text-muted focus-visible:border-accent focus-visible:outline-offset-0";
 
 /**
  * „Znajdź swoje tempo”: wpisz tempo (m:ss albo 5,5), a najbliższy wiersz tabeli dostaje `aria-current`
@@ -80,7 +80,7 @@ export function PaceFinder({ rows, labels }: { rows: readonly PaceFinderRow[]; l
             spellCheck={false}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
-            className={`${inputClass} ${error ? "border-bad" : "border-line-strong"}`}
+            className={controlClass({ error: Boolean(error), className: "font-numeric" })}
           />
           {error ? (
             <p id={`${id}-error`} role="alert" className="text-sm text-bad">

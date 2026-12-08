@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { weekDates } from "@wydolni/core/calendar";
-import { MIN_LOGGED_DAYS_FOR_SUMMARY } from "@wydolni/core/nutrition-week";
+import { pluralPl } from "@wydolni/core/text";
 import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
+import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
+import { PrintButton } from "@/components/ui/PrintButton";
 import { dayLabel, fmt } from "./format";
 import type { DayData, Repos } from "./model";
 import { kindLabel } from "./DayTargetCard";
@@ -34,6 +36,22 @@ function FuelRows({ rows }: { rows: FuelRow[] }) {
   );
 }
 
+function RunRestRows({ data }: { data: RunRestIntake }) {
+  const diff = runRestDiffKind(data.diff.kcal);
+  const line = (a: RunRestIntake["run"]) => ({ kcal: fmt(a.kcal, 0), carbs: fmt(a.carbsG, 0), protein: fmt(a.proteinG, 0) });
+  return (
+    <>
+      <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.runRest.title")}</h3>
+      <ul className="flex flex-col gap-1 text-sm text-ink">
+        <li>{t("nutrition.weekSummary.runRest.run", line(data.run))}</li>
+        <li>{t("nutrition.weekSummary.runRest.rest", line(data.rest))}</li>
+        <li>{t(`nutrition.weekSummary.runRest.${diff}`, { kcal: fmt(Math.abs(data.diff.kcal), 0) })}</li>
+      </ul>
+      <p className="text-sm text-muted">{t("nutrition.weekSummary.runRest.basis", { runDays: data.runDays, restDays: data.restDays })}</p>
+    </>
+  );
+}
+
 /** Week summary: numbers only (from @wydolni/core), neutral wording; hidden under 3 logged days. */
 export function WeekSummaryCard({ data, repos, health }: Props) {
   const [summary, setSummary] = useState<WeekSummaryResult | null>(null);
@@ -56,31 +74,45 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
     return (
       <Card className="flex flex-col gap-2" aria-labelledby="week-summary-title">
         <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
-        <p className="text-sm text-ink">{t("nutrition.weekSummary.notEnough", { logged: current.logged, total: current.total, min: MIN_LOGGED_DAYS_FOR_SUMMARY })}</p>
+        {current.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
+        <p className="text-sm text-ink">{t("nutrition.weekSummary.notEnoughMore", { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })}</p>
       </Card>
     );
   }
   if (!s) return null;
 
+  return <WeekSummaryFull s={s} current={current} />;
+}
+
+type FullProps = { s: NonNullable<WeekSummaryResult["value"]>; current: WeekSummaryResult | null };
+
+/** The full summary card. `print-area` makes Ctrl+P / the print button output only this card (no navigation chrome). */
+export function WeekSummaryFull({ s, current }: FullProps) {
   const diff = s.avgDiffKcal === null ? null : Math.round(s.avgDiffKcal);
   const lines = [
     s.avgTargetKcal !== null
-      ? t("nutrition.weekSummary.avgKcal", { kcal: fmt(s.avgKcal, 0), target: fmt(s.avgTargetKcal, 0) })
-      : t("nutrition.weekSummary.avgKcalNoTarget", { kcal: fmt(s.avgKcal, 0) }),
+      ? t("nutrition.weekSummary.avgKcal", { kcal: fmt(s.avgKcal, 0), target: fmt(s.avgTargetKcal, 0), days: s.loggedDays, total: s.totalDays })
+      : t("nutrition.weekSummary.avgKcalNoTarget", { kcal: fmt(s.avgKcal, 0), days: s.loggedDays, total: s.totalDays }),
     diff === null ? null : Math.abs(diff) < 50 ? t("nutrition.weekSummary.diffOn") : diff > 0 ? t("nutrition.weekSummary.diffOver", { kcal: fmt(diff, 0) }) : t("nutrition.weekSummary.diffUnder", { kcal: fmt(-diff, 0) }),
+    s.inRange === null ? null : t("nutrition.weekSummary.inRange", { within: s.inRange.within, total: s.inRange.total }),
     s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
+    s.proteinDays === null ? null : t("nutrition.weekSummary.proteinDays", { met: s.proteinDays.met, total: s.proteinDays.total }),
     s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
+    s.micros.fiber === null ? null : t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
+    s.micros.sodium === null ? null : t("nutrition.weekSummary.sodium", { mg: s.micros.sodium.avgMg, days: s.micros.sodium.days, total: s.totalDays, ref: s.micros.sodium.referenceMg }),
   ].filter((l): l is string => l !== null);
 
   return (
-    <Card className="flex flex-col gap-2" aria-labelledby="week-summary-title">
+    <Card className="print-area flex flex-col gap-2" aria-labelledby="week-summary-title">
       <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
       <p className="text-xl font-semibold text-ink">{t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}</p>
+      {current?.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
       <ul className="flex flex-col gap-1 text-sm text-ink">
         {lines.map((l) => (
           <li key={l}>{l}</li>
         ))}
       </ul>
+      {current?.runRest ? <RunRestRows data={current.runRest} /> : null}
       {current && current.fuel.length > 0 ? <FuelRows rows={current.fuel} /> : null}
       {current && current.observations.length > 0 ? (
         <>
@@ -93,6 +125,9 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
         </>
       ) : null}
       <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>
+      <div>
+        <PrintButton label={t("nutrition.weekSummary.print")} />
+      </div>
     </Card>
   );
 }

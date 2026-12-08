@@ -29,9 +29,9 @@ describe("detail pages: internal links", () => {
     for (const href of hrefs) expect(routeExists(href), href).toBe(true);
   });
 
-  it("calculator pages render sibling calculators, related pages and related content", () => {
+  it("calculator pages render sibling calculators, related pages and related guides inside the related-pages block", () => {
     const src = srcOf("./(public)/kalkulatory/[slug]/page.tsx");
-    for (const block of ["<RelatedCalcs", "<RelatedPages", "<RelatedContent"]) expect(src).toContain(block);
+    for (const block of ["<RelatedCalcs", "<RelatedPages", "guides={relatedLinks("]) expect(src).toContain(block);
   });
 
   it("calculator related-content mappings never point a calculator at an empty reference", () => {

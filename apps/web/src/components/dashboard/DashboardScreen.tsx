@@ -28,7 +28,9 @@ import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
+import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "./ReadinessCard";
+import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
 import {
@@ -236,7 +238,7 @@ export function DashboardScreen() {
         <>
           <GoalTiles tiles={tiles} missing={missing} />
 
-          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} /> : null}
+          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
 
           {showRun ? <ReluctanceCard /> : null}
 
@@ -261,6 +263,8 @@ export function DashboardScreen() {
           {showRun && data.hasUpcomingPlan && !breakShown ? (
             <AdherenceCard today={today} onApplied={reload} />
           ) : null}
+
+          {wantFood ? <YesterdayNudgeCard repos={nutritionRepos} today={today} /> : null}
 
           <div className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <TodayCard

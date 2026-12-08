@@ -62,11 +62,6 @@ export type TrackTimePageDistanceM = (typeof TRACK_TIME_PAGE_DISTANCES_M)[number
 
 export const trackTimeSlug = (distanceM: number): string => `czasy-na-${distanceM}-m`;
 
-/** Page distance for a slug, or undefined when it is not on the closed list. */
-export function trackTimeDistanceFromSlug(slug: string): TrackTimePageDistanceM | undefined {
-  return TRACK_TIME_PAGE_DISTANCES_M.find((m) => trackTimeSlug(m) === slug);
-}
-
 export interface TrackTimeRow {
   paceSecPerKm: number;
   /** pace as "m:ss" */

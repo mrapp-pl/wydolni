@@ -1,5 +1,7 @@
 // Formatowanie i odczyt liczb w formularzach żywienia i butów (polski przecinek, zakresy).
 
+import { formatDayLabel, type DayLabelStyle } from "@wydolni/core/calendar";
+
 const formatters = new Map<number, Intl.NumberFormat>();
 
 /** Liczba po polsku (przecinek dziesiętny), domyślnie do 1 miejsca po przecinku. */
@@ -43,7 +45,6 @@ export const toField = (value: number | null | undefined, digits = 1) =>
   value === null || value === undefined ? "" : fmt(value, digits).replace(/\s/g, "");
 
 /** Data dnia "YYYY-MM-DD" → „poniedziałek, 2 listopada 2026” (bez przesunięć strefy). */
-export function dayLabel(day: string, options: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", year: "numeric" }): string {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Intl.DateTimeFormat("pl-PL", { ...options, timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, d!)));
+export function dayLabel(day: string, options: DayLabelStyle | Intl.DateTimeFormatOptions = "full"): string {
+  return formatDayLabel(day, options);
 }

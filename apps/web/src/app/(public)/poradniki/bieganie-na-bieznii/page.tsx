@@ -8,6 +8,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/bieganie-na-bieznii";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -83,7 +84,7 @@ export default function RaceResultsGuidePage() {
       >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc(`guides.treadmill.${s}Title`)}</h2>
+          <SectionTitle size="lg">{tc(`guides.treadmill.${s}Title`)}</SectionTitle>
           <p className="text-md text-ink">{tc(`guides.treadmill.${s}Body`)}</p>
         </section>
       ))}
@@ -96,7 +97,7 @@ export default function RaceResultsGuidePage() {
         <p className="mt-2 text-md text-ink">{tc("guides.treadmill.tableNote")}</p>
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.treadmill.startTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.treadmill.startTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.treadmill.startBody")}</p>
       </section>
       </ArticleLayout>

@@ -15,4 +15,12 @@ describe("import z pliku — teksty na dotyku", () => {
     expect(src.indexOf("<EmptyState")).toBeGreaterThan(-1);
     expect(src.indexOf("<EmptyState")).toBeLessThan(src.indexOf("<ImportCard"));
   });
+
+  it("długi opis skąd wziąć plik jest zwinięty pod jednym nagłówkiem (#1207)", () => {
+    const src = readFileSync(join(__dirname, "ImportCard.tsx"), "utf8");
+    const at = src.indexOf('t("journal.import.helpSummary")');
+    expect(at).toBeGreaterThan(-1);
+    expect(src.indexOf('t("journal.import.hint")')).toBeGreaterThan(at);
+    expect(t("journal.import.helpSummary")).toBe("Skąd wziąć plik?");
+  });
 });

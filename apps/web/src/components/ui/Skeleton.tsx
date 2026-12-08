@@ -23,13 +23,14 @@ export type PanelSkeletonVariant = "cards" | "list" | "calendar" | "form";
 
 /**
  * Loading shell for a panel screen: title bar + a layout that matches the screen kind.
+ * `bare` drops the title bar for screens that already render their own title.
  * One live region (`role="status"`) with a single screen-reader label; the blocks are decorative.
  */
-export function PanelSkeleton({ variant = "cards" }: { variant?: PanelSkeletonVariant }) {
+export function PanelSkeleton({ variant = "cards", bare = false }: { variant?: PanelSkeletonVariant; bare?: boolean }) {
   return (
     <div aria-busy="true" role="status" className="flex flex-col gap-4" data-skeleton={variant}>
       <span className="sr-only">{t("common.loading")}</span>
-      <SkeletonBlock className="h-8 w-48" />
+      {bare ? null : <SkeletonBlock className="h-8 w-48" />}
       {variant === "cards" && (
         <>
           <SkeletonCard />

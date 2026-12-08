@@ -176,7 +176,7 @@ export function PlanDayCard({
           aria-label={t("plan.day.catalogLabel", { code: head.catalog.code, name: head.catalog.name ? `: ${head.catalog.name}` : "" })}
           className="-my-1 flex min-h-9 w-fit items-center gap-1.5 text-sm pointer-coarse:min-h-11 text-muted underline-offset-2 hover:text-ink hover:underline"
         >
-          <span className="rounded-pill bg-zebra px-1.5 font-semibold text-ink">{head.catalog.code}</span>
+          <Badge size="xs" className="font-semibold">{head.catalog.code}</Badge>
           {head.catalog.name ? <span>{head.catalog.name}</span> : null}
         </Link>
       ) : null}

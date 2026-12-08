@@ -2,64 +2,41 @@
 
 // Drobne elementy formularzy modułów żywienia i butów (wspólne komponenty UI zostają nietknięte).
 
-import { useId, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { useSyncExternalStore, type ComponentProps } from "react";
 import { localDay } from "@wydolni/core/local-day";
 import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
+export { SectionTitle } from "@/components/ui/SectionTitle";
 
-const noop = () => () => {};
+const CHECK_EVERY_MS = 30_000;
 
-/** Dzisiejsza data w Europe/Warsaw; na serwerze null (data zależy od chwili otwarcia strony). */
+/** Wakes subscribers when the tab returns, the window gets focus or on a slow timer (midnight passes while the tab is open). */
+function subscribeToDayChange(onChange: () => void): () => void {
+  const onVisible = () => {
+    if (document.visibilityState === "visible") onChange();
+  };
+  document.addEventListener("visibilitychange", onVisible);
+  window.addEventListener("focus", onChange);
+  window.addEventListener("pageshow", onChange);
+  const timer = window.setInterval(onChange, CHECK_EVERY_MS);
+  return () => {
+    document.removeEventListener("visibilitychange", onVisible);
+    window.removeEventListener("focus", onChange);
+    window.removeEventListener("pageshow", onChange);
+    window.clearInterval(timer);
+  };
+}
+
+/**
+ * Dzisiejsza data w Europe/Warsaw; na serwerze null (data zależy od chwili otwarcia strony).
+ * Odświeża się po północy (powrót do karty, fokus, timer); snapshot to napis, więc bez zmiany daty nie ma renderu.
+ */
 export function useToday(): string | null {
-  return useSyncExternalStore(noop, () => localDay(), () => null);
+  return useSyncExternalStore(subscribeToDayChange, () => localDay(), () => null);
 }
 
-type SelectProps = ComponentProps<"select"> & { label: string; hint?: string; error?: string };
-
-export function Select({ label, hint, error, className, children, ...props }: SelectProps) {
-  const id = useId();
-  const describedBy = [hint && !error ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
-  return (
-    <div className={["flex flex-col gap-1", className].filter(Boolean).join(" ")}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
-        {label}
-      </label>
-      <select
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={[
-          "min-h-10 pointer-coarse:min-h-11 w-full rounded-control border bg-surface px-3 text-md text-ink",
-          "focus-visible:border-accent focus-visible:outline-offset-0",
-          error ? "border-bad" : "border-line",
-        ].join(" ")}
-        {...props}
-      >
-        {children}
-      </select>
-      {hint && !error ? (
-        <p id={`${id}-hint`} className="text-sm text-muted">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-sm text-bad">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
+export { Select } from "@/components/ui/Select";
 
 export const Segmented = SegmentedRadio;
-
-/** Nagłówek sekcji w karcie. */
-export function SectionTitle({ children, id }: { children: ReactNode; id?: string }) {
-  return (
-    <h2 id={id} className="text-md font-semibold text-ink">
-      {children}
-    </h2>
-  );
-}
 
 /** Mały przycisk ikonowy/tekstowy w listach (min. 44 px wysokości). */
 export function SmallButton({ className, type = "button", ...props }: ComponentProps<"button">) {

@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { ageBandRange, TYPICAL_AGE_BANDS, typicalAgeBand, typicalAgeCategory } from "./age-categories";
+import { ageBandRange, TYPICAL_AGE_BANDS, typicalAgeBand } from "./age-categories";
 
 describe("age categories", () => {
   it("maps ages to ten-year bands, including the edges", () => {
-    expect(typicalAgeCategory("M", 16)).toBe("M16");
-    expect(typicalAgeCategory("K", 29)).toBe("K20");
-    expect(typicalAgeCategory("M", 30)).toBe("M30");
-    expect(typicalAgeCategory("K", 49)).toBe("K40");
-    expect(typicalAgeCategory("M", 69)).toBe("M60");
-    expect(typicalAgeCategory("K", 70)).toBe("K70");
-    expect(typicalAgeCategory("M", 95)).toBe("M70");
+    const code = (age: number) => typicalAgeBand(age)?.code;
+    expect(code(16)).toBe("16");
+    expect(code(29)).toBe("20");
+    expect(code(30)).toBe("30");
+    expect(code(49)).toBe("40");
+    expect(code(69)).toBe("60");
+    expect(code(70)).toBe("70");
+    expect(code(95)).toBe("70");
   });
 
   it("returns null outside the typical bands or for non-integer ages", () => {

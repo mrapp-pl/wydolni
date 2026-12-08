@@ -1,11 +1,20 @@
 // Readiness card model for the Today screen: maps the user's own recent wellness days to the verdict from
 // `@wydolni/core/readiness` plus up to three reasons with their numbers. No new maths here — only mapping.
 
-import { readinessView as coreReadinessView, type ReadinessReasonView, type ReadinessView } from "@wydolni/core/readiness";
+import {
+  readinessBreakdown as coreReadinessBreakdown,
+  readinessView as coreReadinessView,
+  type ReadinessReasonView,
+  type ReadinessSignalRow,
+  type ReadinessView,
+} from "@wydolni/core/readiness";
+import { readinessInputsCheck, type ReadinessInputsCheck } from "@wydolni/core/readiness-inputs";
+import { type SignalVsBaseline, signalVsBaseline } from "@wydolni/core/signal-baseline";
+import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TrendDay } from "@wydolni/core/trends";
 import type { WellnessRow } from "@wydolni/core/wellness";
 
-export type { ReadinessReasonView, ReadinessView };
+export type { ReadinessReasonView, ReadinessSignalRow, ReadinessView };
 
 /** TrendDay (hours, rhr, hrv) -> the row shape core expects. */
 export function toWellnessRows(days: readonly TrendDay[]): WellnessRow[] {
@@ -19,6 +28,24 @@ export function toWellnessRows(days: readonly TrendDay[]): WellnessRow[] {
   }));
 }
 
-export function readinessView(days: readonly TrendDay[], today: string): ReadinessView {
-  return coreReadinessView(toWellnessRows(days), today);
+export function readinessView(days: readonly TrendDay[], today: string, recentLoad?: LoadStatus | null): ReadinessView {
+  return coreReadinessView(toWellnessRows(days), today, recentLoad);
+}
+
+/** Every signal (resting HR, HRV, sleep, load) today vs the user's own baseline; empty without an entry for today. */
+export function readinessSignals(days: readonly TrendDay[], today: string, recentLoad?: LoadStatus | null): ReadinessSignalRow[] {
+  return coreReadinessBreakdown(toWellnessRows(days), today, recentLoad) ?? [];
+}
+
+export type { SignalVsBaseline };
+
+/** Resting HR, HRV and sleep: today vs the median of the previous 28 days (rows with a value today only). Display only. */
+export function usualSignals(days: readonly TrendDay[], today: string): SignalVsBaseline[] {
+  return signalVsBaseline(toWellnessRows(days), today).filter((s) => s.state !== "noToday");
+}
+
+/** i18n key suffix of the single quiet line under the verdict, or null when sleep, resting HR and HRV are all fresh. */
+export function readinessInputsHint(days: readonly TrendDay[], today: string): "sleep" | "rhr" | "hrv" | "none" | null {
+  const check: ReadinessInputsCheck = readinessInputsCheck(toWellnessRows(days), today);
+  return check.suggest === null ? null : check.allMissing ? "none" : check.suggest;
 }

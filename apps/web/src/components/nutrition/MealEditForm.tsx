@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { AmountUnit } from "@wydolni/core/meals";
+import { mealDayChoices, parseMealDay, localDay } from "@wydolni/core/local-day";
 import { scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import { MEAL_TYPES, mealToItem, type Meal, type MealType } from "@wydolni/data/nutrition";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -35,7 +36,9 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
     carbs: toField(meal.carbs_g),
     fat: toField(meal.fat_g),
   });
+  const [dayText, setDayText] = useState(meal.day);
   const [submitted, setSubmitted] = useState(false);
+  const day = parseMealDay(dayText);
 
   const servings = checkNumber(servingsText, 0.1, 50, true);
   const recipePreview = recipe && servings.value !== null ? scaleNutrients(recipeServing(recipe, data.foods).perServing, servings.value) : null;
@@ -49,7 +52,8 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    const base = { ...mealToItem(meal), day: meal.day, meal_type: mealType };
+    if (!day) return;
+    const base = { ...mealToItem(meal), day, meal_type: mealType };
     if (food) {
       if (!amount.entry) return;
       await repos.nutrition.updateMeal(meal.id, { ...base, name: food.name, ...amount.entry });
@@ -79,6 +83,24 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
           </option>
         ))}
       </Select>
+
+      <div className="flex flex-col gap-2">
+        <Field
+          label={t("nutrition.meals.day")}
+          type="date"
+          value={dayText}
+          onChange={(e) => setDayText(e.target.value)}
+          error={submitted && !day ? t("nutrition.meals.dayInvalid") : undefined}
+          className="max-w-xs"
+        />
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("nutrition.meals.day")}>
+          {mealDayChoices(localDay()).map((choice) => (
+            <Button key={choice.offset} variant="secondary" onClick={() => setDayText(choice.day)} aria-pressed={day === choice.day}>
+              {t(`nutrition.meals.dayChoices.${choice.offset}`)}
+            </Button>
+          ))}
+        </div>
+      </div>
 
       {food ? (
         <>

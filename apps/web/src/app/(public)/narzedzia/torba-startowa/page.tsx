@@ -8,6 +8,7 @@ import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/narzedzia/torba-startowa";
 
@@ -44,7 +45,7 @@ export default function StartBagPage() {
         </Suspense>
       </Card>
       <section className="flex max-w-prose flex-col gap-2 print:hidden">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.startBag.seoHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.startBag.seoHeading")}</SectionTitle>
         <p className="text-md text-ink">{t("calc.startBag.seoText")}</p>
         <p className="text-md text-ink">
           <Link href="/narzedzia/karta-startu" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
