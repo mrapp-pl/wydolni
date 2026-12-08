@@ -26,6 +26,7 @@ import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { ShareTextButton } from "@/components/plan/ShareTextButton";
+import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
@@ -239,6 +240,7 @@ export default function TodayScreen() {
         {icsNote ? <ErrorText>{icsNote}</ErrorText> : null}
       </Card>
       <ReluctanceCard />
+      {mode !== "lifestyle" && (today.slice(5, 7) === "12" || today.slice(5, 7) === "01") ? <YearPromoCard today={today} /> : null}
       <Card>
         <AppText variant="title">{t("plan.today.nextRace")}</AppText>
         {next ? (
