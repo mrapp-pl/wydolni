@@ -39,6 +39,7 @@ import { Screen } from "@/components/ui/Screen";
 import { store } from "@/lib/data";
 import { shareRaceIcs } from "./exportRaceIcs";
 import { GoalCheckCard, ReadinessCard } from "./GoalCards";
+import { RaceMorningCard } from "./RaceMorningCard";
 import { TaperCard } from "./TaperCard";
 
 const races = createRacesRepo(store);
@@ -277,6 +278,7 @@ export function RaceHubScreen({ id }: { id: string }) {
         {icsMessage ? <ErrorText>{icsMessage}</ErrorText> : null}
       </Card>
 
+      {!finished ? <RaceMorningCard startTime={pacing.startTime ?? null} /> : null}
       {taper ? <TaperCard preview={taper} /> : null}
       {goalCards.readiness && race.goal_time_s ? <ReadinessCard readiness={goalCards.readiness} goalS={race.goal_time_s} /> : null}
       {goalCards.goalCheck && race.goal_time_s ? <GoalCheckCard check={goalCards.goalCheck} goalS={race.goal_time_s} /> : null}
