@@ -1,7 +1,9 @@
 // Posiłki dnia na telefonie: pory z oceną 1–10, edycja i usuwanie wpisów, kopiowanie z wczoraj, zapis pory jako szablonu.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { approxDuration } from "@wydolni/core/time";
+import { mealTimeline } from "@wydolni/core/meal-timeline";
 import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { type AmountUnit, amountUnits, rescaleMealValues } from "@wydolni/core/meals";
@@ -14,6 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useFieldChain } from "@/components/ui/keyboard";
+import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 import { CopyFromDay } from "./CopyFromDay";
 import { Chips, Row, fmt, readNumber } from "./parts";
@@ -157,6 +160,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
   const [copyWhat, setCopyWhat] = useState<"all" | MealType>("all");
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
   const [templateName, setTemplateName] = useState("");
+  const [view, setView] = useState<"list" | "timeline">("list");
   const [status, setStatus] = useState<string | null>(null);
   const toast = useToast();
 
@@ -190,6 +194,35 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
     onSaved();
   }
 
+  function renderMeal(m: Meal) {
+    return editing === m.id ? (
+      <MealEdit
+        key={m.id}
+        meal={m}
+        foods={foods}
+        repo={repo}
+        onDone={() => {
+          setEditing(null);
+          onSaved();
+        }}
+      />
+    ) : (
+      <Row
+        key={m.id}
+        title={m.name}
+        detail={amountText(m)}
+        value={t("nutrition.kcal", { value: fmt(m.kcal ?? 0, 0) })}
+        onEdit={() => setEditing(m.id)}
+        editLabel={t("nutrition.meals.edit", { name: m.name })}
+        removeLabel={t("nutrition.removeItem", { name: m.name })}
+        onRemove={() => onRemove(m)}
+      />
+    );
+  }
+
+  // Timeline: every meal of the day in type order (so untimed ones keep it), grouped by the time eaten. Kept in memory only.
+  const timeline = useMemo(() => mealTimeline(groups.flatMap((g) => g.meals)), [groups]);
+
   return (
     <Card>
       <AppText variant="title">{t("nutrition.meals.title")}</AppText>
@@ -199,7 +232,54 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
           <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyAcross("fromYesterday")} />
         </View>
       ) : null}
-      {groups.map((g) => {
+      {groups.length > 0 ? (
+        <Segmented
+          label={t("nutrition.meals.view.label")}
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "list", label: t("nutrition.meals.view.list") },
+            { value: "timeline", label: t("nutrition.meals.view.timeline") },
+          ]}
+        />
+      ) : null}
+      {view === "timeline" && groups.length > 0 ? (
+        <View style={{ gap: space.md }}>
+          {timeline.blocks.map((b) => {
+            const gap = b.gapBeforeMinutes === null ? null : approxDuration(b.gapBeforeMinutes * 60, 1);
+            return (
+              <View key={b.minutes} style={{ gap: space.xs }}>
+                {gap ? (
+                  <AppText variant="caption" tone={b.longGapBefore ? "ink" : "muted"}>
+                    {t("nutrition.meals.timeline.gap", { duration: gap.hours === 0 ? t("plan.week.minutes", { min: gap.minutes }) : gap.minutes === 0 ? t("plan.week.hours", { h: gap.hours }) : t("plan.week.hoursMinutes", { h: gap.hours, min: gap.minutes }) })}
+                  </AppText>
+                ) : null}
+                <View accessibilityRole="header" accessibilityLabel={t("nutrition.meals.timeline.blockLabel", { time: b.time })} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                  <AppText variant="label" style={{ flex: 1 }}>
+                    {b.time}
+                  </AppText>
+                  <AppText variant="number" tone="muted" numberOfLines={1} adjustsFontSizeToFit>
+                    {t("nutrition.kcal", { value: fmt(b.totals.kcal, 0) })}
+                  </AppText>
+                </View>
+                <AppText variant="caption" tone="muted">
+                  {t("nutrition.macroLine", { protein: fmt(b.totals.proteinG), carbs: fmt(b.totals.carbsG), fat: fmt(b.totals.fatG) })}
+                </AppText>
+                {b.meals.map((m) => renderMeal(m))}
+              </View>
+            );
+          })}
+          {timeline.untimed.length > 0 ? (
+            <View style={{ gap: space.xs }}>
+              <AppText variant="label" accessibilityRole="header">
+                {t("nutrition.meals.timeline.untimed")}
+              </AppText>
+              {timeline.untimed.map((m) => renderMeal(m))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      {view === "list" ? groups.map((g) => {
         const reasons = mealBalanceNotes(g.score);
         return (
           <View key={g.type} style={{ gap: space.xs }}>
@@ -216,31 +296,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
                 {reasons.map((code) => t(`nutrition.quality.reasons.${code}`)).join(" · ")}
               </AppText>
             ) : null}
-            {g.meals.map((m) =>
-              editing === m.id ? (
-                <MealEdit
-                  key={m.id}
-                  meal={m}
-                  foods={foods}
-                  repo={repo}
-                  onDone={() => {
-                    setEditing(null);
-                    onSaved();
-                  }}
-                />
-              ) : (
-                <Row
-                  key={m.id}
-                  title={m.name}
-                  detail={amountText(m)}
-                  value={t("nutrition.kcal", { value: fmt(m.kcal ?? 0, 0) })}
-                  onEdit={() => setEditing(m.id)}
-                  editLabel={t("nutrition.meals.edit", { name: m.name })}
-                  removeLabel={t("nutrition.removeItem", { name: m.name })}
-                  onRemove={() => onRemove(m)}
-                />
-              ),
-            )}
+            {g.meals.map((m) => renderMeal(m))}
             {templateFor === g.type ? (
               <View style={{ gap: space.sm }}>
                 <Field label={t("nutrition.meals.templateName")} value={templateName} placeholder={t(`nutrition.meals.types.${g.type}`)} onChangeText={setTemplateName} />
@@ -260,7 +316,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
             )}
           </View>
         );
-      })}
+      }) : null}
       <View style={{ gap: space.sm }}>
         <Chips
           label={t("nutrition.meals.copyWhat")}
