@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
 import { mealTypeForHour, scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
@@ -51,6 +51,15 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   const [quick, setQuick] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  // Keyboard flow: after a save (or Escape) focus goes back to the search field so the next item can be typed at once.
+  const searchRef = useRef<HTMLInputElement>(null);
+  const refocusSearch = useRef(false);
+  useEffect(() => {
+    if (picked === null && refocusSearch.current) {
+      refocusSearch.current = false;
+      searchRef.current?.focus();
+    }
+  }, [picked]);
 
   const [log, setLog] = useState<FoodLogEntry[]>([]);
   useEffect(() => {
@@ -86,9 +95,10 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       : null;
   const recipePreview = recipe && servings.value !== null ? scaleNutrients(recipeServing(recipe, data.foods).perServing, servings.value) : null;
 
-  function done(name: string) {
-    setStatus(t("nutrition.add.added", { name }));
+  function done(name: string, kcal: number) {
+    setStatus(t("nutrition.add.addedKcal", { name, kcal: fmt(kcal, 0) }));
     setSubmitted(false);
+    refocusSearch.current = true;
     setPicked(null);
     amount.reset();
     setRecipeId("");
@@ -107,14 +117,14 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       if (picked?.kind === "food") {
         if (!amount.entry) return;
         await repos.nutrition.addMeal({ day, meal_type: mealType, name: picked.food.name, ...amount.entry });
-        done(picked.food.name);
+        done(picked.food.name, amount.entry.kcal);
       } else if (picked?.kind === "off") {
         if (offGrams.value === null) return;
         const saved = await repos.nutrition.addFood(offToFoodInput(picked.food));
         const entry = foodEntry(saved, offGrams.value, "g");
         if (!entry) return;
         await repos.nutrition.addMeal({ day, meal_type: mealType, name: saved.name, ...entry });
-        done(saved.name);
+        done(saved.name, entry.kcal);
       }
     } else if (source === "recipe") {
       if (!recipe || !recipePreview || servings.value === null) return;
@@ -128,7 +138,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
         ...toMealValues(recipePreview),
         kcal: recipePreview.kcal,
       });
-      done(recipe.name);
+      done(recipe.name, recipePreview.kcal);
     } else if (source === "quick") {
       if (Object.values(quickChecks).some((c) => c.error)) return;
       const name = quick.name.trim() || t("nutrition.add.quickDefaultName");
@@ -141,7 +151,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
         carbs_g: quickChecks.carbs.value,
         fat_g: quickChecks.fat.value,
       });
-      done(name);
+      done(name, quickChecks.kcal.value ?? 0);
     }
   }
 
@@ -165,10 +175,18 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   }
 
   const show = (check: NumberCheck, min: number, max: number) => (submitted ? errorText(check, min, max) : undefined);
+  /** Escape drops the picked food and returns to the search field (only while a food is selected). */
+  function onFormKeyDown(e: KeyboardEvent<HTMLFormElement>) {
+    if (e.key !== "Escape" || source !== "search" || picked === null || e.defaultPrevented) return;
+    e.preventDefault();
+    refocusSearch.current = true;
+    setPicked(null);
+    amount.reset();
+  }
   const canSubmit = source === "recipe" || source === "quick" || (source === "search" && picked !== null);
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4 rounded-control border border-line p-4" aria-label={t("nutrition.add.title")} noValidate>
+    <form onSubmit={(e) => void submit(e)} onKeyDown={onFormKeyDown} className="flex flex-col gap-4 rounded-control border border-line p-4" aria-label={t("nutrition.add.title")} noValidate>
       <Select label={t("nutrition.add.mealType")} value={mealType} onChange={(e) => setMealType(e.target.value as MealType)} className="max-w-xs">
         {MEAL_TYPES.map((type) => (
           <option key={type} value={type}>
@@ -209,6 +227,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
               <Button
                 variant="ghost"
                 onClick={() => {
+                  refocusSearch.current = true;
                   setPicked(null);
                   amount.reset();
                 }}
@@ -270,6 +289,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
             data={data}
             repos={repos}
             mealType={mealType}
+            searchRef={searchRef}
             onPickFood={(f) => {
               setPicked({ kind: "food", food: f });
               // The user's own usual amount (needs enough logged meals); otherwise the default as before.
@@ -404,11 +424,10 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
         </div>
       ) : null}
 
-      {status ? (
-        <p role="status" className="text-md text-ok">
-          {status}
-        </p>
-      ) : null}
+      {/* Always mounted so screen readers announce each new message; visually hidden while empty. */}
+      <p role="status" className={status ? "text-md text-ok" : "sr-only"}>
+        {status}
+      </p>
 
       <div className="flex flex-wrap gap-3">
         {canSubmit ? <Button type="submit">{picked?.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")}</Button> : null}
