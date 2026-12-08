@@ -31,6 +31,7 @@ import { WeekMissedCard } from "@/components/goals/WeekMissedCard";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { Chips, fmt } from "@/components/nutrition/parts";
+import { SleepNightsStrip } from "@/components/ui/SleepNightsStrip";
 import { dayLabel, dayMonth } from "@/components/plan/format";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { AppText } from "@/components/ui/AppText";
@@ -253,6 +254,7 @@ function TrendsScreen() {
               })}
             </AppText>
           ) : null}
+          {balance ? <SleepNightsStrip balance={balance} today={today} /> : null}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.sleepConsistency.note")}
           </AppText>
