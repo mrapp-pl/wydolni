@@ -17,6 +17,8 @@ import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/we
 import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
+import { easyRunEffort } from "@wydolni/core/easy-run-effort";
+import { getUnit } from "@wydolni/core/catalog";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
@@ -73,6 +75,10 @@ export function TrendsScreen() {
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date), runs: data.runs });
   const records = monthRecords(data.monthRuns, today);
+  const effort = easyRunEffort(
+    data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
+    today,
+  );
   const weekObs = trendsObservations({ days, runs: runDays, today });
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
@@ -372,6 +378,14 @@ export function TrendsScreen() {
             {t(`goals.trends.volume.${volume.label}`, { pct: volume.pct, km: fmt(volume.km, 1), usual: fmt(volume.usualKm, 1) })}
           </p>
           <p className="text-sm text-muted">{t("goals.trends.volume.basis", { usual: fmt(volume.usualKm, 1), count: volume.windows })}</p>
+        </Card>
+      ) : null}
+
+      {effort ? (
+        <Card className="flex flex-col gap-1" data-testid="easy-run-effort">
+          <SectionTitle>{t("goals.trends.easyEffort.title")}</SectionTitle>
+          <p className="text-md text-ink">{t(`goals.trends.easyEffort.${effort.kind}`, { recent: fmt(effort.recentAvg, 1), baseline: fmt(effort.baselineAvg, 1) })}</p>
+          <p className="text-sm text-muted">{t("goals.trends.easyEffort.basis", { recentRuns: effort.recentRuns, baselineRuns: effort.baselineRuns })}</p>
         </Card>
       ) : null}
 
