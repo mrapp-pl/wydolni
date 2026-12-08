@@ -239,7 +239,7 @@ export function TrendsScreen() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">{t("goals.trends.week.none")}</p>
+          <EmptyState icon="trends" text={t("goals.trends.week.none")} />
         )}
         <p className="text-sm text-muted">{t("goals.trends.week.note")}</p>
       </Card>
@@ -316,7 +316,7 @@ export function TrendsScreen() {
             <p className="text-sm text-muted">{t("goals.trends.consistency.note")}</p>
           </>
         ) : (
-          <p className="text-md text-muted">{t("goals.trends.consistency.empty")}</p>
+          <EmptyState icon="trends" text={t("goals.trends.consistency.empty")} />
         )}
       </Card>
 
@@ -335,7 +335,7 @@ export function TrendsScreen() {
             <p className="text-sm text-muted">{t("goals.trends.records.note")}</p>
           </>
         ) : (
-          <p className="text-md text-muted">{t("goals.trends.records.empty")}</p>
+          <EmptyState icon="star" text={t("goals.trends.records.empty")} />
         )}
       </Card>
       {missed.length > 0 ? (
