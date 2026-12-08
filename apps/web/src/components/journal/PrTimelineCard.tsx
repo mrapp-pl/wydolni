@@ -3,6 +3,7 @@ import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 /** "How your record improved": dated list per distance with at least two points. All history, no Strava. */
 export function PrTimelineCard({ activities }: { activities: readonly RecordActivity[] }) {
@@ -11,7 +12,7 @@ export function PrTimelineCard({ activities }: { activities: readonly RecordActi
     <Card className="flex flex-col gap-3" data-testid="pr-timeline">
       <SectionTitle>{t("journal.year.timeline.title")}</SectionTitle>
       {lines.length === 0 ? (
-        <p className="text-md text-muted">{t("journal.year.timeline.empty")}</p>
+        <EmptyState icon="trends" text={t("journal.year.timeline.empty")} />
       ) : (
         <>
           <p className="max-w-prose text-sm text-muted">{t("journal.year.timeline.lead")}</p>
