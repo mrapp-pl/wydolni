@@ -21,6 +21,7 @@ import { useRepos } from "./model";
 import { useSwipeStep } from "@/lib/use-swipe-step";
 import { useToday } from "./ui";
 import { CatchUpStrip } from "./CatchUpStrip";
+import { DayStatusStrip } from "./DayStatusStrip";
 import { CalendarEmptyAction } from "./CalendarEmptyAction";
 import { WeekRampTag } from "./WeekRampTag";
 
@@ -264,6 +265,7 @@ export function NutritionCalendar() {
       <DaySheet open={sheetCell !== null} onClose={closeSheet} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
         {sheetCell ? (
           <div className="flex flex-col gap-3">
+            <DayStatusStrip cell={sheetCell} health={health} />
             <ul className="flex flex-col gap-1 text-sm text-ink">
               {[...dayLines(sheetCell, health), ...(health ? usualLines(sheetCell) : [])].map((line) => (
                 <li key={line}>{line}</li>
