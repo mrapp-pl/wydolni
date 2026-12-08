@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, weeklyMicros, weeklyNutritionSummary } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, weeklyMicros, weeklyNutritionSummary, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -329,5 +329,39 @@ describe("runRestDiffKind", () => {
   it("treats a non-finite value as the same, never a claim", () => {
     expect(runRestDiffKind(Number.NaN)).toBe("same");
     expect(runRestDiffKind(Number.POSITIVE_INFINITY)).toBe("same");
+  });
+});
+
+describe("proteinConsistency", () => {
+  const p = (n: number, eaten: number, over: Partial<NutritionWeekDay> = {}) => day(n, { eatenProteinG: eaten, targetProteinG: 120, ...over });
+
+  it("counts every logged day when all reach the threshold", () => {
+    expect(proteinConsistency([p(1, 120), p(2, 130), p(3, 110)])).toEqual({ met: 3, total: 3 });
+  });
+  it("counts none when all are below the threshold", () => {
+    expect(proteinConsistency([p(1, 60), p(2, 100), p(3, 0)])).toEqual({ met: 0, total: 3 });
+  });
+  it("treats exactly 90% as met and just under as not met", () => {
+    expect(PROTEIN_MET_RATIO).toBe(0.9);
+    expect(proteinConsistency([p(1, 108), p(2, 107.9)])).toEqual({ met: 1, total: 2 });
+  });
+  it("leaves unlogged and open days out of the denominator (partial logging)", () => {
+    const days = [p(1, 120), p(2, 120, { logged: false }), p(3, 50), p(4, 10, { open: true })];
+    expect(proteinConsistency(days)).toEqual({ met: 1, total: 2 });
+  });
+  it("is null without a protein target on any day", () => {
+    expect(proteinConsistency([day(1), day(2, { targetProteinG: null }), day(3, { targetProteinG: 0 })])).toBeNull();
+  });
+  it("is null with no data", () => {
+    expect(proteinConsistency([])).toBeNull();
+    expect(proteinConsistency([p(1, 120, { logged: false })])).toBeNull();
+  });
+  it("ignores non-finite intake instead of counting it", () => {
+    expect(proteinConsistency([p(1, Number.NaN), p(2, 120)])).toEqual({ met: 1, total: 2 });
+  });
+  it("is part of the weekly summary", () => {
+    const s = weeklyNutritionSummary([p(1, 120), p(2, 120), p(3, 40)], 70);
+    expect(s?.proteinDays).toEqual({ met: 2, total: 3 });
+    expect(weeklyNutritionSummary([day(1), day(2), day(3)], 70)?.proteinDays).toBeNull();
   });
 });

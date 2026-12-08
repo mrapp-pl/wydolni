@@ -17,6 +17,8 @@ export interface NutritionWeekDay {
   targetKcal: number | null;
   /** key day (quality, long run, race): carbs have priority on these days */
   hard: boolean;
+  /** day protein target in g; null/undefined = unknown (then the day is left out of the protein consistency count) */
+  targetProteinG?: number | null;
   /** lower bound of the carbohydrate range for that day (g); null = unknown */
   carbsMinG: number | null;
   /** fibre / sodium summed over the meals that know them; null/undefined = no meal that day had a value (never zero) */
@@ -40,6 +42,8 @@ export interface WeeklyNutritionSummary {
   hardDays: { met: number; total: number } | null;
   /** logged days with a target whose intake is within ±`IN_RANGE_TOLERANCE` of that day's target; null when too few such days */
   inRange: { within: number; total: number } | null;
+  /** logged days whose protein reached `PROTEIN_MET_RATIO` of that day's protein target; null when no logged day has a target */
+  proteinDays: { met: number; total: number } | null;
   /** average fibre and sodium over days that have values; null = fewer than MIN_DAYS_FOR_MICROS such days */
   micros: WeeklyMicros;
 }
@@ -133,6 +137,22 @@ export function daysInRange(
   return { within, total: counted.length };
 }
 
+/** A day counts as "met" when the logged protein reaches this share of the day's protein target. */
+export const PROTEIN_MET_RATIO = 0.9;
+
+/**
+ * Consistency, not average: how many logged days reached `PROTEIN_MET_RATIO` of the user's own protein target.
+ * Unlogged and `open` days and days without a target are left out of the denominator, so a day that was simply not
+ * logged is never counted as a miss. Null when no countable day exists (line hidden). Coverage ("N of M logged days")
+ * comes from `total`.
+ */
+export function proteinConsistency(days: readonly NutritionWeekDay[], ratio: number = PROTEIN_MET_RATIO): { met: number; total: number } | null {
+  const counted = days.filter((d) => d.logged && d.open !== true && typeof d.targetProteinG === "number" && Number.isFinite(d.targetProteinG) && d.targetProteinG > 0);
+  if (counted.length === 0) return null;
+  const met = counted.filter((d) => clean(d.eatenProteinG) >= (d.targetProteinG as number) * ratio - 1e-9).length;
+  return { met, total: counted.length };
+}
+
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
@@ -155,7 +175,7 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
   const hard = logged.filter((d) => d.hard && d.carbsMinG !== null && Number.isFinite(d.carbsMinG));
   const hardDays = hard.length > 0 ? { met: hard.filter((d) => clean(d.eatenCarbsG) >= (d.carbsMinG as number)).length, total: hard.length } : null;
 
-  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), micros: weeklyMicros(days) };
+  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), proteinDays: proteinConsistency(days), micros: weeklyMicros(days) };
 }
 
 /** One logged item as the protein-spread check needs it. `slot` = the meal it belongs to (breakfast, lunch, …). */
