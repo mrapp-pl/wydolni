@@ -237,6 +237,13 @@ export const plJournal = {
       title: "Najlepsze odcinki roku",
       empty: "Brak biegu na 1 km, 5 km, 10 km, w półmaratonie ani maratonie z czasem w tym roku. Dodaj trening z dystansem i czasem, a pojawi się tu najlepszy wynik.",
     },
+    predictions: {
+      title: "Co możesz pobiec teraz",
+      lead: "Przedziały czasu z Twoich ostatnich biegów (do 8 tygodni wstecz) — wskazówka treningowa, nie obietnica wyniku.",
+      row: "{from} – {to}",
+      basis: "na podstawie biegu {distance} z {date} ({time})",
+      confidence: { high: "pewność: wysoka", medium: "pewność: średnia", low: "pewność: niska" },
+    },
     timeline: {
       title: "Jak poprawiał się Twój rekord",
       lead: "Każdy bieg z dziennika, który był szybszy niż wszystkie wcześniejsze na tym dystansie (cała historia, bez Stravy).",
