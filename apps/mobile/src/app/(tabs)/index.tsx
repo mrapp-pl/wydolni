@@ -26,6 +26,7 @@ import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { MoodCard } from "@/components/plan/MoodCard";
+import { StepsWeekCard } from "@/components/plan/StepsWeekCard";
 import { ShareTextButton } from "@/components/plan/ShareTextButton";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
@@ -193,6 +194,7 @@ export default function TodayScreen() {
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
       {data.wellnessRows ? <MoodCard today={today} /> : null}
       {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
+      {data.wellnessRows ? <StepsWeekCard today={today} /> : null}
       {data.athlete.zones.t10k === null ? (
         <Card>
           <AppText>{t("plan.today.profileHint")}</AppText>

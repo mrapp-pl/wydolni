@@ -63,3 +63,10 @@ describe("mobile mood card", () => {
     expect(readFileSync(join(ROOT, "app/(tabs)/index.tsx"), "utf8")).toMatch(/data\.wellnessRows \? <MoodCard/);
   });
 });
+
+// Steps week card on phone Today (#1963): consent-gated like the readiness card.
+describe("mobile steps week card", () => {
+  it("is rendered on Today only when health data is available (consent)", () => {
+    expect(readFileSync(join(ROOT, "app/(tabs)/index.tsx"), "utf8")).toMatch(/data\.wellnessRows \? <StepsWeekCard/);
+  });
+});
