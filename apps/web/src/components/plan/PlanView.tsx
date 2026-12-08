@@ -79,7 +79,7 @@ export function PlanView() {
   }, `${view}:${anchor ?? ""}`);
 
   const [exportNote, setExportNote] = useState<string | null>(null);
-  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   async function exportPlan() {
     const days = (await repos().plan.all()).filter((d) => d.day >= today!);

@@ -64,7 +64,7 @@ function DayRow({ day }: { day: WeekViewDay }) {
 /** Week screen: seven days, planned vs done per day (list on a phone, seven columns from 768 px). */
 export function WeekView() {
   const { data, today, error, reload } = useLocalData(loadDashboard);
-  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="calendar" />;
 
   const view = weekView({
     date: today,

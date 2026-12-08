@@ -41,7 +41,7 @@ export function RaceHub({ id }: { id: string }) {
   const [time, setTime] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="list" />;
   const { hub, athlete } = data;
   if (!hub) {
     return (
