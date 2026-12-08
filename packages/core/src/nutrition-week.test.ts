@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, weeklyMicros, weeklyNutritionSummary, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, weeklyNutritionSummary, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -363,5 +363,32 @@ describe("proteinConsistency", () => {
     const s = weeklyNutritionSummary([p(1, 120), p(2, 120), p(3, 40)], 70);
     expect(s?.proteinDays).toEqual({ met: 2, total: 3 });
     expect(weeklyNutritionSummary([day(1), day(2), day(3)], 70)?.proteinDays).toBeNull();
+  });
+});
+
+describe("partlyLoggedDays", () => {
+  const low = (n: number, over: Partial<NutritionWeekDay> = {}) => day(n, { eatenKcal: 800, targetKcal: 2200, mealCount: 1, ...over });
+  const full = (n: number) => day(n, { mealCount: 4 });
+
+  it("is 0 when no day looks partly logged", () => {
+    expect(partlyLoggedDays([full(1), full(2), full(3)])).toBe(0);
+    expect(weeklyNutritionSummary([full(1), full(2), full(3)], 70)?.partialDays).toBe(0);
+  });
+  it("counts one and several partly logged days", () => {
+    expect(partlyLoggedDays([low(1), full(2), full(3)])).toBe(1);
+    const s = weeklyNutritionSummary([low(1), low(2), full(3), full(4)], 70);
+    expect(s?.partialDays).toBe(2);
+    // the averages are unchanged: the flagged days still count
+    expect(s?.loggedDays).toBe(4);
+  });
+  it("ignores open, unlogged, targetless and unknown-meal-count days", () => {
+    expect(partlyLoggedDays([low(1, { open: true })])).toBe(0);
+    expect(partlyLoggedDays([low(1, { logged: false })])).toBe(0);
+    expect(partlyLoggedDays([low(1, { targetKcal: null })])).toBe(0);
+    expect(partlyLoggedDays([low(1, { mealCount: undefined })])).toBe(0);
+    expect(partlyLoggedDays([low(1, { mealCount: 3 })])).toBe(0);
+  });
+  it("never throws on odd numbers", () => {
+    expect(partlyLoggedDays([low(1, { eatenKcal: Number.NaN }), low(2, { targetKcal: Number.POSITIVE_INFINITY })])).toBeLessThanOrEqual(1);
   });
 });
