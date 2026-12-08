@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
-import { weekLoadVsIntake } from "./week-load-intake";
+import { weekLoadIntakeLine, weekLoadVsIntake } from "./week-load-intake";
 
 const TODAY = "2026-12-09"; // Wednesday; week starts 2026-12-07
 
@@ -63,5 +63,29 @@ describe("weekLoadVsIntake (#1855)", () => {
   it("ignores non-finite values", () => {
     const rows = weekLoadVsIntake([{ day: "2026-12-01", intakeKcal: Number.NaN }], [{ date: "2026-12-01", distanceKm: Number.NaN, durationS: 600 }], TODAY);
     expect(rows).toEqual([]);
+  });
+});
+
+describe("weekLoadIntakeLine (#1893)", () => {
+  const day = (d: string, kcal: number) => ({ day: d, intakeKcal: kcal } as never);
+  const mon = "2026-11-30"; // last finished week, TODAY = Wed 2026-12-09
+  const intake = [0, 1, 2, 3].map((i) => day(addDays(mon, i), 2000));
+  const run = { date: addDays(mon, 1), distanceKm: 10, durationS: 3600 };
+
+  it("summarises the last finished week when it has both running and intake", () => {
+    const line = weekLoadIntakeLine(weekLoadVsIntake(intake, [run], TODAY));
+    expect(line).toEqual({ weekStart: mon, runKm: 10, runMinutes: 60, avgKcal: 2000, kcalDays: 4 });
+  });
+
+  it("is null without running, with too few intake days, or without data", () => {
+    expect(weekLoadIntakeLine(weekLoadVsIntake(intake, [], TODAY))).toBeNull();
+    expect(weekLoadIntakeLine(weekLoadVsIntake(intake.slice(0, 2), [run], TODAY))).toBeNull();
+    expect(weekLoadIntakeLine(weekLoadVsIntake([], [], TODAY))).toBeNull();
+  });
+
+  it("ignores the current partial week", () => {
+    const cur = [0, 1, 2].map((i) => day(addDays("2026-12-07", i), 2000));
+    const r = { date: "2026-12-08", distanceKm: 5, durationS: 1800 };
+    expect(weekLoadIntakeLine(weekLoadVsIntake(cur, [r], TODAY))).toBeNull();
   });
 });

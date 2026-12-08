@@ -77,3 +77,21 @@ export function weekLoadVsIntake(days: readonly EnergyDay[], runs: readonly RunT
   const any = rows.some((r) => r.runKm > 0 || r.kcalDays > 0 || r.weightTrendDeltaKg !== null);
   return any ? rows : [];
 }
+
+export interface WeekLoadLine {
+  weekStart: string;
+  runKm: number;
+  runMinutes: number;
+  avgKcal: number;
+  kcalDays: number;
+}
+
+/**
+ * One-line summary of the last finished week (Mon–Sun) for small screens. Descriptive only.
+ * Null unless that week has both running and enough logged intake days (same rule as the table: no empty placeholder).
+ */
+export function weekLoadIntakeLine(rows: readonly WeekLoadRow[]): WeekLoadLine | null {
+  const last = [...rows].reverse().find((r) => !r.current);
+  if (!last || last.avgKcal === null || last.runMinutes <= 0) return null;
+  return { weekStart: last.weekStart, runKm: last.runKm, runMinutes: last.runMinutes, avgKcal: last.avgKcal, kcalDays: last.kcalDays };
+}
