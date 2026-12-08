@@ -283,7 +283,7 @@ function parseItem(text: string, index: readonly Index[]): ParsedLineItem {
   } else if (food) {
     const n = quantity ?? 1;
     const size =
-      unit === "serving" ? food.servingG ?? null : (food.pieceG ?? null) ?? (unit === null ? food.servingG ?? null : null);
+      unit === "serving" ? (food.servingG ?? null) : (food.pieceG ?? (unit === null ? (food.servingG ?? null) : null));
     if (size && size > 0) {
       grams = n * size;
       basis = "piece";
