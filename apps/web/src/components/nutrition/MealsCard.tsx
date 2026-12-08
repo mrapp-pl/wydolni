@@ -5,7 +5,8 @@ import { addDays, isDay } from "@wydolni/core/local-day";
 import { copyOverlap, copySourceDays, defaultCopySource, MAX_COPY_RANGE_DAYS, MIN_COPY_RANGE_DAYS, planRangeCopy, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
-import { MEAL_TYPES, mealToItem, type LastMeal, type Meal, type MealType } from "@wydolni/data/nutrition";
+import { templateTotals } from "@wydolni/core/meal-template";
+import { MEAL_TYPES, mealToItem, parseTemplateItems, type LastMeal, type Meal, type MealTemplate, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -378,6 +379,32 @@ function LastMeals({ items, day, onAdd }: { items: LastMeal[]; day: string; onAd
   );
 }
 
+/** Most templates shown for one-tap adding on the day screen; the full list stays in the add-meal form. */
+export const QUICK_TEMPLATE_LIMIT = 4;
+
+/** Saved templates: one tap adds the template to the day at normal size (editable afterwards, undo offered). */
+function QuickTemplates({ templates, onAdd }: { templates: MealTemplate[]; onAdd: (tpl: MealTemplate) => void }) {
+  if (templates.length === 0) return null;
+  return (
+    <section aria-labelledby="quick-templates-title" className="flex flex-col gap-1">
+      <h3 id="quick-templates-title" className="text-sm font-semibold text-muted">
+        {t("nutrition.meals.quickTemplatesTitle")}
+      </h3>
+      <ul className="flex flex-col">
+        {templates.slice(0, QUICK_TEMPLATE_LIMIT).map((tpl) => (
+          <li key={tpl.id} className="flex items-center gap-2 border-b border-line py-2 last:border-b-0">
+            <span className="min-w-0 flex-1 truncate text-md text-ink">{tpl.name}</span>
+            <Kcal value={fmt(templateTotals(parseTemplateItems(tpl.items)).kcal, 0)} className="px-1 text-md text-muted" />
+            <Button variant="secondary" size="sm" onClick={() => onAdd(tpl)} aria-label={t("nutrition.add.addTemplateItem", { name: tpl.name })}>
+              {t("nutrition.add.addTemplate")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUndoRemove }: Props) {
   const [adding, setAdding] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -403,6 +430,16 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
     await run(async () => {
       await repos.nutrition.copyMeals(item.fromDay, data.day, { fromType: item.type });
       setStatus(t("nutrition.meals.lastAdded", { meal: t(`nutrition.meals.types.${item.type}`), when }));
+      onSaved();
+    });
+  }
+
+  async function addTemplate(tpl: MealTemplate) {
+    await run(async () => {
+      const ids = await repos.nutrition.applyTemplateTracked(tpl.id, data.day);
+      if (ids.length === 0) return;
+      setUndoIds(ids);
+      setStatus(t("nutrition.add.templateAdded", { name: tpl.name }));
       onSaved();
     });
   }
@@ -603,6 +640,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
       )}
 
       {!adding ? <LastMeals items={lastMeals} day={data.day} onAdd={(item, when) => void addLast(item, when)} /> : null}
+      {!adding ? <QuickTemplates templates={data.templates} onAdd={(tpl) => void addTemplate(tpl)} /> : null}
     </Card>
   );
 }
