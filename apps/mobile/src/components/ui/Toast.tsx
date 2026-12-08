@@ -7,8 +7,15 @@ import { useAppTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { useReduceMotion } from "./useReduceMotion";
 
-/** Wysokość paska zakładek pod toastem (poza strefą bezpieczną). */
-const TAB_BAR = 56;
+/**
+ * Wysokość paska zakładek pod toastem. Mierzy ją `MeasuredTabBar` razem ze strefą bezpieczną (0 na ekranach
+ * poza zakładkami, rośnie przy dużej czcionce), więc toast leży tuż nad paskiem albo nad dolnym marginesem.
+ */
+const TabInsetContext = createContext<(height: number) => void>(() => undefined);
+
+export function useReportTabBarHeight(): (height: number) => void {
+  return useContext(TabInsetContext);
+}
 
 export interface ToastApi {
   /** Pokazuje toast; z `onUndo` pojawia się przycisk „Cofnij” (wywołanie zamyka toast). */
@@ -29,11 +36,27 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(toastReducer, initialToastState);
   const undoRef = useRef<(() => void) | undefined>(undefined);
   const [opacity] = useState(() => new Animated.Value(0));
+  const [tabBarHeight, setTabBarHeight] = useState(0);
+  const screenReaderRef = useRef(false);
   const toast = state.current;
+
+  useEffect(() => {
+    let alive = true;
+    void AccessibilityInfo.isScreenReaderEnabled().then((on) => {
+      if (alive) screenReaderRef.current = on;
+    });
+    const sub = AccessibilityInfo.addEventListener("screenReaderChanged", (on) => {
+      screenReaderRef.current = on;
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
 
   const show = useCallback((input: ToastInput & { onUndo?: () => void }) => {
     undoRef.current = input.onUndo;
-    dispatch({ type: "show", toast: input });
+    dispatch({ type: "show", toast: input, screenReader: screenReaderRef.current });
   }, []);
   const api = useMemo<ToastApi>(() => ({ show }), [show]);
 
@@ -49,13 +72,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={api}>
-      {children}
+      <TabInsetContext.Provider value={setTabBarHeight}>{children}</TabInsetContext.Provider>
       {toast ? (
         <Animated.View
           key={toast.id}
           pointerEvents="box-none"
           accessibilityLiveRegion="polite"
-          style={{ position: "absolute", left: space.lg, right: space.lg, bottom: insets.bottom + TAB_BAR + space.md, opacity, alignItems: "center" }}
+          style={{ position: "absolute", left: space.lg, right: space.lg, bottom: Math.max(insets.bottom, tabBarHeight) + space.md, opacity, alignItems: "center" }}
         >
           <View
             style={{

@@ -31,7 +31,13 @@ export function ProgressMeter({
   const p = progressOf(value, target);
   const word = p.state === "met" || p.state === "over" ? stateLabel?.[p.state] : undefined;
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={word ? `${label}, ${word}` : label} style={{ gap: space.sm }}>
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={word ? `${label}, ${word}` : label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(p.fraction * 100), text: word ? `${label}, ${word}` : label }}
+      style={{ gap: space.sm }}
+    >
       {children ? (
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           {children}
