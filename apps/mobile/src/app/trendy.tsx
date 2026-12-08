@@ -23,6 +23,7 @@ import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { store } from "@/lib/data";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
+import { WeekLoadIntakeCard } from "@/components/goals/WeekLoadIntakeCard";
 import { WeekBars } from "@/components/goals/WeekBars";
 import { LoadCard } from "@/components/journal/LoadCard";
 import { WeekEffortCard } from "@/components/journal/WeekEffortCard";
@@ -151,7 +152,8 @@ function TrendsScreen() {
   const records = monthRecords(data.monthRuns, today);
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
-  const loadLine = weekLoadIntakeLine(weekLoadVsIntake(days, runDays, today));
+  const loadRows = weekLoadVsIntake(days, runDays, today);
+  const loadLine = weekLoadIntakeLine(loadRows);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const forecast = forecastText(weightCard.forecast, today);
@@ -190,6 +192,7 @@ function TrendsScreen() {
           <AppText>{t("goals.trends.weekLoad.line", { km: fmt(loadLine.runKm, 1), minutes: loadLine.runMinutes, kcal: fmt(loadLine.avgKcal, 0), days: loadLine.kcalDays })}</AppText>
         </Card>
       ) : null}
+      <WeekLoadIntakeCard rows={loadRows} />
       {deltas.length > 0 ? (
         <Card>
           <AppText variant="title">{t("goals.trends.deltas.title")}</AppText>
