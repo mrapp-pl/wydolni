@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { isDay } from "@wydolni/core/local-day";
+import { addDays, isDay } from "@wydolni/core/local-day";
 import { withoutPending } from "@wydolni/core/pending-delete";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
@@ -23,6 +23,7 @@ import { MealsCard } from "./MealsCard";
 import { computeDay, useDayData, useRepos } from "./model";
 import { QualityCard } from "./QualityCard";
 import { SettingsCard } from "./SettingsCard";
+import { useSwipeStep } from "@/lib/use-swipe-step";
 import { useToday } from "./ui";
 import { WaterCard } from "./WaterCard";
 import { WeekSummaryCard } from "./WeekSummaryCard";
@@ -55,6 +56,10 @@ export function NutritionScreen() {
   const repos = useRepos();
   const { states } = useConsents();
   const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null);
+  // Phone: swipe sideways to the next / previous day (the arrows stay); forms and sideways-scrolling rows are left alone.
+  const swipe = useSwipeStep((dir) => {
+    if (day) setPicked(addDays(day, dir) === today ? null : addDays(day, dir));
+  });
 
   // Deleting a meal hides it at once; the real delete runs when the undo window ends, the day changes or the page is left.
   const pending = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload, UNDO_WINDOW_MS);
@@ -81,7 +86,7 @@ export function NutritionScreen() {
         <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
       ) : null}
 
-      <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" {...swipe}>
         <div className="flex min-w-0 flex-col gap-4">
           <ConsentGate purpose="nutrition_data">
             {!data.settings ? <SettingsCard settings={null} profile={data.profile} day={day} repos={repos} onSaved={reload} /> : null}
