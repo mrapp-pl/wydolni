@@ -38,7 +38,7 @@ function FoodRow({ food, favorite, onPick, onToggle }: { food: Food; favorite: b
         onPress={onPick}
         style={{ flex: 1, minHeight: layout.touch, paddingVertical: space.sm, justifyContent: "center" }}
       >
-        <AppText numberOfLines={1}>{label(food)}</AppText>
+        <AppText numberOfLines={2}>{label(food)}</AppText>
         <AppText variant="caption" tone="muted">
           {t("nutrition.off.per100", { kcal: fmt(food.kcal_per_100g, 0) })}
         </AppText>
@@ -187,7 +187,7 @@ export function SearchStep(props: SearchStepProps) {
                 onPress={() => onPickGeneric(f)}
                 style={{ minHeight: layout.touch, paddingVertical: space.sm, justifyContent: "center" }}
               >
-                <AppText numberOfLines={1}>{isDishFood(f) ? `${f.name} · ${t("nutrition.add.dishBadge")}` : f.name}</AppText>
+                <AppText numberOfLines={2}>{isDishFood(f) ? `${f.name} · ${t("nutrition.add.dishBadge")}` : f.name}</AppText>
                 <AppText variant="caption" tone="muted">
                   {t("nutrition.off.per100", { kcal: fmt(f.kcal, 0) })}
                 </AppText>
