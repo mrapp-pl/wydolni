@@ -44,6 +44,7 @@ export const pl = {
     offlineBack: "Wróć do pulpitu",
     offlineHintsTitle: "Co zwykle działa bez internetu",
     offlineHintsLead: "Strony, które już się na tym telefonie otwierały, wracają z pamięci. Dane zapisane w aplikacji są na urządzeniu.",
+    offlineHintsNone: "Żadna część aplikacji nie jest jeszcze zapisana na tym telefonie. Otwórz ją raz z internetem, a potem będzie działać także bez niego.",
     offlineHints: { nutrition: "Jedzenie", calculators: "Kalkulatory", journal: "Dziennik", plan: "Plan" },
     install: {
       title: "Zainstaluj aplikację",
