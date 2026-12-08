@@ -14,6 +14,7 @@ import { fmt } from "./format";
 import { type DayData, type Repos, foodLabel } from "./model";
 import { OffResults, useOffSearch } from "./OffSearch";
 import { StarIcon } from "./ui";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Props = {
   data: DayData;
@@ -209,7 +210,7 @@ export function FoodPicker({ data, repos, mealType, searchRef, onPickFood, onPic
           {own.length > 0 ? (
             <FoodList foods={own} favorites={data.favorites} onPick={onPickFood} onToggle={(f) => void toggle(f)} />
           ) : (
-            <p className="text-md text-muted">{t("nutrition.add.noOwnResults")}</p>
+            <EmptyState icon="search" text={t("nutrition.add.noOwnResults")} />
           )}
         </section>
       )}

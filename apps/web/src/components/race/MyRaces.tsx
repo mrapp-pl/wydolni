@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { useMyRaces } from "@/lib/race-shortlist-store";
 import { RaceStarButton } from "./RaceStarButton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 /**
  * Pasek „Moje starty” na /starty (#598): starty zapisane na tym urządzeniu i jeden plik .ics tylko z nich.
@@ -74,7 +75,7 @@ export function MyRaces({ races, today, dates, baseUrl, messages }: { races: rea
       </h2>
       <p className="text-sm text-muted">{t("starty.shortlist.hint")}</p>
       {mine.length === 0 ? (
-        <p className="text-sm text-muted">{t("starty.shortlist.noUpcoming")}</p>
+        <EmptyState icon="races" text={t("starty.shortlist.noUpcoming")} />
       ) : (
         <>
           <ul className="flex flex-col gap-2">

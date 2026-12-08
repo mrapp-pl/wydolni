@@ -20,3 +20,22 @@ describe("empty-state guard", () => {
     expect(src).toContain("<EmptyState");
   });
 });
+
+// Second batch (design system): more panel/tool empty blocks on the shared EmptyState.
+const FILES_2 = [
+  "journal/PrTimelineCard.tsx",
+  "race/MyRaces.tsx",
+  "nutrition/FoodPicker.tsx",
+  "nutrition/MealsCard.tsx",
+  "calc/PaceGroupsTool.tsx",
+  "calc/StartCardTool.tsx",
+];
+const BARE_EMPTY_2 = /<p className="text-(?:sm|md) text-muted(?: print:hidden)?">\{t\("[\w.]*(?:empty|Empty|noUpcoming|noOwnResults)"\)\}<\/p>/;
+
+describe("empty-state guard (batch 3)", () => {
+  it.each(FILES_2)("%s uses EmptyState, no bare muted empty paragraph", (file) => {
+    const src = readFileSync(join(__dirname, "..", file), "utf8");
+    expect(src).not.toMatch(BARE_EMPTY_2);
+    expect(src).toContain("<EmptyState");
+  });
+});

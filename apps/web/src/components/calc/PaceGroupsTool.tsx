@@ -20,6 +20,7 @@ import { useTransientState } from "@/components/ui/useTransientState";
 import { CalcField, SelectField } from "./fields";
 import { CARD_SURFACE } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const groupOptions = Array.from({ length: PACE_GROUPS_MAX - PACE_GROUPS_MIN + 1 }, (_, i) => String(PACE_GROUPS_MIN + i)).map((value) => ({ value, label: value }));
 
@@ -140,7 +141,9 @@ export function PaceGroupsTool() {
           </div>
         </div>
       ) : (
-        <p className="text-md text-muted print:hidden">{t("calc.paceGroups.empty")}</p>
+        <div className="print:hidden">
+          <EmptyState icon="calculators" text={t("calc.paceGroups.empty")} />
+        </div>
       )}
       <p className="text-sm text-muted print:hidden">{t("calc.paceGroups.privacy")}</p>
       <PrintFooter path="/narzedzia/grupy-tempa" />
