@@ -21,6 +21,13 @@ describe("shared formatting helpers", () => {
     }
   });
 
+  it("shows the calendar day status strip from core on web and phone (#1858)", () => {
+    for (const p of ["apps/web/src/components/nutrition/DayStatusStrip.tsx", "apps/mobile/src/components/calendar/DayStatusStrip.tsx"]) {
+      expect(read(p), p).toContain("@wydolni/core/day-status");
+    }
+    expect(read("apps/mobile/src/components/calendar/CalendarScreen.tsx")).toContain("<DayStatusStrip");
+  });
+
   it("builds the calendar day text once, in core (#1867)", () => {
     for (const p of ["apps/web/src/components/nutrition/NutritionCalendar.tsx", "apps/mobile/src/components/calendar/calendarText.ts"]) {
       const src = read(p);
