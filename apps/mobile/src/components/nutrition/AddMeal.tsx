@@ -22,12 +22,13 @@ import { offLookup } from "./offClient";
 import { LineMealStep } from "./LineMealStep";
 import { MyFoods } from "./MyFoods";
 import { Chips, readNumber } from "./parts";
+import { PlateMealStep, type PlateLine } from "./PlateMealStep";
 import { PickedFoodStep, type PickedItem } from "./PickedFoodStep";
 import { EMPTY_QUICK, QuickMealStep } from "./QuickMealStep";
 import { SearchStep, type OffState } from "./SearchStep";
 import { TemplatesStep } from "./TemplatesStep";
 
-type Source = "search" | "line" | "templates" | "quick" | "foods";
+type Source = "search" | "line" | "plate" | "templates" | "quick" | "foods";
 
 export interface AddMealData {
   day: string;
@@ -237,6 +238,34 @@ export function AddMeal({
     }
   }
 
+  /** Saves the confirmed plate lines; on a failure the rows already written are removed, so a retry never doubles a meal. */
+  async function savePlate(lines: PlateLine[]): Promise<boolean> {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    const ids: string[] = [];
+    try {
+      for (const { food, grams } of lines) {
+        const e = foodEntry(food, grams, "g");
+        if (!e) continue;
+        const row = await repo.addMeal({ day: data.day, meal_type: mealType, name: food.name, ...e });
+        ids.push(row.id);
+      }
+      if (ids.length > 0) confirmWithUndo(tp("nutrition.add.plateMode.added", ids.length), ids);
+      setStatus(tp("nutrition.add.plateMode.added", ids.length));
+      onSaved();
+      return true;
+    } catch {
+      if (ids.length > 0) await repo.removeMeals(ids).catch(() => undefined);
+      setSaveFailed(true);
+      return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
   const bad = (text: string, min: number, max: number, required = false) => {
     const v = readNumber(text, min, max);
     return tried && (Number.isNaN(v) || (required && v === null)) ? t("nutrition.errors.range", { min, max }) : undefined;
@@ -250,7 +279,7 @@ export function AddMeal({
       <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={(v) => { typeTouched.current = true; setMealType(v); }} />
       <Chips
         label={t("nutrition.add.source")}
-        options={(["search", "line", "templates", "quick", "foods"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
+        options={(["search", "line", "plate", "templates", "quick", "foods"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
         value={source}
         onChange={(s) => {
           setSource(s);
@@ -317,6 +346,20 @@ export function AddMeal({
 
       {source === "line" ? <LineMealStep foods={data.foods} saving={saving} failed={saveFailed} onConfirm={saveLine} /> : null}
 
+      {source === "plate" ? (
+        <PlateMealStep
+          foods={data.foods}
+          saving={saving}
+          failed={saveFailed}
+          onResolveGeneric={async (g) => {
+            const saved = await repo.findOrAddFood(genericToFoodInput(g));
+            onSaved();
+            return saved;
+          }}
+          onConfirm={savePlate}
+        />
+      ) : null}
+
       {source === "templates" ? (
         <TemplatesStep
           templates={data.templates}
@@ -363,7 +406,7 @@ export function AddMeal({
         />
       ) : null}
 
-      {saveFailed && source !== "line" ? (
+      {saveFailed && source !== "line" && source !== "plate" ? (
         <AppText tone="bad" accessibilityLiveRegion="polite">
           {t("common.saveError")}
         </AppText>
