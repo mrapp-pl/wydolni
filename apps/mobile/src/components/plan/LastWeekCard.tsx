@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { space } from "@wydolni/ui-tokens";
 import { formatKm } from "@wydolni/core/plan-week";
-import type { ComplianceStatus, LastWeekRecapView } from "@wydolni/core/week-recap";
+import { complianceMark, type ComplianceStatus, type LastWeekRecapView } from "@wydolni/core/week-recap";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -20,7 +20,7 @@ export function LastWeekCard({ view, onOpenPlan }: { view: LastWeekRecapView; on
   const { c } = useAppTheme();
   const { recap, streak, recovery, weightChangeKg, hint } = view;
   const dot = (status: ComplianceStatus) => {
-    const base = { width: 12, height: 12, borderRadius: 6 };
+    const base = { width: 16, height: 16, borderRadius: 8, alignItems: "center" as const, justifyContent: "center" as const };
     switch (status) {
       case "good": return { ...base, backgroundColor: c.ok };
       case "close": return { ...base, backgroundColor: c.warn };
@@ -68,11 +68,16 @@ export function LastWeekCard({ view, onOpenPlan }: { view: LastWeekRecapView; on
       >
         {recap.statuses.map((s) => (
           <View key={s.date} style={{ alignItems: "center", gap: space.xs, flex: 1 }}>
-            <View style={dot(s.status)} />
+            <View style={dot(s.status)}>
+              <AppText variant="caption" style={{ fontSize: 10, lineHeight: 12, fontWeight: "700", color: s.status === "extra" ? c.ok : c.ink }}>
+                {complianceMark(s.status)}
+              </AppText>
+            </View>
             <AppText variant="caption" tone="muted">{weekdayShort(s.date).replace(".", "")}</AppText>
           </View>
         ))}
       </View>
+      <AppText variant="caption" tone="muted">{t("dashboard.lastWeek.marksLegend")}</AppText>
       <View style={{ gap: space.xs }}>
         <AppText tone="muted">
           {recap.plannedSessions > 0

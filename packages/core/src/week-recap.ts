@@ -20,6 +20,21 @@ export type ComplianceStatus =
   /** trening bez planu */
   | "extra";
 
+/**
+ * Shape that repeats a day's compliance colour so colour is never the only signal (phone "last week" card).
+ * Empty for days with nothing to judge (pending, skipped, none); the words live in the accessible label.
+ */
+export function complianceMark(status: ComplianceStatus): string {
+  switch (status) {
+    case "good": return "✓";
+    case "close": return "≈";
+    case "off":
+    case "missed": return "✕";
+    case "extra": return "+";
+    default: return "";
+  }
+}
+
 export interface PlannedAmount {
   distanceKm: number;
   durationS: number;

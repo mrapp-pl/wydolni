@@ -247,6 +247,7 @@ export const plDashboard = {
       rhrUp: "Tętno spoczynkowe wyraźnie powyżej normy — rozważ lżejszy tydzień.",
       good: "Plan wykonany — tak trzymaj.",
     },
+    marksLegend: "✓ zgodnie z planem · ≈ blisko · ✕ daleko od planu albo opuszczony · + poza planem",
     planLink: "Plan tygodnia",
     share: "Udostępnij kartę tygodnia",
     download: "Pobierz obraz",
