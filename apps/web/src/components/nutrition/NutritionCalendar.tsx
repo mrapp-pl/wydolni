@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { type CalendarTextEnv, cellLabel as sharedCellLabel, dayLines as sharedDayLines } from "@wydolni/core/calendar-text";
 import { addDays } from "@wydolni/core/local-day";
-import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, calendarWeekSummary, kcalBarFraction } from "@wydolni/core/nutrition-calendar";
+import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, calendarWeekSummary, kcalBarFraction, statusMark } from "@wydolni/core/nutrition-calendar";
 import { type MessageKey, t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
@@ -31,14 +31,6 @@ const STATUS_STYLE = {
   under: "bg-warn-soft text-ink",
   over: "bg-bad-soft text-ink",
 } as const;
-
-/** Shape that repeats the status colour in a month cell (colour is never the only signal); the words live in the cell label. */
-export const STATUS_MARK = { onTarget: "✓", under: "↓", over: "↑" } as const;
-
-/** Mark of a logged, closed day; none for an open (today) or unlogged day, so unlogged days never read as a miss. */
-export function statusMark(c: Pick<NutritionCalendarCell, "logged" | "open" | "status">): string {
-  return c.logged && !c.open && c.status ? STATUS_MARK[c.status] : "";
-}
 
 function weekLabel(week: NutritionCalendarCell[] | null): string {
   const range = weekRangeLabels(week);

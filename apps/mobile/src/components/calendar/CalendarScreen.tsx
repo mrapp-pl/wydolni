@@ -7,7 +7,7 @@ import { PanResponder, Pressable, RefreshControl, View } from "react-native";
 import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { isHorizontalDrag, showTodayButton, swipeStep } from "@wydolni/core/calendar-nav";
 import { addDays, localDay } from "@wydolni/core/local-day";
-import { type NutritionCalendarCell, type NutritionCalendarMonth, calendarWeekOf, calendarWeekSummary, kcalBarFraction } from "@wydolni/core/nutrition-calendar";
+import { type NutritionCalendarCell, type NutritionCalendarMonth, calendarWeekOf, calendarWeekSummary, kcalBarFraction, statusMark } from "@wydolni/core/nutrition-calendar";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
 import { loadMonth } from "@wydolni/data/nutrition-calendar-load";
 import { createWellnessRepo } from "@wydolni/data/wellness";
@@ -224,6 +224,7 @@ function CalendarBody() {
                     >
                       <AppText variant="caption" importantForAccessibility="no-hide-descendants">
                         {String(Number(cell.date.slice(8)))}
+                        {statusMark(cell)}
                       </AppText>
                       <View importantForAccessibility="no-hide-descendants" style={{ width: "70%", height: 4, borderRadius: radius.pill, backgroundColor: c.line, overflow: "hidden" }}>
                         <View style={{ width: `${Math.round(kcalBarFraction(cell) * 100)}%`, height: 4, backgroundColor: c.ink }} />
