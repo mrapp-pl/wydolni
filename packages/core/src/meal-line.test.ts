@@ -109,4 +109,35 @@ describe("parseMealLine", () => {
       if (item.grams !== null) expect(item.grams).toBeGreaterThan(0);
     }
   });
+
+  describe("trailing quantity", () => {
+    const cases: Array<[string, string, number | null, string | null, number | null]> = [
+      ["ryż 200 g", "ryz-bialy", 200, "g", 200],
+      ["ryż 200g", "ryz-bialy", 200, "g", 200],
+      ["chleb 2 kromki", "chleb-pszenny", 2, "slice", null],
+      ["jajka 3", "jajko", 3, null, 150],
+      ["jajko x2", "jajko", 2, null, 100],
+      ["2 x jajko", "jajko", 2, null, 100],
+      ["2x jajko", "jajko", 2, null, 100],
+    ];
+    it.each(cases)("%s", (line, id, quantity, unit, grams) => {
+      const [item] = parse(line).items;
+      expect(item?.food?.id).toBe(id);
+      expect(item?.quantity).toBe(quantity);
+      expect(item?.unit).toBe(unit);
+      if (grams !== null) expect(item?.grams).toBe(grams);
+      expect(item?.query).not.toMatch(/\d|\bx\b/);
+    });
+    it("keeps the food words clean and does not mistake a milk fat percentage for a quantity", () => {
+      expect(parse("jajko x2").items[0]?.query).toBe("jajko");
+      expect(parse("2 x jajko").items[0]?.query).toBe("jajko");
+      const [milk] = parse("mleko 3,2%").items;
+      expect(milk?.quantity).toBeNull();
+      expect(milk?.food?.id).toBe("mleko-32");
+    });
+    it("a household unit without a number keeps its unit", () => {
+      const [glass] = parse("szklanka mleka").items;
+      expect(glass?.unit).toBe("glass");
+    });
+  });
 });

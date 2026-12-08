@@ -122,7 +122,7 @@ interface Quantity {
 }
 
 function parseQuantity(token: string): Quantity | null {
-  const t = normalizeText(token).replace(/x$/, "");
+  const t = normalizeText(token).replace(/^x(?=\d)/, "").replace(/x$/, "");
   const word = WORD_NUMBERS[t];
   if (word !== undefined) return { value: word, unit: null };
   const m = /^(\d+(?:[.,]\d+)?)(?:\/(\d+))?(g|kg|dag|ml|l)?$/.exec(t);
@@ -185,10 +185,17 @@ function matchFood(query: string, index: readonly Index[]): { food: LineFood; co
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
-function parseItem(text: string, index: readonly Index[]): ParsedLineItem {
-  const words = text.split(/\s+/).filter(Boolean);
-  let i = 0;
-  while (i < words.length && STOP.has(normalizeText(words[i] ?? "").replace(/\.$/, ""))) i++;
+interface Amount {
+  quantity: number | null;
+  unit: LineUnit | null;
+  typedWeightG: number | null;
+  /** Index of the first word after the amount. */
+  next: number;
+}
+
+/** Reads "<number>[unit]" starting at `start`; returns quantity null when there is no number. */
+function readAmount(words: readonly string[], start: number): Amount {
+  let i = start;
   let quantity: number | null = null;
   let glued: Quantity["unit"] = null;
   const q0 = words[i] !== undefined ? parseQuantity(words[i] as string) : null;
@@ -221,7 +228,33 @@ function parseItem(text: string, index: readonly Index[]): ParsedLineItem {
       }
     }
   }
-  const query = words.slice(i).join(" ").trim();
+  return { quantity, unit, typedWeightG, next: i };
+}
+
+const isTimes = (w: string): boolean => w.toLowerCase() === "x" || w === "×";
+
+function parseItem(text: string, index: readonly Index[]): ParsedLineItem {
+  let words = text.split(/\s+/).filter(Boolean);
+  let i = 0;
+  while (i < words.length && STOP.has(normalizeText(words[i] ?? "").replace(/\.$/, ""))) i++;
+  let amount = readAmount(words, i);
+  if (amount.next > i) i = amount.next;
+  else {
+    // No leading amount: accept a trailing "<number> [unit]" ("ryż 200 g", "chleb 2 kromki", "jajka 3", "jajko x2").
+    for (const k of [2, 1]) {
+      if (words.length - k <= i) continue;
+      const tail = words.slice(words.length - k);
+      const r = readAmount(tail, 0);
+      if (r.quantity !== null && r.next === tail.length) {
+        amount = { ...r, next: i };
+        words = words.slice(0, words.length - k);
+        break;
+      }
+    }
+  }
+  const { quantity, unit, typedWeightG } = amount;
+  const foodWords = words.slice(i).filter((w) => !isTimes(w));
+  const query = foodWords.join(" ").trim();
   const match = matchFood(query, index);
   const food = match?.food ?? null;
 
