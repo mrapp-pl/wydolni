@@ -21,6 +21,7 @@ import { OffAttribution } from "./OffSearch";
 import { RemoveThumbButton } from "./ui";
 import { Notice } from "@/components/ui/Notice";
 import { RangeValue } from "@/components/ui/RangeValue";
+import { controlClass } from "@/components/ui/control";
 
 // Posiłek z opisu albo zdjęcia (tylko właściciel, gdy asystent AI jest włączony). Model rozpoznaje produkty
 // i szacuje gramy, wybiera produkt z listy kandydatów (własne produkty, produkty podstawowe USDA, Open Food Facts);
@@ -234,7 +235,7 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
                             update({ option, include: option >= 0 });
                           }}
                           aria-label={t("nutrition.ai.product", { name: item.name })}
-                          className="min-h-10 w-full rounded-control border border-line bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11"
+                          className={controlClass({ className: "w-full" })}
                         >
                           {item.options.map((candidate, j) => (
                             <option key={j} value={j}>
@@ -259,10 +260,7 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
                             onChange={(event) => update({ gramsText: event.target.value })}
                             aria-label={t("nutrition.ai.grams", { name: item.name })}
                             aria-invalid={c.grams?.error ? true : undefined}
-                            className={[
-                              "min-h-10 w-20 rounded-control border bg-surface px-2 text-right font-numeric text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11",
-                              c.grams?.error ? "border-bad" : "border-line",
-                            ].join(" ")}
+                            className={controlClass({ error: Boolean(c.grams?.error), className: "w-20 px-2 text-right font-numeric" })}
                           />
                           <span className="text-sm text-muted">g</span>
                         </span>
@@ -305,7 +303,7 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
                     inputMode="numeric"
                     value={value}
                     onChange={(event) => set(event.target.value)}
-                    className="min-h-10 w-28 rounded-control border border-line bg-surface px-2 text-right font-numeric text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11"
+                    className={controlClass({ className: "w-28 px-2 text-right font-numeric" })}
                   />
                 </label>
               ))}

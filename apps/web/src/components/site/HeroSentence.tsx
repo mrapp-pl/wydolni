@@ -7,6 +7,7 @@ import { formatDuration, formatPace } from "@wydolni/core/time";
 import { Card } from "@/components/ui/Card";
 import { ResultHero } from "@/components/ui/ResultHero";
 import { RouteLine } from "@/components/ui/RouteLine";
+import { controlClass } from "@/components/ui/control";
 
 /** Texts come from the server (page.tsx): importing `t` here would ship the whole message catalog to the client. */
 export interface HeroSentenceTexts {
@@ -20,8 +21,7 @@ export interface HeroSentenceTexts {
   invalidTime: string;
 }
 
-const INPUT =
-  "min-h-10 w-full rounded-control border border-line-strong bg-surface px-3 text-md text-ink font-numeric focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11";
+const INPUT = controlClass({ className: "w-full font-numeric" });
 
 /**
  * Home hero calculator: "Biegnę [10] km w [50:00] — to 5:00 /km". The server renders the default (10 km, 50:00),
