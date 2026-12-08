@@ -4,7 +4,7 @@
 import { addDays, localDay } from "@wydolni/core/local-day";
 import { monthGrid, weekDates } from "@wydolni/core/calendar";
 import { mealTotals } from "@wydolni/core/meals";
-import { type CalendarRace, keyDayCarbsStatus, type NutritionCalendarMonth, type NutritionDayFacts, nutritionCalendarMonth } from "@wydolni/core/nutrition-calendar";
+import { type CalendarRace, keyDayCarbsStatus, raceWeekCarbs, type NutritionCalendarMonth, type NutritionDayFacts, nutritionCalendarMonth } from "@wydolni/core/nutrition-calendar";
 import { dayVsUsual } from "@wydolni/core/signal-baseline";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import { calendarTrainingFacts } from "./calendar-training";
@@ -81,7 +81,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
       // Same rule and target as the weekly fuel check; open days (today) are left out by the core month builder.
       const dayMeals = mealsByDay.get(day) ?? [];
       const keyDayCarbs = resolved.target && dayMeals.length > 0 ? keyDayCarbsStatus(day, resolved.kind, { kcal: e?.kcal ?? 0, carbsG: mealTotals(dayMeals).carbsG }, resolved.target.macros.carbsRangeG.min) : null;
-      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight, sleepLogged, races: racesByDay.get(day), keyDayCarbs, usual: dayVsUsual(wellness, day) });
+      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight, sleepLogged, races: racesByDay.get(day), keyDayCarbs, raceWeekCarbs: raceWeekCarbs(day, raceRows.map((r) => ({ date: r.race_date, name: r.name, distanceM: r.distance_m, status: r.status })), resolved.target?.macros.referenceWeightKg ?? null), usual: dayVsUsual(wellness, day) });
     }
   }
   return nutritionCalendarMonth(date, facts, today);
