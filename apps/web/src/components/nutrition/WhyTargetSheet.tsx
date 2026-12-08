@@ -4,6 +4,7 @@ import { useState } from "react";
 import { type TargetReason, dayTargetReasons } from "@wydolni/core/target-reasons";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { DaySheet } from "@/components/ui/DaySheet";
+import { TextButton } from "@/components/ui/StepButton";
 import { fmt } from "./format";
 import type { DayModel } from "./model";
 
@@ -39,9 +40,9 @@ export function WhyTargetSheet({ model }: { model: DayModel }) {
   const reasons = dayTargetReasons({ target: model.target, kind: model.kind, kindSource: model.kindSource, runKm: model.runKm, runSource: model.runSource, energySource: model.energySource, weightKg: model.weightKg });
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="min-h-10 pointer-coarse:min-h-11 self-start px-1 text-sm font-semibold text-accent hover:underline">
+      <TextButton onClick={() => setOpen(true)} aria-haspopup="dialog" className="self-start">
         {t("nutrition.target.why.link")}
-      </button>
+      </TextButton>
       <DaySheet open={open} onClose={() => setOpen(false)} title={t("nutrition.target.why.title")} closeLabel={t("nutrition.target.why.close")}>
         <p className="text-sm text-muted">{t("nutrition.target.why.intro")}</p>
         <ul className="flex list-disc flex-col gap-2 pl-5 text-sm text-ink">
