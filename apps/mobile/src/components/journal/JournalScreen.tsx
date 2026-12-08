@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
 import { groupByWeek, sliceWeeks, weekStartOf } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
@@ -21,7 +21,7 @@ import { useStorageNote } from "@/lib/account";
 import { usePendingDelete } from "@/lib/usePendingDelete";
 import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
-import { pickAndImport, type ImportResult } from "./importFile";
+import { pickAndImport, type ConfirmMerge, type ImportResult } from "./importFile";
 import { DuplicatesCard } from "./DuplicatesCard";
 import { ManualForm } from "./ManualForm";
 import { useActivities } from "./useJournal";
@@ -119,9 +119,17 @@ export function JournalScreen() {
   const thisWeek = rows ? weekStartOf(todayLocal()) : null;
   const open = (id: string) => router.push({ pathname: "/dziennik/[id]", params: { id } });
 
+  const confirmMerge: ConfirmMerge = ({ distance, time }) =>
+    new Promise((resolve) => {
+      Alert.alert(t("journal.import.mergeOffer.title"), t("journal.import.mergeOffer.message", { distance, time }), [
+        { text: t("journal.import.mergeOffer.no"), style: "cancel", onPress: () => resolve(false) },
+        { text: t("journal.import.mergeOffer.yes"), onPress: () => resolve(true) },
+      ], { cancelable: false });
+    });
+
   async function importFiles() {
     setBusy(true);
-    const out = await pickAndImport(repo);
+    const out = await pickAndImport(repo, confirmMerge);
     setBusy(false);
     if (!out) return;
     setResults(out);
