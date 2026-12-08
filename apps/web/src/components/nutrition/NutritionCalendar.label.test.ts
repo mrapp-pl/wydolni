@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { NutritionCalendarCell } from "@wydolni/core/nutrition-calendar";
 import { cellLabel } from "./NutritionCalendar";
+import { dayLines } from "@wydolni/core/calendar-text";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { fmt } from "./format";
 
 const base: NutritionCalendarCell = {
   date: "2026-12-07",
@@ -66,5 +69,22 @@ describe("cellLabel partly logged", () => {
     const logged = { ...base, logged: true, eatenKcal: 500, targetKcal: 2000 };
     expect(cellLabel({ ...logged, completeness: "partial" }, false)).toContain("możliwe, że zapisane częściowo");
     expect(cellLabel({ ...logged, completeness: "likely" }, false)).not.toContain("częściowo");
+  });
+});
+
+describe("shared calendar text keys", () => {
+  it("every key used by core/calendar-text exists in the Polish copy (a missing key would print as the key)", () => {
+    const env = { t: (k: string, p?: Record<string, string | number>) => t(k as never, p), fmt };
+    const races = (["planned", "dns", "dnf", "finished"] as const).map((status) => ({ name: "R", distanceM: 10000, status }));
+    const cells: NutritionCalendarCell[] = [];
+    for (const training of [null, "done", "planned", "missed"] as const)
+      for (const status of ["onTarget", "under", "over"] as const)
+        for (const keyDayCarbs of ["met", "low", null] as const)
+          cells.push({ ...base, logged: true, completeness: "partial", targetKcal: 2000, status, training, trained: true, keyDayCarbs, weightKg: 70, sleepLogged: true, plannedTitle: "x", plannedDistanceM: 5000, races, raceWeekCarbs: { raceName: "R", daysBefore: 2, carbsRangeG: { min: 1, max: 2 } } });
+    cells.push({ ...base, races, raceWeekCarbs: { raceName: "R", daysBefore: 1, carbsRangeG: { min: 1, max: 2 } } }, { ...base, logged: true, open: true });
+    for (const c of cells) for (const health of [true, false]) {
+      expect(cellLabel(c, health)).not.toMatch(/nutrition\./);
+      expect(dayLines(env, c, health).join(" ")).not.toMatch(/nutrition\./);
+    }
   });
 });
