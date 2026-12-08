@@ -22,6 +22,7 @@ export const plJournal = {
     total: "{km} km · {time}",
     current: "Ten tydzień",
     showEarlier: "Pokaż wcześniejsze tygodnie",
+    revealed: { one: "Pokazano jeszcze {count} wcześniejszy tydzień.", few: "Pokazano jeszcze {count} wcześniejsze tygodnie.", many: "Pokazano jeszcze {count} wcześniejszych tygodni.", other: "Pokazano jeszcze {count} wcześniejszego tygodnia." },
   },
   // Skróty do dat w liście (d0 = niedziela, m1 = styczeń; dopełniacz: „2 lis”).
   days: { d0: "nd", d1: "pon", d2: "wt", d3: "śr", d4: "czw", d5: "pt", d6: "sob" },

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { filterActivities, JOURNAL_PERIODS, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
-import { groupByWeek, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
+import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -64,6 +64,9 @@ function ActivityItem({ a }: { a: ActivityRow }) {
 
 const noSubscription = () => () => {};
 
+/** Tygodnie widoczne na starcie i dokładane jednym kliknięciem (jak na telefonie, ale dłuższa strona = więcej). */
+const WEEKS_PER_PAGE = 12;
+
 export function JournalScreen() {
   const router = useRouter();
   const { repo, rows, loadedAt, error, reload } = useActivities();
@@ -78,7 +81,28 @@ export function JournalScreen() {
   const [period, setPeriod] = useState<JournalPeriod>("all");
   const filtered = rows ? filterActivities(rows, { sports: sport ? [sport] : [], ...periodRange(period, todayLocal()) }) : [];
   const filterActive = sport !== null || period !== "all";
-  const weeks = rows ? groupByWeek(filtered) : [];
+  const allWeeks = rows ? groupByWeek(filtered) : [];
+  const [visibleWeeks, setVisibleWeeks] = useState(WEEKS_PER_PAGE);
+  const [revealed, setRevealed] = useState(0);
+  const resetPaging = () => {
+    setVisibleWeeks(WEEKS_PER_PAGE);
+    setRevealed(0);
+  };
+  const { shown: weeks, hasMore } = sliceWeeks(allWeeks, visibleWeeks);
+  // Po „Pokaż wcześniejsze” fokus przechodzi na pierwszy nowy tydzień (nie zostaje na przycisku, który się przesuwa).
+  const focusWeek = useRef<string | null>(null);
+  useEffect(() => {
+    const id = focusWeek.current;
+    if (!id) return;
+    focusWeek.current = null;
+    document.getElementById(id)?.focus();
+  }, [visibleWeeks]);
+  const showEarlier = () => {
+    const next = Math.min(visibleWeeks + WEEKS_PER_PAGE, allWeeks.length);
+    focusWeek.current = allWeeks[visibleWeeks] ? `week-${allWeeks[visibleWeeks].weekStart}` : null;
+    setRevealed(next - visibleWeeks);
+    setVisibleWeeks(next);
+  };
   // Bieżąca data dopiero po wczytaniu danych (na kliencie) — nie w trakcie prerenderu.
   const thisWeek = rows ? weekStartOf(todayLocal()) : null;
 
@@ -159,7 +183,7 @@ export function JournalScreen() {
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
         <WeekEffortCard repo={repo} profile={profileRepo} rows={rows} today={todayLocal()} />
-        <JournalFilter sports={sportsInRows(rows)} sport={sport} period={period} shown={filtered.length} onSport={setSport} onPeriod={setPeriod} />
+        <JournalFilter sports={sportsInRows(rows)} sport={sport} period={period} shown={filtered.length} onSport={(v) => { setSport(v); resetPaging(); }} onPeriod={(v) => { setPeriod(v); resetPaging(); }} />
         {filtered.length === 0 && filterActive ? (
           <Card>
             <EmptyState
@@ -173,6 +197,7 @@ export function JournalScreen() {
                   onClick={() => {
                     setSport(null);
                     setPeriod("all");
+                    resetPaging();
                   }}
                 >
                   {t("journal.filter.clear")}
@@ -184,7 +209,7 @@ export function JournalScreen() {
         {weeks.map((week) => (
           <Card key={week.weekStart} className="offscreen-skip flex flex-col gap-2" aria-labelledby={`week-${week.weekStart}`}>
             <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-2">
-              <h2 id={`week-${week.weekStart}`} className="text-md font-semibold text-ink">
+              <h2 id={`week-${week.weekStart}`} tabIndex={-1} className="text-md font-semibold text-ink outline-none focus-visible:underline">
                 {week.weekStart === thisWeek ? t("journal.week.current") : weekLabel(week.weekStart, week.weekEnd)}
               </h2>
               <p className="font-numeric text-md text-muted">
@@ -202,6 +227,14 @@ export function JournalScreen() {
             </ul>
           </Card>
         ))}
+        {hasMore ? (
+          <Button variant="secondary" className="min-h-11 self-center" onClick={showEarlier}>
+            {t("journal.week.showEarlier")}
+          </Button>
+        ) : null}
+        <p role="status" className="sr-only">
+          {revealed > 0 ? tp("journal.week.revealed", revealed) : ""}
+        </p>
         </>
       )}
     </PanelPage>
