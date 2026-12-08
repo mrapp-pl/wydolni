@@ -25,6 +25,7 @@ import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
+import { MoodCard } from "@/components/plan/MoodCard";
 import { ShareTextButton } from "@/components/plan/ShareTextButton";
 import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
@@ -189,6 +190,7 @@ export default function TodayScreen() {
       <TodayFoodCard today={today} />
       <YesterdayNudgeCard today={today} />
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
+      {data.wellnessRows && mode !== "runner" ? <MoodCard today={today} row={data.wellnessRows.find((r) => r.day === today) ?? null} onSaved={reload} /> : null}
       {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
       {data.athlete.zones.t10k === null ? (
         <Card>
