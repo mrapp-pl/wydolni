@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import { addDays, isDay } from "@wydolni/core/local-day";
 import { copyOverlap, copySourceDays, defaultCopySource, MAX_COPY_RANGE_DAYS, MIN_COPY_RANGE_DAYS, planRangeCopy, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
+import { mealTimeline } from "@wydolni/core/meal-timeline";
 import { MEAL_TYPES, mealToItem, type LastMeal, type Meal, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
-import { dayLabel } from "@/components/plan/format";
+import { dayLabel, durationLabel } from "@/components/plan/format";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
@@ -17,7 +18,7 @@ import { AddMealForm } from "./AddMealForm";
 import { fmt } from "./format";
 import { MealEditForm } from "./MealEditForm";
 import type { DayData, DayModel, Repos } from "./model";
-import { EditIcon, Kcal, RemoveIcon, SectionTitle, Select, SmallButton } from "./ui";
+import { EditIcon, Kcal, RemoveIcon, SectionTitle, Segmented, Select, SmallButton } from "./ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 
 type Props = {
@@ -384,6 +385,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [undoIds, setUndoIds] = useState<string[]>([]);
+  const [view, setView] = useState<"list" | "timeline">("list");
 
   // One write at a time (double taps are ignored); a failed write shows an error and refreshes nothing.
   const { busy, error: saveFailed, run } = useSave();
@@ -416,6 +418,48 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
     });
   }
 
+  /** One meal line (edit form while editing); `typeLabel` is shown on the timeline, where meals are not grouped by type. */
+  function mealRow(m: Meal, typeLabel?: string) {
+    if (editing === m.id) {
+      return (
+        <li key={m.id} className="py-2">
+          <MealEditForm
+            meal={m}
+            data={data}
+            repos={repos}
+            onDone={() => {
+              setEditing(null);
+              onSaved();
+            }}
+          />
+        </li>
+      );
+    }
+    return (
+      <li key={m.id} className="flex items-center gap-1 border-b border-line py-2 last:border-b-0">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-md text-ink">{m.name}</span>
+          <span className="font-numeric text-sm text-muted">
+            {[typeLabel, amount(m), t("nutrition.macroLine", { protein: fmt(m.protein_g ?? 0), carbs: fmt(m.carbs_g ?? 0), fat: fmt(m.fat_g ?? 0) })]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </div>
+        <Kcal value={fmt(m.kcal ?? 0, 0)} className="px-1 text-md font-semibold text-ink" />
+        <SmallButton onClick={() => setEditing(m.id)} aria-label={t("nutrition.meals.edit", { name: m.name })}>
+          <EditIcon />
+        </SmallButton>
+        <SmallButton disabled={busy} onClick={() => onRemove(m.id)} aria-label={t("nutrition.removeItem", { name: m.name })}>
+          <RemoveIcon />
+        </SmallButton>
+      </li>
+    );
+  }
+
+  // Timeline: every meal of the day in type order (so untimed ones keep it), then grouped by time eaten.
+  const timeline = useMemo(() => mealTimeline(model.groups.flatMap((g) => g.meals)), [model.groups]);
+  const typeLabelOf = (m: Meal) => t(`nutrition.meals.types.${m.meal_type}`);
+
   return (
     <Card id="meals" className="scroll-mt-20 flex flex-col gap-4" aria-labelledby="meals-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -429,6 +473,19 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
           {!adding ? <Button onClick={() => setAdding(true)}>{t("nutrition.add.open")}</Button> : null}
         </div>
       </div>
+
+      {model.groups.length > 0 ? (
+        <Segmented
+          label={t("nutrition.meals.view.label")}
+          hideLabel
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "list", label: t("nutrition.meals.view.list") },
+            { value: "timeline", label: t("nutrition.meals.view.timeline") },
+          ]}
+        />
+      ) : null}
 
       {copying ? (
         <CopyPanel
@@ -477,6 +534,32 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
             </Button>
           }
         />
+      ) : view === "timeline" ? (
+        <div className="flex flex-col gap-4">
+          {timeline.blocks.map((b) => (
+            <section key={b.minutes} aria-label={t("nutrition.meals.timeline.blockLabel", { time: b.time })} className="flex flex-col">
+              {b.gapBeforeMinutes !== null ? (
+                <p className={`pb-2 text-sm ${b.longGapBefore ? "font-medium text-ink" : "text-muted"}`}>
+                  {t("nutrition.meals.timeline.gap", { duration: durationLabel(b.gapBeforeMinutes * 60) })}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line pb-1">
+                <h3 className="font-numeric text-md font-semibold text-ink">{b.time}</h3>
+                <Kcal value={fmt(b.totals.kcal, 0)} className="text-md text-muted" />
+              </div>
+              <p className="font-numeric pt-1 text-sm text-muted">
+                {t("nutrition.macroLine", { protein: fmt(b.totals.proteinG), carbs: fmt(b.totals.carbsG), fat: fmt(b.totals.fatG) })}
+              </p>
+              <ul className="flex flex-col">{b.meals.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
+            </section>
+          ))}
+          {timeline.untimed.length > 0 ? (
+            <section aria-label={t("nutrition.meals.timeline.untimed")} className="flex flex-col">
+              <h3 className="border-b border-line pb-1 text-md font-semibold text-ink">{t("nutrition.meals.timeline.untimed")}</h3>
+              <ul className="flex flex-col">{timeline.untimed.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
+            </section>
+          ) : null}
+        </div>
       ) : (
         <div className="flex flex-col gap-4">
           {model.groups.map((g) => {
@@ -492,39 +575,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
                 </div>
                 {reasons ? <p className="pt-1 text-sm text-muted">{reasons}</p> : null}
                 <ul className="flex flex-col">
-                  {g.meals.map((m) =>
-                    editing === m.id ? (
-                      <li key={m.id} className="py-2">
-                        <MealEditForm
-                          meal={m}
-                          data={data}
-                          repos={repos}
-                          onDone={() => {
-                            setEditing(null);
-                            onSaved();
-                          }}
-                        />
-                      </li>
-                    ) : (
-                      <li key={m.id} className="flex items-center gap-1 border-b border-line py-2 last:border-b-0">
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate text-md text-ink">{m.name}</span>
-                          <span className="font-numeric text-sm text-muted">
-                            {[amount(m), t("nutrition.macroLine", { protein: fmt(m.protein_g ?? 0), carbs: fmt(m.carbs_g ?? 0), fat: fmt(m.fat_g ?? 0) })]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        </div>
-                        <Kcal value={fmt(m.kcal ?? 0, 0)} className="px-1 text-md font-semibold text-ink" />
-                        <SmallButton onClick={() => setEditing(m.id)} aria-label={t("nutrition.meals.edit", { name: m.name })}>
-                          <EditIcon />
-                        </SmallButton>
-                        <SmallButton disabled={busy} onClick={() => onRemove(m.id)} aria-label={t("nutrition.removeItem", { name: m.name })}>
-                          <RemoveIcon />
-                        </SmallButton>
-                      </li>
-                    ),
-                  )}
+                  {g.meals.map((m) => mealRow(m))}
                 </ul>
                 {templateFor === g.type ? (
                   <TemplateForm

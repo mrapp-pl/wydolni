@@ -191,6 +191,12 @@ export const plNutrition = {
     save: "Zapisz zmiany",
     saved: "Zapisano zmiany.",
     actions: "Działania: {meal}",
+    view: { label: "Widok posiłków", list: "Lista", timeline: "Oś czasu" },
+    timeline: {
+      blockLabel: "Posiłki około {time}",
+      gap: "Przerwa: {duration}",
+      untimed: "Bez godziny",
+    },
     copyFromYesterday: "Kopiuj z wczoraj",
     copyToTomorrow: "Kopiuj na jutro",
     lastTitle: "Jak ostatnio",
