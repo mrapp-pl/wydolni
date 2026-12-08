@@ -1,27 +1,31 @@
 // Dodawanie posiłku na telefonie: jedna wyszukiwarka (własne produkty od razu, Open Food Facts na żądanie przez serwer),
 // ulubione i ostatnie, skaner kodów, szablony, szybkie kcal; ilość w g / porcjach / sztukach.
+// Kroki ekranu to osobne komponenty prezentacyjne (SearchStep, PickedFoodStep, TemplatesStep, QuickMealStep);
+// tu zostaje stan, zapis i cofanie.
 
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
-import { type AmountUnit, amountUnits, mealTypeForHour, scaleFood } from "@wydolni/core/meals";
+import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
+import { type AmountUnit, amountUnits, scaleFood } from "@wydolni/core/meals";
 import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
-import { isBarcode, type OffFood } from "@wydolni/core/off";
-import { filterFoods, MEAL_TYPES, parseTemplateItems, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
+import { isBarcode } from "@wydolni/core/off";
+import { filterFoods, MEAL_TYPES, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import type { GenericFood } from "@wydolni/core/generic-foods";
-import { foodEntry, genericToFoodInput, isDishFood, offToFoodInput, searchGenericFoods } from "@wydolni/data/nutrition-day";
-import { borderWidth, layout, space } from "@wydolni/ui-tokens";
+import { foodEntry, genericToFoodInput, offToFoodInput, searchGenericFoods } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Field } from "@/components/ui/Field";
-import { useAppTheme } from "@/theme";
-import { BarcodeScanner, OffAttribution } from "./BarcodeScanner";
-import { offAvailable, offLookup } from "./offClient";
-import { Chips, Note, fmt, readNumber } from "./parts";
+import { useToast } from "@/components/ui/Toast";
+import { BarcodeScanner } from "./BarcodeScanner";
+import { offLookup } from "./offClient";
+import { MyFoods } from "./MyFoods";
+import { Chips, readNumber } from "./parts";
+import { PickedFoodStep, type PickedItem } from "./PickedFoodStep";
+import { EMPTY_QUICK, QuickMealStep } from "./QuickMealStep";
+import { SearchStep, type OffState } from "./SearchStep";
+import { TemplatesStep } from "./TemplatesStep";
 
-type Source = "search" | "templates" | "quick";
+type Source = "search" | "templates" | "quick" | "foods";
 
 export interface AddMealData {
   day: string;
@@ -32,56 +36,49 @@ export interface AddMealData {
   portions: PersonalPortion[];
 }
 
-const label = (f: { name: string; brand: string | null }) => (f.brand ? `${f.name} (${f.brand})` : f.name);
-
 /** Grupa posiłku wg pory dnia w Europe/Warsaw (do zmiany w formularzu). */
-function defaultMealType(): MealType {
-  return mealTypeForHour(warsawHour(new Date()) ?? 12);
+function defaultMealType(samples: readonly MealTimeSample<MealType>[] = []): MealType {
+  return learnedMealTypeForHour(warsawHour(new Date()) ?? 12, samples);
 }
 
-/** Wiersz produktu: wybór całym wierszem + gwiazdka ulubionych. */
-function FoodRow({ food, favorite, onPick, onToggle }: { food: Food; favorite: boolean; onPick: () => void; onToggle: () => void }) {
-  const { c } = useAppTheme();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", borderTopWidth: borderWidth.hairline, borderTopColor: c.line }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("nutrition.add.pickFood", { name: label(food) })}
-        onPress={onPick}
-        style={{ flex: 1, minHeight: layout.touch, paddingVertical: space.sm, justifyContent: "center" }}
-      >
-        <AppText numberOfLines={1}>{label(food)}</AppText>
-        <AppText variant="caption" tone="muted">
-          {t("nutrition.off.per100", { kcal: fmt(food.kcal_per_100g, 0) })}
-        </AppText>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ selected: favorite }}
-        accessibilityLabel={favorite ? t("nutrition.add.unfavorite", { name: food.name }) : t("nutrition.add.favorite", { name: food.name })}
-        onPress={onToggle}
-        style={{ minWidth: layout.touch, minHeight: layout.touch, alignItems: "center", justifyContent: "center" }}
-      >
-        <AppText variant="title" tone={favorite ? "ink" : "muted"}>
-          {favorite ? "★" : "☆"}
-        </AppText>
-      </Pressable>
-    </View>
-  );
-}
 
 export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: NutritionRepo; onSaved: () => void }) {
-  const [mealType, setMealType] = useState<MealType>(defaultMealType);
+  const toast = useToast();
+  const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
+  const typeTouched = useRef(false);
+  const [templateScale, setTemplateScale] = useState("1");
   const [source, setSource] = useState<Source>("search");
   const [query, setQuery] = useState("");
-  const [off, setOff] = useState<{ kind: "idle" | "loading" } | { kind: "done"; products: OffFood[] } | { kind: "message"; text: string }>({ kind: "idle" });
-  const [picked, setPicked] = useState<{ kind: "food"; food: Food } | { kind: "off"; food: OffFood } | null>(null);
+  const [off, setOff] = useState<OffState>({ kind: "idle" });
+  const [picked, setPicked] = useState<PickedItem | null>(null);
   const [unit, setUnit] = useState<AmountUnit>("g");
   const [amount, setAmount] = useState("100");
-  const [quick, setQuick] = useState({ kcal: "", protein: "", carbs: "", fat: "", name: "" });
+  const [quick, setQuick] = useState(EMPTY_QUICK);
   const [scanner, setScanner] = useState(false);
   const [tried, setTried] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void repo.mealTimeSamples(data.day).then((samples) => active && !typeTouched.current && setMealType(defaultMealType(samples)));
+    return () => {
+      active = false;
+    };
+  }, [repo, data.day]);
+  const savingRef = useRef(false); // synchronous guard: two taps before the state re-render
+
+  const [eatAgain, setEatAgain] = useState<Food[]>([]);
+  const { day } = data;
+  useEffect(() => {
+    let live = true;
+    void repo.eatAgain(day, mealType).then((foods) => {
+      if (live) setEatAgain(foods);
+    });
+    return () => {
+      live = false;
+    };
+  }, [repo, day, mealType, data.recent]);
 
   const q = query.trim();
   const own = q ? filterFoods(data.foods, q).slice(0, 15) : [];
@@ -136,27 +133,49 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     onSaved();
   }
 
-  function done(name: string) {
+  /** Confirms a save with a shared toast whose "Undo" removes exactly the entries just added. */
+  function confirmWithUndo(message: string, ids: readonly string[]) {
+    toast.show({ message, undoLabel: t("common.undo"), onUndo: () => void repo.removeMeals(ids).then(() => { setStatus(null); onSaved(); }) });
+  }
+
+  function done(name: string, ids: readonly string[]) {
+    confirmWithUndo(t("nutrition.add.added", { name }), ids);
     setStatus(t("nutrition.add.added", { name }));
     setPicked(null);
     setTried(false);
-    setQuick({ kcal: "", protein: "", carbs: "", fat: "", name: "" });
+    setQuick(EMPTY_QUICK);
     onSaved();
   }
 
+  /** One write at a time; a rejected write keeps the form values and shows the shared save error. */
   async function submit() {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      await save();
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  async function save() {
     setTried(true);
     if (source === "search" && picked?.kind === "food") {
       if (!entry) return;
-      await repo.addMeal({ day: data.day, meal_type: mealType, name: picked.food.name, ...entry });
-      done(picked.food.name);
+      const row = await repo.addMeal({ day: data.day, meal_type: mealType, name: picked.food.name, ...entry });
+      done(picked.food.name, [row.id]);
     } else if (source === "search" && picked?.kind === "off") {
       if (a === null || Number.isNaN(a)) return;
       const saved = await repo.addFood(offToFoodInput(picked.food));
       const e = foodEntry(saved, a, "g");
       if (!e) return;
-      await repo.addMeal({ day: data.day, meal_type: mealType, name: saved.name, ...e });
-      done(saved.name);
+      const row = await repo.addMeal({ day: data.day, meal_type: mealType, name: saved.name, ...e });
+      done(saved.name, [row.id]);
     } else if (source === "quick") {
       const k = readNumber(quick.kcal, 0, 10000);
       const p = readNumber(quick.protein, 0, 1000);
@@ -164,8 +183,8 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
       const f = readNumber(quick.fat, 0, 1000);
       if (k === null || [k, p, c, f].some((v) => Number.isNaN(v))) return;
       const name = quick.name.trim() || t("nutrition.add.quickDefaultName");
-      await repo.addMeal({ day: data.day, meal_type: mealType, name, kcal: k, protein_g: p, carbs_g: c, fat_g: f });
-      done(name);
+      const row = await repo.addMeal({ day: data.day, meal_type: mealType, name, kcal: k, protein_g: p, carbs_g: c, fat_g: f });
+      done(name, [row.id]);
     }
   }
 
@@ -179,10 +198,10 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   return (
     <Card>
       <AppText variant="title">{t("nutrition.add.title")}</AppText>
-      <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={setMealType} />
+      <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={(v) => { typeTouched.current = true; setMealType(v); }} />
       <Chips
         label={t("nutrition.add.source")}
-        options={(["search", "templates", "quick"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
+        options={(["search", "templates", "quick", "foods"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
         value={source}
         onChange={(s) => {
           setSource(s);
@@ -192,217 +211,103 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
       />
 
       {source === "search" && picked ? (
-        <View style={{ gap: space.sm }}>
-          <AppText variant="caption" tone="muted">
-            {t("nutrition.off.picked")}
-          </AppText>
-          <AppText variant="label">{label(picked.food)}</AppText>
-          <AppText variant="caption" tone="muted">
-            {t("nutrition.off.per100", { kcal: fmt(picked.kind === "food" ? picked.food.kcal_per_100g : picked.food.kcal, 0) })}
-          </AppText>
-          {picked.kind === "off" ? <OffAttribution code={picked.food.code} /> : picked.food.off_code ? <OffAttribution code={picked.food.off_code} /> : null}
-          {picked.kind === "food" && amountUnits({ servingG: picked.food.serving_g, pieceG: picked.food.piece_g }).length > 1 ? (
-            <Chips
-              label={t("nutrition.add.unit")}
-              options={amountUnits({ servingG: picked.food.serving_g, pieceG: picked.food.piece_g }).map((u) => ({
-                value: u,
-                label: t(`nutrition.add.units.${u}`, { grams: fmt(sizes[u] ?? 0) }),
-              }))}
-              value={unit}
-              onChange={(u) => {
-                setUnit(u);
-                setAmount(u === "g" ? "100" : "1");
-              }}
-            />
-          ) : null}
-          <Field
-            label={picked.kind === "food" && unit !== "g" ? t("nutrition.add.amount") : t("nutrition.add.grams")}
-            keyboardType="decimal-pad"
-            numeric
-            value={amount}
-            onChangeText={setAmount}
-            error={bad(amount, 0.1, 5000, true)}
-          />
-          {usualRange ? <Note text={t("nutrition.add.usualPortion", { low: usualRange.low, high: usualRange.high })} /> : null}
-          {entry || offPreview ? (
-            <AppText variant="number">
-              {entry
-                ? `${t("nutrition.grams", { value: fmt(entry.grams ?? 0) })} · ${t("nutrition.kcal", { value: fmt(entry.kcal, 0) })}`
-                : t("nutrition.kcal", { value: fmt(offPreview!.kcal, 0) })}
-            </AppText>
-          ) : null}
-          <Button label={picked.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")} onPress={() => void submit()} />
-          <Button label={t("nutrition.off.change")} variant="ghost" onPress={() => setPicked(null)} />
-        </View>
+        <PickedFoodStep
+          picked={picked}
+          unit={unit}
+          amount={amount}
+          parsedAmount={a}
+          entry={entry}
+          offPreview={offPreview}
+          usualRange={usualRange}
+          sizes={sizes}
+          amountError={bad(amount, 0.1, 5000, true)}
+          saving={saving}
+          onUnit={(u) => {
+            setUnit(u);
+            setAmount(u === "g" ? "100" : "1");
+          }}
+          onAmount={setAmount}
+          onSubmit={() => void submit()}
+          onChange={() => setPicked(null)}
+        />
       ) : null}
 
       {source === "search" && !picked ? (
-        <View style={{ gap: space.sm }}>
-          <Field
-            label={t("nutrition.add.searchLabel")}
-            value={query}
-            onChangeText={(text) => {
-              setQuery(text);
-              setOff({ kind: "idle" });
-            }}
-            returnKeyType="search"
-            onSubmitEditing={() => void searchOff()}
-            hint={t("nutrition.add.searchHint")}
-          />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-            <Button
-              label={off.kind === "loading" ? t("nutrition.off.searching") : isBarcode(q) ? t("nutrition.barcode.find") : t("nutrition.add.searchOff")}
-              variant="secondary"
-              disabled={q.length < 2 || off.kind === "loading" || !offAvailable}
-              onPress={() => void searchOff()}
-            />
-            <Button label={t("nutrition.barcode.scan")} variant="secondary" onPress={() => setScanner(true)} />
-          </View>
-          {!offAvailable ? <Note text={t("nutrition.barcode.needsServer")} /> : null}
-
-          {q === "" ? (
-            <>
-              {favorites.length > 0 ? (
-                <View>
-                  <AppText variant="caption" tone="muted">
-                    {t("nutrition.add.favorites")}
-                  </AppText>
-                  {favorites.map((f) => (
-                    <FoodRow key={f.id} food={f} favorite onPick={() => pickFood(f)} onToggle={() => void toggle(f)} />
-                  ))}
-                </View>
-              ) : null}
-              {data.recent.length > 0 ? (
-                <View>
-                  <AppText variant="caption" tone="muted">
-                    {t("nutrition.add.recent")}
-                  </AppText>
-                  {data.recent.map((f) => (
-                    <FoodRow key={f.id} food={f} favorite={data.favorites.has(f.id)} onPick={() => pickFood(f)} onToggle={() => void toggle(f)} />
-                  ))}
-                </View>
-              ) : null}
-            </>
-          ) : (
-            <View>
-              <AppText variant="caption" tone="muted">
-                {t("nutrition.add.ownResults")}
-              </AppText>
-              {own.length === 0 ? (
-                <AppText tone="muted">{t("nutrition.add.noOwnResults")}</AppText>
-              ) : (
-                own.map((f) => <FoodRow key={f.id} food={f} favorite={data.favorites.has(f.id)} onPick={() => pickFood(f)} onToggle={() => void toggle(f)} />)
-              )}
-            </View>
-          )}
-
-          {generic.length > 0 ? (
-            <View>
-              <AppText variant="caption" tone="muted">
-                {t("nutrition.add.genericResults")}
-              </AppText>
-              {generic.map((f) => (
-                <Pressable
-                  key={f.code}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("nutrition.add.pickFood", { name: f.name })}
-                  onPress={() => void pickGeneric(f)}
-                  style={{ minHeight: layout.touch, paddingVertical: space.sm, justifyContent: "center" }}
-                >
-                  <AppText numberOfLines={1}>{isDishFood(f) ? `${f.name} · ${t("nutrition.add.dishBadge")}` : f.name}</AppText>
-                  <AppText variant="caption" tone="muted">
-                    {t("nutrition.off.per100", { kcal: fmt(f.kcal, 0) })}
-                  </AppText>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-
-          {off.kind === "message" ? <Note text={off.text} tone="warn" /> : null}
-          {off.kind === "done" ? (
-            <View>
-              <AppText variant="caption" tone="muted">
-                Open Food Facts
-              </AppText>
-              {off.products.map((p) => (
-                <View key={p.code} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.sm }}>
-                  <View style={{ flex: 1, gap: space.xs }}>
-                    <AppText>{label(p)}</AppText>
-                    <AppText variant="caption" tone="muted">
-                      {t("nutrition.off.per100", { kcal: fmt(p.kcal, 0) })}
-                    </AppText>
-                    <OffAttribution code={p.code} />
-                  </View>
-                  <Button
-                    label={t("nutrition.off.pick")}
-                    variant="ghost"
-                    accessibilityLabel={t("nutrition.off.pickItem", { name: label(p) })}
-                    onPress={() => {
-                      setPicked({ kind: "off", food: p });
-                      setAmount("100");
-                    }}
-                  />
-                </View>
-              ))}
-              <AppText variant="caption" tone="muted">
-                {t("nutrition.off.note")}
-              </AppText>
-            </View>
-          ) : null}
-        </View>
+        <SearchStep
+          query={query}
+          off={off}
+          eatAgain={eatAgain}
+          favorites={favorites}
+          recent={data.recent}
+          favoriteIds={data.favorites}
+          own={own}
+          generic={generic}
+          onQuery={(text) => {
+            setQuery(text);
+            setOff({ kind: "idle" });
+          }}
+          onSearchOff={() => void searchOff()}
+          onScan={() => setScanner(true)}
+          onPick={pickFood}
+          onToggle={(f) => void toggle(f)}
+          onPickGeneric={(f) => void pickGeneric(f)}
+          onPickOff={(p) => {
+            setPicked({ kind: "off", food: p });
+            setAmount("100");
+          }}
+        />
       ) : null}
 
       {source === "templates" ? (
-        data.templates.length === 0 ? (
-          <Note text={t("nutrition.add.noTemplates")} />
-        ) : (
-          data.templates.map((tpl) => {
-            const items = parseTemplateItems(tpl.items);
-            return (
-              <View key={tpl.id} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-                <View style={{ flex: 1 }}>
-                  <AppText>{tpl.name}</AppText>
-                  <AppText variant="caption" tone="muted">
-                    {t("nutrition.add.templateLine", { count: items.length, kcal: fmt(items.reduce((s, i) => s + i.kcal, 0), 0) })}
-                  </AppText>
-                </View>
-                <Button
-                  label={t("nutrition.add.addTemplate")}
-                  variant="secondary"
-                  accessibilityLabel={t("nutrition.add.addTemplateItem", { name: tpl.name })}
-                  onPress={() =>
-                    void repo.applyTemplate(tpl.id, data.day, mealType).then(() => {
-                      setStatus(t("nutrition.add.templateAdded", { name: tpl.name }));
-                      onSaved();
-                    })
-                  }
-                />
-              </View>
-            );
-          })
-        )
+        <TemplatesStep
+          templates={data.templates}
+          scale={templateScale}
+          onScale={setTemplateScale}
+          onApply={(tpl) =>
+            void repo.applyTemplateTracked(tpl.id, data.day, mealType, Number(templateScale)).then((ids) => {
+              setStatus(t("nutrition.add.templateAdded", { name: tpl.name }));
+              if (ids.length > 0) confirmWithUndo(t("nutrition.add.templateAdded", { name: tpl.name }), ids);
+              onSaved();
+            })
+          }
+          onRename={async (tpl, next) => {
+            const saved = await repo.renameTemplate(tpl.id, next);
+            if (saved !== "") {
+              setStatus(t("nutrition.add.templateRenamed", { name: saved }));
+              onSaved();
+            }
+            return saved;
+          }}
+          onRemove={(tpl) =>
+            void repo.removeTemplate(tpl.id).then(() => {
+              setStatus(t("nutrition.add.templateRemoved", { name: tpl.name }));
+              onSaved();
+            })
+          }
+        />
       ) : null}
 
+      {source === "foods" ? <MyFoods foods={data.foods} repo={repo} onChanged={onSaved} /> : null}
+
       {source === "quick" ? (
-        <>
-          <AppText variant="caption" tone="muted">
-            {t("nutrition.add.quickHint")}
-          </AppText>
-          <Field label={t("nutrition.add.kcal")} keyboardType="decimal-pad" numeric value={quick.kcal} onChangeText={(v) => setQuick({ ...quick, kcal: v })} error={bad(quick.kcal, 0, 10000, true)} />
-          <View style={{ flexDirection: "row", gap: space.sm }}>
-            <View style={{ flex: 1 }}>
-              <Field label={t("nutrition.macros.protein")} keyboardType="decimal-pad" numeric value={quick.protein} onChangeText={(v) => setQuick({ ...quick, protein: v })} error={bad(quick.protein, 0, 1000)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field label={t("nutrition.macros.carbs")} keyboardType="decimal-pad" numeric value={quick.carbs} onChangeText={(v) => setQuick({ ...quick, carbs: v })} error={bad(quick.carbs, 0, 1000)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field label={t("nutrition.macros.fat")} keyboardType="decimal-pad" numeric value={quick.fat} onChangeText={(v) => setQuick({ ...quick, fat: v })} error={bad(quick.fat, 0, 1000)} />
-            </View>
-          </View>
-          <Field label={t("nutrition.add.quickName")} value={quick.name} onChangeText={(v) => setQuick({ ...quick, name: v })} />
-          <Button label={t("nutrition.add.submit")} onPress={() => void submit()} />
-        </>
+        <QuickMealStep
+          quick={quick}
+          errors={{
+            kcal: bad(quick.kcal, 0, 10000, true),
+            protein: bad(quick.protein, 0, 1000),
+            carbs: bad(quick.carbs, 0, 1000),
+            fat: bad(quick.fat, 0, 1000),
+          }}
+          saving={saving}
+          onChange={setQuick}
+          onSubmit={() => void submit()}
+        />
+      ) : null}
+
+      {saveFailed ? (
+        <AppText tone="bad" accessibilityLiveRegion="polite">
+          {t("common.saveError")}
+        </AppText>
       ) : null}
 
       {status ? (

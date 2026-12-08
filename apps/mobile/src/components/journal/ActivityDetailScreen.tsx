@@ -1,7 +1,8 @@
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Alert, View } from "react-native";
-import { DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
+import { View } from "react-native";
+import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
+import { bestEfforts, type BestEffortKey } from "@wydolni/core/best-efforts";
 import { canExportGpx } from "@wydolni/core/activity-gpx-export";
 import { getUnit } from "@wydolni/core/catalog";
 import { attempt as tryAsync } from "@wydolni/data/attempt";
@@ -15,15 +16,30 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
+import { ElevationProfile } from "@/components/ui/ElevationProfile";
+import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { Screen } from "@/components/ui/Screen";
 import { Stat as UiStat } from "@/components/ui/Stat";
 import { useAppTheme } from "@/theme";
-import { activityTitle, durationText, formatDecimal, formatDuration, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
+import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
+import { EfficiencyLineCard } from "./EfficiencyLineCard";
+import { BestEffortsCard } from "./BestEffortsCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
+import { HrBandsCard } from "./HrBandsCard";
+import { RaceReviewCard } from "./RaceReviewCard";
+import { SmallWinCard } from "./SmallWinCard";
 import { shareActivityGpx } from "./exportGpx";
 import { ShoePicker } from "./ShoePicker";
-import { useActivitiesRepo, useJournalShoes } from "./useJournal";
+import { useToast } from "@/components/ui/Toast";
+import { notifyJournalChanged, useActivitiesRepo, useJournalShoes } from "./useJournal";
 
+
+const EFFORT_LABEL: Record<BestEffortKey, MessageKey> = {
+  "5k": "journal.efforts.k5",
+  "10k": "journal.efforts.k10",
+  "20min": "journal.efforts.min20",
+  "30min": "journal.efforts.min30",
+};
 
 function Stat({ label, value, suffix }: { label: string; value: string | null; suffix?: string }) {
   if (value === null) return null;
@@ -101,6 +117,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [gpxMessage, setGpxMessage] = useState<string | null>(null);
   const { shoes } = useJournalShoes(repo);
+  const toast = useToast();
 
   useEffect(() => {
     let alive = true;
@@ -120,6 +137,15 @@ export function ActivityDetailScreen({ id }: { id: string }) {
     if (!samples?.length) return null;
     return { splits: splits(samples), intervals: detectIntervals(samples), drift: hrDrift(samples) };
   }, [samples]);
+
+  // Brand motif from the user's own recording: pace per full km (the same rule as the web activity screen).
+  const rhythmPaces = analysis ? analysis.splits.filter((x) => !x.partial).map((x) => x.paceSPerKm) : [];
+
+  // Altitude samples of the same recording (the web screen draws the same motif); null when the file has none.
+  // Strava data never enters our own analyses (same rule as the web card).
+  const efforts = useMemo(() => (data?.activity?.source === "strava" || !samples?.length ? [] : bestEfforts(samples)), [data?.activity?.source, samples]);
+  const eleSamples = useMemo(() => (samples?.length ? chartSeries(samples, { windowS: 45 }).flatMap((p) => (p.ele === null ? [] : [p.ele])) : []), [samples]);
+  const eleRange = eleSamples.length >= 2 ? { min: Math.round(Math.min(...eleSamples)), max: Math.round(Math.max(...eleSamples)) } : null;
 
   if (failed) {
     return (
@@ -189,21 +215,27 @@ export function ActivityDetailScreen({ id }: { id: string }) {
     else if (result.kind === "unavailable") setGpxMessage(t("journal.detail.exportGpxUnavailable"));
   }
 
-  function confirmDelete() {
-    Alert.alert(t("journal.detail.deleteTitle"), t("journal.detail.deleteConfirm"), [
-      { text: t("journal.detail.deleteNo"), style: "cancel" },
-      {
-        text: t("journal.detail.deleteYes"),
-        style: "destructive",
-        onPress: () => {
-          setDeleteError(null);
-          void tryAsync(() => repo.remove(a!.id)).then((result) => {
-            if (result.ok) router.back();
-            else setDeleteError(t("journal.detail.deleteError"));
-          });
-        },
-      },
-    ]);
+  /** Usuwa od razu i pokazuje toast z „Cofnij” (przywraca trening ze strumieniem); bez okna potwierdzenia. */
+  function deleteActivity() {
+    if (!a) return;
+    const removed = { activity: a, stream: data?.stream ?? null };
+    setDeleteError(null);
+    void tryAsync(() => repo.remove(removed.activity.id)).then((result) => {
+      if (!result.ok) {
+        setDeleteError(t("journal.detail.deleteError"));
+        return;
+      }
+      toast.show({
+        message: t("journal.detail.deleted"),
+        undoLabel: t("common.undo"),
+        onUndo: () =>
+          void tryAsync(() => repo.restore(removed.activity, removed.stream)).then((restored) => {
+            if (restored.ok) notifyJournalChanged();
+            else toast.show({ message: t("journal.detail.restoreError") });
+          }),
+      });
+      router.back();
+    });
   }
 
   const intervals = analysis?.intervals ?? null;
@@ -232,6 +264,24 @@ export function ActivityDetailScreen({ id }: { id: string }) {
         </View>
       </Section>
 
+      {rhythmPaces.length >= 3 ? (
+        <View style={{ gap: space.xs }}>
+          <PaceRhythm paces={rhythmPaces} label={t("journal.detail.rhythmLabel")} />
+          <AppText variant="caption" tone="muted">
+            {t("journal.detail.rhythmCaption")}
+          </AppText>
+        </View>
+      ) : null}
+
+      {eleRange ? (
+        <View style={{ gap: space.xs }}>
+          <ElevationProfile samples={eleSamples} label={t("journal.detail.profileLabel")} />
+          <AppText variant="caption" tone="muted">
+            {t("journal.detail.profileCaption", { min: eleRange.min, max: eleRange.max })}
+          </AppText>
+        </View>
+      ) : null}
+
       {analysis && analysis.splits.length > 1 ? (
         <Section title={t("journal.detail.splits")} note={t("journal.detail.splitsNote")}>
           <Table
@@ -244,6 +294,35 @@ export function ActivityDetailScreen({ id }: { id: string }) {
               signed(s.elevationDeltaM),
             ])}
           />
+        </Section>
+      ) : null}
+
+      <RaceReviewCard activityId={a.id} source={a.source} splits={analysis?.splits} />
+
+      <HrBandsCard source={a.source} samples={samples} />
+
+      {a.source !== "strava" ? (
+        <Section title={t("journal.efforts.title")} note={t("journal.efforts.note")}>
+          {efforts.length === 0 ? (
+            <AppText tone="muted">{t("journal.efforts.empty")}</AppText>
+          ) : (
+            <>
+              <Table
+                head={[t("journal.efforts.window"), t("journal.efforts.result"), t("journal.efforts.pace")]}
+                flex={[1, 1, 1]}
+                rows={efforts.map((e) => [
+                  t(EFFORT_LABEL[e.key]),
+                  (e.key === "5k" || e.key === "10k" ? formatDuration(e.durationS) : `${formatKm(e.distanceM)} km`) + (e.confidence === "low" ? "*" : ""),
+                  formatPace(e.paceSPerKm),
+                ])}
+              />
+              {efforts.some((e) => e.confidence === "low") ? (
+                <AppText variant="caption" tone="muted">
+                  {t("journal.efforts.steep")}
+                </AppText>
+              ) : null}
+            </>
+          )}
         </Section>
       ) : null}
 
@@ -317,7 +396,13 @@ export function ActivityDetailScreen({ id }: { id: string }) {
         ) : null}
       </Card>
 
+      <SmallWinCard repo={repo} activityId={a.id} />
+
+      <EfficiencyLineCard repo={repo} activity={a} />
+
       <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} />
+
+      <BestEffortsCard source={a.source} samples={samples} />
 
       {data.stream?.privacy_zone_pending ? (
         <AppText variant="caption" tone="muted">
@@ -326,7 +411,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
       ) : null}
 
       {deleteError ? <ErrorText variant="body">{deleteError}</ErrorText> : null}
-      <Button label={t("journal.detail.delete")} variant="danger" onPress={confirmDelete} />
+      <Button label={t("journal.detail.delete")} variant="danger" onPress={deleteActivity} />
     </Screen>
   );
 }

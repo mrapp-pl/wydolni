@@ -15,7 +15,8 @@ export interface QuickLogAction {
 export function QuickLogRow({ actions, ariaLabel }: { actions: readonly QuickLogAction[]; ariaLabel: string }) {
   return (
     <nav aria-label={ariaLabel}>
-      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      {/* The right-edge fade (phone only) hints that the row scrolls sideways; the padding keeps the last chip readable at the end. */}
+      <ul className="-mx-4 flex gap-2 overflow-x-auto pr-10 pl-4 pb-1 [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]">
         {actions.map((a) => (
           <li key={a.key} className="shrink-0">
             <Link

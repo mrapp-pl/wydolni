@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecordActivity } from "./records";
-import { detectWins } from "./small-wins";
+import { detectWins, topWinFor } from "./small-wins";
 
 let n = 0;
 const act = (date: string, km: number, min: number, extra: Partial<RecordActivity> = {}): RecordActivity => ({
@@ -86,5 +86,27 @@ describe("streak_milestone", () => {
   it("8 tygodni z rzędu → kamień milowy", () => {
     const seven = weekly(["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"]);
     expect(detectWins(seven, act("2026-11-23", 5, 30)).find((w) => w.kind === "streak_milestone")?.value).toBe(8);
+  });
+});
+
+describe("topWinFor", () => {
+  const mk = (id: string, day: string, km: number) => ({
+    id,
+    local_date: day,
+    started_at: `${day}T07:00:00Z`,
+    sport: "run" as const,
+    distance_m: km * 1000,
+    duration_s: km * 360,
+    source: "manual",
+  });
+
+  it("returns the first win of the listed activity", () => {
+    const all = [mk("a", "2026-11-01", 5), mk("b", "2026-11-30", 5)];
+    expect(topWinFor(all, "b")?.kind).toBe("comeback");
+  });
+
+  it("returns null for an unknown id and for Strava rows", () => {
+    expect(topWinFor([mk("a", "2026-11-01", 5)], "zzz")).toBeNull();
+    expect(topWinFor([{ ...mk("a", "2026-11-01", 5), source: "strava" }], "a")).toBeNull();
   });
 });

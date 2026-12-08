@@ -2,6 +2,8 @@
 // Progi są indywidualne i przychodzą w parametrach — nie ma jednych wartości dla wszystkich.
 // Każda flaga = propozycja zamiany najbliższego akcentu na easy. Daty jako "YYYY-MM-DD".
 
+import { pluralPl } from "./text";
+
 export interface RecoveryThresholds {
   /** flaga, gdy RHR powyżej tej wartości */
   rhrMax?: number;
@@ -88,7 +90,7 @@ export function assessRecovery(input: {
   ) {
     flags.push({
       code: "SLEEP_SHORT",
-      message: `Sen krótszy niż ${String(t.sleepMinHours).replace(".", ",")} h przez ${t.sleepDays} ${t.sleepDays === 1 ? "dzień" : "dni"} z rzędu.`,
+      message: `Sen krótszy niż ${String(t.sleepMinHours).replace(".", ",")} h przez ${t.sleepDays} ${pluralPl(t.sleepDays, "dzień", "dni", "dni")} z rzędu.`,
       date: today?.date ?? recentSleep[recentSleep.length - 1]!.date,
     });
   }

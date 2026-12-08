@@ -1,23 +1,36 @@
 "use client";
 
+import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TrendDay } from "@wydolni/core/trends";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { readinessView } from "./readiness-model";
+import { ButtonLink } from "@/components/ui/Button";
+import { readinessInputsHint, readinessSignals, readinessView, usualSignals } from "./readiness-model";
 
 /**
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: rendered only on the
  * private panel and only when the caller has checked the health consent. The verdict is always spelled out in words.
  */
-export function ReadinessCard({ days, today }: { days: readonly TrendDay[]; today: string }) {
-  const view = readinessView(days, today);
+export function ReadinessCard({ days, today, recentLoad }: { days: readonly TrendDay[]; today: string; recentLoad?: LoadStatus | null }) {
+  const view = readinessView(days, today, recentLoad);
+  const signals = readinessSignals(days, today, recentLoad);
+  const usual = usualSignals(days, today);
+  const hint = readinessInputsHint(days, today);
   return (
     <Card className="flex flex-col gap-2" aria-labelledby="readiness-title">
       <div id="readiness-title">
         <SectionTitle>{t("dashboard.readiness.title")}</SectionTitle>
       </div>
+      {hint ? (
+        <div className="flex flex-wrap items-center gap-2" data-testid="readiness-inputs-hint">
+          <p className="text-sm text-muted">{t(`dashboard.readiness.inputsHint.${hint}`)}</p>
+          <ButtonLink href="/app/zywienie" variant="secondary" size="sm">
+            {t("dashboard.readiness.inputsHint.link")}
+          </ButtonLink>
+        </div>
+      ) : null}
       {view.kind === "none" ? (
         <p className="text-sm text-muted">{t("dashboard.readiness.none")}</p>
       ) : (
@@ -38,6 +51,35 @@ export function ReadinessCard({ days, today }: { days: readonly TrendDay[]; toda
                 ))}
               </ul>
             )}
+          </details>
+          <details className="text-sm text-ink">
+            <summary className="min-h-11 cursor-pointer py-3 font-medium">{t("dashboard.readiness.breakdown.title")}</summary>
+            <ul className="flex flex-col gap-1">
+              {signals.map((s) => (
+                <li key={s.key}>
+                  {t(`dashboard.readiness.breakdown.${s.key}.${s.state === "noData" ? "noData" : s.baseline === undefined ? "today" : "vsBaseline"}`, {
+                    value: s.value ?? "",
+                    baseline: s.baseline ?? "",
+                  })}
+                  {s.state === "flagged" ? ` — ${t("dashboard.readiness.breakdown.flagged")}` : ""}
+                </li>
+              ))}
+            </ul>
+            {usual.length > 0 ? (
+              <>
+                <p className="mt-2 font-medium">{t("dashboard.readiness.usual.title")}</p>
+                <ul className="flex flex-col gap-1">
+                  {usual.map((s) => (
+                    <li key={s.key}>
+                      {t(`dashboard.readiness.usual.${s.key}.${s.direction ?? "noBaseline"}`, {
+                        diff: String(s.diff ?? "").replace(".", ","),
+                        usual: String(s.usual ?? "").replace(".", ","),
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
           </details>
           <p className="text-sm text-muted">{t("dashboard.readiness.note")}</p>
         </>

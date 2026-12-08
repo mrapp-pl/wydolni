@@ -2,7 +2,7 @@
 // Wstawki: {nazwa}. Liczebniki: obiekt { one, few, many, other } + tp() (np. 1 bieg, 2 biegi, 5 biegów).
 
 import { plCalc } from "./pl-calc";
-import { plEmbed, plFieldCommon } from "./pl-calc-shared";
+import { plEmbed, plFieldCommon, plPrintFooter } from "./pl-calc-shared";
 import { plJournal } from "./pl-journal";
 import { plPlan } from "./pl-plan";
 import { plPlany } from "./pl-plany";
@@ -37,14 +37,14 @@ export const pl = {
     description: "Polska platforma biegowa: plan pod start, dziennik, kalkulatory, żywienie i buty.",
   },
   pwa: {
-    shortcuts: { today: "Dziś", plan: "Plan", workout: "Dodaj trening", walkRun: "Marszobieg" },
+    shortcuts: { today: "Dziś", nutrition: "Jedzenie", plan: "Plan", workout: "Dodaj trening" },
     offline: "Brak internetu — pokazujemy ostatnio zapisaną wersję. Dane z tego urządzenia działają normalnie.",
     offlineTitle: "Brak połączenia",
     offlineText: "Tej strony nie ma jeszcze w pamięci telefonu. Otwórz ją raz z internetem, a potem zadziała także bez niego.",
     offlineBack: "Wróć do pulpitu",
     offlineHintsTitle: "Co zwykle działa bez internetu",
     offlineHintsLead: "Strony, które już się na tym telefonie otwierały, wracają z pamięci. Dane zapisane w aplikacji są na urządzeniu.",
-    offlineHints: { calculators: "Kalkulatory", journal: "Dziennik", plan: "Plan" },
+    offlineHints: { nutrition: "Jedzenie", calculators: "Kalkulatory", journal: "Dziennik", plan: "Plan" },
     install: {
       title: "Zainstaluj aplikację",
       text: "Wydolni na ekranie głównym otwiera się jak zwykła aplikacja i działa szybciej.",
@@ -101,6 +101,7 @@ export const pl = {
     assistant: "Asystent",
     coach: "Podopieczni",
     connections: "Połączenia",
+    calendar: "Kalendarz",
     groupCoach: "Trener",
     desc: {
       plan: "Plan treningowy pod Twój start",
@@ -108,6 +109,7 @@ export const pl = {
       races: "Zapisane starty i odliczanie",
       shoes: "Przebiegi butów i kiedy je wymienić",
       nutrition: "Posiłki i bilans kalorii",
+      calendar: "Miesiąc dzień po dniu: jedzenie, waga, sen",
       goals: "Cele i postępy w czasie",
       trends: "Objętość, tempo i forma tydzień po tygodniu",
       calculators: "Tempo, strefy tętna, prognoza wyniku",
@@ -131,7 +133,7 @@ export const pl = {
       nextStep: "Następny krok",
       more: "Więcej narzędzi i poradników",
     },
-    printFooter: "Wydolni — za darmo, bez konta: {url}",
+    printFooter: plPrintFooter,
     meta: {
       title: "Darmowa aplikacja biegowa: plan, dziennik i kalkulatory",
       description:
@@ -279,6 +281,14 @@ export const pl = {
     more: {
       title: "Więcej",
       lead: "Pozostałe moduły i ustawienia konta.",
+      whatsNew: {
+        title: "Co nowego",
+        changes: "Co nowego",
+        changesLead: "Zmiany, które trafiły do aplikacji.",
+        roadmap: "Plan rozwoju",
+        roadmapLead: "Nad czym pracujemy dalej.",
+        newDot: "nowości",
+      },
     },
     nutrition: {
       title: "Jedzenie",
@@ -342,6 +352,7 @@ export const pl = {
     marathonFooter: "wydolni.pl | darmowa aplikacja biegowa | orientacyjnie, wzor Riegela",
   },
   common: {
+    ok: "OK",
     newTab: "(otwiera się w nowej karcie)",
     soon: "W przygotowaniu",
     optional: plFieldCommon.optional,
@@ -357,11 +368,30 @@ export const pl = {
     placeholderTimeMarathon: "4:00:00",
     loadErrorHint: "Dane na tym urządzeniu mogą być chwilowo niedostępne. Spróbuj ponownie.",
     retry: "Spróbuj ponownie",
+    updatedNow: "Zaktualizowano przed chwilą",
+    updatedMinutes: {
+      one: "Zaktualizowano {count} minutę temu",
+      few: "Zaktualizowano {count} minuty temu",
+      many: "Zaktualizowano {count} minut temu",
+      other: "Zaktualizowano {count} minuty temu",
+    },
+    updatedHours: {
+      one: "Zaktualizowano {count} godzinę temu",
+      few: "Zaktualizowano {count} godziny temu",
+      many: "Zaktualizowano {count} godzin temu",
+      other: "Zaktualizowano {count} godziny temu",
+    },
+    updatedEarlier: "Zaktualizowano dawniej niż dobę temu",
+    refreshFailed: "Nie udało się odświeżyć. Pokazujemy ostatnio wczytane dane.",
+    syncSynced: "Zsynchronizowano",
+    syncQueued: "W kolejce do zapisu: {count}",
+    syncOffline: "Bez połączenia",
     backToStart: "Wróć na start",
     screenErrorLead: "Ten ekran nie mógł się wyświetlić. Spróbuj ponownie albo wróć na start.",
     screenNotFoundLead: "Takiego ekranu nie ma w aplikacji. Wróć na start.",
     saveError: "Nie udało się zapisać. Spróbuj ponownie.",
     cancel: "Anuluj",
+    undo: "Cofnij",
     remove: "Usuń",
     fixFields: { one: "Popraw {count} pole", few: "Popraw {count} pola", many: "Popraw {count} pól", other: "Popraw {count} pola" },
   },

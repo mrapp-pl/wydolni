@@ -7,6 +7,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const HUB = { name: t("plany.crumb"), path: "/plany" } as const;
 const PLAN_LINKS = [
@@ -68,7 +69,7 @@ export default function BreakReturnPage() {
         faq={{ title: tc("plans.breakReturn.faqTitle"), items: FAQ }}
       >
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc("plans.breakReturn.howTitle")}</h2>
+          <SectionTitle size="lg">{tc("plans.breakReturn.howTitle")}</SectionTitle>
           <p className="text-md text-ink">{tc("plans.breakReturn.howBody")}</p>
         </section>
         <Card>
@@ -95,7 +96,7 @@ export default function BreakReturnPage() {
           />
         </Card>
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc("plans.breakReturn.noteTitle")}</h2>
+          <SectionTitle size="lg">{tc("plans.breakReturn.noteTitle")}</SectionTitle>
           <p className="text-md text-ink">{tc("plans.breakReturn.noteBody")}</p>
         </section>
       </ArticleLayout>

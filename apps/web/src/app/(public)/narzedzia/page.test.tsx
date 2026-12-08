@@ -26,16 +26,16 @@ describe("/narzedzia", () => {
     for (const key of ["Before", "During", "After", "Group"]) {
       expect(html).toContain(t(`calc.index.toolsGroup${key}` as never));
     }
-    // moments title, featured title, "all" title + one per group + the "next step" card
-    expect(html.match(/<h2/g)).toHaveLength(8);
+    // featured title, "all" title + one per group + the "next step" card
+    expect(html.match(/<h2/g)).toHaveLength(7);
   });
 
   it("does not repeat the on-device boilerplate on cards (it lives in the header once)", () => {
     expect(html.match(/urządzeniu/g) ?? []).toHaveLength(1);
   });
 
-  it("is goal-first: four moment tiles, four featured cards, groups collapsed with all links in the DOM", () => {
-    expect(html.match(/href="#moment-/g)).toHaveLength(4);
+  it("is goal-first: no second tile list (groups are listed once), four featured cards, groups collapsed with all links in the DOM", () => {
+    expect(html).not.toContain('href="#moment-');
     expect(html).toContain(t("calc.index.toolsFeaturedTitle"));
     expect(html).toContain("<details");
   });

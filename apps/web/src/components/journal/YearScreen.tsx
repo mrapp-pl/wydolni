@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
+import { formPredictions } from "@wydolni/core/form-predictions";
 import { formatKm } from "@wydolni/core/plan-week";
-import { defaultReviewYear, reviewYears, yearRecords, yearReview, type YearActivity } from "@wydolni/core/year-review";
-import type { ActivityRow } from "@wydolni/data/activities";
-import { RUN_SPORTS } from "@wydolni/data/nutrition-day";
+import { defaultReviewYear, reviewYears, yearRecords, yearReview } from "@wydolni/core/year-review";
+import { toYearActivity } from "@wydolni/data/year-activity";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
 import { dayMonth } from "@/components/plan/format";
@@ -13,22 +13,16 @@ import { Loading, SectionTitle, Select } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/Card";
+import { Metric, MetricList } from "@/components/ui/Metric";
 import { useActivities } from "./useJournal";
 import { MonthBars } from "./MonthBars";
+import { PrTimelineCard } from "./PrTimelineCard";
+import { FormPredictionsCard } from "./FormPredictionsCard";
 import { YearRecordsCard } from "./YearRecordsCard";
 import { shareImageFile } from "./shareImage";
 import { yearImage } from "./yearImage";
 
-export function toYearActivity(a: ActivityRow): YearActivity {
-  return {
-    date: a.local_date,
-    run: RUN_SPORTS.has(a.sport),
-    distanceKm: (a.distance_m ?? 0) / 1000,
-    durationS: a.duration_s ?? 0,
-    elevationGainM: a.elevation_gain_m ?? null,
-    source: a.source,
-  };
-}
+export { toYearActivity };
 
 const monthName = (m: number) => t(`plan.monthName.m${m}` as MessageKey);
 const monthShort = (m: number) => monthName(m).slice(0, 3).toLowerCase();
@@ -38,7 +32,7 @@ export function YearScreen() {
   const { rows, error, reload } = useActivities();
   const [picked, setPicked] = useState<number | null>(null);
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  if (!rows) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!rows) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="list" />;
 
   const today = todayLocal();
   const activities = rows.map(toYearActivity);
@@ -110,14 +104,11 @@ export function YearScreen() {
                 <p className="text-md text-muted">{t("journal.year.vsPrevious", { delta: fmtSigned(r.runKm - r.previousRunKm, 0), year: year - 1 })}</p>
               ) : null}
             </div>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+            <MetricList>
               {stats.map((s) => (
-                <div key={s.label} className="flex min-w-0 flex-col">
-                  <dt className="order-2 text-sm text-muted">{s.label}</dt>
-                  <dd className="order-1 truncate font-numeric text-xl font-semibold text-ink">{s.value}</dd>
-                </div>
+                <Metric key={s.label} label={s.label} value={s.value} />
               ))}
-            </dl>
+            </MetricList>
             {r.longestRun ? <p className="text-sm text-muted">{dayMonth(r.longestRun.date)} — {t("journal.year.longest")}</p> : null}
           </Card>
 
@@ -134,6 +125,8 @@ export function YearScreen() {
           </Card>
 
           <YearRecordsCard records={yearRecords(rows, year)} />
+          <FormPredictionsCard predictions={formPredictions(rows, todayLocal())} />
+          <PrTimelineCard activities={rows} />
 
           <Card className="flex flex-col gap-3">
             <p className="max-w-prose text-sm text-muted">{t("journal.year.shareHint")}</p>

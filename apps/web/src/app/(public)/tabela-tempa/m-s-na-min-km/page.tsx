@@ -8,12 +8,13 @@ import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
 import { faqJsonLd } from "@/components/calc/faq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
-import { Card } from "@/components/ui/Card";
+import { DataTable } from "@/components/ui/DataTable";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
-import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 const PATH = "/tabela-tempa/m-s-na-min-km";
 const FROM_MS = 2;
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
   },
 };
 
-const pillClass = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+const pillClass = PILL_LINK;
 
 export default function MsToPacePage() {
   const rows = msPaceTable(FROM_MS, TO_MS, STEP_MS).map((r) => ({
@@ -87,33 +88,11 @@ export default function MsToPacePage() {
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={tc("calc.paceTable.msTable.lead")} />
       <FreeNote />
-      <Card>
-        <ScrollRegion label={tc("calc.paceTable.msTable.caption")}>
-          <table className="w-full text-md">
-            <caption className="pb-2 text-left text-sm font-semibold text-ink">{tc("calc.paceTable.msTable.caption")}</caption>
-            <thead>
-              <tr className="border-b border-line text-left text-sm text-muted">
-                <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.paceTable.msTable.colSpeed")}</th>
-                <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.paceTable.msTable.colPace")}</th>
-                <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.paceTable.msTable.colKmh")}</th>
-                <th scope="col" className="py-2 pr-3 font-medium">{tc("calc.paceTable.msTable.col5k")}</th>
-                <th scope="col" className="py-2 font-medium">{tc("calc.paceTable.msTable.col10k")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.ms} className="border-b border-line last:border-0">
-                  <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.ms}</th>
-                  <td className="py-2 pr-3 tabular-nums text-ink">{r.pace}</td>
-                  <td className="py-2 pr-3 tabular-nums text-ink">{r.kmh}</td>
-                  <td className="py-2 pr-3 tabular-nums text-ink">{r.t5k}</td>
-                  <td className="py-2 tabular-nums text-ink">{r.t10k}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollRegion>
-      </Card>
+      <DataTable
+        caption={tc("calc.paceTable.msTable.caption")}
+        headers={[tc("calc.paceTable.msTable.colSpeed"), tc("calc.paceTable.msTable.colPace"), tc("calc.paceTable.msTable.colKmh"), tc("calc.paceTable.msTable.col5k"), tc("calc.paceTable.msTable.col10k")]}
+        rows={rows.map((r) => ({ key: r.ms, cells: [r.ms, r.pace, r.kmh, r.t5k, r.t10k] }))}
+      />
       <div className="print:hidden">
         <CopyCodeButton
           code={tableToTsv(
@@ -127,7 +106,7 @@ export default function MsToPacePage() {
       </div>
       <p className="max-w-prose text-xs text-muted">{tc("calc.paceTable.msTable.disclaimer")}</p>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.msTable.faqTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.msTable.faqTitle")}</SectionTitle>
         {faq.map((f) => (
           <div key={f.q}>
             <h3 className="text-md font-semibold text-ink">{f.q}</h3>
@@ -136,7 +115,7 @@ export default function MsToPacePage() {
         ))}
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.linksTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {links.map((l) => (
             <li key={l.href}>

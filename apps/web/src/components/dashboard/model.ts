@@ -11,12 +11,12 @@ import { HABIT_DEFAULTS } from "@wydolni/core/habits";
 import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
-import { isRecapWindow, weekRecap, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
+import { isRecapWindow, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, userTypeFrom } from "@wydolni/data/goals";
 import { planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import type { UserType } from "@wydolni/data/profile";
 import type { Domain } from "@wydolni/ui-tokens";
-import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
 import { loadGoals, weightGoalView, type GoalsData } from "@/components/goals/model";
 import { dateLong } from "@/components/goals/ui";
 import { fmt } from "@/components/nutrition/format";
@@ -42,6 +42,8 @@ export interface DashboardData {
   weekBeforeKm: number;
   /** dni z bieganiem w ostatnich 26 tygodniach (seria tygodni) */
   activeDates: string[];
+  /** run time per day over the last 26 weeks (input for the readiness load signal) */
+  loadDays: { date: string; durationS: number }[];
   /** czy jest jakikolwiek plan od dziś na 4 tygodnie (bez niego pulpit proponuje pierwszy plan) */
   hasUpcomingPlan: boolean;
 }
@@ -71,6 +73,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     lastWeek: { days: lastDays, executed: lastExecuted },
     weekBeforeKm,
     activeDates: [...history, ...executed].map((e) => e.date),
+    loadDays: [...history, ...executed].map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: upcoming.length > 0,
   };
 }
@@ -198,6 +201,8 @@ export interface TileModel {
   href: string;
   /** stan celu, gdy da się go nazwać (zawsze z ikoną, nie samym kolorem) */
   status?: "ok" | "warn";
+  /** optional tap-to-explain text (already translated): a short title and 2–3 plain lines */
+  explain?: { action: string; title: string; lines: string[] };
 }
 
 const last7 = (goals: GoalsData, today: string) => {
@@ -242,6 +247,7 @@ export function buildTiles(data: DashboardData, today: string, granted: GrantedC
     const streak = streakSummary(data.activeDates, today);
     if (streak.kind !== "none") {
       const note = streakShieldNote(streak);
+      const explainer = streakExplainer(streak);
       const sub =
         note === "comeback"
           ? t("dashboard.tiles.streak.comebackSub")
@@ -260,6 +266,9 @@ export function buildTiles(data: DashboardData, today: string, granted: GrantedC
         sub,
         fraction: null,
         href: "/app/plan",
+        ...(explainer
+          ? { explain: { action: t("dashboard.tiles.streak.explain.action"), title: t("dashboard.tiles.streak.explain.title"), lines: explainer.lines.map((line) => streakExplainText(line, explainer.shieldEvery)) } }
+          : {}),
       });
     }
 

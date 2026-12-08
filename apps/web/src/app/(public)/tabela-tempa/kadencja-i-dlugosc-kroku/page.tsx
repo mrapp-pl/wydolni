@@ -7,12 +7,13 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { calcPath } from "@/components/calc/registry";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, publisherJsonLd, OG_IMAGE, CONTENT_MODIFIED } from "@/components/calc/seo";
-import { Card } from "@/components/ui/Card";
+import { DataTable } from "@/components/ui/DataTable";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
-import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 const PATH = "/tabela-tempa/kadencja-i-dlugosc-kroku";
 const url = absoluteUrl(PATH);
@@ -64,31 +65,11 @@ export default function Page() {
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={title} lead={k("lead")} />
       <FreeNote />
-      <Card>
-        <ScrollRegion label={k("caption")}>
-          <table className="w-full text-md">
-            <caption className="pb-2 text-left text-sm font-semibold text-ink">{k("caption")}</caption>
-            <thead>
-              <tr className="border-b border-line text-left text-sm text-muted">
-                <th scope="col" className="py-2 pr-3 font-medium">{k("colPace")}</th>
-                {CADENCE_GRID_SPM.map((c) => (
-                  <th key={c} scope="col" className="py-2 pr-3 font-medium">{c} {k("colCadence")}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.pace} className="border-b border-line last:border-0">
-                  <th scope="row" className="py-2 pr-3 text-left font-semibold tabular-nums text-ink">{r.pace}</th>
-                  {r.cells.map((v, i) => (
-                    <td key={CADENCE_GRID_SPM[i]} className="py-2 pr-3 tabular-nums text-ink">{v}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollRegion>
-      </Card>
+      <DataTable
+        caption={k("caption")}
+        headers={[k("colPace"), ...CADENCE_GRID_SPM.map((c) => `${c} ${k("colCadence")}`)]}
+        rows={rows.map((r) => ({ key: r.pace, cells: [r.pace, ...r.cells] }))}
+      />
       <div className="print:hidden">
         <CopyCodeButton
           code={tableToTsv(
@@ -102,7 +83,7 @@ export default function Page() {
       </div>
       <p className="max-w-prose text-xs text-muted">{k("disclaimer")}</p>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{k("faqTitle")}</h2>
+        <SectionTitle size="lg">{k("faqTitle")}</SectionTitle>
         {faq.map((f) => (
           <div key={f.q}>
             <h3 className="text-md font-semibold text-ink">{f.q}</h3>
@@ -111,11 +92,11 @@ export default function Page() {
         ))}
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.linksTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {links.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line">
+              <Link href={l.href} className={PILL_LINK}>
                 {l.label}
               </Link>
             </li>

@@ -80,4 +80,16 @@ describe("mapHealthRecords", () => {
     expect(mapHealthSport("Trail Running")).toBe("trail_run");
     expect(mapHealthSport("yoga")).toBe("other");
   });
+
+  it("odrzuca brakujące lub nieczytelne znaczniki czasu oraz nieznaną jednostkę wagi", () => {
+    const bad = (x: unknown) => x as HealthRecord;
+    const r = mapHealthRecords([
+      bad({ kind: "resting_hr", source: AH, id: "1", at: "", bpm: 55 }),
+      bad({ kind: "steps", source: HC, id: "2", start: "2026-12-01T10:00:00Z", count: 100 }),
+      bad({ kind: "sleep", source: HC, id: "3", start: "yesterday", end: "2026-12-01T06:00:00Z" }),
+      bad({ kind: "weight", source: AH, id: "4", at: "2026-12-01T07:00:00Z", value: 12, unit: "st" }),
+    ]);
+    expect(r.wellness).toEqual([]);
+    expect(r.rejected.map((x) => x.reason)).toEqual(["bad_time", "bad_time", "bad_time", "bad_unit"]);
+  });
 });

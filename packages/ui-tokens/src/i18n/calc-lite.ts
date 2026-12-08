@@ -9,10 +9,12 @@ import {
   plCalcExampleLabel,
   plCalcFeatured,
   plCalcPace,
+  plCalcPaceBand,
   plCalcPredict,
   plEmbed,
   plFieldCommon,
   plFieldPassword,
+  plPrintFooter,
 } from "./pl-calc-shared";
 
 const lite = {
@@ -21,8 +23,10 @@ const lite = {
     distances: plCalcDistances,
     hub: { exampleLabel: plCalcExampleLabel, featured: plCalcFeatured },
     calculators: { pace: plCalcPace, predict: plCalcPredict },
+    paceBand: plCalcPaceBand,
   },
   embed: plEmbed,
+  site: { printFooter: plPrintFooter },
   common: plFieldCommon,
   auth: { fields: plFieldPassword },
 } as unknown as ScopedMessages;

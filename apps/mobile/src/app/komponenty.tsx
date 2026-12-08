@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
+import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { RouteLine } from "@/components/ui/RouteLine";
 import { Screen } from "@/components/ui/Screen";
 
@@ -56,6 +57,7 @@ function ComponentsPreview() {
         <AppText variant="title">{t("preview.motif")}</AppText>
         <RouteLine seed={0} />
         <RouteLine seed={1} />
+        <PaceRhythm paces={[300, 305, 298, 310, 322, 301, 296]} />
       </Card>
     </Screen>
   );

@@ -2,11 +2,12 @@
 // ulubione, skaner kodów, szybkie kcal), jakość dnia, woda, eksport miesięczny i dane do wyliczeń.
 // Liczenie wyłącznie przez @wydolni/core; dane w trybie lokalnym (AsyncStorage) przez @wydolni/data.
 
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
-import { addDays, localDay } from "@wydolni/core/local-day";
-import { DAY_KINDS, carbsTargetLabel, dayBalance, mealTotals } from "@wydolni/core/meals";
+import { AppState, RefreshControl, View } from "react-native";
+import { followToday } from "@wydolni/core/calendar";
+import { addDays, isDay, localDay } from "@wydolni/core/local-day";
+import { DAY_KINDS, carbsTargetLabel, dayBalance, dayExtrasTotals, mealTotals } from "@wydolni/core/meals";
 import { WATER } from "@wydolni/core/water";
 import { weightTrend } from "@wydolni/core/wellness";
 import { createConsentsRepo } from "@wydolni/data/consents";
@@ -21,6 +22,9 @@ import {
   type NutritionWeek,
   type ProfileBody,
 } from "@wydolni/data/nutrition";
+import { fuelHintForDay } from "@wydolni/data/fuel-hint";
+import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
+import { proteinSpreadOf } from "@wydolni/data/protein-spread";
 import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
 import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
@@ -32,14 +36,25 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { Icon } from "@/components/ui/Icon";
+import { QuickLogRow } from "@/components/ui/QuickLogRow";
+import { RefreshStatus } from "@/components/ui/RefreshStatus";
+import { useToast } from "@/components/ui/Toast";
+import { usePendingDelete } from "@/lib/usePendingDelete";
+import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
+import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
+import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal } from "./AddMeal";
-import { ExportCard, QualityCard, WaterCard } from "./DayExtras";
+import { WhyTargetSheet } from "./WhyTargetSheet";
+import { ExportCard, ExtrasLine, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
+import { BackfillCard } from "./BackfillCard";
+import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { WeekCard } from "./WeekCard";
 import { Bar, Chips, Note, dayLabel, fmt, readNumber } from "./parts";
 
@@ -91,18 +106,24 @@ function ProfileValue({ label, value }: { label: string; value: string }) {
 
 function SettingsForm({
   profile,
+  existing,
   onSave,
+  onCancel,
 }: {
   profile: ProfileBody | null;
+  /** Zapisane ustawienia: formularz startuje z ich wartościami, a zapis zachowuje deficyt ustawiony na webie. */
+  existing?: NutritionSettings | null;
   onSave: (s: Omit<NutritionSettings, "id" | "created_at" | "updated_at" | "user_id">) => Promise<void>;
+  onCancel?: () => void;
 }) {
   const profileYear = profile?.birth_year ?? null;
   const profileHeight = profile?.height_cm ?? null;
-  const [sex, setSex] = useState<"male" | "female" | null>(null);
-  const [birth, setBirth] = useState("");
-  const [height, setHeight] = useState("");
-  const [weight, setWeight] = useState("");
-  const [water, setWater] = useState("");
+  const draft = settingsFormDraft(existing);
+  const [sex, setSex] = useState<"male" | "female" | null>(draft.sex);
+  const [birth, setBirth] = useState(draft.birth);
+  const [height, setHeight] = useState(draft.height);
+  const [weight, setWeight] = useState(draft.weight);
+  const [water, setWater] = useState(draft.water);
   const [tried, setTried] = useState(false);
   const year = Number(localDay().slice(0, 4));
   // Z profilu: pole tylko do odczytu, a jego wartość trafia do wpisu lokalnego jako zapas (bez migracji).
@@ -158,14 +179,17 @@ function SettingsForm({
         onPress={() => {
           setTried(true);
           if (!sex || b === null || h === null || w === null || [b, h, w, wa].some(Number.isNaN)) return;
-          void onSave({ sex, birth_year: Math.round(b), height_cm: Math.round(h), weight_kg: w, deficit_per_day: 0, water_ml_per_kg: wa });
+          void onSave({ sex, birth_year: Math.round(b), height_cm: Math.round(h), weight_kg: w, deficit_per_day: settingsDeficitToKeep(existing), water_ml_per_kg: wa });
         }}
       />
+      {onCancel ? <Button label={t("common.cancel")} variant="ghost" onPress={onCancel} /> : null}
     </Card>
   );
 }
 
 export function NutritionDay() {
+  const { c } = useAppTheme();
+  const toast = useToast();
   const repos = useMemo(
     () => ({ nutrition: createNutritionRepo(store), wellness: createWellnessRepo(store), consents: createConsentsRepo(store) }),
     [],
@@ -174,13 +198,66 @@ export function NutritionDay() {
   const storageNote = useStorageNote();
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
+  const [editingSettings, setEditingSettings] = useState(false);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  // Delete = hide at once + 5 s „Cofnij”; the server delete runs when the window ends, the app goes to background or the screen closes.
+  const pendingMeals = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload);
+  const removeMeal = useCallback(
+    (m: Meal) => {
+      pendingMeals.schedule(m.id);
+      toast.show({
+        message: t("nutrition.meals.removed", { name: m.name }),
+        undoLabel: t("common.undo"),
+        durationMs: PENDING_DELETE_MS,
+        onUndo: () => pendingMeals.undo(m.id),
+      });
+    },
+    [pendingMeals, toast],
+  );
+  // „Dzisiaj” z chwili ostatniego sprawdzenia: po północy użytkownik, który oglądał dzisiejszy dzień, przechodzi na nowy.
+  const todayRef = useRef(day);
+  const mounted = useRef(false);
+  const syncToday = useCallback(() => {
+    if (!mounted.current) {
+      mounted.current = true; // first focus: the initial load is already running
+      return;
+    }
+    const now = localDay();
+    const prev = todayRef.current;
+    todayRef.current = now;
+    setDay((viewed) => followToday(viewed, prev, now));
+    reload(); // data may have changed elsewhere; old data stays on screen until the new arrives
+  }, [reload]);
+  useFocusEffect(
+    useCallback(() => {
+      syncToday();
+    }, [syncToday]),
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (status) => {
+      if (status === "active") syncToday();
+    });
+    return () => sub.remove();
+  }, [syncToday]);
   // Skok z „Szybkiego dodawania” (Dziś): ?focus=meal|water przewija do sekcji, gdy dane są już wczytane.
-  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const { focus, day: dayParam } = useLocalSearchParams<{ focus?: string; day?: string }>();
+  // Skok z karty „Wczoraj jest puste” (Dziś): ?day=YYYY-MM-DD otwiera ten dzień (tylko poprawna data, nie z przyszłości).
+  const [seenDayParam, setSeenDayParam] = useState<string | undefined>(undefined);
+  if (dayParam !== seenDayParam) {
+    setSeenDayParam(dayParam);
+    if (typeof dayParam === "string" && isDay(dayParam) && dayParam <= localDay()) setDay(dayParam);
+  }
   const scrollRef = useRef<ScreenHandle>(null);
   const sectionY = useRef<Record<string, number>>({});
   const scrolledFor = useRef<string | null>(null);
+  const jumpTo = useCallback((key: "meal" | "water") => {
+    const y = sectionY.current[key];
+    if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - space.md), animated: true });
+  }, []);
   const loaded = data !== null;
   useEffect(() => {
     if (!loaded || (focus !== "meal" && focus !== "water") || scrolledFor.current === focus) return;
@@ -192,34 +269,45 @@ export function NutritionDay() {
     return () => clearTimeout(id);
   }, [loaded, focus]);
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setFailed(false);
+  const loadData = useCallback(
+    async (d: string): Promise<Loaded> => {
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.
       const health = await repos.consents.isGranted("health_data");
       const [meals, foods, recent, favorites, templates, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] = await Promise.all([
-        repos.nutrition.mealsForDay(day),
+        repos.nutrition.mealsForDay(d),
         repos.nutrition.ownFoods(),
         repos.nutrition.recentFoods(),
         repos.nutrition.favoriteFoodIds(),
         repos.nutrition.ownTemplates(),
         repos.nutrition.usualPortions(),
-        repos.nutrition.waterFor(day),
+        repos.nutrition.waterFor(d),
         repos.nutrition.getSettings(),
         repos.nutrition.profileBody(),
-        repos.nutrition.getDay(day),
-        repos.nutrition.planDaysFor(day),
-        repos.nutrition.activitiesFor(day),
-        health ? repos.wellness.range(addDays(day, -35), day) : Promise.resolve([]),
+        repos.nutrition.getDay(d),
+        repos.nutrition.planDaysFor(d),
+        repos.nutrition.activitiesFor(d),
+        health ? repos.wellness.range(addDays(d, -35), d) : Promise.resolve([]),
         health ? activeGoalEnergy(store, localDay()) : Promise.resolve(null),
-        repos.nutrition.weekFor(day),
-        repos.nutrition.waterBetween(addDays(day, -6), day),
-        repos.nutrition.activitiesBetween(addDays(day, -6), day),
+        repos.nutrition.weekFor(d),
+        repos.nutrition.waterBetween(addDays(d, -6), d),
+        repos.nutrition.activitiesBetween(addDays(d, -6), d),
       ]);
-      const goalKcalChange = goalChangeOn(goal, day);
+      const goalKcalChange = goalChangeOn(goal, d);
       const goalFrom = goal?.from ?? null;
-      if (!cancelled) setData({ day, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week });
+      return { day: d, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week };
+    },
+    [repos],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      setFailed(false);
+      const loaded = await loadData(day);
+      if (cancelled) return;
+      setData(loaded);
+      setUpdatedAt(Date.now());
+      setRefreshFailed(false);
     })().catch(() => {
       // Błąd odczytu: komunikat z ponowieniem zamiast wiecznego „Wczytuję…”.
       if (!cancelled) setFailed(true);
@@ -227,7 +315,21 @@ export function NutritionDay() {
     return () => {
       cancelled = true;
     };
-  }, [repos, day, version]);
+  }, [loadData, day, version]);
+
+  /** Pull-to-refresh: wczytuje od nowa; przy błędzie zostają poprzednie dane i cicha linia o nieudanym odświeżeniu. */
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      setData(await loadData(day));
+      setUpdatedAt(Date.now());
+      setRefreshFailed(false);
+    } catch {
+      setRefreshFailed(true);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadData, day]);
 
   // Stable object so the week card reloads only when the screen data changes.
   const weekInput = useMemo(
@@ -238,7 +340,7 @@ export function NutritionDay() {
   if (!data || data.day !== day || !weekInput) {
     return (
       <Screen>
-        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState />}
+        {failed ? <LoadErrorState onRetry={reload} /> : <LoadingState shape="cards" />}
       </Screen>
     );
   }
@@ -246,13 +348,20 @@ export function NutritionDay() {
   // Typ dnia, km, waga i cel tak samo jak na web (rok i wzrost z profilu, jeśli są).
   const resolved = resolveNutritionDay(data);
   const { kind, planKind, target } = resolved;
-  const groups = mealGroups(data.meals, data.foods, kind);
-  const { score, quality } = dayQualityOf(data.meals, groups);
-  const eaten = mealTotals(data.meals);
+  const meals = withoutPending(data.meals, pendingMeals.state);
+  const groups = mealGroups(meals, data.foods, kind);
+  const { score, quality } = dayQualityOf(meals, groups);
+  const eaten = mealTotals(meals);
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
+  const fuelHint = fuelHintForDay(data, resolved, meals);
+  const recoveryNote = recoveryMealForDay(data, resolved, meals);
 
   return (
-    <Screen scrollRef={scrollRef} keyboardShouldPersistTaps="handled">
+    <Screen
+      scrollRef={scrollRef}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}
+    >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         <Button label="‹" variant="secondary" accessibilityLabel={t("nutrition.date.prev")} onPress={() => setDay(addDays(day, -1))} />
         <AppText variant="label" style={{ flex: 1, textAlign: "center" }}>
@@ -260,20 +369,44 @@ export function NutritionDay() {
         </AppText>
         <Button label="›" variant="secondary" accessibilityLabel={t("nutrition.date.next")} onPress={() => setDay(addDays(day, 1))} />
       </View>
+      {updatedAt !== null ? <RefreshStatus updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
+      {day === localDay() ? <BackfillCard today={day} nutrition={repos.nutrition} onPick={setDay} /> : null}
+      <QuickLogRow
+        accessibilityLabel={t("nutrition.quickLog.label")}
+        actions={[
+          { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} color={c.ink} />, onPress: () => jumpTo("meal") },
+          { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => jumpTo("water") },
+        ]}
+      />
 
-      {!data.settings ? (
+      {!data.settings || editingSettings ? (
         <SettingsForm
           profile={data.profile}
+          existing={data.settings}
+          onCancel={data.settings ? () => setEditingSettings(false) : undefined}
           onSave={async (s) => {
             await repos.nutrition.saveSettings(s);
+            setEditingSettings(false);
             reload();
           }}
         />
       ) : null}
 
+      {fuelHint ? (
+        <Note
+          text={t(`nutrition.fuelHint.${fuelHint.when === "tomorrow" ? "tomorrow" : fuelHint.status === "low" ? "todayLow" : "todayOk"}`, {
+            kind: t(`nutrition.dayKind.${fuelHint.kind}`).toLowerCase(),
+            logged: fmt(fuelHint.carbsLoggedG, 0),
+            target: fmt(fuelHint.carbsTargetG, 0),
+          })}
+        />
+      ) : null}
+      {recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={recoveryNote} day={day} /> : null}
+
       <Card>
         <AppText variant="title">{t("nutrition.target.title")}</AppText>
+        {data.settings && !editingSettings ? <TextLink label={t("nutrition.settings.edit")} variant="label" onPress={() => setEditingSettings(true)} /> : null}
         {target && balance ? (
           <>
             <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
@@ -306,6 +439,7 @@ export function NutritionDay() {
             <AppText variant="caption" tone="muted">
               {`${t("nutrition.macros.protein")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.proteinG, 0), target: fmt(target.macros.proteinG, 0) })} · ${t("nutrition.macros.carbs")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.carbsG, 0), target: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)) })} · ${t("nutrition.macros.fat")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.fatG, 0), target: fmt(target.macros.fatG, 0) })}`}
             </AppText>
+            <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg }} />
             {!target.reductionAllowed ? <Note text={t("nutrition.target.minor")} /> : null}
             {target.carbsReduced ? <Note text={t("nutrition.target.carbsReduced")} /> : null}
             {target.kcalFloor !== null ? <Note text={t("nutrition.target.kcalFloor", { kcal: fmt(target.kcalFloor, 0) })} /> : null}
@@ -319,6 +453,7 @@ export function NutritionDay() {
         ) : (
           <Note text={data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")} />
         )}
+        <ExtrasLine extras={dayExtrasTotals(meals)} />
         <Chips
           label={t("nutrition.dayKind.label")}
           options={DAY_KINDS.map((k) => ({ value: k, label: t(`nutrition.dayKind.${k}`) }))}
@@ -332,13 +467,13 @@ export function NutritionDay() {
         ) : null}
       </Card>
 
-      <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} />
+      <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
 
       <View onLayout={(e) => (sectionY.current.meal = e.nativeEvent.layout.y)}>
         <AddMeal data={data} repo={repos.nutrition} onSaved={reload} />
       </View>
 
-      <QualityCard score={score} quality={quality} empty={groups.length === 0} />
+      <QualityCard score={score} quality={quality} empty={groups.length === 0} proteinSpread={proteinSpreadOf(meals, day, localDay())} />
 
       <View onLayout={(e) => (sectionY.current.water = e.nativeEvent.layout.y)}>
         <WaterCard
@@ -347,7 +482,18 @@ export function NutritionDay() {
           perKg={resolved.waterMlPerKg}
           weightKg={resolved.weightKg}
           strip={{ day, rows: data.waterRows, trainingDates: data.trainingDates }}
-          onAdd={(delta) => void repos.nutrition.addWater(day, delta).then(reload)}
+          onAdd={async (delta) => {
+            // A failed write rejects, so the card shows the error and the total stays unchanged.
+            await repos.nutrition.addWater(day, delta);
+            // Dodanie wody: potwierdzenie z „Cofnij” (odejmuje dokładnie tyle, ile dodano).
+            if (delta > 0)
+              toast.show({
+                message: t("nutrition.water.added", { ml: delta }),
+                undoLabel: t("common.undo"),
+                onUndo: () => void repos.nutrition.addWater(day, -delta).then(reload, () => toast.show({ message: t("common.saveError") })),
+              });
+            await reload();
+          }}
         />
       </View>
 

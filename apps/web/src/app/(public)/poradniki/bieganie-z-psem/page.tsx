@@ -3,9 +3,9 @@ import { tc, type ContentKey } from "@wydolni/ui-tokens/i18n/content";
 import { absoluteUrl, articleJsonLd, breadcrumbJsonLd, jsonLdHtml } from "@/components/calc/seo";
 import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
-import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/bieganie-z-psem";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -49,7 +49,7 @@ type SectionName = "gear" | "start" | "surface" | "etiquette" | "race" | "source
 function Section({ name }: { name: SectionName }) {
   return (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{tc(`guides.dogRun.${name}Title`)}</h2>
+      <SectionTitle size="lg">{tc(`guides.dogRun.${name}Title`)}</SectionTitle>
       <p className="text-md text-ink">{tc(`guides.dogRun.${name}Body`)}</p>
     </section>
   );

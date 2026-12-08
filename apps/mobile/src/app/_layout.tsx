@@ -7,6 +7,7 @@ import { nativeFontFamily } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { ScreenMessage } from "@/components/ui/ScreenMessage";
+import { ToastProvider } from "@/components/ui/Toast";
 import { useAccountGate } from "@/components/auth/useAccountGate";
 import {
   Figtree_400Regular,
@@ -56,6 +57,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navigationTheme(scheme)}>
       <StatusBar style="auto" />
+      <ToastProvider>
       <Stack
         screenOptions={{
           headerShadowVisible: false,
@@ -75,7 +77,9 @@ export default function RootLayout() {
         <Stack.Screen name="katalog/[kod]" options={{ title: t("nav.catalog") }} />
         <Stack.Screen name="start/[id]" options={{ title: t("nav.races") }} />
         <Stack.Screen name="trendy" options={{ title: t("nav.trends"), headerBackButtonDisplayMode: "minimal" }} />
+        <Stack.Screen name="rok" options={{ title: t("journal.year.title"), headerBackButtonDisplayMode: "minimal" }} />
       </Stack>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

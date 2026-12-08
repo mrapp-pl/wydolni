@@ -6,6 +6,7 @@ import { WeeklySlotsTool } from "@/components/calc/WeeklySlotsTool";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/kalkulatory/wyzwanie-4-tygodnie";
 
@@ -45,7 +46,7 @@ export default function CouchChallengePage() {
         <WeeklySlotsTool />
       </Card>
       <section className="flex max-w-prose flex-col gap-2 print:hidden">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.couchChallenge.seoHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.couchChallenge.seoHeading")}</SectionTitle>
         <p className="text-md text-ink">{t("calc.couchChallenge.seoText")}</p>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />

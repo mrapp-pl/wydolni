@@ -10,7 +10,7 @@ export const siteNav: NavItem[] = [
   { href: "/poradniki", label: "nav.guides", icon: "blog" },
   { href: "/kalkulatory", label: "nav.calculators", icon: "calculators" },
   { href: "/plany", label: "nav.plansShort", icon: "plan" },
-  { href: "/narzedzia", label: "nav.tools", icon: "settings" },
+  { href: "/narzedzia", label: "nav.tools", icon: "tools" },
   { href: "/starty", label: "nav.races", icon: "races" },
 ];
 
@@ -35,12 +35,15 @@ export const footerAboutNav: { href: string; label: MessageKey; plain?: boolean 
   { href: "/pomoz", label: "help.footerLink" },
 ];
 
+/** Kalendarz dnia (ux-kierunek §4, slot 2) mieszka pod `/app/zywienie/kalendarz` — adres bez zmian. */
+const CALENDAR_HREF = "/app/zywienie/kalendarz";
 const dashboard: NavItem = { href: "/app", label: "nav.dashboard", icon: "dashboard" };
 const plan: NavItem = { href: "/app/plan", label: "nav.plan", icon: "plan" };
 const activities: NavItem = { href: "/app/dziennik", label: "nav.journal", icon: "run" };
 const races: NavItem = { href: "/app/starty", label: "nav.races", icon: "races" };
 const shoes: NavItem = { href: "/app/buty", label: "nav.shoes", icon: "shoes" };
 const nutrition: NavItem = { href: "/app/zywienie", label: "nav.nutrition", icon: "nutrition" };
+const calendar: NavItem = { href: CALENDAR_HREF, label: "nav.calendar", icon: "plan" };
 const goals: NavItem = { href: "/app/cele", label: "nav.goals", icon: "goals" };
 const trends: NavItem = { href: "/app/trendy", label: "nav.trends", icon: "trends" };
 const calculators: NavItem = { href: "/app/kalkulatory", label: "nav.calculators", icon: "calculators" };
@@ -53,7 +56,7 @@ const coach: NavItem = { href: "/app/trener", label: "nav.coach", icon: "coach" 
 export const moreTab: NavItem = { href: "/app/wiecej", label: "nav.more", icon: "more" };
 
 export interface PanelNavigation {
-  /** Dolny pasek na telefonie: Dziś · Jedzenie · Dziennik + „Więcej” (tryb biegacza: także Plan, do czasu Kalendarza — decyzja 77). */
+  /** Dolny pasek na telefonie: Dziś · Kalendarz · Jedzenie · Dziennik + „Więcej” — ten sam co w aplikacji (ux-kierunek §4, decyzje 69, 77). */
   tabs: NavItem[];
   /** Zawartość „Więcej” (wszystko poza paskiem). */
   more: NavItem[];
@@ -79,13 +82,14 @@ export function panelNav(type: UserType, options: { assistant?: boolean } = {}):
 }
 
 function baseNav(type: UserType): PanelNavigation {
+  // Decyzja 101: po zakładce Kalendarz na telefonie (#1537) Kalendarz stoi w menu webowym zaraz pod „Dziś”.
   const tools: NavGroup = { label: "nav.groupTools", items: [calculators, profile, connections, settings] };
   if (type === "lifestyle") {
     return {
-      tabs: [dashboard, nutrition, activities],
+      tabs: [dashboard, calendar, nutrition, activities],
       more: [goals, trends, calculators, profile, connections, settings],
       groups: [
-        { label: null, items: [dashboard] },
+        { label: null, items: [dashboard, calendar] },
         { label: "nav.groupHealth", items: [nutrition, goals, trends] },
         { label: "nav.groupMove", items: [activities] },
         tools,
@@ -95,21 +99,25 @@ function baseNav(type: UserType): PanelNavigation {
   const training: NavGroup = { label: "nav.groupTraining", items: [plan, activities, races, shoes] };
   if (type === "runner") {
     return {
-      // Decyzja 77: biegacz zachowuje Plan na pasku, dopóki nie dojdzie Kalendarz (wtedy zajmie to miejsce).
-      tabs: [dashboard, plan, nutrition, activities],
-      more: [goals, races, shoes, trends, calculators, profile, connections, settings],
-      groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [goals, nutrition, trends] }, tools],
+      // Decyzja 117: Kalendarz zajął miejsce Planu na pasku; Plan jest na początku „Więcej” i pod kartą treningu na „Dziś”.
+      tabs: [dashboard, calendar, nutrition, activities],
+      more: [plan, goals, races, shoes, trends, calculators, profile, connections, settings],
+      groups: [{ label: null, items: [dashboard, calendar] }, training, { label: "nav.groupHealth", items: [nutrition, goals, trends] }, tools],
     };
   }
   return {
-    tabs: [dashboard, nutrition, activities],
+    tabs: [dashboard, calendar, nutrition, activities],
     more: [plan, goals, races, trends, shoes, calculators, profile, connections, settings],
-    groups: [{ label: null, items: [dashboard] }, training, { label: "nav.groupHealth", items: [nutrition, goals, trends] }, tools],
+    groups: [{ label: null, items: [dashboard, calendar] }, training, { label: "nav.groupHealth", items: [nutrition, goals, trends] }, tools],
   };
 }
 
-export const isActive = (pathname: string, href: string) =>
-  href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(`${href}/`);
+export const isActive = (pathname: string, href: string) => {
+  if (href === "/app") return pathname === "/app";
+  // Kalendarz leży pod adresem Jedzenia, ale to osobny cel menu: nie zapalaj obu naraz.
+  if (href === "/app/zywienie" && isActive(pathname, CALENDAR_HREF)) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
+};
 
 /** Czy na tej ścieżce pokazać link „← Więcej”: tylko gdy ścieżka jest w „Więcej” (a nie np. dolną zakładką). */
 export const showsBackToMore = (pathname: string, more: NavItem[]) => more.some((item) => isActive(pathname, item.href));
@@ -121,6 +129,7 @@ export const navDescription: Record<string, MessageKey> = {
   "/app/starty": "nav.desc.races",
   "/app/buty": "nav.desc.shoes",
   "/app/zywienie": "nav.desc.nutrition",
+  [CALENDAR_HREF]: "nav.desc.calendar",
   "/app/cele": "nav.desc.goals",
   "/app/trendy": "nav.desc.trends",
   "/app/kalkulatory": "nav.desc.calculators",

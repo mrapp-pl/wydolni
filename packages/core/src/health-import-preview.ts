@@ -1,6 +1,7 @@
 // Podgląd importu zdrowotnego przed zapisem: ile dni, jaki zakres, co pominięto i które istniejące dni zostałyby nadpisane.
 // Czysta logika (bez sieci i bez zapisu) — wspólna dla plików Garmin i, później, Apple Health / Health Connect.
 
+import { type AppleHealthParseResult, type AppleHealthSkipReason } from "./apple-health-parser";
 import { type GarminSkip, type GarminSkipReason, type GarminWellnessFiles, parseGarminWellnessExport } from "./garmin-wellness";
 import { type HealthRecord, type ImportedWellnessRow, type RejectReason, mapHealthRecords } from "./health-import";
 import { type WellnessRow } from "./wellness";
@@ -50,16 +51,29 @@ export interface HealthImportPreview {
   overwrites: PreviewOverwrite[];
   /** Ile dni ma dane danego rodzaju. */
   fieldCounts: Record<PreviewField, number>;
-  skipped: Partial<Record<GarminSkipReason | RejectReason, number>>;
+  skipped: Partial<Record<GarminSkipReason | RejectReason | AppleHealthSkipReason, number>>;
   skippedTotal: number;
+  /** Rekordy pominięte jako poza wiarygodnym zakresem (`HEALTH_LIMITS`), wg rodzaju pomiaru. Podzbiór `skipped.out_of_range`. */
+  implausible: Partial<Record<PreviewField, number>>;
 }
+
+const KIND_FIELD: Partial<Record<HealthRecord["kind"], PreviewField>> = {
+  weight: "weight_kg",
+  sleep: "sleep_minutes",
+  resting_hr: "resting_hr",
+  hrv: "hrv_ms",
+  steps: "steps",
+};
+/** Plik Garmin → pomiar, którego wartość sprawdzamy zakresem (w `summaries` tylko tętno spoczynkowe). */
+const GARMIN_FILE_FIELD: Record<GarminSkip["file"], PreviewField> = { sleep: "sleep_minutes", hrv: "hrv_ms", summaries: "resting_hr" };
 
 const has = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
 
 export function buildHealthImportPreview(
   records: readonly HealthRecord[],
-  parseSkipped: readonly GarminSkip[],
+  parseSkipped: ReadonlyArray<GarminSkip | { reason: AppleHealthSkipReason }>,
   existing: readonly WellnessRow[],
+  skippedOverflow = 0,
 ): HealthImportPreview {
   const mapped = mapHealthRecords(records);
   const rows = [...mapped.wellness].sort((a, b) => a.day.localeCompare(b.day));
@@ -83,6 +97,15 @@ export function buildHealthImportPreview(
   const skipped: HealthImportPreview["skipped"] = {};
   for (const s of parseSkipped) skipped[s.reason] = (skipped[s.reason] ?? 0) + 1;
   for (const r of mapped.rejected) skipped[r.reason] = (skipped[r.reason] ?? 0) + 1;
+  const implausible: HealthImportPreview["implausible"] = {};
+  const bump = (f: PreviewField | undefined) => { if (f) implausible[f] = (implausible[f] ?? 0) + 1; };
+  const kindByKey = new Map<string, HealthRecord["kind"]>();
+  for (const r of records) {
+    const k = `${r.source}:${r.id}`;
+    if (!kindByKey.has(k)) kindByKey.set(k, r.kind);
+  }
+  for (const r of mapped.rejected) if (r.reason === "out_of_range") bump(KIND_FIELD[kindByKey.get(`${r.source}:${r.id}`) as HealthRecord["kind"]]);
+  for (const s of parseSkipped) if (s.reason === "out_of_range" && "file" in s) bump(GARMIN_FILE_FIELD[s.file]);
   return {
     rows,
     days: rows.length,
@@ -92,7 +115,8 @@ export function buildHealthImportPreview(
     overwrites,
     fieldCounts,
     skipped,
-    skippedTotal: parseSkipped.length + mapped.rejected.length,
+    skippedTotal: parseSkipped.length + skippedOverflow + mapped.rejected.length,
+    implausible,
   };
 }
 
@@ -100,4 +124,42 @@ export function buildHealthImportPreview(
 export function previewGarminWellness(files: GarminWellnessFiles, existing: readonly WellnessRow[]): HealthImportPreview {
   const parsed = parseGarminWellnessExport(files);
   return buildHealthImportPreview(parsed.records, parsed.skipped, existing);
+}
+
+/** Wynik parsera Apple Health → podgląd (tylko dni z danymi wellness; treningi z eksportu tu nie są zapisywane). */
+export function previewAppleHealth(parsed: Pick<AppleHealthParseResult, "records" | "skipped" | "skippedOverflow">, existing: readonly WellnessRow[]): HealthImportPreview {
+  return buildHealthImportPreview(parsed.records, parsed.skipped, existing, parsed.skippedOverflow);
+}
+
+export interface GarminTextPreview {
+  preview: HealthImportPreview;
+  /** Files that were not valid JSON. */
+  unreadable: string[];
+  /** Valid JSON that is not a Garmin wellness file. */
+  unrecognized: string[];
+}
+
+/** Raw text of picked Garmin files → one preview. Corrupt files are named, not fatal (the phone picks several files at once). */
+export function previewGarminTexts(files: ReadonlyArray<{ name: string; text: string }>, existing: readonly WellnessRow[]): GarminTextPreview {
+  const parsed: Array<{ name: string; json: unknown }> = [];
+  const unreadable: string[] = [];
+  for (const f of files) {
+    try {
+      parsed.push({ name: f.name, json: JSON.parse(f.text) as unknown });
+    } catch {
+      unreadable.push(f.name);
+    }
+  }
+  const { grouped, unrecognized } = groupGarminFiles(parsed);
+  return { preview: previewGarminWellness(grouped, existing), unreadable, unrecognized };
+}
+
+/** Only the fields present in an imported row, ready for the wellness repo (never writes `null` over an existing value). */
+export function wellnessValuesFromRow(row: ImportedWellnessRow): Partial<Record<PreviewField, number>> {
+  const out: Partial<Record<PreviewField, number>> = {};
+  for (const f of FIELDS) {
+    const v = row[f];
+    if (has(v)) out[f] = v;
+  }
+  return out;
 }

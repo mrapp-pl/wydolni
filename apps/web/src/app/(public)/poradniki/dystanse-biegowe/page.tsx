@@ -11,6 +11,7 @@ import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout
 import { INLINE_LINK } from "@/components/ui/card-link";
 import { Card } from "@/components/ui/Card";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/dystanse-biegowe";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -99,7 +100,7 @@ export default function DistancesGuidePage() {
         faq={{ title: tc("guides.distancesGuide.faqTitle"), items: FAQ }}
       >
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{caption}</h2>
+          <SectionTitle size="lg">{caption}</SectionTitle>
           <p className="max-w-prose text-md text-ink">{tc("guides.distancesGuide.tableIntro")}</p>
           <Card>
             <ScrollRegion label={caption}>
@@ -133,7 +134,7 @@ export default function DistancesGuidePage() {
         </section>
         {SECTIONS.map((s) => (
           <section key={s} className="flex max-w-prose flex-col gap-2">
-            <h2 className="text-lg font-semibold text-ink">{tc(`guides.distancesGuide.${s}Title` as ContentKey)}</h2>
+            <SectionTitle size="lg">{tc(`guides.distancesGuide.${s}Title` as ContentKey)}</SectionTitle>
             <p className="text-md text-ink">{tc(`guides.distancesGuide.${s}Body` as ContentKey, params)}</p>
           </section>
         ))}

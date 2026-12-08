@@ -102,6 +102,19 @@ describe("Żywienie+ w repozytorium", () => {
     expect(await repo.mealsForDay("2026-11-01")).toHaveLength(3);
   });
 
+  it("kopia na inny dzień dopisuje wpisy i da się cofnąć tylko ją", async () => {
+    const { repo } = setup();
+    await repo.addMeal({ day: "2026-03-28", meal_type: "lunch", name: "Obiad", kcal: 700 });
+    await repo.addMeal({ day: "2026-03-29", meal_type: "lunch", name: "Zupa", kcal: 300 });
+    const ids = await repo.copyMealsTracked("2026-03-28", "2026-03-29");
+    expect(ids).toHaveLength(1);
+    expect((await repo.mealsForDay("2026-03-29")).map((m) => m.name)).toEqual(["Zupa", "Obiad"]);
+    expect(await repo.copyMealsTracked("2026-03-27", "2026-03-29")).toEqual([]);
+    await repo.removeMeals(ids);
+    expect((await repo.mealsForDay("2026-03-29")).map((m) => m.name)).toEqual(["Zupa"]);
+    expect(await repo.mealsForDay("2026-03-28")).toHaveLength(1);
+  });
+
   it("ostatnie produkty: najnowsze najpierw, bez powtórzeń i usuniętych", async () => {
     const { repo } = setup();
     const a = await repo.addFood({ name: "A", kcal_per_100g: 100 });
@@ -112,6 +125,26 @@ describe("Żywienie+ w repozytorium", () => {
     expect((await repo.recentFoods()).map((f) => f.name)).toEqual(["C", "A", "B"]);
     await repo.removeFood(c.id);
     expect((await repo.recentFoods(1)).map((f) => f.name)).toEqual(["A"]);
+  });
+
+  it("eat again: top foods for the meal type, hidden below 3 foods, ignores old and manual entries", async () => {
+    const { repo } = setup();
+    const a = await repo.addFood({ name: "A", kcal_per_100g: 100 });
+    const b = await repo.addFood({ name: "B", kcal_per_100g: 100 });
+    const c = await repo.addFood({ name: "C", kcal_per_100g: 100 });
+    const add = (day: string, type: "breakfast" | "dinner", f: { id: string; name: string }) =>
+      repo.addMeal({ day, meal_type: type, name: f.name, food_id: f.id, grams: 100, kcal: 100 });
+    await add("2026-11-10", "breakfast", a);
+    await add("2026-11-11", "breakfast", a);
+    await add("2026-11-11", "breakfast", b);
+    expect(await repo.eatAgain("2026-11-12", "breakfast")).toEqual([]); // only 2 foods
+    await add("2026-11-09", "breakfast", c);
+    await repo.addMeal({ day: "2026-11-09", meal_type: "breakfast", name: "ręcznie", kcal: 100 });
+    await add("2026-09-01", "breakfast", c); // outside the 30-day window
+    await add("2026-11-11", "dinner", c);
+    expect((await repo.eatAgain("2026-11-12", "breakfast")).map((f) => f.name)).toEqual(["A", "C", "B"]); // C also eaten at dinner: other meal types count, matching type is boosted
+    expect(await repo.eatAgain("2026-11-12", "dinner")).toHaveLength(3); // same foods, dinner-boosted C first
+    expect((await repo.eatAgain("2026-11-12", "breakfast", 2)).map((f) => f.name)).toEqual(["A", "C"]);
   });
 
   it("ulubione: przełącznik i sprzątanie po usunięciu produktu", async () => {
@@ -142,6 +175,23 @@ describe("Żywienie+ w repozytorium", () => {
     ]);
     expect((await repo.mealsForDay("2026-11-06"))[0]?.meal_type).toBe("post_workout");
     expect(await repo.applyTemplate("brak", "2026-11-06")).toBe(0);
+    // tracked apply returns exactly the new ids, so undo removes only them
+    const tracked = await repo.applyTemplateTracked(tpl.id, "2026-11-05");
+    expect(tracked).toHaveLength(2);
+    expect(await repo.mealsForDay("2026-11-05")).toHaveLength(4);
+    await repo.removeMeals(tracked);
+    expect(await repo.mealsForDay("2026-11-05")).toHaveLength(2);
+    expect(await repo.applyTemplateTracked("brak", "2026-11-05")).toEqual([]);
+    // scaled add (1.5×) and unique/renamed names
+    expect(await repo.applyTemplate(tpl.id, "2026-11-07", null, 1.5)).toBe(2);
+    expect((await repo.mealsForDay("2026-11-07"))[0]).toMatchObject({ name: "Owsianka", grams: 450 });
+    const dup = await repo.saveTemplate("śniadanie biegacza", "breakfast", source.map(mealToItem));
+    expect(dup.name).toBe("śniadanie biegacza (2)");
+    expect(await repo.renameTemplate(dup.id, "Śniadanie biegacza")).toBe("Śniadanie biegacza (2)");
+    expect(await repo.renameTemplate(dup.id, "  Po biegu ")).toBe("Po biegu");
+    expect(await repo.renameTemplate(dup.id, "   ")).toBe("");
+    expect(await repo.renameTemplate("brak", "X")).toBe("");
+    await repo.removeTemplate(dup.id);
     await repo.removeTemplate(tpl.id);
     expect(await repo.ownTemplates()).toEqual([]);
   });
@@ -410,4 +460,13 @@ describe("wpis z produktu i oceny pór dnia", () => {
     expect((await repo.findOrAddFood(genericToFoodInput(banan))).id).toBe(first.id);
     expect(await repo.ownFoods()).toHaveLength(2);
   });
+
+  it("serialises concurrent addWater calls into one row", async () => {
+    const { repo } = setup();
+    const results = await Promise.all([repo.addWater("2026-11-05", 250), repo.addWater("2026-11-05", 250)]);
+    expect(results).toEqual([250, 500]);
+    expect(await repo.waterFor("2026-11-05")).toBe(500);
+    expect(await repo.waterBetween("2026-11-05", "2026-11-05")).toEqual([{ day: "2026-11-05", ml: 500 }]);
+  });
+
 });

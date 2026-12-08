@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ComponentProps } from "react";
+import { controlClass } from "./control";
 import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 
 type FieldProps = ComponentProps<"input"> & {
@@ -48,13 +49,10 @@ export function Field({
           aria-describedby={
             [hintId, errorId].filter(Boolean).join(" ") || undefined
           }
-          className={[
-            "min-h-10 w-full rounded-control border bg-surface px-3 text-md text-ink placeholder:text-muted pointer-coarse:min-h-11",
-            "focus-visible:border-accent focus-visible:outline-offset-0",
-            error ? "border-bad" : "border-line-strong",
-            numeric ? "font-numeric" : "",
-            reveal ? "pr-16" : "",
-          ].join(" ")}
+          className={controlClass({
+            error: Boolean(error),
+            className: ["w-full", numeric ? "font-numeric" : "", reveal ? "pr-16" : ""].filter(Boolean).join(" "),
+          })}
           {...props}
           onFocus={(event) => {
             onFocus?.(event);

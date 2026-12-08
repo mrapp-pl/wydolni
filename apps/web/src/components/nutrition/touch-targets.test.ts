@@ -9,6 +9,9 @@ describe("linki w żywieniu — cel dotykowy", () => {
   it("„Zmień w profilu” w SettingsCard", () => {
     expect(read("SettingsCard.tsx")).toMatch(/href="\/app\/profil" className="[^"]*pointer-coarse:min-h-11/);
   });
+  it("link „z celu” w DayTargetCard (#1286)", () => {
+    expect(read("DayTargetCard.tsx")).toMatch(/href="\/app\/cele" className="[^"]*pointer-coarse:min-h-11/);
+  });
   it("link do źródła produktów w FoodPicker", () => {
     expect(read("FoodPicker.tsx")).toMatch(/GENERIC_FOODS_SOURCE\.url[^>]*className="[^"]*pointer-coarse:min-h-11/);
   });

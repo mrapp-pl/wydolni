@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GENERIC_FOODS, genericFood } from "./generic-foods";
-import { DISH_FOODS, POLISH_DISHES, SEARCHABLE_FOODS, dishAsFood, dishServing } from "./polish-dishes";
+import { DISH_FOODS, POLISH_DISHES, SEARCHABLE_FOODS, dishAsFood, dishDetails, dishServing } from "./polish-dishes";
 
 describe("Polish dishes", () => {
   it("has about 25 dishes with unique prefixed codes that never clash with generic foods", () => {
@@ -54,5 +54,14 @@ describe("Polish dishes", () => {
   it("is exposed through the searchable food list next to the generic foods", () => {
     expect(SEARCHABLE_FOODS).toHaveLength(GENERIC_FOODS.length + DISH_FOODS.length);
     expect(SEARCHABLE_FOODS.some((f) => f.name === "Bigos")).toBe(true);
+  });
+
+  it("gives serving details and named ingredients for a dish, null otherwise", () => {
+    const d = dishDetails("danie-bigos")!;
+    expect(d.servingLabel).toContain("talerz");
+    expect(d.ingredients.length).toBe(6);
+    expect(d.ingredients.every((x) => x.name.length > 0 && x.grams > 0)).toBe(true);
+    expect(d.kcal).toBe(Math.round(dishServing(POLISH_DISHES.find((x) => x.code === "danie-bigos")!).kcal));
+    expect(dishDetails("jajko")).toBeNull();
   });
 });

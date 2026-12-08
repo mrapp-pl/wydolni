@@ -42,7 +42,7 @@ export function PortionStepper({
       onPress={() => nudge(dir)}
       style={({ pressed }) => ({
         width: layout.touch,
-        height: layout.touch,
+        minHeight: layout.touch,
         alignItems: "center",
         justifyContent: "center",
         borderRadius: radius.pill,

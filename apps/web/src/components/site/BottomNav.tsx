@@ -61,7 +61,7 @@ export function BottomNav({
   return (
     <nav
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] wide:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] wide:hidden print:hidden"
     >
       <ul className="grid grid-cols-5">
         {tabs.map((item) => {
@@ -87,8 +87,8 @@ export function BottomNav({
               <Icon name="more" size={22} />
               {moreLabel}
             </summary>
-            <ul className={`fixed inset-x-0 ${ABOVE_BOTTOM_NAV} z-20 max-h-[calc(100dvh-8rem)] overflow-y-auto border-t border-line bg-surface px-4 pb-2`}>
-              <li aria-hidden className="sticky top-0 z-10 -mx-4 bg-surface px-4 pb-1 pt-3 text-sm font-semibold text-ink">
+            <ul className={`fixed inset-x-0 ${ABOVE_BOTTOM_NAV} z-20 max-h-[calc(100dvh-8rem)] overflow-y-auto border-t border-line bg-surface pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-2`}>
+              <li aria-hidden className="sticky top-0 z-10 -ml-[max(1rem,env(safe-area-inset-left))] -mr-[max(1rem,env(safe-area-inset-right))] bg-surface pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-1 pt-3 text-sm font-semibold text-ink">
                 {sheetTitle}
               </li>
               {sheet.map((item, index) => {

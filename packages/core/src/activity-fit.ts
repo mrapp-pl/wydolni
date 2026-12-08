@@ -4,6 +4,7 @@
 // i scala tętno z komunikatów HR (np. pas tętna zapisany osobno).
 
 import { Decoder, Stream } from "@garmin/fitsdk";
+import { sportFromKey } from "./sport-map";
 import {
   ActivityParseError,
   isRunLike,
@@ -34,13 +35,9 @@ export function fitSport(sport: unknown, subSport: unknown): ActivitySport {
     if (sub === "trail") return "trail_run";
     return "run";
   }
-  if (s === "walking") return "walk";
-  if (s === "hiking") return "hike";
-  if (s === "cycling" || s === "eBiking") return "ride";
-  if (s === "swimming") return "swim";
-  if (s === "training" && sub === "strengthTraining") return "strength";
   if (s === "") return "run";
-  return "other";
+  if (s === "training") return sub === "strengthTraining" ? "strength" : "other";
+  return sportFromKey(s);
 }
 
 /** Kadencja z FIT: pole całkowite + ułamek; dla biegu urządzenia zapisują ją na jedną nogę. */

@@ -14,4 +14,15 @@ describe("CardGridItem", () => {
     expect(items[0]).not.toContain("col-span-2");
     expect(items[1]).toContain("col-span-2");
   });
+
+  it("fillRow=\"sm\" spans only from the sm breakpoint, so a one-column phone grid keeps one column", () => {
+    const html = renderToStaticMarkup(
+      <CardGrid>
+        <CardGridItem fillRow="sm">a</CardGridItem>
+      </CardGrid>,
+    );
+    const item = html.match(/<li[^>]*>/)?.[0] ?? "";
+    expect(item).toContain("sm:col-span-2");
+    expect(item).not.toMatch(/(^|[\s"])col-span-2/);
+  });
 });

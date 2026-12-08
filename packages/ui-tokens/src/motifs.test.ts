@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROUTE_PROFILES, routePoints, routeSegments } from "./motifs";
+import { elevationBars, paceRhythmBars, ROUTE_PROFILES, routePoints, routeSegments } from "./motifs";
 
 describe("route motif geometry", () => {
   it("is deterministic and cycles through the fixed profiles", () => {
@@ -28,5 +28,45 @@ describe("route motif geometry", () => {
     const [flat, down] = routeSegments([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 10 }]);
     expect(flat!.angleDeg).toBeCloseTo(0);
     expect(down!.angleDeg).toBeCloseTo(45);
+  });
+});
+
+describe("pace rhythm bars", () => {
+  it("makes the fastest split the tallest and clamps slow or invalid ones", () => {
+    const bars = paceRhythmBars([300, 310, 400, 0, Number.NaN], 32);
+    expect(bars[0]).toBe(32);
+    expect(bars[1]!).toBeLessThan(32);
+    expect(bars[2]!).toBeLessThan(bars[1]!);
+    expect(bars[3]).toBeCloseTo(32 * 0.35);
+    expect(bars[4]).toBeCloseTo(32 * 0.35);
+  });
+  it("handles empty and all-invalid input", () => {
+    expect(paceRhythmBars([], 32)).toEqual([]);
+    expect(paceRhythmBars([0, 0], 32)).toEqual([11.2, 11.2]);
+  });
+});
+
+describe("elevation bars geometry", () => {
+  it("returns nothing for fewer than two usable samples", () => {
+    expect(elevationBars([])).toEqual([]);
+    expect(elevationBars([100])).toEqual([]);
+    expect(elevationBars([100, Number.NaN])).toEqual([]);
+  });
+  it("scales the lowest point to the minimum share and the highest to the full height", () => {
+    const bars = elevationBars([100, 120, 140, 160], 4, 40, 0.25);
+    expect(bars).toEqual([10, 20, 30, 40]);
+  });
+  it("draws a flat route at mid-height", () => {
+    expect(elevationBars([50, 50, 50], 3, 40)).toEqual([20, 20, 20]);
+  });
+  it("averages many samples into at most `columns` bars", () => {
+    const samples = Array.from({ length: 500 }, (_, i) => i);
+    const bars = elevationBars(samples, 40, 40);
+    expect(bars).toHaveLength(40);
+    expect(bars[0]).toBeLessThan(bars[39]!);
+    expect(Math.max(...bars)).toBe(40);
+  });
+  it("never has more columns than samples", () => {
+    expect(elevationBars([1, 2, 3], 40)).toHaveLength(3);
   });
 });

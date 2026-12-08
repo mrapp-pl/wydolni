@@ -20,7 +20,7 @@ import { WeightGoalCard } from "./WeightGoalCard";
 export function GoalsScreen() {
   const { data, today, error, reload } = useLocalData(loadGoals);
   const { states } = useConsents();
-  if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
   const health = states.health_data.granted;
   const weightRow = data.active.find((g) => g.kind === GOAL_KIND_DB.weight) ?? null;
   const view = weightGoalView(weightRow, data.data, today, data.week);

@@ -5,7 +5,10 @@
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
+import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import type { AmountUnit } from "@wydolni/core/meals";
+import type { MealTimeSample } from "@wydolni/core/meal-type-habits";
+import { scaleTemplateItems, uniqueTemplateName } from "@wydolni/core/meal-template";
 import { personalPortions, portionEventsFromMeals, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { addWater as addWaterMl } from "@wydolni/core/water";
 import { Constants, type Enums, type Json, type Tables } from "@wydolni/db";
@@ -23,6 +26,11 @@ export type MealTemplate = Tables<"meal_templates">;
 export type WaterDay = Tables<"water_days">;
 
 /** Kolejność grup posiłków w dniu (Śniadanie … Po treningu) — jak enum w bazie. */
+/** "Eat again" chips: look-back window, most chips shown, fewest foods before they appear. */
+export const EAT_AGAIN_DAYS = 30;
+export const EAT_AGAIN_MAX = 5;
+export const EAT_AGAIN_MIN = 3;
+
 export const MEAL_TYPES: readonly MealType[] = Constants.public.Enums.meal_type;
 
 export type NutritionDayKind = "rest" | "easy" | "quality" | "long" | "race";
@@ -315,6 +323,7 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
   const favorites = localCollection<FoodFavorite>(store, "food_favorites", options);
   const templates = localCollection<MealTemplate>(store, "meal_templates", options);
   const water = localCollection<WaterDay>(store, "water_days", options);
+  let waterQueue: Promise<void> = Promise.resolve();
 
   return {
     meals,
@@ -354,17 +363,63 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
      * do innej pory (`toType`). Wartości to te same migawki co w oryginale. Zwraca liczbę skopiowanych wpisów.
      */
     async copyMeals(fromDay: string, toDay: string, options: { fromType?: MealType | null; toType?: MealType | null } = {}) {
+      return (await this.copyMealsTracked(fromDay, toDay, options)).length;
+    },
+
+    /** Jak `copyMeals`, ale zwraca identyfikatory nowych wpisów (żeby dało się cofnąć dokładnie tę kopię). */
+    async copyMealsTracked(fromDay: string, toDay: string, options: { fromType?: MealType | null; toType?: MealType | null } = {}) {
       const source = await meals.list((m) => mine(m) && m.day === fromDay && (!options.fromType || m.meal_type === options.fromType));
+      const ids: string[] = [];
       for (const m of source) {
-        await meals.insert(mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type }));
+        const row = await meals.insert(mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type }));
+        ids.push(row.id);
       }
-      return source.length;
+      return ids;
+    },
+
+    /**
+     * The user's logged entries from 60 days before `day` up to 30 days after it, as plain log entries.
+     * Feeds the "copy from…" picker (which days have meals) and the "already added" check; nothing is stored.
+     */
+    async copyLog(day: string): Promise<FoodLogEntry[]> {
+      const from = addDays(day, -COPY_SOURCE_DAYS);
+      const to = addDays(day, 30);
+      const rows = await meals.list((r) => mine(r) && r.day >= from && r.day <= to);
+      return rows.map((r) => ({ day: r.day, mealType: r.meal_type, foodId: r.food_id ?? r.recipe_id ?? null, name: r.name, grams: r.grams, kcal: r.kcal ?? 0, proteinG: r.protein_g ?? null }));
+    },
+
+    /** Usuwa wskazane wpisy (cofnięcie kopii); inne wpisy dnia zostają nietknięte. */
+    async removeMeals(ids: readonly string[]) {
+      for (const id of ids) await meals.remove(id);
+    },
+
+    /** Own meals of the 30 days up to `day` as (type, time) samples; feeds `learnedMealTypeForHour`. Nothing is stored. */
+    async mealTimeSamples(day: string): Promise<MealTimeSample<Meal["meal_type"]>[]> {
+      const from = addDays(day, -30);
+      const rows = await meals.list((r) => mine(r) && r.day >= from && r.day <= day);
+      return rows.map((r) => ({ meal_type: r.meal_type, at: r.eaten_at ?? r.created_at }));
     },
 
     /** Ostatnio zapisane pory posiłków (z 14 dni przed `day`) — podpowiedź „jak ostatnio”. */
     async lastMeals(day: string): Promise<LastMeal[]> {
       const from = addDays(day, -14);
       return lastMealsByType(await meals.list((r) => mine(r) && r.day >= from && r.day < day), day);
+    },
+
+    /**
+     * "Eat again": the user's own foods ranked by frequency and recency within a meal type (last 30 days up to
+     * `day`). Returns nothing with fewer than `EAT_AGAIN_MIN` foods, so the chips only show once they are useful.
+     */
+    async eatAgain(day: string, mealType: MealType, limit = EAT_AGAIN_MAX): Promise<Food[]> {
+      const from = addDays(day, -EAT_AGAIN_DAYS);
+      const [rows, own] = await Promise.all([meals.list((r) => mine(r) && r.day >= from && r.day <= day), foods.list((f) => f.owner_id === LOCAL_USER_ID)]);
+      const byId = new Map(own.map((f) => [f.id, f]));
+      const ranked = rankLoggedFoods(
+        rows.flatMap((r) => (r.food_id && byId.has(r.food_id) ? [{ day: r.day, mealType: r.meal_type, foodId: r.food_id, name: r.name, grams: r.grams, kcal: r.kcal ?? 0 }] : [])),
+        { today: day, mealType },
+      );
+      const all = ranked.flatMap((r) => (r.foodId ? [byId.get(r.foodId)!] : []));
+      return all.length >= EAT_AGAIN_MIN ? all.slice(0, limit) : [];
     },
 
     /** Ostatnio jedzone własne produkty (najnowsze najpierw, bez powtórzeń, tylko istniejące). */
@@ -400,23 +455,41 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     },
 
     /** Zapisuje zestaw pozycji (np. całe śniadanie) jako jeden szablon posiłku. */
-    saveTemplate(name: string, mealType: MealType | null, items: MealTemplateItem[]) {
+    async saveTemplate(name: string, mealType: MealType | null, items: MealTemplateItem[]) {
+      const existing = (await templates.list(mine)).map((t) => t.name);
       return templates.insert({
         user_id: LOCAL_USER_ID,
-        name: name.trim(),
+        name: uniqueTemplateName(name, existing) || "Szablon",
         meal_type: mealType,
         items: items.map((i) => ({ ...i, name: i.name.trim() })) as unknown as Json,
       });
     },
 
     /** Dodaje pozycje szablonu do dnia (do pory szablonu albo wskazanej); zwraca liczbę dodanych wpisów. */
-    async applyTemplate(id: string, day: string, mealType?: MealType | null) {
+    async applyTemplate(id: string, day: string, mealType?: MealType | null, scale = 1) {
+      return (await this.applyTemplateTracked(id, day, mealType, scale)).length;
+    },
+
+    /** Like `applyTemplate`, but returns the ids of the new entries so exactly this application can be undone. */
+    async applyTemplateTracked(id: string, day: string, mealType?: MealType | null, scale = 1) {
       const template = await templates.get(id);
-      if (!template) return 0;
-      const items = parseTemplateItems(template.items);
+      if (!template) return [];
+      const items = scaleTemplateItems(parseTemplateItems(template.items), scale);
       const type = mealType ?? template.meal_type ?? "snack";
-      for (const item of items) await meals.insert(mealRow({ ...item, day, meal_type: type }));
-      return items.length;
+      const ids: string[] = [];
+      for (const item of items) ids.push((await meals.insert(mealRow({ ...item, day, meal_type: type }))).id);
+      return ids;
+    },
+
+    /** Renames a template; the name is normalised and made unique among the user's other templates. Returns the saved name ("" = rejected). */
+    async renameTemplate(id: string, name: string): Promise<string> {
+      const template = await templates.get(id);
+      if (!template) return "";
+      const others = (await templates.list(mine)).filter((t) => t.id !== id).map((t) => t.name);
+      const next = uniqueTemplateName(name, others);
+      if (next === "") return "";
+      await templates.update(id, { name: next });
+      return next;
     },
 
     removeTemplate(id: string) {
@@ -424,22 +497,33 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     },
 
     async waterFor(day: string): Promise<number> {
-      return (await water.list((w) => mine(w) && w.day === day))[0]?.ml ?? 0;
+      const rows = await water.list((w) => mine(w) && w.day === day);
+      return rows.reduce((sum, w) => sum + w.ml, 0);
     },
 
     /** Stored water values for days in [from, to] (days without a row are absent). */
     async waterBetween(from: string, to: string): Promise<{ day: string; ml: number }[]> {
       const rows = await water.list((w) => mine(w) && w.day >= from && w.day <= to);
-      return rows.map((w) => ({ day: w.day, ml: w.ml }));
+      const byDay = new Map<string, number>();
+      for (const w of rows) byDay.set(w.day, (byDay.get(w.day) ?? 0) + w.ml);
+      return [...byDay].map(([day, ml]) => ({ day, ml }));
     },
 
     /** Dodaje (albo odejmuje) wodę w danym dniu; zwraca nowy stan w ml (0…10 000). */
-    async addWater(day: string, deltaMl: number): Promise<number> {
-      const current = (await water.list((w) => mine(w) && w.day === day))[0];
-      const ml = addWaterMl(current?.ml ?? 0, deltaMl);
-      if (current) await water.update(current.id, { ml });
-      else await water.insert({ user_id: LOCAL_USER_ID, day, ml });
-      return ml;
+    addWater(day: string, deltaMl: number): Promise<number> {
+      // Serialised per repo: two quick taps must not both read "no row" and insert twice.
+      const run = waterQueue.then(async () => {
+        const rows = await water.list((w) => mine(w) && w.day === day);
+        const [current, ...extra] = rows;
+        const ml = addWaterMl(rows.reduce((sum, w) => sum + w.ml, 0), deltaMl);
+        if (current) {
+          await water.update(current.id, { ml });
+          for (const dup of extra) await water.remove(dup.id);
+        } else await water.insert({ user_id: LOCAL_USER_ID, day, ml });
+        return ml;
+      });
+      waterQueue = run.then(() => undefined, () => undefined);
+      return run;
     },
 
     /** Własne produkty użytkownika (także zapisane z Open Food Facts), alfabetycznie. */

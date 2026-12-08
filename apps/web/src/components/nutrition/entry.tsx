@@ -8,6 +8,7 @@ import type { Food } from "@wydolni/data/nutrition";
 import { foodEntry } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Field } from "@/components/ui/Field";
+import { PortionSlider } from "@/components/ui/PortionSlider";
 import { checkNumber, fmt, toField, type NumberCheck } from "./format";
 import { Select } from "./ui";
 
@@ -62,8 +63,10 @@ export type AmountState = ReturnType<typeof useAmount>;
 /** Pole ilości + wybór jednostki (gdy produkt zna porcję albo sztukę). */
 export function AmountFields({ food, amount, showErrors }: { food: Food; amount: AmountState; showErrors: boolean }) {
   const sizes: Record<AmountUnit, number | null> = { g: null, serving: food.serving_g, piece: food.piece_g };
+  const grams = amount.check.value ?? 100;
   return (
-    <div className="grid max-w-md grid-cols-2 gap-3">
+    <div className="flex max-w-md flex-col gap-3">
+    <div className="grid grid-cols-2 gap-3">
       <Field
         label={t("nutrition.add.amount")}
         inputMode="decimal"
@@ -83,6 +86,18 @@ export function AmountFields({ food, amount, showErrors }: { food: Food; amount:
       ) : (
         <div className="flex flex-col justify-end pb-3 text-md text-muted">{t("nutrition.add.units.g")}</div>
       )}
+    </div>
+    {amount.unit === "g" ? (
+      <PortionSlider
+        label={t("nutrition.add.portionSlider")}
+        decreaseLabel={t("nutrition.add.portionLess")}
+        increaseLabel={t("nutrition.add.portionMore")}
+        value={grams}
+        min={10}
+        max={Math.max(1000, Math.ceil(grams))}
+        onChange={(g) => amount.setAmountText(toField(g))}
+      />
+    ) : null}
     </div>
   );
 }

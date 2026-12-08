@@ -142,3 +142,12 @@ export function loadStatus(series: LoadSeries): LoadStatus {
     spike: acuteChronic !== null && acuteChronic > 1.5,
   };
 }
+
+/**
+ * Load status for `today` from per-day run totals (date + seconds), e.g. the phone/web `executed` list.
+ * RPE is unknown there, so every session load is estimated. Empty input -> `noData`.
+ */
+export function runLoadStatus(days: readonly { date: string; durationS: number }[], today: string): LoadStatus {
+  const activities: LoadActivity[] = days.map((d) => ({ date: d.date, durationS: d.durationS, rpe: null, sport: "run" }));
+  return loadStatus(loadSeries(activities, addDays(today, -27), today));
+}

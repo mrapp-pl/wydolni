@@ -108,3 +108,22 @@ export const DISH_FOODS: readonly GenericFood[] = POLISH_DISHES.map(dishAsFood);
 
 /** Generic foods plus dishes — what the meal-log search should rank. */
 export const SEARCHABLE_FOODS: readonly GenericFood[] = [...GENERIC_FOODS, ...DISH_FOODS];
+
+export interface DishDetails {
+  servingLabel: string;
+  servingG: number;
+  kcal: number;
+  ingredients: { name: string; grams: number }[];
+}
+
+/** Serving label, weight, kcal and ingredient breakdown for a dish code (`danie-…`); null for anything else. */
+export function dishDetails(code: string): DishDetails | null {
+  const dish = POLISH_DISHES.find((x) => x.code === code);
+  if (!dish) return null;
+  const s = dishServing(dish);
+  const ingredients = dish.ingredients.flatMap((x) => {
+    const f = genericFood(x.food);
+    return f ? [{ name: f.name, grams: x.grams }] : [];
+  });
+  return { servingLabel: dish.servingLabel, servingG: Math.round(s.grams), kcal: Math.round(s.kcal), ingredients };
+}

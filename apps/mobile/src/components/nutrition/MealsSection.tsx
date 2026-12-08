@@ -2,16 +2,19 @@
 
 import { useState } from "react";
 import { View } from "react-native";
-import { addDays } from "@wydolni/core/local-day";
-import { type AmountUnit, amountUnits } from "@wydolni/core/meals";
+import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
+import { mealBalanceNotes } from "@wydolni/core/meal-score";
+import { type AmountUnit, amountUnits, rescaleMealValues } from "@wydolni/core/meals";
 import { MEAL_TYPES, mealToItem, type Food, type Meal, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import { foodEntry, type MealGroup } from "@wydolni/data/nutrition-day";
 import { space } from "@wydolni/ui-tokens";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { useToast } from "@/components/ui/Toast";
+import { CopyFromDay } from "./CopyFromDay";
 import { Chips, Row, fmt, readNumber } from "./parts";
 
 const UNITS: readonly string[] = ["g", "serving", "piece"];
@@ -27,7 +30,7 @@ function amountText(m: Meal): string | undefined {
   return [count, grams].filter(Boolean).join(" · ") || undefined;
 }
 
-/** Edycja wpisu: z produktu — ilość (przeliczenie z produktu); inaczej nazwa i kcal. */
+/** Edycja wpisu: z produktu — ilość (przeliczenie z produktu); z przepisu — liczba porcji (makro przeliczone proporcjonalnie); inaczej nazwa, kcal i makro. */
 function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; repo: NutritionRepo; onDone: () => void }) {
   const food = meal.food_id ? (foods.find((f) => f.id === meal.food_id) ?? null) : null;
   const initialUnit: AmountUnit = meal.amount_unit && UNITS.includes(meal.amount_unit) ? (meal.amount_unit as AmountUnit) : "g";
@@ -36,7 +39,18 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const [amount, setAmount] = useState(fmt((initialUnit === "g" ? meal.grams : meal.servings) ?? 100).replace(/\s/g, ""));
   const [name, setName] = useState(meal.name);
   const [kcal, setKcal] = useState(fmt(meal.kcal ?? 0, 0).replace(/\s/g, ""));
+  const [protein, setProtein] = useState(meal.protein_g === null ? "" : fmt(meal.protein_g).replace(/\s/g, ""));
+  const [carbs, setCarbs] = useState(meal.carbs_g === null ? "" : fmt(meal.carbs_g).replace(/\s/g, ""));
+  const [fat, setFat] = useState(meal.fat_g === null ? "" : fmt(meal.fat_g).replace(/\s/g, ""));
+  const [servingsText, setServingsText] = useState(fmt(meal.servings ?? 1).replace(/\s/g, ""));
+  const [dayText, setDayText] = useState(meal.day);
   const [tried, setTried] = useState(false);
+  const day = parseMealDay(dayText);
+  const isRecipe = !food && meal.recipe_id !== null;
+  const sv = readNumber(servingsText, 0.1, 50);
+  const p = readNumber(protein, 0, 1000);
+  const c = readNumber(carbs, 0, 1000);
+  const fa = readNumber(fat, 0, 1000);
   const a = readNumber(amount, 0.1, 5000);
   const k = readNumber(kcal, 0, 10000);
   const entry = food && a !== null && !Number.isNaN(a) ? foodEntry(food, a, unit) : null;
@@ -44,13 +58,18 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
 
   async function save() {
     setTried(true);
-    const base = { ...mealToItem(meal), day: meal.day, meal_type: mealType };
+    if (!day) return;
+    const base = { ...mealToItem(meal), day, meal_type: mealType };
     if (food) {
       if (!entry) return;
       await repo.updateMeal(meal.id, { ...base, name: food.name, ...entry });
+    } else if (isRecipe) {
+      if (sv === null || Number.isNaN(sv)) return;
+      const scaled = rescaleMealValues({ kcal: meal.kcal, protein_g: meal.protein_g, carbs_g: meal.carbs_g, fat_g: meal.fat_g }, meal.servings, sv);
+      await repo.updateMeal(meal.id, { ...base, servings: sv, amount_unit: "serving", ...scaled, kcal: scaled.kcal ?? 0 });
     } else {
-      if (!name.trim() || k === null || Number.isNaN(k)) return;
-      await repo.updateMeal(meal.id, { ...base, name, kcal: k });
+      if (!name.trim() || k === null || Number.isNaN(k) || Number.isNaN(p) || Number.isNaN(c) || Number.isNaN(fa)) return;
+      await repo.updateMeal(meal.id, { ...base, name, kcal: k, protein_g: p, carbs_g: c, fat_g: fa });
     }
     onDone();
   }
@@ -59,6 +78,19 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
     <View style={{ gap: space.sm, paddingVertical: space.sm }}>
       <AppText variant="label">{t("nutrition.meals.editTitle")}</AppText>
       <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={setMealType} />
+      <Chips
+        label={t("nutrition.meals.day")}
+        options={mealDayChoices(localDay()).map((choice) => ({ value: choice.day, label: t(`nutrition.meals.dayChoices.${choice.offset}`) }))}
+        value={day}
+        onChange={setDayText}
+      />
+      <Field
+        label={t("nutrition.meals.day")}
+        value={dayText}
+        onChangeText={setDayText}
+        autoCapitalize="none"
+        error={tried && !day ? t("nutrition.meals.dayInvalid") : undefined}
+      />
       {food ? (
         <>
           {units.length > 1 ? (
@@ -82,6 +114,15 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
           />
           {entry ? <AppText variant="number">{t("nutrition.kcal", { value: fmt(entry.kcal, 0) })}</AppText> : null}
         </>
+      ) : isRecipe ? (
+        <Field
+          label={t("nutrition.add.servings")}
+          keyboardType="decimal-pad"
+          numeric
+          value={servingsText}
+          onChangeText={setServingsText}
+          error={tried && (sv === null || Number.isNaN(sv)) ? t("nutrition.errors.range", { min: 0.1, max: 50 }) : undefined}
+        />
       ) : (
         <>
           <Field label={t("nutrition.add.name")} marker="required" value={name} onChangeText={setName} error={tried && !name.trim() ? t("nutrition.errors.required") : undefined} />
@@ -93,6 +134,9 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
             onChangeText={setKcal}
             error={tried && (k === null || Number.isNaN(k)) ? t("nutrition.errors.number") : undefined}
           />
+          <Field label={t("nutrition.add.protein")} keyboardType="decimal-pad" numeric value={protein} onChangeText={setProtein} error={tried && Number.isNaN(p) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
+          <Field label={t("nutrition.add.carbs")} keyboardType="decimal-pad" numeric value={carbs} onChangeText={setCarbs} error={tried && Number.isNaN(c) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
+          <Field label={t("nutrition.add.fat")} keyboardType="decimal-pad" numeric value={fat} onChangeText={setFat} error={tried && Number.isNaN(fa) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
         </>
       )}
       <Button label={t("nutrition.meals.save")} onPress={() => void save()} />
@@ -101,16 +145,33 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   );
 }
 
-export function MealsSection({ day, groups, foods, repo, onSaved }: { day: string; groups: MealGroup[]; foods: Food[]; repo: NutritionRepo; onSaved: () => void }) {
+export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { day: string; groups: MealGroup[]; foods: Food[]; repo: NutritionRepo; onSaved: () => void; onRemove: (meal: Meal) => void }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [copyWhat, setCopyWhat] = useState<"all" | MealType>("all");
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
   const [templateName, setTemplateName] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  const toast = useToast();
 
-  async function copyYesterday() {
-    const count = await repo.copyMeals(addDays(day, -1), day, { fromType: copyWhat === "all" ? null : copyWhat });
-    setStatus(count > 0 ? t("nutrition.meals.copied", { count }) : t("nutrition.meals.copyNothing"));
+  async function copyAcross(direction: "fromYesterday" | "toTomorrow") {
+    const [fromDay, toDay] = direction === "fromYesterday" ? [addDays(day, -1), day] : [day, addDays(day, 1)];
+    const ids = await repo.copyMealsTracked(fromDay, toDay, { fromType: copyWhat === "all" ? null : copyWhat });
+    finishCopy(ids, direction === "fromYesterday" ? tp("nutrition.meals.copied", ids.length) : tp("nutrition.meals.copiedTo", ids.length, { day: toDay }));
+  }
+
+  function finishCopy(ids: string[], done: string) {
+    setStatus(ids.length > 0 ? done : t("nutrition.meals.copyNothing"));
+    if (ids.length > 0) {
+      toast.show({
+        message: done,
+        undoLabel: t("common.undo"),
+        onUndo: () =>
+          void repo.removeMeals(ids).then(() => {
+            setStatus(null);
+            onSaved();
+          }),
+      });
+    }
     onSaved();
   }
 
@@ -125,27 +186,27 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
   return (
     <Card>
       <AppText variant="title">{t("nutrition.meals.title")}</AppText>
-      {groups.length === 0 ? <AppText tone="muted">{t("nutrition.meals.empty")}</AppText> : null}
+      {groups.length === 0 ? (
+        <View style={{ gap: space.sm }}>
+          <AppText tone="muted">{t("nutrition.meals.empty")}</AppText>
+          <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyAcross("fromYesterday")} />
+        </View>
+      ) : null}
       {groups.map((g) => {
-        const reasons = g.score?.reasons.filter((r) => r.effect !== 0 || r.code === "preWorkout" || r.code === "sugarNatural") ?? [];
+        const reasons = mealBalanceNotes(g.score);
         return (
           <View key={g.type} style={{ gap: space.xs }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <AppText variant="label" style={{ flex: 1 }}>
                 {t(`nutrition.meals.types.${g.type}`)}
               </AppText>
-              {g.score ? (
-                <AppText variant="number" accessibilityLabel={t("nutrition.meals.scoreLabel", { value: g.score.score })}>
-                  {t("nutrition.meals.score", { value: g.score.score })}
-                </AppText>
-              ) : null}
-              <AppText variant="number" tone="muted" numberOfLines={1}>
+              <AppText variant="number" tone="muted" numberOfLines={1} adjustsFontSizeToFit>
                 {t("nutrition.kcal", { value: fmt(g.totals.kcal, 0) })}
               </AppText>
             </View>
             {reasons.length > 0 ? (
               <AppText variant="caption" tone="muted">
-                {reasons.map((r) => t(`nutrition.quality.reasons.${r.code}`)).join(" · ")}
+                {reasons.map((code) => t(`nutrition.quality.reasons.${code}`)).join(" · ")}
               </AppText>
             ) : null}
             {g.meals.map((m) =>
@@ -169,7 +230,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
                   onEdit={() => setEditing(m.id)}
                   editLabel={t("nutrition.meals.edit", { name: m.name })}
                   removeLabel={t("nutrition.removeItem", { name: m.name })}
-                  onRemove={() => void repo.removeMeal(m.id).then(onSaved)}
+                  onRemove={() => onRemove(m)}
                 />
               ),
             )}
@@ -200,7 +261,9 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
           value={copyWhat}
           onChange={setCopyWhat}
         />
-        <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyYesterday()} />
+        <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyAcross("fromYesterday")} />
+        <Button label={t("nutrition.meals.copyToTomorrow")} variant="secondary" onPress={() => void copyAcross("toTomorrow")} />
+        <CopyFromDay day={day} repo={repo} what={copyWhat} onCopied={(ids) => finishCopy(ids, tp("nutrition.meals.copied", ids.length))} />
       </View>
       {status ? (
         <AppText accessibilityLiveRegion="polite">{status}</AppText>

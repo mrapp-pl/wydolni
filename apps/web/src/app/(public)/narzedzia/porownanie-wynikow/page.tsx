@@ -5,6 +5,7 @@ import { faqJsonLd } from "@/components/calc/faq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/narzedzia/porownanie-wynikow";
 
@@ -38,11 +39,11 @@ export default function ResultComparePage() {
         <ResultCompareTool />
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.resultCompare.seoHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.resultCompare.seoHeading")}</SectionTitle>
         <p className="text-md text-ink">{t("calc.resultCompare.seoText")}</p>
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.resultCompare.faqTitle")}</h2>
+        <SectionTitle size="lg">{t("calc.resultCompare.faqTitle")}</SectionTitle>
         {faq.map((f) => (
           <div key={f.q}>
             <h3 className="text-md font-semibold text-ink">{f.q}</h3>

@@ -211,6 +211,24 @@ export function streakShieldNote(streak: StreakSummary): "ready" | "used" | "pla
   return streak.shieldsUsed > 0 ? "used" : "plain";
 }
 
+/** Lines of the "how rest shields work" explanation; the app maps each key to its translated copy. */
+export type StreakExplainLine = "rule" | "shieldReady" | "shieldUsed" | "shieldNone" | "currentWeek" | "comebackStart";
+
+export interface StreakExplainer {
+  /** Weeks with a run needed to earn one shield (`{count}` in the copy). */
+  shieldEvery: number;
+  /** 2–3 plain lines, in reading order; never shaming. */
+  lines: StreakExplainLine[];
+}
+
+/** Display model for the tap-to-explain sheet on the streak tile; null when the tile is hidden (no running at all). */
+export function streakExplainer(streak: StreakSummary): StreakExplainer | null {
+  if (streak.kind === "none") return null;
+  if (streak.kind === "comeback") return { shieldEvery: SHIELD_EVERY_WEEKS, lines: ["comebackStart", "rule"] };
+  const status = streak.shieldAvailable ? "shieldReady" : streak.shieldsUsed > 0 ? "shieldUsed" : "shieldNone";
+  return { shieldEvery: SHIELD_EVERY_WEEKS, lines: ["rule", status, "currentWeek"] };
+}
+
 /** A weekly average rests on at least this many measured days; below it there is no number and no conclusion. */
 export const MIN_DAYS_FOR_AVERAGE = 3;
 
@@ -280,4 +298,54 @@ export function weightChangeKg(
   if (weights.length < 2) return null;
   const change = round1(weights[weights.length - 1]! - weights[0]!);
   return change === 0 ? 0 : change;
+}
+
+export interface LastWeekInput {
+  today: string;
+  /** the seven days (Mon–Sun) of the previous week, planned vs done */
+  days: readonly RecapDay[];
+  /** run km in the week before the previous one; null = unknown */
+  weekBeforeKm: number | null;
+  /** dates with any run, used for the weekly streak */
+  activeDates: readonly string[];
+  /** wellness rows (weight, resting HR, HRV, sleep) — pass only with the health-data consent */
+  wellness: readonly { day: string; weight_kg?: number | null; resting_hr?: number | null; hrv_ms?: number | null; sleep_minutes?: number | null }[] | null;
+}
+
+export interface LastWeekRecapView {
+  recap: WeekRecap;
+  streak: number;
+  recovery: RecoveryAverages | null;
+  weightChangeKg: number | null;
+  hint: "low" | "rhrUp" | "good" | null;
+}
+
+/** Monday of the previous week. */
+export function lastWeekStart(today: string): string {
+  return addDays(startOfWeek(today), -7);
+}
+
+/**
+ * "Last week" card (Mon–Wed): the previous week against the plan and the week before, the weekly streak and — only when
+ * `wellness` is given (health consent) — recovery averages and weight change. null outside the window or when the
+ * previous week had neither a plan nor a run. One hint from simple rules, no AI.
+ */
+export function lastWeekRecapView(input: LastWeekInput): LastWeekRecapView | null {
+  if (!isRecapWindow(input.today)) return null;
+  const recap = weekRecap(input.days, input.today, input.weekBeforeKm);
+  if (recap.plannedSessions === 0 && recap.doneSessions === 0) return null;
+  const start = lastWeekStart(input.today);
+  const rows = input.wellness ?? [];
+  const recovery = input.wellness ? weekRecovery(rows, start) : null;
+  const weight = input.wellness ? weightChangeKg(rows.map((r) => ({ day: r.day, weightKg: r.weight_kg })), start) : null;
+  const rhrUp = recovery?.rhr != null && recovery.rhrBaseline != null && recovery.rhr >= recovery.rhrBaseline + 5;
+  const hint =
+    recap.compliancePct !== null && recap.compliancePct < 50
+      ? "low"
+      : rhrUp
+        ? "rhrUp"
+        : recap.compliancePct !== null && recap.compliancePct >= 80
+          ? "good"
+          : null;
+  return { recap, streak: weekStreak(input.activeDates, input.today), recovery, weightChangeKg: weight, hint };
 }
