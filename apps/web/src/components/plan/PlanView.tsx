@@ -25,6 +25,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { WeekEmpty } from "./WeekEmpty";
 import { RunWalkPanel } from "./RunWalkPanel";
 import { PrintWeek } from "./PrintWeek";
+import { WeekIcsExport } from "./WeekIcsExport";
 import { WeekWorkoutsExport } from "./WeekWorkoutsExport";
 import { PlanSummaryCard } from "./PlanSummaryCard";
 import { computedDayFields, DayForm, isRaceDay, PlanDayCard, statusTone } from "./PlanDayCard";
@@ -190,6 +191,7 @@ export function PlanView() {
               {t("plan.week.print")}
             </Button>
           </div>
+          <WeekIcsExport rows={data.days} from={data.from} to={data.to} />
           <WeekWorkoutsExport rows={data.days.filter((d) => d.day >= data.from && d.day <= data.to)} athlete={data.athlete} />
           <PrintWeek from={data.from} to={data.to} rows={data.days.filter((d) => d.day >= data.from && d.day <= data.to)} t10k={data.athlete.zones.t10k} raceNames={Object.fromEntries(data.races.map((r) => [r.id, r.name]))} />
         </>
