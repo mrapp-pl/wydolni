@@ -34,20 +34,38 @@ export interface NutritionCsvResult {
   fileError: NutritionCsvFileError | null;
   delimiter: ";" | "," | "\t" | null;
   energyUnit: "kcal" | "kJ" | null;
+  /** Recognised column layout (by header names only); `null` on a file error. */
+  layout: NutritionCsvLayout | null;
 }
+
+/**
+ * Header layouts recognised for the preview. Detection uses header names only, so a file merely resembling an app's
+ * export is labelled "…-style"; unknown headers fall back to "generic" and are mapped by the alias table.
+ * - `meal-totals`: no food-name column, one row per meal (calories per meal) — the meal name becomes the entry name.
+ */
+export type NutritionCsvLayout = "cronometer-style" | "yazio-style" | "polish-diary" | "meal-totals" | "generic";
 
 type Field = "day" | "mealType" | "name" | "grams" | "energy" | "protein" | "carbs" | "fat";
 
 const ALIASES: Record<Field, readonly string[]> = {
   day: ["data", "dzien", "date", "day"],
-  mealType: ["posilek", "pora", "rodzaj posilku", "meal", "meal type", "mealtype", "group", "meal group"],
-  name: ["nazwa", "produkt", "name", "food", "food name", "item"],
-  grams: ["ilosc g", "gramy", "waga g", "porcja g", "grams", "amount g", "weight g", "quantity g", "amount"],
+  mealType: ["posilek", "pora", "pora dnia", "rodzaj posilku", "meal", "meal type", "mealtype", "group", "meal group", "daytime"],
+  name: ["nazwa", "produkt", "nazwa produktu", "name", "food", "food name", "item"],
+  grams: ["ilosc g", "gramy", "waga", "gramatura", "waga g", "porcja g", "grams", "amount g", "weight g", "quantity g", "amount"],
   energy: ["kalorie", "kalorie kcal", "energia", "energia kcal", "energia kj", "kcal", "kj", "calories", "calories kcal", "energy", "energy kcal", "energy kj"],
   protein: ["bialko", "bialko g", "protein", "protein g", "proteins"],
   carbs: ["weglowodany", "weglowodany g", "carbs", "carbs g", "carbohydrates", "carbohydrate g", "carbohydrates g"],
   fat: ["tluszcze", "tluszcz", "tluszcze g", "fat", "fat g", "fats", "total fat"],
 };
+
+function detectLayout(normalized: readonly string[], hasName: boolean): NutritionCsvLayout {
+  const has = (h: string) => normalized.includes(h);
+  if (!hasName) return "meal-totals";
+  if (has("daytime")) return "yazio-style";
+  if (has("food name") && has("group")) return "cronometer-style";
+  if (has("posilek") || has("nazwa produktu")) return "polish-diary";
+  return "generic";
+}
 
 const MEAL_ALIASES: Record<string, (typeof MEAL_TYPES)[number]> = {
   sniadanie: "breakfast",
@@ -90,6 +108,7 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
     fileError,
     delimiter,
     energyUnit: null,
+    layout: null,
   });
   const body = text.replace(/^﻿/, "");
   if (body.trim() === "") return fail("empty");
@@ -108,7 +127,9 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
   }
   if (index.energy === undefined) return fail("no_energy_column", delimiter);
   if (index.day === undefined) return fail("no_day_column", delimiter);
-  if (index.name === undefined) return fail("no_name_column", delimiter);
+  // Per-meal totals (no food-name column) are accepted only when a meal column tells the rows apart.
+  if (index.name === undefined && index.mealType === undefined) return fail("no_name_column", delimiter);
+  const layout = detectLayout(normalized, index.name !== undefined);
   const energyUnit: "kcal" | "kJ" = /\bkj\b/.test(normalized[index.energy] ?? "") ? "kJ" : "kcal";
 
   const entries: FoodLogEntry[] = [];
@@ -125,7 +146,7 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
       errors.push({ line, reason: "bad_day", column: "day" });
       continue;
     }
-    const name = (cell(r, "name") ?? "").trim();
+    const name = (index.name === undefined ? (cell(r, "mealType") ?? "") : (cell(r, "name") ?? "")).trim();
     if (name === "") {
       errors.push({ line, reason: "missing_name", column: "name" });
       continue;
@@ -184,7 +205,7 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
     });
   }
 
-  return { entries, errors, fileError: null, delimiter, energyUnit };
+  return { entries, errors, fileError: null, delimiter, energyUnit, layout };
 }
 
 /** Maximum accepted CSV file size (bytes); larger files are refused before parsing. */
