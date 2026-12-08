@@ -50,4 +50,10 @@ describe("phone app at large font scale", () => {
     }
     expect(offenders).toEqual([]);
   });
+  it("keeps shared label/value rows able to wrap or shrink", () => {
+    const read = (f: string) => readFileSync(join(ROOT, "components/ui", f), "utf8");
+    expect(read("MacroBars.tsx")).toMatch(/flexWrap: "wrap", justifyContent: "space-between"/);
+    expect(read("ProgressMeter.tsx")).toMatch(/tone="muted" style=\{\{ flexShrink: 1 \}\}/);
+    expect(read("PortionStepper.tsx")).toMatch(/numberOfLines=\{1\} adjustsFontSizeToFit/);
+  });
 });
