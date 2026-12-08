@@ -20,6 +20,7 @@ import { HABIT_DEFAULTS, HABIT_KINDS, type HabitKind } from "@wydolni/core/habit
 import { GOAL_KIND_DB, GoalValidationError } from "@wydolni/data/goals";
 import { borderWidth, layout, space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { attempt } from "@wydolni/data/attempt";
 import { goalRepos, loadGoals, type GoalsData } from "@/components/goals/data";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
@@ -322,6 +323,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [tickFailed, setTickFailed] = useState(false);
   const defaultName = (k: HabitKind) =>
     k === "custom" ? "" : t(`goals.habits.defaultName.${k}`, { target: HABIT_DEFAULTS[k] === null ? "" : fmt(HABIT_DEFAULTS[k]!, 1) });
 
@@ -351,8 +353,9 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
               checked={s.done}
               disabled={auto}
               onChange={async () => {
-                await goalRepos.habits.setChecked(s.habit.id, today, !s.checked);
-                reload();
+                const result = await attempt(() => goalRepos.habits.setChecked(s.habit.id, today, !s.checked));
+                setTickFailed(!result.ok);
+                if (result.ok) reload();
               }}
             />
             <View style={{ flex: 1 }}>
@@ -371,6 +374,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
           </View>
         );
       })}
+      {tickFailed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       {adding ? (
         <View style={{ gap: space.md }}>
           <Chips label={t("goals.habits.kind")} value={kind} options={HABIT_KINDS.map((k) => ({ value: k, label: t(`goals.habits.kinds.${k}`) }))} onChange={setKind} />

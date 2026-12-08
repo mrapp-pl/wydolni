@@ -10,7 +10,9 @@ import { foodEntry, type MealGroup } from "@wydolni/data/nutrition-day";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { attempt } from "@wydolni/data/attempt";
 import { Button } from "@/components/ui/Button";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
@@ -39,6 +41,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const [name, setName] = useState(meal.name);
   const [kcal, setKcal] = useState(fmt(meal.kcal ?? 0, 0).replace(/\s/g, ""));
   const [tried, setTried] = useState(false);
+  const [failed, setFailed] = useState(false);
   const a = readNumber(amount, 0.1, 5000);
   const k = readNumber(kcal, 0, 10000);
   const entry = food && a !== null && !Number.isNaN(a) ? foodEntry(food, a, unit) : null;
@@ -47,14 +50,18 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   async function save() {
     setTried(true);
     const base = { ...mealToItem(meal), day: meal.day, meal_type: mealType };
+    let write: () => Promise<unknown>;
     if (food) {
       if (!entry) return;
-      await repo.updateMeal(meal.id, { ...base, name: food.name, ...entry });
+      write = () => repo.updateMeal(meal.id, { ...base, name: food.name, ...entry });
     } else {
       if (!name.trim() || k === null || Number.isNaN(k)) return;
-      await repo.updateMeal(meal.id, { ...base, name, kcal: k });
+      write = () => repo.updateMeal(meal.id, { ...base, name, kcal: k });
     }
-    onDone();
+    const result = await attempt(write);
+    // On failure the form stays open with the user's input.
+    setFailed(!result.ok);
+    if (result.ok) onDone();
   }
 
   return (
@@ -97,6 +104,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
           />
         </>
       )}
+      {failed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       <Button label={t("nutrition.meals.save")} onPress={() => void save()} />
       <Button label={t("nutrition.cancel")} variant="secondary" onPress={onDone} />
     </View>
@@ -109,6 +117,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
   const [templateName, setTemplateName] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const toast = useToast();
 
   async function copyYesterday() {
@@ -126,26 +135,39 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
             .then(() => {
               setStatus(null);
               onSaved();
-            }),
+            })
+            .catch(() => setError(t("common.undoError"))),
       });
     }
     onSaved();
   }
 
   function removeMeal(m: Meal) {
-    void repo.removeMeal(m.id).then(() => {
-      toast.show({
-        message: t("nutrition.meals.removed", { name: m.name }),
-        undoLabel: t("common.undo"),
-        onUndo: () => void repo.addMeal({ ...mealToItem(m), day: m.day, meal_type: m.meal_type }).then(onSaved),
-      });
-      onSaved();
-    });
+    void repo
+      .removeMeal(m.id)
+      .then(() => {
+        toast.show({
+          message: t("nutrition.meals.removed", { name: m.name }),
+          undoLabel: t("common.undo"),
+          onUndo: () =>
+            void repo
+              .addMeal({ ...mealToItem(m), day: m.day, meal_type: m.meal_type })
+              .then(onSaved)
+              .catch(() => setError(t("common.undoError"))),
+        });
+        onSaved();
+      })
+      .catch(() => setError(t("common.deleteError")));
   }
 
   async function saveTemplate(group: MealGroup) {
     const name = templateName.trim() || t(`nutrition.meals.types.${group.type}`);
-    await repo.saveTemplate(name, group.type, group.meals.map(mealToItem));
+    const result = await attempt(() => repo.saveTemplate(name, group.type, group.meals.map(mealToItem)));
+    if (!result.ok) {
+      setError(t("common.saveError"));
+      return;
+    }
+    setError(null);
     setTemplateFor(null);
     setStatus(t("nutrition.meals.templateSaved", { name }));
     onSaved();
@@ -226,6 +248,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved }: { day: strin
         />
         <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyYesterday()} />
       </View>
+      {error ? <ErrorText>{error}</ErrorText> : null}
       {status ? (
         <AppText accessibilityLiveRegion="polite">{status}</AppText>
       ) : null}

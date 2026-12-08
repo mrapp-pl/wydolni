@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Alert, Pressable, View } from "react-native";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
@@ -8,6 +9,8 @@ import { openExternal } from "@/lib/openExternal";
 import { unitHref } from "@/components/catalog/links";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { attempt } from "@wydolni/data/attempt";
 import { useAppTheme } from "@/theme";
 import { type Athlete, repos } from "./data";
 import { unitPaceText } from "./format";
@@ -53,9 +56,12 @@ export function PlanDayItem({
   const race = isRaceDay(row);
   const paces = race ? null : unitPaceText(code, athlete.zones.t10k);
   const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones);
+  const [statusError, setStatusError] = useState(false);
   const set = async (status: PlanDayStatus) => {
-    await repos.plan.setStatus(row.id, status);
-    onChanged();
+    const result = await attempt(() => repos.plan.setStatus(row.id, status));
+    // A failed write leaves the row as it was; the user sees why and can tap again.
+    setStatusError(!result.ok);
+    if (result.ok) onChanged();
   };
   // Główny tekst = zadanie na dziś; kod i nazwa z katalogu tylko jako mała etykieta pod spodem.
   const head = planDayHeadline(row, raceName);
@@ -105,6 +111,7 @@ export function PlanDayItem({
           {t("plan.day.executed", { km: formatKm(executedKm) })}
         </AppText>
       ) : null}
+      {statusError ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       <Row>
         {row.status !== "done" ? <Button label={t("plan.status.done")} variant="secondary" onPress={() => set("done")} /> : null}
         {row.status !== "skipped" ? <Button label={t("plan.status.skipped")} variant="ghost" onPress={() => set("skipped")} /> : null}

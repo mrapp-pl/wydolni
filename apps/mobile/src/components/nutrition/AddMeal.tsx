@@ -15,7 +15,9 @@ import { foodEntry, genericToFoodInput, isDishFood, offToFoodInput, searchGeneri
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { attempt } from "@wydolni/data/attempt";
 import { Button } from "@/components/ui/Button";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useAppTheme } from "@/theme";
@@ -93,6 +95,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   const [scanner, setScanner] = useState(false);
   const [tried, setTried] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [favFailed, setFavFailed] = useState(false);
 
   const [eatAgain, setEatAgain] = useState<Food[]>([]);
   const { day } = data;
@@ -155,8 +158,9 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   }
 
   async function toggle(food: Food) {
-    await repo.toggleFavorite(food.id);
-    onSaved();
+    const result = await attempt(() => repo.toggleFavorite(food.id));
+    setFavFailed(!result.ok);
+    if (result.ok) onSaved();
   }
 
   function done(name: string) {
@@ -475,6 +479,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
         </>
       ) : null}
 
+      {favFailed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       {status ? (
         <AppText tone="ok" accessibilityLiveRegion="polite">
           {`✓ ${status}`}
