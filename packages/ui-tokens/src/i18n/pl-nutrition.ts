@@ -599,6 +599,7 @@ export const plNutrition = {
     strip: {
       title: "Ostatnie 7 dni",
       none: "brak wpisu",
+      empty: "Wykres z ostatnich 7 dni pojawi się po pierwszych wpisach wody.",
       training: "trening",
       today: "wybrany dzień",
       dayLabel: "{day}: {value}{training}",

@@ -8,6 +8,9 @@ type Props = { data: DayData; model: DayModel };
 /** 7 dni wody względem celu: puste dni to luki (nie zero), kropka oznacza dzień z treningiem. */
 export function WaterStrip({ data, model }: Props) {
   const days = waterStrip({ endDate: data.day, water: data.waterRows, trainingDates: data.trainingDates, targetMl: model.waterTargetMl });
+  if (days.every((d) => d.ml === null)) {
+    return <p className="text-sm text-muted">{t("nutrition.water.strip.empty")}</p>;
+  }
   return (
     <section className="flex flex-col gap-2" aria-labelledby="water-strip-title">
       <h3 id="water-strip-title" className="text-sm font-semibold text-ink">
