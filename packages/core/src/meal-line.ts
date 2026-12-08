@@ -2,7 +2,7 @@
 // → items with a matched food, an amount in grams and a confidence label. Pure logic: it never computes
 // kcal (callers pass the grams to `scaleFood`) and never saves anything — the user confirms every item.
 
-import { GENERIC_FOODS } from "./generic-foods";
+import { DISH_FOODS, SEARCHABLE_FOODS } from "./polish-dishes";
 
 /** A food the parser may match: generic foods and the user's own foods share this shape. */
 export interface LineFood {
@@ -149,14 +149,21 @@ export function splitMealLine(line: string): string[] {
 interface Index {
   food: LineFood;
   stems: Set<string>;
+  /** Stemmed full names and aliases: a query equal to one of them is an exact match. */
+  phrases: Set<string>;
   order: number;
 }
 
 function buildIndex(foods: readonly LineFood[]): Index[] {
   return foods.map((food, order) => {
     const stems = new Set<string>();
-    for (const phrase of [food.name, ...(food.aliases ?? [])]) for (const t of tokens(phrase)) stems.add(stemWord(t));
-    return { food, stems, order };
+    const phrases = new Set<string>();
+    for (const phrase of [food.name, ...(food.aliases ?? [])]) {
+      const stemmed = tokens(phrase).map(stemWord);
+      for (const t of stemmed) stems.add(t);
+      phrases.add(stemmed.join(" "));
+    }
+    return { food, stems, phrases, order };
   });
 }
 
@@ -175,8 +182,10 @@ function matchFood(query: string, index: readonly Index[]): { food: LineFood; co
     } else if (Math.abs(score - bestScore) <= 1e-9) best.push(idx);
   }
   if (best.length === 0) return null;
-  // Own foods first, then the order of the list (generic list puts the plain food first).
-  best.sort((a, b) => Number(b.food.own ?? false) - Number(a.food.own ?? false) || a.order - b.order);
+  // Own foods first, then an exact name/alias match, then the order of the list (generic list puts the plain food first).
+  const exactKey = q.join(" ");
+  const exact = (x: Index): number => Number(x.phrases.has(exactKey));
+  best.sort((a, b) => Number(b.food.own ?? false) - Number(a.food.own ?? false) || exact(b) - exact(a) || a.order - b.order);
   const top = best[0];
   if (!top) return null;
   const confidence: LineConfidence = bestScore < 1 ? "low" : best.length === 1 ? "high" : "medium";
@@ -299,9 +308,18 @@ function parseItem(text: string, index: readonly Index[]): ParsedLineItem {
   };
 }
 
-/** Generic foods in the parser's shape (id = generic code). */
+const DISH_CODES: ReadonlySet<string> = new Set(DISH_FOODS.map((f) => f.code));
+
+/**
+ * Generic foods and Polish dishes in the parser's shape (id = food or dish code). A dish's weight is one serving
+ * (`servingG`), so "bigos" or "2 porcje bigosu" count servings; a generic food's weight is one piece.
+ */
 export function genericLineFoods(): LineFood[] {
-  return GENERIC_FOODS.map((f) => ({ id: f.code, name: f.name, aliases: f.aliases, pieceG: f.pieceG }));
+  return SEARCHABLE_FOODS.map((f) =>
+    DISH_CODES.has(f.code)
+      ? { id: f.code, name: f.name, aliases: f.aliases, servingG: f.pieceG }
+      : { id: f.code, name: f.name, aliases: f.aliases, pieceG: f.pieceG },
+  );
 }
 
 /**

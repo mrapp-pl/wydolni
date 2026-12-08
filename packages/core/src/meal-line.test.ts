@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { genericLineFoods, HOUSEHOLD_GRAMS, MEAL_LINE_MAX_CHARS, MEAL_LINE_MAX_ITEMS, parseMealLine, splitMealLine, stemWord } from "./meal-line";
 import type { LineFood } from "./meal-line";
+import { POLISH_DISHES } from "./polish-dishes";
 
 const foods = genericLineFoods();
 const parse = (s: string, extra: LineFood[] = []) => parseMealLine(s, [...extra, ...foods]);
@@ -138,6 +139,33 @@ describe("parseMealLine", () => {
     it("a household unit without a number keeps its unit", () => {
       const [glass] = parse("szklanka mleka").items;
       expect(glass?.unit).toBe("glass");
+    });
+  });
+
+  describe("Polish dishes", () => {
+    it.each([
+      ["pierogi ruskie", "danie-pierogi-ruskie"],
+      ["żurek", "danie-zurek"],
+      ["bigos", "danie-bigos"],
+      ["kotlet schabowy", "danie-kotlet-schabowy"],
+      ["naleśniki z serem", "danie-nalesniki-z-serem"],
+    ])("%s resolves to the dish", (line, id) => {
+      const [item] = parse(line).items;
+      expect(item?.food?.id).toBe(id);
+      expect(item?.basis).toBe("piece");
+      expect(item?.grams).toBeGreaterThan(0);
+    });
+    it("counts servings of a dish", () => {
+      const one = parse("bigos").items[0]?.grams;
+      expect(parse("2 porcje bigosu").items[0]?.grams).toBe((one ?? 0) * 2);
+    });
+    it("every dish name and alias resolves to itself", () => {
+      for (const dish of POLISH_DISHES) {
+        for (const phrase of [dish.name, ...(dish.aliases ?? [])]) {
+          const [item] = parse(phrase).items;
+          expect(item?.food?.id, `${phrase} → ${item?.food?.id}`).toBe(dish.code);
+        }
+      }
     });
   });
 });
