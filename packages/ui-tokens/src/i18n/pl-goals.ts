@@ -369,6 +369,7 @@ export const plGoals = {
     insightsNone: "Za mało danych na zależności — potrzebujemy co najmniej 5 dni w każdej grupie (np. krótszy i dłuższy sen).",
     insightsNote: "To obserwacje z Twoich zapisów, nie diagnoza.",
     chartLabelRange: "{metric}: od {first} do {last}, najmniej {min}, najwięcej {max}, pomiarów: {count}",
+    chartData: "Dane wykresu: {metric}",
     chartLabelOther: "{series}: od {first} do {last}, najmniej {min}, najwięcej {max}",
     unit: { kg: "kg", kcal: "kcal", steps: "kroków", h: "h", bpm: "ud./min", ms: "ms", pts: "pkt" },
   },
