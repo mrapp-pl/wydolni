@@ -11,6 +11,7 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
@@ -149,6 +150,7 @@ function TrendsScreen() {
   const records = monthRecords(data.monthRuns, today);
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
+  const loadLine = weekLoadIntakeLine(weekLoadVsIntake(days, runDays, today));
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const forecast = forecastText(weightCard.forecast, today);
@@ -182,6 +184,11 @@ function TrendsScreen() {
           {t("goals.trends.week.note")}
         </AppText>
       </Card>
+      {loadLine ? (
+        <Card testID="week-load-line">
+          <AppText>{t("goals.trends.weekLoad.line", { km: fmt(loadLine.runKm, 1), minutes: loadLine.runMinutes, kcal: fmt(loadLine.avgKcal, 0), days: loadLine.kcalDays })}</AppText>
+        </Card>
+      ) : null}
       {deltas.length > 0 ? (
         <Card>
           <AppText variant="title">{t("goals.trends.deltas.title")}</AppText>
