@@ -72,3 +72,13 @@ describe("form controls", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("soft pill buttons", () => {
+  it("a <button> styled as a soft pill is Button variant=secondary, not a hand-written rounded-pill bg-lane", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<button[^>]*className="[^"]*rounded-pill bg-lane/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});
