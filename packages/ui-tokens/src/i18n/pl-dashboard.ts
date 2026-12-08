@@ -132,6 +132,7 @@ export const plDashboard = {
     title: "Tydzień",
     summary: "{done} z {planned} km",
     summaryNoPlan: "{done} km",
+    print: "Drukuj / zapisz jako PDF",
     sessions: "{done}/{total} treningów",
     quality: { one: "{count} akcent", few: "{count} akcenty", many: "{count} akcentów", other: "{count} akcentu" },
     legendDone: "zrobione",
