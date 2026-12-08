@@ -38,9 +38,9 @@ export function MacroBars({ bars, domain = "food", overLabel }: { bars: readonly
             }
             style={{ gap: space.xs }}
           >
-            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
-              <AppText variant="label">{bar.label}</AppText>
-              <AppText variant="caption" tone="muted">
+            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: space.xs }}>
+              <AppText variant="label" style={{ flexShrink: 1 }}>{bar.label}</AppText>
+              <AppText variant="caption" tone="muted" style={{ flexShrink: 1 }}>
                 {text}
                 {p.state === "over" ? ` · ${overLabel}` : ""}
               </AppText>
