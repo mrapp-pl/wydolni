@@ -51,6 +51,7 @@ import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal } from "./AddMeal";
+import { WhyTargetSheet } from "./WhyTargetSheet";
 import { ExportCard, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
 import { BackfillCard } from "./BackfillCard";
@@ -447,6 +448,7 @@ export function NutritionDay() {
             <AppText variant="caption" tone="muted">
               {`${t("nutrition.macros.protein")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.proteinG, 0), target: fmt(target.macros.proteinG, 0) })} · ${t("nutrition.macros.carbs")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.carbsG, 0), target: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)) })} · ${t("nutrition.macros.fat")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.fatG, 0), target: fmt(target.macros.fatG, 0) })}`}
             </AppText>
+            <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg }} />
             {!target.reductionAllowed ? <Note text={t("nutrition.target.minor")} /> : null}
             {target.carbsReduced ? <Note text={t("nutrition.target.carbsReduced")} /> : null}
             {target.kcalFloor !== null ? <Note text={t("nutrition.target.kcalFloor", { kcal: fmt(target.kcalFloor, 0) })} /> : null}

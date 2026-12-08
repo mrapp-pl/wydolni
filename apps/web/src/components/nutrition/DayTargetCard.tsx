@@ -13,6 +13,7 @@ import type { DayData, DayModel, Repos } from "./model";
 import { Kcal, SectionTitle, Segmented } from "./ui";
 import { Notice } from "@/components/ui/Notice";
 import { Caption } from "@/components/ui/Caption";
+import { WhyTargetSheet } from "./WhyTargetSheet";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -145,6 +146,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
               </>
             ) : null}
           </p>
+          <WhyTargetSheet model={model} />
           {!target.reductionAllowed ? <Notice>{t("nutrition.target.minor")}</Notice> : null}
           {target.carbsProtected ? <Notice>{t("nutrition.target.carbsProtected")}</Notice> : null}
           {target.carbsReduced ? <Notice>{t("nutrition.target.carbsReduced")}</Notice> : null}
