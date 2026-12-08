@@ -8,6 +8,7 @@ import { HabitsToday } from "@/components/goals/Habits";
 import { goalRepos, type GoalsData } from "@/components/goals/model";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
+import { MEAL_FOCUS_HREF } from "@/components/nutrition/focus-link";
 import { computeDay, useDayData, useRepos } from "@/components/nutrition/model";
 import { useLocalData } from "@/components/plan/data";
 import { dayMonth, weekdayLong } from "@/components/plan/format";
@@ -203,7 +204,7 @@ export function DashboardScreen() {
         </div>
         <div className="flex flex-wrap gap-2">
           {showLife ? (
-            <ButtonLink href="/app/zywienie" variant="secondary" size="sm">
+            <ButtonLink href={MEAL_FOCUS_HREF} variant="secondary" size="sm">
               <Icon name="plus" size={16} />
               {t("dashboard.quick.meal")}
             </ButtonLink>
