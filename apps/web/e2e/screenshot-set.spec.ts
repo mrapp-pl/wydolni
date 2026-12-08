@@ -40,6 +40,19 @@ const VARIANTS = [
   { id: "320", scheme: "light" as const, width: 320, height: 700 },
   { id: "320-dark", scheme: "dark" as const, width: 320, height: 700 },
 ];
+// In local mode (no account) the health-data modules sit behind a consent card, which hid the real Trends / Nutrition /
+// Plan screens from every screenshot. Tick the card the way a user would (consent stays on the test device only).
+async function grantLocalModuleConsents(page: import("@playwright/test").Page): Promise<void> {
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  for (let i = 0; i < 3; i++) {
+    const enable = page.getByRole("button", { name: /Włącz moduł/ }).first();
+    if (!(await enable.isVisible().catch(() => false))) return;
+    const box = page.getByRole("checkbox").first();
+    if (await box.isVisible().catch(() => false)) await box.check();
+    await enable.click();
+    await page.waitForTimeout(500);
+  }
+}
 const OUT = join(process.cwd(), "test-results", "visual-set");
 
 test.skip(!process.env.VISUAL_SET, "zestaw zrzutów jest opt-in (VISUAL_SET=1)");
@@ -60,6 +73,7 @@ for (const v of VARIANTS) {
         continue;
       }
       await page.waitForTimeout(300);
+      if (s.path.startsWith("/app")) await grantLocalModuleConsents(page);
       if (s.menu) {
         // Open the "Więcej" sheet of the bottom nav so the screenshot shows the real menu, not just the bar.
         await page.locator("nav[aria-label*='Menu strony na telefonie'] summary").last().click();
