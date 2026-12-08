@@ -220,6 +220,9 @@ export const plNutrition = {
     copyPreview: "Skopiujesz: {entries}, razem {kcal} kcal.",
     copyNothingPicked: "Ta pora nie została zapisana tego dnia — wybierz inną albo cały dzień.",
     copyNoSources: "Nie ma wcześniejszego dnia z zapisanymi posiłkami — nie ma czego kopiować.",
+    copyLoading: "Wczytuję dni z zapisami…",
+    copyLoadFailed: "Nie udało się wczytać dni z zapisami. Spróbuj ponownie.",
+    copyFailed: "Nie udało się skopiować posiłków. Spróbuj ponownie.",
     copyWhichMeals: "Które pory skopiować",
     copyPickMeal: "Wybierz co najmniej jedną porę.",
     copyAlready: {

@@ -25,6 +25,9 @@ export function CopyFromDay({ day, repo, what, onCopied }: Props) {
   const [log, setLog] = useState<Awaited<ReturnType<NutritionRepo["copyLog"]>> | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -32,11 +35,11 @@ export function CopyFromDay({ day, repo, what, onCopied }: Props) {
     void repo
       .copyLog(day)
       .then((entries) => active && setLog(entries))
-      .catch(() => active && setLog([]));
+      .catch(() => active && setLoadFailed(true));
     return () => {
       active = false;
     };
-  }, [open, repo, day]);
+  }, [open, repo, day, attempt]);
 
   const sources = useMemo(() => copySourceDays(log ?? [], day), [log, day]);
   const from = picked && sources.some((s) => s.day === picked) ? picked : defaultCopySource(sources, day);
@@ -49,18 +52,45 @@ export function CopyFromDay({ day, repo, what, onCopied }: Props) {
     setConfirming(false);
     setPicked(null);
     setLog(null);
+    setLoadFailed(false);
+    setCopyFailed(false);
   }
 
   async function copy() {
     if (!from || !preview || preview.count === 0) return;
     if (overlap > 0 && !confirming) return setConfirming(true);
-    const ids = await repo.copyMealsTracked(from, day, { fromType: what === "all" ? null : what });
-    close();
-    onCopied(ids);
+    setCopyFailed(false);
+    try {
+      const ids = await repo.copyMealsTracked(from, day, { fromType: what === "all" ? null : what });
+      close();
+      onCopied(ids);
+    } catch {
+      setCopyFailed(true);
+    }
   }
 
   if (!open) return <Button label={t("nutrition.meals.copyFromOther")} variant="secondary" onPress={() => setOpen(true)} />;
-  if (log === null) return null;
+  if (loadFailed) {
+    return (
+      <View style={{ gap: space.sm }}>
+        <AppText tone="bad" accessibilityRole="alert">
+          {t("nutrition.meals.copyLoadFailed")}
+        </AppText>
+        <Button label={t("common.retry")} variant="secondary" onPress={() => {
+            setLoadFailed(false);
+            setAttempt((n) => n + 1);
+          }} />
+        <Button label={t("nutrition.cancel")} variant="ghost" onPress={close} />
+      </View>
+    );
+  }
+  if (log === null) {
+    return (
+      <AppText tone="muted" accessibilityLiveRegion="polite">
+        {t("nutrition.meals.copyLoading")}
+      </AppText>
+    );
+  }
   if (sources.length === 0) {
     return (
       <View style={{ gap: space.sm }}>
@@ -90,6 +120,11 @@ export function CopyFromDay({ day, repo, what, onCopied }: Props) {
       {confirming ? (
         <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
           {tp("nutrition.meals.copyAlready", overlap)}
+        </AppText>
+      ) : null}
+      {copyFailed ? (
+        <AppText tone="bad" accessibilityRole="alert">
+          {t("nutrition.meals.copyFailed")}
         </AppText>
       ) : null}
       <Button label={confirming ? t("nutrition.meals.copyAnyway") : t("nutrition.meals.copySubmit")} disabled={!preview || preview.count === 0} onPress={() => void copy()} />

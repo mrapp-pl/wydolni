@@ -44,20 +44,26 @@ function remainingOf(model: DayModel): { kcal: number; proteinG: number } | null
  * Copy from another day onto this one (or from this day onto another): pick a day that has meals (preselected: the
  * same weekday last week, else yesterday), tick the meal types, and confirm when the copy would duplicate entries.
  */
-function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: (message: string, undoIds?: string[]) => void }) {
+export function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: (message: string, undoIds?: string[]) => void }) {
   const [log, setLog] = useState<FoodLogEntry[] | null>(null);
   const [direction, setDirection] = useState<"from" | "to">("from");
   const [picked, setPicked] = useState("");
   const [skipped, setSkipped] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    void repos.nutrition.copyLog(day).then((entries) => active && setLog(entries));
+    repos.nutrition
+      .copyLog(day)
+      .then((entries) => active && setLog(entries))
+      .catch(() => active && setLoadFailed(true));
     return () => {
       active = false;
     };
-  }, [repos, day]);
+  }, [repos, day, attempt]);
 
   const sources = useMemo(() => copySourceDays(log ?? [], day), [log, day]);
   const other = direction === "from" ? (sources.some((s) => s.day === picked) ? picked : (defaultCopySource(sources, day) ?? "")) : picked || addDays(day, 1);
@@ -76,8 +82,15 @@ function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: 
   }
 
   async function copy() {
+    setCopyFailed(false);
     const ids: string[] = [];
-    for (const type of chosen) ids.push(...(await repos.nutrition.copyMealsTracked(fromDay, toDay, { fromType: type })));
+    try {
+      for (const type of chosen) ids.push(...(await repos.nutrition.copyMealsTracked(fromDay, toDay, { fromType: type })));
+    } catch {
+      // Some types may already be copied: refresh is the parent's job via onDone; here just say it failed and keep the form.
+      setCopyFailed(true);
+      return;
+    }
     if (ids.length === 0) return onDone(t("nutrition.meals.copyNothing"));
     onDone(direction === "from" ? tp("nutrition.meals.copied", ids.length) : tp("nutrition.meals.copiedTo", ids.length, { day: other }), ids);
   }
@@ -89,7 +102,28 @@ function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: 
     void copy();
   }
 
-  if (log === null) return null;
+  if (loadFailed) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-control border border-line p-4">
+        <p role="alert" className="text-md text-ink">
+          {t("nutrition.meals.copyLoadFailed")}
+        </p>
+        <Button variant="secondary" onClick={() => {
+            setLoadFailed(false);
+            setAttempt((n) => n + 1);
+          }}>
+          {t("common.retry")}
+        </Button>
+      </div>
+    );
+  }
+  if (log === null) {
+    return (
+      <p role="status" className="rounded-control border border-line p-4 text-md text-muted">
+        {t("nutrition.meals.copyLoading")}
+      </p>
+    );
+  }
   if (direction === "from" && sources.length === 0) {
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-control border border-line p-4">
@@ -147,6 +181,11 @@ function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: 
       {confirming ? (
         <p role="alert" className="text-md text-ink">
           {tp("nutrition.meals.copyAlready", overlap)}
+        </p>
+      ) : null}
+      {copyFailed ? (
+        <p role="alert" className="text-md text-ink">
+          {t("nutrition.meals.copyFailed")}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
