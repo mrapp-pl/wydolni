@@ -95,7 +95,7 @@ export function NutritionCalendar() {
       <span className="min-w-32 text-center text-sm font-semibold text-ink first-letter:uppercase">{label}</span>
       <StepButton direction="next" onClick={() => step(1)} aria-label={view === "week" ? t("nutrition.calendar.nextWeek") : t("nutrition.calendar.next")} />
       {today && focus !== today ? (
-        <button type="button" className="min-h-9 rounded-pill bg-lane px-3 text-sm font-medium text-ink hover:bg-line pointer-coarse:min-h-11" onClick={() => setPickedDay(null)}>
+        <button type="button" className="min-h-11 rounded-pill bg-lane px-3 text-sm font-medium text-ink hover:bg-line" onClick={() => setPickedDay(null)}>
           {t("nutrition.calendar.today")}
         </button>
       ) : null}
