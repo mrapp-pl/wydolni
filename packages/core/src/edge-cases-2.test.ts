@@ -560,9 +560,9 @@ describe("ical — brzegi", () => {
     }
   });
 
-  it("ogromny czas trwania przenosi koniec na kolejne dni bez NaN", () => {
+  it("ogromny czas trwania jest ograniczony do 24 h, bez NaN", () => {
     const ics = buildICalendar([{ uid: "a", summary: "x", date: "2026-12-31", startTime: "10:00", durationMin: 60 * 24 * 3 }], { now });
-    expect(ics).toContain("DTEND;TZID=Europe/Warsaw:20270103T100000");
+    expect(ics).toContain("DTEND;TZID=Europe/Warsaw:20270101T100000");
     expect(ics).not.toContain("NaN");
   });
 
