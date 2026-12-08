@@ -19,6 +19,7 @@ import { AiMealPanel } from "./AiMealPanel";
 import { AmountFields, entryNutrients, errorText, Preview, useAmount } from "./entry";
 import { FoodPicker } from "./FoodPicker";
 import { LineMealPanel } from "./LineMealPanel";
+import { PlateMealPanel } from "./PlateMealPanel";
 import { checkNumber, fmt, toField, type NumberCheck } from "./format";
 import { type DayData, type Repos, foodLabel, recipeServing } from "./model";
 import { OffAttribution } from "./OffSearch";
@@ -27,8 +28,8 @@ import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
 import { formatDecimalTrim } from "@wydolni/core/calculators";
 
-type Source = "ai" | "search" | "line" | "templates" | "recipe" | "quick";
-const SOURCES: readonly Source[] = ["search", "line", "templates", "recipe", "quick"];
+type Source = "ai" | "search" | "line" | "plate" | "templates" | "recipe" | "quick";
+const SOURCES: readonly Source[] = ["search", "line", "plate", "templates", "recipe", "quick"];
 /** „Opis lub zdjęcie” tylko gdy asystent AI jest włączony dla tego konta (na razie właściciel). */
 const SOURCES_WITH_AI: readonly Source[] = ["ai", ...SOURCES];
 
@@ -134,7 +135,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   async function persist() {
     const day = data.day;
     // Panel „Opis lub zdjęcie” zapisuje sam (po zatwierdzeniu listy); Enter w jego polach nie dodaje posiłku.
-    if (source === "ai" || source === "line") return;
+    if (source === "ai" || source === "line" || source === "plate") return;
     if (source === "search") {
       if (picked?.kind === "food") {
         if (!amount.entry) return;
@@ -243,6 +244,8 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       ) : null}
 
       {source === "line" ? <LineMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} /> : null}
+
+      {source === "plate" ? <PlateMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} /> : null}
 
       {source === "search" ? (
         picked ? (
