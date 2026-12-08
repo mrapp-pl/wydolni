@@ -30,6 +30,7 @@ import { RpePicker } from "./RpePicker";
 import { RecordShareCard } from "./RecordShareCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { BestEffortsCard } from "./BestEffortsCard";
+import { CompareCard } from "./CompareCard";
 import { TrimCard } from "./TrimCard";
 import { ActivityChart } from "./ActivityChart";
 import { CatalogUnitOptions, SelectField, ShoeSelect, TextAreaField } from "./controls";
@@ -299,6 +300,7 @@ export function ActivityDetail({ id }: { id: string }) {
       <HrZonesCard samples={samples} profile={profileRepo} />
       <EfficiencyLineCard repo={repo} activity={a} />
       <BestEffortsCard source={a.source} samples={samples} />
+      <CompareCard repo={repo} activity={a} samplesPresent={Boolean(samples?.length)} />
       <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />
 
       {analysis && analysis.splits.length > 1 ? (
