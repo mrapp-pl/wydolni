@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { genericLineFoods, HOUSEHOLD_GRAMS, MEAL_LINE_MAX_CHARS, MEAL_LINE_MAX_ITEMS, parseMealLine, splitMealLine, stemWord } from "./meal-line";
 import type { LineFood } from "./meal-line";
+import { POLISH_DISHES } from "./polish-dishes";
 
 const foods = genericLineFoods();
 const parse = (s: string, extra: LineFood[] = []) => parseMealLine(s, [...extra, ...foods]);
@@ -108,5 +109,63 @@ describe("parseMealLine", () => {
     for (const item of parse("0 jajek, 1/0 banan, 99999999999999999999999 g ryżu, g").items) {
       if (item.grams !== null) expect(item.grams).toBeGreaterThan(0);
     }
+  });
+
+  describe("trailing quantity", () => {
+    const cases: Array<[string, string, number | null, string | null, number | null]> = [
+      ["ryż 200 g", "ryz-bialy", 200, "g", 200],
+      ["ryż 200g", "ryz-bialy", 200, "g", 200],
+      ["chleb 2 kromki", "chleb-pszenny", 2, "slice", null],
+      ["jajka 3", "jajko", 3, null, 150],
+      ["jajko x2", "jajko", 2, null, 100],
+      ["2 x jajko", "jajko", 2, null, 100],
+      ["2x jajko", "jajko", 2, null, 100],
+    ];
+    it.each(cases)("%s", (line, id, quantity, unit, grams) => {
+      const [item] = parse(line).items;
+      expect(item?.food?.id).toBe(id);
+      expect(item?.quantity).toBe(quantity);
+      expect(item?.unit).toBe(unit);
+      if (grams !== null) expect(item?.grams).toBe(grams);
+      expect(item?.query).not.toMatch(/\d|\bx\b/);
+    });
+    it("keeps the food words clean and does not mistake a milk fat percentage for a quantity", () => {
+      expect(parse("jajko x2").items[0]?.query).toBe("jajko");
+      expect(parse("2 x jajko").items[0]?.query).toBe("jajko");
+      const [milk] = parse("mleko 3,2%").items;
+      expect(milk?.quantity).toBeNull();
+      expect(milk?.food?.id).toBe("mleko-32");
+    });
+    it("a household unit without a number keeps its unit", () => {
+      const [glass] = parse("szklanka mleka").items;
+      expect(glass?.unit).toBe("glass");
+    });
+  });
+
+  describe("Polish dishes", () => {
+    it.each([
+      ["pierogi ruskie", "danie-pierogi-ruskie"],
+      ["żurek", "danie-zurek"],
+      ["bigos", "danie-bigos"],
+      ["kotlet schabowy", "danie-kotlet-schabowy"],
+      ["naleśniki z serem", "danie-nalesniki-z-serem"],
+    ])("%s resolves to the dish", (line, id) => {
+      const [item] = parse(line).items;
+      expect(item?.food?.id).toBe(id);
+      expect(item?.basis).toBe("piece");
+      expect(item?.grams).toBeGreaterThan(0);
+    });
+    it("counts servings of a dish", () => {
+      const one = parse("bigos").items[0]?.grams;
+      expect(parse("2 porcje bigosu").items[0]?.grams).toBe((one ?? 0) * 2);
+    });
+    it("every dish name and alias resolves to itself", () => {
+      for (const dish of POLISH_DISHES) {
+        for (const phrase of [dish.name, ...(dish.aliases ?? [])]) {
+          const [item] = parse(phrase).items;
+          expect(item?.food?.id, `${phrase} → ${item?.food?.id}`).toBe(dish.code);
+        }
+      }
+    });
   });
 });

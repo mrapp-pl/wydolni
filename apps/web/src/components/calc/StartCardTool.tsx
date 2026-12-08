@@ -22,6 +22,7 @@ import { useTransientState } from "@/components/ui/useTransientState";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { CalcField, LiveAnnounce, SelectField, clockValue } from "./fields";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const GEL_ID = "default-gel-25";
 const validClock = (text: string): boolean => /^([01]?\d|2[0-3]):[0-5]\d$/.test(text.trim());
@@ -167,7 +168,9 @@ export function StartCardTool() {
           </Link>
         </div>
       ) : (
-        <p className="text-md text-muted print:hidden">{t("calc.startCard.empty")}</p>
+        <div className="print:hidden">
+          <EmptyState icon="calculators" text={t("calc.startCard.empty")} />
+        </div>
       )}
 
       <div className="flex flex-wrap items-center gap-3 print:hidden">

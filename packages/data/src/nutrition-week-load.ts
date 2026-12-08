@@ -112,6 +112,7 @@ export async function loadWeekSummary(
       eatenKcal: eaten.kcal,
       eatenProteinG: eaten.proteinG,
       eatenCarbsG: eaten.carbsG,
+      mealCount: meals.length,
       targetKcal: resolved.target?.kcal ?? null,
       targetProteinG: resolved.target?.macros.proteinG ?? null,
       hard: resolved.kind === "quality" || resolved.kind === "long" || resolved.kind === "race",

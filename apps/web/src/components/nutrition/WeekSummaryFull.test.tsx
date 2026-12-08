@@ -13,6 +13,7 @@ const summary: WeeklyNutritionSummary = {
   hardDays: null,
   inRange: null,
   proteinDays: null,
+  partialDays: 0,
   micros: { fiber: null, sodium: null },
 };
 
@@ -22,6 +23,12 @@ describe("week summary print", () => {
     expect(out).toContain("print-area");
     expect(out).toContain("Drukuj / zapisz jako PDF");
     expect(out).toContain("print:hidden");
+  });
+
+  it("shows the partly-logged note only when there are such days", () => {
+    expect(renderToStaticMarkup(<WeekSummaryFull s={summary} current={null} />)).not.toContain("zapisane częściowo");
+    const out = renderToStaticMarkup(<WeekSummaryFull s={{ ...summary, partialDays: 2 }} current={null} />);
+    expect(out).toContain("Dni, które wyglądają na zapisane częściowo: 2");
   });
 
   it("shows no zero for values that are missing (no target, no protein)", () => {

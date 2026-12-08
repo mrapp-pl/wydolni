@@ -18,6 +18,7 @@ import { fmt } from "./format";
 import { MealEditForm } from "./MealEditForm";
 import type { DayData, DayModel, Repos } from "./model";
 import { EditIcon, Kcal, RemoveIcon, SectionTitle, Select, SmallButton } from "./ui";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -315,12 +316,15 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
       {saveFailed ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
 
       {model.groups.length === 0 ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-md text-muted">{t("nutrition.meals.empty")}</p>
-          <Button variant="secondary" disabled={busy} onClick={() => void copyYesterday()}>
-            {t("nutrition.meals.copyFromYesterday")}
-          </Button>
-        </div>
+        <EmptyState
+          icon="nutrition"
+          text={t("nutrition.meals.empty")}
+          action={
+            <Button variant="secondary" disabled={busy} onClick={() => void copyYesterday()}>
+              {t("nutrition.meals.copyFromYesterday")}
+            </Button>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {model.groups.map((g) => {

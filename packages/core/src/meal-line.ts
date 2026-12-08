@@ -2,7 +2,7 @@
 // → items with a matched food, an amount in grams and a confidence label. Pure logic: it never computes
 // kcal (callers pass the grams to `scaleFood`) and never saves anything — the user confirms every item.
 
-import { GENERIC_FOODS } from "./generic-foods";
+import { DISH_FOODS, SEARCHABLE_FOODS } from "./polish-dishes";
 
 /** A food the parser may match: generic foods and the user's own foods share this shape. */
 export interface LineFood {
@@ -122,7 +122,7 @@ interface Quantity {
 }
 
 function parseQuantity(token: string): Quantity | null {
-  const t = normalizeText(token).replace(/x$/, "");
+  const t = normalizeText(token).replace(/^x(?=\d)/, "").replace(/x$/, "");
   const word = WORD_NUMBERS[t];
   if (word !== undefined) return { value: word, unit: null };
   const m = /^(\d+(?:[.,]\d+)?)(?:\/(\d+))?(g|kg|dag|ml|l)?$/.exec(t);
@@ -149,14 +149,21 @@ export function splitMealLine(line: string): string[] {
 interface Index {
   food: LineFood;
   stems: Set<string>;
+  /** Stemmed full names and aliases: a query equal to one of them is an exact match. */
+  phrases: Set<string>;
   order: number;
 }
 
 function buildIndex(foods: readonly LineFood[]): Index[] {
   return foods.map((food, order) => {
     const stems = new Set<string>();
-    for (const phrase of [food.name, ...(food.aliases ?? [])]) for (const t of tokens(phrase)) stems.add(stemWord(t));
-    return { food, stems, order };
+    const phrases = new Set<string>();
+    for (const phrase of [food.name, ...(food.aliases ?? [])]) {
+      const stemmed = tokens(phrase).map(stemWord);
+      for (const t of stemmed) stems.add(t);
+      phrases.add(stemmed.join(" "));
+    }
+    return { food, stems, phrases, order };
   });
 }
 
@@ -175,8 +182,10 @@ function matchFood(query: string, index: readonly Index[]): { food: LineFood; co
     } else if (Math.abs(score - bestScore) <= 1e-9) best.push(idx);
   }
   if (best.length === 0) return null;
-  // Own foods first, then the order of the list (generic list puts the plain food first).
-  best.sort((a, b) => Number(b.food.own ?? false) - Number(a.food.own ?? false) || a.order - b.order);
+  // Own foods first, then an exact name/alias match, then the order of the list (generic list puts the plain food first).
+  const exactKey = q.join(" ");
+  const exact = (x: Index): number => Number(x.phrases.has(exactKey));
+  best.sort((a, b) => Number(b.food.own ?? false) - Number(a.food.own ?? false) || exact(b) - exact(a) || a.order - b.order);
   const top = best[0];
   if (!top) return null;
   const confidence: LineConfidence = bestScore < 1 ? "low" : best.length === 1 ? "high" : "medium";
@@ -185,10 +194,17 @@ function matchFood(query: string, index: readonly Index[]): { food: LineFood; co
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
-function parseItem(text: string, index: readonly Index[]): ParsedLineItem {
-  const words = text.split(/\s+/).filter(Boolean);
-  let i = 0;
-  while (i < words.length && STOP.has(normalizeText(words[i] ?? "").replace(/\.$/, ""))) i++;
+interface Amount {
+  quantity: number | null;
+  unit: LineUnit | null;
+  typedWeightG: number | null;
+  /** Index of the first word after the amount. */
+  next: number;
+}
+
+/** Reads "<number>[unit]" starting at `start`; returns quantity null when there is no number. */
+function readAmount(words: readonly string[], start: number): Amount {
+  let i = start;
   let quantity: number | null = null;
   let glued: Quantity["unit"] = null;
   const q0 = words[i] !== undefined ? parseQuantity(words[i] as string) : null;
@@ -221,7 +237,33 @@ function parseItem(text: string, index: readonly Index[]): ParsedLineItem {
       }
     }
   }
-  const query = words.slice(i).join(" ").trim();
+  return { quantity, unit, typedWeightG, next: i };
+}
+
+const isTimes = (w: string): boolean => w.toLowerCase() === "x" || w === "×";
+
+function parseItem(text: string, index: readonly Index[]): ParsedLineItem {
+  let words = text.split(/\s+/).filter(Boolean);
+  let i = 0;
+  while (i < words.length && STOP.has(normalizeText(words[i] ?? "").replace(/\.$/, ""))) i++;
+  let amount = readAmount(words, i);
+  if (amount.next > i) i = amount.next;
+  else {
+    // No leading amount: accept a trailing "<number> [unit]" ("ryż 200 g", "chleb 2 kromki", "jajka 3", "jajko x2").
+    for (const k of [2, 1]) {
+      if (words.length - k <= i) continue;
+      const tail = words.slice(words.length - k);
+      const r = readAmount(tail, 0);
+      if (r.quantity !== null && r.next === tail.length) {
+        amount = { ...r, next: i };
+        words = words.slice(0, words.length - k);
+        break;
+      }
+    }
+  }
+  const { quantity, unit, typedWeightG } = amount;
+  const foodWords = words.slice(i).filter((w) => !isTimes(w));
+  const query = foodWords.join(" ").trim();
   const match = matchFood(query, index);
   const food = match?.food ?? null;
 
@@ -266,9 +308,18 @@ function parseItem(text: string, index: readonly Index[]): ParsedLineItem {
   };
 }
 
-/** Generic foods in the parser's shape (id = generic code). */
+const DISH_CODES: ReadonlySet<string> = new Set(DISH_FOODS.map((f) => f.code));
+
+/**
+ * Generic foods and Polish dishes in the parser's shape (id = food or dish code). A dish's weight is one serving
+ * (`servingG`), so "bigos" or "2 porcje bigosu" count servings; a generic food's weight is one piece.
+ */
 export function genericLineFoods(): LineFood[] {
-  return GENERIC_FOODS.map((f) => ({ id: f.code, name: f.name, aliases: f.aliases, pieceG: f.pieceG }));
+  return SEARCHABLE_FOODS.map((f) =>
+    DISH_CODES.has(f.code)
+      ? { id: f.code, name: f.name, aliases: f.aliases, servingG: f.pieceG }
+      : { id: f.code, name: f.name, aliases: f.aliases, pieceG: f.pieceG },
+  );
 }
 
 /**

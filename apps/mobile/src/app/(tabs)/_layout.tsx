@@ -27,7 +27,7 @@ function TabLabel({ color, children }: { color: ColorValue; children: string }) 
 }
 
 /**
- * Dolne zakładki: Dziś / Jedzenie / Kalendarz / Dziennik / Więcej (Kalendarz zajął miejsce Planu) (te same cele co w panelu web, ux-kierunek §4). Plan, Cele i Starty zostają trasami w zakładkach (adresy bez zmian), ale bez
+ * Dolne zakładki: Dziś / Kalendarz / Jedzenie / Dziennik / Więcej (Kalendarz zajął miejsce Planu; kolejność jak na pasku web) (te same cele co w panelu web, ux-kierunek §4). Plan, Cele i Starty zostają trasami w zakładkach (adresy bez zmian), ale bez
  * przycisku na pasku: wchodzi się do nich z kart na Dziś i z „Więcej”.
  */
 export default function TabsLayout() {
@@ -44,8 +44,8 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("nav.today"), tabBarIcon: tabIcon("today") }} />
-      <Tabs.Screen name="zywienie" options={{ title: t("nav.nutrition"), tabBarIcon: tabIcon("nutrition") }} />
       <Tabs.Screen name="kalendarz" options={{ title: t("nav.calendar"), tabBarIcon: tabIcon("plan") }} />
+      <Tabs.Screen name="zywienie" options={{ title: t("nav.nutrition"), tabBarIcon: tabIcon("nutrition") }} />
       <Tabs.Screen name="dziennik" options={{ title: t("nav.journal"), tabBarIcon: tabIcon("journal") }} />
       <Tabs.Screen name="plan" options={{ title: t("nav.plan"), tabBarIcon: tabIcon("plan"), href: null }} />
       <Tabs.Screen name="cele" options={{ title: t("nav.goals"), tabBarIcon: tabIcon("goals"), href: null }} />

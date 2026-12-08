@@ -508,6 +508,7 @@ export const plNutrition = {
     diffOver: "O {kcal} kcal powyżej celu",
     diffUnder: "O {kcal} kcal poniżej celu",
     diffOn: "W okolicach celu",
+    partialNote: "Dni, które wyglądają na zapisane częściowo: {count}. Średnia może być niższa niż to, co faktycznie zjedzono.",
     protein: "Białko średnio {value} g/kg",
     proteinDays: "Dni z białkiem na poziomie co najmniej 90% celu: {met} z {total} dni z wpisami",
     inRange: "Dni w granicach ±10% celu kcal: {within} z {total}",
