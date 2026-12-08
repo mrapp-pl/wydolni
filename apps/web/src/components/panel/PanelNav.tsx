@@ -65,7 +65,7 @@ function TabBar({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label={t("nav.panelMenu")}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] wide:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] wide:hidden"
     >
       <ul className="grid grid-cols-5">
         {tabs.map(({ item, active }) => (
