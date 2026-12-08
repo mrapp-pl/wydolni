@@ -7,10 +7,15 @@ import { catalogCodeFromId, phaseFromDb, planDayKm, type PlanDayRow } from "@wyd
 import { raceKm, type RaceRow } from "@wydolni/data/races";
 import { space } from "@wydolni/ui-tokens";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { AvailablePlanCard } from "@/components/plan/AvailablePlanCard";
+import { AdaptPlanCard } from "@/components/plan/AdaptPlanCard";
+import { PausePlanCard } from "@/components/plan/PausePlanCard";
+import { PlanSummaryCard } from "@/components/plan/PlanSummaryCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { type Athlete, loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
+import { WeekRampNote } from "@/components/plan/WeekRampNote";
 import { Notice } from "@/components/ui/Notice";
 import { Row } from "@/components/ui/Row";
 import { Segmented } from "@/components/ui/Segmented";
@@ -22,6 +27,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
@@ -139,7 +146,7 @@ export default function PlanScreen() {
   const { c } = useAppTheme();
   const [icsNote, setIcsNote] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<string | null>(null);
-  const { data, today, failed, reload } = useLocalData(async (day) => {
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(async (day) => {
     const dates = weekDates(anchor ?? day);
     const [athlete, races, days, executed] = await Promise.all([
       loadAthlete(day),
@@ -166,7 +173,8 @@ export default function PlanScreen() {
   );
 
   return (
-    <Screen>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
+      {updatedAt !== null && refreshFailed ? <UpdatedLine updatedAt={updatedAt} refreshFailed /> : null}
       <Generator
         athlete={data.athlete}
         races={data.races}
@@ -220,6 +228,15 @@ export default function PlanScreen() {
         />
         {icsNote ? <ErrorText>{icsNote}</ErrorText> : null}
       </Card>
+      <PlanSummaryCard today={today} />
+      <WeekRampNote weekStart={dates[0]!} today={today} />
+      <AdaptPlanCard today={today} onApplied={reload} />
+      <PausePlanCard today={today} onApplied={reload} />
+      <AvailablePlanCard
+        today={today}
+        plannedDays={data.days.filter((d) => d.day >= dates[0]! && d.day <= dates[6]! && d.status !== "skipped").length}
+        onApplied={reload}
+      />
       {dates.map((date) => {
         const rows = data.days.filter((d) => d.day === date);
         const done = data.executed.find((e) => e.date === date);

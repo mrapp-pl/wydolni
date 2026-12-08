@@ -72,7 +72,7 @@ const fiveMin = (s: number) => Math.max(20 * 60, Math.round(s / 300) * 300);
 
 export const isQualityDay = (d: Pick<AdaptDay, "unit" | "kind">) => d.kind === "run" && !!d.unit && getUnit(d.unit)?.quality === true;
 export const isLongDay = (d: Pick<AdaptDay, "unit" | "kind">) => d.kind === "run" && !!d.unit && getUnit(d.unit)?.long === true;
-const isHard = (d: AdaptDay) => d.kind === "race" || isQualityDay(d) || isLongDay(d);
+export const isHard = (d: AdaptDay) => d.kind === "race" || isQualityDay(d) || isLongDay(d);
 
 function scaled(d: AdaptDay, factor: number): { distanceKm: number; durationS: number } {
   return {
@@ -215,6 +215,18 @@ export function skippedDaysBefore(activeDates: readonly string[], today: string)
   let last: string | null = null;
   for (const d of activeDates) if (d < today && (last === null || d > last)) last = d;
   return last === null ? null : Math.max(0, daysBetween(last, today) - 1);
+}
+
+/**
+ * Karta „Wracasz po przerwie” (web i telefon): propozycja po przerwie albo `null`, gdy karty nie pokazujemy —
+ * brak aktywności w danych, przerwa krótsza niż próg `adaptAfterBreak` albo nic do zmiany w planie.
+ * `activeDates` — dni z biegiem w dzienniku i dni planu odhaczone jako zrobione/zmienione.
+ */
+export function breakReturnCard(plan: readonly AdaptDay[], activeDates: readonly string[], today: string): BreakReturnProposal | null {
+  const skipped = skippedDaysBefore(activeDates, today);
+  if (skipped === null) return null;
+  const proposal = adaptAfterBreak(plan, { today, skippedDays: skipped });
+  return proposal.changes.some((c) => c.action !== "keep") ? proposal : null;
 }
 
 /**

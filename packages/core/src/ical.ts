@@ -86,6 +86,26 @@ export function foldLine(line: string): string {
   return parts.join("\r\n ");
 }
 
+/** Upper bounds so one bad record can never produce a runaway or throwing event. */
+export const ICAL_MAX_DURATION_MIN = 1440;
+export const ICAL_MAX_WEEKLY_COUNT = 520;
+const DEFAULT_DURATION_MIN = 60;
+
+function safeDuration(value: number | undefined): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return DEFAULT_DURATION_MIN;
+  return Math.min(ICAL_MAX_DURATION_MIN, Math.max(1, Math.round(value)));
+}
+
+/** Number of weekly repeats, or null for a one-off event (missing, non-finite or ≤ 1). */
+function safeWeeklyCount(value: number | undefined): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 1) return null;
+  return Math.min(ICAL_MAX_WEEKLY_COUNT, Math.floor(value));
+}
+
+function safeSequence(value: number | undefined): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+}
+
 const compactDate = (date: string) => date.replace(/-/g, "");
 
 function utcStamp(now: Date): string {
@@ -138,14 +158,15 @@ function render(
     const stamp = options.stampFor(e);
     const start = e.startTime ? parseClockTime(e.startTime) : null;
     lines.push("BEGIN:VEVENT", `UID:${stripControl(e.uid)}@${ICAL_DOMAIN}`, `DTSTAMP:${stamp}`);
-    if (options.feed) lines.push(`SEQUENCE:${Math.max(0, Math.floor(e.sequence ?? 0))}`, `LAST-MODIFIED:${stamp}`);
+    if (options.feed) lines.push(`SEQUENCE:${safeSequence(e.sequence)}`, `LAST-MODIFIED:${stamp}`);
     if (start !== null) {
-      const duration = e.durationMin && e.durationMin > 0 ? Math.round(e.durationMin) : 60;
+      const duration = safeDuration(e.durationMin);
       lines.push(`DTSTART;TZID=${TZID}:${localDateTime(e.date, start)}`, `DTEND;TZID=${TZID}:${localDateTime(e.date, start + duration)}`);
     } else {
       lines.push(`DTSTART;VALUE=DATE:${compactDate(e.date)}`, `DTEND;VALUE=DATE:${compactDate(addDays(e.date, 1))}`);
     }
-    if (e.weeklyCount && e.weeklyCount > 1) lines.push(`RRULE:FREQ=WEEKLY;COUNT=${Math.floor(e.weeklyCount)}`);
+    const repeats = safeWeeklyCount(e.weeklyCount);
+    if (repeats !== null) lines.push(`RRULE:FREQ=WEEKLY;COUNT=${repeats}`);
     lines.push(`SUMMARY:${escapeText(e.summary)}`);
     if (e.description) lines.push(`DESCRIPTION:${escapeText(e.description)}`);
     if (e.location) lines.push(`LOCATION:${escapeText(e.location)}`);

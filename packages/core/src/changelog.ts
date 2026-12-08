@@ -91,6 +91,16 @@ export function changelogUpdatedAt(entries: readonly ChangelogEntry[]): string |
   return sortChangelog(entries)[0]?.date ?? null;
 }
 
+/**
+ * Czy lista ma wpis nowszy niż ostatnia wizyta na /zmiany (`YYYY-MM-DD`).
+ * Bez wpisów albo przy niepoprawnej dacie → `false`; bez zapisanej wizyty (`null`/niepoprawna) → `true`, gdy są wpisy.
+ */
+export function hasUnseenChangelog(newestDate: string | null, lastSeen: string | null): boolean {
+  if (!newestDate || !isIsoDate(newestDate)) return false;
+  if (!lastSeen || !isIsoDate(lastSeen)) return true;
+  return newestDate > lastSeen;
+}
+
 const xmlEscape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 

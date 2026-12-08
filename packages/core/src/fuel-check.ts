@@ -144,3 +144,46 @@ export function fuelHintKey(rows: readonly FuelRow[]): "allOk" | "hintCarbs" | "
   const protein = rows.some((r) => r.hints.includes("protein"));
   return carbs && protein ? "hintBoth" : carbs ? "hintCarbs" : protein ? "hintProtein" : "allOk";
 }
+
+export interface FuelHintDay {
+  kind: DayKind | null;
+  target: FuelTarget;
+}
+
+export interface FuelHint {
+  /** which key session the hint is about */
+  when: "today" | "tomorrow";
+  kind: DayKind;
+  /** carbs logged today so far (g), compared with the lower bound of the key day's carb target */
+  carbsLoggedG: number;
+  carbsTargetG: number;
+  /** g still missing to the target (0 once reached) */
+  gapG: number;
+  /** `low` only when today is the key day and logged carbs are under `FUEL_LOW_BELOW` of the target */
+  status: "ok" | "low";
+}
+
+/**
+ * One-line "fuel for the key session" hint for the nutrition day screen. Shown only when today or tomorrow is a
+ * quality, long or race day AND something is logged today (no logging = we do not know, so we say nothing).
+ * Today's key session wins over tomorrow's. Numbers only; the text belongs to the UI.
+ */
+export function fuelHint(input: { today: FuelHintDay & { logged: FuelLogged | null }; tomorrow: FuelHintDay | null }): FuelHint | null {
+  const { today, tomorrow } = input;
+  const logged = today.logged;
+  if (logged === null || !Number.isFinite(logged.kcal) || logged.kcal <= 0) return null;
+  const carbs = logged.carbsG !== null && Number.isFinite(logged.carbsG) && logged.carbsG > 0 ? logged.carbsG : 0;
+  const pick = today.kind !== null && FUEL_CHECK_KINDS.includes(today.kind) ? { when: "today" as const, day: today } : tomorrow?.kind != null && FUEL_CHECK_KINDS.includes(tomorrow.kind) ? { when: "tomorrow" as const, day: tomorrow } : null;
+  if (!pick || pick.day.kind === null) return null;
+  const carbsTargetG = Math.max(0, pick.day.target.carbsMinG);
+  if (carbsTargetG === 0) return null;
+  const rounded = Math.round(carbs * 10) / 10;
+  return {
+    when: pick.when,
+    kind: pick.day.kind,
+    carbsLoggedG: rounded,
+    carbsTargetG,
+    gapG: Math.max(0, Math.round((carbsTargetG - carbs) * 10) / 10),
+    status: pick.when === "today" && carbs < carbsTargetG * FUEL_LOW_BELOW ? "low" : "ok",
+  };
+}

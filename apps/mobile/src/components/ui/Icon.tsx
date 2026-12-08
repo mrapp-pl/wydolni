@@ -8,6 +8,7 @@ type SymbolName = Extract<ComponentProps<typeof SymbolView>["name"], { ios?: unk
 const symbols = {
   today: { ios: "sun.max", android: "light_mode", web: "light_mode" },
   plan: { ios: "calendar", android: "calendar_month", web: "calendar_month" },
+  calendar: { ios: "calendar.badge.clock", android: "event", web: "event" },
   journal: { ios: "book.closed", android: "menu_book", web: "menu_book" },
   races: { ios: "flag", android: "flag", web: "flag" },
   more: { ios: "ellipsis", android: "more_horiz", web: "more_horiz" },
@@ -26,6 +27,7 @@ const symbols = {
   starFilled: { ios: "star.fill", android: "star", web: "star" },
   water: { ios: "drop", android: "water_drop", web: "water_drop" },
   info: { ios: "info.circle", android: "info", web: "info" },
+  watch: { ios: "applewatch", android: "watch", web: "watch" },
 } as const satisfies Record<string, SymbolName>;
 
 export type IconName = keyof typeof symbols;

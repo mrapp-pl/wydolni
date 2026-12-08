@@ -1,8 +1,6 @@
 // Typical age categories in Polish road races (M30, K40, ...): ten-year bands by age on the day of the race (or birth year,
 // which the organiser's regulations decide). Bands differ between organisers, so this is an illustration, never a ruling.
 
-export type AgeCategorySex = "M" | "K";
-
 export interface AgeBand {
   /** category code without the sex letter, e.g. "30" for M30 / K30 */
   code: string;
@@ -26,12 +24,6 @@ export const TYPICAL_AGE_BANDS: readonly AgeBand[] = [
 export function typicalAgeBand(age: number): AgeBand | null {
   if (!Number.isInteger(age) || age < 16 || age > 120) return null;
   return TYPICAL_AGE_BANDS.find((b) => age >= b.fromAge && (b.toAge === null || age <= b.toAge)) ?? null;
-}
-
-/** "M30" / "K40" for a sex letter and age; null when the age falls outside the typical bands. */
-export function typicalAgeCategory(sex: AgeCategorySex, age: number): string | null {
-  const band = typicalAgeBand(age);
-  return band ? `${sex}${band.code}` : null;
 }
 
 /** Range text for a band: "30-39" or "70+" (en dash is added by the caller's translation if needed). */

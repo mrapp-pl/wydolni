@@ -19,6 +19,7 @@ export function PortionStepper({
   max = 1000,
   step = 10,
   unit = "g",
+  formatValue,
 }: {
   label: string;
   value: number;
@@ -29,6 +30,8 @@ export function PortionStepper({
   max?: number;
   step?: number;
   unit?: string;
+  /** Own display text for the value (e.g. metres shown as km); defaults to "value unit". */
+  formatValue?: (value: number) => string;
 }) {
   const { c } = useAppTheme();
   const clamped = Math.min(max, Math.max(min, value));
@@ -42,7 +45,7 @@ export function PortionStepper({
       onPress={() => nudge(dir)}
       style={({ pressed }) => ({
         width: layout.touch,
-        height: layout.touch,
+        minHeight: layout.touch,
         alignItems: "center",
         justifyContent: "center",
         borderRadius: radius.pill,
@@ -59,15 +62,16 @@ export function PortionStepper({
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
         {button("−", decreaseLabel, clamped <= min, -1)}
         <View
+          style={{ flexShrink: 1, alignItems: "center" }}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={label}
-          accessibilityValue={{ min, max, now: clamped, text: `${clamped} ${unit}` }}
+          accessibilityValue={{ min, max, now: clamped, text: formatValue ? formatValue(clamped) : `${clamped} ${unit}` }}
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === "increment" ? 1 : -1)}
         >
-          <AppText variant="numberLarge">
-            {clamped} {unit}
+          <AppText variant="numberLarge" numberOfLines={1} adjustsFontSizeToFit>
+            {formatValue ? formatValue(clamped) : `${clamped} ${unit}`}
           </AppText>
         </View>
         {button("+", increaseLabel, clamped >= max, 1)}

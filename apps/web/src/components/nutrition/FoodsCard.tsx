@@ -13,6 +13,7 @@ import { type DayData, type Repos, foodLabel, per100, recipeServing } from "./mo
 import { OffAttribution } from "./OffSearch";
 import { EditIcon, RemoveIcon, SectionTitle, Select, SmallButton, StarIcon } from "./ui";
 import { Notice } from "@/components/ui/Notice";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Props = { data: DayData; repos: Repos; onSaved: () => void };
 
@@ -82,7 +83,7 @@ function FoodForm({ repos, food, onDone }: { repos: Repos; food?: Food; onDone: 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Field label={t("nutrition.foods.servingG")} inputMode="decimal" numeric value={v.serving} onChange={(e) => setV({ ...v, serving: e.target.value })} error={show("serving", 1, 2000)} />
           <Field label={t("nutrition.foods.pieceG")} inputMode="decimal" numeric value={v.piece} onChange={(e) => setV({ ...v, piece: e.target.value })} error={show("piece", 1, 2000)} />
-          <Field label={t("nutrition.foods.gi")} inputMode="numeric" numeric value={v.gi} onChange={(e) => setV({ ...v, gi: e.target.value })} error={show("gi", 0, 110)} hint={t("nutrition.foods.giHint")} />
+          <Field label={t("nutrition.foods.gi")} inputMode="numeric" numeric enterKeyHint="done" value={v.gi} onChange={(e) => setV({ ...v, gi: e.target.value })} error={show("gi", 0, 110)} hint={t("nutrition.foods.giHint")} />
         </div>
         <p className="text-sm text-muted">{t("nutrition.foods.portionHint")}</p>
       </div>
@@ -162,6 +163,7 @@ function RecipeForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDo
               label={t("nutrition.recipes.grams")}
               inputMode="decimal"
               numeric
+              enterKeyHint={i === parsed.length - 1 ? "done" : "next"}
               value={row.grams}
               onChange={(e) => update(row.key, { grams: e.target.value })}
               error={submitted ? errorText(grams, 1, 5000) : undefined}
@@ -243,7 +245,7 @@ export function FoodsCard({ data, repos, onSaved }: Props) {
         </div>
         {form === "food" ? <FoodForm repos={repos} onDone={close} /> : null}
         {data.foods.length === 0 ? (
-          <p className="text-md text-muted">{t("nutrition.foods.empty")}</p>
+          <EmptyState icon="nutrition" text={t("nutrition.foods.empty")} />
         ) : (
           <ul className="flex flex-col">
             {data.foods.map((f) => {
@@ -314,7 +316,7 @@ export function FoodsCard({ data, repos, onSaved }: Props) {
         {data.foods.length === 0 ? <Notice>{t("nutrition.recipes.needFoods")}</Notice> : null}
         {form === "recipe" ? <RecipeForm data={data} repos={repos} onDone={close} /> : null}
         {data.recipes.length === 0 ? (
-          <p className="text-md text-muted">{t("nutrition.recipes.empty")}</p>
+          <EmptyState icon="nutrition" text={t("nutrition.recipes.empty")} />
         ) : (
           <ul className="flex flex-col">
             {data.recipes.map((r) => {

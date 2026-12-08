@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
 import { AppState } from "react-native";
+import { withReadTimeout } from "@wydolni/core/fetch-timeout";
 import type { Database, WydolniClient } from "@wydolni/data/supabase";
 
 // Konta (fail-closed): bez EXPO_PUBLIC_SUPABASE_URL i klucza aplikacja zostaje w trybie lokalnym, a ekrany
@@ -35,6 +36,8 @@ export const supabase: WydolniClient | null =
           detectSessionInUrl: false,
           flowType: "pkce",
         },
+        // Reads give up after 15 s (error state with retry instead of an endless spinner); writes are never cut.
+        global: { fetch: withReadTimeout((input: URL | RequestInfo, init?: RequestInit) => fetch(input, init)) },
       })
     : null;
 

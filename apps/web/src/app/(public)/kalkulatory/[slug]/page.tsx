@@ -4,23 +4,23 @@ import { notFound } from "next/navigation";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcArticle, CalcMethodLead } from "@/components/calc/CalcArticle";
 import { RelatedCalcs, RelatedPages } from "@/components/calc/CalcIndex";
-import { AllCalcsDisclosure, CalcBackToGoal } from "@/components/calc/CalcBack";
+import { AllCalcsGroups, CalcBackToGoal } from "@/components/calc/CalcBack";
 import { FavouriteButton } from "@/components/calc/FavouriteCalcs";
 import { RecordRecent } from "@/components/calc/RecentCalcs";
 import { CalcWidget } from "@/components/calc/CalcWidget";
 import { calcFaq, faqJsonLd } from "@/components/calc/faq";
+import { FEATURED } from "@/components/calc/goals";
 import { CALCULATORS, calcBySlug } from "@/components/calc/registry";
 import { breadcrumbJsonLd, jsonLdHtml, pageMetadata, webApplicationJsonLd } from "@/components/calc/seo";
 import { GelsAnswer } from "@/components/calc/GelsAnswer";
-import { RelatedContent } from "@/components/site/RelatedContent";
+import { relatedLinks } from "@/components/site/RelatedContent";
 import { relatedForCalculator } from "@wydolni/core/related-content";
 import { Card } from "@/components/ui/Card";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { FreeNote } from "@/components/site/FreeNote";
 import { calcReportUrl } from "@/lib/feedback-links";
 import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 // Zamknięta lista adresów, przy budowie tylko wybrane (lib/prerender.ts), reszta przy pierwszym wejściu → ISR. Parametry czytamy
 // od razu, bez <Suspense>. `ensureStatic = "navigation"`: nieznany adres nie dostaje od razu powłoki strony
@@ -48,6 +48,8 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
   const title = t(`calc.calculators.${entry.id}.title`);
   const description = t(`calc.calculators.${entry.id}.description`);
   const path = `/kalkulatory/${entry.slug}`;
+  // One-line benefit under the H1 (only the featured tools have one); the "free, no account" promise moves to the page footer.
+  const benefit = (FEATURED as readonly string[]).includes(entry.id) ? t(`calc.hub.featured.${entry.id as "pace"}.benefit`) : undefined;
   const faq = calcFaq(entry.id);
 
   // Bez ocen i cen: kalkulator jest darmowy i nie zbieramy recenzji.
@@ -63,8 +65,7 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
 
   return (
     <>
-      <PageHeader title={title} />
-      <FreeNote />
+      <PageHeader title={title} lead={benefit} />
       <RecordRecent id={entry.id} known={CALCULATORS.map((c) => c.id)} />
       <CalcBackToGoal basePath="/kalkulatory" id={entry.id} />
       <Card>
@@ -81,7 +82,7 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
       </Disclosure>
       {entry.id === "trainingPaces" ? <ThresholdPaceExplainer /> : null}
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.faq.title")}</h2>
+        <SectionTitle size="lg">{t("calc.faq.title")}</SectionTitle>
         {faq.map((f) => (
           <div key={f.q}>
             <h3 className="text-md font-semibold text-ink">{f.q}</h3>
@@ -91,9 +92,12 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
       </section>
       {entry.id === "gels" ? <GelsAnswer /> : null}
       <RelatedCalcs basePath="/kalkulatory" entry={entry} />
-      <AllCalcsDisclosure basePath="/kalkulatory" />
-      <RelatedPages extra={entry.id === "predict" || entry.id === "marathon" ? [{ href: "/poradniki/wzor-riegela", label: t("calc.index.moreRiegel") }] : []} />
-      <RelatedContent refs={relatedForCalculator(entry.id)} exclude={entry.id === "predict" || entry.id === "marathon" ? ["/poradniki/wzor-riegela"] : []} />
+      <RelatedPages
+        allCalcs={<AllCalcsGroups basePath="/kalkulatory" />}
+        allCalcsCount={CALCULATORS.length}
+        extra={entry.id === "predict" || entry.id === "marathon" ? [{ href: "/poradniki/wzor-riegela", label: t("calc.index.moreRiegel") }] : []}
+        guides={relatedLinks(relatedForCalculator(entry.id), entry.id === "predict" || entry.id === "marathon" ? ["/poradniki/wzor-riegela"] : [])}
+      />
       <p>
         <a
           href={calcReportUrl(path, title)}
@@ -105,7 +109,9 @@ export default async function CalculatorPage({ params }: PageProps<"/kalkulatory
           <span className="sr-only"> {t("site.feedback.newTab")}</span>
         </a>
       </p>
-      <p className="text-xs text-muted">{t("calc.common.privacy")}</p>
+      <p className="text-xs text-muted">
+        {t("site.freeNote")} {t("calc.common.privacy")}
+      </p>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(graph)} />
     </>
   );

@@ -4,6 +4,7 @@
 
 import { prepareSamples, type ActivitySample, type PreparedSample } from "./activity-model";
 import { mean } from "./stats";
+import { hrBands, type HrZoneSet } from "./zones";
 
 // ── Splity ───────────────────────────────────────────────────────────────────
 
@@ -599,4 +600,84 @@ export function timeInHrZones(
     totalS,
     outsideS,
   };
+}
+
+/** Time in the four disjoint bands from `hrBands()`; empty `TimeInZones` (no bands) when the zone set cannot be banded. */
+export function timeInHrBands(samples: readonly ActivitySample[], set: HrZoneSet | null | undefined, options: { maxGapS?: number } = {}): TimeInZones | null {
+  const bands = hrBands(set);
+  return bands ? timeInHrZones(samples, bands, options) : null;
+}
+
+// ── "Time in heart-rate bands" card model (#1644) ─────────────────────────────
+
+export interface HrBandsRow {
+  code: "easy" | "steady" | "threshold" | "hard";
+  /** lower bpm bound, null = open */
+  min: number | null;
+  /** upper bpm bound, null = open */
+  max: number | null;
+  seconds: number;
+  /** share of heart-rate time, 0–1 */
+  share: number;
+}
+
+/** What the activity-detail card shows: nothing, a prompt to set zones, or four bands with bpm ranges. */
+export type HrBandsView = { kind: "hidden" } | { kind: "noZones" } | { kind: "bands"; rows: HrBandsRow[]; totalS: number };
+
+/**
+ * Shared card model for web and phone. Hidden for Strava rows and recordings without heart rate; a prompt when the
+ * profile has no usable zones; otherwise the four disjoint bands with their bpm ranges (never colour only).
+ */
+export function hrBandsView(samples: readonly ActivitySample[] | undefined, set: HrZoneSet | null | undefined, source?: string): HrBandsView {
+  if (source === "strava" || !samples?.some((s) => s.hr !== undefined)) return { kind: "hidden" };
+  const bands = hrBands(set);
+  const time = timeInHrBands(samples, set);
+  if (!bands || !time || time.totalS <= 0) return time && time.totalS <= 0 ? { kind: "hidden" } : { kind: "noZones" };
+  return { kind: "bands", totalS: time.totalS, rows: bands.map((b, i) => ({ code: b.code, min: b.min, max: b.max, seconds: time.zones[i]!.seconds, share: time.zones[i]!.share })) };
+}
+
+// ── Weekly easy vs hard time share (#1619) ───────────────────────────────────
+
+/** Fewer activities with heart-rate zone data than this and the weekly picture is not shown. */
+export const MIN_ZONE_ACTIVITIES_FOR_WEEK = 2;
+/** Share of zone-measured time in the easy band from which the week reads as "mostly easy". */
+export const MOSTLY_EASY_SHARE = 0.7;
+/** Share of zone-measured time in the threshold + hard bands from which the week reads as "mostly hard". */
+export const MOSTLY_HARD_SHARE = 0.4;
+
+export interface WeekEffortShare {
+  /** activities that contributed zone data */
+  activities: number;
+  /** time with a heart-rate reading across those activities, s */
+  totalS: number;
+  /** share of that time in the easy band, 0–1 */
+  easyShare: number;
+  /** share of that time in the threshold and hard bands, 0–1 */
+  hardShare: number;
+  kind: "mostlyEasy" | "mostlyHard" | "mixed";
+}
+
+/**
+ * Weekly picture of effort from per-activity `timeInHrBands` results. Activities without zone data (null, no bands,
+ * no heart-rate time) are skipped. Null when fewer than `MIN_ZONE_ACTIVITIES_FOR_WEEK` activities remain.
+ * Descriptive only — no target.
+ */
+export function weekEffortShare(perActivity: ReadonlyArray<TimeInZones | null | undefined>): WeekEffortShare | null {
+  let activities = 0;
+  let totalS = 0;
+  let easyS = 0;
+  let hardS = 0;
+  for (const tz of perActivity) {
+    if (!tz || !(tz.totalS > 0)) continue;
+    const by = (code: string) => tz.zones.find((z) => z.code === code)?.seconds ?? 0;
+    activities += 1;
+    totalS += tz.totalS;
+    easyS += by("easy");
+    hardS += by("threshold") + by("hard");
+  }
+  if (activities < MIN_ZONE_ACTIVITIES_FOR_WEEK || totalS <= 0) return null;
+  const easyShare = easyS / totalS;
+  const hardShare = hardS / totalS;
+  const kind = easyShare >= MOSTLY_EASY_SHARE ? "mostlyEasy" : hardShare >= MOSTLY_HARD_SHARE ? "mostlyHard" : "mixed";
+  return { activities, totalS, easyShare, hardShare, kind };
 }

@@ -44,3 +44,28 @@ export function paceRhythmBars(paces: readonly number[], height = 32, minShare =
   });
 }
 
+
+/**
+ * Column heights of the "elevation profile" motif for renderers without paths (phone Views): the altitude samples are
+ * averaged into `columns` buckets and scaled between `minShare` and 1 of `height`. Flat routes draw mid-height columns.
+ * Returns an empty list when fewer than two finite samples are given (nothing honest to draw).
+ */
+export function elevationBars(samples: readonly number[], columns = 40, height = 40, minShare = 0.12): number[] {
+  const pts = samples.filter((v) => Number.isFinite(v));
+  if (pts.length < 2) return [];
+  const n = Math.min(columns, pts.length);
+  const buckets: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const from = Math.floor((i * pts.length) / n);
+    const to = Math.max(from + 1, Math.floor(((i + 1) * pts.length) / n));
+    const slice = pts.slice(from, to);
+    buckets.push(slice.reduce((s, v) => s + v, 0) / slice.length);
+  }
+  const min = Math.min(...buckets);
+  const max = Math.max(...buckets);
+  const range = max - min;
+  return buckets.map((v) => {
+    const share = range === 0 ? 0.5 : minShare + ((v - min) / range) * (1 - minShare);
+    return Math.round(height * share * 10) / 10;
+  });
+}

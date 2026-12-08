@@ -1,8 +1,15 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { createActivitiesRepo, loadActivityList, type ActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
 import { loadShoesForJournal, type Shoe } from "@wydolni/data/shoes";
 import { store } from "@/lib/data";
+
+const journalListeners = new Set<() => void>();
+
+/** Dziennik zmienił się poza ekranem listy (np. cofnięcie usunięcia z toastu) — lista wczytuje się ponownie. */
+export function notifyJournalChanged() {
+  for (const listener of journalListeners) listener();
+}
 
 /** Repozytorium dziennika na AsyncStorage (tryb lokalny). */
 export function useActivitiesRepo() {
@@ -14,12 +21,19 @@ export function useActivities() {
   const repo = useActivitiesRepo();
   const [rows, setRows] = useState<ActivityRow[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const load = useCallback(
     async (isAlive: () => boolean) => {
       const list = await loadActivityList(repo);
       if (!isAlive()) return;
       setRows(list);
       setFailed(list === null);
+      if (list !== null) {
+        setRefreshFailed(false);
+        setUpdatedAt(Date.now());
+      }
     },
     [repo],
   );
@@ -35,12 +49,37 @@ export function useActivities() {
   const reload = useCallback(() => {
     void load(() => true);
   }, [load]);
+  useEffect(() => {
+    journalListeners.add(reload);
+    return () => {
+      journalListeners.delete(reload);
+    };
+  }, [reload]);
   /** Ponowienie po błędzie: wraca do stanu wczytywania, żeby ekran nie pokazywał starego komunikatu. */
   const retry = useCallback(() => {
     setFailed(false);
     reload();
   }, [reload]);
-  return { repo, rows, failed, reload, retry };
+  /** Pull-to-refresh: przy błędzie zostawia poprzednią listę (tylko `refreshFailed`), nie zrzuca ekranu do stanu błędu. */
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const list = await loadActivityList(repo);
+      if (list === null) {
+        setRefreshFailed(true);
+      } else {
+        setRows(list);
+        setFailed(false);
+        setRefreshFailed(false);
+        setUpdatedAt(Date.now());
+      }
+    } catch {
+      setRefreshFailed(true);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [repo]);
+  return { repo, rows, failed, reload, retry, refresh, refreshing, refreshFailed, updatedAt };
 }
 
 /**

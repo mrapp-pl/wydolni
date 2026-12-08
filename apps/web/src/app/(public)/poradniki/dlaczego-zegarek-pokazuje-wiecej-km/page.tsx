@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/dlaczego-zegarek-pokazuje-wiecej-km";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -56,7 +57,7 @@ type SectionName = "why" | "gps" | "use" | "sources";
 function Section({ name }: { name: SectionName }) {
   return (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{tc(`guides.watchDistance.${name}Title`)}</h2>
+      <SectionTitle size="lg">{tc(`guides.watchDistance.${name}Title`)}</SectionTitle>
       <p className="text-md text-ink">{tc(`guides.watchDistance.${name}Body`)}</p>
     </section>
   );
@@ -94,7 +95,7 @@ export default function WatchDistanceGuidePage() {
       <Section name="why" />
       <Section name="gps" />
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.watchDistance.tableTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.watchDistance.tableTitle")}</SectionTitle>
         <Card>
           <ScrollRegion label={caption}>
             <table className="w-full text-md">
@@ -124,7 +125,7 @@ export default function WatchDistanceGuidePage() {
       </section>
       {pct !== null && result !== null ? (
         <section className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc("guides.watchDistance.exampleTitle")}</h2>
+          <SectionTitle size="lg">{tc("guides.watchDistance.exampleTitle")}</SectionTitle>
           <p className="text-md text-ink">
             {tc("guides.watchDistance.exampleBody", {
               watch: formatDecimal(EXAMPLE.watchKm, 1),

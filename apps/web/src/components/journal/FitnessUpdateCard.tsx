@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useEffect, useMemo, useState } from "react";
 import type { ActivitySample } from "@wydolni/core/activity-model";
 import { athleteZones } from "@wydolni/core/athlete";
@@ -88,7 +89,7 @@ export function FitnessUpdateCard({
   if (done) {
     return (
       <Card className="flex flex-col gap-1" role="status">
-        <h2 className="text-lg font-semibold text-ink">{t("journal.fitness.title")}</h2>
+        <SectionTitle size="lg">{t("journal.fitness.title")}</SectionTitle>
         <p className="text-md text-ink">{t("journal.fitness.saved")}</p>
       </Card>
     );
@@ -102,7 +103,7 @@ export function FitnessUpdateCard({
 
   return (
     <Card className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold text-ink">{t("journal.fitness.title")}</h2>
+      <SectionTitle size="lg">{t("journal.fitness.title")}</SectionTitle>
       <p className="max-w-prose text-md text-ink">
         {suggestion.reason} {t(suggestion.direction === "faster" ? "journal.fitness.fasterLead" : "journal.fitness.slowerLead")}
       </p>

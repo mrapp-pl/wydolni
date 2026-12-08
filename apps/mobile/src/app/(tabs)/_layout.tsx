@@ -1,8 +1,10 @@
-import { Tabs } from "expo-router/js-tabs";
-import { Text, type ColorValue } from "react-native";
+import { useEffect } from "react";
+import { BottomTabBar, Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
+import { Text, View, type ColorValue } from "react-native";
 import { fontSize, nativeFontFamily } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { useReportTabBarHeight } from "@/components/ui/Toast";
 import { useAppTheme } from "@/theme";
 
 function tabIcon(name: IconName) {
@@ -26,15 +28,26 @@ function TabLabel({ color, children }: { color: ColorValue; children: string }) 
   );
 }
 
+/** Pasek zakładek, który zgłasza swoją wysokość toastowi (i zeruje ją, gdy znika), żeby toast leżał tuż nad nim. */
+function MeasuredTabBar(props: BottomTabBarProps) {
+  const report = useReportTabBarHeight();
+  useEffect(() => () => report(0), [report]);
+  return (
+    <View onLayout={(e) => report(e.nativeEvent.layout.height)}>
+      <BottomTabBar {...props} />
+    </View>
+  );
+}
+
 /**
- * Dolne zakładki: Dziś / Jedzenie / Dziennik / Więcej (te same cele co w panelu web, ux-kierunek §4). Kalendarz dojdzie
- * jako czwarta pozycja razem z ekranem. Plan, Cele i Starty zostają trasami w zakładkach (adresy bez zmian), ale bez
+ * Dolne zakładki: Dziś / Kalendarz / Jedzenie / Dziennik / Więcej (Kalendarz zajął miejsce Planu; kolejność jak na pasku web) (te same cele co w panelu web, ux-kierunek §4). Plan, Cele i Starty zostają trasami w zakładkach (adresy bez zmian), ale bez
  * przycisku na pasku: wchodzi się do nich z kart na Dziś i z „Więcej”.
  */
 export default function TabsLayout() {
   const { c } = useAppTheme();
   return (
     <Tabs
+      tabBar={(props) => <MeasuredTabBar {...props} />}
       screenOptions={{
         tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.muted,
@@ -45,6 +58,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("nav.today"), tabBarIcon: tabIcon("today") }} />
+      <Tabs.Screen name="kalendarz" options={{ title: t("nav.calendar"), tabBarIcon: tabIcon("calendar") }} />
       <Tabs.Screen name="zywienie" options={{ title: t("nav.nutrition"), tabBarIcon: tabIcon("nutrition") }} />
       <Tabs.Screen name="dziennik" options={{ title: t("nav.journal"), tabBarIcon: tabIcon("journal") }} />
       <Tabs.Screen name="plan" options={{ title: t("nav.plan"), tabBarIcon: tabIcon("plan"), href: null }} />

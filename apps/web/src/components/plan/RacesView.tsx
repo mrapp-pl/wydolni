@@ -55,7 +55,7 @@ export function RacesView() {
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [withPlan, setWithPlan] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
-  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="list" />;
 
   async function exportCalendar() {
     const days = withPlan ? await repos().plan.all() : [];
@@ -127,9 +127,7 @@ export function RacesView() {
 
       {upcoming.length > 0 ? (
         <section className="flex flex-col gap-3" aria-labelledby="races-upcoming">
-          <h2 id="races-upcoming" className="text-lg font-semibold text-ink">
-            {t("races.upcoming")}
-          </h2>
+          <SectionTitle size="lg" id="races-upcoming">{t("races.upcoming")}</SectionTitle>
           {upcoming.map((race) =>
             editing === race.id ? (
               <RaceForm key={race.id} race={race} athlete={data.athlete} history={data.history} onDone={done} onCancel={() => setEditing(null)} />
@@ -152,9 +150,7 @@ export function RacesView() {
 
       {past.length > 0 ? (
         <section className="flex flex-col gap-3" aria-labelledby="races-past">
-          <h2 id="races-past" className="text-lg font-semibold text-ink">
-            {t("races.past")}
-          </h2>
+          <SectionTitle size="lg" id="races-past">{t("races.past")}</SectionTitle>
           {past.map((race) =>
             editing === race.id ? (
               <RaceForm key={race.id} race={race} athlete={data.athlete} history={data.history} onDone={done} onCancel={() => setEditing(null)} />

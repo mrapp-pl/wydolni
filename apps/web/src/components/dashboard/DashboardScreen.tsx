@@ -28,7 +28,9 @@ import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
+import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "./ReadinessCard";
+import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
 import {
@@ -44,6 +46,7 @@ import {
 import { TodayCard } from "./TodayCard";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
 import { H1_CLASS } from "@/components/ui/layout";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
 const SCALE = ["1", "2", "3", "4", "5"] as const;
 
@@ -134,7 +137,7 @@ function useGreeting(): string {
  * i kilometry; „lifestyle” — kalorie, wagę, sen i kroki; „oba” — wszystko. Dane o zdrowiu tylko po zgodzie.
  */
 export function DashboardScreen() {
-  const { data, today, error, reload } = useLocalData(loadDashboard);
+  const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
   const { states } = useConsents();
   const greeting = useGreeting();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
@@ -158,7 +161,7 @@ export function DashboardScreen() {
 
   if (!data || !today || !states)
     return (
-      <Loading text={t("common.loading")} error={error} onRetry={reload} />
+      <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />
     );
 
   const granted = grantedFrom(states);
@@ -225,6 +228,8 @@ export function DashboardScreen() {
         </div>
       </header>
 
+      <UpdatedLine updatedAt={loadedAt} onRefresh={reload} />
+
       {firstRun ? (
         <FirstRunCard
           userType={type}
@@ -236,7 +241,7 @@ export function DashboardScreen() {
         <>
           <GoalTiles tiles={tiles} missing={missing} />
 
-          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} /> : null}
+          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
 
           {showRun ? <ReluctanceCard /> : null}
 
@@ -261,6 +266,8 @@ export function DashboardScreen() {
           {showRun && data.hasUpcomingPlan && !breakShown ? (
             <AdherenceCard today={today} onApplied={reload} />
           ) : null}
+
+          {wantFood ? <YesterdayNudgeCard repos={nutritionRepos} today={today} /> : null}
 
           <div className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <TodayCard

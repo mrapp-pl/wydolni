@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useMemo } from "react";
 import type { ActivitySample } from "@wydolni/core/activity-model";
 import { bestEfforts, type BestEffort, type BestEffortKey } from "@wydolni/core/best-efforts";
@@ -28,10 +29,7 @@ export function BestEffortsCard({ source, samples }: { source: string; samples: 
   const hasSteep = efforts.some((e) => e.confidence === "low");
   return (
     <Card className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-ink">{t("journal.efforts.title")}</h2>
-        <p className="text-sm text-muted">{t("journal.efforts.note")}</p>
-      </header>
+      <SectionTitle size="lg" note={t("journal.efforts.note")}>{t("journal.efforts.title")}</SectionTitle>
       <ScrollRegion label={t("journal.efforts.title")} className="-mx-4 px-4 sm:mx-0 sm:px-0">
         <table className="w-full font-numeric text-md">
           <caption className="sr-only">{t("journal.efforts.title")}</caption>

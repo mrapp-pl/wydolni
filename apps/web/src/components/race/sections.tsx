@@ -146,7 +146,7 @@ export function BlockCard({ summary, days, raceId }: { summary: RaceBlockSummary
           ) : null}
         </>
       ) : (
-        <p className="text-md text-muted">{t("races.hub.block.none")}</p>
+        <EmptyState icon="races" text={t("races.hub.block.none")} />
       )}
     </Card>
   );

@@ -8,6 +8,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/jak-czytac-tempo";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -92,11 +93,11 @@ export default function ReadPaceGuidePage() {
         faq={{ title: tc("guides.readPace.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.readPace.whatTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.readPace.whatTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.readPace.whatBody")}</p>
       </section>
       <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.readPace.examplesTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.readPace.examplesTitle")}</SectionTitle>
         <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5">
           {exampleSentences().map((s) => (
             <li key={s} className="text-md text-ink">{s}</li>
@@ -105,7 +106,7 @@ export default function ReadPaceGuidePage() {
         <p className="mt-2 text-sm text-muted">{tc("guides.readPace.examplesNote")}</p>
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.readPace.mistakesTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.readPace.mistakesTitle")}</SectionTitle>
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {(["m1", "m2", "m3"] as const).map((m) => (
             <li key={m} className="text-md text-ink">{tc(`guides.readPace.mistakes.${m}`)}</li>

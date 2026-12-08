@@ -8,6 +8,7 @@ import { PaceBandTable } from "@/components/calc/PaceBandTable";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/jak-czytac-opaske-tempa";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -80,11 +81,11 @@ export default function PaceBandGuidePage() {
         faq={{ title: tc("guides.paceBandGuide.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.paceBandGuide.whatTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.paceBandGuide.whatTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.paceBandGuide.whatBody")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.paceBandGuide.columnsTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.paceBandGuide.columnsTitle")}</SectionTitle>
         <p className="text-md text-ink">
           {tc("guides.paceBandGuide.columnsBody", {
             cautious: Math.round(CAUTIOUS_SLOWDOWN * 100),
@@ -93,7 +94,7 @@ export default function PaceBandGuidePage() {
           })}
         </p>
       </section>
-      <h2 className="text-lg font-semibold text-ink">{tc("guides.paceBandGuide.examplesTitle")}</h2>
+      <SectionTitle size="lg">{tc("guides.paceBandGuide.examplesTitle")}</SectionTitle>
       {EXAMPLES.map((ex) => {
         const caption = tc("guides.paceBandGuide.tableCaption", {
           distance: tc(`guides.paceBandGuide.${ex.key}`, { time: formatDuration(ex.goalSeconds) }),
@@ -107,11 +108,11 @@ export default function PaceBandGuidePage() {
       })}
       <p className="max-w-prose text-sm text-muted">{tc("guides.paceBandGuide.tableNote")}</p>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.paceBandGuide.evenTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.paceBandGuide.evenTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.paceBandGuide.evenBody")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.paceBandGuide.crowdTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.paceBandGuide.crowdTitle")}</SectionTitle>
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {(["c1", "c2", "c3"] as const).map((k) => (
             <li key={k} className="text-md text-ink">{tc(`guides.paceBandGuide.crowd.${k}`)}</li>

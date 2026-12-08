@@ -20,6 +20,21 @@ export type ComplianceStatus =
   /** trening bez planu */
   | "extra";
 
+/**
+ * Shape that repeats a day's compliance colour so colour is never the only signal (phone "last week" card).
+ * Empty for days with nothing to judge (pending, skipped, none); the words live in the accessible label.
+ */
+export function complianceMark(status: ComplianceStatus): string {
+  switch (status) {
+    case "good": return "✓";
+    case "close": return "≈";
+    case "off":
+    case "missed": return "✕";
+    case "extra": return "+";
+    default: return "";
+  }
+}
+
 export interface PlannedAmount {
   distanceKm: number;
   durationS: number;
@@ -298,4 +313,54 @@ export function weightChangeKg(
   if (weights.length < 2) return null;
   const change = round1(weights[weights.length - 1]! - weights[0]!);
   return change === 0 ? 0 : change;
+}
+
+export interface LastWeekInput {
+  today: string;
+  /** the seven days (Mon–Sun) of the previous week, planned vs done */
+  days: readonly RecapDay[];
+  /** run km in the week before the previous one; null = unknown */
+  weekBeforeKm: number | null;
+  /** dates with any run, used for the weekly streak */
+  activeDates: readonly string[];
+  /** wellness rows (weight, resting HR, HRV, sleep) — pass only with the health-data consent */
+  wellness: readonly { day: string; weight_kg?: number | null; resting_hr?: number | null; hrv_ms?: number | null; sleep_minutes?: number | null }[] | null;
+}
+
+export interface LastWeekRecapView {
+  recap: WeekRecap;
+  streak: number;
+  recovery: RecoveryAverages | null;
+  weightChangeKg: number | null;
+  hint: "low" | "rhrUp" | "good" | null;
+}
+
+/** Monday of the previous week. */
+export function lastWeekStart(today: string): string {
+  return addDays(startOfWeek(today), -7);
+}
+
+/**
+ * "Last week" card (Mon–Wed): the previous week against the plan and the week before, the weekly streak and — only when
+ * `wellness` is given (health consent) — recovery averages and weight change. null outside the window or when the
+ * previous week had neither a plan nor a run. One hint from simple rules, no AI.
+ */
+export function lastWeekRecapView(input: LastWeekInput): LastWeekRecapView | null {
+  if (!isRecapWindow(input.today)) return null;
+  const recap = weekRecap(input.days, input.today, input.weekBeforeKm);
+  if (recap.plannedSessions === 0 && recap.doneSessions === 0) return null;
+  const start = lastWeekStart(input.today);
+  const rows = input.wellness ?? [];
+  const recovery = input.wellness ? weekRecovery(rows, start) : null;
+  const weight = input.wellness ? weightChangeKg(rows.map((r) => ({ day: r.day, weightKg: r.weight_kg })), start) : null;
+  const rhrUp = recovery?.rhr != null && recovery.rhrBaseline != null && recovery.rhr >= recovery.rhrBaseline + 5;
+  const hint =
+    recap.compliancePct !== null && recap.compliancePct < 50
+      ? "low"
+      : rhrUp
+        ? "rhrUp"
+        : recap.compliancePct !== null && recap.compliancePct >= 80
+          ? "good"
+          : null;
+  return { recap, streak: weekStreak(input.activeDates, input.today), recovery, weightChangeKg: weight, hint };
 }

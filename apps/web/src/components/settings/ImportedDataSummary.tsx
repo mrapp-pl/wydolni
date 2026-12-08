@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useEffect, useMemo, useState } from "react";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
 import { importFreshness, summarizeImportSources, type ImportSourceSummary } from "@wydolni/core/import-sources";
@@ -7,6 +8,7 @@ import { createActivitiesRepo } from "@wydolni/data/activities";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
+import { TextButton } from "@/components/ui/StepButton";
 import { getStore } from "@/lib/data";
 
 const p = "settings.connections.imported";
@@ -35,7 +37,7 @@ export function ImportedDataSummary() {
   return (
     <Card>
       <section aria-labelledby="imported-title" className="flex flex-col gap-3">
-        <h2 id="imported-title" className="text-md font-semibold text-ink">{t(`${p}.title` as MessageKey)}</h2>
+        <SectionTitle id="imported-title">{t(`${p}.title` as MessageKey)}</SectionTitle>
         {stale.length > 0 && (
           <div role="status" className="flex flex-col gap-2 rounded-control border border-line p-3">
             {stale.map((f) => (
@@ -43,14 +45,17 @@ export function ImportedDataSummary() {
                 {t(`${p}.stale` as MessageKey, { source: t(`${p}.source.${f.source}` as MessageKey), days: f.daysAgo ?? 0 })}
               </p>
             ))}
-            <div className="flex gap-4 text-sm">
-              <a href="#garmin-import-title" className="font-semibold text-ink underline">{t(`${p}.staleAction` as MessageKey)}</a>
-              <button type="button" className="text-muted underline" onClick={() => setDismissed(true)}>{t(`${p}.staleDismiss` as MessageKey)}</button>
+            <div className="flex flex-wrap gap-x-4 text-sm">
+              <a href="#garmin-import-title" className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 font-semibold text-ink underline">{t(`${p}.staleAction` as MessageKey)}</a>
+              <TextButton tone="muted" className="px-0" onClick={() => setDismissed(true)}>{t(`${p}.staleDismiss` as MessageKey)}</TextButton>
             </div>
           </div>
         )}
         {rows.length === 0 ? (
-          <p className="text-sm text-muted">{t(`${p}.empty` as MessageKey)}</p>
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted">{t(`${p}.empty` as MessageKey)}</p>
+            <a href="#garmin-import-title" className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-sm font-semibold text-ink underline">{t(`${p}.emptyAction` as MessageKey)}</a>
+          </div>
         ) : (
           <ul className="flex flex-col gap-3">
             {rows.map((r) => (

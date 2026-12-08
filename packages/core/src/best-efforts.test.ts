@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { syntheticSamples } from "./activity-fixtures";
-import { bestEfforts } from "./best-efforts";
+import { bestEffortResult, bestEfforts } from "./best-efforts";
 import { paceFrom } from "./time";
 
 const find = (r: ReturnType<typeof bestEfforts>, key: string) => r.find((e) => e.key === key);
@@ -62,5 +62,13 @@ describe("bestEfforts", () => {
 
   it("założenie: wejście bez wierszy Stravy — funkcja nie zna pola source (filtr po stronie wywołującego)", () => {
     expect(bestEfforts.length).toBe(1);
+  });
+
+  it("bestEffortResult: czas dla okien dystansowych, dystans dla czasowych", () => {
+    const base = { distanceM: 5000, durationS: 1000 };
+    expect(bestEffortResult({ key: "5k", ...base })).toEqual({ kind: "time", seconds: 1000 });
+    expect(bestEffortResult({ key: "10k", ...base })).toEqual({ kind: "time", seconds: 1000 });
+    expect(bestEffortResult({ key: "20min", distanceM: 4100, durationS: 1200 })).toEqual({ kind: "distance", meters: 4100 });
+    expect(bestEffortResult({ key: "30min", distanceM: 6000, durationS: 1800 })).toEqual({ kind: "distance", meters: 6000 });
   });
 });

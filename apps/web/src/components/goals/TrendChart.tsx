@@ -5,7 +5,8 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { shortDate } from "@/components/plan/format";
 import { nextChartIndex } from "@/lib/chart-keys";
-import { trendChartFullLabel } from "./chart-label";
+import { trendChartLabel, trendChartRows } from "./chart-label";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 // Wykres dzienny jak w dzienniku: cicha siatka (3 linie), na osiach tylko pierwsza i ostatnia wartość,
 // seria główna w `accent`, porównawcza w `muted`. Odczyt w punkcie po najechaniu albo strzałkami.
@@ -46,7 +47,7 @@ export function TrendChart({ title, days, series, format, zeroBased, domain, hue
     return (
       <figure className="flex flex-col gap-1">
         <figcaption className="text-sm font-semibold text-ink">{title}</figcaption>
-        <p className="text-md text-muted">{t("goals.trends.noData")}</p>
+        <EmptyState icon="trends" text={t("goals.trends.noData")} />
       </figure>
     );
   }
@@ -117,7 +118,7 @@ export function TrendChart({ title, days, series, format, zeroBased, domain, hue
       <div
         role="img"
         tabIndex={0}
-        aria-label={trendChartFullLabel(title, series, format)}
+        aria-label={trendChartLabel(title, series[0]?.values ?? [], format)}
         onPointerMove={onMove}
         onPointerDown={onMove}
         onPointerLeave={() => setHover(null)}
@@ -172,6 +173,11 @@ export function TrendChart({ title, days, series, format, zeroBased, domain, hue
           <span>{shortDate(days[days.length - 1]!)}</span>
         </div>
       </div>
+      <ul className="sr-only" aria-label={t("goals.trends.chartData", { metric: title })}>
+        {trendChartRows(days, series, format, shortDate).map((row) => (
+          <li key={row}>{row}</li>
+        ))}
+      </ul>
       {series.length > 1 ? (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 pl-[5rem] text-sm text-muted">
           {series.map((s) => (

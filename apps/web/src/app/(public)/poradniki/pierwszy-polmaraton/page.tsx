@@ -10,6 +10,7 @@ import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/pierwszy-polmaraton";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -113,7 +114,7 @@ export default function FirstHalfGuidePage() {
         faq={{ title: tc("guides.firstHalf.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstHalf.goalTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstHalf.goalTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstHalf.goalBody")}</p>
       </section>
       <Card>
@@ -124,7 +125,7 @@ export default function FirstHalfGuidePage() {
         />
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstHalf.splitTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstHalf.splitTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstHalf.splitBody")}</p>
       </section>
       <Card>
@@ -143,7 +144,7 @@ export default function FirstHalfGuidePage() {
         />
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstHalf.evenTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstHalf.evenTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstHalf.evenBody")}</p>
       </section>
       <Card>
@@ -162,11 +163,11 @@ export default function FirstHalfGuidePage() {
         />
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstHalf.startMistakeTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstHalf.startMistakeTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstHalf.startMistakeBody")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.firstHalf.sourcesTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.firstHalf.sourcesTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.firstHalf.sourcesBody")}</p>
       </section>
       </ArticleLayout>

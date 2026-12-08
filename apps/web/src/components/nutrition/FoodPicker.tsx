@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { dishDetails } from "@wydolni/core/polish-dishes";
 import { GENERIC_FOODS_SOURCE, type GenericFood } from "@wydolni/core/generic-foods";
 import { isBarcode, type OffFood } from "@wydolni/core/off";
@@ -14,12 +14,15 @@ import { fmt } from "./format";
 import { type DayData, type Repos, foodLabel } from "./model";
 import { OffResults, useOffSearch } from "./OffSearch";
 import { StarIcon } from "./ui";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Props = {
   data: DayData;
   repos: Repos;
   /** meal type currently selected in the form — drives the "Eat again" chips */
   mealType: MealType;
+  /** Lets the parent return focus to the search field after a save. */
+  searchRef?: Ref<HTMLInputElement>;
   onPickFood: (food: Food) => void;
   onPickOff: (food: OffFood) => void;
   onFavoriteChanged: () => void;
@@ -55,7 +58,7 @@ function DishInfo({ food }: { food: GenericFood }) {
   if (!dish) return null;
   return (
     <details className="px-1 pb-2 text-sm text-muted">
-      <summary className="cursor-pointer">{t("nutrition.add.dishServing", { label: dish.servingLabel, kcal: fmt(dish.kcal, 0) })}</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center">{t("nutrition.add.dishServing", { label: dish.servingLabel, kcal: fmt(dish.kcal, 0) })}</summary>
       <p className="mt-1 font-semibold">{t("nutrition.add.dishIngredients")}</p>
       <ul className="list-inside list-disc">
         {dish.ingredients.map((x) => (
@@ -103,7 +106,7 @@ function FoodList({ foods, favorites, onPick, onToggle }: { foods: Food[]; favor
  * Jedna wyszukiwarka: własne produkty filtrowane od razu (lokalnie), Open Food Facts na żądanie (nazwa albo kod
  * kreskowy). Bez zapytania — ulubione i ostatnio jedzone.
  */
-export function FoodPicker({ data, repos, mealType, onPickFood, onPickOff, onFavoriteChanged }: Props) {
+export function FoodPicker({ data, repos, mealType, searchRef, onPickFood, onPickOff, onFavoriteChanged }: Props) {
   const [query, setQuery] = useState("");
   const off = useOffSearch();
   const [eatAgain, setEatAgain] = useState<Food[]>([]);
@@ -141,6 +144,7 @@ export function FoodPicker({ data, repos, mealType, onPickFood, onPickOff, onFav
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-end gap-3">
           <Field
+            ref={searchRef}
             label={t("nutrition.add.searchLabel")}
             value={query}
             onChange={(e) => {
@@ -206,7 +210,7 @@ export function FoodPicker({ data, repos, mealType, onPickFood, onPickOff, onFav
           {own.length > 0 ? (
             <FoodList foods={own} favorites={data.favorites} onPick={onPickFood} onToggle={(f) => void toggle(f)} />
           ) : (
-            <p className="text-md text-muted">{t("nutrition.add.noOwnResults")}</p>
+            <EmptyState icon="search" text={t("nutrition.add.noOwnResults")} />
           )}
         </section>
       )}

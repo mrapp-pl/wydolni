@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
-import { estimateRpe, loadSeries, loadStatus, sessionLoad, type LoadActivity } from "./training-load";
+import { estimateRpe, rpeAfterPick, loadSeries, loadStatus, runLoadStatus, sessionLoad, type LoadActivity } from "./training-load";
 
 const run = (date: string, min: number, rpe: number | null, unitCode: string | null = null): LoadActivity => ({
   date,
@@ -77,5 +77,42 @@ describe("niepoprawny czas treningu (#968, #890)", () => {
     for (const p of series.points) {
       expect(Number.isFinite(p.fitness) && Number.isFinite(p.fatigue) && Number.isFinite(p.form)).toBe(true);
     }
+  });
+});
+
+describe("runLoadStatus", () => {
+  const TODAY = "2026-12-06";
+
+  it("is noData without runs", () => {
+    expect(runLoadStatus([], TODAY).state).toBe("noData");
+  });
+
+  it("flags a spike after a sudden hard week on top of light running", () => {
+    const light = Array.from({ length: 10 }, (_, i) => ({ date: addDays(TODAY, -60 + i * 3), durationS: 1800 }));
+    const hard = Array.from({ length: 6 }, (_, i) => ({ date: addDays(TODAY, -i), durationS: 7200 }));
+    const status = runLoadStatus([...light, ...hard], TODAY);
+    expect(status.spike).toBe(true);
+  });
+
+  it("does not flag steady running", () => {
+    const steady = Array.from({ length: 40 }, (_, i) => ({ date: addDays(TODAY, -i * 2), durationS: 3000 }));
+    const status = runLoadStatus(steady, TODAY);
+    expect(status.spike).toBe(false);
+    expect(status.state).not.toBe("noData");
+  });
+});
+
+describe("rpeAfterPick", () => {
+  it("wybiera wartość i zmienia ją na inną", () => {
+    expect(rpeAfterPick(null, 6)).toBe(6);
+    expect(rpeAfterPick(6, 8)).toBe(8);
+  });
+  it("ponowne dotknięcie czyści ocenę", () => {
+    expect(rpeAfterPick(6, 6)).toBeNull();
+  });
+  it("wartość spoza 1–10 niczego nie zmienia", () => {
+    expect(rpeAfterPick(5, 0)).toBe(5);
+    expect(rpeAfterPick(5, 11)).toBe(5);
+    expect(rpeAfterPick(null, 2.5)).toBeNull();
   });
 });

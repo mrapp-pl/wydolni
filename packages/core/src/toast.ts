@@ -4,6 +4,8 @@
  */
 export const TOAST_MS = 4000;
 export const TOAST_UNDO_MS = 6000;
+/** With a screen reader on, "undo" needs time to be found and activated (swipe navigation is slower than a tap). */
+export const TOAST_UNDO_SCREEN_READER_MS = 15000;
 
 export interface ToastInput {
   /** Text announced and shown. */
@@ -26,7 +28,7 @@ export interface ToastState {
   nextId: number;
 }
 
-export type ToastAction = { type: "show"; toast: ToastInput } | { type: "dismiss"; id?: number };
+export type ToastAction = { type: "show"; toast: ToastInput; screenReader?: boolean } | { type: "dismiss"; id?: number };
 
 export const initialToastState: ToastState = { current: null, nextId: 1 };
 
@@ -41,7 +43,8 @@ export function toastReducer(state: ToastState, action: ToastAction): ToastState
   if (trimmed === "") return state;
   const hasUndo = undoLabel !== undefined && undoLabel.trim() !== "";
   const fallback = hasUndo ? TOAST_UNDO_MS : TOAST_MS;
-  const ms = durationMs !== undefined && Number.isFinite(durationMs) && durationMs > 0 ? durationMs : fallback;
+  const base = durationMs !== undefined && Number.isFinite(durationMs) && durationMs > 0 ? durationMs : fallback;
+  const ms = hasUndo && action.screenReader === true ? Math.max(base, TOAST_UNDO_SCREEN_READER_MS) : base;
   return {
     nextId: state.nextId + 1,
     current: { id: state.nextId, message: trimmed, undoLabel: hasUndo ? undoLabel.trim() : null, durationMs: ms },

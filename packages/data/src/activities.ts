@@ -2,6 +2,7 @@
 // Liczenie (podsumowanie, redukcja strumienia, data dnia w Polsce) robi @wydolni/core (prepareImport) —
 // repozytorium tylko zapisuje wynik. Plik źródłowy FIT/GPX NIE jest przechowywany w trybie lokalnym.
 
+import type { LoadActivity } from "@wydolni/core/training-load";
 import type { ActivityImport, ActivityLap, ActivitySample, ActivitySport, RouteEndpoints } from "@wydolni/core/activity-model";
 import type { Tables } from "@wydolni/db";
 import { localCollection, type CollectionOptions } from "./collection";
@@ -217,6 +218,25 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
       await activities.remove(id);
     },
 
+    /**
+     * Cofnięcie usunięcia: zapisuje z powrotem treść aktywności i jej strumienia (to samo, co było przed `remove`).
+     * Warstwa danych nadaje nowe `id` i `created_at` — wszystko inne (w tym `shoe_id` i `catalog_unit_code`) zostaje.
+     */
+    async restore(activity: ActivityRow, stream: ActivityStreamRow | null): Promise<{ activity: ActivityRow; stream: ActivityStreamRow | null }> {
+      const { id: _id, created_at: _created, updated_at: _updated, ...activityFields } = activity;
+      const restored = await activities.insert(activityFields);
+      if (!stream) return { activity: restored, stream: null };
+      try {
+        const { id: _sid, created_at: _sc, updated_at: _su, ...streamFields } = stream;
+        const restoredStream = await streams.insert({ ...streamFields, activity_id: restored.id });
+        return { activity: restored, stream: restoredStream };
+      } catch (error) {
+        // bez strumienia nie zostawiamy połowy aktywności
+        await activities.remove(restored.id);
+        throw error;
+      }
+    },
+
     /** Eksport danych dziennika (art. 15/20 RODO). */
     async exportAll() {
       return { activities: await activities.exportAll(), activity_streams: await streams.exportAll() };
@@ -252,4 +272,9 @@ export async function loadActivityList(repo: Pick<ActivitiesRepo, "list">): Prom
   } catch {
     return null;
   }
+}
+
+/** Activity row -> input of the training-load maths in core (shared by web and phone). */
+export function toLoadActivity(a: Pick<ActivityRow, "local_date" | "duration_s" | "rpe" | "sport" | "catalog_unit_code">): LoadActivity {
+  return { date: a.local_date, durationS: a.duration_s ?? 0, rpe: a.rpe ?? null, sport: a.sport, unitCode: a.catalog_unit_code };
 }

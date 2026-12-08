@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REP_TIME_DISTANCES_M, REP_TIME_PACE_RANGE_SEC, repTimeTable, repTimeTsv, trackLapsLabel, trackSplits, TRACK_TIME_PAGE_DISTANCES_M, trackTimeDistanceFromSlug, trackTimeLabel, trackTimeSlug, trackTimeTable, trackTimeTsv } from "./track-splits";
+import { REP_TIME_DISTANCES_M, REP_TIME_PACE_RANGE_SEC, repTimeTable, repTimeTsv, trackLapsLabel, trackSplits, TRACK_TIME_PAGE_DISTANCES_M, trackTimeLabel, trackTimeSlug, trackTimeTable, trackTimeTsv } from "./track-splits";
 
 describe("trackSplits", () => {
   it("scales pace to each track distance", () => {
@@ -70,10 +70,6 @@ describe("single-distance track pages", () => {
     expect(TRACK_TIME_PAGE_DISTANCES_M.map(trackTimeSlug)).toEqual([
       "czasy-na-200-m", "czasy-na-600-m", "czasy-na-800-m", "czasy-na-1000-m", "czasy-na-1500-m", "czasy-na-1600-m", "czasy-na-2000-m", "czasy-na-3000-m", "czasy-na-3200-m", "czasy-na-5000-m", "czasy-na-10000-m",
     ]);
-    expect(trackTimeDistanceFromSlug("czasy-na-5000-m")).toBe(5000);
-    expect(trackTimeDistanceFromSlug("czasy-na-1600-m")).toBe(1600);
-    expect(trackTimeDistanceFromSlug("czasy-na-400-m")).toBeUndefined();
-    expect(trackTimeDistanceFromSlug("czasy-na-300-m")).toBeUndefined();
   });
 
   it("computes golden values", () => {

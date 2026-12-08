@@ -33,6 +33,12 @@ export function estimateRpe(a: Pick<LoadActivity, "unitCode" | "race">): number 
 
 const validRpe = (rpe: number | null) => rpe !== null && Number.isInteger(rpe) && rpe >= 1 && rpe <= 10;
 
+/** Wartość RPE po dotknięciu `picked`: ponowne dotknięcie zaznaczonej wartości czyści ocenę (null); poza 1–10 bez zmian. */
+export function rpeAfterPick(current: number | null, picked: number): number | null {
+  if (!validRpe(picked)) return validRpe(current) ? current : null;
+  return current === picked ? null : picked;
+}
+
 /** Obciążenie jednego treningu (minuty × RPE) i czy RPE było szacowane. */
 export function sessionLoad(a: LoadActivity): { load: number; estimated: boolean } {
   const minutes = Number.isFinite(a.durationS) ? Math.max(0, a.durationS) / 60 : 0;
@@ -141,4 +147,13 @@ export function loadStatus(series: LoadSeries): LoadStatus {
     acuteChronic,
     spike: acuteChronic !== null && acuteChronic > 1.5,
   };
+}
+
+/**
+ * Load status for `today` from per-day run totals (date + seconds), e.g. the phone/web `executed` list.
+ * RPE is unknown there, so every session load is estimated. Empty input -> `noData`.
+ */
+export function runLoadStatus(days: readonly { date: string; durationS: number }[], today: string): LoadStatus {
+  const activities: LoadActivity[] = days.map((d) => ({ date: d.date, durationS: d.durationS, rpe: null, sport: "run" }));
+  return loadStatus(loadSeries(activities, addDays(today, -27), today));
 }

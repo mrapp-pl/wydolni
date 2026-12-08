@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useEffect, useState } from "react";
 import { planSummary, planSummaryText, type PlanSummary } from "@wydolni/core/plan-summary";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -7,8 +8,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useTransientState } from "@/components/ui/useTransientState";
 import { repos } from "./data";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
-const km = (n: number) => String(n).replace(".", ",");
+const km = (n: number) => formatDecimalTrim(n, 2);
 
 /** Sama karta (bez danych): liczby planu + tekst do skopiowania. */
 export function PlanSummaryView({ summary }: { summary: PlanSummary }) {
@@ -24,7 +26,7 @@ export function PlanSummaryView({ summary }: { summary: PlanSummary }) {
   }
   return (
     <Card>
-      <h2 className="text-md font-semibold text-ink">{t("plan.summary.title")}</h2>
+      <SectionTitle>{t("plan.summary.title")}</SectionTitle>
       <p className="mt-1 text-sm text-ink">
         {t("plan.summary.stats", { runs: summary.runs, km: km(summary.totalKm), longest: km(summary.longestKm), weeks: summary.weekStreak })}
       </p>

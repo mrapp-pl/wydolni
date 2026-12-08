@@ -1,3 +1,5 @@
+import { warsawLocalTime } from "./activity-model";
+
 /** How fresh a screen's data is, as a bucket the UI turns into a sentence (no strings in core). */
 export type Freshness =
   | { kind: "now" }
@@ -16,4 +18,12 @@ export function dataFreshness(updatedAt: number, now: number): Freshness {
   if (age < HOUR) return { kind: "minutes", count: Math.floor(age / MINUTE) };
   if (age < 24 * HOUR) return { kind: "hours", count: Math.floor(age / HOUR) };
   return { kind: "earlier" };
+}
+
+/** "HH:MM" in Europe/Warsaw for a moment in ms; null when the value is not a finite time (the UI then hides the line). */
+export function updatedClock(updatedAt: number): string | null {
+  if (!Number.isFinite(updatedAt)) return null;
+  const d = new Date(updatedAt);
+  if (!Number.isFinite(d.getTime())) return null;
+  return warsawLocalTime(d.toISOString());
 }

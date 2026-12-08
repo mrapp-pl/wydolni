@@ -6,7 +6,7 @@ import type { FuelIntake } from "@wydolni/core/fueling";
 import { raceGoalCards } from "@wydolni/core/race-goal-cards";
 import { raceBlockSummary, raceStrategy } from "@wydolni/core/race-hub";
 import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
-import { taperPreview } from "@wydolni/core/taper";
+import { raceTaperCard } from "@wydolni/core/taper";
 import { formatDuration } from "@wydolni/core/time";
 import { loadRaceHub } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm } from "@wydolni/data/races";
@@ -41,7 +41,7 @@ export function RaceHub({ id }: { id: string }) {
   const [time, setTime] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="list" />;
   const { hub, athlete } = data;
   if (!hub) {
     return (
@@ -81,10 +81,7 @@ export function RaceHub({ id }: { id: string }) {
     executedKm: hub.executedKm,
     previousRaceDate: hub.previousRaceDate,
   });
-  const taper =
-    race.priority === "A" && !finished
-      ? taperPreview({ raceDate: race.race_date, today, days: hub.planDays, level: athlete.level })
-      : null;
+  const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   // Marathon: "dress rehearsal"; other distances up to 25 km: "is the goal realistic?" (gate in core, shared with the phone).
   const { readiness, goalCheck: goalCheckResult } = raceGoalCards({
     priority: race.priority,

@@ -18,6 +18,7 @@ import { Card } from "@/components/ui/Card";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 // Zamknięta lista adresów, przy budowie tylko wybrane (lib/prerender.ts), reszta przy pierwszym wejściu → ISR. Parametry czytamy
 // od razu, bez <Suspense>. `ensureStatic = "navigation"`: nieznany adres nie dostaje od razu powłoki strony
@@ -51,7 +52,7 @@ export async function generateMetadata({ params }: PageProps<"/katalog/[kod]">):
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold text-ink">{title}</h2>
+      <SectionTitle size="lg">{title}</SectionTitle>
       {children}
     </section>
   );

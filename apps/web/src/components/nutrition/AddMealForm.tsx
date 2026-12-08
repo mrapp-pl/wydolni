@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
-import { mealTypeForHour, scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
+import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
+import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
+import { fitsOwnFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import { MEAL_TYPES, parseTemplateItems, type Food, type MealType } from "@wydolni/data/nutrition";
 import { portionGramsFor, rangeFor } from "@wydolni/core/personal-portions";
 import { foodEntry, offToFoodInput } from "@wydolni/data/nutrition-day";
@@ -16,28 +18,33 @@ import { useAiStatus } from "@/lib/ai-status";
 import { AiMealPanel } from "./AiMealPanel";
 import { AmountFields, entryNutrients, errorText, Preview, useAmount } from "./entry";
 import { FoodPicker } from "./FoodPicker";
+import { LineMealPanel } from "./LineMealPanel";
+import { PlateMealPanel } from "./PlateMealPanel";
 import { checkNumber, fmt, toField, type NumberCheck } from "./format";
 import { type DayData, type Repos, foodLabel, recipeServing } from "./model";
 import { OffAttribution } from "./OffSearch";
 import { EditIcon, Kcal, RemoveIcon, Segmented, Select, SmallButton } from "./ui";
 import { Notice } from "@/components/ui/Notice";
+import { useSave } from "@/components/ui/useSave";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
-type Source = "ai" | "search" | "templates" | "recipe" | "quick";
-const SOURCES: readonly Source[] = ["search", "templates", "recipe", "quick"];
+type Source = "ai" | "search" | "line" | "plate" | "templates" | "recipe" | "quick";
+const SOURCES: readonly Source[] = ["search", "line", "plate", "templates", "recipe", "quick"];
 /** „Opis lub zdjęcie” tylko gdy asystent AI jest włączony dla tego konta (na razie właściciel). */
 const SOURCES_WITH_AI: readonly Source[] = ["ai", ...SOURCES];
 
-type Props = { data: DayData; repos: Repos; onClose: () => void; onSaved: () => void };
+type Props = { data: DayData; repos: Repos; remaining?: { kcal: number; proteinG: number } | null; onClose: () => void; onSaved: () => void };
 
 /** Grupa posiłku wg pory dnia w Europe/Warsaw (do zmiany w formularzu). */
-function defaultMealType(): MealType {
-  return mealTypeForHour(warsawHour(new Date()) ?? 12);
+function defaultMealType(samples: readonly MealTimeSample<MealType>[] = []): MealType {
+  return learnedMealTypeForHour(warsawHour(new Date()) ?? 12, samples);
 }
 
 type Picked = { kind: "food"; food: Food } | { kind: "off"; food: OffFood } | null;
 
-export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
-  const [mealType, setMealType] = useState<MealType>(defaultMealType);
+export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }: Props) {
+  const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
+  const [typeTouched, setTypeTouched] = useState(false);
   const [templateScale, setTemplateScale] = useState(1);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -50,6 +57,39 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
   const [quick, setQuick] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  // Keyboard flow: after a save (or Escape) focus goes back to the search field so the next item can be typed at once.
+  const searchRef = useRef<HTMLInputElement>(null);
+  const refocusSearch = useRef(false);
+  useEffect(() => {
+    if (picked === null && refocusSearch.current) {
+      refocusSearch.current = false;
+      searchRef.current?.focus();
+    }
+  }, [picked]);
+
+  // Default type learned from the user's own last 30 days; never overrides a choice made in the form.
+  useEffect(() => {
+    let active = true;
+    void repos.nutrition.mealTimeSamples(data.day).then((samples) => active && !typeTouched && setMealType(defaultMealType(samples)));
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per opened form/day
+  }, [repos.nutrition, data.day]);
+
+  const [log, setLog] = useState<FoodLogEntry[]>([]);
+  useEffect(() => {
+    let active = true;
+    void repos.nutrition.copyLog(data.day).then((entries) => active && setLog(entries));
+    return () => {
+      active = false;
+    };
+  }, [repos, data.day]);
+  // Usual foods (own entries only, a plain count threshold in core) that fit what is left of today.
+  const fits = useMemo(() => {
+    if (!remaining) return [];
+    return fitsOwnFoods(log, remaining, { today: data.day, mealType }, new Set(data.foods.map((f) => f.id)));
+  }, [log, remaining, data.day, data.foods, mealType]);
 
   const food = picked?.kind === "food" ? picked.food : null;
   const amount = useAmount(food);
@@ -70,9 +110,10 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
       : null;
   const recipePreview = recipe && servings.value !== null ? scaleNutrients(recipeServing(recipe, data.foods).perServing, servings.value) : null;
 
-  function done(name: string) {
-    setStatus(t("nutrition.add.added", { name }));
+  function done(name: string, kcal: number) {
+    setStatus(t("nutrition.add.addedKcal", { name, kcal: fmt(kcal, 0) }));
     setSubmitted(false);
+    refocusSearch.current = true;
     setPicked(null);
     amount.reset();
     setRecipeId("");
@@ -80,25 +121,32 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
     onSaved();
   }
 
+  // One write at a time: a double submit adds one meal; a failed write keeps the typed values and shows an error.
+  const { busy: saving, error: saveFailed, run: runSave } = useSave();
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
     setStatus(null);
+    await runSave(persist);
+  }
+
+  async function persist() {
     const day = data.day;
     // Panel „Opis lub zdjęcie” zapisuje sam (po zatwierdzeniu listy); Enter w jego polach nie dodaje posiłku.
-    if (source === "ai") return;
+    if (source === "ai" || source === "line" || source === "plate") return;
     if (source === "search") {
       if (picked?.kind === "food") {
         if (!amount.entry) return;
         await repos.nutrition.addMeal({ day, meal_type: mealType, name: picked.food.name, ...amount.entry });
-        done(picked.food.name);
+        done(picked.food.name, amount.entry.kcal);
       } else if (picked?.kind === "off") {
         if (offGrams.value === null) return;
         const saved = await repos.nutrition.addFood(offToFoodInput(picked.food));
         const entry = foodEntry(saved, offGrams.value, "g");
         if (!entry) return;
         await repos.nutrition.addMeal({ day, meal_type: mealType, name: saved.name, ...entry });
-        done(saved.name);
+        done(saved.name, entry.kcal);
       }
     } else if (source === "recipe") {
       if (!recipe || !recipePreview || servings.value === null) return;
@@ -112,7 +160,7 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
         ...toMealValues(recipePreview),
         kcal: recipePreview.kcal,
       });
-      done(recipe.name);
+      done(recipe.name, recipePreview.kcal);
     } else if (source === "quick") {
       if (Object.values(quickChecks).some((c) => c.error)) return;
       const name = quick.name.trim() || t("nutrition.add.quickDefaultName");
@@ -125,7 +173,7 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
         carbs_g: quickChecks.carbs.value,
         fat_g: quickChecks.fat.value,
       });
-      done(name);
+      done(name, quickChecks.kcal.value ?? 0);
     }
   }
 
@@ -149,11 +197,27 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
   }
 
   const show = (check: NumberCheck, min: number, max: number) => (submitted ? errorText(check, min, max) : undefined);
+  /** Escape drops the picked food and returns to the search field (only while a food is selected). */
+  function onFormKeyDown(e: KeyboardEvent<HTMLFormElement>) {
+    if (e.key !== "Escape" || source !== "search" || picked === null || e.defaultPrevented) return;
+    e.preventDefault();
+    refocusSearch.current = true;
+    setPicked(null);
+    amount.reset();
+  }
   const canSubmit = source === "recipe" || source === "quick" || (source === "search" && picked !== null);
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4 rounded-control border border-line p-4" aria-label={t("nutrition.add.title")} noValidate>
-      <Select label={t("nutrition.add.mealType")} value={mealType} onChange={(e) => setMealType(e.target.value as MealType)} className="max-w-xs">
+    <form onSubmit={(e) => void submit(e)} onKeyDown={onFormKeyDown} className="flex flex-col gap-4 rounded-control border border-line p-4" aria-label={t("nutrition.add.title")} noValidate>
+      <Select
+        label={t("nutrition.add.mealType")}
+        value={mealType}
+        onChange={(e) => {
+          setTypeTouched(true);
+          setMealType(e.target.value as MealType);
+        }}
+        className="max-w-xs"
+      >
         {MEAL_TYPES.map((type) => (
           <option key={type} value={type}>
             {t(`nutrition.meals.types.${type}`)}
@@ -178,6 +242,10 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
         </ConsentGate>
       ) : null}
 
+      {source === "line" ? <LineMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} /> : null}
+
+      {source === "plate" ? <PlateMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} /> : null}
+
       {source === "search" ? (
         picked ? (
           <div className="flex flex-col gap-3">
@@ -193,6 +261,7 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
               <Button
                 variant="ghost"
                 onClick={() => {
+                  refocusSearch.current = true;
                   setPicked(null);
                   amount.reset();
                 }}
@@ -226,10 +295,35 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
             )}
           </div>
         ) : (
+          <>
+          {fits.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <span className="text-sm text-muted">{t("nutrition.add.fitsTitle")}</span>
+              <div className="flex flex-wrap gap-2">
+                {fits.map((i) => (
+                  <Button
+                    key={i.key}
+                    variant="secondary"
+                    onClick={() => {
+                      const f = data.foods.find((x) => x.id === i.foodId);
+                      if (!f) return;
+                      setPicked({ kind: "food", food: f });
+                      amount.setUnit("g");
+                      amount.setAmountText(toField(i.grams ?? 0));
+                      setStatus(null);
+                    }}
+                  >
+                    {t("nutrition.add.fitsChip", { name: i.name, grams: i.grams ?? 0, kcal: i.kcal })}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <FoodPicker
             data={data}
             repos={repos}
             mealType={mealType}
+            searchRef={searchRef}
             onPickFood={(f) => {
               setPicked({ kind: "food", food: f });
               // The user's own usual amount (needs enough logged meals); otherwise the default as before.
@@ -246,6 +340,7 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
             }}
             onFavoriteChanged={onSaved}
           />
+          </>
         )
       ) : null}
 
@@ -257,7 +352,7 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
             <Select label={t("nutrition.add.templateScale")} value={String(templateScale)} onChange={(e) => setTemplateScale(Number(e.target.value))} className="max-w-48">
               {TEMPLATE_SCALE_STEPS.map((step) => (
                 <option key={step} value={step}>
-                  {t("nutrition.add.templateScaleOption", { factor: String(step).replace(".", ",") })}
+                  {t("nutrition.add.templateScaleOption", { factor: formatDecimalTrim(step, 2) })}
                 </option>
               ))}
             </Select>
@@ -363,14 +458,15 @@ export function AddMealForm({ data, repos, onClose, onSaved }: Props) {
         </div>
       ) : null}
 
-      {status ? (
-        <p role="status" className="text-md text-ok">
-          {status}
-        </p>
-      ) : null}
+      {/* Always mounted so screen readers announce each new message; visually hidden while empty. */}
+      <p role="status" className={status ? "text-md text-ok" : "sr-only"}>
+        {status}
+      </p>
+
+      {saveFailed ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
 
       <div className="flex flex-wrap gap-3">
-        {canSubmit ? <Button type="submit">{picked?.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")}</Button> : null}
+        {canSubmit ? <Button type="submit" disabled={saving}>{picked?.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")}</Button> : null}
         <Button variant="secondary" onClick={onClose}>
           {t("nutrition.cancel")}
         </Button>

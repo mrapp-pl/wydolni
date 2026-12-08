@@ -7,6 +7,7 @@ import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { BADGE_FILES, BADGE_SIZE, badgeSnippet, type BadgeVariant } from "@/lib/badge";
 import { siteUrl } from "@/lib/blog";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/odznaka";
 const TITLE = t("badge.title");
@@ -40,7 +41,7 @@ export default function BadgePage() {
           const code = badgeSnippet(site, v, t("badge.alt"));
           return (
             <Card as="section" key={v}>
-              <h2 className="text-lg font-semibold text-ink">{label}</h2>
+              <SectionTitle size="lg">{label}</SectionTitle>
               {/* eslint-disable-next-line @next/next/no-img-element -- statyczne SVG, bez optymalizacji */}
               <img src={BADGE_FILES[v]} width={BADGE_SIZE.width} height={BADGE_SIZE.height} alt={t("badge.alt")} loading="lazy" className="mt-3" />
               <label className="mt-3 block text-sm text-muted" htmlFor={`code-${v}`}>

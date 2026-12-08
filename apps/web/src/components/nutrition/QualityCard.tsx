@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { fmt } from "./format";
 import type { DayModel } from "./model";
+import { ProteinSpreadLine } from "./ProteinSpreadLine";
 import { SectionTitle } from "./ui";
 
 type Tone = "ok" | "warn" | "bad" | "info";
@@ -25,7 +26,7 @@ function Row({ label, value, status, tone }: { label: string; value: string; sta
       <span className="text-sm font-medium text-ink">{label}</span>
       <span className="flex min-w-0 items-center gap-2">
         <span className="font-numeric text-sm font-semibold whitespace-nowrap text-ink">{value}</span>
-        <span className={["flex items-center gap-1 text-xs", s.className].join(" ")}>
+        <span className={["flex items-center gap-1 text-sm", s.className].join(" ")}>
           <Icon name={s.icon} size={16} className="shrink-0" />
           <span className={tone === "info" ? "text-muted" : "text-ink"}>{status}</span>
         </span>
@@ -85,9 +86,10 @@ export function QualityCard({ model }: { model: DayModel }) {
           />
         </ul>
       ) : null}
-      {!empty && missing > 0 ? <p className="text-xs text-muted">{t("nutrition.quality.missing", { count: missing })}</p> : null}
-      <details className="text-xs text-muted">
-        <summary className="flex min-h-9 cursor-pointer items-center font-medium pointer-coarse:min-h-11">{t("nutrition.quality.noteTitle")}</summary>
+      {!empty ? <ProteinSpreadLine spread={model.proteinSpread} /> : null}
+      {!empty && missing > 0 ? <p className="text-sm text-muted">{t("nutrition.quality.missing", { count: missing })}</p> : null}
+      <details className="text-sm text-muted">
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t("nutrition.quality.noteTitle")}</summary>
         <p className="pt-1">{t("nutrition.quality.note")}</p>
       </details>
     </Card>

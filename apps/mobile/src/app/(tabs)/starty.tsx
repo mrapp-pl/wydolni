@@ -26,7 +26,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
 import { DIGITS_WITH_PUNCTUATION } from "@/components/ui/keyboard";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { Screen } from "@/components/ui/Screen";
+import { SeasonCard } from "@/components/plan/SeasonCard";
 
 const DISTANCES = { k5: 5, k10: 10, hm: 21.0975, marathon: 42.195 } as const;
 type Dist = keyof typeof DISTANCES;
@@ -285,7 +288,7 @@ function RaceItem({
 }
 
 export default function RacesScreen() {
-  const { data, today, failed, reload } = useLocalData(load);
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
   const [adding, setAdding] = useState(false);
   if (!data || !today) {
     return (
@@ -303,7 +306,8 @@ export default function RacesScreen() {
     ...data.races.filter((r) => !(r.race_date >= today && r.status === "planned")).reverse(),
   ];
   return (
-    <Screen>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
+      {updatedAt !== null && refreshFailed ? <UpdatedLine updatedAt={updatedAt} refreshFailed /> : null}
       {adding ? (
         <RaceForm
           athlete={data.athlete}
@@ -324,6 +328,7 @@ export default function RacesScreen() {
           ))}
         </Notice>
       ) : null}
+      <SeasonCard races={data.races.filter((r) => r.race_date >= today && r.status === "planned")} today={today} />
       {data.races.length === 0 && !adding ? (
         <Card>
           <EmptyState variant="page" title={t("races.emptyTitle")} icon="races" text={t("races.empty")} />

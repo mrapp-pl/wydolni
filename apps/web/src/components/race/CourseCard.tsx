@@ -11,6 +11,7 @@ import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { DropZone } from "@/components/ui/DropZone";
 import { getStore } from "@/lib/data";
 import { SectionTitle, Stat } from "@/components/plan/ui";
 import { ElevationChart } from "./ElevationChart";
@@ -118,22 +119,14 @@ export function CourseCard({
       ) : (
         <p className="max-w-prose text-md text-muted">{t("races.course.lead")}</p>
       )}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
+      <DropZone
+        dragging={dragging}
+        onDragActive={setDragging}
+        onFiles={(e) => {
           const file = e.dataTransfer.files[0];
           if (file) void load(file);
         }}
-        className={[
-          "flex flex-wrap items-center gap-3 rounded-control border border-dashed px-3 py-2",
-          dragging ? "border-accent bg-accent-soft" : "border-line",
-        ].join(" ")}
+        compact
       >
         <input
           ref={input}
@@ -164,7 +157,7 @@ export function CourseCard({
             />
           </>
         ) : null}
-      </div>
+      </DropZone>
       {/* Wynik wczytania: błąd jako alert, sukces jako status (region stale w DOM, żeby zmiana została ogłoszona). */}
       <p role="status" className="sr-only">
         {loaded ? t("races.course.loaded") : ""}
