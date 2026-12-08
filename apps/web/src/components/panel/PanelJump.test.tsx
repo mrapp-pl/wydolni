@@ -10,7 +10,7 @@ vi.mock("@/components/nutrition/ui", () => ({ useToday: () => "2026-12-08" }));
 describe("PanelJump", () => {
   it("renders a named trigger and a labelled modal dialog with a combobox and listbox", () => {
     const html = renderToStaticMarkup(<PanelJump />);
-    expect(html).toContain("Szukaj w panelu");
+    expect(html).toContain("Szukaj");
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain('role="combobox"');
     expect(html).toContain('role="listbox"');

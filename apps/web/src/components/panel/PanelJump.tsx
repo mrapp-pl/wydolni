@@ -99,7 +99,7 @@ export function PanelJump({ compact = false }: { compact?: boolean }) {
         <Icon name="search" size={compact ? 20 : 18} />
         {compact ? null : (
           <>
-            <span className="flex-1 text-left">{t("nav.jump.open")}</span>
+            <span className="flex-1 text-left">{t("nav.jump.short")}</span>
             <kbd className="rounded-control border border-line px-1.5 text-sm">Ctrl K</kbd>
           </>
         )}

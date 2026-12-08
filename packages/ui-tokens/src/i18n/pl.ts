@@ -87,6 +87,7 @@ export const pl = {
     panelMenu: "Menu panelu",
     jump: {
       open: "Szukaj w panelu",
+      short: "Szukaj",
       title: "Przejdź do…",
       label: "Dokąd chcesz przejść?",
       placeholder: "Np. jedzenie, wczoraj, 2026-12-05",
