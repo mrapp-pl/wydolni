@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, RefreshControl, View } from "react-native";
 import { followToday } from "@wydolni/core/calendar";
 import { addDays, isDay, localDay } from "@wydolni/core/local-day";
-import { DAY_KINDS, carbsTargetLabel, dayBalance, mealTotals } from "@wydolni/core/meals";
+import { DAY_KINDS, carbsTargetLabel, dayBalance, dayExtrasTotals, mealTotals } from "@wydolni/core/meals";
 import { WATER } from "@wydolni/core/water";
 import { weightTrend } from "@wydolni/core/wellness";
 import { createConsentsRepo } from "@wydolni/data/consents";
@@ -52,7 +52,7 @@ import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal } from "./AddMeal";
 import { WhyTargetSheet } from "./WhyTargetSheet";
-import { ExportCard, QualityCard, WaterCard } from "./DayExtras";
+import { ExportCard, ExtrasLine, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
 import { BackfillCard } from "./BackfillCard";
 import { RecoveryNoteLine } from "./RecoveryNoteLine";
@@ -462,6 +462,7 @@ export function NutritionDay() {
         ) : (
           <Note text={data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")} />
         )}
+        <ExtrasLine extras={dayExtrasTotals(meals)} />
         <Chips
           label={t("nutrition.dayKind.label")}
           options={DAY_KINDS.map((k) => ({ value: k, label: t(`nutrition.dayKind.${k}`) }))}

@@ -16,6 +16,7 @@ import {
   recipePerServing,
   recipeTotals,
   dayExtrasTotals,
+  extrasDisplayRows,
   scaleExtras,
   scaleFood,
   sumExtras,
@@ -378,5 +379,24 @@ describe("dayExtrasTotals", () => {
       sodiumMg: { value: null, covered: 0 },
       meals: 0,
     });
+  });
+});
+
+describe("extrasDisplayRows", () => {
+  it("lists fibre, sugar, sodium and flags partial coverage", () => {
+    const rows = extrasDisplayRows(dayExtrasTotals([{ fiber_g: 5, sugar_g: 10, sodium_mg: 400 }, { fiber_g: null, sugar_g: 2, sodium_mg: null }]));
+    expect(rows.map((r) => r.key)).toEqual(["fiber", "sugar", "sodium"]);
+    expect(rows.map((r) => r.value)).toEqual([5, 12, 400]);
+    expect(rows.map((r) => r.partial)).toEqual([true, false, true]);
+  });
+
+  it("keeps a missing value as null (not zero) and is not partial", () => {
+    const rows = extrasDisplayRows(dayExtrasTotals([{ fiber_g: 3 }]));
+    expect(rows.find((r) => r.key === "sodium")).toMatchObject({ value: null, covered: 0, partial: false });
+  });
+
+  it("returns nothing for an empty day or when no meal has any value", () => {
+    expect(extrasDisplayRows(dayExtrasTotals([]))).toEqual([]);
+    expect(extrasDisplayRows(dayExtrasTotals([{}, {}]))).toEqual([]);
   });
 });

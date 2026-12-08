@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { formatMonthLabel } from "@wydolni/core/calendar";
+import { extrasDisplayRows, type DayExtrasTotals } from "@wydolni/core/meals";
 import { DAY_QUALITY, type DayQuality } from "@wydolni/core/meal-score";
 import type { ProteinDistribution } from "@wydolni/core/nutrition-week";
 import { WATER, waterProgress, waterRange, waterStrip } from "@wydolni/core/water";
@@ -190,6 +191,40 @@ export function QualityCard({ score, quality, empty, proteinSpread = null }: { s
         {t("nutrition.quality.note")}
       </AppText>
     </Card>
+  );
+}
+
+/** Fibre, sugar and sodium totals for the day: values and coverage only, no targets or judgement. */
+export function ExtrasLine({ extras }: { extras: DayExtrasTotals }) {
+  const rows = extrasDisplayRows(extras);
+  if (rows.length === 0) return null;
+  return (
+    <View style={{ gap: space.xs }} accessibilityRole="summary" accessibilityLabel={t("nutrition.extras.title")} testID="extras-line">
+      <View style={{ flexDirection: "row", gap: space.sm }}>
+        {rows.map((r) => (
+          <View key={r.key} style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${t(`nutrition.extras.${r.key}` as MessageKey)}: ${r.value === null ? t("nutrition.extras.noData") : t(r.unit === "g" ? "nutrition.extras.gramsValue" : "nutrition.extras.mgValue", { value: fmt(r.value, r.unit === "g" ? 1 : 0) })}`}>
+            <AppText variant="caption" tone="muted">
+              {t(`nutrition.extras.${r.key}` as MessageKey)}
+            </AppText>
+            {r.value === null ? (
+              <AppText variant="caption" tone="muted">
+                {t("nutrition.extras.noData")}
+              </AppText>
+            ) : (
+              <AppText variant="number">{t(r.unit === "g" ? "nutrition.extras.gramsValue" : "nutrition.extras.mgValue", { value: fmt(r.value, r.unit === "g" ? 1 : 0) })}</AppText>
+            )}
+            {r.partial ? (
+              <AppText variant="caption" tone="muted">
+                {t("nutrition.extras.coverage", { covered: r.covered, total: extras.meals })}
+              </AppText>
+            ) : null}
+          </View>
+        ))}
+      </View>
+      <AppText variant="caption" tone="muted">
+        {t("nutrition.extras.note")}
+      </AppText>
+    </View>
   );
 }
 
