@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { matchJumpTargets, parseJumpDate, type JumpTarget } from "@wydolni/core/panel-jump";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { CARD_SURFACE } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { formatDayLong } from "@/lib/format-day";
 import { navDescription, panelNav, type NavItem } from "@/lib/navigation";
@@ -99,7 +100,7 @@ export function PanelJump({ compact = false }: { compact?: boolean }) {
         {compact ? null : (
           <>
             <span className="flex-1 text-left">{t("nav.jump.open")}</span>
-            <kbd className="rounded-control border border-line px-1.5 text-xs">Ctrl K</kbd>
+            <kbd className="rounded-control border border-line px-1.5 text-sm">Ctrl K</kbd>
           </>
         )}
       </button>
@@ -113,7 +114,7 @@ export function PanelJump({ compact = false }: { compact?: boolean }) {
           if (e.target === dialogRef.current) close();
         }}
         aria-labelledby={labelId}
-        className="mx-auto mt-[10dvh] w-[min(92vw,32rem)] rounded-card border border-line bg-surface p-0 text-ink backdrop:bg-black/50"
+        className={`mx-auto mt-[10dvh] w-[min(92vw,32rem)] ${CARD_SURFACE} p-0 text-ink backdrop:bg-black/50`}
       >
         <div className="flex flex-col gap-3 p-4">
           <label id={labelId} htmlFor={`${listId}-input`} className="text-sm font-semibold">
@@ -162,14 +163,14 @@ export function PanelJump({ compact = false }: { compact?: boolean }) {
                 <Icon name={r.icon} size={18} />
                 <span className="flex flex-1 flex-col">
                   <span className="text-sm font-semibold">{r.title}</span>
-                  {r.description ? <span className="text-xs text-muted">{r.description}</span> : null}
+                  {r.description ? <span className="text-sm text-muted">{r.description}</span> : null}
                 </span>
               </li>
             ))}
           </ul>
           {results.length === 0 ? <p className="px-1 text-sm text-muted">{t("nav.jump.none")}</p> : null}
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-muted">{t("nav.jump.hint")}</p>
+            <p className="text-sm text-muted">{t("nav.jump.hint")}</p>
             <button type="button" onClick={close} className="min-h-11 rounded-control px-3 text-sm font-medium text-muted hover:text-ink">
               {t("nav.jump.close")}
             </button>
