@@ -47,3 +47,36 @@ describe("one-line meal resolve", () => {
     expect(resolveLineItem(banan, [], 0)).toBeNull();
   });
 });
+
+describe("logResolvedLineItems", () => {
+  const two = () => [resolveLineItem(item("200 g Mój serek", [own]), [own]), resolveLineItem(item("100 g Mój serek", [own]), [own])].flatMap((r) => (r ? [r] : []));
+
+  it("saves every resolved item and returns the new row ids", async () => {
+    const { logResolvedLineItems } = await import("./nutrition-day");
+    const rows: unknown[] = [];
+    const repo = {
+      findOrAddFood: async () => own,
+      addMeal: async (input: unknown) => {
+        rows.push(input);
+        return { id: `row-${rows.length}` };
+      },
+    };
+    const ids = await logResolvedLineItems(repo as never, "2026-12-08", "lunch", two());
+    expect(ids).toEqual(["row-1", "row-2"]);
+    expect(rows[0]).toMatchObject({ day: "2026-12-08", meal_type: "lunch", name: "Mój serek" });
+  });
+
+  it("reports the rows saved before a failure so the caller can undo them", async () => {
+    const { logResolvedLineItems } = await import("./nutrition-day");
+    let n = 0;
+    const repo = {
+      findOrAddFood: async () => own,
+      addMeal: async () => {
+        n += 1;
+        if (n === 2) throw new Error("offline");
+        return { id: "row-1" };
+      },
+    };
+    await expect(logResolvedLineItems(repo as never, "2026-12-08", "lunch", two())).rejects.toMatchObject({ savedIds: ["row-1"] });
+  });
+});
