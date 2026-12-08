@@ -78,3 +78,23 @@ export function gapsToFill({ today, logged, dismissedOn = null, since = null }: 
   }
   return gaps;
 }
+
+/** The stored rows the catch-up strip reads (a structural subset, so core stays free of data-layer types). */
+export interface CatchUpRows {
+  meals: readonly { day: string }[];
+  /** day-level wellness rows; pass an empty list without the health-data consent */
+  wellness: readonly { day: string; weight_kg: number | null; sleep_minutes: number | null }[];
+}
+
+/** `gapsToFill` fed straight from stored meal and wellness rows (shared by web and phone callers). */
+export function gapsFromRows({ today, rows, dismissedOn = null }: { today: string; rows: CatchUpRows; dismissedOn?: string | null }): DayGap[] {
+  return gapsToFill({
+    today,
+    dismissedOn,
+    logged: {
+      nutrition: rows.meals.map((m) => m.day),
+      weight: rows.wellness.filter((w) => w.weight_kg != null).map((w) => w.day),
+      sleep: rows.wellness.filter((w) => w.sleep_minutes != null).map((w) => w.day),
+    },
+  });
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gapsToFill, yesterdayNudge } from "./yesterday-nudge";
+import { gapsFromRows, gapsToFill, yesterdayNudge } from "./yesterday-nudge";
 import { addDays } from "./calendar";
 
 const today = "2026-12-07";
@@ -81,5 +81,23 @@ describe("gapsToFill", () => {
   it("works across a year boundary", () => {
     const r = gapsToFill({ today: "2027-01-02", logged: { ...empty, nutrition: ["2027-01-01", "2026-12-31", "2026-12-30"] } });
     expect(r[0]?.date).toBe("2026-12-29");
+  });
+});
+
+describe("gapsFromRows", () => {
+  const meals = ["2026-12-06", "2026-12-05", "2026-12-03", "2026-12-02"].map((day) => ({ day }));
+  it("lists days missing food, from meal rows only (no health rows without consent)", () => {
+    const r = gapsFromRows({ today, rows: { meals, wellness: [] } });
+    expect(r).toEqual([{ date: "2026-12-04", missing: ["nutrition"] }, { date: "2026-12-01", missing: ["nutrition"] }, { date: "2026-11-30", missing: ["nutrition"] }]);
+  });
+  it("counts weight and sleep only when the value is present", () => {
+    const wellness = ["2026-12-06", "2026-12-05", "2026-12-04"].map((day) => ({ day, weight_kg: 70, sleep_minutes: null }));
+    const r = gapsFromRows({ today, rows: { meals: [...meals, { day: "2026-12-04" }, { day: "2026-12-01" }], wellness } });
+    expect(r[0]).toEqual({ date: "2026-12-03", missing: ["weight"] });
+    expect(r.every((g) => !g.missing.includes("sleep"))).toBe(true);
+  });
+  it("is empty when dismissed today or nothing is habitual", () => {
+    expect(gapsFromRows({ today, rows: { meals, wellness: [] }, dismissedOn: today })).toEqual([]);
+    expect(gapsFromRows({ today, rows: { meals: [], wellness: [] } })).toEqual([]);
   });
 });
