@@ -166,7 +166,7 @@ export function SearchStep(props: SearchStepProps) {
                         backgroundColor: c.surface,
                       }}
                     >
-                      <AppText variant="label" numberOfLines={1}>
+                      <AppText variant="label" numberOfLines={2}>
                         {f.name}
                       </AppText>
                     </Pressable>

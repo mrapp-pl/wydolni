@@ -53,7 +53,7 @@ function ActivityItem({ a, onPress }: { a: ActivityRow; onPress: () => void }) {
           {shortDate(a.local_date)}
         </AppText>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>
+          <AppText variant="label" numberOfLines={2} style={{ flexShrink: 1 }}>
             {activityTitle(a)}
           </AppText>
           {a.catalog_unit_code ? (

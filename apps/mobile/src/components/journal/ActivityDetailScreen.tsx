@@ -79,7 +79,8 @@ function Table({ head, rows, flex }: { head: string[]; rows: (string | null)[][]
       variant={header ? "caption" : "number"}
       tone={header ? "muted" : "ink"}
       style={{ flex: flex?.[i] ?? 1, textAlign: i ? "right" : "left" }}
-      numberOfLines={1}
+      numberOfLines={header ? undefined : 1}
+      adjustsFontSizeToFit={!header}
     >
       {text ?? "–"}
     </AppText>
