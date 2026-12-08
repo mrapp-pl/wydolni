@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addDays, isDay } from "@wydolni/core/local-day";
 import { withoutPending } from "@wydolni/core/pending-delete";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -12,6 +12,7 @@ import { Loading } from "@/components/plan/ui";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
+import { wantsMealFocus } from "./focus-link";
 import { BackfillCard } from "./BackfillCard";
 import { DateNav } from "./DateNav";
 import { DayTargetCard, FuelHintLine } from "./DayTargetCard";
@@ -50,7 +51,9 @@ const quickActions: readonly QuickLogAction[] = [
 
 export function NutritionScreen() {
   const today = useToday();
-  const fromLink = useSearchParams().get("day");
+  const params = useSearchParams();
+  const fromLink = params.get("day");
+  const focusMeal = wantsMealFocus(params.get("focus"));
   const [picked, setPicked] = useState<string | null>(null);
   const day = picked ?? (fromLink && isDay(fromLink) ? fromLink : today);
   const repos = useRepos();
@@ -60,6 +63,17 @@ export function NutritionScreen() {
   const swipe = useSwipeStep((dir) => {
     if (day) setPicked(addDays(day, dir) === today ? null : addDays(day, dir));
   });
+
+  // `?focus=meal` (from the Today quick action): once the day is loaded, put the cursor in the meal search field, once.
+  const focused = useRef(false);
+  const ready = Boolean(day && data) && Boolean(states?.nutrition_data.granted); // the field sits behind the consent gate
+  useEffect(() => {
+    if (!focusMeal || !ready || focused.current) return;
+    const field = document.querySelector<HTMLInputElement>("#meals input");
+    if (!field) return;
+    focused.current = true;
+    field.focus();
+  }, [focusMeal, ready]);
 
   // Deleting a meal hides it at once; the real delete runs when the undo window ends, the day changes or the page is left.
   const pending = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload, UNDO_WINDOW_MS);
