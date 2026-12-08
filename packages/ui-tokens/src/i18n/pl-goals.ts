@@ -285,6 +285,8 @@ export const plGoals = {
       shorter: "{count} z tych nocy było krótszych niż Twoja zwykła ({usual} h).",
       note: "Sam fakt z Twojego dziennika, bez zaleceń. Pokazujemy go od 4 zapisanych nocy.",
       balance: "Bilans z tych nocy: {diff} h względem Twojej zwykłej długości snu ({usual} h na noc). Noce bez zapisu pomijamy.",
+      stripLabel: "Zapisane noce, różnica względem Twojej zwykłej długości snu: {nights}.",
+      stripCaption: "Każdy słupek to zapisana noc; nad kreską dłuższa, pod kreską krótsza niż zwykle.",
       emptyTitle: "Sen w ostatnich 7 dniach",
       empty: "Zapisz sen w dniu w kalendarzu. Gdy będą 4 zapisane noce z ostatnich 7 dni, pokażemy tu średnią i regularność.",
       emptyLink: "Otwórz kalendarz",

@@ -37,6 +37,7 @@ import { type ChartSeries, TrendChart } from "./TrendChart";
 import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
+import { SleepNightsStrip } from "./SleepNightsStrip";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
@@ -388,6 +389,7 @@ export function TrendsScreen() {
               {t("goals.trends.sleepConsistency.balance", { diff: fmtSigned(balance.balanceHours, 1), usual: fmt(balance.targetHours, 1) })}
             </p>
           ) : null}
+          {balance ? <SleepNightsStrip balance={balance} /> : null}
           <p className="text-sm text-muted">{t("goals.trends.sleepConsistency.note")}</p>
         </Card>
       ) : null}

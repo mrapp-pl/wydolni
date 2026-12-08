@@ -61,3 +61,16 @@ export function sleepBalance(days: readonly SleepDay[], today: string, targetHou
     perNight: win.map((n) => ({ day: n.day, diffHours: round1(n.h - target) })),
   };
 }
+
+export interface SleepNightBar {
+  day: string;
+  diffHours: number;
+  /** bar height as a fraction of the half-height, -1…1 (negative = shorter than usual); scale is at least ±1 h so tiny gaps stay tiny */
+  ratio: number;
+}
+
+/** Per-night bars for a strip next to the balance line: gaps against the user's own usual, no judgement. */
+export function sleepNightBars(balance: Pick<SleepBalance, "perNight">): SleepNightBar[] {
+  const scale = Math.max(1, ...balance.perNight.map((n) => Math.abs(n.diffHours)));
+  return balance.perNight.map((n) => ({ day: n.day, diffHours: n.diffHours, ratio: Math.round((n.diffHours / scale) * 100) / 100 + 0 }));
+}
