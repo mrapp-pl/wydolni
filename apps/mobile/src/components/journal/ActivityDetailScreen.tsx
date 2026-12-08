@@ -32,6 +32,7 @@ import { SmallWinCard } from "./SmallWinCard";
 import { TrimCard } from "./TrimCard";
 import { shareActivityGpx } from "./exportGpx";
 import { ShoePicker } from "./ShoePicker";
+import { RpePicker } from "./RpePicker";
 import { useToast } from "@/components/ui/Toast";
 import { notifyJournalChanged, useActivitiesRepo, useJournalShoes } from "./useJournal";
 
@@ -116,6 +117,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   const [unitError, setUnitError] = useState<string | undefined>();
   const [saved, setSaved] = useState<string | null>(null);
   const [shoeError, setShoeError] = useState<string | null>(null);
+  const [rpeError, setRpeError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [gpxMessage, setGpxMessage] = useState<string | null>(null);
   const { shoes } = useJournalShoes(repo);
@@ -207,6 +209,20 @@ export function ActivityDetailScreen({ id }: { id: string }) {
     setShoeError(null);
     setData((d) => (d ? { ...d, activity: result.value } : d));
     setSaved(t("journal.shoe.saved"));
+  }
+
+  async function saveRpe(rpe: number | null) {
+    const result = await tryAsync(() => repo.update(a!.id, { rpe }));
+    if (!result.ok) {
+      // The stored activity is unchanged, so the picker (bound to it) keeps showing the stored value; tapping again retries.
+      setSaved(null);
+      setRpeError(t("common.saveError"));
+      return;
+    }
+    setRpeError(null);
+    setData((d) => (d ? { ...d, activity: result.value } : d));
+    setSaved(rpe === null ? null : t("journal.rpe.saved", { value: rpe }));
+    notifyJournalChanged();
   }
 
   async function exportGpx() {
@@ -391,6 +407,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
         </View>
         {shoes ? <ShoePicker shoes={shoes} value={a.shoe_id} onChange={(id) => void saveShoe(id)} /> : null}
         {shoeError ? <ErrorText variant="caption">{shoeError}</ErrorText> : null}
+        <RpePicker value={a.rpe} onChange={(v) => void saveRpe(v)} />
+        {rpeError ? <ErrorText variant="caption">{rpeError}</ErrorText> : null}
         {a.notes ? <AppText tone="muted">{a.notes}</AppText> : null}
         {a.source !== "strava" && canExportGpx(samples) ? (
           <View style={{ gap: space.xs }}>
