@@ -42,6 +42,7 @@ import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { RefreshStatus } from "@/components/ui/RefreshStatus";
 import { useToast } from "@/components/ui/Toast";
 import { usePendingDelete } from "@/lib/usePendingDelete";
+import { useSwipeStep } from "@/lib/useSwipeStep";
 import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
@@ -211,6 +212,8 @@ export function NutritionDay() {
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
   const [editingSettings, setEditingSettings] = useState(false);
+  // Swipe left = next day, right = previous day (arrows stay).
+  const swipeHandlers = useSwipeStep(useCallback((dir: -1 | 1) => setDay((d) => addDays(d, dir)), []));
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   // Delete = hide at once + 5 s „Cofnij”; the server delete runs when the window ends, the app goes to background or the screen closes.
   const pendingMeals = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload);
@@ -370,6 +373,7 @@ export function NutritionDay() {
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}
     >
+      <View {...swipeHandlers} style={{ gap: space.lg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         <Button label="‹" variant="secondary" accessibilityLabel={t("nutrition.date.prev")} onPress={() => setDay(addDays(day, -1))} />
         <AppText variant="label" style={{ flex: 1, textAlign: "center" }}>
@@ -517,6 +521,7 @@ export function NutritionDay() {
           {storageNote}
         </AppText>
       ) : null}
+      </View>
     </Screen>
   );
 }
