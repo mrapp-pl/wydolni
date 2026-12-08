@@ -37,6 +37,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { Screen } from "@/components/ui/Screen";
 import { useToast } from "@/components/ui/Toast";
 import { useAppTheme } from "@/theme";
@@ -423,7 +425,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
  * o zdrowiu — bez zgody `health_data` karta wagi pokazuje bramkę, a z celów prostych zostaje km/tydz.
  */
 export default function GoalsScreen() {
-  const { data, today, failed, reload } = useLocalData(loadGoals);
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(loadGoals);
   const { states } = useConsents();
   const { c } = useAppTheme();
   if (!data || !today || !states) {
@@ -434,7 +436,8 @@ export default function GoalsScreen() {
     );
   }
   return (
-    <Screen>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
+      {updatedAt !== null && refreshFailed ? <UpdatedLine updatedAt={updatedAt} refreshFailed /> : null}
       <AppText tone="muted">{t("goals.lead")}</AppText>
       <Pressable
         accessibilityRole="link"

@@ -151,4 +151,10 @@ describe("mobile accessibility guards", () => {
     expect(card).toContain("complianceMark(s.status)");
     expect(card).toContain('t("dashboard.lastWeek.marksLegend")');
   });
+
+  it("every main tab screen supports pull-to-refresh", () => {
+    const tabs = ["app/(tabs)/index.tsx", "app/(tabs)/plan.tsx", "app/(tabs)/cele.tsx", "app/(tabs)/starty.tsx", "components/journal/JournalScreen.tsx", "components/nutrition/NutritionDay.tsx"];
+    const missing = tabs.filter((file) => !/refreshControl=\{/.test(readFileSync(join(ROOT, file), "utf8")));
+    expect(missing).toEqual([]);
+  });
 });

@@ -15,6 +15,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { TextLink } from "@/components/ui/TextLink";
 import { useToast } from "@/components/ui/Toast";
 import { useStorageNote } from "@/lib/account";
@@ -101,7 +103,7 @@ function ResultLine({ result, onOpen }: { result: ImportResult; onOpen: (id: str
 export function JournalScreen() {
   const router = useRouter();
   const { c } = useAppTheme();
-  const { repo, rows, failed, reload, retry } = useActivities();
+  const { repo, rows, failed, reload, retry, refresh, refreshing, refreshFailed, updatedAt } = useActivities();
   const [manual, setManual] = useState(false);
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<ImportResult[]>([]);
@@ -137,7 +139,8 @@ export function JournalScreen() {
   }
 
   return (
-    <Screen keyboardShouldPersistTaps="handled">
+    <Screen keyboardShouldPersistTaps="handled" refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
+      {updatedAt !== null && refreshFailed ? <UpdatedLine updatedAt={updatedAt} refreshFailed /> : null}
       <AppText tone="muted">{[t("journal.lead"), storageNote].filter(Boolean).join(" ")}</AppText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         <Button label={busy ? t("journal.import.reading") : t("journal.import.pick")} onPress={() => void importFiles()} disabled={busy} />
