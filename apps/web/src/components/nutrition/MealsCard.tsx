@@ -20,7 +20,17 @@ import type { DayData, DayModel, Repos } from "./model";
 import { EditIcon, Kcal, RemoveIcon, SectionTitle, Select, SmallButton } from "./ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 
-type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
+type Props = {
+  data: DayData;
+  model: DayModel;
+  repos: Repos;
+  onSaved: () => void;
+  /** Hides the meal now and deletes it after the undo window (see `usePendingDelete`). */
+  onRemove: (id: string) => void;
+  /** The meal removed last and still undoable, or null. */
+  removed: { id: string; name: string } | null;
+  onUndoRemove: (id: string) => void;
+};
 
 function amount(meal: Meal): string | null {
   const grams = meal.grams !== null ? t("nutrition.grams", { value: fmt(meal.grams, 0) }) : null;
@@ -266,7 +276,7 @@ function LastMeals({ items, day, onAdd }: { items: LastMeal[]; day: string; onAd
   );
 }
 
-export function MealsCard({ data, model, repos, onSaved }: Props) {
+export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUndoRemove }: Props) {
   const [adding, setAdding] = useState(false);
   const [copying, setCopying] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -282,13 +292,6 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
       await repos.nutrition.removeMeals(undoIds);
       setUndoIds([]);
       setStatus(null);
-      onSaved();
-    });
-  }
-
-  async function remove(id: string) {
-    await run(async () => {
-      await repos.nutrition.removeMeal(id);
       onSaved();
     });
   }
@@ -354,6 +357,15 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
 
       {saveFailed ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
 
+      {removed ? (
+        <p role="status" className="flex flex-wrap items-center gap-3 text-md text-ink">
+          {t("nutrition.meals.removed", { name: removed.name })}
+          <Button variant="ghost" onClick={() => onUndoRemove(removed.id)}>
+            {t("nutrition.meals.undo")}
+          </Button>
+        </p>
+      ) : null}
+
       {model.groups.length === 0 ? (
         <EmptyState
           icon="nutrition"
@@ -406,7 +418,7 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
                         <SmallButton onClick={() => setEditing(m.id)} aria-label={t("nutrition.meals.edit", { name: m.name })}>
                           <EditIcon />
                         </SmallButton>
-                        <SmallButton disabled={busy} onClick={() => void remove(m.id)} aria-label={t("nutrition.removeItem", { name: m.name })}>
+                        <SmallButton disabled={busy} onClick={() => onRemove(m.id)} aria-label={t("nutrition.removeItem", { name: m.name })}>
                           <RemoveIcon />
                         </SmallButton>
                       </li>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { isDay } from "@wydolni/core/local-day";
+import { withoutPending } from "@wydolni/core/pending-delete";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { ConsentGate } from "@/components/legal/ConsentGate";
@@ -27,6 +28,10 @@ import { WaterCard } from "./WaterCard";
 import { WeekSummaryCard } from "./WeekSummaryCard";
 import { WellnessCard } from "./WellnessCard";
 import { CARD_SURFACE } from "@/components/ui/Card";
+import { usePendingDelete } from "@/lib/usePendingDelete";
+
+/** Long enough to find the button with a keyboard or a screen reader. */
+const UNDO_WINDOW_MS = 8000;
 
 /**
  * Ekran „Żywienie” na jednym ekranie (kokpit): po lewej bilans dnia i posiłki, po prawej woda, jakość dnia oraz
@@ -51,6 +56,11 @@ export function NutritionScreen() {
   const { states } = useConsents();
   const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null);
 
+  // Deleting a meal hides it at once; the real delete runs when the undo window ends, the day changes or the page is left.
+  const pending = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload, UNDO_WINDOW_MS);
+  const flushPending = pending.flush;
+  useEffect(() => () => flushPending(), [day, flushPending]);
+
   if (!day || !data) {
     return (
       <PanelPage title={t("panel.nutrition.title")} backToMore>
@@ -59,7 +69,10 @@ export function NutritionScreen() {
     );
   }
 
-  const model = computeDay(data);
+  const shown = { ...data, meals: withoutPending(data.meals, pending.state) };
+  const model = computeDay(shown);
+  const lastRemovedId = pending.state.pending[pending.state.pending.length - 1];
+  const lastRemoved = lastRemovedId ? data.meals.find((m) => m.id === lastRemovedId) : undefined;
 
   return (
     <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={(d) => setPicked(d === today ? null : d)} />} backToMore>
@@ -75,7 +88,16 @@ export function NutritionScreen() {
             <DayTargetCard key={`target-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
             {model.fuelHint ? <FuelHintLine hint={model.fuelHint} /> : null}
             {model.recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={model.recoveryNote} day={day} /> : null}
-            <MealsCard key={`meals-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
+            <MealsCard
+              key={`meals-${day}`}
+              data={shown}
+              model={model}
+              repos={repos}
+              onSaved={reload}
+              onRemove={pending.schedule}
+              removed={lastRemoved ? { id: lastRemoved.id, name: lastRemoved.name } : null}
+              onUndoRemove={pending.undo}
+            />
           </ConsentGate>
         </div>
         <div className="flex min-w-0 flex-col gap-4">
