@@ -6,7 +6,7 @@ import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydol
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
-import { fitsRemaining, type FoodLogEntry } from "@wydolni/core/food-log";
+import { fitsOwnFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import { MEAL_TYPES, parseTemplateItems, type Food, type MealType } from "@wydolni/data/nutrition";
 import { portionGramsFor, rangeFor } from "@wydolni/core/personal-portions";
 import { foodEntry, offToFoodInput } from "@wydolni/data/nutrition-day";
@@ -88,8 +88,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   // Usual foods (own entries only, a plain count threshold in core) that fit what is left of today.
   const fits = useMemo(() => {
     if (!remaining) return [];
-    const own = new Map(data.foods.map((f) => [f.id, f]));
-    return fitsRemaining(log, remaining, { today: data.day, mealType }).filter((i) => i.foodId !== null && own.has(i.foodId) && i.grams !== null);
+    return fitsOwnFoods(log, remaining, { today: data.day, mealType }, new Set(data.foods.map((f) => f.id)));
   }, [log, remaining, data.day, data.foods, mealType]);
 
   const food = picked?.kind === "food" ? picked.food : null;
