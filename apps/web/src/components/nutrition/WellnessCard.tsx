@@ -97,7 +97,7 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
           <Field label={t("nutrition.wellness.sleep")} inputMode="text" numeric value={values.sleep} onChange={set("sleep")} error={error("sleep")} />
           <Field label={t("nutrition.wellness.rhr")} inputMode="numeric" numeric value={values.rhr} onChange={set("rhr")} error={error("rhr")} />
           <Field label={t("nutrition.wellness.hrv")} inputMode="decimal" numeric value={values.hrv} onChange={set("hrv")} error={error("hrv")} />
-          <Field label={t("nutrition.wellness.readiness")} inputMode="numeric" numeric value={values.readiness} onChange={set("readiness")} error={error("readiness")} />
+          <Field label={t("nutrition.wellness.readiness")} inputMode="numeric" numeric enterKeyHint="done" value={values.readiness} onChange={set("readiness")} error={error("readiness")} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {/* Główna akcja ekranu żywienia to „Dodaj posiłek”; zapis dnia jest drugorzędny. */}
