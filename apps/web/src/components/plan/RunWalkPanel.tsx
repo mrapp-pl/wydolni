@@ -13,6 +13,7 @@ import { repos } from "./data";
 import { runWalkIcsLabels } from "./run-walk-ics-labels";
 import { dayMonth } from "./format";
 import { SectionTitle, Select } from "./ui";
+import { controlClass } from "@/components/ui/control";
 
 /** Kotwica adresu, która otwiera panel (np. z karty „Pierwszy plan” na pulpicie): `#od-zera` albo `#po-przerwie`. */
 export const RUN_WALK_HASH = { zero: "#od-zera", comeback: "#po-przerwie" } as const;
@@ -149,7 +150,7 @@ export function RunWalkPanel({ today, onSaved }: { today: string; onSaved: (star
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
-            className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0"
+            className={controlClass()}
           />
         </div>
         <Button variant="secondary" onClick={downloadIcs}>
