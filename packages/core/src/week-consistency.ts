@@ -29,7 +29,29 @@ export interface WeekConsistency {
   longRun: LongRunState;
   /** Runs logged on days with no planned session. */
   extraRuns: number;
+  /** Distance so far vs the plan so far; null when no runs were passed or the plan has no distance due yet. */
+  kmVsPlan: KmVsPlan | null;
 }
+
+export interface KmVsPlan {
+  /** km planned for days that are over (or finished earlier), skipped days excluded; 1 decimal */
+  plannedKm: number;
+  /** km of runs logged this week up to today; 1 decimal */
+  loggedKm: number;
+  /** loggedKm − plannedKm; 1 decimal */
+  diffKm: number;
+}
+
+/** Differences below this many km are worded as "on plan" (a neutral band, not a verdict). */
+export const KM_ON_PLAN_BELOW = 1;
+
+export type KmDiffKind = "on" | "over" | "under";
+
+export function kmDiffKind(k: Pick<KmVsPlan, "diffKm">): KmDiffKind {
+  return Math.abs(k.diffKm) < KM_ON_PLAN_BELOW ? "on" : k.diffKm > 0 ? "over" : "under";
+}
+
+const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 export interface WeekConsistencyInput {
   /** Any date of the reviewed week (Monday–Sunday). */
@@ -38,6 +60,8 @@ export interface WeekConsistencyInput {
   today: string;
   /** Dates of runs logged in the journal (any week; only this week's are used). */
   runDates?: readonly string[];
+  /** Logged runs with distance (any week; only this week's, up to today, are used). Enables `kmVsPlan`. */
+  runs?: readonly { date: string; distanceKm: number }[];
 }
 
 function stateOf(d: AdaptDay, today: string): SessionState {
@@ -45,6 +69,20 @@ function stateOf(d: AdaptDay, today: string): SessionState {
   if (d.status === "changed") return "shifted";
   if (d.status === "skipped") return "missed";
   return d.date < today ? "missed" : "upcoming";
+}
+
+function kmVersusPlan(week: readonly AdaptDay[], input: WeekConsistencyInput, weekStart: string, weekEnd: string): KmVsPlan | null {
+  if (!input.runs) return null;
+  // Due so far: days that are over (done or not) plus anything already finished; a skipped day left the plan.
+  const due = week.filter((d) => d.kind === "run" && d.status !== "skipped" && (d.date < input.today || d.status === "done" || d.status === "changed"));
+  const plannedKm = round1(due.reduce((sum, d) => sum + (Number.isFinite(d.distanceKm) && d.distanceKm > 0 ? d.distanceKm : 0), 0));
+  if (plannedKm <= 0) return null;
+  const loggedKm = round1(
+    input.runs
+      .filter((r) => r.date >= weekStart && r.date <= weekEnd && r.date <= input.today && Number.isFinite(r.distanceKm) && r.distanceKm > 0)
+      .reduce((sum, r) => sum + r.distanceKm, 0),
+  );
+  return { plannedKm, loggedKm, diffKm: round1(loggedKm - plannedKm) };
 }
 
 /** Returns null when there is no plan in that week (the UI then shows an empty state). */
@@ -73,6 +111,7 @@ export function weekConsistency(days: readonly AdaptDay[], input: WeekConsistenc
             : "done";
   const plannedDates = new Set(week.map((d) => d.date));
   const extraDates = new Set((input.runDates ?? []).filter((r) => r >= weekStart && r <= weekEnd && !plannedDates.has(r)));
+  const kmVsPlan = kmVersusPlan(week, input, weekStart, weekEnd);
   return {
     weekStart,
     weekEnd,
@@ -82,6 +121,7 @@ export function weekConsistency(days: readonly AdaptDay[], input: WeekConsistenc
     sessions,
     longRun,
     extraRuns: extraDates.size,
+    kmVsPlan,
   };
 }
 

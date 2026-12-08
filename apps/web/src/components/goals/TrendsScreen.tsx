@@ -14,7 +14,7 @@ import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
 import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/week-missed";
-import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
+import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
@@ -68,7 +68,7 @@ export function TrendsScreen() {
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
-  const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date) });
+  const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date), runs: data.runs });
   const records = monthRecords(data.monthRuns, today);
   const weekObs = trendsObservations({ days, runs: runDays, today });
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
@@ -307,6 +307,11 @@ export function TrendsScreen() {
                 </li>
               ))}
             </ul>
+            {consistency.kmVsPlan ? (
+              <p className="text-sm text-ink">
+                {t(`goals.trends.consistency.km.${kmDiffKind(consistency.kmVsPlan)}`, { logged: fmt(consistency.kmVsPlan.loggedKm, 1), planned: fmt(consistency.kmVsPlan.plannedKm, 1), diff: fmt(Math.abs(consistency.kmVsPlan.diffKm), 1) })}
+              </p>
+            ) : null}
             {consistency.extraRuns > 0 ? <p className="text-sm text-muted">{t("goals.trends.consistency.extra", { count: consistency.extraRuns })}</p> : null}
             <p className="text-sm text-muted">{t("goals.trends.consistency.note")}</p>
           </>

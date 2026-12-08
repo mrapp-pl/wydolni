@@ -211,7 +211,7 @@ function TrendsScreen() {
           {t("goals.trends.insightsNote")}
         </AppText>
       </Card>
-      <WeekConsistencyCard planRows={data.planRows} runDates={data.runs.map((r) => r.date)} today={today} />
+      <WeekConsistencyCard planRows={data.planRows} runs={data.runs} today={today} />
       {records ? (
         <Card>
           <AppText variant="title">{t("goals.trends.records.title")}</AppText>
