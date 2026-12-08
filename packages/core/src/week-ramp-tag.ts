@@ -47,3 +47,15 @@ export function upcomingWeekTag(finishedLoads: readonly (number | null)[], plann
   const previous = last[last.length - 1] as number;
   return plannedLoad / previous - 1 <= -R.rampDeload ? "lighter" : null;
 }
+
+/**
+ * Planned load of the plan week vs the last finished week, rounded to whole percent (positive = heavier).
+ * Same silence rules as `upcomingWeekTag`: fewer than 3 finished weeks with data or an unknown planned load -> null.
+ */
+export function plannedLoadChangePct(finishedLoads: readonly (number | null)[], plannedLoad: number | null): number | null {
+  if (plannedLoad === null || !Number.isFinite(plannedLoad) || plannedLoad <= 0) return null;
+  const last = finishedLoads.slice(-RAMP_TAG_MIN_WEEKS);
+  if (last.length < RAMP_TAG_MIN_WEEKS || last.some((v) => v === null || !Number.isFinite(v) || v <= 0)) return null;
+  const previous = last[last.length - 1] as number;
+  return Math.round((plannedLoad / previous - 1) * 100);
+}
