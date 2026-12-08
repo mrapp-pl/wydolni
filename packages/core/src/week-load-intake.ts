@@ -1,0 +1,79 @@
+// Weekly training load next to average intake and weight-trend change (last 8 ISO weeks, Mon–Sun).
+// Descriptive only: no causal wording, no judgement. Weeks with thin logging are flagged, never zero-filled.
+// Load = running minutes (run totals carry no RPE here); the current week is partial and flagged as such.
+
+import { addDays, startOfWeek } from "./calendar";
+import { weightTrendSeries, type EnergyDay } from "./adaptive-tdee";
+import { round1 } from "./round";
+
+export const WEEK_LOAD_INTAKE = {
+  weeks: 8,
+  /** logged-intake days needed in a week to show its average */
+  minKcalDays: 3,
+  /** a week with fewer logged intake days than this is marked as partly logged */
+  fullKcalDays: 6,
+} as const;
+
+export interface RunTotal {
+  /** local date YYYY-MM-DD */
+  date: string;
+  distanceKm: number;
+  durationS: number;
+}
+
+export interface WeekLoadRow {
+  /** Monday of the week, YYYY-MM-DD */
+  weekStart: string;
+  runKm: number;
+  runMinutes: number;
+  /** average logged intake in kcal; null with fewer than `minKcalDays` logged days */
+  avgKcal: number | null;
+  kcalDays: number;
+  /** weight trend at week end minus at previous week end, kg (1 decimal); null without trend points on both sides */
+  weightTrendDeltaKg: number | null;
+  /** true when intake is logged on fewer than `fullKcalDays` days (or the week is not over) */
+  partial: boolean;
+  /** the week that contains `today` (not over yet) */
+  current: boolean;
+}
+
+const num = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** Last 8 weeks oldest → newest, ending with the week of `today`. Empty when there is no run, intake or weight at all. */
+export function weekLoadVsIntake(days: readonly EnergyDay[], runs: readonly RunTotal[], today: string): WeekLoadRow[] {
+  const C = WEEK_LOAD_INTAKE;
+  const thisWeek = startOfWeek(today);
+  const first = addDays(thisWeek, -7 * (C.weeks - 1));
+  const trend = weightTrendSeries([...days]);
+  const trendAt = (end: string): number | null => {
+    let v: number | null = null;
+    for (const p of trend) {
+      if (p.day > end) break;
+      if (num(p.trendKg)) v = p.trendKg;
+    }
+    return v;
+  };
+  const rows: WeekLoadRow[] = [];
+  for (let i = 0; i < C.weeks; i++) {
+    const weekStart = addDays(first, 7 * i);
+    const weekEnd = addDays(weekStart, 6);
+    const current = weekStart === thisWeek;
+    const kcal = days.filter((d) => d.day >= weekStart && d.day <= weekEnd && num(d.intakeKcal) && d.intakeKcal > 0).map((d) => d.intakeKcal as number);
+    const inWeek = runs.filter((r) => r.date >= weekStart && r.date <= weekEnd && num(r.distanceKm) && r.distanceKm >= 0);
+    const seconds = inWeek.reduce((s, r) => s + (num(r.durationS) ? r.durationS : 0), 0);
+    const end = trendAt(weekEnd > today ? today : weekEnd);
+    const prev = trendAt(addDays(weekStart, -1));
+    rows.push({
+      weekStart,
+      runKm: round1(inWeek.reduce((s, r) => s + r.distanceKm, 0)),
+      runMinutes: Math.round(seconds / 60),
+      avgKcal: kcal.length >= C.minKcalDays ? Math.round(kcal.reduce((a, b) => a + b, 0) / kcal.length) : null,
+      kcalDays: kcal.length,
+      weightTrendDeltaKg: end !== null && prev !== null ? round1(end - prev) + 0 : null,
+      partial: current || kcal.length < C.fullKcalDays,
+      current,
+    });
+  }
+  const any = rows.some((r) => r.runKm > 0 || r.kcalDays > 0 || r.weightTrendDeltaKg !== null);
+  return any ? rows : [];
+}
