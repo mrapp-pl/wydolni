@@ -271,6 +271,13 @@ export const plDashboard = {
       rest: "Wiele sygnałów odbiega od Twojej normy — rozważ dziś odpoczynek albo bardzo lekki ruch.",
     },
     lowConfidence: "Mało danych do porównania z Twoją normą — traktuj to jako luźną wskazówkę.",
+    inputsHint: {
+      sleep: "Brakuje świeżego snu — dodaj sen z ostatniej nocy, a wskazówka będzie dokładniejsza.",
+      rhr: "Brakuje świeżego tętna spoczynkowego — dodaj je, a wskazówka będzie dokładniejsza.",
+      hrv: "Brakuje świeżego HRV — dodaj je, a wskazówka będzie dokładniejsza.",
+      none: "Na razie opieram się tylko na treningu — dodaj sen z ostatniej nocy, żeby to doprecyzować.",
+      link: "Dodaj wpis",
+    },
     why: "Dlaczego?",
     noReasons: "Brak sygnałów odbiegających od Twojej normy.",
     reasons: {
