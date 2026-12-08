@@ -23,6 +23,7 @@ import { type DayData, type Repos, foodLabel, recipeServing } from "./model";
 import { OffAttribution } from "./OffSearch";
 import { EditIcon, Kcal, RemoveIcon, Segmented, Select, SmallButton } from "./ui";
 import { Notice } from "@/components/ui/Notice";
+import { useSave } from "@/components/ui/useSave";
 
 type Source = "ai" | "search" | "templates" | "recipe" | "quick";
 const SOURCES: readonly Source[] = ["search", "templates", "recipe", "quick"];
@@ -118,10 +119,17 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
     onSaved();
   }
 
+  // One write at a time: a double submit adds one meal; a failed write keeps the typed values and shows an error.
+  const { busy: saving, error: saveFailed, run: runSave } = useSave();
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
     setStatus(null);
+    await runSave(persist);
+  }
+
+  async function persist() {
     const day = data.day;
     // Panel „Opis lub zdjęcie” zapisuje sam (po zatwierdzeniu listy); Enter w jego polach nie dodaje posiłku.
     if (source === "ai") return;
@@ -449,8 +457,10 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
         {status}
       </p>
 
+      {saveFailed ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
+
       <div className="flex flex-wrap gap-3">
-        {canSubmit ? <Button type="submit">{picked?.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")}</Button> : null}
+        {canSubmit ? <Button type="submit" disabled={saving}>{picked?.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")}</Button> : null}
         <Button variant="secondary" onClick={onClose}>
           {t("nutrition.cancel")}
         </Button>
