@@ -58,3 +58,60 @@ describe("CopyPanel failure states", () => {
     expect(host.querySelector("form")).not.toBeNull();
   });
 });
+
+describe("CopyPanel multi-day copy", () => {
+  const LOG = [
+    { day: "2026-12-01", mealType: "breakfast", foodId: null, name: "Owsianka", grams: 100, kcal: 300 },
+    { day: "2026-12-02", mealType: "lunch", foodId: null, name: "Zupa", grams: 300, kcal: 400 },
+    { day: "2026-12-08", mealType: "lunch", foodId: null, name: "Makaron", grams: 200, kcal: 500 },
+  ];
+
+  async function openRange(nutrition: Record<string, unknown>) {
+    const view = await setup({ copyLog: async () => LOG, ...nutrition });
+    const select = view.host.querySelector("select")!;
+    await act(async () => {
+      select.value = "range";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const dates = view.host.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    const setDate = async (input: HTMLInputElement, value: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await setDate(dates[0]!, "2026-12-01");
+    await setDate(dates[1]!, "2026-12-08");
+    return view;
+  }
+
+  it("shows which days are skipped and copies only the others, then offers the new ids for undo", async () => {
+    const copyMealsTracked = vi.fn().mockResolvedValue(["n1"]);
+    const { host, onDone } = await openRange({ copyMealsTracked });
+    const rows = [...host.querySelectorAll("li")].map((li) => li.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("pominięty");
+    await act(async () => {
+      host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(copyMealsTracked).toHaveBeenCalledTimes(1);
+    expect(copyMealsTracked).toHaveBeenCalledWith("2026-12-02", "2026-12-09");
+    expect(onDone).toHaveBeenCalledWith(expect.stringContaining("Skopiowano"), ["n1"]);
+  });
+
+  it("rolls back already added entries when a later day fails", async () => {
+    const copyMealsTracked = vi.fn().mockResolvedValueOnce(["n1"]).mockRejectedValueOnce(new Error("boom"));
+    const removeMeals = vi.fn().mockResolvedValue(undefined);
+    const { host, onDone } = await openRange({ copyMealsTracked, removeMeals });
+    await act(async () => {
+      host.querySelector<HTMLInputElement>('input[type="radio"][name="range-existing"]:not(:checked)')!.click();
+    });
+    await act(async () => {
+      host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(removeMeals).toHaveBeenCalledWith(["n1"]);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Nie udało się skopiować");
+  });
+});
