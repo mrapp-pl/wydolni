@@ -17,7 +17,7 @@ import { PanelPage } from "@/components/panel/PanelPage";
 import { useStorageNote } from "@/lib/account";
 import { downloadBlob } from "@/lib/download";
 import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
-import { wantsManualForm } from "./links";
+import { showHeaderManualButton, wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
 import { LoadCard } from "./LoadCard";
 import { WeekEffortCard } from "./WeekEffortCard";
@@ -98,7 +98,7 @@ export function JournalScreen() {
                 {t("journal.exportCsv")}
               </Button>
             ) : null}
-            {!manual ? (
+            {showHeaderManualButton(manual, rows ? rows.length : null) ? (
               <Button variant="secondary" size="sm" onClick={() => setManual(true)}>
                 <Icon name="plus" size={16} />
                 {t("journal.manual.open")}
