@@ -66,6 +66,11 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
     }
   }, [picked]);
 
+  // Arriving from the Today quick-log chip (`#meals`): the search field is ready to type in.
+  useEffect(() => {
+    if (window.location.hash === "#meals") searchRef.current?.focus();
+  }, []);
+
   // Default type learned from the user's own last 30 days; never overrides a choice made in the form.
   useEffect(() => {
     let active = true;
