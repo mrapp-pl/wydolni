@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
-import { RefreshControl, View } from "react-native";
+import { View } from "react-native";
 import { space } from "@wydolni/ui-tokens";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { createConsentsRepo } from "@wydolni/data/consents";
@@ -41,6 +41,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { Screen } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { RefreshStatus } from "@/components/ui/RefreshStatus";
 import { useAppTheme } from "@/theme";
 
@@ -168,7 +169,7 @@ export default function TodayScreen() {
   const mode = data.athlete.profile?.user_type ?? "both";
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
       <View style={{ gap: space.xs }}>
         <AppText tone="muted">
           {weekdayLong(today)}, {dayMonth(today)}

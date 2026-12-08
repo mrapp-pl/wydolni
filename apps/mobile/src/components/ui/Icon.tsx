@@ -8,6 +8,7 @@ type SymbolName = Extract<ComponentProps<typeof SymbolView>["name"], { ios?: unk
 const symbols = {
   today: { ios: "sun.max", android: "light_mode", web: "light_mode" },
   plan: { ios: "calendar", android: "calendar_month", web: "calendar_month" },
+  calendar: { ios: "calendar.badge.clock", android: "event", web: "event" },
   journal: { ios: "book.closed", android: "menu_book", web: "menu_book" },
   races: { ios: "flag", android: "flag", web: "flag" },
   more: { ios: "ellipsis", android: "more_horiz", web: "more_horiz" },
