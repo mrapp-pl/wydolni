@@ -11,6 +11,7 @@ import { AppText } from "@/components/ui/AppText";
 import { BigNumber } from "@/components/ui/BigNumber";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { useFieldChain } from "@/components/ui/keyboard";
 import { PortionStepper } from "@/components/ui/PortionStepper";
 import { OffAttribution } from "./BarcodeScanner";
 import { Chips, Note, fmt } from "./parts";
@@ -40,6 +41,8 @@ export interface PickedFoodStepProps {
 }
 
 export function PickedFoodStep(p: PickedFoodStepProps) {
+  // One amount field: Return is "Done" and saves (or shows the validation).
+  const chain = useFieldChain(1, p.onSubmit);
   const { picked, unit, parsedAmount: a } = p;
   // Result before inputs: the number the runner cares about stays in view above the fields.
   const result = p.entry
@@ -95,6 +98,7 @@ export function PickedFoodStep(p: PickedFoodStepProps) {
         value={p.amount}
         onChangeText={p.onAmount}
         error={p.amountError}
+        {...chain(0)}
       />
       {p.usualRange ? <Note text={t("nutrition.add.usualPortion", { low: p.usualRange.low, high: p.usualRange.high })} /> : null}
       <Button label={picked.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")} onPress={p.onSubmit} disabled={p.saving} />

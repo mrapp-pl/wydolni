@@ -112,4 +112,29 @@ describe("mobile accessibility guards", () => {
     const tabs = readFileSync(join(ROOT, "app/(tabs)/_layout.tsx"), "utf8");
     expect(tabs).toContain("useReportTabBarHeight");
   });
+
+  it("nutrition entry forms chain the Return key (next ... done) in field order", () => {
+    const chains: Array<[string, number[]]> = [
+      ["components/nutrition/MealsSection.tsx", [0, 0, 0, 1, 2, 3, 4]],
+      ["components/nutrition/QuickMealStep.tsx", [0, 1, 2, 3, 4]],
+      ["components/nutrition/PickedFoodStep.tsx", [0]],
+    ];
+    for (const [file, order] of chains) {
+      const text = readFileSync(join(ROOT, file), "utf8");
+      expect(text, file).toContain("useFieldChain(");
+      const used = [...text.matchAll(/\{\.\.\.chain\((\d+)\)\}/g)].map((m) => Number(m[1]));
+      expect(used, file).toEqual(order);
+    }
+    const day = readFileSync(join(ROOT, "components/nutrition/NutritionDay.tsx"), "utf8");
+    expect(day).toMatch(/useFieldChain\(weightIdx \+ 2, submit\)/);
+    for (const idx of ["birthIdx", "heightIdx", "weightIdx", "weightIdx + 1"]) expect(day).toContain(`{...chain(${idx})}`);
+  });
+
+  it("useFieldChain: next on every field but the last, which is done and calls onLast", () => {
+    const text = readFileSync(join(ROOT, "components/ui/keyboard.ts"), "utf8");
+    expect(text).toContain('returnKeyType: last ? "done" : "next"');
+    expect(text).toContain('submitBehavior: last ? "blurAndSubmit" : "submit"');
+    expect(text).toContain("if (last) onLast();");
+    expect(text).toContain("refs.current[index + 1]?.focus()");
+  });
 });

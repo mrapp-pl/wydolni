@@ -37,6 +37,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
+import { useFieldChain } from "@/components/ui/keyboard";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { RefreshStatus } from "@/components/ui/RefreshStatus";
 import { useToast } from "@/components/ui/Toast";
@@ -131,6 +132,16 @@ function SettingsForm({
   const h = profileHeight ?? readNumber(height, 100, 250);
   const w = readNumber(weight, 25, 300);
   const wa = readNumber(water, WATER.settingMlPerKg.min, WATER.settingMlPerKg.max);
+  function submit() {
+    setTried(true);
+    if (!sex || b === null || h === null || w === null || [b, h, w, wa].some(Number.isNaN)) return;
+    void onSave({ sex, birth_year: Math.round(b), height_cm: Math.round(h), weight_kg: w, deficit_per_day: settingsDeficitToKeep(existing), water_ml_per_kg: wa });
+  }
+  // Android Return: birth year > height (only when not taken from the profile) > weight > water; the last one saves.
+  const birthIdx = 0;
+  const heightIdx = birthIdx + (profileYear === null ? 1 : 0);
+  const weightIdx = heightIdx + (profileHeight === null ? 1 : 0);
+  const chain = useFieldChain(weightIdx + 2, submit);
   const bad = (v: number | null, required: boolean) => (tried && (Number.isNaN(v) || (required && v === null)) ? t("nutrition.errors.number") : undefined);
 
   return (
@@ -156,14 +167,14 @@ function SettingsForm({
       {profileYear !== null ? (
         <ProfileValue label={t("nutrition.settings.birthYear")} value={String(profileYear)} />
       ) : (
-        <Field label={t("nutrition.settings.birthYear")} keyboardType="number-pad" numeric value={birth} onChangeText={setBirth} error={bad(b, true)} />
+        <Field label={t("nutrition.settings.birthYear")} keyboardType="number-pad" numeric value={birth} onChangeText={setBirth} error={bad(b, true)} {...chain(birthIdx)} />
       )}
       {profileHeight !== null ? (
         <ProfileValue label={t("nutrition.settings.height")} value={`${profileHeight} cm`} />
       ) : (
-        <Field label={t("nutrition.settings.height")} keyboardType="number-pad" numeric value={height} onChangeText={setHeight} error={bad(h, true)} />
+        <Field label={t("nutrition.settings.height")} keyboardType="number-pad" numeric value={height} onChangeText={setHeight} error={bad(h, true)} {...chain(heightIdx)} />
       )}
-      <Field label={t("nutrition.settings.weight")} keyboardType="decimal-pad" numeric value={weight} onChangeText={setWeight} error={bad(w, true)} />
+      <Field label={t("nutrition.settings.weight")} keyboardType="decimal-pad" numeric value={weight} onChangeText={setWeight} error={bad(w, true)} {...chain(weightIdx)} />
       <Field
         label={t("nutrition.water.setting")}
         keyboardType="number-pad"
@@ -173,14 +184,11 @@ function SettingsForm({
         onChangeText={setWater}
         hint={t("nutrition.water.settingHint")}
         error={bad(wa, false)}
+        {...chain(weightIdx + 1)}
       />
       <Button
         label={t("nutrition.settings.save")}
-        onPress={() => {
-          setTried(true);
-          if (!sex || b === null || h === null || w === null || [b, h, w, wa].some(Number.isNaN)) return;
-          void onSave({ sex, birth_year: Math.round(b), height_cm: Math.round(h), weight_kg: w, deficit_per_day: settingsDeficitToKeep(existing), water_ml_per_kg: wa });
-        }}
+        onPress={submit}
       />
       {onCancel ? <Button label={t("common.cancel")} variant="ghost" onPress={onCancel} /> : null}
     </Card>
