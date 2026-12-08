@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RAMP_TAG_MIN_WEEKS, plannedWeekLoad, upcomingWeekTag } from "./week-ramp-tag";
+import { RAMP_TAG_MIN_WEEKS, plannedLoadChangePct, plannedWeekLoad, upcomingWeekTag } from "./week-ramp-tag";
 
 describe("upcomingWeekTag", () => {
   it("tags a third rise of more than 10% in a row as ramping", () => {
@@ -51,5 +51,21 @@ describe("plannedWeekLoad", () => {
   it("is null when any planned session has no duration (no guessing)", () => {
     expect(plannedWeekLoad([day(3600), day(null)])).toBeNull();
     expect(plannedWeekLoad([day(0)])).toBeNull();
+  });
+});
+
+describe("plannedLoadChangePct", () => {
+  it("is the rounded percentage change vs the last finished week", () => {
+    expect(plannedLoadChangePct([100, 115, 130], 150)).toBe(15);
+    expect(plannedLoadChangePct([120, 100, 130], 110)).toBe(-15);
+    expect(plannedLoadChangePct([100, 100, 100], 100)).toBe(0);
+  });
+
+  it("stays silent with thin history or an unknown planned load", () => {
+    expect(plannedLoadChangePct([100, 115], 150)).toBeNull();
+    expect(plannedLoadChangePct([null, 115, 130], 150)).toBeNull();
+    expect(plannedLoadChangePct([100, 115, 130], null)).toBeNull();
+    expect(plannedLoadChangePct([100, 115, 130], 0)).toBeNull();
+    expect(plannedLoadChangePct([100, 115, 130], Number.NaN)).toBeNull();
   });
 });

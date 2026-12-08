@@ -3,9 +3,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { startOfWeek } from "@wydolni/core/calendar";
-import type { WeekRampTag } from "@wydolni/core/week-ramp-tag";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
-import { loadWeekRampTag } from "@wydolni/data/week-ramp-load";
+import { type WeekRampInfo, loadWeekRampInfo } from "@wydolni/data/week-ramp-load";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
@@ -15,11 +14,11 @@ import { store } from "@/lib/data";
 export function WeekRampNote({ weekStart, today }: { weekStart: string; today: string }) {
   const nutrition = useMemo(() => createNutritionRepo(store), []);
   const current = weekStart === startOfWeek(today);
-  const [state, setState] = useState<{ weekStart: string; tag: WeekRampTag | null } | null>(null);
+  const [state, setState] = useState<{ weekStart: string; tag: WeekRampInfo | null } | null>(null);
   useEffect(() => {
     if (!current) return;
     let cancelled = false;
-    loadWeekRampTag(nutrition, weekStart).then(
+    loadWeekRampInfo(nutrition, weekStart).then(
       (tag) => {
         if (!cancelled) setState({ weekStart, tag });
       },
@@ -34,7 +33,8 @@ export function WeekRampNote({ weekStart, today }: { weekStart: string; today: s
   if (!current || state?.weekStart !== weekStart || !state.tag) return null;
   return (
     <Card>
-      <AppText testID="week-ramp-tag">{t(`nutrition.calendar.rampTag.${state.tag}`)}</AppText>
+      <AppText testID="week-ramp-tag">{t(`nutrition.calendar.rampTag.${state.tag.tag}`)}</AppText>
+      {state.tag.changePct !== null ? <AppText testID="week-ramp-change">{t("nutrition.calendar.rampTag.change", { sign: state.tag.changePct > 0 ? "+" : "", pct: String(state.tag.changePct) })}</AppText> : null}
     </Card>
   );
 }

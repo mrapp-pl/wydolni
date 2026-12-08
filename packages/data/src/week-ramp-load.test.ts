@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NutritionRepo } from "./nutrition";
-import { loadWeekRampTag } from "./week-ramp-load";
+import { loadWeekRampInfo, loadWeekRampTag } from "./week-ramp-load";
 
 // Plan week: Mon 2026-12-07..Sun 2026-12-13. Weekly load (minutes × RPE 5): 150, 175, 200, 225.
 const run = (local_date: string, minutes: number) => ({ local_date, duration_s: minutes * 60, rpe: 5, sport: "run" });
@@ -32,5 +32,17 @@ describe("loadWeekRampTag", () => {
     expect(await loadWeekRampTag(repo(null), "2026-12-07")).toBeNull();
     expect(await loadWeekRampTag(repo([day("2026-12-08", 65)], null), "2026-12-07")).toBeNull();
     expect(await loadWeekRampTag(repo([day("2026-12-08", 65)], history.slice(0, 2)), "2026-12-07")).toBeNull();
+  });
+});
+
+describe("loadWeekRampInfo", () => {
+  it("adds the planned change vs the last finished week (225 -> 780 is +247%)", async () => {
+    const info = await loadWeekRampInfo(repo([day("2026-12-08", 65), day("2026-12-10", 65), day("2026-12-12", 65)]), "2026-12-07");
+    expect(info?.tag).toBe("ramping");
+    expect(info?.changePct).toBe(Math.round((780 / 225 - 1) * 100));
+  });
+
+  it("is null when there is no tag", async () => {
+    expect(await loadWeekRampInfo(repo(null), "2026-12-07")).toBeNull();
   });
 });

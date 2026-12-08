@@ -72,6 +72,7 @@ export const plNutrition = {
     rampTag: {
       ramping: "Obciążenie rośnie od trzech tygodni z rzędu, a ten tydzień w planie jest jeszcze cięższy — rozważ spokojniejszy tydzień.",
       lighter: "Ten tydzień w planie jest wyraźnie lżejszy od poprzedniego.",
+      change: "Plan na ten tydzień: {sign}{pct}% obciążenia względem poprzedniego tygodnia.",
       link: "Dostosuj plan",
     },
     status: { onTarget: "w celu", under: "poniżej celu", over: "powyżej celu", open: "dzień w trakcie" },

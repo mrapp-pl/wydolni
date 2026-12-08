@@ -6,8 +6,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { startOfWeek } from "@wydolni/core/calendar";
-import type { WeekRampTag as Tag } from "@wydolni/core/week-ramp-tag";
-import { loadWeekRampTag } from "@wydolni/data/week-ramp-load";
+import { type WeekRampInfo, loadWeekRampInfo } from "@wydolni/data/week-ramp-load";
 import { t } from "@wydolni/ui-tokens/i18n";
 import type { Repos } from "./model";
 
@@ -15,11 +14,11 @@ import type { Repos } from "./model";
 export function WeekRampTag({ repos, focus, today }: { repos: Repos; focus: string; today: string | null }) {
   const weekStart = startOfWeek(focus);
   const current = today !== null && weekStart === startOfWeek(today);
-  const [state, setState] = useState<{ weekStart: string; tag: Tag | null } | null>(null);
+  const [state, setState] = useState<{ weekStart: string; tag: WeekRampInfo | null } | null>(null);
   useEffect(() => {
     if (!current) return;
     let cancelled = false;
-    void loadWeekRampTag(repos.nutrition, weekStart).then(
+    void loadWeekRampInfo(repos.nutrition, weekStart).then(
       (tag) => {
         if (!cancelled) setState({ weekStart, tag });
       },
@@ -34,7 +33,8 @@ export function WeekRampTag({ repos, focus, today }: { repos: Repos; focus: stri
   if (!current || state?.weekStart !== weekStart || !state.tag) return null;
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-lane px-3 py-2 text-sm text-ink" data-testid="week-ramp-tag">
-      <span>{t(`nutrition.calendar.rampTag.${state.tag}`)}</span>
+      <span>{t(`nutrition.calendar.rampTag.${state.tag.tag}`)}</span>
+      {state.tag.changePct !== null ? <span className="text-muted">{t("nutrition.calendar.rampTag.change", { sign: state.tag.changePct > 0 ? "+" : "", pct: String(state.tag.changePct) })}</span> : null}
       <Link href="/app/plan" className="font-medium underline underline-offset-2">
         {t("nutrition.calendar.rampTag.link")}
       </Link>

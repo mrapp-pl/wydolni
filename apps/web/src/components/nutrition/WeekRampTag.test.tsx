@@ -41,6 +41,7 @@ describe("WeekRampTag (#1382)", () => {
     const tag = host.querySelector('[data-testid="week-ramp-tag"]');
     expect(tag?.textContent).toContain("rozważ spokojniejszy tydzień");
     expect(tag?.querySelector("a")?.getAttribute("href")).toBe("/app/plan");
+    expect(tag?.textContent).toMatch(/Plan na ten tydzień: \+\d+% obciążenia/);
   });
 
   it("stays silent when a planned session has no duration", async () => {
