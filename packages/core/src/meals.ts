@@ -173,6 +173,29 @@ export function dayExtrasTotals(meals: MealExtrasRow[]): DayExtrasTotals {
   return { sugarG: total("sugar_g", 1), fiberG: total("fiber_g", 1), sodiumMg: total("sodium_mg", 0), meals: meals.length };
 }
 
+/** One display row of the fibre / sugar / sodium line. */
+export interface ExtrasDisplayRow {
+  key: "fiber" | "sugar" | "sodium";
+  unit: "g" | "mg";
+  /** total of the meals that have the value; null = no meal has it */
+  value: number | null;
+  covered: number;
+  /** true when only part of the day's meals have the value (show a coverage note) */
+  partial: boolean;
+}
+
+/** Rows for the day line (fibre, sugar, sodium). Empty when the day has no meals or no meal has any of the values. */
+export function extrasDisplayRows(extras: DayExtrasTotals): ExtrasDisplayRow[] {
+  if (extras.meals === 0) return [];
+  const rows: ExtrasDisplayRow[] = [
+    { key: "fiber", unit: "g", value: extras.fiberG.value, covered: extras.fiberG.covered, partial: false },
+    { key: "sugar", unit: "g", value: extras.sugarG.value, covered: extras.sugarG.covered, partial: false },
+    { key: "sodium", unit: "mg", value: extras.sodiumMg.value, covered: extras.sodiumMg.covered, partial: false },
+  ];
+  if (rows.every((r) => r.value === null)) return [];
+  return rows.map((r) => ({ ...r, partial: r.value !== null && r.covered < extras.meals }));
+}
+
 /** Wiersz posiłku w kształcie tabeli `meals` (wartości to migawka z chwili wpisu). */
 export interface MealValues {
   kcal: number | null;
