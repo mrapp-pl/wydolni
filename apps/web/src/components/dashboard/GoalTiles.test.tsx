@@ -24,3 +24,14 @@ describe("GoalTiles streak explanation", () => {
     expect(renderToStaticMarkup(<GoalTiles tiles={[base]} missing={[]} />)).not.toContain("<details");
   });
 });
+
+describe("GoalTiles number", () => {
+  it("uses the shared BigNumber (tabular, unit muted) so tile numbers do not jump", () => {
+    const html = renderToStaticMarkup(
+      <GoalTiles tiles={[{ key: "steps", domain: "move", icon: "run", label: "Kroki", value: "8 200", unit: "kr.", sub: "cel 10 000", fraction: 0.82, href: "/app/cele" }]} missing={[]} />,
+    );
+    expect(html).toContain("tabular-nums");
+    expect(html).toContain("8 200");
+    expect(html).toMatch(/text-muted">kr\./);
+  });
+});
