@@ -86,14 +86,31 @@ export function sleepDay(endIso: string): string {
 }
 
 /**
+ * Nakładające się lub stykające się segmenty snu → jedna noc (suma długości sumy mnogościowej, nie dodawanie).
+ * Odstęp choćby 1 ms zostawia osobne sesje (np. drzemka). Wynik rosnąco po początku.
+ */
+function mergeSleepSegments(segs: ReadonlyArray<{ s: number; e: number; src: HealthSource }>) {
+  const sorted = [...segs].sort((a, b) => a.s - b.s || a.e - b.e);
+  const out: Array<{ s: number; e: number; src: HealthSource }> = [];
+  for (const seg of sorted) {
+    const last = out[out.length - 1];
+    if (last && seg.s <= last.e) {
+      if (seg.e > last.e) { last.e = seg.e; last.src = seg.src; }
+    } else out.push({ ...seg });
+  }
+  return out;
+}
+
+/**
  * Rekordy neutralne → wiersze dziennika/wellness. Deduplikacja po źródło+id (pierwszy wygrywa).
- * Kilka rekordów tego samego dnia: kroki i sen sumujemy, tętno spoczynkowe/HRV/wagę bierzemy z najpóźniejszego pomiaru.
+ * Kilka rekordów tego samego dnia: kroki sumujemy, sen łączymy w noce (nakładające się segmenty liczą się raz), tętno spoczynkowe/HRV/wagę bierzemy z najpóźniejszego pomiaru.
  */
 export function mapHealthRecords(records: readonly HealthRecord[]): HealthImportResult {
   const rejected: Rejection[] = [];
   const workouts: ImportedWorkout[] = [];
   const seen = new Set<string>();
   const days = new Map<string, { row: ImportedWellnessRow; stamp: Record<string, number> }>();
+  const sleepSegments: Array<{ s: number; e: number; src: HealthSource }> = [];
 
   const reject = (r: HealthRecord, reason: RejectReason) => {
     rejected.push({ id: String(r.id ?? ""), source: String(r.source ?? ""), reason });
@@ -159,8 +176,8 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
         if (e <= s) { reject(r, "bad_range"); continue; }
         const minutes = Math.round((e - s) / 60_000);
         if (!within(minutes, HEALTH_LIMITS.sleepMinutesPerSession)) { reject(r, "out_of_range"); continue; }
-        const row = dayEntry(sleepDay(r.end), src).row;
-        row.sleep_minutes = (row.sleep_minutes ?? 0) + minutes;
+        // Segmenty mogą się nakładać (kilka źródeł, fazy snu): łączymy je po pętli w jedną noc.
+        sleepSegments.push({ s, e, src });
         break;
       }
       case "resting_hr": {
@@ -191,6 +208,11 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
         continue;
     }
     seen.add(key);
+  }
+
+  for (const night of mergeSleepSegments(sleepSegments)) {
+    const row = dayEntry(sleepDay(new Date(night.e).toISOString()), night.src).row;
+    row.sleep_minutes = (row.sleep_minutes ?? 0) + Math.round((night.e - night.s) / 60_000);
   }
 
   const wellness = [...days.values()].map((d) => d.row).sort((a, b) => a.day.localeCompare(b.day));
