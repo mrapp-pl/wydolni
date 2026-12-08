@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdaptDay } from "./plan-adapt";
-import { weekConsistency, weekSentenceKind } from "./week-consistency";
+import { kmDiffKind, weekConsistency, weekSentenceKind } from "./week-consistency";
 
 // 2026-12-07 is a Monday.
 const day = (id: string, date: string, status: AdaptDay["status"], unit: string | null = null): AdaptDay => ({
@@ -69,5 +69,43 @@ describe("weekSentenceKind", () => {
     expect(weekSentenceKind(w(["done", "changed"], "2026-12-14"))).toBe("allDone");
     expect(weekSentenceKind(w(["done", "skipped", "done"], "2026-12-14", 2))).toBe("withLong");
     expect(weekSentenceKind(w(["done", "skipped"], "2026-12-14"))).toBe("plain");
+  });
+});
+
+describe("weekConsistency kmVsPlan", () => {
+  const plan = [day("a", "2026-12-07", "done"), day("b", "2026-12-09", "planned"), day("c", "2026-12-11", "planned")];
+  const at = (today: string, runs: { date: string; distanceKm: number }[] | undefined, days = plan) => weekConsistency(days, { weekOf: today, today, runs })!;
+
+  it("is null when no runs are passed", () => {
+    expect(at("2026-12-10", undefined).kmVsPlan).toBeNull();
+  });
+  it("is null when no plan distance is due yet (week just started)", () => {
+    expect(at("2026-12-07", [], [day("a", "2026-12-07", "planned"), day("b", "2026-12-09", "planned")]).kmVsPlan).toBeNull();
+  });
+  it("all done on plan", () => {
+    const k = at("2026-12-10", [{ date: "2026-12-07", distanceKm: 8 }, { date: "2026-12-09", distanceKm: 8 }], [day("a", "2026-12-07", "done"), day("b", "2026-12-09", "done"), day("c", "2026-12-11", "planned")]).kmVsPlan!;
+    expect(k).toEqual({ plannedKm: 16, loggedKm: 16, diffKm: 0 });
+    expect(kmDiffKind(k)).toBe("on");
+  });
+  it("a missed session counts as planned km that were not run", () => {
+    const k = at("2026-12-10", [{ date: "2026-12-07", distanceKm: 8 }]).kmVsPlan!;
+    expect(k).toEqual({ plannedKm: 16, loggedKm: 8, diffKm: -8 });
+    expect(kmDiffKind(k)).toBe("under");
+  });
+  it("an extra unplanned run shows as km over plan", () => {
+    const k = at("2026-12-10", [{ date: "2026-12-07", distanceKm: 8 }, { date: "2026-12-08", distanceKm: 3.4 }, { date: "2026-12-09", distanceKm: 8 }], [day("a", "2026-12-07", "done"), day("b", "2026-12-09", "done")]).kmVsPlan!;
+    expect(k).toEqual({ plannedKm: 16, loggedKm: 19.4, diffKm: 3.4 });
+    expect(kmDiffKind(k)).toBe("over");
+  });
+  it("ignores skipped plan days, other weeks and future or invalid runs", () => {
+    const days = [day("a", "2026-12-07", "done"), day("b", "2026-12-08", "skipped")];
+    const k = at("2026-12-10", [{ date: "2026-12-07", distanceKm: 8 }, { date: "2026-11-30", distanceKm: 20 }, { date: "2026-12-12", distanceKm: 9 }, { date: "2026-12-09", distanceKm: Number.NaN }], days).kmVsPlan!;
+    expect(k).toEqual({ plannedKm: 8, loggedKm: 8, diffKm: 0 });
+  });
+  it("treats a difference under 1 km as on plan", () => {
+    expect(kmDiffKind({ diffKm: 0.9 })).toBe("on");
+    expect(kmDiffKind({ diffKm: -0.9 })).toBe("on");
+    expect(kmDiffKind({ diffKm: 1 })).toBe("over");
+    expect(kmDiffKind({ diffKm: -1 })).toBe("under");
   });
 });

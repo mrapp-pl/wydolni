@@ -9,6 +9,7 @@ import { calcPath } from "@/components/calc/registry";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/koszt-butow-na-kilometr";
 /** Date of the last content change (YYYY-MM-DD), used in JSON-LD; update when the text changes. */
@@ -52,7 +53,7 @@ type SectionName = "why" | "limits" | "track" | "sources";
 function Section({ name }: { name: SectionName }) {
   return (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{tc(`guides.shoeCostGuide.${name}Title`)}</h2>
+      <SectionTitle size="lg">{tc(`guides.shoeCostGuide.${name}Title`)}</SectionTitle>
       <p className="text-md text-ink">{tc(`guides.shoeCostGuide.${name}Body`)}</p>
     </section>
   );
@@ -87,7 +88,7 @@ export default function ShoeCostGuidePage() {
       >
       <Section name="why" />
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.shoeCostGuide.tableTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.shoeCostGuide.tableTitle")}</SectionTitle>
         <Card>
           <ScrollRegion label={caption}>
             <table className="w-full text-md">

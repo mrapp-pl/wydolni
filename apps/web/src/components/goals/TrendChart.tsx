@@ -6,6 +6,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { shortDate } from "@/components/plan/format";
 import { nextChartIndex } from "@/lib/chart-keys";
 import { trendChartFullLabel } from "./chart-label";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 // Wykres dzienny jak w dzienniku: cicha siatka (3 linie), na osiach tylko pierwsza i ostatnia wartość,
 // seria główna w `accent`, porównawcza w `muted`. Odczyt w punkcie po najechaniu albo strzałkami.
@@ -46,7 +47,7 @@ export function TrendChart({ title, days, series, format, zeroBased, domain, hue
     return (
       <figure className="flex flex-col gap-1">
         <figcaption className="text-sm font-semibold text-ink">{title}</figcaption>
-        <p className="text-md text-muted">{t("goals.trends.noData")}</p>
+        <EmptyState icon="trends" text={t("goals.trends.noData")} />
       </figure>
     );
   }

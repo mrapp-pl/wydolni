@@ -23,6 +23,7 @@ import { MyRaces } from "@/components/race/MyRaces";
 import { RaceStarButton } from "@/components/race/RaceStarButton";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { CARD_LINK, CARD_LINKED, INLINE_LINK } from "@/components/ui/card-link";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/starty";
 const TITLE = t("starty.title");
@@ -78,7 +79,7 @@ export default async function RacesCatalogPage() {
       ) : null}
       {races.length === 0 ? (
         <Card className="flex flex-col gap-1">
-          <h2 className="text-md font-semibold text-ink">{t("starty.nextTitle")}</h2>
+          <SectionTitle>{t("starty.nextTitle")}</SectionTitle>
           <Link href="/plany" className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline underline-offset-2">
             {t("starty.nextPlans")}
           </Link>

@@ -27,6 +27,13 @@ export interface BestEffort {
   confidence: EffortConfidence;
 }
 
+/** What the result column shows: the time for distance windows (5 km, 10 km), the distance for time windows (20/30 min). */
+export type BestEffortResult = { kind: "time"; seconds: number } | { kind: "distance"; meters: number };
+
+export function bestEffortResult(e: Pick<BestEffort, "key" | "distanceM" | "durationS">): BestEffortResult {
+  return e.key === "5k" || e.key === "10k" ? { kind: "time", seconds: e.durationS } : { kind: "distance", meters: e.distanceM };
+}
+
 export const MAX_GPS_SPEED_MS = 12;
 export const MAX_STOPPED_FRACTION = 0.05;
 export const STEEP_GRADE = 0.03;

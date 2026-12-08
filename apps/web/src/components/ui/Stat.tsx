@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { BigNumber, type BigNumberSize } from "./BigNumber";
 import { Card } from "./Card";
 import type { GoalTone } from "./GoalTile";
+import { Caption } from "./Caption";
 
 // Literal class names so Tailwind sees them. The area colour is carried by the icon chip only, never by the number.
 const CHIP: Record<GoalTone, string> = {
@@ -38,7 +39,7 @@ export function Stat({
             {icon}
           </span>
         ) : null}
-        <p className="text-xs font-medium text-muted">{label}</p>
+        <Caption as="p">{label}</Caption>
       </div>
       <BigNumber value={value} unit={unit} size={size} />
       {hint ? <p className="text-sm text-muted">{hint}</p> : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -20,6 +21,8 @@ import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { H1_CLASS } from "@/components/ui/layout";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
+import { HrZonesCard } from "./HrZonesCard";
+import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { getStore } from "@/lib/data";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { RaceReviewCard } from "./RaceReviewCard";
@@ -51,10 +54,7 @@ type Loaded = { activity: ActivityRow | null; stream: ActivityStreamRow | null }
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <Card className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-ink">{title}</h2>
-        {note ? <p className="text-sm text-muted">{note}</p> : null}
-      </header>
+      <SectionTitle size="lg" note={note}>{title}</SectionTitle>
       {children}
     </Card>
   );
@@ -296,6 +296,8 @@ export function ActivityDetail({ id }: { id: string }) {
         </Section>
       ) : null}
 
+      <HrZonesCard samples={samples} profile={profileRepo} />
+      <EfficiencyLineCard repo={repo} activity={a} />
       <BestEffortsCard source={a.source} samples={samples} />
       <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />
 

@@ -11,7 +11,7 @@ type MoreItem = { href: Href; label: MessageKey; icon: IconName };
 
 /**
  * Te same grupy i kolejność co „Więcej” w panelu web (navigation.ts: Trening · Zdrowie i cele · Narzędzia i konto).
- * W ostatniej grupie najpierw to, czego używa się co tydzień (kalkulatory, profil, ustawienia — jak w menu web), a dopiero
+ * W ostatniej grupie najpierw to, czego używa się co tydzień (kalkulatory, profil, połączenia, ustawienia — jak w menu web), a dopiero
  * potem materiały pomocnicze (katalog, słownik, dokumenty): „Ustawienia” mają być w zasięgu jednego przewinięcia na 320 px (decyzja 85).
  */
 const groups: { label: MessageKey; items: MoreItem[] }[] = [
@@ -35,6 +35,7 @@ const groups: { label: MessageKey; items: MoreItem[] }[] = [
     items: [
       { href: "/wiecej/kalkulatory", label: "nav.calculators", icon: "calculators" },
       { href: "/wiecej/profil", label: "nav.profile", icon: "profile" },
+      { href: "/wiecej/polaczenia", label: "nav.connections", icon: "watch" },
       { href: "/wiecej/ustawienia", label: "nav.settings", icon: "settings" },
       { href: "/wiecej/katalog", label: "nav.catalog", icon: "catalog" },
       { href: "/wiecej/slownik", label: "calc.glossary.name", icon: "catalog" },

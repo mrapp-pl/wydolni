@@ -8,6 +8,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { ResultTable } from "@/components/calc/results";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/wzor-riegela";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -82,7 +83,7 @@ export default function RiegelGuidePage() {
   ];
   const sec = (title: string, body: string) => (
     <section className="flex max-w-prose flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{title}</h2>
+      <SectionTitle size="lg">{title}</SectionTitle>
       <p className="text-md text-ink">{body}</p>
     </section>
   );

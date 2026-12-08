@@ -6,6 +6,7 @@ import { formatDuration, formatPace } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { CalcLayout } from "./fields";
 import { ResultEmpty, ResultHero, ResultList } from "./results";
+import { controlClass } from "@/components/ui/control";
 
 /** Signed seconds per km for display, e.g. "+4 s", "−3 s", "0 s". */
 function signedSeconds(value: number): string {
@@ -46,7 +47,7 @@ export function KmSplitsCalc() {
             spellCheck={false}
             inputMode="text"
             placeholder={t(`${base}.listPlaceholder`)}
-            className="font-numeric min-h-40 w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-md text-ink placeholder:text-muted focus-visible:border-accent focus-visible:outline-offset-0"
+            className={controlClass({ className: "font-numeric min-h-40 w-full py-2" })}
           />
           <p id={hintId} className="text-sm text-muted">
             {t(`${base}.listHint`)}

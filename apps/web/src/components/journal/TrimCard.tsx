@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useMemo, useState } from "react";
 import { prepareSamples, summarizeActivity, type ActivitySample, type ActivitySport } from "@wydolni/core/activity-model";
 import { trimActivity } from "@wydolni/core/activity-trim";
@@ -7,6 +8,7 @@ import { activityToGpx, canExportGpx, gpxFileName } from "@wydolni/core/activity
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { PortionSlider } from "@/components/ui/PortionSlider";
 import { downloadBlob } from "@/lib/download";
 import { formatDuration, formatKm, formatPace } from "./format";
 
@@ -44,19 +46,32 @@ export function TrimCard({ title, sport, startedAt, localDate, source, samples }
 
   return (
     <Card className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-ink">{t("journal.detail.trim.title")}</h2>
-        <p className="text-sm text-muted">{t("journal.detail.trim.note")}</p>
-      </header>
+      <SectionTitle size="lg" note={t("journal.detail.trim.note")}>{t("journal.detail.trim.title")}</SectionTitle>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm text-ink">
-          {t("journal.detail.trim.from")}: <span className="font-numeric">{formatKm(startM)}</span>
-          <input type="range" min={0} max={totalM} step={step} value={startM} onChange={(e) => setStartM(Number(e.currentTarget.value))} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm text-ink">
-          {t("journal.detail.trim.to")}: <span className="font-numeric">{formatKm(end)}</span>
-          <input type="range" min={0} max={totalM} step={step} value={end} onChange={(e) => setEndM(Number(e.currentTarget.value))} />
-        </label>
+        <PortionSlider
+          label={t("journal.detail.trim.from")}
+          value={startM}
+          min={0}
+          max={Math.max(0, end - step)}
+          step={step}
+          unit="km"
+          formatValue={(v) => `${formatKm(v)} km`}
+          decreaseLabel={t("journal.detail.trim.fromLess")}
+          increaseLabel={t("journal.detail.trim.fromMore")}
+          onChange={(v) => setStartM(Math.min(v, Math.max(0, end - step)))}
+        />
+        <PortionSlider
+          label={t("journal.detail.trim.to")}
+          value={end}
+          min={Math.min(totalM, startM + step)}
+          max={totalM}
+          step={step}
+          unit="km"
+          formatValue={(v) => `${formatKm(v)} km`}
+          decreaseLabel={t("journal.detail.trim.toLess")}
+          increaseLabel={t("journal.detail.trim.toMore")}
+          onChange={(v) => setEndM(Math.max(v, Math.min(totalM, startM + step)))}
+        />
       </div>
       {trimmed && !trimmed.ok ? (
         <p role="alert" className="text-sm text-bad">

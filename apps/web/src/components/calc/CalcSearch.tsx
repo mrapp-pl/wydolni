@@ -6,6 +6,7 @@ import { ListLink } from "@/components/ui/ListLink";
 import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { ideaUrlForPhrase } from "@/lib/feedback-links";
 import { filterBySearch } from "./filter";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 export interface CalcSearchItem {
   id: string;
@@ -153,7 +154,7 @@ function GroupBlock({ id, title, count, collapsible, open, children }: { id?: st
   if (!collapsible) {
     return (
       <section className="flex flex-col gap-3">
-        <h2 className="text-md font-semibold text-ink">{title}</h2>
+        <SectionTitle>{title}</SectionTitle>
         {children}
       </section>
     );

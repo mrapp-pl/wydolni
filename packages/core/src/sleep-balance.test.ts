@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { sleepBalance } from "./sleep-balance";
+
+const TODAY = "2026-12-06";
+const d = (day: string, sleepHours: number | null | undefined) => ({ day, sleepHours });
+const history = (h: number, n = 10) => Array.from({ length: n }, (_, i) => d(`2026-11-${String(20 - i).padStart(2, "0")}`, h));
+
+describe("sleepBalance", () => {
+  it("returns null with fewer than 4 logged nights", () => {
+    expect(sleepBalance([d("2026-12-06", 7), d("2026-12-05", 7), d("2026-12-04", 7), ...history(7)], TODAY)).toBeNull();
+    expect(sleepBalance([], TODAY, 7.5)).toBeNull();
+  });
+
+  it("skips unlogged and implausible nights instead of counting them as 0", () => {
+    const days = [d("2026-12-06", 7), d("2026-12-05", null), d("2026-12-04", 7), d("2026-12-03", undefined), d("2026-12-02", 7), d("2026-12-01", 0), d("2026-11-30", 7), ...history(8)];
+    const r = sleepBalance(days, TODAY);
+    expect(r?.nights).toBe(4);
+    expect(r?.totalHours).toBe(28);
+    expect(r?.balanceHours).toBe(-4);
+  });
+
+  it("uses the 28-day median before the window as the usual", () => {
+    const days = [d("2026-12-06", 7), d("2026-12-05", 6), d("2026-12-04", 8), d("2026-12-03", 6.5), ...history(7.5)];
+    const r = sleepBalance(days, TODAY);
+    expect(r?.targetHours).toBe(7.5);
+    expect(r?.fromTarget).toBe(false);
+    expect(r?.balanceHours).toBe(-2.5);
+    expect(r?.perNight.map((n) => n.diffHours)).toEqual([-1, 0.5, -1.5, -0.5]);
+  });
+
+  it("is null without history and without an explicit target", () => {
+    const days = [d("2026-12-06", 7), d("2026-12-05", 7), d("2026-12-04", 7), d("2026-12-03", 7), ...history(7, 4)];
+    expect(sleepBalance(days, TODAY)).toBeNull();
+  });
+
+  it("an explicit target works without history", () => {
+    const days = [d("2026-12-06", 8), d("2026-12-05", 8), d("2026-12-04", 8), d("2026-12-03", 8)];
+    const r = sleepBalance(days, TODAY, 7.5);
+    expect(r?.fromTarget).toBe(true);
+    expect(r?.balanceHours).toBe(2);
+  });
+
+  it("ignores future days and a bad target", () => {
+    const days = [d("2026-12-07", 12), d("2026-12-06", 7), d("2026-12-05", 7), d("2026-12-04", 7), d("2026-12-03", 7), ...history(7)];
+    expect(sleepBalance(days, TODAY)?.nights).toBe(4);
+    expect(sleepBalance(days, TODAY, Number.NaN)?.targetHours).toBe(7);
+  });
+});

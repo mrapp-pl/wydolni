@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/jak-czytac-plan-treningowy";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -89,10 +90,10 @@ export default function ReadPlanGuidePage() {
         faq={{ title: tc("guides.readPlan.faqTitle"), items: FAQ }}
       >
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.readPlan.whatTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.readPlan.whatTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.readPlan.whatBody")}</p>
       </section>
-      <h2 className="text-lg font-semibold text-ink">{tc("guides.readPlan.tableTitle")}</h2>
+      <SectionTitle size="lg">{tc("guides.readPlan.tableTitle")}</SectionTitle>
       <Card>
         <ScrollRegion label={caption}>
           <table className="w-full text-md">
@@ -119,16 +120,16 @@ export default function ReadPlanGuidePage() {
         </ScrollRegion>
       </Card>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.readPlan.lineTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.readPlan.lineTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.readPlan.lineBody")}</p>
         <p className="text-md text-ink">{tc("guides.readPlan.lineBody2")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.readPlan.weekTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.readPlan.weekTitle")}</SectionTitle>
         <p className="text-md text-ink">{tc("guides.readPlan.weekBody")}</p>
       </section>
       <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.readPlan.phasesTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.readPlan.phasesTitle")}</SectionTitle>
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {(["p1", "p2", "p3", "p4"] as const).map((k) => (
             <li key={k} className="text-md text-ink">{tc(`guides.readPlan.phases.${k}`)}</li>

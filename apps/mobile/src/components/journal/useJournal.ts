@@ -1,8 +1,15 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { createActivitiesRepo, loadActivityList, type ActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
 import { loadShoesForJournal, type Shoe } from "@wydolni/data/shoes";
 import { store } from "@/lib/data";
+
+const journalListeners = new Set<() => void>();
+
+/** Dziennik zmienił się poza ekranem listy (np. cofnięcie usunięcia z toastu) — lista wczytuje się ponownie. */
+export function notifyJournalChanged() {
+  for (const listener of journalListeners) listener();
+}
 
 /** Repozytorium dziennika na AsyncStorage (tryb lokalny). */
 export function useActivitiesRepo() {
@@ -35,6 +42,12 @@ export function useActivities() {
   const reload = useCallback(() => {
     void load(() => true);
   }, [load]);
+  useEffect(() => {
+    journalListeners.add(reload);
+    return () => {
+      journalListeners.delete(reload);
+    };
+  }, [reload]);
   /** Ponowienie po błędzie: wraca do stanu wczytywania, żeby ekran nie pokazywał starego komunikatu. */
   const retry = useCallback(() => {
     setFailed(false);

@@ -17,4 +17,9 @@ describe("ConnectionsList", () => {
     expect(html).toContain("Wkrótce");
     expect(html).toContain("Niedostępne");
   });
+
+  it("does not override the visible text of a link with an aria-label (WCAG 2.5.3)", () => {
+    const html = renderToStaticMarkup(<ConnectionsList />);
+    expect(html).not.toMatch(/<a [^>]*aria-label=/);
+  });
 });

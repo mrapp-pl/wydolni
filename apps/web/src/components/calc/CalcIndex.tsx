@@ -11,6 +11,7 @@ import { ListLink } from "@/components/ui/ListLink";
 import { CalcSearch } from "./CalcSearch";
 import { CALC_CATEGORY } from "./categories";
 import { CALCULATORS, calcPath, type CalcEntry } from "./registry";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 /**
  * Pasek przełączania kalkulatorów: wszystkie osiem pod ręką, jedno kliknięcie zamiast powrotu do listy.
@@ -145,7 +146,7 @@ export function RelatedCalcs({ basePath, entry }: { basePath: string; entry: Cal
   );
 }
 
-const pill = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+const pill = PILL_LINK;
 
 /** „Tempo pod cel”: linki do wszystkich /tempo/* generowane z RACE_TARGETS + hub /tempo (lista kalkulatorów). */
 export function TempoTargetsLinks() {
@@ -242,19 +243,35 @@ export function PaceTablesLinks({ collapsed = false }: { collapsed?: boolean } =
   );
 }
 
+const FEATURED_PAGES = 3;
+
 /**
- * „Powiązane strony” pod kalkulatorem: 4 najbliższe linki od razu, reszta pogrupowana według typu pod rozwinięciem
- * (wszystkie linki zostają w HTML). Zamiast ściany ~12 jednakowych pigułek.
+ * „Powiązane strony” pod kalkulatorem: 3 najbliższe linki od razu (ten sam wiersz co „Powiązane kalkulatory”), reszta
+ * pogrupowana pod jednym rozwinięciem (wszystkie linki zostają w HTML). `guides` — poradniki i hasła słownika
+ * („Zobacz też”) wchodzą do tego samego rozwinięcia zamiast osobnego bloku.
  */
-export function RelatedPages({ extra = [] }: { extra?: readonly { href: string; label: string }[] }) {
+export function RelatedPages({
+  extra = [],
+  guides = [],
+  allCalcs,
+  allCalcsCount = 0,
+}: {
+  extra?: readonly { href: string; label: string }[];
+  guides?: readonly { href: string; label: string }[];
+  /** Every calculator by goal — shown inside the same single disclosure, after the page groups. */
+  allCalcs?: ReactNode;
+  allCalcsCount?: number;
+}) {
   type Link_ = { href: string; label: string };
-  const featured: Link_[] = [
+  const candidates: Link_[] = [
     ...extra,
     { href: "/tempo", label: t("calc.index.moreTargets") },
     { href: "/plan-na-cel", label: t("calc.index.morePlanGoal") },
     { href: "/poradniki/jak-zaczac-biegac", label: t("calc.index.moreStartGuide") },
     { href: "/narzedzia/tabliczka-tempa", label: t("calc.index.morePaceTable") },
-  ].slice(0, 4);
+  ];
+  // Three rows in the same style as "Powiązane kalkulatory"; the rest stays in the one disclosure below (all links remain in the HTML).
+  const featured = candidates.slice(0, FEATURED_PAGES);
   const shown = new Set(featured.map((l) => l.href));
   const groups: { key: string; label: string; links: Link_[] }[] = [
     {
@@ -268,6 +285,7 @@ export function RelatedPages({ extra = [] }: { extra?: readonly { href: string; 
         { href: "/postanowienie", label: t("calc.index.moreResolution") },
       ],
     },
+    { key: "start", label: t("calc.index.groupStart"), links: [...candidates.slice(FEATURED_PAGES), ...guides] },
     { key: "tools", label: t("calc.index.groupTools"), links: [{ href: "/narzedzia/marszobieg", label: t("calc.index.moreRunWalk") }] },
     {
       key: "reference",
@@ -281,18 +299,16 @@ export function RelatedPages({ extra = [] }: { extra?: readonly { href: string; 
   ]
     .map((g) => ({ ...g, links: g.links.filter((l) => !shown.has(l.href)) }))
     .filter((g) => g.links.length > 0);
-  const hidden = groups.reduce((n, g) => n + g.links.length, 0);
+  const hidden = groups.reduce((n, g) => n + g.links.length, 0) + (allCalcs ? allCalcsCount : 0);
   return (
     <section aria-labelledby="related-pages" className="flex flex-col gap-3">
       <h2 id="related-pages" className="text-md font-semibold text-ink">
         {t("calc.index.moreTitle")}
       </h2>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="grid gap-3 sm:grid-cols-2 wide:grid-cols-3">
         {featured.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className={pill}>
-              {l.label}
-            </Link>
+            <ListLink href={l.href}>{l.label}</ListLink>
           </li>
         ))}
       </ul>
@@ -313,6 +329,12 @@ export function RelatedPages({ extra = [] }: { extra?: readonly { href: string; 
                 </ul>
               </div>
             ))}
+            {allCalcs ? (
+              <div className="flex flex-col gap-3">
+                <p className="text-sm font-semibold text-ink">{t("calc.hub.allTitle")}</p>
+                {allCalcs}
+              </div>
+            ) : null}
           </div>
         </Disclosure>
       ) : null}

@@ -8,6 +8,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { relatedForGuide } from "@wydolni/core/related-content";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/proba-czasowa-5-km";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -80,12 +81,12 @@ export default function TimeTrialGuidePage() {
       >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc(`guides.timeTrial.${s}Title` as ContentKey)}</h2>
+          <SectionTitle size="lg">{tc(`guides.timeTrial.${s}Title` as ContentKey)}</SectionTitle>
           <p className="text-md text-ink">{tc(`guides.timeTrial.${s}Body` as ContentKey)}</p>
         </section>
       ))}
       <Card className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.timeTrial.exampleTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.timeTrial.exampleTitle")}</SectionTitle>
         <p className="max-w-prose text-md text-ink">
           {tc("guides.timeTrial.exampleBody", {
             time: formatDuration(EXAMPLE.timeSeconds),

@@ -18,6 +18,15 @@ describe("assessRecovery", () => {
     expect(r.flags[0]?.message).toMatch(/Twojego progu 45/);
   });
 
+  it("sleep flag uses the right form of \"dzień\" for 1, 2 and 5 days", () => {
+    const night = (date: string) => ({ ...ok, date, sleepHours: 5 });
+    const days = ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"];
+    const msg = (n: number) => assessRecovery({ readings: days.slice(0, n).map(night), thresholds: { ...thresholds, sleepDays: n } }).flags.find((f) => f.code === "SLEEP_SHORT")?.message;
+    expect(msg(1)).toContain("przez 1 dzień z rzędu");
+    expect(msg(2)).toContain("przez 2 dni z rzędu");
+    expect(msg(5)).toContain("przez 5 dni z rzędu");
+  });
+
   it("ten sam pomiar bez flagi przy innych progach", () => {
     expect(assessRecovery({ readings: [{ ...ok, rhr: 47 }], thresholds: { rhrMax: 50 } }).flags).toEqual([]);
   });

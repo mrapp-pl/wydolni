@@ -93,4 +93,9 @@ describe("QuickLogRow", () => {
     expect(html).toContain("min-h-11");
     expect(html).toContain("Woda");
   });
+  it("fades the right edge on the phone so a half-cut chip reads as 'scrolls', and not at sm+", () => {
+    const html = renderToStaticMarkup(<QuickLogRow ariaLabel="x" actions={[{ key: "w", label: "Woda", icon: <i />, href: "/" }]} />);
+    expect(html).toContain("mask-image:linear-gradient");
+    expect(html).toContain("sm:[mask-image:none]");
+  });
 });

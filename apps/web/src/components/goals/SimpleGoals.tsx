@@ -89,7 +89,7 @@ function SimpleGoalForm({ kind, row, goals, today, onDone }: { kind: SimpleKind;
       await goalRepos().goals.saveSimple({ kind, target, startDate: today, raceId: kind === "raceTime" ? raceId : null });
       onDone(true);
     } catch (err) {
-      setError(err instanceof GoalValidationError ? err.message : String(err));
+      setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
     }
   }
 

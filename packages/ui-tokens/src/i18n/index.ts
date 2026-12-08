@@ -62,3 +62,9 @@ export function createTranslator(locale: Locale = defaultLocale) {
 
 /** Domyślny tłumacz (PL). Gdy dojdzie EN, aplikacje wezmą język z ustawień i użyją createTranslator. */
 export const { t, tp } = createTranslator();
+
+/** One line of the streak explainer sheet: `rule`, `shieldUsed` and `shieldNone` carry a number of weeks (plural), the rest are plain text. */
+export function streakExplainText(line: string, weeks: number): string {
+  const key = `dashboard.tiles.streak.explain.${line}`;
+  return line === "rule" || line === "shieldUsed" || line === "shieldNone" ? tp(key as PluralKey, weeks) : t(key as MessageKey);
+}
