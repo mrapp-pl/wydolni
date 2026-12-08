@@ -12,6 +12,7 @@ import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
 import { raceGoalCards } from "@wydolni/core/race-goal-cards";
 import { normalizeClockTime, type RaceDayItem } from "@wydolni/core/race-day";
 import { biggestLosses, raceBlockSummary, raceStrategy, splitsVsPlan } from "@wydolni/core/race-hub";
+import { raceTaperCard } from "@wydolni/core/taper";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createFuelRepo, isValidFuelInput } from "@wydolni/data/fuel";
 import { loadRaceHub } from "@wydolni/data/race-hub";
@@ -38,6 +39,7 @@ import { Screen } from "@/components/ui/Screen";
 import { store } from "@/lib/data";
 import { shareRaceIcs } from "./exportRaceIcs";
 import { GoalCheckCard, ReadinessCard } from "./GoalCards";
+import { TaperCard } from "./TaperCard";
 
 const races = createRacesRepo(store);
 const fuelRepo = createFuelRepo(store);
@@ -126,6 +128,7 @@ export function RaceHubScreen({ id }: { id: string }) {
     weightKg: fuel?.weightKg ?? hub.latestWeightKg,
   });
   const block = raceBlockSummary({ raceDate: race.race_date, today, days: hub.planDays, executedKm: hub.executedKm, previousRaceDate: hub.previousRaceDate });
+  const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   const goalCards = raceGoalCards({
     priority: race.priority,
     finished,
@@ -274,6 +277,7 @@ export function RaceHubScreen({ id }: { id: string }) {
         {icsMessage ? <ErrorText>{icsMessage}</ErrorText> : null}
       </Card>
 
+      {taper ? <TaperCard preview={taper} /> : null}
       {goalCards.readiness && race.goal_time_s ? <ReadinessCard readiness={goalCards.readiness} goalS={race.goal_time_s} /> : null}
       {goalCards.goalCheck && race.goal_time_s ? <GoalCheckCard check={goalCards.goalCheck} goalS={race.goal_time_s} /> : null}
 
