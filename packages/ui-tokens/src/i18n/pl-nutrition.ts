@@ -66,6 +66,13 @@ export const plNutrition = {
     prevWeek: "Poprzedni tydzień",
     nextWeek: "Następny tydzień",
     today: "Dziś",
+    dayStatus: {
+      label: "Stan dnia",
+      food: { done: "Jedzenie: zapisane", partly: "Jedzenie: częściowo", empty: "Jedzenie: brak wpisu" },
+      training: { done: "Trening: zrobiony", partly: "Trening: zaplanowany", empty: "Trening: brak" },
+      weight: { done: "Waga: zapisana", partly: "Waga: częściowo", empty: "Waga: brak" },
+      sleep: { done: "Sen: zapisany", partly: "Sen: częściowo", empty: "Sen: brak" },
+    },
     openDay: "Otwórz dziennik dnia",
     closeDay: "Zamknij",
     weekRange: "{from} – {to}",
