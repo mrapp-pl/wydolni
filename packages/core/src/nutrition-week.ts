@@ -2,6 +2,7 @@
 
 import { isoWeekday } from "./calendar";
 import { addDays } from "./local-day";
+import { dayCompleteness } from "./nutrition-calendar";
 
 /** One day of a week as the summary needs it. `logged` = at least one meal was entered that day. */
 export interface NutritionWeekDay {
@@ -21,6 +22,8 @@ export interface NutritionWeekDay {
   targetProteinG?: number | null;
   /** lower bound of the carbohydrate range for that day (g); null = unknown */
   carbsMinG: number | null;
+  /** number of meals logged that day; lets the summary spot probably partly logged days (undefined = unknown, never flagged) */
+  mealCount?: number;
   /** fibre / sodium summed over the meals that know them; null/undefined = no meal that day had a value (never zero) */
   fiberG?: number | null;
   sodiumMg?: number | null;
@@ -44,6 +47,8 @@ export interface WeeklyNutritionSummary {
   inRange: { within: number; total: number } | null;
   /** logged days whose protein reached `PROTEIN_MET_RATIO` of that day's protein target; null when no logged day has a target */
   proteinDays: { met: number; total: number } | null;
+  /** finished logged days that look partly logged (`dayCompleteness`): the averages include them, so they may read low */
+  partialDays: number;
   /** average fibre and sodium over days that have values; null = fewer than MIN_DAYS_FOR_MICROS such days */
   micros: WeeklyMicros;
 }
@@ -153,6 +158,19 @@ export function proteinConsistency(days: readonly NutritionWeekDay[], ratio: num
   return { met, total: counted.length };
 }
 
+/**
+ * How many finished, logged days probably were not logged completely (a few meals far below the day's target, see
+ * `dayCompleteness`). Days still open (today), unlogged days, days without a target and days without a meal count
+ * are never counted. A hint for wording only.
+ */
+export function partlyLoggedDays(days: readonly NutritionWeekDay[]): number {
+  return days.filter((d) => {
+    if (!d.logged || d.open === true || typeof d.mealCount !== "number") return false;
+    const ratio = d.targetKcal !== null && Number.isFinite(d.targetKcal) && d.targetKcal > 0 ? clean(d.eatenKcal) / d.targetKcal : null;
+    return dayCompleteness({ logged: true, open: false, mealCount: d.mealCount, ratio }) === "partial";
+  }).length;
+}
+
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
@@ -175,7 +193,7 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
   const hard = logged.filter((d) => d.hard && d.carbsMinG !== null && Number.isFinite(d.carbsMinG));
   const hardDays = hard.length > 0 ? { met: hard.filter((d) => clean(d.eatenCarbsG) >= (d.carbsMinG as number)).length, total: hard.length } : null;
 
-  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), proteinDays: proteinConsistency(days), micros: weeklyMicros(days) };
+  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), proteinDays: proteinConsistency(days), partialDays: partlyLoggedDays(days), micros: weeklyMicros(days) };
 }
 
 /** One logged item as the protein-spread check needs it. `slot` = the meal it belongs to (breakfast, lunch, …). */
