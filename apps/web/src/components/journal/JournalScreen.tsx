@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
-import { groupByWeek, weekStartOf } from "@wydolni/core/activity-model";
+import { filterActivities, JOURNAL_PERIODS, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
+import { groupByWeek, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -12,6 +13,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterChip } from "@/components/ui/FilterChip";
 import { Icon } from "@/components/ui/Icon";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { useStorageNote } from "@/lib/account";
@@ -70,7 +72,12 @@ export function JournalScreen() {
   const [manualChoice, setManual] = useState<boolean | null>(null);
   const manual = manualChoice ?? linked;
   const storageNote = useStorageNote();
-  const weeks = rows ? groupByWeek(rows) : [];
+  // Filtr tylko w pamięci (bez zapisu). Okres liczony od dziś, więc dopiero po wczytaniu danych.
+  const [sport, setSport] = useState<ActivitySport | null>(null);
+  const [period, setPeriod] = useState<JournalPeriod>("all");
+  const filtered = rows ? filterActivities(rows, { sports: sport ? [sport] : [], ...periodRange(period, todayLocal()) }) : [];
+  const filterActive = sport !== null || period !== "all";
+  const weeks = rows ? groupByWeek(filtered) : [];
   // Bieżąca data dopiero po wczytaniu danych (na kliencie) — nie w trakcie prerenderu.
   const thisWeek = rows ? weekStartOf(todayLocal()) : null;
 
@@ -149,6 +156,28 @@ export function JournalScreen() {
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
         <WeekEffortCard repo={repo} profile={profileRepo} rows={rows} today={todayLocal()} />
+        <JournalFilter sports={sportsInRows(rows)} sport={sport} period={period} shown={filtered.length} onSport={setSport} onPeriod={setPeriod} />
+        {filtered.length === 0 && filterActive ? (
+          <Card>
+            <EmptyState
+              title={t("journal.filter.emptyTitle")}
+              icon="journal"
+              text={t("journal.filter.empty")}
+              action={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setSport(null);
+                    setPeriod("all");
+                  }}
+                >
+                  {t("journal.filter.clear")}
+                </Button>
+              }
+            />
+          </Card>
+        ) : null}
         {weeks.map((week) => (
           <Card key={week.weekStart} className="offscreen-skip flex flex-col gap-2" aria-labelledby={`week-${week.weekStart}`}>
             <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-2">
@@ -173,5 +202,49 @@ export function JournalScreen() {
         </>
       )}
     </PanelPage>
+  );
+}
+
+export function JournalFilter({
+  sports,
+  sport,
+  period,
+  shown,
+  onSport,
+  onPeriod,
+}: {
+  sports: readonly ActivitySport[];
+  sport: ActivitySport | null;
+  period: JournalPeriod;
+  shown: number;
+  onSport: (s: ActivitySport | null) => void;
+  onPeriod: (p: JournalPeriod) => void;
+}) {
+  const showSports = sports.length > 1;
+  return (
+    <section aria-label={t("journal.filter.title")} className="flex flex-col gap-2">
+      {showSports ? (
+        <div role="group" aria-label={t("journal.filter.sports")} className="flex flex-wrap gap-2">
+          <FilterChip pressed={sport === null} onClick={() => onSport(null)}>
+            {t("journal.filter.all")}
+          </FilterChip>
+          {sports.map((s) => (
+            <FilterChip key={s} pressed={sport === s} onClick={() => onSport(sport === s ? null : s)}>
+              {t(`journal.sport.${s}`)}
+            </FilterChip>
+          ))}
+        </div>
+      ) : null}
+      <div role="group" aria-label={t("journal.filter.period")} className="flex flex-wrap gap-2">
+        {JOURNAL_PERIODS.map((p) => (
+          <FilterChip key={p} pressed={period === p} onClick={() => onPeriod(p)}>
+            {t(`journal.filter.periods.${p}`)}
+          </FilterChip>
+        ))}
+      </div>
+      <p role="status" className="sr-only">
+        {tp("journal.filter.shown", shown)}
+      </p>
+    </section>
   );
 }
