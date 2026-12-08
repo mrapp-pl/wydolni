@@ -7,7 +7,7 @@ import { SectionTitle } from "@/components/plan/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { ButtonLink } from "@/components/ui/Button";
-import { readinessInputsHint, readinessSignals, readinessView, usualSignals } from "./readiness-model";
+import { readinessInputsHint, readinessRule, readinessSignals, readinessView, usualSignals } from "./readiness-model";
 
 /**
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: rendered only on the
@@ -17,6 +17,7 @@ export function ReadinessCard({ days, today, recentLoad }: { days: readonly Tren
   const view = readinessView(days, today, recentLoad);
   const signals = readinessSignals(days, today, recentLoad);
   const usual = usualSignals(days, today);
+  const rule = readinessRule(days, today, recentLoad);
   const hint = readinessInputsHint(days, today);
   return (
     <Card className="flex flex-col gap-2" aria-labelledby="readiness-title">
@@ -65,6 +66,12 @@ export function ReadinessCard({ days, today, recentLoad }: { days: readonly Tren
                 </li>
               ))}
             </ul>
+            {rule ? (
+              <p className="mt-2" data-testid="readiness-rule">
+                {t("dashboard.readiness.breakdown.rule", { easyAt: rule.easyAt, restAt: rule.restAt, signals: rule.signals })}
+                {rule.illness ? ` ${t("dashboard.readiness.breakdown.ruleIllness")}` : ""}
+              </p>
+            ) : null}
             {usual.length > 0 ? (
               <>
                 <p className="mt-2 font-medium">{t("dashboard.readiness.usual.title")}</p>

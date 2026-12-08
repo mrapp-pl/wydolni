@@ -3,6 +3,8 @@
 
 import {
   readinessBreakdown as coreReadinessBreakdown,
+  readinessRuleView as coreReadinessRuleView,
+  type ReadinessRuleView,
   readinessView as coreReadinessView,
   type ReadinessReasonView,
   type ReadinessSignalRow,
@@ -48,4 +50,9 @@ export function usualSignals(days: readonly TrendDay[], today: string): SignalVs
 export function readinessInputsHint(days: readonly TrendDay[], today: string): "sleep" | "rhr" | "hrv" | "none" | null {
   const check: ReadinessInputsCheck = readinessInputsCheck(toWellnessRows(days), today);
   return check.suggest === null ? null : check.allMissing ? "none" : check.suggest;
+}
+
+/** The easy / rest thresholds and how many signals were counted today; null without an entry for today. */
+export function readinessRule(days: readonly TrendDay[], today: string, recentLoad?: LoadStatus | null): ReadinessRuleView | null {
+  return coreReadinessRuleView(toWellnessRows(days), today, recentLoad);
 }

@@ -137,3 +137,35 @@ export function readinessBreakdown(rows: WellnessRow[], day: string, recentLoad?
     loadRow,
   ];
 }
+
+export interface ReadinessRuleView {
+  verdict: ReadinessVerdict;
+  /** recovery and load signals that count towards the verdict (a recorded illness note is counted separately) */
+  signals: number;
+  illness: boolean;
+  /** how many signals move the verdict to easy / rest (same constants the verdict uses) */
+  easyAt: number;
+  restAt: number;
+}
+
+/**
+ * The rule that produced the verdict, for the "how it was counted" line. No new maths: it repeats the counts
+ * `readiness` already used. Null without a wellness entry for `day`.
+ */
+export function readinessRuleView(
+  rows: WellnessRow[],
+  day: string,
+  recentLoad?: LoadStatus | null,
+  opts: { illness?: boolean } = {},
+): ReadinessRuleView | null {
+  const result = readiness(rows, day, recentLoad, opts);
+  if (!result) return null;
+  const illness = result.reasons.includes("ILLNESS");
+  return {
+    verdict: result.verdict,
+    signals: result.reasons.filter((r) => r !== "ILLNESS").length,
+    illness,
+    easyAt: READINESS_RULES.easyAt,
+    restAt: READINESS_RULES.restAt,
+  };
+}
