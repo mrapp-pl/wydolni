@@ -200,7 +200,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
               <AppText variant="label" style={{ flex: 1 }}>
                 {t(`nutrition.meals.types.${g.type}`)}
               </AppText>
-              <AppText variant="number" tone="muted" numberOfLines={1}>
+              <AppText variant="number" tone="muted" numberOfLines={1} adjustsFontSizeToFit>
                 {t("nutrition.kcal", { value: fmt(g.totals.kcal, 0) })}
               </AppText>
             </View>

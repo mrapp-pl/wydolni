@@ -379,8 +379,8 @@ function TrendsScreen() {
               : t("goals.trends.vsPrevious", { value: `${signed(view.delta, m.digits)} ${m.unit()}`.trim(), count: weeks });
         return (
           <Card key={m.key}>
-            <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.sm }}>
-              <AppText variant="label" style={{ flex: 1 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: space.sm }}>
+              <AppText variant="label" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120 }}>
                 {m.title()}
               </AppText>
               {summary.average !== null ? <AppText variant="number">{t("goals.trends.average", { value: m.format(summary.average) })}</AppText> : null}

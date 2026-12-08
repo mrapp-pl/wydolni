@@ -208,8 +208,8 @@ export function SearchStep(props: SearchStepProps) {
               Open Food Facts
             </AppText>
             {off.products.map((p) => (
-              <View key={p.code} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.sm }}>
-                <View style={{ flex: 1, gap: space.xs }}>
+              <View key={p.code} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingVertical: space.sm }}>
+                <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: space.xs }}>
                   <AppText>{label(p)}</AppText>
                   <AppText variant="caption" tone="muted">
                     {t("nutrition.off.per100", { kcal: fmt(p.kcal, 0) })}

@@ -130,7 +130,7 @@ export function Row({
         ) : null}
       </View>
       {value ? (
-        <AppText variant="number" numberOfLines={1}>
+        <AppText variant="number" numberOfLines={1} adjustsFontSizeToFit>
           {value}
         </AppText>
       ) : null}
