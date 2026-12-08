@@ -2,6 +2,7 @@
 // barcode scan, "eat again", favourites, recent and generic results. Presentational only; AddMeal owns the state.
 
 import { Pressable, View } from "react-native";
+import type { FitsRemainingItem } from "@wydolni/core/food-log";
 import { isBarcode, type OffFood } from "@wydolni/core/off";
 import type { GenericFood } from "@wydolni/core/generic-foods";
 import { dishDetails } from "@wydolni/core/polish-dishes";
@@ -62,6 +63,9 @@ export interface SearchStepProps {
   query: string;
   off: OffState;
   eatAgain: Food[];
+  /** Usual foods that fit what is left of today (at most three); empty hides the row. */
+  fits: FitsRemainingItem[];
+  onPickFit: (item: FitsRemainingItem) => void;
   favorites: Food[];
   recent: Food[];
   favoriteIds: Set<string>;
@@ -78,7 +82,7 @@ export interface SearchStepProps {
 
 export function SearchStep(props: SearchStepProps) {
   const { c } = useAppTheme();
-  const { query, off, eatAgain, favorites, recent, favoriteIds, own, generic, onQuery, onSearchOff, onScan, onPick, onToggle, onPickGeneric, onPickOff } = props;
+  const { query, off, eatAgain, fits, onPickFit, favorites, recent, favoriteIds, own, generic, onQuery, onSearchOff, onScan, onPick, onToggle, onPickGeneric, onPickOff } = props;
   const q = query.trim();
   return (
       <View style={{ gap: space.sm }}>
@@ -105,6 +109,37 @@ export function SearchStep(props: SearchStepProps) {
 
         {q === "" ? (
           <>
+            {fits.length > 0 ? (
+              <View style={{ gap: space.xs }}>
+                <AppText variant="caption" tone="muted">
+                  {t("nutrition.add.fitsTitle")}
+                </AppText>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                  {fits.map((i) => (
+                    <Pressable
+                      key={i.key}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("nutrition.add.fitsChip", { name: i.name, grams: i.grams ?? 0, kcal: i.kcal })}
+                      onPress={() => onPickFit(i)}
+                      style={{
+                        minHeight: layout.touch,
+                        maxWidth: "100%",
+                        paddingHorizontal: space.md,
+                        justifyContent: "center",
+                        borderRadius: radius.control,
+                        borderWidth: borderWidth.hairline,
+                        borderColor: c.lineStrong,
+                        backgroundColor: c.surface,
+                      }}
+                    >
+                      <AppText variant="label" numberOfLines={2}>
+                        {t("nutrition.add.fitsChip", { name: i.name, grams: i.grams ?? 0, kcal: i.kcal })}
+                      </AppText>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
             {eatAgain.length > 0 ? (
               <View style={{ gap: space.xs }}>
                 <AppText variant="caption" tone="muted">

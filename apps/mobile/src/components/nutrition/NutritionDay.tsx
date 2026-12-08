@@ -478,7 +478,12 @@ export function NutritionDay() {
       <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
 
       <View onLayout={(e) => (sectionY.current.meal = e.nativeEvent.layout.y)}>
-        <AddMeal data={data} repo={repos.nutrition} onSaved={reload} />
+        <AddMeal
+          data={data}
+          repo={repos.nutrition}
+          onSaved={reload}
+          remaining={target ? { kcal: target.kcal - eaten.kcal, proteinG: target.macros.proteinG - eaten.proteinG } : null}
+        />
       </View>
 
       <QualityCard score={score} quality={quality} empty={groups.length === 0} proteinSpread={proteinSpreadOf(meals, day, localDay())} />

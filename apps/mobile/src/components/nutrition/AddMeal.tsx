@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
+import { fitsOwnFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { type AmountUnit, amountUnits, scaleFood } from "@wydolni/core/meals";
 import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
@@ -43,7 +44,18 @@ function defaultMealType(samples: readonly MealTimeSample<MealType>[] = []): Mea
 }
 
 
-export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: NutritionRepo; onSaved: () => void }) {
+export function AddMeal({
+  data,
+  repo,
+  onSaved,
+  remaining = null,
+}: {
+  data: AddMealData;
+  repo: NutritionRepo;
+  onSaved: () => void;
+  /** What is left of today's target; null without a target (no "fits what is left" chips). */
+  remaining?: { kcal: number; proteinG: number } | null;
+}) {
   const toast = useToast();
   const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
   const typeTouched = useRef(false);
@@ -80,6 +92,19 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
       live = false;
     };
   }, [repo, day, mealType, data.recent]);
+
+  // Usual foods (own entries only) that fit what is left of today: one tap to the portion step.
+  const [log, setLog] = useState<FoodLogEntry[]>([]);
+  useEffect(() => {
+    let live = true;
+    void repo.copyLog(day).then((entries) => {
+      if (live) setLog(entries);
+    });
+    return () => {
+      live = false;
+    };
+  }, [repo, day, data.recent]);
+  const fits = remaining ? fitsOwnFoods(log, remaining, { today: day, mealType }, new Set(data.foods.map((f) => f.id))) : [];
 
   const q = query.trim();
   const own = q ? filterFoods(data.foods, q).slice(0, 15) : [];
@@ -261,6 +286,14 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
           query={query}
           off={off}
           eatAgain={eatAgain}
+          fits={fits}
+          onPickFit={(item) => {
+            const food = data.foods.find((f) => f.id === item.foodId);
+            if (!food || item.grams === null) return;
+            pickFood(food);
+            setUnit("g");
+            setAmount(String(item.grams));
+          }}
           favorites={favorites}
           recent={data.recent}
           favoriteIds={data.favorites}
