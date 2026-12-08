@@ -20,4 +20,13 @@ describe("shared formatting helpers", () => {
       expect(src, p).not.toMatch(/dayMonthShort/);
     }
   });
+
+  it("builds the calendar day text once, in core (#1867)", () => {
+    for (const p of ["apps/web/src/components/nutrition/NutritionCalendar.tsx", "apps/mobile/src/components/calendar/calendarText.ts"]) {
+      const src = read(p);
+      expect(src, p).toContain("@wydolni/core/calendar-text");
+      expect(src, p).not.toMatch(/function (cellLabel|dayLines|raceLines|raceWeekCarbsLine)\b/);
+      expect(src, p).not.toContain("nutrition.calendar.notLogged");
+    }
+  });
 });
