@@ -28,7 +28,7 @@ async function mount() {
   const addMeal = vi.fn(async () => undefined);
   const onSaved = vi.fn();
   const repos = {
-    nutrition: { copyLog: async () => [], eatAgain: async () => [], addMeal },
+    nutrition: { copyLog: async () => [], mealTimeSamples: async () => [], eatAgain: async () => [], addMeal },
   } as unknown as Repos;
   const host = document.createElement("div");
   document.body.appendChild(host);

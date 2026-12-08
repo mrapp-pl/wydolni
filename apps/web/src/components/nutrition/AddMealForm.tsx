@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
-import { mealTypeForHour, scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
+import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
+import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
 import { fitsRemaining, type FoodLogEntry } from "@wydolni/core/food-log";
 import { MEAL_TYPES, parseTemplateItems, type Food, type MealType } from "@wydolni/data/nutrition";
@@ -31,14 +32,15 @@ const SOURCES_WITH_AI: readonly Source[] = ["ai", ...SOURCES];
 type Props = { data: DayData; repos: Repos; remaining?: { kcal: number; proteinG: number } | null; onClose: () => void; onSaved: () => void };
 
 /** Grupa posiłku wg pory dnia w Europe/Warsaw (do zmiany w formularzu). */
-function defaultMealType(): MealType {
-  return mealTypeForHour(warsawHour(new Date()) ?? 12);
+function defaultMealType(samples: readonly MealTimeSample<MealType>[] = []): MealType {
+  return learnedMealTypeForHour(warsawHour(new Date()) ?? 12, samples);
 }
 
 type Picked = { kind: "food"; food: Food } | { kind: "off"; food: OffFood } | null;
 
 export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }: Props) {
-  const [mealType, setMealType] = useState<MealType>(defaultMealType);
+  const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
+  const [typeTouched, setTypeTouched] = useState(false);
   const [templateScale, setTemplateScale] = useState(1);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -60,6 +62,16 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       searchRef.current?.focus();
     }
   }, [picked]);
+
+  // Default type learned from the user's own last 30 days; never overrides a choice made in the form.
+  useEffect(() => {
+    let active = true;
+    void repos.nutrition.mealTimeSamples(data.day).then((samples) => active && !typeTouched && setMealType(defaultMealType(samples)));
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per opened form/day
+  }, [repos.nutrition, data.day]);
 
   const [log, setLog] = useState<FoodLogEntry[]>([]);
   useEffect(() => {
@@ -187,7 +199,15 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
 
   return (
     <form onSubmit={(e) => void submit(e)} onKeyDown={onFormKeyDown} className="flex flex-col gap-4 rounded-control border border-line p-4" aria-label={t("nutrition.add.title")} noValidate>
-      <Select label={t("nutrition.add.mealType")} value={mealType} onChange={(e) => setMealType(e.target.value as MealType)} className="max-w-xs">
+      <Select
+        label={t("nutrition.add.mealType")}
+        value={mealType}
+        onChange={(e) => {
+          setTypeTouched(true);
+          setMealType(e.target.value as MealType);
+        }}
+        className="max-w-xs"
+      >
         {MEAL_TYPES.map((type) => (
           <option key={type} value={type}>
             {t(`nutrition.meals.types.${type}`)}

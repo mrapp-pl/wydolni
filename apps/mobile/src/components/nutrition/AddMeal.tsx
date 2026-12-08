@@ -5,7 +5,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
-import { type AmountUnit, amountUnits, mealTypeForHour, scaleFood } from "@wydolni/core/meals";
+import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
+import { type AmountUnit, amountUnits, scaleFood } from "@wydolni/core/meals";
 import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { isBarcode } from "@wydolni/core/off";
 import { filterFoods, MEAL_TYPES, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
@@ -36,14 +37,15 @@ export interface AddMealData {
 }
 
 /** Grupa posiłku wg pory dnia w Europe/Warsaw (do zmiany w formularzu). */
-function defaultMealType(): MealType {
-  return mealTypeForHour(warsawHour(new Date()) ?? 12);
+function defaultMealType(samples: readonly MealTimeSample<MealType>[] = []): MealType {
+  return learnedMealTypeForHour(warsawHour(new Date()) ?? 12, samples);
 }
 
 
 export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: NutritionRepo; onSaved: () => void }) {
   const toast = useToast();
-  const [mealType, setMealType] = useState<MealType>(defaultMealType);
+  const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
+  const typeTouched = useRef(false);
   const [templateScale, setTemplateScale] = useState("1");
   const [source, setSource] = useState<Source>("search");
   const [query, setQuery] = useState("");
@@ -57,6 +59,13 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void repo.mealTimeSamples(data.day).then((samples) => active && !typeTouched.current && setMealType(defaultMealType(samples)));
+    return () => {
+      active = false;
+    };
+  }, [repo, data.day]);
   const savingRef = useRef(false); // synchronous guard: two taps before the state re-render
 
   const [eatAgain, setEatAgain] = useState<Food[]>([]);
@@ -189,7 +198,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   return (
     <Card>
       <AppText variant="title">{t("nutrition.add.title")}</AppText>
-      <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={setMealType} />
+      <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={(v) => { typeTouched.current = true; setMealType(v); }} />
       <Chips
         label={t("nutrition.add.source")}
         options={(["search", "templates", "quick", "foods"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
