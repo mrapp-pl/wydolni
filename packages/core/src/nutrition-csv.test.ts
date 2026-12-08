@@ -119,6 +119,48 @@ describe("mapNutritionCsv: Cronometer-style export", () => {
   });
 });
 
+describe("mapNutritionCsv: layout detection (invented sample rows)", () => {
+  it("labels a Cronometer-style file", () => {
+    expect(mapNutritionCsv("Day,Group,Food Name,Amount,Energy (kcal)\n2026-12-03,Lunch,Rice,100 g,130").layout).toBe("cronometer-style");
+  });
+
+  it("maps a Yazio-style file (Daytime column, decimal commas, semicolons, BOM)", () => {
+    const csv = "\uFEFFDate;Daytime;Name;Amount;Calories;Carbs;Protein;Fat\n2026-12-03;Breakfast;Yoghurt;150 g;96,5;7;5,5;5\n2026-12-03;Dinner;Soup;300;180;20;8;6";
+    const r = mapNutritionCsv(csv);
+    expect(r.layout).toBe("yazio-style");
+    expect(r.errors).toEqual([]);
+    expect(r.entries.map((e) => e.mealType)).toEqual(["breakfast", "dinner"]);
+    expect(r.entries[0]).toMatchObject({ grams: 150, kcal: 97, carbsG: 7, proteinG: 5.5, fatG: 5 });
+  });
+
+  it("maps a Polish diary with product-name and weight headers", () => {
+    const csv = "Data;Posiłek;Nazwa produktu;Waga;Energia (kcal);Białko;Węglowodany;Tłuszcze\n03.12.2026;Drugie śniadanie;Jabłko;150;78;0,4;20;0,2";
+    const r = mapNutritionCsv(csv);
+    expect(r.layout).toBe("polish-diary");
+    expect(r.entries[0]).toMatchObject({ mealType: "second_breakfast", name: "Jabłko", grams: 150, kcal: 78 });
+  });
+
+  it("accepts per-meal totals without a food name and uses the meal as the entry name", () => {
+    const csv = "Date,Meal,Calories,Carbohydrates (g),Fat (g),Protein (g)\n2026-12-03,Breakfast,420,50,12,20\n2026-12-03,Lunch,650,70,20,35";
+    const r = mapNutritionCsv(csv);
+    expect(r.layout).toBe("meal-totals");
+    expect(r.fileError).toBeNull();
+    expect(r.entries).toHaveLength(2);
+    expect(r.entries[1]).toMatchObject({ name: "Lunch", mealType: "lunch", kcal: 650, carbsG: 70, proteinG: 35, fatG: 20, grams: null });
+  });
+
+  it("falls back to generic and reports no layout on file errors", () => {
+    expect(mapNutritionCsv("Date,Name,Calories\n2026-12-01,X,100").layout).toBe("generic");
+    expect(mapNutritionCsv("Data;Kalorie\n2026-12-01;100").layout).toBeNull();
+  });
+
+  it("re-importing per-meal totals adds nothing", () => {
+    const r = mapNutritionCsv("Date,Meal,Calories\n2026-12-03,Lunch,650");
+    const logged = r.entries.map((e) => ({ day: e.day, name: e.name, kcal: e.kcal }));
+    expect(dedupeNutritionCsvEntries(r.entries, logged).fresh).toEqual([]);
+  });
+});
+
 describe("dedupeNutritionCsvEntries", () => {
   const entries = mapNutritionCsv(PL).entries;
   it("keeps everything when the log is empty", () => {
