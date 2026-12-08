@@ -322,6 +322,7 @@ export const plNutrition = {
     noFoods: "Nie masz jeszcze własnych produktów. Dodaj je w „Moje produkty” albo znajdź w Open Food Facts.",
     noRecipes: "Nie masz jeszcze przepisów. Ułożysz je w „Moje produkty i przepisy”.",
     added: "Dodano: {name}.",
+    addedKcal: "Dodano: {name}, {kcal} kcal.",
   },
   ai: {
     description: "Co było w posiłku?",
