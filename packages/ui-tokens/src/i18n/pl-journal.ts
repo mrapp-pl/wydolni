@@ -122,6 +122,8 @@ export const plJournal = {
     save: "Zapisz trening",
     saveError: "Nie udało się zapisać treningu. Spróbuj ponownie.",
     cancel: "Anuluj",
+    discardAction: "Odrzuć",
+    discardConfirm: "Odrzucić wpisane dane? Niezapisany trening zniknie.",
     saved: "Zapisano trening.",
     errors: {
       date: "Wpisz datę, np. 18.04.2027 albo 2027-04-18.",
