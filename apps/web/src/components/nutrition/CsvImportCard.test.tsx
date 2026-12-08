@@ -9,8 +9,13 @@ import type { Repos } from "./model";
 
 const CSV = "Data;Posiłek;Nazwa;Kalorie\n03.12.2026;Śniadanie;Płatki;228\n03.12.2026;Obiad;Kurczak;520\nzła;Obiad;X;1\n";
 
-async function setup(existing: Array<{ day: string; name: string; kcal: number }> = []) {
-  const addMeal = vi.fn(async () => ({}));
+async function setup(existing: Array<{ day: string; name: string; kcal: number }> = [], failOnCall = 0) {
+  let calls = 0;
+  const addMeal = vi.fn(async () => {
+    calls += 1;
+    if (calls === failOnCall) throw new Error("boom");
+    return {};
+  });
   const repos = { nutrition: { meals: { list: async () => existing }, addMeal } } as unknown as Repos;
   const host = document.createElement("div");
   document.body.append(host);
@@ -58,5 +63,22 @@ describe("CsvImportCard", () => {
     const { host } = await setup();
     await choose(host, "Foo;Bar\n1;2\n");
     expect(host.textContent).toContain("Nie znaleźliśmy kolumny z kaloriami");
+  });
+  it("reports a partial failure, refreshes the day and keeps the rest for a re-pick", async () => {
+    const { host, addMeal, onSaved } = await setup([], 2);
+    await choose(host, CSV);
+    const btn = [...host.querySelectorAll("button")].find((b) => b.textContent === "Dodaj 2 posiłki")!;
+    await act(async () => btn.click());
+    expect(addMeal).toHaveBeenCalledTimes(2);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(host.textContent).toContain("Zapisano 1 z 2");
+  });
+  it("does not refresh when the very first row fails", async () => {
+    const { host, onSaved } = await setup([], 1);
+    await choose(host, CSV);
+    const btn = [...host.querySelectorAll("button")].find((b) => b.textContent === "Dodaj 2 posiłki")!;
+    await act(async () => btn.click());
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("Nie udało się zapisać posiłków");
   });
 });
