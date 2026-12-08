@@ -124,7 +124,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
               stateLabel={{ met: t("nutrition.target.ringMet"), over: t("nutrition.target.over") }}
             >
               <span className="font-numeric text-xxl font-bold leading-none">{fmt(eaten.kcal, 0)}</span>
-              <span className="mt-0.5 text-xs font-medium text-muted">kcal</span>
+              <span className="mt-0.5 text-xs font-medium text-muted">{t("nutrition.kcalUnit")}</span>
             </ProgressRing>
             <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
               <Stat label={t("nutrition.target.goal")} value={fmt(target.kcal, 0)} />

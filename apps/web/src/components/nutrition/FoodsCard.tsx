@@ -83,7 +83,7 @@ function FoodForm({ repos, food, onDone }: { repos: Repos; food?: Food; onDone: 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Field label={t("nutrition.foods.servingG")} inputMode="decimal" numeric value={v.serving} onChange={(e) => setV({ ...v, serving: e.target.value })} error={show("serving", 1, 2000)} />
           <Field label={t("nutrition.foods.pieceG")} inputMode="decimal" numeric value={v.piece} onChange={(e) => setV({ ...v, piece: e.target.value })} error={show("piece", 1, 2000)} />
-          <Field label={t("nutrition.foods.gi")} inputMode="numeric" numeric value={v.gi} onChange={(e) => setV({ ...v, gi: e.target.value })} error={show("gi", 0, 110)} hint={t("nutrition.foods.giHint")} />
+          <Field label={t("nutrition.foods.gi")} inputMode="numeric" numeric enterKeyHint="done" value={v.gi} onChange={(e) => setV({ ...v, gi: e.target.value })} error={show("gi", 0, 110)} hint={t("nutrition.foods.giHint")} />
         </div>
         <p className="text-sm text-muted">{t("nutrition.foods.portionHint")}</p>
       </div>
@@ -163,6 +163,7 @@ function RecipeForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDo
               label={t("nutrition.recipes.grams")}
               inputMode="decimal"
               numeric
+              enterKeyHint={i === parsed.length - 1 ? "done" : "next"}
               value={row.grams}
               onChange={(e) => update(row.key, { grams: e.target.value })}
               error={submitted ? errorText(grams, 1, 5000) : undefined}
