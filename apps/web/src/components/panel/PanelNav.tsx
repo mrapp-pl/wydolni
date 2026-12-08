@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { isActive, moreGroups, moreTab, navDescription, panelNav, type NavItem } from "@/lib/navigation";
 import { useAiStatus } from "@/lib/ai-status";
 import { useUserType } from "@/lib/user-type";
+import { WhatsNewSidebarLinks } from "./WhatsNewLinks";
 
 // Menu czyta usePathname(), które przy adresie spoza generateStaticParams (np. /app/dziennik/<id>) czeka na żądanie.
 // Dlatego layout owija je w <Suspense> z wersją `…Static` jako fallbackiem: ta sama struktura, bez aktywnej pozycji,
@@ -50,11 +51,12 @@ function Sidebar({ pathname }: { pathname: string | null }) {
           ))}
         </div>
       ))}
+      <WhatsNewSidebarLinks />
     </nav>
   );
 }
 
-/** Dolne zakładki (wąski ekran): cztery pozycje trybu + „Więcej”. `pathname` null = bez aktywnej pozycji. */
+/** Dolne zakładki (wąski ekran): Dziś, Kalendarz, Jedzenie, Dziennik + „Więcej”. `pathname` null = bez aktywnej pozycji. */
 function TabBar({ pathname }: { pathname: string | null }) {
   const nav = usePanelNav();
   const active = (href: string) => pathname !== null && isActive(pathname, href);
@@ -63,7 +65,7 @@ function TabBar({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label={t("nav.panelMenu")}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] wide:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] wide:hidden"
     >
       <ul className="grid grid-cols-5">
         {tabs.map(({ item, active }) => (

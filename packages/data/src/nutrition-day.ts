@@ -22,6 +22,7 @@ import {
 } from "@wydolni/core/meals";
 import { redistributedDeficit } from "@wydolni/core/nutrition";
 import type { GenericFood } from "@wydolni/core/generic-foods";
+import { type LineFood, type ParsedLineItem, genericLineFoods } from "@wydolni/core/meal-line";
 import { genericNova, genericNovaByName } from "@wydolni/core/generic-foods-nova";
 import type { OffFood } from "@wydolni/core/off";
 import { latestWeight } from "@wydolni/core/wellness";
@@ -37,6 +38,7 @@ import {
   type MealType,
   type NutritionDay,
   type NutritionSettings,
+  type NutritionRepo,
   type NutritionWeek,
   type ProfileBody,
   rankFoods,
@@ -305,4 +307,61 @@ export function offToFoodInput(f: OffFood): FoodInput {
     salt_g_per_100g: f.saltG,
     nova_group: f.novaGroup,
   };
+}
+
+/** The foods the one-line meal parser may match: the user's own foods first (they win ties), then generic foods and dishes. */
+export function mealLineFoods(own: readonly Food[]): LineFood[] {
+  const mine: LineFood[] = own.map((f) => ({ id: f.id, name: f.name, pieceG: f.piece_g, servingG: f.serving_g, own: true }));
+  return [...mine, ...genericLineFoods()];
+}
+
+/** A parsed line item resolved to a loggable food with its kcal (a range for portion-based estimates); null if it cannot be logged yet. */
+export interface ResolvedLineItem {
+  own: Food | null;
+  generic: GenericFood | null;
+  grams: number;
+  kcal: number;
+  kcalRange: { low: number; high: number } | null;
+}
+
+export function resolveLineItem(item: ParsedLineItem, own: readonly Food[], gramsOverride?: number | null): ResolvedLineItem | null {
+  if (!item.food) return null;
+  const grams = gramsOverride ?? item.grams;
+  if (grams === null || !(grams > 0)) return null;
+  const ownFood = own.find((f) => f.id === item.food?.id) ?? null;
+  const generic = ownFood ? null : (SEARCHABLE_FOODS.find((g) => g.code === item.food?.id) ?? null);
+  const per100 = ownFood ? ownFood.kcal_per_100g : generic ? generic.kcal : null;
+  if (per100 === null) return null;
+  const kcal = scaleFood({ kcal: per100, proteinG: 0, carbsG: 0, fatG: 0 }, grams).kcal;
+  // Portion-based estimates scale the kcal by the same relative spread as the grams; typed or edited weights stay exact.
+  const kcalRange =
+    gramsOverride == null && item.range && item.grams ? { low: Math.round((kcal * item.range.low) / item.grams), high: Math.round((kcal * item.range.high) / item.grams) } : null;
+  return { own: ownFood, generic, grams, kcal, kcalRange };
+}
+
+/**
+ * Saves the confirmed items of a one-line meal and returns the ids of the rows it added (so a caller can offer Undo).
+ * Items are written one after another; if a write fails, the error is thrown with the rows saved so far attached as
+ * `savedIds`, so the caller can remove them and a retry never doubles a meal.
+ */
+export async function logResolvedLineItems(
+  repo: Pick<NutritionRepo, "findOrAddFood" | "addMeal">,
+  day: string,
+  mealType: MealType,
+  items: readonly ResolvedLineItem[],
+): Promise<string[]> {
+  const ids: string[] = [];
+  try {
+    for (const resolved of items) {
+      const food = resolved.own ?? (resolved.generic ? await repo.findOrAddFood(genericToFoodInput(resolved.generic)) : null);
+      if (!food) continue;
+      const entry = foodEntry(food, resolved.grams, "g");
+      if (!entry) continue;
+      const row = await repo.addMeal({ day, meal_type: mealType, name: food.name, ...entry });
+      ids.push(row.id);
+    }
+  } catch (error) {
+    throw Object.assign(error instanceof Error ? error : new Error("save failed"), { savedIds: ids });
+  }
+  return ids;
 }

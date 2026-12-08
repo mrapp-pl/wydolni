@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import { View } from "react-native";
+import { formatMonthLabel } from "@wydolni/core/calendar";
+import { extrasDisplayRows, type DayExtrasTotals } from "@wydolni/core/meals";
 import { DAY_QUALITY, type DayQuality } from "@wydolni/core/meal-score";
+import type { ProteinDistribution } from "@wydolni/core/nutrition-week";
 import { WATER, waterProgress, waterRange, waterStrip } from "@wydolni/core/water";
 import { radius, space } from "@wydolni/ui-tokens";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -73,11 +76,26 @@ export function WaterCard({
   targetMl: number;
   perKg: number;
   weightKg: number | null;
-  onAdd: (delta: number) => void;
+  onAdd: (delta: number) => Promise<void>;
   strip: Omit<StripProps, "targetMl">;
 }) {
   const p = waterProgress(ml, targetMl);
   const range = weightKg !== null ? waterRange(weightKg) : null;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+  // One write at a time; a failed write shows an error and leaves the total unchanged.
+  const add = (delta: number) => {
+    if (saving) return;
+    setSaving(true);
+    setError(false);
+    onAdd(delta).then(
+      () => setSaving(false),
+      () => {
+        setSaving(false);
+        setError(true);
+      },
+    );
+  };
   return (
     <Card>
       <AppText variant="title">{t("nutrition.water.title")}</AppText>
@@ -88,12 +106,13 @@ export function WaterCard({
       <AppText variant="caption" tone="muted">
         {[t("nutrition.water.glasses", { count: p.glasses }), p.target > 0 && !p.reached ? t("nutrition.water.remaining", { ml: fmt(p.remaining, 0) }) : null].filter(Boolean).join(" · ")}
       </AppText>
+      {error ? <Note text={t("common.saveError")} tone="bad" /> : null}
       {p.reached ? <Note text={t("nutrition.water.reached")} tone="ok" /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {WATER.quickAddMl.map((v) => (
-          <Button key={v} label={t("nutrition.water.add", { ml: v })} variant="secondary" accessibilityLabel={t("nutrition.water.addLabel", { ml: v })} onPress={() => onAdd(v)} />
+          <Button key={v} label={t("nutrition.water.add", { ml: v })} variant="secondary" accessibilityLabel={t("nutrition.water.addLabel", { ml: v })} disabled={saving} onPress={() => add(v)} />
         ))}
-        <Button label={t("nutrition.water.undo")} variant="ghost" disabled={ml <= 0} accessibilityLabel={t("nutrition.water.undoLabel")} onPress={() => onAdd(-WATER.glassMl)} />
+        <Button label={t("nutrition.water.undo")} variant="ghost" disabled={saving || ml <= 0} accessibilityLabel={t("nutrition.water.undoLabel")} onPress={() => add(-WATER.glassMl)} />
       </View>
       <WaterStrip {...strip} targetMl={targetMl} />
       <AppText variant="caption" tone="muted">
@@ -119,7 +138,24 @@ function QualityRow({ label, value, status, tone }: { label: string; value: stri
   );
 }
 
-export function QualityCard({ score, quality, empty }: { score: number | null; quality: DayQuality; empty: boolean }) {
+/** One neutral line when a finished day had most of its protein in a single meal; nothing otherwise (incl. today). */
+function ProteinSpreadLine({ spread }: { spread: ProteinDistribution | null }) {
+  const dominant = spread?.dominant;
+  if (!spread || !dominant) return null;
+  const grams = spread.bySlot.find((r) => r.slot === dominant.slot)?.proteinG ?? 0;
+  return (
+    <AppText variant="caption" tone="muted" testID="protein-spread-line">
+      {t("nutrition.quality.proteinSpread", {
+        meal: t(`nutrition.meals.types.${dominant.slot}` as MessageKey).toLowerCase(),
+        pct: dominant.sharePct,
+        grams: fmt(grams, 0),
+        total: fmt(spread.totalG, 0),
+      })}
+    </AppText>
+  );
+}
+
+export function QualityCard({ score, quality, empty, proteinSpread = null }: { score: number | null; quality: DayQuality; empty: boolean; proteinSpread?: ProteinDistribution | null }) {
   const missing = Math.max(quality.sodiumMg.missing, quality.sugarG.missing, quality.fiberG.missing);
   const tone = (s: string) => (s === "alert" ? "bad" : s === "warning" ? "warn" : "ok") as "ok" | "warn" | "bad";
   return (
@@ -159,6 +195,7 @@ export function QualityCard({ score, quality, empty }: { score: number | null; q
             }
             tone={quality.fiberG.status === "ok" ? "ok" : "muted"}
           />
+          <ProteinSpreadLine spread={proteinSpread} />
           {missing > 0 ? (
             <AppText variant="caption" tone="muted">
               {t("nutrition.quality.missing", { count: missing })}
@@ -173,6 +210,40 @@ export function QualityCard({ score, quality, empty }: { score: number | null; q
   );
 }
 
+/** Fibre, sugar and sodium totals for the day: values and coverage only, no targets or judgement. */
+export function ExtrasLine({ extras }: { extras: DayExtrasTotals }) {
+  const rows = extrasDisplayRows(extras);
+  if (rows.length === 0) return null;
+  return (
+    <View style={{ gap: space.xs }} accessibilityRole="summary" accessibilityLabel={t("nutrition.extras.title")} testID="extras-line">
+      <View style={{ flexDirection: "row", gap: space.sm }}>
+        {rows.map((r) => (
+          <View key={r.key} style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${t(`nutrition.extras.${r.key}` as MessageKey)}: ${r.value === null ? t("nutrition.extras.noData") : t(r.unit === "g" ? "nutrition.extras.gramsValue" : "nutrition.extras.mgValue", { value: fmt(r.value, r.unit === "g" ? 1 : 0) })}`}>
+            <AppText variant="caption" tone="muted">
+              {t(`nutrition.extras.${r.key}` as MessageKey)}
+            </AppText>
+            {r.value === null ? (
+              <AppText variant="caption" tone="muted">
+                {t("nutrition.extras.noData")}
+              </AppText>
+            ) : (
+              <AppText variant="number">{t(r.unit === "g" ? "nutrition.extras.gramsValue" : "nutrition.extras.mgValue", { value: fmt(r.value, r.unit === "g" ? 1 : 0) })}</AppText>
+            )}
+            {r.partial ? (
+              <AppText variant="caption" tone="muted">
+                {t("nutrition.extras.coverage", { covered: r.covered, total: extras.meals })}
+              </AppText>
+            ) : null}
+          </View>
+        ))}
+      </View>
+      <AppText variant="caption" tone="muted">
+        {t("nutrition.extras.note")}
+      </AppText>
+    </View>
+  );
+}
+
 /** Miesiąc "YYYY-MM" przesunięty o n. */
 function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split("-").map(Number);
@@ -180,14 +251,7 @@ function shiftMonth(month: string, n: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-function monthLabel(month: string): string {
-  const [y, m] = month.split("-").map(Number);
-  try {
-    return new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, 1)));
-  } catch {
-    return month;
-  }
-}
+const monthLabel = formatMonthLabel;
 
 export function ExportCard({ day }: { day: string }) {
   const [month, setMonth] = useState(day.slice(0, 7));

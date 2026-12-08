@@ -20,6 +20,7 @@ import { setAiBudget, useAiStatus } from "@/lib/ai-status";
 import { getStore } from "@/lib/data";
 import { Markdown } from "./Markdown";
 import { Notice } from "@/components/ui/Notice";
+import { controlClass } from "@/components/ui/control";
 
 // Rozmowy z asystentem: lista rozmów + bieżąca rozmowa. Ten sam komponent obsługuje własne dane (`athlete` = null)
 // i sesje podopiecznego. Historię trzyma warstwa danych użytkownika; serwer dostaje ją przy każdym pytaniu
@@ -406,11 +407,7 @@ function Workspace({ athlete }: { athlete: CoachAthlete | null }) {
               aria-invalid={tooLong ? true : undefined}
               aria-describedby={tooLong ? "assistant-message-limit" : undefined}
               placeholder={athlete ? t("assistant.chat.placeholderAthlete") : t("assistant.chat.placeholder")}
-              className={[
-                "max-h-[40dvh] min-h-20 w-full resize-y rounded-control border bg-surface px-3 py-2 text-md text-ink placeholder:text-muted",
-                "focus-visible:border-accent focus-visible:outline-offset-0 disabled:bg-zebra",
-                tooLong ? "border-bad" : "border-line",
-              ].join(" ")}
+              className={controlClass({ error: tooLong, className: "max-h-[40dvh] min-h-20 w-full resize-y py-2 disabled:bg-zebra" })}
             />
             {tooLong ? (
               <p id="assistant-message-limit" className="text-sm text-bad">{t("assistant.chat.tooLong", { count: draft.trim().length, max: AI_LIMITS.maxUserMessageChars })}</p>

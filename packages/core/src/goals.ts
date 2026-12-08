@@ -5,12 +5,12 @@
 
 import { MAX_DAILY_DEFICIT, MIN_AGE_FOR_DEFICIT } from "./nutrition";
 import { round1 } from "./round";
+import { formatDecimalTrim } from "./calculators";
 
 export type GoalKind = "weight" | "steps" | "sleep" | "weeklyKm" | "raceTime";
 export const GOAL_KINDS: readonly GoalKind[] = ["weight", "steps", "sleep", "weeklyKm", "raceTime"];
 
 export type WeightDirection = "lose" | "gain" | "maintain";
-export const WEIGHT_DIRECTIONS: readonly WeightDirection[] = ["lose", "gain", "maintain"];
 
 /** Energia w 1 kg masy ciała (przybliżenie do prognoz). */
 export const KCAL_PER_KG = 7700;
@@ -39,7 +39,7 @@ export const GOAL_LIMITS = {
 export const LOSS_RATE_OPTIONS = [0.25, 0.5, 0.75, 1] as const;
 export const GAIN_RATE_OPTIONS = [0.25, 0.5] as const;
 
-const pl1 = (v: number) => String(round1(v)).replace(".", ",");
+const pl1 = (v: number) => formatDecimalTrim(round1(v), 1);
 const finitePositive = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
 
 /** BMI = masa / wzrost² (m). */

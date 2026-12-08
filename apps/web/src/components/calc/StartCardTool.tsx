@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/Button";
 import { useTransientState } from "@/components/ui/useTransientState";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { CalcField, LiveAnnounce, SelectField, clockValue } from "./fields";
+import { SectionTitle } from "@/components/ui/SectionTitle";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const GEL_ID = "default-gel-25";
 const validClock = (text: string): boolean => /^([01]?\d|2[0-3]):[0-5]\d$/.test(text.trim());
@@ -145,7 +147,7 @@ export function StartCardTool() {
           </ScrollRegion>
           {card.day ? (
             <section aria-label={t("races.day.title")} className="flex flex-col gap-1">
-              <h2 className="text-lg font-semibold text-ink">{t("races.day.title")}</h2>
+              <SectionTitle size="lg">{t("races.day.title")}</SectionTitle>
               <ol className="flex flex-col">
                 {card.day.map((item) => (
                   <li key={`${item.kind}-${item.offsetMin}`} className="flex gap-3 border-b border-line py-1 last:border-0">
@@ -166,7 +168,9 @@ export function StartCardTool() {
           </Link>
         </div>
       ) : (
-        <p className="text-md text-muted print:hidden">{t("calc.startCard.empty")}</p>
+        <div className="print:hidden">
+          <EmptyState icon="calculators" text={t("calc.startCard.empty")} />
+        </div>
       )}
 
       <div className="flex flex-wrap items-center gap-3 print:hidden">

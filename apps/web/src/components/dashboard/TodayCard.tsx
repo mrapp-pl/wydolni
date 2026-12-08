@@ -13,6 +13,7 @@ import type { Athlete } from "@/components/plan/data";
 import { repos } from "@/components/plan/data";
 import { applyChanges, toAdaptDay } from "@/components/plan/adapt";
 import { unitPaceText } from "@/components/plan/format";
+import { WorkoutExport } from "@/components/plan/WorkoutExport";
 import { isRaceDay } from "@/components/plan/PlanDayCard";
 import { Badge, SectionTitle } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -21,6 +22,9 @@ import { Icon } from "@/components/ui/Icon";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { DomainIcon } from "./charts";
 import type { FoodTodayData } from "./model";
+import { Caption } from "@/components/ui/Caption";
+import { Notice } from "@/components/ui/Notice";
+import { useSave } from "@/components/ui/useSave";
 
 /** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
 function approxDurationText(seconds: number | null): string | null {
@@ -76,7 +80,7 @@ function Workout({
         {head.catalog ? (
           <Link
             href={`/katalog/${head.catalog.slug}`}
-            className="rounded-pill bg-move px-2 py-0.5 text-xs font-semibold text-on-accent"
+            className="relative rounded-pill bg-move px-2 py-0.5 text-xs before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] font-semibold text-on-accent"
             aria-label={t("plan.day.catalogLabel", { code: head.catalog.code, name: head.catalog.name ? `: ${head.catalog.name}` : "" })}
           >
             {head.catalog.code}
@@ -121,6 +125,7 @@ function Workout({
           <p className="text-xs text-muted">{t("dashboard.minimum.hint")}</p>
         </div>
       ) : null}
+      {row.status === "planned" && !race ? <WorkoutExport row={row} athlete={athlete} /> : null}
       {row.status === "planned" ? (
         <div>
           <Button
@@ -143,9 +148,10 @@ function Workout({
  * Jedzenie na dziś: zjedzone / cel z paskiem, makroskładniki, dzisiejsze posiłki i woda z szybkim dodaniem.
  * Liczby z modelu dnia żywienia — te same co na ekranie „Żywienie”.
  */
-export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; primary: boolean; onAddWater: (ml: number) => void }) {
+export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; primary: boolean; onAddWater: (ml: number) => void | Promise<void> }) {
   const { kcal, macros, meals, water } = food;
   const waterState = waterProgress(water.ml, water.target);
+  const { busy: waterBusy, error: waterError, run: runWater } = useSave();
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
@@ -180,7 +186,7 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
         <dl className="grid grid-cols-3 gap-x-4">
           {macros.map((m) => (
             <div key={m.key} className="flex min-w-0 flex-col gap-1">
-              <dt className="truncate text-xs font-medium text-muted">{m.label}</dt>
+              <Caption as="dt" className="truncate">{m.label}</Caption>
               <ProgressBar domain="food" fraction={m.target > 0 ? m.eaten / m.target : 0} label={m.label} />
               <dd className="truncate text-xs text-ink">
                 <span className="font-semibold">{fmt(m.eaten, 0)}</span>
@@ -193,7 +199,7 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
 
       <div className="grid gap-x-6 gap-y-3 border-t border-line pt-3 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="text-xs font-medium text-muted">{t("dashboard.today.meals")}</h3>
+          <Caption as="h3">{t("dashboard.today.meals")}</Caption>
           {meals.length > 0 ? (
             <ul className="flex flex-col">
               {meals.map((meal) => (
@@ -208,7 +214,7 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h3 className="text-xs font-medium text-muted">{t("dashboard.today.water")}</h3>
+          <Caption as="h3">{t("dashboard.today.water")}</Caption>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm text-ink" aria-live="polite">
               <span className="font-semibold">{fmt(waterState.ml, 0)}</span>
@@ -216,13 +222,14 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
             </span>
             <span className="flex gap-1.5">
               {WATER.quickAddMl.map((ml) => (
-                <Button key={ml} variant="secondary" size="sm" onClick={() => onAddWater(ml)} aria-label={t("nutrition.water.addLabel", { ml })}>
+                <Button key={ml} variant="secondary" size="sm" onClick={() => void runWater(() => Promise.resolve(onAddWater(ml)))} disabled={waterBusy} aria-label={t("nutrition.water.addLabel", { ml })}>
                   {t("nutrition.water.add", { ml })}
                 </Button>
               ))}
             </span>
           </div>
           {waterState.target > 0 ? <ProgressBar domain="body" fraction={waterState.ratio} label={t("dashboard.today.water")} /> : null}
+          {waterError ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
         </div>
       </div>
     </div>
@@ -252,7 +259,7 @@ export function TodayCard({
   showWorkout: boolean;
   /** null = bez sekcji jedzenia (tryb biegacza, brak zgody albo dzień jeszcze się wczytuje) */
   food: FoodTodayData | null;
-  onAddWater: (ml: number) => void;
+  onAddWater: (ml: number) => void | Promise<void>;
   onChanged: () => void;
 }) {
   return (

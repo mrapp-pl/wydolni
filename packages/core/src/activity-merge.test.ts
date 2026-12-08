@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ActivityParseError, summarizeActivity, type ParsedActivity } from "./activity-model";
-import { mergeActivities } from "./activity-merge";
+import { MAX_MERGE_OFFER_GAP_S, mergeActivities, planFileMerge } from "./activity-merge";
 import { syntheticSamples } from "./activity-fixtures";
 
 // `lon` — punkt startu (po restarcie zegarka bieg zaczyna się tam, gdzie skończył się pierwszy plik)
@@ -88,5 +88,31 @@ describe("mergeActivities", () => {
     const lap = { startT: 0, elapsedS: 60, timerS: 60, distanceM: 200, avgHr: null, maxHr: null, avgPower: null, avgCadence: null, trigger: null };
     const m = mergeActivities(part(A, 600, { laps: [lap] }), part(B_AFTER_PAUSE, 60, { laps: [lap] }));
     expect(m.laps.map((l) => l.startT)).toEqual([0, 1200]);
+  });
+});
+
+describe("planFileMerge", () => {
+  const a = part(A, 600);
+  const lon = a.samples[a.samples.length - 1]!.lon!;
+
+  it("offers a merge for two close files of the same day and sport, with distance and time", () => {
+    const plan = planFileMerge(part(B_AFTER_PAUSE, 600, {}, lon), a);
+    expect(plan.kind).toBe("offer");
+    if (plan.kind === "offer") {
+      expect(plan.durationS).toBe(1200);
+      expect(plan.distanceM).toBeGreaterThan(3000);
+    }
+  });
+
+  it("does not offer when files are far apart, other sport, other day or empty", () => {
+    expect(planFileMerge(a, part("2026-11-02T06:00:00.000Z".replace("06", "12"), 600)).kind).toBe("separate");
+    expect(planFileMerge(a, part(B_AFTER_PAUSE, 600, { sport: "ride" })).kind).toBe("separate");
+    expect(planFileMerge(a, part("2026-11-03T06:20:00.000Z", 600)).kind).toBe("separate");
+    expect(planFileMerge(a, part(B_AFTER_PAUSE, 600, { samples: [] })).kind).toBe("separate");
+    expect(MAX_MERGE_OFFER_GAP_S).toBe(7200);
+  });
+
+  it("reports an overlap error instead of merging", () => {
+    expect(planFileMerge(a, part("2026-11-02T06:05:00.000Z", 600))).toEqual({ kind: "error", code: "MERGE_OVERLAP" });
   });
 });

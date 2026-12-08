@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { groupByWeek, weekStartOf } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
@@ -17,11 +17,16 @@ import { PanelPage } from "@/components/panel/PanelPage";
 import { useStorageNote } from "@/lib/account";
 import { downloadBlob } from "@/lib/download";
 import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
-import { wantsManualForm } from "./links";
+import { showHeaderManualButton, wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
 import { LoadCard } from "./LoadCard";
+import { WeekEffortCard } from "./WeekEffortCard";
+import { createProfileRepo } from "@wydolni/data/profile";
+import { getStore } from "@/lib/data";
 import { ManualForm } from "./ManualForm";
+import { DuplicatesCard } from "./DuplicatesCard";
 import { ConsistencyCard } from "./ConsistencyCard";
+import { RemovedBanner } from "./RemovedBanner";
 import { useActivities } from "./useJournal";
 import { Loading } from "@/components/plan/ui";
 
@@ -59,6 +64,7 @@ const noSubscription = () => () => {};
 export function JournalScreen() {
   const router = useRouter();
   const { repo, rows, error, reload } = useActivities();
+  const profileRepo = useMemo(() => createProfileRepo(getStore()), []);
   // Skrót z pulpitu (`/app/dziennik#dodaj`) otwiera formularz; hash znamy dopiero w przeglądarce (prerender: zamknięty).
   const linked = useSyncExternalStore(noSubscription, () => wantsManualForm(window.location.hash), () => false);
   const [manualChoice, setManual] = useState<boolean | null>(null);
@@ -93,7 +99,7 @@ export function JournalScreen() {
                 {t("journal.exportCsv")}
               </Button>
             ) : null}
-            {!manual ? (
+            {showHeaderManualButton(manual, rows ? rows.length : null) ? (
               <Button variant="secondary" size="sm" onClick={() => setManual(true)}>
                 <Icon name="plus" size={16} />
                 {t("journal.manual.open")}
@@ -102,6 +108,7 @@ export function JournalScreen() {
           </div>
         }
     >
+      <RemovedBanner repo={repo} onRestored={reload} />
       {manual ? (
         <ManualForm
           repo={repo}
@@ -114,7 +121,7 @@ export function JournalScreen() {
       ) : null}
 
       {rows === null ? (
-        <Loading text={t("journal.loading")} error={error} onRetry={reload} />
+        <Loading text={t("journal.loading")} error={error} onRetry={reload} skeleton="list" />
       ) : rows.length === 0 ? (
         <>
         <Card>
@@ -138,8 +145,10 @@ export function JournalScreen() {
       ) : (
         <>
         <ImportCard repo={repo} onImported={reload} />
+        <DuplicatesCard repo={repo} rows={rows} onChanged={reload} />
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
+        <WeekEffortCard repo={repo} profile={profileRepo} rows={rows} today={todayLocal()} />
         {weeks.map((week) => (
           <Card key={week.weekStart} className="offscreen-skip flex flex-col gap-2" aria-labelledby={`week-${week.weekStart}`}>
             <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-2">

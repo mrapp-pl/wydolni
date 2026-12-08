@@ -9,9 +9,10 @@ import { createScopedT, createScopedTp, type ScopedMessages } from "@wydolni/ui-
 import { Button } from "@/components/ui/Button";
 import { downloadBlob } from "../../lib/download";
 import { runWalkIcsLabels } from "./run-walk-ics-labels";
+import { controlClass } from "@/components/ui/control";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
-const field = "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0";
+const field = controlClass();
 const STARTS: readonly [RunWalkStart, MessageKey][] = [
   ["zero", "plans.zero5k.ics.startZero"],
   ["break_long", "plans.zero5k.ics.startBreakLong"],

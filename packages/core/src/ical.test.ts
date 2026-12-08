@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildICalendar, escapeText, foldLine } from "./ical";
+import { buildFeed, buildICalendar, escapeText, foldLine } from "./ical";
 
 const now = new Date("2026-11-02T10:15:30.123Z");
 
@@ -89,5 +89,43 @@ describe("control character sanitising", () => {
     expect(find(ics, "UID:")).toBe("UID:abBEGIN:VEVENT@wydolni.app");
     expect(find(ics, "URL:")).toBe("URL:https://wydolni.app/xATTENDEE:evil");
     expect(unfold(ics).filter((l) => l.startsWith("ATTENDEE"))).toHaveLength(0);
+  });
+});
+
+describe("bad numeric input never throws", () => {
+  const good = { uid: "ok", summary: "Good", date: "2027-03-28", startTime: "09:00", durationMin: 95, weeklyCount: 4 };
+  const bad = (over: Record<string, unknown>) => ({ uid: "bad", summary: "Bad", date: "2027-03-28", startTime: "09:00", ...over });
+
+  it.each([Infinity, -Infinity, NaN, -5, 0, 1e9])("durationMin %s gives a valid event", (durationMin) => {
+    const ics = buildICalendar([bad({ durationMin }), good], { now });
+    const lines = unfold(ics);
+    expect(lines.filter((l) => l === "BEGIN:VEVENT")).toHaveLength(2);
+    expect(lines).toContain("DTEND;TZID=Europe/Warsaw:20270328T103500"); // other event intact
+    const ends = lines.filter((l) => l.startsWith("DTEND;TZID="));
+    expect(ends[0]).toMatch(/^DTEND;TZID=Europe\/Warsaw:20270(328|329)T\d{6}$/);
+  });
+
+  it("clamps durationMin to 24 h", () => {
+    const lines = unfold(buildICalendar([bad({ durationMin: 1e9 })], { now }));
+    expect(lines).toContain("DTEND;TZID=Europe/Warsaw:20270329T090000");
+  });
+
+  it.each([Infinity, NaN, -3, 0, 1])("weeklyCount %s emits no RRULE", (weeklyCount) => {
+    expect(buildICalendar([bad({ weeklyCount })], { now })).not.toContain("RRULE:FREQ=WEEKLY");
+  });
+
+  it("clamps weeklyCount to 520", () => {
+    expect(unfold(buildICalendar([bad({ weeklyCount: 1e9 })], { now }))).toContain("RRULE:FREQ=WEEKLY;COUNT=520");
+  });
+
+  it("feed: non-finite sequence becomes 0", () => {
+    const lines = unfold(buildFeed([bad({ sequence: Infinity }), bad({ uid: "b2", sequence: NaN })], { name: "x" }));
+    expect(lines.filter((l) => l === "SEQUENCE:0")).toHaveLength(2);
+  });
+
+  it("normal input is unchanged", () => {
+    const lines = unfold(buildICalendar([good], { now }));
+    expect(lines).toContain("RRULE:FREQ=WEEKLY;COUNT=4");
+    expect(lines).toContain("DTEND;TZID=Europe/Warsaw:20270328T103500");
   });
 });

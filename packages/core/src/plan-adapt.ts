@@ -72,7 +72,7 @@ const fiveMin = (s: number) => Math.max(20 * 60, Math.round(s / 300) * 300);
 
 export const isQualityDay = (d: Pick<AdaptDay, "unit" | "kind">) => d.kind === "run" && !!d.unit && getUnit(d.unit)?.quality === true;
 export const isLongDay = (d: Pick<AdaptDay, "unit" | "kind">) => d.kind === "run" && !!d.unit && getUnit(d.unit)?.long === true;
-const isHard = (d: AdaptDay) => d.kind === "race" || isQualityDay(d) || isLongDay(d);
+export const isHard = (d: AdaptDay) => d.kind === "race" || isQualityDay(d) || isLongDay(d);
 
 function scaled(d: AdaptDay, factor: number): { distanceKm: number; durationS: number } {
   return {

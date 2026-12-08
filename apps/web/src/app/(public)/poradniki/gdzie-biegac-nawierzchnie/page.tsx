@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { relatedForGuide } from "@wydolni/core/related-content";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/gdzie-biegac-nawierzchnie";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -79,12 +80,12 @@ export default function SurfacesGuidePage() {
       >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc(`guides.surfaces.${s}Title` as ContentKey)}</h2>
+          <SectionTitle size="lg">{tc(`guides.surfaces.${s}Title` as ContentKey)}</SectionTitle>
           <p className="text-md text-ink">{tc(`guides.surfaces.${s}Body` as ContentKey)}</p>
         </section>
       ))}
       <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.surfaces.tableTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.surfaces.tableTitle")}</SectionTitle>
         <ScrollRegion label={tc("guides.surfaces.tableTitle")} className="mt-2">
         <table className="w-full min-w-[32rem] text-left text-md text-ink">
           <caption className="sr-only">{tc("guides.surfaces.tableTitle")}</caption>

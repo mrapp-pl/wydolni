@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { dayRange } from "@wydolni/core/local-day";
 import { RECOVERY_DEFAULTS } from "@wydolni/core/recovery";
+import { parseSleepHours } from "@wydolni/core/sleep-hours";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -41,8 +42,16 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
   const checks = Object.fromEntries(
     (Object.keys(FIELDS) as Key[]).map((k) => [k, checkNumber(values[k], FIELDS[k].min, FIELDS[k].max)]),
   ) as Record<Key, ReturnType<typeof checkNumber>>;
+  // Sleep accepts "7,5", "7:30", "7h30", "450 min" (core), unlike the plain numeric fields.
+  const sleepText = values.sleep.trim();
+  const sleepHours = parseSleepHours(sleepText);
+  const sleepError = sleepText !== "" && sleepHours === null;
   const error = (k: Key) =>
-    submitted && checks[k].error
+    k === "sleep"
+      ? submitted && sleepError
+        ? t("nutrition.errors.sleep")
+        : undefined
+      : submitted && checks[k].error
       ? checks[k].error === "range"
         ? t("nutrition.errors.range", { min: FIELDS[k].min, max: FIELDS[k].max })
         : t("nutrition.errors.number")
@@ -52,12 +61,12 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
     e.preventDefault();
     setSubmitted(true);
     setStatus(null);
-    if (Object.values(checks).some((c) => c.error)) return;
+    if (sleepError || Object.entries(checks).some(([k, c]) => k !== "sleep" && c.error)) return;
     const round = (v: number | null) => (v === null ? null : Math.round(v));
     await repos.wellness.saveDay(data.day, {
       weight_kg: checks.weight.value,
       steps: round(checks.steps.value),
-      sleep_minutes: checks.sleep.value === null ? null : Math.round(checks.sleep.value * 60),
+      sleep_minutes: sleepHours === null ? null : Math.round(sleepHours * 60),
       resting_hr: round(checks.rhr.value),
       hrv_ms: checks.hrv.value,
       readiness: round(checks.readiness.value),
@@ -85,10 +94,10 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
         <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
           <Field label={t("nutrition.wellness.weight")} inputMode="decimal" numeric value={values.weight} onChange={set("weight")} error={error("weight")} />
           <Field label={t("nutrition.wellness.steps")} inputMode="numeric" numeric value={values.steps} onChange={set("steps")} error={error("steps")} />
-          <Field label={t("nutrition.wellness.sleep")} inputMode="decimal" numeric value={values.sleep} onChange={set("sleep")} error={error("sleep")} />
+          <Field label={t("nutrition.wellness.sleep")} inputMode="text" numeric value={values.sleep} onChange={set("sleep")} error={error("sleep")} />
           <Field label={t("nutrition.wellness.rhr")} inputMode="numeric" numeric value={values.rhr} onChange={set("rhr")} error={error("rhr")} />
           <Field label={t("nutrition.wellness.hrv")} inputMode="decimal" numeric value={values.hrv} onChange={set("hrv")} error={error("hrv")} />
-          <Field label={t("nutrition.wellness.readiness")} inputMode="numeric" numeric value={values.readiness} onChange={set("readiness")} error={error("readiness")} />
+          <Field label={t("nutrition.wellness.readiness")} inputMode="numeric" numeric enterKeyHint="done" value={values.readiness} onChange={set("readiness")} error={error("readiness")} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {/* Główna akcja ekranu żywienia to „Dodaj posiłek”; zapis dnia jest drugorzędny. */}

@@ -36,4 +36,12 @@ describe("touch targets", () => {
       expect(SMALL.test(text), `${file} no longer uses min-h-8/9: remove it from ALLOWED`).toBe(true);
     }
   });
+
+  // Stylus and touch laptops do not report pointer-coarse, so these controls are 44 px for every pointer (#1862).
+  it.each(["nutrition/QualityCard.tsx", "dashboard/GoalTiles.tsx", "nutrition/NutritionCalendar.tsx"])(
+    "%s has no min-h-8/9 controls left (min-h-11 for every pointer)",
+    (file) => {
+      expect(readFileSync(new URL(file, import.meta.url), "utf8")).not.toMatch(SMALL);
+    },
+  );
 });

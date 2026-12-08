@@ -108,17 +108,25 @@ export function crc32(bytes: Uint8Array): number {
 
 export type InflateRaw = (data: Uint8Array) => Promise<Uint8Array> | Uint8Array;
 
-/** Extracts one entry. Checks limits first, then size and CRC of the result; the inflate step is injected. */
-export async function extractZipEntry(bytes: Uint8Array, entry: ZipEntry, inflateRaw: InflateRaw): Promise<Uint8Array> {
+/**
+ * The stored (still compressed) bytes of one entry, after the encryption, method, ratio and bounds checks, but without a
+ * size cap: for callers that stream the inflated data instead of holding it (caller must enforce its own size cap).
+ */
+export function zipEntryRawData(bytes: Uint8Array, entry: ZipEntry): Uint8Array {
   if (entry.encrypted) throw new ZipError("ENCRYPTED");
   if (entry.method !== 0 && entry.method !== 8) throw new ZipError("METHOD");
-  if (entry.size > MAX_ZIP_ENTRY_MB * 1024 * 1024) throw new ZipError("TOO_BIG");
   if (entry.compressedSize > 0 && entry.size / entry.compressedSize > MAX_ZIP_RATIO) throw new ZipError("BOMB");
   const o = entry.localHeaderOffset;
   if (o + 30 > bytes.length || u32(bytes, o) !== 0x04034b50) throw new ZipError("CORRUPT");
   const start = o + 30 + u16(bytes, o + 26) + u16(bytes, o + 28);
   if (start + entry.compressedSize > bytes.length) throw new ZipError("TRUNCATED");
-  const raw = bytes.subarray(start, start + entry.compressedSize);
+  return bytes.subarray(start, start + entry.compressedSize);
+}
+
+/** Extracts one entry. Checks limits first, then size and CRC of the result; the inflate step is injected. */
+export async function extractZipEntry(bytes: Uint8Array, entry: ZipEntry, inflateRaw: InflateRaw): Promise<Uint8Array> {
+  if (entry.size > MAX_ZIP_ENTRY_MB * 1024 * 1024) throw new ZipError("TOO_BIG");
+  const raw = zipEntryRawData(bytes, entry);
   let data: Uint8Array;
   if (entry.method === 0) data = raw;
   else {

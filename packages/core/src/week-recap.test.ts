@@ -1,7 +1,7 @@
 import { addDays } from "./calendar";
 import { describe, expect, it } from "vitest";
-import { complianceOf, isRecapWindow, weekRecap, weightChangeKg, weekRecovery, weekStreak, forgivingStreak,
-  weekConsistency, streakSummary, streakShieldNote, streakExplainer, SHIELD_EVERY_WEEKS, type RecapDay } from "./week-recap";
+import { complianceOf, isRecapWindow, lastWeekRecapView, lastWeekStart, weekRecap, weightChangeKg, weekRecovery, weekStreak, forgivingStreak,
+  weekConsistency, complianceMark, streakSummary, streakShieldNote, streakExplainer, SHIELD_EVERY_WEEKS, type RecapDay } from "./week-recap";
 
 const plan = (distanceKm: number, durationS = 0, skipped = false) => ({ distanceKm, durationS, skipped });
 const done = (distanceKm: number, durationS = 0) => ({ distanceKm, durationS });
@@ -282,5 +282,70 @@ describe("streakExplainer", () => {
   });
   it("comeback wording invites, never counts zero", () => {
     expect(streakExplainer(streakSummary(["2026-09-01"], today))?.lines).toEqual(["comebackStart", "rule"]);
+  });
+});
+
+describe("lastWeekRecapView", () => {
+  const mon = "2026-12-07";
+  const start = lastWeekStart(mon);
+  const days = (runKm: number[], planKm: number[]): RecapDay[] =>
+    Array.from({ length: 7 }, (_, i) => ({
+      date: addDays(start, i),
+      planned: planKm[i] ? plan(planKm[i]!) : null,
+      done: runKm[i] ? done(runKm[i]!) : null,
+    }));
+  const base = { today: mon, weekBeforeKm: 20, activeDates: [addDays(start, 1)], wellness: null };
+
+  it("covers the previous Monday-Sunday and is shown only Monday to Wednesday", () => {
+    expect(start).toBe("2026-11-30");
+    expect(lastWeekRecapView({ ...base, today: "2026-12-10", days: days([5], [5]) })).toBeNull();
+    expect(lastWeekRecapView({ ...base, today: "2026-12-09", days: days([5], [5]) })).not.toBeNull();
+    expect(lastWeekRecapView({ ...base, days: days([5], [5]) })?.recap.doneKm).toBe(5);
+  });
+
+  it("is hidden when last week had neither a plan nor a run", () => {
+    expect(lastWeekRecapView({ ...base, days: days([], []) })).toBeNull();
+  });
+
+  it("picks the hint from compliance and resting HR", () => {
+    expect(lastWeekRecapView({ ...base, days: days([1, 0], [10, 10]) })?.hint).toBe("low");
+    expect(lastWeekRecapView({ ...base, days: days([10, 10], [10, 10]) })?.hint).toBe("good");
+    expect(lastWeekRecapView({ ...base, days: days([10, 10, 10], [10, 10, 10, 10]) })?.hint).toBeNull();
+  });
+
+  it("without the health consent (wellness null) shows no recovery or weight", () => {
+    const v = lastWeekRecapView({ ...base, days: days([5], [5]) });
+    expect(v?.recovery).toBeNull();
+    expect(v?.weightChangeKg).toBeNull();
+  });
+
+  it("with consent computes weight change and recovery from the rows", () => {
+    const wellness = [
+      { day: addDays(start, 0), weight_kg: 70.4, resting_hr: 50, sleep_minutes: 420 },
+      { day: addDays(start, 6), weight_kg: 70.0, resting_hr: 52, sleep_minutes: 450 },
+    ];
+    const v = lastWeekRecapView({ ...base, days: days([5], [5]), wellness });
+    expect(v?.weightChangeKg).toBe(-0.4);
+    expect(v?.recovery).not.toBeNull();
+  });
+
+  it("flags a resting HR 5+ bpm above the personal baseline", () => {
+    const wellness = [
+      ...Array.from({ length: 21 }, (_, i) => ({ day: addDays(start, -1 - i), resting_hr: 50 })),
+      ...Array.from({ length: 5 }, (_, i) => ({ day: addDays(start, i), resting_hr: 58 })),
+    ];
+    const v = lastWeekRecapView({ ...base, days: days([10, 10, 10], [10, 10, 10, 10]), wellness });
+    expect(v?.hint).toBe("rhrUp");
+  });
+});
+
+describe("complianceMark", () => {
+  it("gives each judged status a distinct shape and unjudged days none", () => {
+    expect(complianceMark("good")).toBe("✓");
+    expect(complianceMark("close")).toBe("≈");
+    expect(complianceMark("extra")).toBe("+");
+    expect(complianceMark("off")).toBe("✕");
+    expect(complianceMark("missed")).toBe("✕");
+    for (const s of ["pending", "skipped", "none"] as const) expect(complianceMark(s)).toBe("");
   });
 });

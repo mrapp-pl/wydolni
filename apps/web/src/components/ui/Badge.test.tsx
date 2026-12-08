@@ -17,6 +17,11 @@ describe("Badge", () => {
     expect(renderToStaticMarkup(<Badge tone="outline">a</Badge>)).toContain("border-line");
     expect(renderToStaticMarkup(<Badge icon={<i />}>a</Badge>)).toContain('aria-hidden="true"');
   });
+  it("has plan-unit tones for race day, quality and long sessions", () => {
+    expect(renderToStaticMarkup(<Badge tone="ink">a</Badge>)).toContain("bg-ink text-bg");
+    expect(renderToStaticMarkup(<Badge tone="moveStrong">a</Badge>)).toContain("bg-move text-on-accent");
+    expect(renderToStaticMarkup(<Badge tone="moveTint">a</Badge>)).toContain("bg-move/22 text-ink");
+  });
   it("is re-exported from the plan UI kit (single implementation)", async () => {
     const plan = await import("@/components/plan/ui");
     expect(plan.Badge).toBe(Badge);

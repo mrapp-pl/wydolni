@@ -1,39 +1,33 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useEffect, useState } from "react";
 import type { Split } from "@wydolni/core/activity-analysis";
-import { pacingPlan } from "@wydolni/core/race-plan";
-import { raceReview, type RaceReview } from "@wydolni/core/race-review";
 import { formatDuration, formatSignedDuration } from "@wydolni/core/time";
-import { createRacesRepo, readPacing } from "@wydolni/data/races";
+import { createRacesRepo } from "@wydolni/data/races";
+import { loadRaceReview, type LoadedRaceReview } from "@wydolni/data/race-review-load";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { getStore } from "@/lib/data";
 
-type Loaded = { raceName: string; review: RaceReview };
 
 /**
  * „Po starcie”: karta w szczególe aktywności, którą oznaczono jako wynik startu. Wynik `raceReview` z core;
  * bez karty, gdy aktywność nie jest powiązana ze startem, nie ma splitów, plan się nie zgadza albo dane są ze Stravy.
  */
 export function RaceReviewCard({ activityId, source, splits }: { activityId: string; source: string; splits: readonly Split[] }) {
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [loaded, setLoaded] = useState<LoadedRaceReview | null>(null);
 
   useEffect(() => {
     let alive = true;
-    void (async () => {
-      const repo = createRacesRepo(getStore());
-      const result = (await repo.allResults()).find((r) => r.activity_id === activityId);
-      const race = result ? await repo.get(result.race_id) : null;
-      if (!alive || !race) return;
-      const targetS = race.goal_time_s ?? race.predicted_time_s ?? undefined;
-      const plan = pacingPlan({ distanceKm: race.distance_m / 1000, ...(targetS ? { targetS } : {}) });
-      if (!plan) return;
-      const gain = readPacing(race.pacing_plan).elevationGainM;
-      const review = raceReview({ splits, plan, source, ...(gain !== undefined ? { profile: { elevationGainM: gain } } : {}) });
-      if (alive && review) setLoaded({ raceName: race.name, review });
-    })();
+    void loadRaceReview(createRacesRepo(getStore()), { activityId, source, splits })
+      .then((result) => {
+        if (alive) setLoaded(result);
+      })
+      .catch(() => {
+        // No card on a read error: the rest of the page stays usable.
+      });
     return () => {
       alive = false;
     };
@@ -43,10 +37,7 @@ export function RaceReviewCard({ activityId, source, splits }: { activityId: str
   const { review, raceName } = loaded;
   return (
     <Card className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-ink">{t("journal.raceReview.title")}</h2>
-        <p className="text-sm text-muted">{t("journal.raceReview.note", { race: raceName })}</p>
-      </header>
+      <SectionTitle size="lg" note={t("journal.raceReview.note", { race: raceName })}>{t("journal.raceReview.title")}</SectionTitle>
       <ul className="flex max-w-prose flex-col gap-1 text-md text-ink">
         {review.summary.map((line) => (
           <li key={line}>{line}</li>

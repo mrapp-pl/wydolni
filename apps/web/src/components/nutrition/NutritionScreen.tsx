@@ -1,29 +1,38 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { isDay } from "@wydolni/core/local-day";
+import { useEffect, useState } from "react";
+import { addDays, isDay } from "@wydolni/core/local-day";
+import { withoutPending } from "@wydolni/core/pending-delete";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
-import { Card } from "@/components/ui/Card";
+import { Loading } from "@/components/plan/ui";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
+import { BackfillCard } from "./BackfillCard";
 import { DateNav } from "./DateNav";
-import { DayTargetCard } from "./DayTargetCard";
+import { DayTargetCard, FuelHintLine } from "./DayTargetCard";
+import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { ExportCard } from "./ExportCard";
+import { CsvImportCard } from "./CsvImportCard";
 import { FoodsCard } from "./FoodsCard";
 import { MealsCard } from "./MealsCard";
 import { computeDay, useDayData, useRepos } from "./model";
 import { QualityCard } from "./QualityCard";
 import { SettingsCard } from "./SettingsCard";
+import { useSwipeStep } from "@/lib/use-swipe-step";
 import { useToday } from "./ui";
 import { WaterCard } from "./WaterCard";
 import { WeekSummaryCard } from "./WeekSummaryCard";
 import { WellnessCard } from "./WellnessCard";
 import { CARD_SURFACE } from "@/components/ui/Card";
+import { usePendingDelete } from "@/lib/usePendingDelete";
+
+/** Long enough to find the button with a keyboard or a screen reader. */
+const UNDO_WINDOW_MS = 8000;
 
 /**
  * Ekran „Żywienie” na jednym ekranie (kokpit): po lewej bilans dnia i posiłki, po prawej woda, jakość dnia oraz
@@ -46,32 +55,54 @@ export function NutritionScreen() {
   const day = picked ?? (fromLink && isDay(fromLink) ? fromLink : today);
   const repos = useRepos();
   const { states } = useConsents();
-  const { data, reload } = useDayData(repos, day, states ? states.health_data.granted : null);
+  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null);
+  // Phone: swipe sideways to the next / previous day (the arrows stay); forms and sideways-scrolling rows are left alone.
+  const swipe = useSwipeStep((dir) => {
+    if (day) setPicked(addDays(day, dir) === today ? null : addDays(day, dir));
+  });
+
+  // Deleting a meal hides it at once; the real delete runs when the undo window ends, the day changes or the page is left.
+  const pending = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload, UNDO_WINDOW_MS);
+  const flushPending = pending.flush;
+  useEffect(() => () => flushPending(), [day, flushPending]);
 
   if (!day || !data) {
     return (
       <PanelPage title={t("panel.nutrition.title")} backToMore>
-        <Card>
-          <p className="text-sm text-muted" role="status">
-            {t("common.loading")}
-          </p>
-        </Card>
+        <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />
       </PanelPage>
     );
   }
 
-  const model = computeDay(data);
+  const shown = { ...data, meals: withoutPending(data.meals, pending.state) };
+  const model = computeDay(shown);
+  const lastRemovedId = pending.state.pending[pending.state.pending.length - 1];
+  const lastRemoved = lastRemovedId ? data.meals.find((m) => m.id === lastRemovedId) : undefined;
 
   return (
-    <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={setPicked} />} backToMore>
-      <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
+    <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={(d) => setPicked(d === today ? null : d)} />} backToMore>
+      {/* The chips jump to cards that sit behind the consents, so they only show once both are granted. */}
+      {states?.nutrition_data.granted && states.health_data.granted ? (
+        <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
+      ) : null}
 
-      <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" {...swipe}>
         <div className="flex min-w-0 flex-col gap-4">
           <ConsentGate purpose="nutrition_data">
             {!data.settings ? <SettingsCard settings={null} profile={data.profile} day={day} repos={repos} onSaved={reload} /> : null}
             <DayTargetCard key={`target-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
-            <MealsCard key={`meals-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
+            {model.fuelHint ? <FuelHintLine hint={model.fuelHint} /> : null}
+            {model.recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={model.recoveryNote} day={day} /> : null}
+            <MealsCard
+              key={`meals-${day}`}
+              data={shown}
+              model={model}
+              repos={repos}
+              onSaved={reload}
+              onRemove={pending.schedule}
+              removed={lastRemoved ? { id: lastRemoved.id, name: lastRemoved.name } : null}
+              onUndoRemove={pending.undo}
+            />
           </ConsentGate>
         </div>
         <div className="flex min-w-0 flex-col gap-4">
@@ -79,6 +110,7 @@ export function NutritionScreen() {
           <ConsentGate purpose="nutrition_data" fallback={null}>
             <WaterCard data={data} model={model} repos={repos} onSaved={reload} />
             <QualityCard model={model} />
+            {today ? <BackfillCard today={today} repos={repos} onPick={setPicked} /> : null}
             <WeekSummaryCard data={data} repos={repos} health={states ? states.health_data.granted : false} />
           </ConsentGate>
           <ConsentGate purpose="health_data">
@@ -99,6 +131,7 @@ export function NutritionScreen() {
               {data.settings ? (
                 <SettingsCard settings={data.settings} profile={data.profile} day={day} repos={repos} onSaved={reload} goalDriven={model.energySource === "goal"} />
               ) : null}
+              <CsvImportCard repos={repos} onSaved={reload} />
               <ExportCard day={day} repos={repos} />
             </div>
           </div>

@@ -24,6 +24,7 @@ import { InShort } from "@/components/article/InShort";
 import { NextStepCard } from "@/components/article/NextStepCard";
 import { FreeNote } from "@/components/site/FreeNote";
 import { PRERENDERED, prerenderSubset } from "@/lib/prerender";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 // Zamknięta lista adresów (jak /kalkulatory/[slug]): nieznany adres → HTTP 404 z `noindex`.
 // Przy budowie tylko wybrane adresy (lib/prerender.ts); pozostałe renderują się przy pierwszym wejściu i trafiają do pamięci ISR.
@@ -156,7 +157,7 @@ export default async function RaceTargetPage({ params }: PageProps<"/tempo/[slug
 
   const [nextLink, ...moreLinks] = calcLinks.filter((l) => l.href !== "/tempo");
   const others = RACE_TARGETS.filter((r) => r.slug !== target.slug);
-  const pill = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+  const pill = PILL_LINK;
 
   return (
     <div className={PAGE_STACK}>

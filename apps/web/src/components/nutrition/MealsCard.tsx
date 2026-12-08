@@ -1,22 +1,38 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { addDays, isDay } from "@wydolni/core/local-day";
+import { copyOverlap, copySourceDays, defaultCopySource, MAX_COPY_RANGE_DAYS, MIN_COPY_RANGE_DAYS, planRangeCopy, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
-import { MEAL_TYPES, mealToItem, type LastMeal, type Meal, type MealType } from "@wydolni/data/nutrition";
+import { mealTimeline } from "@wydolni/core/meal-timeline";
+import { templateTotals } from "@wydolni/core/meal-template";
+import { MEAL_TYPES, mealToItem, parseTemplateItems, type LastMeal, type Meal, type MealTemplate, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
-import { dayLabel } from "@/components/plan/format";
+import { dayLabel, durationLabel } from "@/components/plan/format";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
+import { useSave } from "@/components/ui/useSave";
 import { AddMealForm } from "./AddMealForm";
 import { fmt } from "./format";
 import { MealEditForm } from "./MealEditForm";
 import type { DayData, DayModel, Repos } from "./model";
-import { EditIcon, Kcal, RemoveIcon, SectionTitle, Select, SmallButton } from "./ui";
+import { EditIcon, Kcal, RemoveIcon, SectionTitle, Segmented, Select, SmallButton } from "./ui";
+import { EmptyState } from "@/components/ui/EmptyState";
 
-type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
+type Props = {
+  data: DayData;
+  model: DayModel;
+  repos: Repos;
+  onSaved: () => void;
+  /** Hides the meal now and deletes it after the undo window (see `usePendingDelete`). */
+  onRemove: (id: string) => void;
+  /** The meal removed last and still undoable, or null. */
+  removed: { id: string; name: string } | null;
+  onUndoRemove: (id: string) => void;
+};
 
 function amount(meal: Meal): string | null {
   const grams = meal.grams !== null ? t("nutrition.grams", { value: fmt(meal.grams, 0) }) : null;
@@ -33,44 +49,266 @@ function reasonsText(group: MealGroup): string | null {
   return notes.length > 0 ? notes.map((code) => t(`nutrition.quality.reasons.${code}`)).join(" · ") : null;
 }
 
-/** Kopiowanie z innego dnia (domyślnie z wczoraj) albo z tego dnia na inny: cały dzień albo jedna pora. */
-function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: (message: string, undoIds?: string[]) => void }) {
-  const [direction, setDirection] = useState<"from" | "to">("from");
-  const [other, setOther] = useState(addDays(day, -1));
-  const [what, setWhat] = useState<"all" | MealType>("all");
+/** What is left of today's target (kcal and protein); null without a target. */
+function remainingOf(model: DayModel): { kcal: number; proteinG: number } | null {
+  if (!model.target) return null;
+  return { kcal: model.target.kcal - model.eaten.kcal, proteinG: model.target.macros.proteinG - model.eaten.proteinG };
+}
 
-  function changeDirection(next: "from" | "to") {
-    setDirection(next);
-    setOther(addDays(day, next === "from" ? -1 : 1));
+/**
+ * Copy from another day onto this one (or from this day onto another): pick a day that has meals (preselected: the
+ * same weekday last week, else yesterday), tick the meal types, and confirm when the copy would duplicate entries.
+ */
+export function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; onDone: (message: string, undoIds?: string[]) => void }) {
+  const [log, setLog] = useState<FoodLogEntry[] | null>(null);
+  const [direction, setDirection] = useState<"from" | "to" | "range">("from");
+  const [picked, setPicked] = useState("");
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [confirming, setConfirming] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    repos.nutrition
+      .copyLog(day)
+      .then((entries) => active && setLog(entries))
+      .catch(() => active && setLoadFailed(true));
+    return () => {
+      active = false;
+    };
+  }, [repos, day, attempt]);
+
+  const sources = useMemo(() => copySourceDays(log ?? [], day), [log, day]);
+  const other = direction === "from" ? (sources.some((s) => s.day === picked) ? picked : (defaultCopySource(sources, day) ?? "")) : picked || addDays(day, 1);
+  const fromDay = direction === "from" ? other : day;
+  const toDay = direction === "from" ? day : other;
+  const present = MEAL_TYPES.filter((type) => (log ?? []).some((e) => e.day === fromDay && e.mealType === type));
+  const chosen = present.filter((type) => !skipped.includes(type));
+  const valid = isDay(other) && other !== day && chosen.length > 0;
+  const overlap = valid ? copyOverlap(log ?? [], fromDay, toDay, chosen) : 0;
+
+  function reset(next: { direction?: "from" | "to" | "range"; picked?: string }) {
+    if (next.direction) setDirection(next.direction);
+    setPicked(next.picked ?? "");
+    setSkipped([]);
+    setConfirming(false);
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!isDay(other) || other === day) return;
-    const [fromDay, toDay] = direction === "from" ? [other, day] : [day, other];
-    const ids = await repos.nutrition.copyMealsTracked(fromDay, toDay, { fromType: what === "all" ? null : what });
+  async function copy() {
+    setCopyFailed(false);
+    const ids: string[] = [];
+    try {
+      for (const type of chosen) ids.push(...(await repos.nutrition.copyMealsTracked(fromDay, toDay, { fromType: type })));
+    } catch {
+      // Some types may already be copied: refresh is the parent's job via onDone; here just say it failed and keep the form.
+      setCopyFailed(true);
+      return;
+    }
     if (ids.length === 0) return onDone(t("nutrition.meals.copyNothing"));
-    onDone(direction === "from" ? t("nutrition.meals.copied", { count: ids.length }) : t("nutrition.meals.copiedTo", { count: ids.length, day: other }), ids);
+    onDone(direction === "from" ? tp("nutrition.meals.copied", ids.length) : tp("nutrition.meals.copiedTo", ids.length, { day: other }), ids);
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!valid) return;
+    if (overlap > 0 && !confirming) return setConfirming(true);
+    void copy();
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-control border border-line p-4">
+        <p role="alert" className="text-md text-ink">
+          {t("nutrition.meals.copyLoadFailed")}
+        </p>
+        <Button variant="secondary" onClick={() => {
+            setLoadFailed(false);
+            setAttempt((n) => n + 1);
+          }}>
+          {t("common.retry")}
+        </Button>
+      </div>
+    );
+  }
+  if (log === null) {
+    return (
+      <p role="status" className="rounded-control border border-line p-4 text-md text-muted">
+        {t("nutrition.meals.copyLoading")}
+      </p>
+    );
+  }
+  if (direction === "from" && sources.length === 0) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-control border border-line p-4">
+        <p role="status" className="text-md text-muted">
+          {t("nutrition.meals.copyNoSources")}
+        </p>
+        <Button variant="secondary" onClick={() => reset({ direction: "to" })}>
+          {t("nutrition.meals.copyDirTo")}
+        </Button>
+      </div>
+    );
+  }
+
+  const directionSelect = (
+    <Select label={t("nutrition.meals.copyDirection")} value={direction} onChange={(e) => reset({ direction: e.target.value as "from" | "to" | "range" })} className="min-w-0 basis-56">
+      <option value="from">{t("nutrition.meals.copyDirFrom")}</option>
+      <option value="to">{t("nutrition.meals.copyDirTo")}</option>
+      <option value="range">{t("nutrition.meals.copyDirRange")}</option>
+    </Select>
+  );
+  if (direction === "range") return <RangeCopyForm day={day} log={log} repos={repos} onDone={onDone} directionSelect={directionSelect} />;
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-control border border-line p-4" aria-label={t("nutrition.meals.copyDay")}>
+      <div className="flex flex-wrap items-end gap-3">
+        {directionSelect}
+        {direction === "from" ? (
+          <Select label={t("nutrition.meals.copyPickDay")} value={other} onChange={(e) => reset({ picked: e.target.value })} className="min-w-0 basis-56">
+            {sources.map((s) => (
+              <option key={s.day} value={s.day}>
+                {t("nutrition.meals.copyDayOption", { day: dayLabel(s.day), entries: tp("nutrition.meals.copyEntries", s.count) })}
+              </option>
+            ))}
+          </Select>
+        ) : (
+          <Field label={t("nutrition.meals.copyTo")} type="date" value={other} onChange={(e) => reset({ picked: e.target.value })} className="min-w-0 basis-44" />
+        )}
+      </div>
+      <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+        <legend className="text-sm font-medium text-ink">{t("nutrition.meals.copyWhichMeals")}</legend>
+        {present.map((type) => (
+          <label key={type} className="flex min-h-11 items-center gap-2 text-md text-ink">
+            <input
+              type="checkbox"
+              checked={!skipped.includes(type)}
+              onChange={(e) => {
+                setSkipped(e.target.checked ? skipped.filter((s) => s !== type) : [...skipped, type]);
+                setConfirming(false);
+              }}
+              className="size-5 accent-accent"
+            />
+            {t(`nutrition.meals.types.${type}`)}
+          </label>
+        ))}
+      </fieldset>
+      {present.length > 0 && chosen.length === 0 ? (
+        <p role="status" className="text-sm text-muted">
+          {t("nutrition.meals.copyPickMeal")}
+        </p>
+      ) : null}
+      {confirming ? (
+        <p role="alert" className="text-md text-ink">
+          {tp("nutrition.meals.copyAlready", overlap)}
+        </p>
+      ) : null}
+      {copyFailed ? (
+        <p role="alert" className="text-md text-ink">
+          {t("nutrition.meals.copyFailed")}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="secondary" disabled={!valid}>
+          {confirming ? t("nutrition.meals.copyAnyway") : t("nutrition.meals.copySubmit")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Copy 2–7 consecutive days onto the days starting at a chosen date: meal types and times stay, days that already
+ * have entries are skipped or topped up (the user picks and sees which), a failure rolls the new entries back, and
+ * `onDone` gets the new ids so the parent can offer an undo. The plan comes from `planRangeCopy` in core.
+ */
+function RangeCopyForm({ day, log, repos, onDone, directionSelect }: { day: string; log: FoodLogEntry[]; repos: Repos; onDone: (message: string, undoIds?: string[]) => void; directionSelect: ReactNode }) {
+  const [fromStart, setFromStart] = useState(addDays(day, -7));
+  const [days, setDays] = useState(7);
+  const [toStart, setToStart] = useState(day);
+  const [onExisting, setOnExisting] = useState<"skip" | "merge">("skip");
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const plan = useMemo(() => planRangeCopy(log, { fromStart, days, toStart, onExisting }), [log, fromStart, days, toStart, onExisting]);
+  const valid = isDay(fromStart) && isDay(toStart) && fromStart !== toStart;
+
+  async function copy() {
+    setFailed(false);
+    setBusy(true);
+    const ids: string[] = [];
+    try {
+      for (const d of plan.days) if (!d.skipped) ids.push(...(await repos.nutrition.copyMealsTracked(d.fromDay, d.toDay)));
+    } catch {
+      // All or nothing: take back what this run already added, so a retry does not duplicate it.
+      await repos.nutrition.removeMeals(ids).catch(() => undefined);
+      setFailed(true);
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
+    if (ids.length === 0) return onDone(t("nutrition.meals.copyNothing"));
+    onDone(tp("nutrition.meals.copiedRange", ids.length, { days: plan.copiedDays }), ids);
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-end gap-3 rounded-control border border-line p-4" aria-label={t("nutrition.meals.copyDay")}>
-      <Select label={t("nutrition.meals.copyDirection")} value={direction} onChange={(e) => changeDirection(e.target.value as "from" | "to")} className="min-w-0 basis-56">
-        <option value="from">{t("nutrition.meals.copyDirFrom")}</option>
-        <option value="to">{t("nutrition.meals.copyDirTo")}</option>
-      </Select>
-      <Field label={t(direction === "from" ? "nutrition.meals.copyFrom" : "nutrition.meals.copyTo")} type="date" value={other} max={direction === "from" ? day : undefined} onChange={(e) => setOther(e.target.value)} className="min-w-0 basis-44" />
-      <Select label={t("nutrition.meals.copyWhat")} value={what} onChange={(e) => setWhat(e.target.value as "all" | MealType)} className="min-w-0 basis-48">
-        <option value="all">{t("nutrition.meals.copyAll")}</option>
-        {MEAL_TYPES.map((type) => (
-          <option key={type} value={type}>
-            {t(`nutrition.meals.types.${type}`)}
-          </option>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (plan.entries > 0 && !busy) void copy();
+      }}
+      className="flex flex-col gap-3 rounded-control border border-line p-4"
+      aria-label={t("nutrition.meals.copyDay")}
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        {directionSelect}
+        <Field label={t("nutrition.meals.copyRangeFrom")} type="date" value={fromStart} onChange={(e) => setFromStart(e.target.value)} className="min-w-0 basis-44" />
+        <Select label={t("nutrition.meals.copyRangeDays")} value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="min-w-0 basis-32">
+          {Array.from({ length: MAX_COPY_RANGE_DAYS - MIN_COPY_RANGE_DAYS + 1 }, (_, i) => MIN_COPY_RANGE_DAYS + i).map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </Select>
+        <Field label={t("nutrition.meals.copyRangeTo")} type="date" value={toStart} onChange={(e) => setToStart(e.target.value)} className="min-w-0 basis-44" />
+      </div>
+      <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+        <legend className="text-sm font-medium text-ink">{t("nutrition.meals.copyRangeExisting")}</legend>
+        {(["skip", "merge"] as const).map((mode) => (
+          <label key={mode} className="flex min-h-11 items-center gap-2 text-md text-ink">
+            <input type="radio" name="range-existing" checked={onExisting === mode} onChange={() => setOnExisting(mode)} className="size-5 accent-accent" />
+            {t(`nutrition.meals.copyRangeExisting_${mode}`)}
+          </label>
         ))}
-      </Select>
-      <Button type="submit" variant="secondary">
-        {t("nutrition.meals.copySubmit")}
-      </Button>
+      </fieldset>
+      {!valid ? (
+        <p role="status" className="text-sm text-muted">
+          {t("nutrition.meals.copyRangeInvalid")}
+        </p>
+      ) : plan.days.length === 0 ? (
+        <p role="status" className="text-sm text-muted">
+          {t("nutrition.meals.copyRangeEmpty")}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-md text-ink" aria-label={t("nutrition.meals.copyRangePlan")}>
+          {plan.days.map((d) => (
+            <li key={d.fromDay}>
+              {t("nutrition.meals.copyRangeRow", { from: dayLabel(d.fromDay), to: dayLabel(d.toDay), entries: tp("nutrition.meals.copyEntries", d.count) })}
+              {d.skipped ? ` — ${t("nutrition.meals.copyRangeSkipped")}` : d.existing > 0 ? ` — ${t("nutrition.meals.copyRangeMerged")}` : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+      {failed ? (
+        <p role="alert" className="text-md text-ink">
+          {t("nutrition.meals.copyFailed")}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="secondary" disabled={!valid || plan.entries === 0 || busy}>
+          {t("nutrition.meals.copySubmit")}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -141,40 +379,123 @@ function LastMeals({ items, day, onAdd }: { items: LastMeal[]; day: string; onAd
   );
 }
 
-export function MealsCard({ data, model, repos, onSaved }: Props) {
+/** Most templates shown for one-tap adding on the day screen; the full list stays in the add-meal form. */
+export const QUICK_TEMPLATE_LIMIT = 4;
+
+/** Saved templates: one tap adds the template to the day at normal size (editable afterwards, undo offered). */
+function QuickTemplates({ templates, onAdd }: { templates: MealTemplate[]; onAdd: (tpl: MealTemplate) => void }) {
+  if (templates.length === 0) return null;
+  return (
+    <section aria-labelledby="quick-templates-title" className="flex flex-col gap-1">
+      <h3 id="quick-templates-title" className="text-sm font-semibold text-muted">
+        {t("nutrition.meals.quickTemplatesTitle")}
+      </h3>
+      <ul className="flex flex-col">
+        {templates.slice(0, QUICK_TEMPLATE_LIMIT).map((tpl) => (
+          <li key={tpl.id} className="flex items-center gap-2 border-b border-line py-2 last:border-b-0">
+            <span className="min-w-0 flex-1 truncate text-md text-ink">{tpl.name}</span>
+            <Kcal value={fmt(templateTotals(parseTemplateItems(tpl.items)).kcal, 0)} className="px-1 text-md text-muted" />
+            <Button variant="secondary" size="sm" onClick={() => onAdd(tpl)} aria-label={t("nutrition.add.addTemplateItem", { name: tpl.name })}>
+              {t("nutrition.add.addTemplate")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUndoRemove }: Props) {
   const [adding, setAdding] = useState(false);
   const [copying, setCopying] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [undoIds, setUndoIds] = useState<string[]>([]);
+  const [view, setView] = useState<"list" | "timeline">("list");
+
+  // One write at a time (double taps are ignored); a failed write shows an error and refreshes nothing.
+  const { busy, error: saveFailed, run } = useSave();
 
   async function undoCopy() {
-    await repos.nutrition.removeMeals(undoIds);
-    setUndoIds([]);
-    setStatus(null);
-    onSaved();
-  }
-
-  async function remove(id: string) {
-    await repos.nutrition.removeMeal(id);
-    onSaved();
+    await run(async () => {
+      await repos.nutrition.removeMeals(undoIds);
+      setUndoIds([]);
+      setStatus(null);
+      onSaved();
+    });
   }
 
   async function addLast(item: LastMeal, when: string) {
-    await repos.nutrition.copyMeals(item.fromDay, data.day, { fromType: item.type });
-    setStatus(t("nutrition.meals.lastAdded", { meal: t(`nutrition.meals.types.${item.type}`), when }));
-    onSaved();
+    await run(async () => {
+      await repos.nutrition.copyMeals(item.fromDay, data.day, { fromType: item.type });
+      setStatus(t("nutrition.meals.lastAdded", { meal: t(`nutrition.meals.types.${item.type}`), when }));
+      onSaved();
+    });
+  }
+
+  async function addTemplate(tpl: MealTemplate) {
+    await run(async () => {
+      const ids = await repos.nutrition.applyTemplateTracked(tpl.id, data.day);
+      if (ids.length === 0) return;
+      setUndoIds(ids);
+      setStatus(t("nutrition.add.templateAdded", { name: tpl.name }));
+      onSaved();
+    });
   }
 
   // Pory już zapisane tego dnia nie są podpowiadane; najwyżej cztery, w kolejności pór dnia.
   const lastMeals = data.lastMeals.filter((l) => !model.groups.some((g) => g.type === l.type)).slice(0, 4);
 
   async function copyYesterday() {
-    const count = await repos.nutrition.copyMeals(addDays(data.day, -1), data.day);
-    setStatus(count > 0 ? t("nutrition.meals.copied", { count }) : t("nutrition.meals.copyNothing"));
-    onSaved();
+    await run(async () => {
+      const count = await repos.nutrition.copyMeals(addDays(data.day, -1), data.day);
+      setStatus(count > 0 ? tp("nutrition.meals.copied", count) : t("nutrition.meals.copyNothing"));
+      onSaved();
+    });
   }
+
+  /** One meal line (edit form while editing); `typeLabel` is shown on the timeline, where meals are not grouped by type. */
+  function mealRow(m: Meal, typeLabel?: string) {
+    if (editing === m.id) {
+      return (
+        <li key={m.id} className="py-2">
+          <MealEditForm
+            meal={m}
+            data={data}
+            repos={repos}
+            onDone={() => {
+              setEditing(null);
+              onSaved();
+            }}
+          />
+        </li>
+      );
+    }
+    return (
+      <li key={m.id} className="flex items-center gap-1 border-b border-line py-2 last:border-b-0">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-md text-ink">{m.name}</span>
+          <span className="font-numeric text-sm text-muted">
+            {[typeLabel, amount(m), t("nutrition.macroLine", { protein: fmt(m.protein_g ?? 0), carbs: fmt(m.carbs_g ?? 0), fat: fmt(m.fat_g ?? 0) })]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </div>
+        <Kcal value={fmt(m.kcal ?? 0, 0)} className="px-1 text-md font-semibold text-ink" />
+        <SmallButton onClick={() => setEditing(m.id)} aria-label={t("nutrition.meals.edit", { name: m.name })}>
+          <EditIcon />
+        </SmallButton>
+        <SmallButton disabled={busy} onClick={() => onRemove(m.id)} aria-label={t("nutrition.removeItem", { name: m.name })}>
+          <RemoveIcon />
+        </SmallButton>
+      </li>
+    );
+  }
+
+  // Timeline: every meal of the day in type order (so untimed ones keep it), then grouped by time eaten.
+  const timeline = useMemo(() => mealTimeline(model.groups.flatMap((g) => g.meals)), [model.groups]);
+  const typeLabelOf = (m: Meal) => t(`nutrition.meals.types.${m.meal_type}`);
 
   return (
     <Card id="meals" className="scroll-mt-20 flex flex-col gap-4" aria-labelledby="meals-title">
@@ -190,6 +511,19 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
         </div>
       </div>
 
+      {model.groups.length > 0 ? (
+        <Segmented
+          label={t("nutrition.meals.view.label")}
+          hideLabel
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "list", label: t("nutrition.meals.view.list") },
+            { value: "timeline", label: t("nutrition.meals.view.timeline") },
+          ]}
+        />
+      ) : null}
+
       {copying ? (
         <CopyPanel
           day={data.day}
@@ -203,7 +537,7 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
         />
       ) : null}
 
-      {adding ? <AddMealForm data={data} repos={repos} onClose={() => setAdding(false)} onSaved={onSaved} /> : null}
+      {adding ? <AddMealForm data={data} repos={repos} remaining={remainingOf(model)} onClose={() => setAdding(false)} onSaved={onSaved} /> : null}
 
       {status ? (
         <p role="status" className="flex flex-wrap items-center gap-3 text-md text-ink">
@@ -216,12 +550,52 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
         </p>
       ) : null}
 
-      {model.groups.length === 0 ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-md text-muted">{t("nutrition.meals.empty")}</p>
-          <Button variant="secondary" onClick={() => void copyYesterday()}>
-            {t("nutrition.meals.copyFromYesterday")}
+      {saveFailed ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
+
+      {removed ? (
+        <p role="status" className="flex flex-wrap items-center gap-3 text-md text-ink">
+          {t("nutrition.meals.removed", { name: removed.name })}
+          <Button variant="ghost" onClick={() => onUndoRemove(removed.id)}>
+            {t("nutrition.meals.undo")}
           </Button>
+        </p>
+      ) : null}
+
+      {model.groups.length === 0 ? (
+        <EmptyState
+          icon="nutrition"
+          text={t("nutrition.meals.empty")}
+          action={
+            <Button variant="secondary" disabled={busy} onClick={() => void copyYesterday()}>
+              {t("nutrition.meals.copyFromYesterday")}
+            </Button>
+          }
+        />
+      ) : view === "timeline" ? (
+        <div className="flex flex-col gap-4">
+          {timeline.blocks.map((b) => (
+            <section key={b.minutes} aria-label={t("nutrition.meals.timeline.blockLabel", { time: b.time })} className="flex flex-col">
+              {b.gapBeforeMinutes !== null ? (
+                <p className={`pb-2 text-sm ${b.longGapBefore ? "font-medium text-ink" : "text-muted"}`}>
+                  {t("nutrition.meals.timeline.gap", { duration: durationLabel(b.gapBeforeMinutes * 60) })}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line pb-1">
+                <h3 className="font-numeric text-md font-semibold text-ink">{b.time}</h3>
+                <Kcal value={fmt(b.totals.kcal, 0)} className="text-md text-muted" />
+              </div>
+              <p className="font-numeric pt-1 text-sm text-muted">
+                {t("nutrition.macroLine", { protein: fmt(b.totals.proteinG), carbs: fmt(b.totals.carbsG), fat: fmt(b.totals.fatG) })}
+              </p>
+              <ul className="flex flex-col">{b.meals.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
+            </section>
+          ))}
+          {timeline.untimed.length > 0 ? (
+            <section aria-label={t("nutrition.meals.timeline.untimed")} className="flex flex-col">
+              <h3 className="border-b border-line pb-1 text-md font-semibold text-ink">{t("nutrition.meals.timeline.untimed")}</h3>
+              <ul className="flex flex-col">{timeline.untimed.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
+            </section>
+          ) : null}
         </div>
       ) : (
         <div className="flex flex-col gap-4">
@@ -238,39 +612,7 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
                 </div>
                 {reasons ? <p className="pt-1 text-sm text-muted">{reasons}</p> : null}
                 <ul className="flex flex-col">
-                  {g.meals.map((m) =>
-                    editing === m.id ? (
-                      <li key={m.id} className="py-2">
-                        <MealEditForm
-                          meal={m}
-                          data={data}
-                          repos={repos}
-                          onDone={() => {
-                            setEditing(null);
-                            onSaved();
-                          }}
-                        />
-                      </li>
-                    ) : (
-                      <li key={m.id} className="flex items-center gap-1 border-b border-line py-2 last:border-b-0">
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate text-md text-ink">{m.name}</span>
-                          <span className="font-numeric text-sm text-muted">
-                            {[amount(m), t("nutrition.macroLine", { protein: fmt(m.protein_g ?? 0), carbs: fmt(m.carbs_g ?? 0), fat: fmt(m.fat_g ?? 0) })]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        </div>
-                        <Kcal value={fmt(m.kcal ?? 0, 0)} className="px-1 text-md font-semibold text-ink" />
-                        <SmallButton onClick={() => setEditing(m.id)} aria-label={t("nutrition.meals.edit", { name: m.name })}>
-                          <EditIcon />
-                        </SmallButton>
-                        <SmallButton onClick={() => void remove(m.id)} aria-label={t("nutrition.removeItem", { name: m.name })}>
-                          <RemoveIcon />
-                        </SmallButton>
-                      </li>
-                    ),
-                  )}
+                  {g.meals.map((m) => mealRow(m))}
                 </ul>
                 {templateFor === g.type ? (
                   <TemplateForm
@@ -298,6 +640,7 @@ export function MealsCard({ data, model, repos, onSaved }: Props) {
       )}
 
       {!adding ? <LastMeals items={lastMeals} day={data.day} onAdd={(item, when) => void addLast(item, when)} /> : null}
+      {!adding ? <QuickTemplates templates={data.templates} onAdd={(tpl) => void addTemplate(tpl)} /> : null}
     </Card>
   );
 }

@@ -73,11 +73,6 @@ export const INTERVAL_TEMPLATES: readonly IntervalTemplate[] = [
   tpl("pyramid", [block(1, 60, 60), block(1, 120, 90), block(1, 180, 120), block(1, 120, 90), block(1, 60, 60)]),
 ];
 
-/** Całkowity czas treningu w sekundach. */
-export function intervalDurationS(w: IntervalWorkout): number {
-  return intervalTimeline(w).totalS;
-}
-
 /** Oś czasu: rozgrzewka, odcinki pracy z przerwami, schłodzenie. Po ostatnim odcinku pracy nie ma przerwy (od razu
  *  schłodzenie); po ostatnim powtórzeniu wcześniejszego bloku przerwa jest (to przerwa między seriami). */
 export function intervalTimeline(w: IntervalWorkout): IntervalTimeline {

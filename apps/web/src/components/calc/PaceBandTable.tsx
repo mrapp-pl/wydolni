@@ -1,5 +1,5 @@
 import { formatDistance, type PaceScenario } from "@wydolni/core/calculators";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { tCalc as t } from "@wydolni/ui-tokens/i18n/calc-lite";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
 /** Sama tabela tabliczki tempa (bez haków): używa jej narzędzie w przeglądarce i domyślny stan renderowany na serwerze. */

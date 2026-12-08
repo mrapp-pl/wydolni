@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { OBSERVATION_RULES as R, loadRampPct, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
+import { addDays } from "./calendar";
+import { weeklyNutritionSummary, type NutritionWeekDay } from "./nutrition-week";
+import { OBSERVATION_RULES as R, hardDayPairs, loadChangeVsPrev, loadRampPct, sleepChangeVsPrev, longRunDominance, sleepBelowBaseline, trainingStreakDays, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
 import type { WeightTrend } from "./wellness";
 
 const base = { loggedDays: 5 };
@@ -174,5 +176,290 @@ describe("PROTEIN_SPREAD observation", () => {
     expect(withSpread.map((o) => o.rule)).toEqual(["PROTEIN_SPREAD"]);
     expect(withSpread[0]?.params).toEqual({ days: 5, dominantDays: 4 });
     expect(nutritionWeekObservations({ summary, runs: { km: 0, prevKm: null, runDays: 0 }, proteinSpread: null })).toEqual([]);
+  });
+});
+
+describe("nutrition observations and an open day", () => {
+  const d = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({ date: `2026-12-0${n}`, logged: true, eatenKcal: 2200, eatenProteinG: 120, eatenCarbsG: 250, targetKcal: 2200, hard: false, carbsMinG: null, ...over });
+  const rulesFor = (days: NutritionWeekDay[]) => {
+    const summary = weeklyNutritionSummary(days, 70);
+    return summary ? nutritionWeekObservations({ summary, runs: { km: 0, prevKm: null, runDays: 0 } }).map((o) => o.rule) : [];
+  };
+
+  it("three full days plus a partial today give no NUTRITION_UNDER", () => {
+    expect(rulesFor([d(1), d(2), d(3), d(4, { open: true, eatenKcal: 400 })])).not.toContain("NUTRITION_UNDER");
+  });
+
+});
+
+describe("hardDayPairs", () => {
+  const today = "2026-12-07";
+  const long = (date: string) => ({ date, durationMin: 90 });
+  const easy = (date: string) => ({ date, durationMin: 30, rpe: 3 });
+
+  it("counts a pair of hard days in a row", () => {
+    expect(hardDayPairs([long("2026-12-05"), long("2026-12-06")], today)).toBe(1);
+  });
+
+  it("a triple is two pairs", () => {
+    expect(hardDayPairs([long("2026-12-04"), long("2026-12-05"), long("2026-12-06")], today)).toBe(2);
+  });
+
+  it("a rest or easy day in between breaks the pair", () => {
+    expect(hardDayPairs([long("2026-12-04"), long("2026-12-06")], today)).toBe(0);
+    expect(hardDayPairs([long("2026-12-04"), easy("2026-12-05"), long("2026-12-06")], today)).toBe(0);
+  });
+
+  it("ignores sessions of unknown intensity and two sessions on one day count once", () => {
+    expect(hardDayPairs([long("2026-12-05"), { date: "2026-12-06", durationMin: 0 }], today)).toBe(0);
+    expect(hardDayPairs([long("2026-12-05"), long("2026-12-05"), long("2026-12-06")], today)).toBe(1);
+  });
+
+  it("empty history and the 14-day window edge", () => {
+    expect(hardDayPairs([], today)).toBe(0);
+    expect(hardDayPairs([long("2026-11-24"), long("2026-11-25")], today)).toBe(1);
+    expect(hardDayPairs([long("2026-11-23"), long("2026-11-24")], today)).toBe(0);
+  });
+
+  it("feeds the observation only when at least one pair exists", () => {
+    expect(rules({ ...base, hardDayPairs: 0 })).toEqual([]);
+    expect(weekObservations({ ...base, hardDayPairs: 2 })[0]).toEqual({
+      rule: "HARD_DAYS_BACK_TO_BACK", messageKey: "weekObs.HARD_DAYS_BACK_TO_BACK", params: { pairs: 2 },
+    });
+  });
+});
+
+describe("trainingStreakDays and NO_REST_DAYS", () => {
+  const today = "2026-12-07";
+  const run = (n: number, from = today) => Array.from({ length: n }, (_, i) => addDays(from, -i));
+
+  it("counts consecutive days back from today, or from yesterday when today is empty", () => {
+    expect(trainingStreakDays(run(7), today)).toBe(7);
+    expect(trainingStreakDays(run(7, "2026-12-06"), today)).toBe(7);
+    expect(trainingStreakDays([], today)).toBe(0);
+  });
+
+  it("a gap day resets the streak and a streak ended 2+ days ago is 0", () => {
+    expect(trainingStreakDays([...run(3), ...run(5, "2026-12-03")], today)).toBe(3);
+    expect(trainingStreakDays(run(9, "2026-12-05"), today)).toBe(0);
+  });
+
+  it("counts several activities on one day once", () => {
+    expect(trainingStreakDays([today, today, "2026-12-06"], today)).toBe(2);
+  });
+
+  it("fires from 7 days, not at 6", () => {
+    expect(rules({ ...base, trainingStreak: R.noRestStreakDays - 1 })).toEqual([]);
+    expect(weekObservations({ ...base, trainingStreak: 7 })[0]).toEqual({
+      rule: "NO_REST_DAYS", messageKey: "weekObs.NO_REST_DAYS", params: { days: 7 },
+    });
+  });
+
+  it("ranks after hard-day pairs and the cap of 3 holds", () => {
+    const out = weekObservations({ ...base, trainingStreak: 9, hardDayPairs: 1, acuteChronic: 1.6, runDays: 5 });
+    expect(out.map((o) => o.rule)).toEqual(["LOAD_SPIKE", "HARD_DAYS_BACK_TO_BACK", "NO_REST_DAYS"]);
+  });
+
+  it("feeds trendsObservations from runs", () => {
+    const runs = run(8).map((date) => ({ date, distanceKm: 3, durationS: 1200 }));
+    const out = trendsObservations({ days: [], runs, today });
+    expect(out.some((o) => o.rule === "NO_REST_DAYS" && o.params.days === 8)).toBe(true);
+  });
+});
+
+describe("weekend pattern observations", () => {
+  const summary = { loggedDays: 5, avgKcal: 2000, avgTargetKcal: null };
+  const runs = { km: 0, prevKm: null, runDays: 0 };
+  const base = { weekendDays: 8, weekdayDays: 20, weekendAvgKcal: 2600, weekdayAvgKcal: 2000 };
+  it("adds WEEKEND_HIGHER / WEEKEND_LOWER with absolute percent", () => {
+    const hi = nutritionWeekObservations({ summary, runs, weekendPattern: { ...base, diffPct: 30 } });
+    expect(hi.map((o) => o.rule)).toEqual(["WEEKEND_HIGHER"]);
+    expect(hi[0]?.params).toEqual({ pct: 30, weekendKcal: 2600, weekdayKcal: 2000 });
+    const lo = nutritionWeekObservations({ summary, runs, weekendPattern: { ...base, weekendAvgKcal: 1500, diffPct: -25 } });
+    expect(lo.map((o) => o.rule)).toEqual(["WEEKEND_LOWER"]);
+    expect(lo[0]?.params.pct).toBe(25);
+  });
+  it("is absent without a pattern", () => {
+    expect(nutritionWeekObservations({ summary, runs, weekendPattern: null })).toEqual([]);
+  });
+});
+
+describe("longRunDominance", () => {
+  it("fires strictly above 50% of the week's distance", () => {
+    expect(longRunDominance([10, 5, 4], true)).toEqual({ sharePct: 53, longestKm: 10, totalKm: 19 });
+    expect(longRunDominance([10, 5, 5], true)).toBeNull(); // exactly 50%
+    expect(longRunDominance([10.1, 5, 5], true)).not.toBeNull();
+  });
+
+  it("needs at least 3 runs and a finished week", () => {
+    expect(longRunDominance([20, 3], true)).toBeNull();
+    expect(longRunDominance([20, 3, 2], false)).toBeNull();
+    expect(longRunDominance([], true)).toBeNull();
+  });
+
+  it("ignores invalid distances", () => {
+    expect(longRunDominance([12, 0, Number.NaN, -3], true)).toBeNull();
+    expect(longRunDominance([12, 3, 2, Number.NaN], true)?.sharePct).toBe(71);
+  });
+
+  it("becomes an observation with params, ranked after hard-day pairs", () => {
+    const lr = longRunDominance([10, 5, 4], true);
+    const out = weekObservations({ loggedDays: 5, hardDayPairs: 1, longRunDominance: lr, acuteChronic: 1.6 });
+    expect(out.map((o) => o.rule)).toEqual(["LOAD_SPIKE", "HARD_DAYS_BACK_TO_BACK", "LONG_RUN_DOMINATES"]);
+    expect(out[2]).toEqual({ rule: "LONG_RUN_DOMINATES", messageKey: "weekObs.LONG_RUN_DOMINATES", params: { pct: 53, longestKm: 10, totalKm: 19 } });
+  });
+});
+
+describe("hard-day intake observations", () => {
+  const summary = { loggedDays: 5, avgKcal: 2000, avgTargetKcal: null };
+  const runs = { km: 0, prevKm: null, runDays: 0 };
+  const base = { hardDays: 4, easyDays: 9, hardAvgKcal: 2500, easyAvgKcal: 2200 };
+  it("adds HARD_DAYS_MORE / HARD_DAYS_LESS with absolute kcal", () => {
+    const more = nutritionWeekObservations({ summary, runs, dayTypeIntake: { ...base, diffKcal: 300 } });
+    expect(more.map((o) => o.rule)).toEqual(["HARD_DAYS_MORE"]);
+    expect(more[0]?.params).toEqual({ kcal: 300, hardDays: 4, easyDays: 9 });
+    const less = nutritionWeekObservations({ summary, runs, dayTypeIntake: { ...base, diffKcal: -250 } });
+    expect(less.map((o) => o.rule)).toEqual(["HARD_DAYS_LESS"]);
+    expect(less[0]?.params.kcal).toBe(250);
+  });
+  it("is absent without a pattern", () => {
+    expect(nutritionWeekObservations({ summary, runs, dayTypeIntake: null })).toEqual([]);
+  });
+});
+
+describe("sleepBelowBaseline", () => {
+  const today = "2026-12-06";
+  // week = 2026-11-30..2026-12-06; baseline = the 28 days before it (2026-11-02..2026-11-29)
+  const nightsFor = (days: string[], hours: number) => days.map((day) => ({ day, sleepHours: hours }));
+  const baseDays = (n: number) => Array.from({ length: n }, (_, i) => `2026-11-${String(29 - i).padStart(2, "0")}`);
+  const weekDays = (n: number) => Array.from({ length: n }, (_, i) => `2026-12-${String(6 - i).padStart(2, "0")}`);
+
+  it("fires when the week is 45+ minutes below the usual and reports rounded numbers", () => {
+    const r = sleepBelowBaseline([...nightsFor(baseDays(20), 7.5), ...nightsFor(weekDays(5), 6.5)], today);
+    expect(r).toEqual({ avgHours: 6.5, usualHours: 7.5, diffMin: 60 });
+  });
+
+  it("uses the threshold as an inclusive edge", () => {
+    expect(R.sleepShortMin).toBe(45);
+    expect(sleepBelowBaseline([...nightsFor(baseDays(20), 7.5), ...nightsFor(weekDays(5), 6.75)], today)?.diffMin).toBe(45);
+    expect(sleepBelowBaseline([...nightsFor(baseDays(20), 7.5), ...nightsFor(weekDays(5), 6.8)], today)).toBeNull();
+  });
+
+  it("is silent with fewer than 4 nights this week", () => {
+    expect(sleepBelowBaseline([...nightsFor(baseDays(20), 8), ...nightsFor(weekDays(3), 5)], today)).toBeNull();
+    expect(sleepBelowBaseline([...nightsFor(baseDays(20), 8), ...nightsFor(weekDays(4), 5)], today)).not.toBeNull();
+  });
+
+  it("is silent without a baseline of 14 nights", () => {
+    expect(sleepBelowBaseline([...nightsFor(baseDays(13), 8), ...nightsFor(weekDays(7), 5)], today)).toBeNull();
+    expect(sleepBelowBaseline([...nightsFor(baseDays(14), 8), ...nightsFor(weekDays(7), 5)], today)).not.toBeNull();
+  });
+
+  it("is silent when sleep is the same or higher, and ignores missing or invalid values and old nights", () => {
+    expect(sleepBelowBaseline([...nightsFor(baseDays(20), 7), ...nightsFor(weekDays(5), 8)], today)).toBeNull();
+    const noisy = [
+      ...nightsFor(baseDays(20), 8),
+      ...nightsFor(weekDays(4), 6),
+      { day: "2026-12-02", sleepHours: null },
+      { day: "2026-12-01", sleepHours: Number.NaN },
+      ...nightsFor(["2026-10-01", "2026-10-02", "2026-10-03"], 3),
+    ];
+    expect(sleepBelowBaseline(noisy, today)).toEqual({ avgHours: 6, usualHours: 8, diffMin: 120 });
+  });
+
+  it("appears as SLEEP_SHORT in trendsObservations, states the fact and keeps the rule order", () => {
+    const days = [...nightsFor(baseDays(20), 7.5), ...nightsFor(weekDays(5), 6.5)];
+    const found = trendsObservations({ days, runs: [], today });
+    expect(found.map((o) => o.rule)).toEqual(["SLEEP_SHORT"]);
+    expect(found[0]?.messageKey).toBe("weekObs.SLEEP_SHORT");
+    expect(R.sleepMinNights).toBe(4);
+  });
+});
+
+describe("loadChangeVsPrev", () => {
+  it("reports the signed rounded change at or above the threshold", () => {
+    expect(R.loadChange).toBe(0.25);
+    expect(loadChangeVsPrev(1250, 1000)).toEqual({ pct: 25 });
+    expect(loadChangeVsPrev(750, 1000)).toEqual({ pct: -25 });
+    expect(loadChangeVsPrev(1240, 1000)).toBeNull();
+  });
+
+  it("is silent for missing, invalid or tiny previous load", () => {
+    expect(loadChangeVsPrev(null, 1000)).toBeNull();
+    expect(loadChangeVsPrev(500, null)).toBeNull();
+    expect(loadChangeVsPrev(Number.NaN, 1000)).toBeNull();
+    expect(loadChangeVsPrev(500, R.minPrevLoad - 1)).toBeNull();
+    expect(loadChangeVsPrev(0, 1000)).toEqual({ pct: -100 });
+  });
+});
+
+describe("sleepChangeVsPrev", () => {
+  const today = "2026-12-06";
+  const cur = (n: number, h: number) => Array.from({ length: n }, (_, i) => ({ day: addDays(today, -i), sleepHours: h }));
+  const prev = (n: number, h: number) => Array.from({ length: n }, (_, i) => ({ day: addDays(today, -7 - i), sleepHours: h }));
+
+  it("returns the signed difference with rounded averages", () => {
+    expect(sleepChangeVsPrev([...cur(5, 7.5), ...prev(5, 7)], today)).toEqual({ avgHours: 7.5, prevHours: 7, diffMin: 30 });
+    expect(sleepChangeVsPrev([...cur(5, 6.5), ...prev(5, 7.5)], today)?.diffMin).toBe(-60);
+  });
+
+  it("is silent below the threshold or with thin data in either week", () => {
+    expect(sleepChangeVsPrev([...cur(5, 7.4), ...prev(5, 7)], today)).toBeNull();
+    expect(sleepChangeVsPrev([...cur(3, 9), ...prev(5, 7)], today)).toBeNull();
+    expect(sleepChangeVsPrev([...cur(5, 9), ...prev(3, 7)], today)).toBeNull();
+    expect(sleepChangeVsPrev([], today)).toBeNull();
+  });
+
+  it("ignores invalid values and nights outside both weeks", () => {
+    const noisy = [...cur(4, 6), ...prev(4, 8), { day: addDays(today, -1), sleepHours: Number.NaN }, { day: addDays(today, -20), sleepHours: 2 }];
+    expect(sleepChangeVsPrev(noisy, today)?.diffMin).toBe(-120);
+  });
+});
+
+describe("week-on-week change observations", () => {
+  const base = { loggedDays: 5 };
+
+  it("adds load and sleep lines with absolute params", () => {
+    const found = weekObservations({ ...base, loadChange: { pct: -30 }, sleepChange: { avgHours: 7.5, prevHours: 7, diffMin: 30 } });
+    expect(found.map((o) => o.rule)).toEqual(["LOAD_DOWN", "SLEEP_UP"]);
+    expect(found[0]?.params).toEqual({ pct: 30 });
+    expect(found[1]?.params).toEqual({ avgHours: 7.5, prevHours: 7, diffMin: 30 });
+  });
+
+  it("does not repeat a shorter week when SLEEP_SHORT already fires", () => {
+    const found = weekObservations({
+      ...base,
+      sleepShort: { avgHours: 6, usualHours: 7.5, diffMin: 90 },
+      sleepChange: { avgHours: 6, prevHours: 7, diffMin: -60 },
+    });
+    expect(found.map((o) => o.rule)).toEqual(["SLEEP_SHORT"]);
+  });
+
+  it("does not repeat a kilometre change in the same direction as a load line", () => {
+    const up = weekObservations({ ...base, volume: { km: 40, prevKm: 20 }, loadChange: { pct: 60 } });
+    expect(up.map((o) => o.rule)).toEqual(["VOLUME_UP"]);
+    const mixed = weekObservations({ ...base, volume: { km: 40, prevKm: 20 }, loadChange: { pct: -40 } });
+    expect(mixed.map((o) => o.rule)).toEqual(["VOLUME_UP", "LOAD_DOWN"]);
+  });
+
+  it("stays silent on thin data and keeps the cap of 3", () => {
+    expect(weekObservations({ loggedDays: 1, loadChange: { pct: 50 } })).toEqual([]);
+    const many = weekObservations({
+      ...base,
+      acuteChronic: 1.8,
+      volume: { km: 40, prevKm: 20 },
+      loadChange: { pct: -40 },
+      sleepChange: { avgHours: 8, prevHours: 7, diffMin: 60 },
+    });
+    expect(many).toHaveLength(3);
+  });
+
+  it("trendsObservations compares the last 7 days with the 7 before", () => {
+    const today = "2026-12-06";
+    const run = (date: string, km: number) => ({ date, distanceKm: km, durationS: km * 360 });
+    const runs = [run("2026-12-01", 10), run("2026-12-03", 10), run("2026-12-05", 10), run("2026-11-26", 5), run("2026-11-28", 5)];
+    const found = trendsObservations({ days: [], runs, today });
+    expect(found.map((o) => o.rule)).toContain("VOLUME_UP"); // same-direction load line is folded into the km note
+    expect(found.map((o) => o.rule)).not.toContain("LOAD_UP");
   });
 });

@@ -11,6 +11,7 @@ import { applyChanges, changeText, toAdaptDay } from "./adapt";
 import { repos } from "./data";
 import { SectionTitle, Segmented } from "./ui";
 import { Notice } from "@/components/ui/Notice";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const OPTIONS = [1, 2, 3] as const;
 
@@ -85,7 +86,7 @@ export function AvailablePanel({ today, onApplied }: { today: string; onApplied:
       <Notice tone="info">{t("plan.available.honest")}</Notice>
       {rows ? (
         changes.length === 0 ? (
-          <p className="text-md text-muted">{t("plan.available.nothing")}</p>
+          <EmptyState icon="check" text={t("plan.available.nothing")} />
         ) : (
           <div className="flex flex-col gap-2">
             <h3 className="text-md font-semibold text-ink">{t("plan.adapt.preview")}</h3>

@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useEffect, useState } from "react";
 import { recordShareCard, type RecordShareCard as Card_ } from "@wydolni/core/record-share";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
@@ -47,7 +48,7 @@ export function RecordShareCard({ repo, activityId }: { repo: Pick<ActivitiesRep
 
   return (
     <Card className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold text-ink">{t("journal.recordShare.title", { distance, time: card.time })}</h2>
+      <SectionTitle size="lg">{t("journal.recordShare.title", { distance, time: card.time })}</SectionTitle>
       <p className="text-sm text-muted">{t("journal.recordShare.hint")}</p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void share(false)}>{t("journal.recordShare.share")}</Button>

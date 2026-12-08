@@ -56,7 +56,6 @@ export function ConnectionsList() {
             {row.href ? (
               <Link
                 href={row.href}
-                aria-label={`${title}. ${t(`settings.connections.rows.${row.id}.action` as MessageKey)}`}
                 className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-lane pointer-coarse:active:bg-lane"
               >
                 {body}

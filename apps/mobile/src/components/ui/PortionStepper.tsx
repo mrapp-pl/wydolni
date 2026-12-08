@@ -42,7 +42,7 @@ export function PortionStepper({
       onPress={() => nudge(dir)}
       style={({ pressed }) => ({
         width: layout.touch,
-        height: layout.touch,
+        minHeight: layout.touch,
         alignItems: "center",
         justifyContent: "center",
         borderRadius: radius.pill,
@@ -59,6 +59,7 @@ export function PortionStepper({
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
         {button("−", decreaseLabel, clamped <= min, -1)}
         <View
+          style={{ flexShrink: 1, alignItems: "center" }}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={label}
@@ -66,7 +67,7 @@ export function PortionStepper({
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === "increment" ? 1 : -1)}
         >
-          <AppText variant="numberLarge">
+          <AppText variant="numberLarge" numberOfLines={1} adjustsFontSizeToFit>
             {clamped} {unit}
           </AppText>
         </View>

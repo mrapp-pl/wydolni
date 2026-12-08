@@ -8,6 +8,7 @@ import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/narzedzia/swiatlo-dnia";
 const LINK = "inline-flex min-h-10 items-center font-semibold text-accent underline underline-offset-2 pointer-coarse:min-h-11";
@@ -72,7 +73,7 @@ export default function DaylightTablePage() {
         </Card>
       ))}
       <section className="flex max-w-prose flex-col gap-2 print:hidden">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.daylightTable.seoHeading")}</h2>
+        <SectionTitle size="lg">{t("calc.daylightTable.seoHeading")}</SectionTitle>
         <p className="text-md text-ink">{t("calc.daylightTable.seoText", { year: DAYLIGHT_TABLE_YEAR })}</p>
         <p className="text-sm text-muted">{t("calc.daylightTable.note")}</p>
         <p className="flex flex-wrap gap-x-4">

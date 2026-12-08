@@ -14,6 +14,7 @@ import {
   shouldShowInstallNudge,
   type InstallNudgeState,
 } from "@/lib/pwa-install";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void> };
 
@@ -77,7 +78,7 @@ export function InstallCard({ nudge = false, texts }: { nudge?: boolean; texts: 
 
   return (
     <Card className={nudge ? "mt-6" : "mb-4"}>
-      <h2 className="text-md font-semibold text-ink">{texts.title}</h2>
+      <SectionTitle>{texts.title}</SectionTitle>
       <p className="mt-1 text-sm text-muted">{texts.text}</p>
       {mode === "prompt" ? (
         <Button

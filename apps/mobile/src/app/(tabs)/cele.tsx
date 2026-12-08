@@ -38,8 +38,10 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
+import { useToast } from "@/components/ui/Toast";
 import { useAppTheme } from "@/theme";
 import { round1 } from "@wydolni/core/round";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 const dateLong = (day: string, today: string) => (day.slice(0, 4) === today.slice(0, 4) ? dayMonth(day) : `${dayMonth(day)} ${day.slice(0, 4)}`);
 
@@ -57,7 +59,7 @@ function WeightForm({ goals, today, onDone }: { goals: GoalsData; today: string;
   const body = goals.data.body!;
   const currentKg = energyPicture(goals.data.days, body, today).currentKg!;
   const [direction, setDirection] = useState<WeightDirection>(goals.weight?.direction ?? "lose");
-  const [target, setTarget] = useState(goals.weight ? String(goals.weight.row.target_value).replace(".", ",") : "");
+  const [target, setTarget] = useState(goals.weight ? formatDecimalTrim(goals.weight.row.target_value, 2) : "");
   const [rate, setRate] = useState(String(goals.weight?.row.rate_pct_per_week ?? defaultRatePct("lose")));
   const [error, setError] = useState<string | null>(null);
   const rates = direction === "gain" ? GAIN_RATE_OPTIONS : LOSS_RATE_OPTIONS;
@@ -76,7 +78,7 @@ function WeightForm({ goals, today, onDone }: { goals: GoalsData; today: string;
       await goalRepos.goals.saveWeight({ direction, startKg: currentKg, targetKg, ratePctPerWeek: rateValue, heightCm: body.heightCm, ageYears: body.ageYears, startDate: today });
       onDone(true);
     } catch (err) {
-      setError(err instanceof GoalValidationError ? err.message : String(err));
+      setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
     }
   }
 
@@ -246,7 +248,11 @@ function SimpleGoalsCard({ goals, today, reload, health }: { goals: GoalsData; t
     const target = parseDecimal(value) ?? Number.NaN;
     const issue = validateSimpleGoal(kind, target);
     if (issue) return setError(issue.message);
-    await goalRepos.goals.saveSimple({ kind, target, startDate: today });
+    try {
+      await goalRepos.goals.saveSimple({ kind, target, startDate: today });
+    } catch (err) {
+      return setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
+    }
     setEditing(null);
     reload();
   }
@@ -285,7 +291,7 @@ function SimpleGoalsCard({ goals, today, reload, health }: { goals: GoalsData; t
                   variant="secondary"
                   onPress={() => {
                     setEditing(kind);
-                    setValue(row ? String(row.target_value).replace(".", ",") : "");
+                    setValue(row ? formatDecimalTrim(row.target_value, 2) : "");
                     setError(null);
                   }}
                 />
@@ -322,20 +328,24 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const toast = useToast();
   const defaultName = (k: HabitKind) =>
     k === "custom" ? "" : t(`goals.habits.defaultName.${k}`, { target: HABIT_DEFAULTS[k] === null ? "" : fmt(HABIT_DEFAULTS[k]!, 1) });
 
-  function confirmRemove(id: string, habitName: string) {
-    Alert.alert(t("goals.habits.confirmRemove", { name: habitName }), undefined, [
-      { text: t("goals.simple.cancel"), style: "cancel" },
-      {
-        text: t("goals.habits.remove"),
-        style: "destructive",
-        onPress: () => {
-          goalRepos.habits.remove(id).then(reload, () => Alert.alert(t("goals.habits.removeError")));
-        },
+  /** Drobne usunięcie: od razu, z „Cofnij” w toaście (kopia w pamięci przywraca nawyk i serię). */
+  function removeHabit(id: string, habitName: string) {
+    goalRepos.habits.removeWithSnapshot(id).then(
+      (snapshot) => {
+        reload();
+        if (!snapshot) return;
+        toast.show({
+          message: t("goals.habits.removed", { name: habitName }),
+          undoLabel: t("common.undo"),
+          onUndo: () => void goalRepos.habits.restore(snapshot).then(reload, () => Alert.alert(t("goals.habits.restoreError"))),
+        });
       },
-    ]);
+      () => Alert.alert(t("goals.habits.removeError")),
+    );
   }
 
   return (
@@ -366,7 +376,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
               label={t("goals.habits.remove")}
               variant="danger"
               accessibilityLabel={`${t("goals.habits.remove")}: ${s.habit.name}`}
-              onPress={() => confirmRemove(s.habit.id, s.habit.name)}
+              onPress={() => removeHabit(s.habit.id, s.habit.name)}
             />
           </View>
         );

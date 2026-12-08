@@ -32,3 +32,53 @@ describe("danger panel", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("section headings", () => {
+  it("h2 of a card or page block uses SectionTitle, not a hand-written type role", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<h2 className="text-(?:lg|md) font-semibold text-ink">/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("pill labels", () => {
+  it("text pills are Badge, not a hand-written <span> with rounded-pill and padding", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<(?:span|li)[^>]*className="[^"]*rounded-pill[^"]*\bpx-[0-9.]+/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("pill links", () => {
+  it("soft navigation pills use PILL_LINK, not a copy of its class string", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => readFileSync(f, "utf8").includes("flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium"))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("form controls", () => {
+  it("selects are the shared Select and text inputs use controlClass, not a copy of the control surface", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<select[^>]*className="[^"]*rounded-control border/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("soft pill buttons", () => {
+  it("a <button> styled as a soft pill is Button variant=secondary, not a hand-written rounded-pill bg-lane", () => {
+    const offenders = sourceFiles(SRC)
+      .filter((f) => !relative(SRC, f).startsWith(join("components", "ui")))
+      .filter((f) => /<button[^>]*className="[^"]*rounded-pill bg-lane/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+});

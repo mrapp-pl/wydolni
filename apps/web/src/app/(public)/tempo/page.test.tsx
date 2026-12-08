@@ -18,10 +18,15 @@ describe("/tempo hub", () => {
   });
 
   it("writes every speed with one decimal so the column aligns, and does not repeat the group name as a visible caption", () => {
-    const speeds = [...html.matchAll(/<td class="py-2 pr-3 tabular-nums text-ink">(\d+(?:,\d+)?)<\/td>/g)].map((m) => m[1]!);
+    const speeds = [...html.matchAll(/<td class="hidden py-2 pr-3 tabular-nums text-ink sm:table-cell">(\d+(?:,\d+)?)<\/td>/g)].map((m) => m[1]!);
     expect(speeds.length).toBeGreaterThan(0);
     for (const v of speeds) expect(v).toMatch(/^\d+,\d$/);
     expect(html).not.toMatch(/<caption class="[^"]*text-ink/);
+  });
+
+  it("hides the speed column on phones so the details link column is not clipped at 320 px (#1634)", () => {
+    expect(html).toContain('class="hidden py-2 pr-3 font-medium sm:table-cell"');
+    expect(html).not.toMatch(/<td class="py-2 pr-3 tabular-nums text-ink">\d/);
   });
 
   it("groups the pace tables by distance in disclosures, only the first one open", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -20,6 +21,9 @@ import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { H1_CLASS } from "@/components/ui/layout";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
+import { rememberRemoved } from "./removed-activity";
+import { HrZonesCard } from "./HrZonesCard";
+import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { getStore } from "@/lib/data";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { RaceReviewCard } from "./RaceReviewCard";
@@ -27,6 +31,7 @@ import { RpePicker } from "./RpePicker";
 import { RecordShareCard } from "./RecordShareCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { BestEffortsCard } from "./BestEffortsCard";
+import { CompareCard } from "./CompareCard";
 import { TrimCard } from "./TrimCard";
 import { ActivityChart } from "./ActivityChart";
 import { CatalogUnitOptions, SelectField, ShoeSelect, TextAreaField } from "./controls";
@@ -51,10 +56,7 @@ type Loaded = { activity: ActivityRow | null; stream: ActivityStreamRow | null }
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <Card className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-ink">{title}</h2>
-        {note ? <p className="text-sm text-muted">{note}</p> : null}
-      </header>
+      <SectionTitle size="lg" note={note}>{title}</SectionTitle>
       {children}
     </Card>
   );
@@ -237,7 +239,11 @@ export function ActivityDetail({ id }: { id: string }) {
   }
 
   async function remove() {
-    if (await del.run(() => repo.remove(a!.id))) router.push("/app/dziennik");
+    const snapshot = { activity: a!, stream: data?.stream ?? null };
+    if (await del.run(() => repo.remove(snapshot.activity.id))) {
+      rememberRemoved(snapshot.activity, snapshot.stream);
+      router.push("/app/dziennik");
+    }
   }
 
   const laps = data.stream?.laps ?? [];
@@ -296,7 +302,10 @@ export function ActivityDetail({ id }: { id: string }) {
         </Section>
       ) : null}
 
+      <HrZonesCard samples={samples} profile={profileRepo} />
+      <EfficiencyLineCard repo={repo} activity={a} />
       <BestEffortsCard source={a.source} samples={samples} />
+      <CompareCard repo={repo} activity={a} samplesPresent={Boolean(samples?.length)} />
       <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />
 
       {analysis && analysis.splits.length > 1 ? (
