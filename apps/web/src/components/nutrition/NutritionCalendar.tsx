@@ -30,6 +30,14 @@ const STATUS_STYLE = {
   over: "bg-bad-soft text-ink",
 } as const;
 
+/** Shape that repeats the status colour in a month cell (colour is never the only signal); the words live in the cell label. */
+export const STATUS_MARK = { onTarget: "✓", under: "↓", over: "↑" } as const;
+
+/** Mark of a logged, closed day; none for an open (today) or unlogged day, so unlogged days never read as a miss. */
+export function statusMark(c: Pick<NutritionCalendarCell, "logged" | "open" | "status">): string {
+  return c.logged && !c.open && c.status ? STATUS_MARK[c.status] : "";
+}
+
 function weekLabel(week: NutritionCalendarCell[] | null): string {
   const range = weekRangeLabels(week);
   return range ? t("nutrition.calendar.weekRange", range) : "";
@@ -275,7 +283,7 @@ export function NutritionCalendar() {
                         >
                           <span className="font-semibold">{Number(c.date.slice(8))}</span>
                           <span aria-hidden="true" className="tabular-nums">
-                            {c.logged ? `${c.completeness === "partial" ? "~" : ""}${fmt(c.eatenKcal, 0)}` : ""}
+                            {c.logged ? `${statusMark(c)}${c.completeness === "partial" ? "~" : ""}${fmt(c.eatenKcal, 0)}` : ""}
                           </span>
                           <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-pill bg-line">
                             <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.round(kcalBarFraction(c) * 100)}%` }} />
