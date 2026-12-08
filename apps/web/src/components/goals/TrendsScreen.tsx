@@ -6,7 +6,7 @@ import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { weightTrendCard } from "@wydolni/core/weight-trend-card";
-import { patternsCard } from "@wydolni/core/patterns-card";
+import { patternsCard, patternsRunsFrom } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
@@ -33,7 +33,7 @@ async function load(today: string) {
   const [trends, goal, runs, planRows] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     r.goals.activeOf("weight"),
-    planRepos().plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
+    planRepos().plan.executed(patternsRunsFrom(today, HISTORY_DAYS), today),
     planRepos().plan.listRange(startOfWeek(today), addDays(startOfWeek(today), 6)),
   ]);
   return { ...trends, runs, planRows, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };

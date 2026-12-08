@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
-import { comparableRuns, patternsCard, type PatternDay, type PatternRun } from "./patterns-card";
+import { comparableRuns, patternsCard, patternsRunsFrom, type PatternDay, type PatternRun } from "./patterns-card";
 
 const START = "2026-01-01";
 
@@ -64,5 +64,13 @@ describe("comparableRuns", () => {
       { date: "2026-02-06", distanceKm: 5, durationS: 1100 }, // 220: race-like
     ];
     expect(comparableRuns(runs).map((r) => r.day)).toEqual(["2026-02-01", "2026-02-02", "2026-02-03"]);
+  });
+});
+
+describe("patternsRunsFrom", () => {
+  it("returns the first day of a history window ending today", () => {
+    expect(patternsRunsFrom("2026-12-08", 1)).toBe("2026-12-08");
+    expect(patternsRunsFrom("2026-12-08", 90)).toBe(addDays("2026-12-08", -89));
+    expect(patternsRunsFrom("2026-03-01", 30)).toBe("2026-01-31");
   });
 });
