@@ -28,6 +28,7 @@ import { DIGITS_WITH_PUNCTUATION } from "@/components/ui/keyboard";
 import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { Screen } from "@/components/ui/Screen";
+import { SeasonCard } from "@/components/plan/SeasonCard";
 
 const DISTANCES = { k5: 5, k10: 10, hm: 21.0975, marathon: 42.195 } as const;
 type Dist = keyof typeof DISTANCES;
@@ -325,6 +326,7 @@ export default function RacesScreen() {
           ))}
         </Notice>
       ) : null}
+      <SeasonCard races={data.races.filter((r) => r.race_date >= today && r.status === "planned")} today={today} />
       {data.races.length === 0 && !adding ? (
         <Card>
           <EmptyState variant="page" title={t("races.emptyTitle")} icon="races" text={t("races.empty")} />
