@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dedupeNutritionCsvEntries, mapNutritionCsv } from "./nutrition-csv";
+import { dedupeNutritionCsvEntries, mapNutritionCsv, saveNutritionCsvEntries } from "./nutrition-csv";
 
 // Synthetic fixtures only — no real personal data.
 const PL = `﻿Data;Posiłek;Nazwa;Ilość (g);Kalorie;Białko;Węglowodany;Tłuszcze
@@ -182,5 +182,28 @@ describe("dedupeNutritionCsvEntries", () => {
     const r = dedupeNutritionCsvEntries([e, e], [{ day: e.day, name: e.name, kcal: e.kcal }]);
     expect(r.fresh).toEqual([e]);
     expect(r.duplicates).toBe(1);
+  });
+});
+
+describe("saveNutritionCsvEntries", () => {
+  const entry = (n: number) => ({ day: "2026-12-03", mealType: "lunch", name: `m${n}`, kcal: 100 + n }) as never;
+  const five = [1, 2, 3, 4, 5].map(entry);
+
+  it("saves everything when nothing fails", async () => {
+    const seen: unknown[] = [];
+    expect(await saveNutritionCsvEntries(five, async (e) => void seen.push(e))).toEqual({ saved: 5, total: 5, failed: false });
+    expect(seen).toHaveLength(5);
+  });
+  it("stops at the failing row and reports 2 of 5 when the 3rd call throws", async () => {
+    let calls = 0;
+    const out = await saveNutritionCsvEntries(five, async () => {
+      calls += 1;
+      if (calls === 3) throw new Error("boom");
+    });
+    expect(out).toEqual({ saved: 2, total: 5, failed: true });
+    expect(calls).toBe(3);
+  });
+  it("handles an empty list", async () => {
+    expect(await saveNutritionCsvEntries([], async () => {})).toEqual({ saved: 0, total: 0, failed: false });
   });
 });

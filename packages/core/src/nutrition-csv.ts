@@ -250,3 +250,30 @@ export function dedupeNutritionCsvEntries(entries: readonly FoodLogEntry[], exis
   }
   return { fresh, duplicates };
 }
+
+export interface NutritionCsvSaveOutcome {
+  /** Entries stored before the first failure (all of them when `failed` is false). */
+  saved: number;
+  total: number;
+  failed: boolean;
+}
+
+/**
+ * Stores entries one by one and never throws: on the first failure it stops and reports how many were saved, so the
+ * screen can refresh the day and say "saved X of Y". Re-picking the file is safe because dedupe skips what is already logged.
+ */
+export async function saveNutritionCsvEntries(
+  entries: readonly FoodLogEntry[],
+  add: (entry: FoodLogEntry) => Promise<unknown>,
+): Promise<NutritionCsvSaveOutcome> {
+  let saved = 0;
+  for (const entry of entries) {
+    try {
+      await add(entry);
+    } catch {
+      return { saved, total: entries.length, failed: true };
+    }
+    saved += 1;
+  }
+  return { saved, total: entries.length, failed: false };
+}

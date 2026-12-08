@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { dedupeNutritionCsvEntries, mapNutritionCsv, NUTRITION_CSV_MAX_BYTES, type NutritionCsvResult } from "@wydolni/core/nutrition-csv";
+import { dedupeNutritionCsvEntries, mapNutritionCsv, NUTRITION_CSV_MAX_BYTES, saveNutritionCsvEntries, type NutritionCsvResult } from "@wydolni/core/nutrition-csv";
 import type { FoodLogEntry } from "@wydolni/core/food-log";
 import { createNutritionRepo, MEAL_TYPES } from "@wydolni/data/nutrition";
 import { space } from "@wydolni/ui-tokens";
@@ -48,25 +48,25 @@ export function NutritionCsvImportCard({ onSaved }: { onSaved?: () => void } = {
 
   async function confirm(fresh: FoodLogEntry[]) {
     setState({ kind: "saving" });
-    try {
-      for (const e of fresh) {
-        await repo.addMeal({
-          day: e.day,
-          meal_type: MEAL_TYPES.find((m) => m === e.mealType) ?? "snack",
-          name: e.name,
-          grams: e.grams,
-          kcal: e.kcal,
-          protein_g: e.proteinG ?? null,
-          carbs_g: e.carbsG ?? null,
-          fat_g: e.fatG ?? null,
-          note: t(`${P}.note` as MessageKey),
-        });
-      }
-      setState({ kind: "saved", count: fresh.length });
-      onSaved?.();
-    } catch {
-      setState({ kind: "error", message: t(`${P}.saveError` as MessageKey) });
-    }
+    const outcome = await saveNutritionCsvEntries(fresh, (e) =>
+      repo.addMeal({
+        day: e.day,
+        meal_type: MEAL_TYPES.find((m) => m === e.mealType) ?? "snack",
+        name: e.name,
+        grams: e.grams,
+        kcal: e.kcal,
+        protein_g: e.proteinG ?? null,
+        carbs_g: e.carbsG ?? null,
+        fat_g: e.fatG ?? null,
+        note: t(`${P}.note` as MessageKey),
+      }),
+    );
+    if (outcome.saved > 0) onSaved?.();
+    if (!outcome.failed) return setState({ kind: "saved", count: outcome.saved });
+    setState({
+      kind: "error",
+      message: outcome.saved > 0 ? t(`${P}.partialError` as MessageKey, { saved: outcome.saved, total: outcome.total }) : t(`${P}.saveError` as MessageKey),
+    });
   }
 
   const busy = state.kind === "reading" || state.kind === "saving";

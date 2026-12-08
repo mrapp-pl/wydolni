@@ -628,6 +628,7 @@ export const plNutrition = {
       other: "Dodano {count} posiłku. Zobaczysz je w dzienniku na właściwych dniach.",
     },
     saveError: "Nie udało się zapisać posiłków na tym urządzeniu. Spróbuj ponownie.",
+    partialError: "Zapisano {saved} z {total}. Wybierz plik jeszcze raz, żeby dodać resztę — to, co już jest w dzienniku, zostanie pominięte.",
     note: "Import z CSV (szacunek)",
   },
   export: {
