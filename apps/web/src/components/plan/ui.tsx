@@ -7,41 +7,7 @@ import { Caption } from "@/components/ui/Caption";
 
 // Drobne elementy modułu planu (wspólne komponenty UI zostają nietknięte).
 
-type SelectProps = ComponentProps<"select"> & { label: string; hint?: string; error?: string };
-
-export function Select({ label, hint, error, className, children, ...props }: SelectProps) {
-  const id = useId();
-  const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined;
-  return (
-    <div className={["flex flex-col gap-1", className].filter(Boolean).join(" ")}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
-        {label}
-      </label>
-      <select
-        id={id}
-        aria-describedby={describedBy}
-        aria-invalid={error ? true : undefined}
-        className={[
-          "min-h-10 pointer-coarse:min-h-11 w-full rounded-control border bg-surface px-3 text-md text-ink focus-visible:border-accent focus-visible:outline-offset-0",
-          error ? "border-bad" : "border-line-strong",
-        ].join(" ")}
-        {...props}
-      >
-        {children}
-      </select>
-      {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-muted">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-sm text-bad">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
+export { Select } from "@/components/ui/Select";
 
 export { Badge } from "@/components/ui/Badge";
 export { SectionTitle } from "@/components/ui/SectionTitle";

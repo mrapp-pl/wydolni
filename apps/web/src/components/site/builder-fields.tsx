@@ -1,9 +1,10 @@
 "use client";
 
 import { useId } from "react";
+import { CONTROL_SURFACE } from "@/components/ui/control";
 
 // Local fields shared by the file builders: the shared `Field` imports the global dictionary, which would add ~77 KB gzip to these pages (#1347).
-export const CONTROL = "min-h-10 w-full rounded-control border bg-surface px-3 text-md text-ink placeholder:text-muted pointer-coarse:min-h-11 focus-visible:border-accent focus-visible:outline-offset-0";
+export const CONTROL = `${CONTROL_SURFACE} w-full`;
 
 type FieldProps = {
   label: string;
