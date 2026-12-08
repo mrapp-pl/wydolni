@@ -19,7 +19,7 @@ const base: NutritionCalendarCell = {
   plannedTitle: null,
   plannedDistanceM: null,
   races: [],
-  keyDayCarbs: null,
+  keyDayCarbs: null, raceWeekCarbs: null,
 };
 
 describe("usualLines", () => {

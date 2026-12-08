@@ -2,6 +2,7 @@ import { addMonths, isIsoDate, monthGrid, startOfMonth } from "./calendar";
 import { addDays, isOpenDay } from "./local-day";
 import { FUEL_CHECK_KINDS, fuelCheck } from "./fuel-check";
 import { type BalanceStatus, type DayKind, dayBalance } from "./meals";
+import { CARBS_G_PER_KG } from "./nutrition";
 import type { DaySignalVsUsual } from "./signal-baseline";
 
 /** What the log knows about one day; `targetKcal` is null when the day target cannot be computed (no profile). */
@@ -26,6 +27,46 @@ export interface NutritionDayFacts {
   keyDayCarbs?: KeyDayCarbs | null;
   /** the day's logged wellness values next to the user's usual (`dayVsUsual`); empty or absent when not enough history */
   usual?: readonly DaySignalVsUsual[];
+  /** race-week carbohydrate reminder for the day (`raceWeekCarbs`); omit/null for other days */
+  raceWeekCarbs?: RaceWeekCarbs | null;
+}
+
+/** Shortest saved race (metres) that gets a race-week carbohydrate reminder: the half marathon (rounded down a little for 21 km entries). */
+export const RACE_WEEK_CARBS_MIN_DISTANCE_M = 21_000;
+/** The reminder covers this many days before the race (1 = the day before). */
+export const RACE_WEEK_CARBS_DAYS = 3;
+
+/** "Race week: carbs first" reminder of one day: how many days before the race and the carbohydrate range for the day (g). */
+export interface RaceWeekCarbs {
+  daysBefore: number;
+  carbsRangeG: { min: number; max: number };
+  raceName: string;
+}
+
+/**
+ * Race-week carbohydrate reminder for `date`: the 1-3 days before the nearest saved, still planned race of a half
+ * marathon or longer. The range is the loading range (8-10 g/kg) of the reference body weight the day target already
+ * uses (`referenceWeightKg`), rounded to 10 g. Null when there is no such race, on the race day itself (the race marker
+ * is enough) or when the weight is unknown. Training guidance only.
+ */
+export function raceWeekCarbs(
+  date: string,
+  races: readonly { date: string; name: string; distanceM: number | null; status: CalendarRace["status"] }[],
+  referenceWeightKg: number | null,
+): RaceWeekCarbs | null {
+  if (!isIsoDate(date) || referenceWeightKg === null || !Number.isFinite(referenceWeightKg) || referenceWeightKg <= 0) return null;
+  let best: RaceWeekCarbs | null = null;
+  for (const r of races) {
+    if (r.status !== "planned" || !isIsoDate(r.date) || r.name.trim() === "") continue;
+    if (r.distanceM === null || !Number.isFinite(r.distanceM) || r.distanceM < RACE_WEEK_CARBS_MIN_DISTANCE_M) continue;
+    let daysBefore = 0;
+    for (let i = 1; i <= RACE_WEEK_CARBS_DAYS; i += 1) if (addDays(date, i) === r.date) daysBefore = i;
+    if (daysBefore === 0 || (best !== null && best.daysBefore <= daysBefore)) continue;
+    const perKg = CARBS_G_PER_KG.loading;
+    const round10 = (n: number) => Math.round(n / 10) * 10;
+    best = { daysBefore, carbsRangeG: { min: round10(perKg.min * referenceWeightKg), max: round10(perKg.max * referenceWeightKg) }, raceName: r.name.trim() };
+  }
+  return best;
 }
 
 /** Carbohydrate check of a key day: reached the lower bound of the day's range (`met`) or not (`low`). */
@@ -85,6 +126,8 @@ export interface NutritionCalendarCell {
   races: CalendarRace[];
   /** closed key day with logged food and a target; null for every other day (also today, which is still open) */
   keyDayCarbs: KeyDayCarbs | null;
+  /** 1-3 days before a saved half marathon or longer, on days that are not already a logged key day; null otherwise */
+  raceWeekCarbs: RaceWeekCarbs | null;
 }
 
 export type TrainingMarker = "done" | "missed" | "planned";
@@ -184,6 +227,7 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         plannedDistanceM: f?.plannedDistanceM != null && Number.isFinite(f.plannedDistanceM) && f.plannedDistanceM > 0 ? f.plannedDistanceM : null,
         races: dayRaces(f?.races),
         keyDayCarbs,
+        raceWeekCarbs: keyDayCarbs === null && f?.raceWeekCarbs ? f.raceWeekCarbs : null,
         ...(f?.usual && f.usual.length > 0 ? { usual: [...f.usual] } : {}),
       };
     }),

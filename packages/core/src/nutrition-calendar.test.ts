@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOpenDay } from "./local-day";
-import { PARTIAL_DAY_MAX_MEALS, PARTIAL_DAY_MAX_RATIO, calendarGridMove, dayCompleteness, keyDayCarbsStatus, dayRaces, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
+import { PARTIAL_DAY_MAX_MEALS, PARTIAL_DAY_MAX_RATIO, calendarGridMove, dayCompleteness, keyDayCarbsStatus, dayRaces, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, raceWeekCarbs, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
 
 const f = (eatenKcal: number, targetKcal: number | null, extra: Partial<NutritionDayFacts> = {}): NutritionDayFacts => ({ eatenKcal, mealCount: 3, targetKcal, ...extra });
 
@@ -298,5 +298,60 @@ describe("dayCompleteness", () => {
     expect(m.summary.partialDays).toBe(1);
     expect(calendarWeekSummary(calendarWeekOf(m, "2026-12-01") ?? []).partialDays).toBe(1);
     expect(nutritionCalendarMonth("2026-12-01", new Map(), null).summary.partialDays).toBe(0);
+  });
+});
+
+describe("raceWeekCarbs", () => {
+  const race = (date: string, distanceM: number | null, extra: Partial<{ name: string; status: "planned" | "finished" | "dns" | "dnf" }> = {}) => ({ date, name: "Test Run", distanceM, status: "planned" as const, ...extra });
+
+  it("returns nothing without a saved race", () => {
+    expect(raceWeekCarbs("2026-12-10", [], 70)).toBeNull();
+  });
+
+  it("marks the day before a marathon with the loading range of the reference weight, rounded to 10 g", () => {
+    expect(raceWeekCarbs("2026-12-12", [race("2026-12-13", 42_195)], 70)).toEqual({ daysBefore: 1, carbsRangeG: { min: 560, max: 700 }, raceName: "Test Run" });
+    expect(raceWeekCarbs("2026-12-12", [race("2026-12-13", 42_195)], 72.5)?.carbsRangeG).toEqual({ min: 580, max: 730 });
+  });
+
+  it("covers three days before a half marathon, but not four days or the race day itself", () => {
+    const races = [race("2026-12-13", 21_097)];
+    expect(raceWeekCarbs("2026-12-10", races, 60)?.daysBefore).toBe(3);
+    expect(raceWeekCarbs("2026-12-09", races, 60)).toBeNull();
+    expect(raceWeekCarbs("2026-12-13", races, 60)).toBeNull();
+    expect(raceWeekCarbs("2026-12-14", races, 60)).toBeNull();
+  });
+
+  it("gives no marker for a 10 km race, an unknown distance or a race that is not planned", () => {
+    expect(raceWeekCarbs("2026-12-12", [race("2026-12-13", 10_000)], 70)).toBeNull();
+    expect(raceWeekCarbs("2026-12-12", [race("2026-12-13", null)], 70)).toBeNull();
+    expect(raceWeekCarbs("2026-12-12", [race("2026-12-13", 42_195, { status: "dns" })], 70)).toBeNull();
+  });
+
+  it("needs a known body weight", () => {
+    expect(raceWeekCarbs("2026-12-12", [race("2026-12-13", 42_195)], null)).toBeNull();
+    expect(raceWeekCarbs("2026-12-12", [race("2026-12-13", 42_195)], 0)).toBeNull();
+  });
+
+  it("uses the nearest of two races", () => {
+    const r = raceWeekCarbs("2026-12-11", [race("2026-12-14", 21_097, { name: "Later" }), race("2026-12-12", 42_195, { name: "Sooner" })], 70);
+    expect(r).toMatchObject({ daysBefore: 1, raceName: "Sooner" });
+  });
+});
+
+describe("nutritionCalendarMonth race-week marker", () => {
+  const marker = { daysBefore: 2, carbsRangeG: { min: 560, max: 700 }, raceName: "Test Run" };
+
+  it("passes the marker to the cell", () => {
+    const m = nutritionCalendarMonth("2026-12-15", new Map([["2026-12-11", { eatenKcal: 0, mealCount: 0, targetKcal: 2500, raceWeekCarbs: marker }]]), "2026-12-09");
+    const cell = m.weeks.flat().find((c) => c.date === "2026-12-11")!;
+    expect(cell.raceWeekCarbs).toEqual(marker);
+    expect(m.weeks.flat().find((c) => c.date === "2026-12-12")!.raceWeekCarbs).toBeNull();
+  });
+
+  it("does not double-mark a logged key day", () => {
+    const m = nutritionCalendarMonth("2026-12-15", new Map([["2026-12-11", f(2400, 2500, { keyDayCarbs: "low", raceWeekCarbs: marker })]]), "2026-12-20");
+    const cell = m.weeks.flat().find((c) => c.date === "2026-12-11")!;
+    expect(cell.keyDayCarbs).toBe("low");
+    expect(cell.raceWeekCarbs).toBeNull();
   });
 });

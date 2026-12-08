@@ -232,6 +232,7 @@ function CalendarBody() {
                         {cell.training ? TRAINING_MARK[cell.training] : ""}
                         {cell.races.length > 0 ? "⚑" : ""}
                         {cell.keyDayCarbs ? t(`nutrition.calendar.keyDayMark.${cell.keyDayCarbs}`) : ""}
+                        {cell.raceWeekCarbs ? t("nutrition.calendar.raceWeekCarbs.mark") : ""}
                       </AppText>
                     </Pressable>
                   ))}

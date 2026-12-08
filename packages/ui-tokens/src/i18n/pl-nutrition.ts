@@ -50,6 +50,11 @@ export const plNutrition = {
     weekSessions: "Zaplanowane treningi: {count}.",
     keyDay: { met: "dzień kluczowy: węglowodany w zalecanym zakresie", low: "dzień kluczowy: węglowodany poniżej zalecanego zakresu" },
     keyDayMark: { met: "W✓", low: "W↓" },
+    raceWeekCarbs: {
+      mark: "W↑",
+      tomorrow: "Tydzień startu, jutro start „{name}”: najpierw węglowodany, dziś ok. {min}–{max} g.",
+      inDays: "Tydzień startu, start „{name}” za {days} dni: najpierw węglowodany, dziś ok. {min}–{max} g.",
+    },
     keyDaysSummary: "Dni kluczowe z węglowodanami w zakresie: {met} z {total}.",
     plannedSession: "plan: {title}",
     plannedKm: "{value} km",
