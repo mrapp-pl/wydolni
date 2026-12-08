@@ -200,6 +200,7 @@ export const plNutrition = {
     copyFromYesterday: "Kopiuj z wczoraj",
     copyToTomorrow: "Kopiuj na jutro",
     lastTitle: "Jak ostatnio",
+    quickTemplatesTitle: "Twoje szablony",
     yesterday: "wczoraj",
     lastWhen: "{meal} · {when}",
     lastAdd: "Dodaj",
