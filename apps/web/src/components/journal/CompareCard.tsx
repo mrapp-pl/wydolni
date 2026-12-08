@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { splits as computeSplits } from "@wydolni/core/activity-analysis";
-import { compareActivities, sortBySimilarity, type CompareResult } from "@wydolni/core/activity-compare";
+import { compareHeadline, compareSamples, sortBySimilarity, type CompareError, type CompareResult } from "@wydolni/core/activity-compare";
 import { formatKm } from "@wydolni/core/plan-week";
 import { isRunLike, type ActivitySport } from "@wydolni/core/activity-model";
 import type { ActivitiesRepo, ActivityRow } from "@wydolni/data/activities";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { SectionTitle } from "@/components/plan/ui";
@@ -14,6 +13,12 @@ import { SelectField } from "./controls";
 import { activityTitle, formatDuration, formatPace, longDate } from "./format";
 
 const signedSeconds = (s: number) => (s === 0 ? "0:00" : `${s < 0 ? "−" : "+"}${formatDuration(Math.abs(s))}`);
+
+const COMPARE_ERROR_KEYS = {
+  same: "journal.compare.errSame",
+  "no-splits": "journal.compare.errNoSplits",
+  "no-common-distance": "journal.compare.errNoCommon",
+} as const satisfies Record<CompareError, MessageKey>;
 
 type Loaded = { id: string; result: CompareResult } | { id: string; error: true };
 
@@ -57,8 +62,7 @@ export function CompareCard({ repo, activity, samplesPresent }: { repo: Pick<Act
       ([sa, sb]) => {
         if (!alive) return;
         if (!sa?.samples.length || !sb?.samples.length) return setLoaded({ id: otherId, result: { ok: false, error: "no-splits" } });
-        const side = (id: string, samples: typeof sa.samples) => ({ id, distanceM: null, durationS: null, avgHr: null, splits: computeSplits(samples) });
-        setLoaded({ id: otherId, result: compareActivities(side(activity.id, sa.samples), side(otherId, sb.samples)) });
+        setLoaded({ id: otherId, result: compareSamples({ id: activity.id, samples: sa.samples }, { id: otherId, samples: sb.samples }) });
       },
       () => alive && setLoaded({ id: otherId, error: true }),
     );
@@ -72,12 +76,17 @@ export function CompareCard({ repo, activity, samplesPresent }: { repo: Pick<Act
   const result = current && "result" in current ? current.result : null;
   const cmp = result?.ok ? result.comparison : null;
 
-  const summary = cmp
+  const headline = cmp ? compareHeadline(cmp) : null;
+  const summary = headline
     ? [
-        cmp.paceDiffSPerKm === 0
+        headline.pace.kind === "same"
           ? t("journal.compare.summarySame")
-          : t(cmp.paceDiffSPerKm < 0 ? "journal.compare.summaryFaster" : "journal.compare.summarySlower", { diff: formatDuration(Math.abs(cmp.paceDiffSPerKm)) }),
-        cmp.hrDiff === null ? null : cmp.hrDiff === 0 ? t("journal.compare.summaryHrSame") : t(cmp.hrDiff < 0 ? "journal.compare.summaryHrLower" : "journal.compare.summaryHrHigher", { n: String(Math.abs(cmp.hrDiff)) }),
+          : t(headline.pace.kind === "faster" ? "journal.compare.summaryFaster" : "journal.compare.summarySlower", { diff: formatDuration(headline.pace.seconds) }),
+        headline.hr === null
+          ? null
+          : headline.hr.kind === "same"
+            ? t("journal.compare.summaryHrSame")
+            : t(headline.hr.kind === "lower" ? "journal.compare.summaryHrLower" : "journal.compare.summaryHrHigher", { n: String(headline.hr.bpm) }),
       ]
         .filter(Boolean)
         .join(", ")
@@ -99,7 +108,7 @@ export function CompareCard({ repo, activity, samplesPresent }: { repo: Pick<Act
       </SelectField>
       <div aria-live="polite" className="flex flex-col gap-3">
         {current && "error" in current ? <p className="text-sm text-muted">{t("journal.compare.errLoad")}</p> : null}
-        {result && !result.ok ? <p className="text-sm text-muted">{t("journal.compare.errNoSplits")}</p> : null}
+        {result && !result.ok ? <p className="text-sm text-muted">{t(COMPARE_ERROR_KEYS[result.error])}</p> : null}
         {cmp && summary ? (
           <>
             <p className="text-md text-ink">
