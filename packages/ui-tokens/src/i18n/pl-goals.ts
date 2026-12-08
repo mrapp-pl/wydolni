@@ -279,6 +279,13 @@ export const plGoals = {
       heavier: "{pct}% więcej km niż zwykle ({km} km)",
       basis: "Zwykle = mediana poprzednich tygodni (liczba tygodni: {count}): {usual} km. Sam fakt z Twojego dziennika, bez zaleceń.",
     },
+    easyEffort: {
+      title: "Wysiłek na spokojnych biegach",
+      harder: "Ostatnie spokojne biegi były ocenione średnio na {recent}/10, wcześniej przy podobnym tempie na {baseline}/10 — czyli wyżej.",
+      easier: "Ostatnie spokojne biegi były ocenione średnio na {recent}/10, wcześniej przy podobnym tempie na {baseline}/10 — czyli niżej.",
+      same: "Ostatnie spokojne biegi były ocenione średnio na {recent}/10, wcześniej przy podobnym tempie na {baseline}/10 — podobnie.",
+      basis: "Porównanie {recentRuns} ostatnich spokojnych biegów z {baselineRuns} wcześniejszymi (do 6 tygodni wstecz, tempo w granicach 10%). Obserwacja z Twojego dziennika, nie ocena formy ani zalecenie.",
+    },
     sleepConsistency: {
       title: "Sen w ostatnich 7 dniach",
       line: "Średnio {avg} h na noc ({nights} zapisanych nocy), różnica między najkrótszą a najdłuższą nocą: {spread} min.",
