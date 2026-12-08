@@ -38,4 +38,16 @@ describe("phone app at large font scale", () => {
     }
     expect(offenders).toEqual([]);
   });
+
+  it("never truncates a number: a one-line number shrinks to fit instead", () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles(ROOT)) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          if (/<AppText\b[^>]*variant="number"[^>]*numberOfLines=\{1\}/.test(line) && !line.includes("adjustsFontSizeToFit")) offenders.push(`${file.slice(ROOT.length + 1)}:${i + 1}`);
+        });
+    }
+    expect(offenders).toEqual([]);
+  });
 });

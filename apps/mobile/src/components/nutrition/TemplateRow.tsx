@@ -62,8 +62,8 @@ export function TemplateRow({
 
   return (
     <View style={{ gap: space.xs }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>
           <AppText>{name}</AppText>
           <AppText variant="caption" tone="muted">
             {line}
@@ -71,7 +71,7 @@ export function TemplateRow({
         </View>
         <Button label={t("nutrition.add.addTemplate")} variant="secondary" accessibilityLabel={t("nutrition.add.addTemplateItem", { name })} onPress={onApply} />
       </View>
-      <View style={{ flexDirection: "row", gap: space.sm }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         <Button
           label={t("nutrition.add.renameButton")}
           variant="ghost"

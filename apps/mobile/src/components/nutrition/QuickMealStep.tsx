@@ -36,14 +36,14 @@ export function QuickMealStep({
         {t("nutrition.add.quickHint")}
       </AppText>
       <Field label={t("nutrition.add.kcal")} keyboardType="decimal-pad" numeric value={quick.kcal} onChangeText={(v) => onChange({ ...quick, kcal: v })} error={errors.kcal} />
-      <View style={{ flexDirection: "row", gap: space.sm }}>
-        <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        <View style={{ flexGrow: 1, flexBasis: 88 }}>
           <Field label={t("nutrition.macros.protein")} keyboardType="decimal-pad" numeric value={quick.protein} onChangeText={(v) => onChange({ ...quick, protein: v })} error={errors.protein} />
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flexGrow: 1, flexBasis: 88 }}>
           <Field label={t("nutrition.macros.carbs")} keyboardType="decimal-pad" numeric value={quick.carbs} onChangeText={(v) => onChange({ ...quick, carbs: v })} error={errors.carbs} />
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flexGrow: 1, flexBasis: 88 }}>
           <Field label={t("nutrition.macros.fat")} keyboardType="decimal-pad" numeric value={quick.fat} onChangeText={(v) => onChange({ ...quick, fat: v })} error={errors.fat} />
         </View>
       </View>
