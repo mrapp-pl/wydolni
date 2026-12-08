@@ -22,6 +22,7 @@ import {
 } from "@wydolni/core/meals";
 import { redistributedDeficit } from "@wydolni/core/nutrition";
 import type { GenericFood } from "@wydolni/core/generic-foods";
+import { type LineFood, type ParsedLineItem, genericLineFoods } from "@wydolni/core/meal-line";
 import { genericNova, genericNovaByName } from "@wydolni/core/generic-foods-nova";
 import type { OffFood } from "@wydolni/core/off";
 import { latestWeight } from "@wydolni/core/wellness";
@@ -305,4 +306,34 @@ export function offToFoodInput(f: OffFood): FoodInput {
     salt_g_per_100g: f.saltG,
     nova_group: f.novaGroup,
   };
+}
+
+/** The foods the one-line meal parser may match: the user's own foods first (they win ties), then generic foods and dishes. */
+export function mealLineFoods(own: readonly Food[]): LineFood[] {
+  const mine: LineFood[] = own.map((f) => ({ id: f.id, name: f.name, pieceG: f.piece_g, servingG: f.serving_g, own: true }));
+  return [...mine, ...genericLineFoods()];
+}
+
+/** A parsed line item resolved to a loggable food with its kcal (a range for portion-based estimates); null if it cannot be logged yet. */
+export interface ResolvedLineItem {
+  own: Food | null;
+  generic: GenericFood | null;
+  grams: number;
+  kcal: number;
+  kcalRange: { low: number; high: number } | null;
+}
+
+export function resolveLineItem(item: ParsedLineItem, own: readonly Food[], gramsOverride?: number | null): ResolvedLineItem | null {
+  if (!item.food) return null;
+  const grams = gramsOverride ?? item.grams;
+  if (grams === null || !(grams > 0)) return null;
+  const ownFood = own.find((f) => f.id === item.food?.id) ?? null;
+  const generic = ownFood ? null : (SEARCHABLE_FOODS.find((g) => g.code === item.food?.id) ?? null);
+  const per100 = ownFood ? ownFood.kcal_per_100g : generic ? generic.kcal : null;
+  if (per100 === null) return null;
+  const kcal = scaleFood({ kcal: per100, proteinG: 0, carbsG: 0, fatG: 0 }, grams).kcal;
+  // Portion-based estimates scale the kcal by the same relative spread as the grams; typed or edited weights stay exact.
+  const kcalRange =
+    gramsOverride == null && item.range && item.grams ? { low: Math.round((kcal * item.range.low) / item.grams), high: Math.round((kcal * item.range.high) / item.grams) } : null;
+  return { own: ownFood, generic, grams, kcal, kcalRange };
 }
