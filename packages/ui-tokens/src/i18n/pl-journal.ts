@@ -6,6 +6,17 @@ export const plJournal = {
   loading: "Wczytywanie aktywności…",
   exportCsv: "Pobierz CSV",
   sync: "Automatyczna synchronizacja z zegarkiem (Garmin, Apple Zdrowie, Health Connect, Polar, COROS) nie jest jeszcze dostępna. Na razie w Garmin Connect plik pobierzesz tak: aktywność → koło zębate → Eksportuj plik.",
+  filter: {
+    title: "Filtr dziennika",
+    sports: "Sport",
+    period: "Okres",
+    all: "Wszystkie",
+    periods: { "4weeks": "4 tygodnie", year: "Ten rok", all: "Cały czas" },
+    emptyTitle: "Brak treningów dla tego filtra",
+    empty: "Zmień sport albo okres, żeby zobaczyć treningi.",
+    clear: "Wyczyść filtr",
+    shown: { one: "Pokazano {count} trening.", few: "Pokazano {count} treningi.", many: "Pokazano {count} treningów.", other: "Pokazano {count} treningu." },
+  },
   week: {
     label: "{from} – {to}",
     total: "{km} km · {time}",
