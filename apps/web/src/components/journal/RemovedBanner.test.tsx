@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import type { ActivityRow } from "@wydolni/data/activities";
-import { RemovedNotice } from "./RemovedNotice";
+import { RemovedBanner } from "./RemovedBanner";
 import { rememberRemoved } from "./removed-activity";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -15,12 +15,12 @@ async function mount(restore = vi.fn(async () => ({ activity: a, stream: null })
   document.body.appendChild(host);
   const onRestored = vi.fn();
   await act(async () => {
-    createRoot(host).render(<RemovedNotice repo={{ restore }} onRestored={onRestored} />);
+    createRoot(host).render(<RemovedBanner repo={{ restore }} onRestored={onRestored} />);
   });
   return { host, restore, onRestored };
 }
 
-describe("RemovedNotice", () => {
+describe("RemovedBanner", () => {
   it("shows nothing when no workout was just removed", async () => {
     const { host } = await mount();
     expect(host.querySelector("button")).toBeNull();

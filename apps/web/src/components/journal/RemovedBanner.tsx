@@ -10,7 +10,7 @@ import { takeRemoved } from "./removed-activity";
 type Pending = NonNullable<ReturnType<typeof takeRemoved>>;
 
 /** "Workout deleted — Undo" on the journal list after deleting from the detail page; a live region for the window. */
-export function RemovedNotice({ repo, onRestored }: { repo: Pick<ActivitiesRepo, "restore">; onRestored: () => void }) {
+export function RemovedBanner({ repo, onRestored }: { repo: Pick<ActivitiesRepo, "restore">; onRestored: () => void }) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 

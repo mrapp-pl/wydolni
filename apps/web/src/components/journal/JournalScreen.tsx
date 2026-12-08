@@ -26,7 +26,7 @@ import { getStore } from "@/lib/data";
 import { ManualForm } from "./ManualForm";
 import { DuplicatesCard } from "./DuplicatesCard";
 import { ConsistencyCard } from "./ConsistencyCard";
-import { RemovedNotice } from "./RemovedNotice";
+import { RemovedBanner } from "./RemovedBanner";
 import { useActivities } from "./useJournal";
 import { Loading } from "@/components/plan/ui";
 
@@ -108,7 +108,7 @@ export function JournalScreen() {
           </div>
         }
     >
-      <RemovedNotice repo={repo} onRestored={reload} />
+      <RemovedBanner repo={repo} onRestored={reload} />
       {manual ? (
         <ManualForm
           repo={repo}
