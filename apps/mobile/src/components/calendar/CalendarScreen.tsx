@@ -3,7 +3,7 @@
 
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Modal, PanResponder, Pressable, RefreshControl, View } from "react-native";
+import { PanResponder, Pressable, RefreshControl, View } from "react-native";
 import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { isHorizontalDrag, showTodayButton, swipeStep } from "@wydolni/core/calendar-nav";
 import { addDays, localDay } from "@wydolni/core/local-day";
@@ -17,6 +17,7 @@ import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { fmt } from "@/components/nutrition/parts";
 import { AppText } from "@/components/ui/AppText";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
@@ -255,31 +256,26 @@ function CalendarBody() {
         </View>
       )}
 
-      <Modal visible={sheetCell !== null} transparent animationType="slide" onRequestClose={() => setSheetDay(null)}>
-        <View style={{ flex: 1, justifyContent: "flex-end" }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("nutrition.calendar.closeDay")} onPress={() => setSheetDay(null)} style={{ flex: 1, minHeight: layout.touch, backgroundColor: "rgba(0,0,0,0.4)" }} />
-          <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: space.lg, gap: space.md, minHeight: 260 }}>
-            {sheetCell && sheetDay ? (
-              <>
-                <AppText variant="title">{formatDayLabel(sheetDay, "weekdayDate")}</AppText>
-                <View style={{ gap: space.xs }}>
-                  {dayLines(sheetCell, health === true).map((line) => (
-                    <AppText key={line}>{line}</AppText>
-                  ))}
-                </View>
-                <Button
-                  label={t("nutrition.calendar.openDay")}
-                  onPress={() => {
-                    setSheetDay(null);
-                    router.push({ pathname: "/zywienie", params: { day: sheetDay } });
-                  }}
-                />
-                <Button variant="secondary" label={t("nutrition.calendar.closeDay")} onPress={() => setSheetDay(null)} />
-              </>
-            ) : null}
-          </View>
-        </View>
-      </Modal>
+      <BottomSheet visible={sheetCell !== null} onClose={() => setSheetDay(null)} closeLabel={t("nutrition.calendar.closeDay")} minHeight={260}>
+        {sheetCell && sheetDay ? (
+          <>
+            <AppText variant="title">{formatDayLabel(sheetDay, "weekdayDate")}</AppText>
+            <View style={{ gap: space.xs }}>
+              {dayLines(sheetCell, health === true).map((line) => (
+                <AppText key={line}>{line}</AppText>
+              ))}
+            </View>
+            <Button
+              label={t("nutrition.calendar.openDay")}
+              onPress={() => {
+                setSheetDay(null);
+                router.push({ pathname: "/zywienie", params: { day: sheetDay } });
+              }}
+            />
+            <Button variant="secondary" label={t("nutrition.calendar.closeDay")} onPress={() => setSheetDay(null)} />
+          </>
+        ) : null}
+      </BottomSheet>
     </Screen>
   );
 }
