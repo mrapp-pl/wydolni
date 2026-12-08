@@ -38,9 +38,10 @@ const graph = [
 export default function Home() {
   return (
     <>
-      <section className="flex flex-col gap-4 py-4 sm:py-8">
-        <h1 className={H1_CLASS}>{t("site.hero.title")}</h1>
-        <HeroSentence
+      <section data-testid="home-hero" className="flex flex-col gap-4 py-4 sm:py-8 lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-8">
+        <h1 className={`${H1_CLASS} lg:col-start-1 lg:row-start-1 lg:self-end`}>{t("site.hero.title")}</h1>
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <HeroSentence
           texts={{
             title: t("site.hero.lead"),
             distance: t("calc.common.customKm"),
@@ -51,7 +52,8 @@ export default function Home() {
             invalidTime: t("calc.common.errors.time"),
           }}
         />
-        <div className="flex flex-wrap gap-3 pt-2">
+        </div>
+        <div className="flex flex-wrap gap-3 pt-2 lg:col-start-1 lg:row-start-2 lg:self-start">
           <ButtonLink href="/kalkulatory">{t("site.hero.primary")}</ButtonLink>
           <ButtonLink href="/app" variant="secondary">
             {t("site.hero.secondary")}
@@ -121,7 +123,7 @@ export default function Home() {
         <CardGrid>
           {HOME_PICKS.map((pick) => (
             <CardGridItem key={pick.href}>
-              <ContentCard variant="thumb" href={pick.href} title={t(pick.title)} description={t(pick.lead)} meta={t(pick.meta)} />
+              <ContentCard href={pick.href} title={t(pick.title)} description={t(pick.lead)} meta={t(pick.meta)} icon={<Icon name={pick.icon} size={20} />} />
             </CardGridItem>
           ))}
         </CardGrid>

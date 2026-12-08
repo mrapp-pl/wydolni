@@ -22,6 +22,7 @@ import { useTransientState } from "@/components/ui/useTransientState";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { GroupAnnouncement } from "./GroupAnnouncement";
 import { CalcField, Segmented, SelectField, TimeField, numberValue } from "./fields";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 interface GroupRow {
   kind: GroupResultKind;
@@ -86,7 +87,7 @@ export function GroupSessionTool() {
   return (
     <div className="print-area flex flex-col gap-6" onBlur={syncUrl}>
       <div className="flex flex-col gap-4 print:hidden">
-        <h2 className="text-lg font-semibold text-ink">{t("calc.groupSession.workout")}</h2>
+        <SectionTitle size="lg">{t("calc.groupSession.workout")}</SectionTitle>
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField
             label={t("calc.groupSession.zone")}
@@ -121,7 +122,7 @@ export function GroupSessionTool() {
           />
         </div>
 
-        <h2 className="text-lg font-semibold text-ink">{t("calc.groupSession.groups")}</h2>
+        <SectionTitle size="lg">{t("calc.groupSession.groups")}</SectionTitle>
         <ul className="flex flex-col gap-3">
           {rows.map((row, i) => (
             <li key={i} className="grid items-start gap-3 sm:grid-cols-[auto_1fr_1fr_auto]">

@@ -137,6 +137,42 @@ export function sumExtras(items: Extras[]): Extras {
   return { sugarG: sum("sugarG", 1), fiberG: sum("fiberG", 1), sodiumMg: sum("sodiumMg", 0) };
 }
 
+/** Posiłek z opcjonalnymi wartościami jakości (kolumny `sugar_g`, `fiber_g`, `sodium_mg`); null = brak danych. */
+export interface MealExtrasRow {
+  sugar_g?: number | null;
+  fiber_g?: number | null;
+  sodium_mg?: number | null;
+}
+
+/** Suma jednej wartości jakości z liczbą posiłków, które ją mają. */
+export interface ExtraTotal {
+  value: number | null;
+  /** posiłki z tą wartością */
+  covered: number;
+}
+
+export interface DayExtrasTotals {
+  sugarG: ExtraTotal;
+  fiberG: ExtraTotal;
+  sodiumMg: ExtraTotal;
+  /** wszystkie posiłki dnia */
+  meals: number;
+}
+
+/**
+ * Cukry, błonnik i sód z całego dnia. Posiłki bez danej wartości są pomijane (nie liczą się jako zero),
+ * a `covered` / `meals` pokazuje, ile posiłków ją zna. Tylko opis — bez celów i ocen.
+ */
+export function dayExtrasTotals(meals: MealExtrasRow[]): DayExtrasTotals {
+  const total = (key: keyof MealExtrasRow, digits: number): ExtraTotal => {
+    const values = meals.map((m) => m[key]).filter(known);
+    if (values.length === 0) return { value: null, covered: 0 };
+    const f = 10 ** digits;
+    return { value: Math.round(values.reduce((a, b) => a + b, 0) * f) / f, covered: values.length };
+  };
+  return { sugarG: total("sugar_g", 1), fiberG: total("fiber_g", 1), sodiumMg: total("sodium_mg", 0), meals: meals.length };
+}
+
 /** Wiersz posiłku w kształcie tabeli `meals` (wartości to migawka z chwili wpisu). */
 export interface MealValues {
   kcal: number | null;
@@ -411,4 +447,16 @@ export function mealTypeForHour(hour: number): "breakfast" | "second_breakfast" 
   if (hour < 16) return "lunch";
   if (hour < 21) return "dinner";
   return "snack";
+}
+
+/**
+ * Nutrient columns of a logged meal rescaled from `fromServings` to `toServings` (e.g. a recipe meal edited
+ * from 1 to 2 servings). Works from the meal's own stored values, so it does not need the recipe or its foods.
+ * Missing (null) values stay null; a non-positive `fromServings` or `toServings` returns the values unchanged.
+ */
+export function rescaleMealValues<T extends MealValues>(values: T, fromServings: number | null, toServings: number): T {
+  if (fromServings === null || !(fromServings > 0) || !(toServings > 0)) return values;
+  const f = toServings / fromServings;
+  const scale = (v: number | null) => (v === null ? null : round1(v * f));
+  return { ...values, kcal: scale(values.kcal), protein_g: scale(values.protein_g), carbs_g: scale(values.carbs_g), fat_g: scale(values.fat_g) };
 }

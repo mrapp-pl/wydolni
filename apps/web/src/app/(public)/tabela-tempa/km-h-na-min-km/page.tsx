@@ -13,6 +13,8 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FreeNote } from "@/components/site/FreeNote";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
+import { SectionTitle } from "@/components/ui/SectionTitle";
+import { PILL_LINK } from "@/components/ui/pill-link";
 
 const PATH = "/tabela-tempa/km-h-na-min-km";
 const FROM_KMH = 6;
@@ -33,7 +35,7 @@ export const metadata: Metadata = {
   },
 };
 
-const pillClass = "flex min-h-11 items-center rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line";
+const pillClass = PILL_LINK;
 
 export default function KmhToPacePage() {
   const rows = kmhPaceTable(FROM_KMH, TO_KMH, STEP_KMH).map((r) => ({
@@ -99,7 +101,7 @@ export default function KmhToPacePage() {
       </div>
       <p className="max-w-prose text-xs text-muted">{tc("calc.paceTable.kmhTable.disclaimer")}</p>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.kmhTable.faqTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.kmhTable.faqTitle")}</SectionTitle>
         {faq.map((f) => (
           <div key={f.q}>
             <h3 className="text-md font-semibold text-ink">{f.q}</h3>
@@ -108,7 +110,7 @@ export default function KmhToPacePage() {
         ))}
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">{tc("calc.paceTable.linksTitle")}</h2>
+        <SectionTitle size="lg">{tc("calc.paceTable.linksTitle")}</SectionTitle>
         <ul className="flex flex-wrap gap-2">
           {links.map((l) => (
             <li key={l.href}>

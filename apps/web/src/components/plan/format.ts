@@ -75,3 +75,13 @@ export function unitPaceText(code: string | null | undefined, t10k: number | nul
 export function weekDayTone(isToday: boolean, isSelected: boolean, rest: "text-ink" | "text-muted"): string {
   return isToday && !isSelected ? "text-accent" : rest;
 }
+
+/**
+ * Accessible name of a week-strip day button. WCAG 2.5.3 (Label in Name): it starts with the text shown on a phone
+ * ("pon 7 · E 5") so voice control ("tap pon 7") works; the long weekday and status details follow for screen readers.
+ */
+export function dayButtonLabel(input: { date: string; rows: { code: string; amount: string; detail: string }[]; rest: string; extras: string[] }): string {
+  const visible = [`${weekdayShort(input.date).replace(".", "")} ${Number(input.date.slice(8))}`, ...(input.rows.length === 0 ? [input.rest] : input.rows.map((r) => `${r.code} ${r.amount}`))].join(" ");
+  const detail = [`${weekdayLong(input.date)} ${dayMonth(input.date)}`, ...input.rows.map((r) => r.detail), ...input.extras];
+  return `${visible}; ${detail.join("; ")}`;
+}

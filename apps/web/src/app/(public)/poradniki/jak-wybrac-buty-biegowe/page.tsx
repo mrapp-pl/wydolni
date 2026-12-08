@@ -6,6 +6,7 @@ import { faqJsonLd, type FaqItem } from "@/components/calc/faq";
 import { Card } from "@/components/ui/Card";
 import { relatedForGuide } from "@wydolni/core/related-content";
 import { ArticleLayout, articleCrumbs } from "@/components/article/ArticleLayout";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PATH = "/poradniki/jak-wybrac-buty-biegowe";
 /** Data ostatniej zmiany treści (RRRR-MM-DD) — do JSON-LD; aktualizuj przy zmianie tekstu. */
@@ -75,12 +76,12 @@ export default function ShoesGuidePage() {
       >
       {SECTIONS.map((s) => (
         <section key={s} className="flex max-w-prose flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink">{tc(`guides.shoes.${s}Title`)}</h2>
+          <SectionTitle size="lg">{tc(`guides.shoes.${s}Title`)}</SectionTitle>
           <p className="text-md text-ink">{tc(`guides.shoes.${s}Body`)}</p>
         </section>
       ))}
       <Card>
-        <h2 className="text-lg font-semibold text-ink">{tc("guides.shoes.checklistTitle")}</h2>
+        <SectionTitle size="lg">{tc("guides.shoes.checklistTitle")}</SectionTitle>
         <ul className="mt-2 list-disc pl-5 text-md text-ink">
           {(["c1", "c2", "c3", "c4", "c5"] as const).map((k) => (
             <li key={k}>{tc(`guides.shoes.checklist.${k}`)}</li>

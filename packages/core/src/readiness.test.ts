@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./local-day";
-import { readiness, readinessView } from "./readiness";
+import { readiness, readinessBreakdown, readinessView } from "./readiness";
 import type { LoadStatus } from "./training-load";
 import type { WellnessRow } from "./wellness";
 
@@ -86,5 +86,49 @@ describe("readinessView", () => {
       expect(["easy", "normal", "rest"]).toContain(view.verdict);
       expect(view.reasons.length).toBeLessThanOrEqual(3);
     }
+  });
+});
+
+describe("readinessView with training load", () => {
+  const rows = [...baseline(), { day: DAY, resting_hr: 58, hrv_ms: 80, sleep_minutes: 480 }];
+
+  it("a load spike plus one recovery flag gives an easy day, never rest", () => {
+    const view = readinessView(rows, DAY, load({ spike: true, acuteChronic: 1.8 }));
+    expect(view).toMatchObject({ kind: "ready", verdict: "easy" });
+    if (view.kind === "ready") expect(view.reasons.map((r) => r.code)).toContain("LOAD_SPIKE");
+  });
+
+  it("is unchanged without load data", () => {
+    expect(readinessView(rows, DAY)).toEqual(readinessView(rows, DAY, null));
+    expect(readinessView(rows, DAY, load({ state: "noData" }))).toEqual(readinessView(rows, DAY));
+  });
+});
+
+describe("readinessBreakdown", () => {
+  it("is null without a row for the day", () => {
+    expect(readinessBreakdown(baseline(), DAY)).toBeNull();
+  });
+
+  it("lists every signal, today vs own baseline", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 60, hrv_ms: 80, sleep_minutes: 450 }];
+    expect(readinessBreakdown(rows, DAY, load({ state: "balanced" }))).toEqual([
+      { key: "rhr", state: "flagged", value: 60, baseline: 50 },
+      { key: "hrv", state: "ok", value: 80, baseline: 80 },
+      { key: "sleep", state: "ok", value: 7.5 },
+      { key: "load", state: "ok" },
+    ]);
+  });
+
+  it("missing signals are noData, not hidden", () => {
+    const rows = [{ day: DAY, resting_hr: 50 }];
+    expect(readinessBreakdown(rows, DAY)?.map((s) => [s.key, s.state])).toEqual([
+      ["rhr", "ok"], ["hrv", "noData"], ["sleep", "noData"], ["load", "noData"],
+    ]);
+  });
+
+  it("a single flagged signal never produces rest", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 65, hrv_ms: 80, sleep_minutes: 470 }];
+    expect(readinessBreakdown(rows, DAY)?.filter((s) => s.state === "flagged")).toHaveLength(1);
+    expect(readiness(rows, DAY)?.verdict).not.toBe("rest");
   });
 });

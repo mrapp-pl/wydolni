@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fuelCheck, fuelHintKey, fuelRows, fuelTargetFromMacros, type FuelDayInput } from "./fuel-check";
+import { fuelCheck, fuelHint, fuelHintKey, fuelRows, fuelTargetFromMacros, type FuelDayInput } from "./fuel-check";
 import { dayTarget } from "./meals";
 
 const target = { carbsMinG: 400, proteinG: 120 };
@@ -92,5 +92,37 @@ describe("fuelHintKey", () => {
     expect(fuelHintKey(rows({ kcal: 2000, carbsG: 200, proteinG: 130 }))).toBe("hintCarbs");
     expect(fuelHintKey(rows({ kcal: 2000, carbsG: 420, proteinG: 50 }))).toBe("hintProtein");
     expect(fuelHintKey(rows({ kcal: 1000, carbsG: 200, proteinG: 50 }))).toBe("hintBoth");
+  });
+});
+
+describe("fuelHint", () => {
+  const target = { carbsMinG: 300, proteinG: 120 };
+  const logged = (carbsG: number | null) => ({ kcal: 1500, carbsG, proteinG: 60 });
+
+  it("is hidden on easy and rest days", () => {
+    expect(fuelHint({ today: { kind: "easy", target, logged: logged(100) }, tomorrow: { kind: "rest", target } })).toBeNull();
+  });
+  it("is hidden when nothing is logged today", () => {
+    expect(fuelHint({ today: { kind: "long", target, logged: null }, tomorrow: null })).toBeNull();
+    expect(fuelHint({ today: { kind: "long", target, logged: { kcal: 0, carbsG: null, proteinG: null } }, tomorrow: null })).toBeNull();
+  });
+  it("reports low carbs on a key day so far", () => {
+    expect(fuelHint({ today: { kind: "quality", target, logged: logged(120.04) }, tomorrow: null })).toEqual({
+      when: "today", kind: "quality", carbsLoggedG: 120, carbsTargetG: 300, gapG: 180, status: "low",
+    });
+  });
+  it("reports ok when the target is within reach", () => {
+    expect(fuelHint({ today: { kind: "race", target, logged: logged(250) }, tomorrow: null })?.status).toBe("ok");
+  });
+  it("uses tomorrow's key session when today is easy, never marking it low", () => {
+    const h = fuelHint({ today: { kind: "easy", target, logged: logged(50) }, tomorrow: { kind: "long", target } });
+    expect(h).toMatchObject({ when: "tomorrow", kind: "long", status: "ok", gapG: 250 });
+  });
+  it("prefers today's key session over tomorrow's", () => {
+    expect(fuelHint({ today: { kind: "quality", target, logged: logged(300) }, tomorrow: { kind: "long", target } })?.when).toBe("today");
+  });
+  it("treats missing carbs as zero and skips a zero target", () => {
+    expect(fuelHint({ today: { kind: "long", target, logged: logged(null) }, tomorrow: null })?.carbsLoggedG).toBe(0);
+    expect(fuelHint({ today: { kind: "long", target: { carbsMinG: 0, proteinG: 0 }, logged: logged(10) }, tomorrow: null })).toBeNull();
   });
 });

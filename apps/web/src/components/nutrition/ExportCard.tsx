@@ -28,7 +28,7 @@ export const exportLabels: ExportLabels = {
 };
 
 /** Eksport miesięczny do arkusza XLSX — plik powstaje w przeglądarce, nic nie jest wysyłane. */
-export function ExportCard({ day, repos }: { day: string; repos: Repos }) {
+export function ExportCard({ day, repos, embedded = false }: { day: string; repos: Repos; embedded?: boolean }) {
   const [month, setMonth] = useState(day.slice(0, 7));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
@@ -55,12 +55,8 @@ export function ExportCard({ day, repos }: { day: string; repos: Repos }) {
     }
   }
 
-  return (
-    <Card className="flex flex-col gap-4" aria-labelledby="export-title">
-      <div className="flex flex-col gap-1">
-        <SectionTitle id="export-title">{t("nutrition.export.title")}</SectionTitle>
-        <p className="text-sm text-muted">{t("nutrition.export.lead")}</p>
-      </div>
+  const body = (
+    <>
       <div className="flex flex-wrap items-end gap-3">
         <Field label={t("nutrition.export.month")} type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="min-w-0 basis-48" />
         <Button variant="secondary" onClick={() => void download()} disabled={busy || !/^\d{4}-\d{2}$/.test(month)}>
@@ -69,10 +65,22 @@ export function ExportCard({ day, repos }: { day: string; repos: Repos }) {
       </div>
       <p className="text-sm text-muted">{t("nutrition.export.stravaNote")}</p>
       {message ? (
-        <Notice tone={message.tone}>
-          {message.text}
-        </Notice>
+        <div role="status">
+          <Notice tone={message.tone}>{message.text}</Notice>
+        </div>
       ) : null}
+    </>
+  );
+
+  if (embedded) return <div className="flex flex-col gap-3">{body}</div>;
+
+  return (
+    <Card className="flex flex-col gap-4" aria-labelledby="export-title">
+      <div className="flex flex-col gap-1">
+        <SectionTitle id="export-title">{t("nutrition.export.title")}</SectionTitle>
+        <p className="text-sm text-muted">{t("nutrition.export.lead")}</p>
+      </div>
+      {body}
     </Card>
   );
 }

@@ -1,4 +1,3 @@
-import { t } from "@wydolni/ui-tokens/i18n";
 import { SiteBottomNav } from "@/components/site/SiteBottomNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SkipLink } from "@/components/site/SkipLink";

@@ -2,6 +2,7 @@
 // Licencja bazy: ODbL — przy każdym produkcie z OFF pokazujemy atrybucję z linkiem.
 // Limity OFF: 10 wyszukiwań/min, 15 odczytów produktu/min na IP; bez wyszukiwania „w trakcie pisania”.
 
+import { fetchWithTimeout } from "./fetch-timeout";
 import { round1 } from "./round";
 
 export const OFF = {
@@ -147,4 +148,29 @@ export function parseOffResponse(raw: unknown): OffFood[] {
     seen.add(food.code);
     return [food];
   });
+}
+
+export type OffLookup = { kind: "ok"; products: OffFood[] } | { kind: "rateLimited" } | { kind: "error" } | { kind: "unavailable" };
+
+type OffFetch = (url: string, init?: { signal?: AbortSignal; headers?: Record<string, string> }) => Promise<Response>;
+
+/**
+ * Looks a food up by name or barcode through the Wydolni server (`/api/off`).
+ * Never throws: no server address → `unavailable`, query under 2 characters → empty `ok`,
+ * HTTP 429 → `rateLimited`, any other failure (non-OK, network, timeout, bad JSON) → `error`.
+ */
+export async function lookupOff(fetchFn: OffFetch, apiUrl: string, query: string): Promise<OffLookup> {
+  const base = apiUrl.trim().replace(/\/+$/, "");
+  if (base === "") return { kind: "unavailable" };
+  const q = query.trim();
+  if (q.length < 2) return { kind: "ok", products: [] };
+  try {
+    const res = await fetchWithTimeout(fetchFn, `${base}/api/off?q=${encodeURIComponent(q)}`, { headers: { Accept: "application/json" } });
+    if (res.status === 429) return { kind: "rateLimited" };
+    if (!res.ok) return { kind: "error" };
+    const body = (await res.json()) as { products?: OffFood[] };
+    return { kind: "ok", products: Array.isArray(body.products) ? body.products : [] };
+  } catch {
+    return { kind: "error" };
+  }
 }

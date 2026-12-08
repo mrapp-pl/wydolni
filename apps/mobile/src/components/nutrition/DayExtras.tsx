@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { View } from "react-native";
+import { formatMonthLabel } from "@wydolni/core/calendar";
 import { DAY_QUALITY, type DayQuality } from "@wydolni/core/meal-score";
+import type { ProteinDistribution } from "@wydolni/core/nutrition-week";
 import { WATER, waterProgress, waterRange, waterStrip } from "@wydolni/core/water";
 import { radius, space } from "@wydolni/ui-tokens";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -119,7 +121,24 @@ function QualityRow({ label, value, status, tone }: { label: string; value: stri
   );
 }
 
-export function QualityCard({ score, quality, empty }: { score: number | null; quality: DayQuality; empty: boolean }) {
+/** One neutral line when a finished day had most of its protein in a single meal; nothing otherwise (incl. today). */
+function ProteinSpreadLine({ spread }: { spread: ProteinDistribution | null }) {
+  const dominant = spread?.dominant;
+  if (!spread || !dominant) return null;
+  const grams = spread.bySlot.find((r) => r.slot === dominant.slot)?.proteinG ?? 0;
+  return (
+    <AppText variant="caption" tone="muted" testID="protein-spread-line">
+      {t("nutrition.quality.proteinSpread", {
+        meal: t(`nutrition.meals.types.${dominant.slot}` as MessageKey).toLowerCase(),
+        pct: dominant.sharePct,
+        grams: fmt(grams, 0),
+        total: fmt(spread.totalG, 0),
+      })}
+    </AppText>
+  );
+}
+
+export function QualityCard({ score, quality, empty, proteinSpread = null }: { score: number | null; quality: DayQuality; empty: boolean; proteinSpread?: ProteinDistribution | null }) {
   const missing = Math.max(quality.sodiumMg.missing, quality.sugarG.missing, quality.fiberG.missing);
   const tone = (s: string) => (s === "alert" ? "bad" : s === "warning" ? "warn" : "ok") as "ok" | "warn" | "bad";
   return (
@@ -159,6 +178,7 @@ export function QualityCard({ score, quality, empty }: { score: number | null; q
             }
             tone={quality.fiberG.status === "ok" ? "ok" : "muted"}
           />
+          <ProteinSpreadLine spread={proteinSpread} />
           {missing > 0 ? (
             <AppText variant="caption" tone="muted">
               {t("nutrition.quality.missing", { count: missing })}
@@ -180,14 +200,7 @@ function shiftMonth(month: string, n: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-function monthLabel(month: string): string {
-  const [y, m] = month.split("-").map(Number);
-  try {
-    return new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, 1)));
-  } catch {
-    return month;
-  }
-}
+const monthLabel = formatMonthLabel;
 
 export function ExportCard({ day }: { day: string }) {
   const [month, setMonth] = useState(day.slice(0, 7));

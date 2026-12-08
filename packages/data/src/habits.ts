@@ -21,6 +21,15 @@ export interface HabitInput {
   target?: number | null;
 }
 
+/** Kopia usuniętego nawyku do przywrócenia. */
+export interface HabitSnapshot {
+  name: string;
+  kind: HabitRow["kind"];
+  target: number | null;
+  active: boolean;
+  days: string[];
+}
+
 export interface HabitStatus {
   habit: HabitRow;
   kind: HabitKind;
@@ -68,6 +77,22 @@ export function createHabitsRepo(store: KeyValueStore, options: CollectionOption
     async remove(id: string) {
       for (const log of await logs.list((l) => l.habit_id === id)) await logs.remove(log.id);
       await habits.remove(id);
+    },
+
+    /** Usuwa nawyk (jak `remove`) i zwraca kopię do przywrócenia przez `restore` (np. „Cofnij” po usunięciu). */
+    async removeWithSnapshot(id: string): Promise<HabitSnapshot | null> {
+      const habit = (await habits.list((h) => h.id === id))[0];
+      if (!habit) return null;
+      const days = (await logs.list((l) => l.habit_id === id)).map((l) => l.day);
+      await this.remove(id);
+      return { name: habit.name, kind: habit.kind, target: habit.target, active: habit.active, days };
+    },
+
+    /** Przywraca nawyk z kopii razem z odhaczeniami (nowy identyfikator wiersza, te same wartości i dni). */
+    async restore(snapshot: HabitSnapshot): Promise<HabitRow> {
+      const row = await habits.insert({ user_id: LOCAL_USER_ID, name: snapshot.name, kind: snapshot.kind, target: snapshot.target, active: snapshot.active });
+      for (const day of snapshot.days) await logs.insert({ user_id: LOCAL_USER_ID, habit_id: row.id, day });
+      return row;
     },
 
     /** Odhacza albo cofa odhaczenie nawyku w danym dniu. */

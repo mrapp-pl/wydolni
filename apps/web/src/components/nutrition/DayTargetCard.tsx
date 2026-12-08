@@ -12,8 +12,53 @@ import { checkNumber, fmt, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
 import { Kcal, SectionTitle, Segmented } from "./ui";
 import { Notice } from "@/components/ui/Notice";
+import { Caption } from "@/components/ui/Caption";
+import { WhyTargetSheet } from "./WhyTargetSheet";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
+
+/** One neutral line before a key session; hidden when core has nothing to say. */
+export function FuelHintLine({ hint }: { hint: NonNullable<DayModel["fuelHint"]> }) {
+  const key = hint.when === "tomorrow" ? "tomorrow" : hint.status === "low" ? "todayLow" : "todayOk";
+  return (
+    <Notice tone="info">
+      {t(`nutrition.fuelHint.${key}`, { kind: kindLabel(hint.kind).toLowerCase(), logged: fmt(hint.carbsLoggedG, 0), target: fmt(hint.carbsTargetG, 0) })}
+    </Notice>
+  );
+}
+
+/** Fibre, sugar and sodium totals for the day: values and coverage only, no targets or judgement. */
+export function ExtrasLine({ extras }: { extras: DayModel["extras"] }) {
+  if (extras.meals === 0) return null;
+  const rows = [
+    { key: "fiber", label: t("nutrition.extras.fiber"), total: extras.fiberG, unit: "g" },
+    { key: "sugar", label: t("nutrition.extras.sugar"), total: extras.sugarG, unit: "g" },
+    { key: "sodium", label: t("nutrition.extras.sodium"), total: extras.sodiumMg, unit: "mg" },
+  ] as const;
+  if (rows.every((r) => r.total.value === null)) return null;
+  return (
+    <div className="flex flex-col gap-1 border-t border-line pt-3" aria-label={t("nutrition.extras.title")} role="group">
+      <dl className="grid grid-cols-3 gap-2">
+        {rows.map((r) => (
+          <div key={r.key} className="flex min-w-0 flex-col">
+            <dt><Caption>{r.label}</Caption></dt>
+            <dd className="font-numeric text-lg font-semibold text-ink">
+              {r.total.value === null ? (
+                <span className="text-sm font-normal text-muted">{t("nutrition.extras.noData")}</span>
+              ) : (
+                t(r.unit === "g" ? "nutrition.extras.gramsValue" : "nutrition.extras.mgValue", { value: fmt(r.total.value, r.unit === "g" ? 1 : 0) })
+              )}
+            </dd>
+            {r.total.value !== null && r.total.covered < extras.meals ? (
+              <span className="text-xs text-muted">{t("nutrition.extras.coverage", { covered: r.total.covered, total: extras.meals })}</span>
+            ) : null}
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted">{t("nutrition.extras.note")}</p>
+    </div>
+  );
+}
 
 export const kindLabel = (kind: DayKind) => t(`nutrition.dayKind.${kind}`);
 
@@ -21,7 +66,7 @@ export const kindLabel = (kind: DayKind) => t(`nutrition.dayKind.${kind}`);
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "warn" }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <span className="text-xs font-medium text-muted">{label}</span>
+      <Caption>{label}</Caption>
       <Kcal value={value} className={["text-lg font-semibold sm:text-xl", tone === "warn" ? "text-warn" : "text-ink"].join(" ")} />
     </div>
   );
@@ -95,12 +140,13 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
             {model.energySource === "goal" ? (
               <>
                 {" · "}
-                <Link href="/app/cele" className="font-semibold text-ink underline-offset-2 hover:underline">
+                <Link href="/app/cele" className="inline-flex min-h-10 items-center font-semibold text-ink underline-offset-2 hover:underline pointer-coarse:min-h-11">
                   {t("nutrition.target.fromGoal")}
                 </Link>
               </>
             ) : null}
           </p>
+          <WhyTargetSheet model={model} />
           {!target.reductionAllowed ? <Notice>{t("nutrition.target.minor")}</Notice> : null}
           {target.carbsProtected ? <Notice>{t("nutrition.target.carbsProtected")}</Notice> : null}
           {target.carbsReduced ? <Notice>{t("nutrition.target.carbsReduced")}</Notice> : null}
@@ -132,6 +178,8 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
       ) : (
         <Notice>{data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")}</Notice>
       )}
+
+      <ExtrasLine extras={model.extras} />
 
       <div className="flex flex-col gap-2 border-t border-line pt-3">
         <Segmented
