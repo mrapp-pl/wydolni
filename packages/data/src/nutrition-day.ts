@@ -38,6 +38,7 @@ import {
   type MealType,
   type NutritionDay,
   type NutritionSettings,
+  type NutritionRepo,
   type NutritionWeek,
   type ProfileBody,
   rankFoods,
@@ -336,4 +337,31 @@ export function resolveLineItem(item: ParsedLineItem, own: readonly Food[], gram
   const kcalRange =
     gramsOverride == null && item.range && item.grams ? { low: Math.round((kcal * item.range.low) / item.grams), high: Math.round((kcal * item.range.high) / item.grams) } : null;
   return { own: ownFood, generic, grams, kcal, kcalRange };
+}
+
+/**
+ * Saves the confirmed items of a one-line meal and returns the ids of the rows it added (so a caller can offer Undo).
+ * Items are written one after another; if a write fails, the error is thrown with the rows saved so far attached as
+ * `savedIds`, so the caller can remove them and a retry never doubles a meal.
+ */
+export async function logResolvedLineItems(
+  repo: Pick<NutritionRepo, "findOrAddFood" | "addMeal">,
+  day: string,
+  mealType: MealType,
+  items: readonly ResolvedLineItem[],
+): Promise<string[]> {
+  const ids: string[] = [];
+  try {
+    for (const resolved of items) {
+      const food = resolved.own ?? (resolved.generic ? await repo.findOrAddFood(genericToFoodInput(resolved.generic)) : null);
+      if (!food) continue;
+      const entry = foodEntry(food, resolved.grams, "g");
+      if (!entry) continue;
+      const row = await repo.addMeal({ day, meal_type: mealType, name: food.name, ...entry });
+      ids.push(row.id);
+    }
+  } catch (error) {
+    throw Object.assign(error instanceof Error ? error : new Error("save failed"), { savedIds: ids });
+  }
+  return ids;
 }

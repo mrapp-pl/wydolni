@@ -11,13 +11,14 @@ import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/p
 import { isBarcode } from "@wydolni/core/off";
 import { filterFoods, MEAL_TYPES, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import type { GenericFood } from "@wydolni/core/generic-foods";
-import { foodEntry, genericToFoodInput, offToFoodInput, searchGenericFoods } from "@wydolni/data/nutrition-day";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { foodEntry, genericToFoodInput, logResolvedLineItems, offToFoodInput, searchGenericFoods, type ResolvedLineItem } from "@wydolni/data/nutrition-day";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { offLookup } from "./offClient";
+import { LineMealStep } from "./LineMealStep";
 import { MyFoods } from "./MyFoods";
 import { Chips, readNumber } from "./parts";
 import { PickedFoodStep, type PickedItem } from "./PickedFoodStep";
@@ -25,7 +26,7 @@ import { EMPTY_QUICK, QuickMealStep } from "./QuickMealStep";
 import { SearchStep, type OffState } from "./SearchStep";
 import { TemplatesStep } from "./TemplatesStep";
 
-type Source = "search" | "templates" | "quick" | "foods";
+type Source = "search" | "line" | "templates" | "quick" | "foods";
 
 export interface AddMealData {
   day: string;
@@ -188,6 +189,29 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     }
   }
 
+  /** Saves the confirmed items of a typed line; on a failure the rows already written are removed, so a retry never doubles a meal. */
+  async function saveLine(items: ResolvedLineItem[]): Promise<boolean> {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      const ids = await logResolvedLineItems(repo, data.day, mealType, items);
+      if (ids.length > 0) confirmWithUndo(tp("nutrition.add.line.added", ids.length), ids);
+      setStatus(tp("nutrition.add.line.added", ids.length));
+      onSaved();
+      return true;
+    } catch (error) {
+      const saved = (error as { savedIds?: string[] }).savedIds ?? [];
+      if (saved.length > 0) await repo.removeMeals(saved).catch(() => undefined);
+      setSaveFailed(true);
+      return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
   const bad = (text: string, min: number, max: number, required = false) => {
     const v = readNumber(text, min, max);
     return tried && (Number.isNaN(v) || (required && v === null)) ? t("nutrition.errors.range", { min, max }) : undefined;
@@ -201,7 +225,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
       <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={(v) => { typeTouched.current = true; setMealType(v); }} />
       <Chips
         label={t("nutrition.add.source")}
-        options={(["search", "templates", "quick", "foods"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
+        options={(["search", "line", "templates", "quick", "foods"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
         value={source}
         onChange={(s) => {
           setSource(s);
@@ -258,6 +282,8 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
         />
       ) : null}
 
+      {source === "line" ? <LineMealStep foods={data.foods} saving={saving} failed={saveFailed} onConfirm={saveLine} /> : null}
+
       {source === "templates" ? (
         <TemplatesStep
           templates={data.templates}
@@ -304,7 +330,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
         />
       ) : null}
 
-      {saveFailed ? (
+      {saveFailed && source !== "line" ? (
         <AppText tone="bad" accessibilityLiveRegion="polite">
           {t("common.saveError")}
         </AppText>
