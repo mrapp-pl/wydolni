@@ -11,7 +11,7 @@ import { useConsents } from "@/components/legal/useConsents";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { Card } from "@/components/ui/Card";
 import { DaySheet } from "@/components/ui/DaySheet";
-import { Icon } from "@/components/ui/Icon";
+import { StepButton } from "@/components/ui/StepButton";
 import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 import { Loading } from "@/components/plan/ui";
 import { useMonthData } from "./calendar-model";
@@ -130,7 +130,6 @@ export function NutritionCalendar() {
   const health = states?.health_data.granted === true;
   const { data, error, retry } = useMonthData(repos, month, states ? states.health_data.granted : null, today);
 
-  const nav = "inline-flex min-h-9 min-w-9 items-center justify-center rounded-pill bg-lane text-ink hover:bg-line pointer-coarse:min-h-11 pointer-coarse:min-w-11";
   const step = (dir: -1 | 1) => {
     if (!focus) return;
     setPickedDay(view === "week" ? addDays(focus, dir * 7) : addMonths(startOfMonth(focus), dir));
@@ -138,13 +137,9 @@ export function NutritionCalendar() {
   const label = !focus ? "" : view === "month" ? formatMonthLabel(startOfMonth(focus)) : weekLabel(data ? calendarWeekOf(data, focus) : null);
   const action = focus ? (
     <nav aria-label={view === "week" ? t("nutrition.calendar.weekNav") : t("nutrition.calendar.monthNav")} className="flex items-center gap-1.5">
-      <button type="button" className={nav} onClick={() => step(-1)} aria-label={view === "week" ? t("nutrition.calendar.prevWeek") : t("nutrition.calendar.prev")}>
-        <Icon name="chevronRight" size={18} className="rotate-180" />
-      </button>
+      <StepButton direction="prev" onClick={() => step(-1)} aria-label={view === "week" ? t("nutrition.calendar.prevWeek") : t("nutrition.calendar.prev")} />
       <span className="min-w-32 text-center text-sm font-semibold text-ink first-letter:uppercase">{label}</span>
-      <button type="button" className={nav} onClick={() => step(1)} aria-label={view === "week" ? t("nutrition.calendar.nextWeek") : t("nutrition.calendar.next")}>
-        <Icon name="chevronRight" size={18} />
-      </button>
+      <StepButton direction="next" onClick={() => step(1)} aria-label={view === "week" ? t("nutrition.calendar.nextWeek") : t("nutrition.calendar.next")} />
       {today && focus !== today ? (
         <button type="button" className="min-h-9 rounded-pill bg-lane px-3 text-sm font-medium text-ink hover:bg-line pointer-coarse:min-h-11" onClick={() => setPickedDay(null)}>
           {t("nutrition.calendar.today")}
