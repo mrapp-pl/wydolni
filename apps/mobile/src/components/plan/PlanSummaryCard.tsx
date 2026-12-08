@@ -5,8 +5,9 @@ import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { repos } from "./data";
 import { ShareTextButton } from "./ShareTextButton";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
-const km = (n: number) => String(n).replace(".", ",");
+const km = (n: number) => formatDecimalTrim(n, 2);
 
 /** The card itself (no data access): plan numbers from core plus the short text to share. */
 export function PlanSummaryView({ summary }: { summary: PlanSummary }) {

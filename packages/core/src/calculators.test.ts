@@ -1083,3 +1083,30 @@ describe("predictionHeadlineTarget", () => {
     expect(predictionHeadlineTarget(50)).toBeNull();
   });
 });
+
+describe("one Polish decimal formatter (#1859)", () => {
+  it("formatDecimal: zero, thousands without grouping, negatives, no minus zero", async () => {
+    const { formatDecimal: f } = await import("./activity-format");
+    expect(f).toBe(formatDecimal);
+    expect(formatDecimal(0, 1)).toBe("0,0");
+    expect(formatDecimal(1234.5)).toBe("1234,5");
+    expect(formatDecimal(-3.25, 1)).toBe("-3,3");
+    expect(formatDecimal(-0.04, 1)).toBe("0,0");
+  });
+  it("formatDecimalTrim drops trailing zeros and keeps the Polish comma", async () => {
+    const { formatDecimalTrim } = await import("./calculators");
+    expect(formatDecimalTrim(0)).toBe("0");
+    expect(formatDecimalTrim(5)).toBe("5");
+    expect(formatDecimalTrim(2.5, 1)).toBe("2,5");
+    expect(formatDecimalTrim(1234.5)).toBe("1234,5");
+    expect(formatDecimalTrim(-0.5)).toBe("-0,5");
+    expect(formatDecimalTrim(12.349)).toBe("12,35");
+    expect(formatDecimalTrim(10, 0)).toBe("10");
+    expect(formatDecimalTrim(Number.NaN)).toBe("–");
+  });
+  it("toPolishDecimalText swaps the first dot only", async () => {
+    const { toPolishDecimalText } = await import("./calculators");
+    expect(toPolishDecimalText("1.5")).toBe("1,5");
+    expect(toPolishDecimalText("12")).toBe("12");
+  });
+});

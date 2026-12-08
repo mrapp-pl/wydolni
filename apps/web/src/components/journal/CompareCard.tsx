@@ -11,6 +11,7 @@ import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { SectionTitle } from "@/components/plan/ui";
 import { SelectField } from "./controls";
 import { activityTitle, formatDuration, formatPace, longDate } from "./format";
+import { formatDecimal } from "@wydolni/core/calculators";
 
 const signedSeconds = (s: number) => (s === 0 ? "0:00" : `${s < 0 ? "−" : "+"}${formatDuration(Math.abs(s))}`);
 
@@ -85,7 +86,7 @@ export function CompareCard({ repo, activity, samplesPresent }: { repo: Pick<Act
         <option value="">{t("journal.compare.none")}</option>
         {candidates.map((c) => (
           <option key={c.id} value={c.id}>
-            {`${longDate(c.local_date, c.started_at)} · ${activityTitle(c)}${c.distance_m ? ` · ${(c.distance_m / 1000).toFixed(1).replace(".", ",")} km` : ""}`}
+            {`${longDate(c.local_date, c.started_at)} · ${activityTitle(c)}${c.distance_m ? ` · ${formatDecimal(c.distance_m / 1000, 1)} km` : ""}`}
           </option>
         ))}
       </SelectField>

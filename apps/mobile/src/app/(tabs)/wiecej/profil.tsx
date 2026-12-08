@@ -23,6 +23,7 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { DIGITS_WITH_PUNCTUATION } from "@/components/ui/keyboard";
 import { Screen } from "@/components/ui/Screen";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 type Kind = "10k" | "5k" | "hm" | "test30";
 
@@ -89,7 +90,7 @@ function Zones({ current, today, onSaved }: { current: ZonesRow | null; today: s
   const b = stored.basis;
   const [kind, setKind] = useState<Kind>(b?.kind ?? "10k");
   const [time, setTime] = useState(b && b.kind !== "test30" ? formatDuration(b.timeSeconds) : "");
-  const [dist, setDist] = useState(b?.kind === "test30" ? String(b.distanceKm).replace(".", ",") : "");
+  const [dist, setDist] = useState(b?.kind === "test30" ? formatDecimalTrim(b.distanceKm, 3) : "");
   const [hrmax, setHrmax] = useState(current?.hr_max ? String(current.hr_max) : "");
   const [lthr, setLthr] = useState(current?.lthr ? String(current.lthr) : "");
   const [lt1, setLt1] = useState(current?.lt1_hr ? String(current.lt1_hr) : "");

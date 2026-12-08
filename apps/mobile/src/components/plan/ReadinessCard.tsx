@@ -9,6 +9,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 /**
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: the caller renders it
@@ -69,7 +70,7 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
               <AppText accessibilityRole="header">{t("dashboard.readiness.usual.title")}</AppText>
               {usual.map((s) => (
                 <AppText key={s.key}>
-                  • {t(`dashboard.readiness.usual.${s.key}.${s.direction ?? "noBaseline"}`, { diff: String(s.diff ?? "").replace(".", ","), usual: String(s.usual ?? "").replace(".", ",") })}
+                  • {t(`dashboard.readiness.usual.${s.key}.${s.direction ?? "noBaseline"}`, { diff: s.diff === undefined ? "" : formatDecimalTrim(s.diff, 1), usual: s.usual === undefined ? "" : formatDecimalTrim(s.usual, 1) })}
                 </AppText>
               ))}
             </>

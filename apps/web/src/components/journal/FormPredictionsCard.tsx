@@ -4,9 +4,10 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { dayMonth } from "@/components/plan/format";
 import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 function km(m: number): string {
-  return `${(Math.round(m / 100) / 10).toString().replace(".", ",")} km`;
+  return `${formatDecimalTrim(m / 1000, 1)} km`;
 }
 
 /** "Co możesz pobiec teraz": predicted ranges from the user's own recent runs; hidden when there is nothing to base them on. */

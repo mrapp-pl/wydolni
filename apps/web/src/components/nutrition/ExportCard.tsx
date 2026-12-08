@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/Field";
 import type { Repos } from "./model";
 import { SectionTitle } from "./ui";
 import { Notice } from "@/components/ui/Notice";
+import { toPolishDecimalText } from "@wydolni/core/calculators";
 
 /** Teksty arkusza z plików tłumaczeń (nazwy kart, kolumn i typów). */
 export const exportLabels: ExportLabels = {
@@ -22,7 +23,7 @@ export const exportLabels: ExportLabels = {
   racePriority: (priority) => t(`races.priority.${priority}`),
   shoeRole: (role) => t(`shoes.roles.${role}`),
   shoeWear: (wear) => t(`shoes.wear.${wear}`),
-  amountUnit: (unit, value) => t(`nutrition.export.amount.${unit}`, { value: value.replace(".", ",") }),
+  amountUnit: (unit, value) => t(`nutrition.export.amount.${unit}`, { value: toPolishDecimalText(value) }),
   offSource: t("nutrition.export.offSource"),
   ownSource: t("nutrition.export.ownSource"),
 };
