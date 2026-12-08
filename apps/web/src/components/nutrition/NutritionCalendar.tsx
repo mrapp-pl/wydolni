@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { type CalendarTextEnv, cellLabel as sharedCellLabel, dayLines as sharedDayLines } from "@wydolni/core/calendar-text";
 import { addDays } from "@wydolni/core/local-day";
@@ -65,9 +66,12 @@ export function usualLines(c: NutritionCalendarCell): string[] {
 /** Month view of the nutrition log: eaten kcal vs the day target, training marker, tap a day to open its log. */
 export function NutritionCalendar() {
   const today = useToday();
-  const [pickedDay, setPickedDay] = useState<string | null>(null);
+  // Quick jump (PanelJump) opens a day through `?dzien=YYYY-MM-DD`; read once on arrival (the page wraps this in <Suspense>).
+  const jumpDay = useSearchParams().get("dzien");
+  const startDay = jumpDay && /^\d{4}-\d{2}-\d{2}$/.test(jumpDay) ? jumpDay : null;
+  const [pickedDay, setPickedDay] = useState<string | null>(startDay);
   const [view, setView] = useState<"week" | "month">("week");
-  const [sheetDay, setSheetDay] = useState<string | null>(null);
+  const [sheetDay, setSheetDay] = useState<string | null>(startDay);
   const focus = pickedDay ?? today;
   const gridRef = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
