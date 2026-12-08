@@ -6,6 +6,7 @@ import {
   addMonths,
   daysBetween,
   formatDayLabel,
+  weekRangeLabels,
   formatMonthLabel,
   weekdayShort,
   isIsoDate,
@@ -120,5 +121,18 @@ describe("Polish day labels", () => {
   it("gives the short weekday", () => {
     expect(weekdayShort("2026-11-02")).toBe("pon.");
     expect(weekdayShort("2026-11-08")).toBe("niedz.");
+  });
+});
+
+describe("weekRangeLabels", () => {
+  it("labels the first and last day of a week row", () => {
+    const r = weekRangeLabels(weekDates("2026-11-04").map((date) => ({ date })));
+    expect(r?.from).toMatch(/^2 lis/);
+    expect(r?.to).toMatch(/^8 lis/);
+  });
+
+  it("is null for no week or an empty row", () => {
+    expect(weekRangeLabels(null)).toBeNull();
+    expect(weekRangeLabels([])).toBeNull();
   });
 });

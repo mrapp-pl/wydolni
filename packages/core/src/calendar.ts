@@ -151,6 +151,14 @@ export function formatDayLabel(day: string, style: DayLabelStyle | Intl.DateTime
   }
 }
 
+/** First and last day of a week row as short labels ("2 lis"); null for an empty row. Shared by the web and phone calendars. */
+export function weekRangeLabels(week: readonly { date: string }[] | null): { from: string; to: string } | null {
+  const first = week?.[0];
+  const last = week?.[week.length - 1];
+  if (!first || !last) return null;
+  return { from: formatDayLabel(first.date, "dayMonthShort"), to: formatDayLabel(last.date, "dayMonthShort") };
+}
+
 /** `YYYY-MM` or `YYYY-MM-DD` → „listopad 2026” (nominative). Bad input is returned as is. */
 export function formatMonthLabel(month: string): string {
   try {

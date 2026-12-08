@@ -4,7 +4,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, PanResponder, Pressable, RefreshControl, View } from "react-native";
-import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth } from "@wydolni/core/calendar";
+import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { isHorizontalDrag, showTodayButton, swipeStep } from "@wydolni/core/calendar-nav";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import { type NutritionCalendarCell, type NutritionCalendarMonth, calendarWeekOf, calendarWeekSummary, kcalBarFraction } from "@wydolni/core/nutrition-calendar";
@@ -77,9 +77,8 @@ function useMonth(month: string, health: boolean | null, today: string) {
 }
 
 function weekLabel(week: NutritionCalendarCell[] | null): string {
-  if (!week) return "";
-  const f = (d: string) => formatDayLabel(d, "dayMonthShort");
-  return t("nutrition.calendar.weekRange", { from: f(week[0]!.date), to: f(week[6]!.date) });
+  const range = weekRangeLabels(week);
+  return range ? t("nutrition.calendar.weekRange", range) : "";
 }
 
 export function CalendarScreen() {
