@@ -13,6 +13,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { useFieldChain } from "@/components/ui/keyboard";
 import { useToast } from "@/components/ui/Toast";
 import { CopyFromDay } from "./CopyFromDay";
 import { Chips, Row, fmt, readNumber } from "./parts";
@@ -74,6 +75,9 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
     onDone();
   }
 
+  // Android Return: name > kcal > protein > carbs > fat (custom meal); the single amount / servings field otherwise.
+  const chain = useFieldChain(food || isRecipe ? 1 : 5, () => void save());
+
   return (
     <View style={{ gap: space.sm, paddingVertical: space.sm }}>
       <AppText variant="label">{t("nutrition.meals.editTitle")}</AppText>
@@ -110,6 +114,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
             numeric
             value={amount}
             onChangeText={setAmount}
+            {...chain(0)}
             error={tried && !entry ? t("nutrition.errors.number") : undefined}
           />
           {entry ? <AppText variant="number">{t("nutrition.kcal", { value: fmt(entry.kcal, 0) })}</AppText> : null}
@@ -121,22 +126,24 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
           numeric
           value={servingsText}
           onChangeText={setServingsText}
+          {...chain(0)}
           error={tried && (sv === null || Number.isNaN(sv)) ? t("nutrition.errors.range", { min: 0.1, max: 50 }) : undefined}
         />
       ) : (
         <>
-          <Field label={t("nutrition.add.name")} marker="required" value={name} onChangeText={setName} error={tried && !name.trim() ? t("nutrition.errors.required") : undefined} />
+          <Field label={t("nutrition.add.name")} marker="required" value={name} onChangeText={setName} error={tried && !name.trim() ? t("nutrition.errors.required") : undefined} {...chain(0)} />
           <Field
             label={t("nutrition.add.kcal")}
             keyboardType="decimal-pad"
             numeric
             value={kcal}
             onChangeText={setKcal}
+            {...chain(1)}
             error={tried && (k === null || Number.isNaN(k)) ? t("nutrition.errors.number") : undefined}
           />
-          <Field label={t("nutrition.add.protein")} keyboardType="decimal-pad" numeric value={protein} onChangeText={setProtein} error={tried && Number.isNaN(p) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
-          <Field label={t("nutrition.add.carbs")} keyboardType="decimal-pad" numeric value={carbs} onChangeText={setCarbs} error={tried && Number.isNaN(c) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
-          <Field label={t("nutrition.add.fat")} keyboardType="decimal-pad" numeric value={fat} onChangeText={setFat} error={tried && Number.isNaN(fa) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
+          <Field label={t("nutrition.add.protein")} keyboardType="decimal-pad" numeric value={protein} onChangeText={setProtein} {...chain(2)} error={tried && Number.isNaN(p) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
+          <Field label={t("nutrition.add.carbs")} keyboardType="decimal-pad" numeric value={carbs} onChangeText={setCarbs} {...chain(3)} error={tried && Number.isNaN(c) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
+          <Field label={t("nutrition.add.fat")} keyboardType="decimal-pad" numeric value={fat} onChangeText={setFat} {...chain(4)} error={tried && Number.isNaN(fa) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
         </>
       )}
       <Button label={t("nutrition.meals.save")} onPress={() => void save()} />
