@@ -102,3 +102,28 @@ export function chosenMoveChange(missedId: string, missedDate: string, toDate: s
   if (!options.some((o) => o.date === toDate)) return null;
   return { id: missedId, date: missedDate, action: "move", toDate, reason: "missedMove" };
 }
+
+/**
+ * Days of the current week (today through Sunday) to which a planned, not-yet-done session could be moved by choice.
+ * Same rules as `moveOptions`, but the moved session itself leaves its old day, so that day does not count as
+ * neighbouring and is not offered; and only a hard session (quality, long run or race) is flagged `adjacent-hard`
+ * — an easy run next to a hard day is fine. Empty for a session that is not planned, is in the past or in another week.
+ */
+export function plannedMoveOptions(days: readonly AdaptDay[], input: { id: string; today: string; doneDates?: readonly string[] }): MoveOption[] {
+  const moving = days.find((d) => d.id === input.id);
+  const sunday = addDays(startOfWeek(input.today), 6);
+  if (!moving || moving.status !== "planned" || moving.date < input.today || moving.date > sunday) return [];
+  const rest = days.filter((d) => d.id !== input.id);
+  const options = moveOptions(rest, { today: input.today, doneDates: input.doneDates });
+  const withoutOwnDay = options.filter((o) => o.date !== moving.date);
+  const hard = isHard(moving);
+  // `moveOptions` flags next to any hard day; an easy session only cares about nothing — and a hard one about hard neighbours.
+  const flagged = withoutOwnDay.map((o): MoveOption => ({ date: o.date, flag: hard ? o.flag : "ok" }));
+  return [...flagged.filter((o) => o.flag === "ok"), ...flagged.filter((o) => o.flag === "adjacent-hard")];
+}
+
+/** The `move` applied when the runner picks `toDate` for a planned session; `null` when the date is not an offered option. */
+export function plannedMoveChange(id: string, fromDate: string, toDate: string, options: readonly MoveOption[]): AdaptChange | null {
+  if (!options.some((o) => o.date === toDate)) return null;
+  return { id, date: fromDate, action: "move", toDate, reason: "plannedMove" };
+}
