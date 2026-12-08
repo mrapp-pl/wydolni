@@ -40,7 +40,6 @@ export * from "./multisport-pace";
 export * from "./wind-pace";
 export * from "./plate-split";
 export * from "./personal-portions";
-export * from "./meal-line";
 export * from "./health-import";
 export * from "./health-json";
 export * from "./apple-health-parser";
