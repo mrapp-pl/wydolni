@@ -1,6 +1,6 @@
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
 import { bestEfforts, type BestEffortKey } from "@wydolni/core/best-efforts";
 import { canExportGpx } from "@wydolni/core/activity-gpx-export";
@@ -30,7 +30,8 @@ import { RaceReviewCard } from "./RaceReviewCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { shareActivityGpx } from "./exportGpx";
 import { ShoePicker } from "./ShoePicker";
-import { useActivitiesRepo, useJournalShoes } from "./useJournal";
+import { useToast } from "@/components/ui/Toast";
+import { notifyJournalChanged, useActivitiesRepo, useJournalShoes } from "./useJournal";
 
 
 const EFFORT_LABEL: Record<BestEffortKey, MessageKey> = {
@@ -116,6 +117,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [gpxMessage, setGpxMessage] = useState<string | null>(null);
   const { shoes } = useJournalShoes(repo);
+  const toast = useToast();
 
   useEffect(() => {
     let alive = true;
@@ -213,21 +215,27 @@ export function ActivityDetailScreen({ id }: { id: string }) {
     else if (result.kind === "unavailable") setGpxMessage(t("journal.detail.exportGpxUnavailable"));
   }
 
-  function confirmDelete() {
-    Alert.alert(t("journal.detail.deleteTitle"), t("journal.detail.deleteConfirm"), [
-      { text: t("journal.detail.deleteNo"), style: "cancel" },
-      {
-        text: t("journal.detail.deleteYes"),
-        style: "destructive",
-        onPress: () => {
-          setDeleteError(null);
-          void tryAsync(() => repo.remove(a!.id)).then((result) => {
-            if (result.ok) router.back();
-            else setDeleteError(t("journal.detail.deleteError"));
-          });
-        },
-      },
-    ]);
+  /** Usuwa od razu i pokazuje toast z „Cofnij” (przywraca trening ze strumieniem); bez okna potwierdzenia. */
+  function deleteActivity() {
+    if (!a) return;
+    const removed = { activity: a, stream: data?.stream ?? null };
+    setDeleteError(null);
+    void tryAsync(() => repo.remove(removed.activity.id)).then((result) => {
+      if (!result.ok) {
+        setDeleteError(t("journal.detail.deleteError"));
+        return;
+      }
+      toast.show({
+        message: t("journal.detail.deleted"),
+        undoLabel: t("common.undo"),
+        onUndo: () =>
+          void tryAsync(() => repo.restore(removed.activity, removed.stream)).then((restored) => {
+            if (restored.ok) notifyJournalChanged();
+            else toast.show({ message: t("journal.detail.restoreError") });
+          }),
+      });
+      router.back();
+    });
   }
 
   const intervals = analysis?.intervals ?? null;
@@ -403,7 +411,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
       ) : null}
 
       {deleteError ? <ErrorText variant="body">{deleteError}</ErrorText> : null}
-      <Button label={t("journal.detail.delete")} variant="danger" onPress={confirmDelete} />
+      <Button label={t("journal.detail.delete")} variant="danger" onPress={deleteActivity} />
     </Screen>
   );
 }
