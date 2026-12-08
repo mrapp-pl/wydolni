@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth } from "@wydolni/core/calendar";
+import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { addDays } from "@wydolni/core/local-day";
 import { type CalendarGridKey, type NutritionCalendarCell, type RaceWeekCarbs, calendarGridMove, calendarWeekOf, calendarWeekSummary, kcalBarFraction } from "@wydolni/core/nutrition-calendar";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -31,9 +31,8 @@ const STATUS_STYLE = {
 } as const;
 
 function weekLabel(week: NutritionCalendarCell[] | null): string {
-  if (!week) return "";
-  const f = (d: string) => formatDayLabel(d, "dayMonthShort");
-  return t("nutrition.calendar.weekRange", { from: f(week[0]!.date), to: f(week[6]!.date) });
+  const range = weekRangeLabels(week);
+  return range ? t("nutrition.calendar.weekRange", range) : "";
 }
 
 /** Races of the day as words: "start: name, 10 km"; a race that is not planned any more says its status instead of hiding. */
