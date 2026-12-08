@@ -51,6 +51,10 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   const [quick, setQuick] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  /** counts saves: a new key remounts the live region so two identical saves are both announced */
+  const [saves, setSaves] = useState(0);
+  /** after a save or Escape the search field comes back and takes focus */
+  const [focusSearch, setFocusSearch] = useState(false);
 
   const [log, setLog] = useState<FoodLogEntry[]>([]);
   useEffect(() => {
@@ -86,8 +90,16 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       : null;
   const recipePreview = recipe && servings.value !== null ? scaleNutrients(recipeServing(recipe, data.foods).perServing, servings.value) : null;
 
-  function done(name: string) {
-    setStatus(t("nutrition.add.added", { name }));
+  function clearPicked() {
+    setPicked(null);
+    amount.reset();
+    setFocusSearch(true);
+  }
+
+  function done(name: string, kcal: number) {
+    setStatus(t("nutrition.add.addedKcal", { name, kcal: fmt(kcal, 0) }));
+    setSaves((n) => n + 1);
+    setFocusSearch(true);
     setSubmitted(false);
     setPicked(null);
     amount.reset();
@@ -107,14 +119,14 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       if (picked?.kind === "food") {
         if (!amount.entry) return;
         await repos.nutrition.addMeal({ day, meal_type: mealType, name: picked.food.name, ...amount.entry });
-        done(picked.food.name);
+        done(picked.food.name, amount.entry.kcal);
       } else if (picked?.kind === "off") {
         if (offGrams.value === null) return;
         const saved = await repos.nutrition.addFood(offToFoodInput(picked.food));
         const entry = foodEntry(saved, offGrams.value, "g");
         if (!entry) return;
         await repos.nutrition.addMeal({ day, meal_type: mealType, name: saved.name, ...entry });
-        done(saved.name);
+        done(saved.name, entry.kcal);
       }
     } else if (source === "recipe") {
       if (!recipe || !recipePreview || servings.value === null) return;
@@ -128,7 +140,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
         ...toMealValues(recipePreview),
         kcal: recipePreview.kcal,
       });
-      done(recipe.name);
+      done(recipe.name, recipePreview.kcal);
     } else if (source === "quick") {
       if (Object.values(quickChecks).some((c) => c.error)) return;
       const name = quick.name.trim() || t("nutrition.add.quickDefaultName");
@@ -141,7 +153,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
         carbs_g: quickChecks.carbs.value,
         fat_g: quickChecks.fat.value,
       });
-      done(name);
+      done(name, quickChecks.kcal.value ?? 0);
     }
   }
 
@@ -183,6 +195,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
         value={source}
         onChange={(s) => {
           setSource(s);
+          setFocusSearch(false);
           setSubmitted(false);
           setStatus(null);
         }}
@@ -196,7 +209,17 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
 
       {source === "search" ? (
         picked ? (
-          <div className="flex flex-col gap-3">
+          <div
+            className="flex flex-col gap-3"
+            onKeyDown={(e) => {
+              // Escape clears the current selection and returns to the search field.
+              if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                clearPicked();
+              }
+            }}
+          >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex min-w-0 flex-col">
                 <span className="text-sm text-muted">{t("nutrition.off.picked")}</span>
@@ -208,10 +231,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
               </div>
               <Button
                 variant="ghost"
-                onClick={() => {
-                  setPicked(null);
-                  amount.reset();
-                }}
+                onClick={clearPicked}
               >
                 {t("nutrition.off.change")}
               </Button>
@@ -270,6 +290,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
             data={data}
             repos={repos}
             mealType={mealType}
+            focusSearch={focusSearch}
             onPickFood={(f) => {
               setPicked({ kind: "food", food: f });
               // The user's own usual amount (needs enough logged meals); otherwise the default as before.
@@ -405,7 +426,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       ) : null}
 
       {status ? (
-        <p role="status" className="text-md text-ok">
+        <p key={saves} role="status" aria-live="polite" className="text-md text-ok">
           {status}
         </p>
       ) : null}

@@ -23,6 +23,8 @@ type Props = {
   onPickFood: (food: Food) => void;
   onPickOff: (food: OffFood) => void;
   onFavoriteChanged: () => void;
+  /** focus the search field on mount (after a save or Escape, so the next item can be typed without the mouse) */
+  focusSearch?: boolean;
 };
 
 const MAX_OWN = 20;
@@ -103,7 +105,7 @@ function FoodList({ foods, favorites, onPick, onToggle }: { foods: Food[]; favor
  * Jedna wyszukiwarka: własne produkty filtrowane od razu (lokalnie), Open Food Facts na żądanie (nazwa albo kod
  * kreskowy). Bez zapytania — ulubione i ostatnio jedzone.
  */
-export function FoodPicker({ data, repos, mealType, onPickFood, onPickOff, onFavoriteChanged }: Props) {
+export function FoodPicker({ data, repos, mealType, onPickFood, onPickOff, onFavoriteChanged, focusSearch = false }: Props) {
   const [query, setQuery] = useState("");
   const off = useOffSearch();
   const [eatAgain, setEatAgain] = useState<Food[]>([]);
@@ -142,6 +144,7 @@ export function FoodPicker({ data, repos, mealType, onPickFood, onPickOff, onFav
         <div className="flex flex-wrap items-end gap-3">
           <Field
             label={t("nutrition.add.searchLabel")}
+            autoFocus={focusSearch}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
