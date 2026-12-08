@@ -84,7 +84,7 @@ function ResultPeekBar({ root }: { root: RefObject<HTMLDivElement | null> }) {
   }, [visible]);
 
   return visible && peek ? (
-        <div className={`fixed inset-x-0 ${ABOVE_BOTTOM_NAV} z-10 flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2 wide:hidden print:hidden`}>
+        <div className={`fixed inset-x-0 ${ABOVE_BOTTOM_NAV} z-10 flex items-center justify-between gap-3 border-t border-line bg-surface pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-2 wide:hidden print:hidden`}>
           <p aria-hidden="true" className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate text-xs text-muted">{peek.label}</span>
             <BigNumber value={peek.value} size="tile" />
