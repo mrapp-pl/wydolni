@@ -293,6 +293,8 @@ export const plDashboard = {
     breakdown: {
       title: "Jak to policzono",
       flagged: "odbiega od Twojej normy",
+      rule: "Zasada: spokojniej od {easyAt} sygnałów odbiegających od Twojej normy, odpoczynek od {restAt}. Dziś takich sygnałów: {signals}.",
+      ruleIllness: "Zapisana infekcja liczy się osobno i sama wystarcza, żeby zasugerować odpoczynek.",
       rhr: { vsBaseline: "Tętno spoczynkowe: {value} dziś, Twoja norma {baseline}", today: "Tętno spoczynkowe: {value} dziś (za mało danych na Twoją normę)", noData: "Tętno spoczynkowe: brak danych" },
       hrv: { vsBaseline: "HRV: {value} dziś, Twoja norma {baseline}", today: "HRV: {value} dziś (za mało danych na Twoją normę)", noData: "HRV: brak danych" },
       sleep: { vsBaseline: "Sen: {value} h", today: "Sen: {value} h", noData: "Sen: brak danych" },

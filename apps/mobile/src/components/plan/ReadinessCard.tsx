@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { readinessBreakdown, readinessView } from "@wydolni/core/readiness";
+import { readinessBreakdown, readinessRuleView, readinessView } from "@wydolni/core/readiness";
 import { readinessInputsCheck } from "@wydolni/core/readiness-inputs";
 import { signalVsBaseline } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
@@ -19,6 +19,7 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
   const [showAll, setShowAll] = useState(false);
   const view = readinessView(rows, today, recentLoad);
   const signals = readinessBreakdown(rows, today, recentLoad) ?? [];
+  const rule = readinessRuleView(rows, today, recentLoad);
   const inputs = readinessInputsCheck(rows, today);
   const hint = inputs.suggest === null ? null : inputs.allMissing ? "none" : inputs.suggest;
   const usual = signalVsBaseline(rows, today).filter((s) => s.state !== "noToday");
@@ -57,6 +58,12 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
                 </AppText>
               ))
             : null}
+          {showAll && rule ? (
+            <AppText>
+              {t("dashboard.readiness.breakdown.rule", { easyAt: rule.easyAt, restAt: rule.restAt, signals: rule.signals })}
+              {rule.illness ? ` ${t("dashboard.readiness.breakdown.ruleIllness")}` : ""}
+            </AppText>
+          ) : null}
           {showAll && usual.length > 0 ? (
             <>
               <AppText accessibilityRole="header">{t("dashboard.readiness.usual.title")}</AppText>

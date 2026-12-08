@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./local-day";
-import { readiness, readinessBreakdown, readinessView } from "./readiness";
+import { readiness, readinessBreakdown, readinessRuleView, readinessView } from "./readiness";
 import type { LoadStatus } from "./training-load";
 import type { WellnessRow } from "./wellness";
 
@@ -130,5 +130,26 @@ describe("readinessBreakdown", () => {
     const rows = [...baseline(), { day: DAY, resting_hr: 65, hrv_ms: 80, sleep_minutes: 470 }];
     expect(readinessBreakdown(rows, DAY)?.filter((s) => s.state === "flagged")).toHaveLength(1);
     expect(readiness(rows, DAY)?.verdict).not.toBe("rest");
+  });
+});
+
+describe("readinessRuleView", () => {
+  it("is null without a row for the day", () => {
+    expect(readinessRuleView(baseline(), DAY)).toBeNull();
+  });
+
+  it("counts signals against the easy and rest thresholds", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 60, hrv_ms: 50, sleep_minutes: 470 }];
+    expect(readinessRuleView(rows, DAY)).toEqual({ verdict: "easy", signals: 2, illness: false, easyAt: 2, restAt: 3 });
+  });
+
+  it("no signals -> normal with zero counted", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 50, hrv_ms: 80, sleep_minutes: 470 }];
+    expect(readinessRuleView(rows, DAY)).toMatchObject({ verdict: "normal", signals: 0, illness: false });
+  });
+
+  it("illness note is flagged separately and does not count as a signal", () => {
+    const rows = [...baseline(), { day: DAY, resting_hr: 50, hrv_ms: 80, sleep_minutes: 470 }];
+    expect(readinessRuleView(rows, DAY, null, { illness: true })).toMatchObject({ verdict: "rest", signals: 0, illness: true });
   });
 });
