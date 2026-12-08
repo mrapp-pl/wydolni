@@ -354,6 +354,8 @@ export const plJournal = {
     diff: "Różnica",
     errNoSplits: "Jeden z treningów nie ma zapisu przebiegu albo jest krótszy niż 1 km.",
     errLoad: "Nie udało się wczytać tego treningu.",
+    errSame: "To ten sam trening — wybierz inny, żeby je porównać.",
+    errNoCommon: "Te treningi nie mają wspólnego pełnego kilometra do porównania.",
   },
   efforts: {
     title: "Najlepsze odcinki w tym treningu",
@@ -388,6 +390,10 @@ export const plJournal = {
   },
   detail: {
     back: "Dziennik",
+    removedNotice: "Usunięto trening.",
+    removedUndo: "Cofnij",
+    removedRestored: "Przywrócono trening.",
+    removedFailed: "Nie udało się przywrócić treningu.",
     notFoundTitle: "Nie znaleziono treningu",
     notFound: "Nie ma takiego treningu. Mógł zostać usunięty.",
     summary: "Podsumowanie",

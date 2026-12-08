@@ -10,6 +10,7 @@ import { type MessageKey, t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { PanelPage } from "@/components/panel/PanelPage";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DaySheet } from "@/components/ui/DaySheet";
 import { StepButton } from "@/components/ui/StepButton";
@@ -21,6 +22,7 @@ import { useRepos } from "./model";
 import { useSwipeStep } from "@/lib/use-swipe-step";
 import { useToday } from "./ui";
 import { CatchUpStrip } from "./CatchUpStrip";
+import { DayStatusStrip } from "./DayStatusStrip";
 import { CalendarEmptyAction } from "./CalendarEmptyAction";
 import { WeekRampTag } from "./WeekRampTag";
 
@@ -87,9 +89,9 @@ export function NutritionCalendar() {
       <span className="min-w-32 text-center text-sm font-semibold text-ink first-letter:uppercase">{label}</span>
       <StepButton direction="next" onClick={() => step(1)} aria-label={view === "week" ? t("nutrition.calendar.nextWeek") : t("nutrition.calendar.next")} />
       {today && focus !== today ? (
-        <button type="button" className="min-h-11 rounded-pill bg-lane px-3 text-sm font-medium text-ink hover:bg-line" onClick={() => setPickedDay(null)}>
+        <Button variant="secondary" size="sm" onClick={() => setPickedDay(null)}>
           {t("nutrition.calendar.today")}
-        </button>
+        </Button>
       ) : null}
     </nav>
   ) : null;
@@ -264,6 +266,7 @@ export function NutritionCalendar() {
       <DaySheet open={sheetCell !== null} onClose={closeSheet} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
         {sheetCell ? (
           <div className="flex flex-col gap-3">
+            <DayStatusStrip cell={sheetCell} health={health} />
             <ul className="flex flex-col gap-1 text-sm text-ink">
               {[...dayLines(sheetCell, health), ...(health ? usualLines(sheetCell) : [])].map((line) => (
                 <li key={line}>{line}</li>

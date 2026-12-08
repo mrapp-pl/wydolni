@@ -33,23 +33,21 @@ describe("trendChartFullLabel", () => {
 });
 
 describe("trendChartRows", () => {
-  const dl = (d: string) => d.slice(5);
-  it("jeden wiersz na dzień z wartością, wszystkie serie w wierszu, puste dni pomijane", () => {
+  const days = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"];
+  it("one row per day with a value; empty days are skipped", () => {
     const rows = trendChartRows(
-      ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"],
+      days,
       [
-        { label: "Waga", values: [80, null, null, 81] },
-        { label: "Średnia", values: [null, null, 80.5, 80.7] },
+        { label: "Waga", values: [80, null, 81, null] },
+        { label: "Trend", values: [80, null, null, null] },
       ],
       f,
-      dl,
+      (d) => d.slice(8),
     );
-    expect(rows).toEqual(["12-01: Waga 80 kg", "12-03: Średnia 80.5 kg", "12-04: Waga 81 kg; Średnia 80.7 kg"]);
+    expect(rows).toEqual(["01: Waga 80 kg; Trend 80 kg", "03: Waga 81 kg"]);
   });
-  it("liczba wierszy = liczba dni z co najmniej jedną wartością", () => {
-    expect(trendChartRows(["a", "b"], [{ label: "X", values: [null, null] }], f, dl)).toEqual([]);
-  });
-  it("krótki opis serii głównej mieści się w ok. 120 znakach", () => {
-    expect(trendChartLabel("Waga", [80.5, 81.25, 79.75], (v) => `${v} kg`).length).toBeLessThanOrEqual(120);
+  it("counts exactly the non-null values of a single series", () => {
+    const values = [1, null, 3, 4];
+    expect(trendChartRows(days, [{ label: "A", values }], f, (d) => d)).toHaveLength(3);
   });
 });

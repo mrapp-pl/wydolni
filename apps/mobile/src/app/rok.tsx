@@ -9,6 +9,7 @@ import { defaultReviewYear, reviewYears, yearRecords, yearReview } from "@wydoln
 import { toYearActivity } from "@wydolni/data/year-activity";
 import { space } from "@wydolni/ui-tokens";
 import { type MessageKey, t } from "@wydolni/ui-tokens/i18n";
+import { FormPredictionsCard } from "@/components/journal/FormPredictionsCard";
 import { useActivities } from "@/components/journal/useJournal";
 import { Chips, fmt } from "@/components/nutrition/parts";
 import { dayMonth } from "@/components/plan/format";
@@ -109,6 +110,8 @@ export default function YearRoute() {
               })
             )}
           </Card>
+
+          <FormPredictionsCard activities={rows} today={today} />
 
           <Card testID="pr-timeline">
             <AppText variant="title" accessibilityRole="header">

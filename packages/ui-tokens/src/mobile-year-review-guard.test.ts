@@ -22,6 +22,16 @@ describe("mobile year review screen", () => {
     expect(year).not.toMatch(/expo-sharing|Share\.share|shareImage|t\("journal\.year\.(share|download)/);
   });
 
+  it("shows predicted ranges from the shared core helper only (#1794), once, with no second implementation", () => {
+    expect(year).toContain("<FormPredictionsCard");
+    const card = readFileSync(join(__dirname, "../../../apps/mobile/src/components/journal/FormPredictionsCard.tsx"), "utf8");
+    expect(card).toContain('from "@wydolni/core/form-predictions"');
+    expect(card).toMatch(/formPredictions\(activities, today\)/);
+    expect(card).not.toMatch(/predictRace/);
+    expect(card).toContain("predictions.length === 0");
+    expect(card).toContain("t(\"journal.year.predictions.title\")");
+  });
+
   it("is reachable from Trends and registered in the stack", () => {
     expect(trends).toContain('router.push("/rok")');
     const layout = readFileSync(join(__dirname, "../../../apps/mobile/src/app/_layout.tsx"), "utf8");

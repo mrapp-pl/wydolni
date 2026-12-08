@@ -45,8 +45,8 @@ export function trendChartFullLabel(
 }
 
 /**
- * Dane wykresu dla czytnika ekranu: jeden wiersz na dzień, w którym jest co najmniej jedna wartość
- * („12 lis: Waga 80 kg; Średnia 80,4 kg”). Dni bez żadnej wartości są pomijane. Kolejność jak w serii.
+ * Dane wykresu dla czytnika ekranu, jeden wiersz na dzień z choć jedną wartością: „data: seria wartość; seria wartość”.
+ * Dni bez żadnej wartości są pomijane. Pełne wartości trafiają do ukrytej listy, a etykieta wykresu zostaje krótka.
  */
 export function trendChartRows(
   days: readonly string[],

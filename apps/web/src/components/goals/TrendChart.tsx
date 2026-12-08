@@ -173,6 +173,11 @@ export function TrendChart({ title, days, series, format, zeroBased, domain, hue
           <span>{shortDate(days[days.length - 1]!)}</span>
         </div>
       </div>
+      <ul className="sr-only" aria-label={t("goals.trends.chartData", { metric: title })}>
+        {trendChartRows(days, series, format, shortDate).map((row) => (
+          <li key={row}>{row}</li>
+        ))}
+      </ul>
       {series.length > 1 ? (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 pl-[5rem] text-sm text-muted">
           {series.map((s) => (
@@ -194,12 +199,6 @@ export function TrendChart({ title, days, series, format, zeroBased, domain, hue
           ))}
         </ul>
       ) : null}
-      {/* Wartości dla czytnika ekranu — poza `role="img"`, bo jego dzieci są dla czytnika niewidoczne. */}
-      <ul className="sr-only" aria-label={t("goals.trends.chartData", { metric: title })}>
-        {trendChartRows(days, series, format, shortDate).map((row) => (
-          <li key={row}>{row}</li>
-        ))}
-      </ul>
     </figure>
   );
 }
