@@ -248,6 +248,8 @@ export const plJournal = {
       lead: "Przedziały czasu z Twoich ostatnich biegów (do 8 tygodni wstecz) — wskazówka treningowa, nie obietnica wyniku.",
       row: "{from} – {to}",
       basis: "na podstawie biegu {distance} z {date} ({time})",
+      distance: "{km} km",
+      basisWithConfidence: "{basis} · {confidence}",
       confidence: { high: "pewność: wysoka", medium: "pewność: średnia", low: "pewność: niska" },
     },
     timeline: {
@@ -335,6 +337,8 @@ export const plJournal = {
     note: "Porównujemy tylko wspólne pełne kilometry. Dane tylko z Twojego dziennika.",
     pick: "Z którym treningiem porównać?",
     none: "Wybierz trening…",
+    option: "{date} · {title}",
+    optionWithKm: "{date} · {title} · {km} km",
     summaryFaster: "Szybciej o {diff}/km",
     summarySlower: "Wolniej o {diff}/km",
     summarySame: "Takie samo tempo",

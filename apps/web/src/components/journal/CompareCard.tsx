@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { splits as computeSplits } from "@wydolni/core/activity-analysis";
 import { compareActivities, sortBySimilarity, type CompareResult } from "@wydolni/core/activity-compare";
+import { formatKm } from "@wydolni/core/plan-week";
 import { isRunLike, type ActivitySport } from "@wydolni/core/activity-model";
 import type { ActivitiesRepo, ActivityRow } from "@wydolni/data/activities";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -11,11 +12,17 @@ import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { SectionTitle } from "@/components/plan/ui";
 import { SelectField } from "./controls";
 import { activityTitle, formatDuration, formatPace, longDate } from "./format";
-import { formatDecimal } from "@wydolni/core/calculators";
 
 const signedSeconds = (s: number) => (s === 0 ? "0:00" : `${s < 0 ? "−" : "+"}${formatDuration(Math.abs(s))}`);
 
 type Loaded = { id: string; result: CompareResult } | { id: string; error: true };
+
+/** Option text of the picker: date · title, plus the distance (shared km format, translated unit) when known. */
+export function compareOptionLabel(c: { local_date: string; started_at: string; title: string | null; sport: string; distance_m: number | null }): string {
+  const date = longDate(c.local_date, c.started_at);
+  const title = activityTitle(c);
+  return c.distance_m ? t("journal.compare.optionWithKm", { date, title, km: formatKm(c.distance_m / 1000) }) : t("journal.compare.option", { date, title });
+}
 
 /**
  * "Compare with…" on the activity detail: pick another own run (closest distance first) and see the common full
@@ -86,7 +93,7 @@ export function CompareCard({ repo, activity, samplesPresent }: { repo: Pick<Act
         <option value="">{t("journal.compare.none")}</option>
         {candidates.map((c) => (
           <option key={c.id} value={c.id}>
-            {`${longDate(c.local_date, c.started_at)} · ${activityTitle(c)}${c.distance_m ? ` · ${formatDecimal(c.distance_m / 1000, 1)} km` : ""}`}
+            {compareOptionLabel(c)}
           </option>
         ))}
       </SelectField>
