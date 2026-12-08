@@ -17,6 +17,7 @@ import { Loading } from "@/components/plan/ui";
 import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
+import { useSwipeStep } from "@/lib/use-swipe-step";
 import { useToday } from "./ui";
 import { CatchUpStrip } from "./CatchUpStrip";
 import { CalendarEmptyAction } from "./CalendarEmptyAction";
@@ -134,6 +135,7 @@ export function NutritionCalendar() {
     if (!focus) return;
     setPickedDay(view === "week" ? addDays(focus, dir * 7) : addMonths(startOfMonth(focus), dir));
   };
+  const swipe = useSwipeStep(step);
   const label = !focus ? "" : view === "month" ? formatMonthLabel(startOfMonth(focus)) : weekLabel(data ? calendarWeekOf(data, focus) : null);
   const action = focus ? (
     <nav aria-label={view === "week" ? t("nutrition.calendar.weekNav") : t("nutrition.calendar.monthNav")} className="flex items-center gap-1.5">
@@ -203,7 +205,7 @@ export function NutritionCalendar() {
           {!data ? (
             <Loading text={t("common.loading")} error={error} onRetry={retry} skeleton="calendar" />
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3" {...swipe}>
               <p className="text-sm text-muted" role="status">
                 {statusLine}
               </p>
