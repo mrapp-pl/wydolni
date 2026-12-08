@@ -24,6 +24,7 @@ import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { BestEffortsCard } from "./BestEffortsCard";
+import { CompareRunCard } from "./CompareRunCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { HrBandsCard } from "./HrBandsCard";
 import { RaceReviewCard } from "./RaceReviewCard";
@@ -296,6 +297,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           />
         </Section>
       ) : null}
+
+      <CompareRunCard repo={repo} activity={a} samples={samples} />
 
       <RaceReviewCard activityId={a.id} source={a.source} splits={analysis?.splits} />
 
