@@ -31,6 +31,7 @@ import { ConsistencyCard } from "./ConsistencyCard";
 import { RemovedBanner } from "./RemovedBanner";
 import { useActivities } from "./useJournal";
 import { Loading } from "@/components/plan/ui";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
 function ActivityItem({ a }: { a: ActivityRow }) {
   const km = kmText(a.distance_m);
@@ -65,7 +66,7 @@ const noSubscription = () => () => {};
 
 export function JournalScreen() {
   const router = useRouter();
-  const { repo, rows, error, reload } = useActivities();
+  const { repo, rows, loadedAt, error, reload } = useActivities();
   const profileRepo = useMemo(() => createProfileRepo(getStore()), []);
   // Skrót z pulpitu (`/app/dziennik#dodaj`) otwiera formularz; hash znamy dopiero w przeglądarce (prerender: zamknięty).
   const linked = useSyncExternalStore(noSubscription, () => wantsManualForm(window.location.hash), () => false);
@@ -126,6 +127,8 @@ export function JournalScreen() {
           }}
         />
       ) : null}
+
+      {rows !== null ? <UpdatedLine updatedAt={loadedAt} onRefresh={reload} /> : null}
 
       {rows === null ? (
         <Loading text={t("journal.loading")} error={error} onRetry={reload} skeleton="list" />

@@ -46,6 +46,7 @@ import {
 import { TodayCard } from "./TodayCard";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
 import { H1_CLASS } from "@/components/ui/layout";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
 const SCALE = ["1", "2", "3", "4", "5"] as const;
 
@@ -136,7 +137,7 @@ function useGreeting(): string {
  * i kilometry; „lifestyle” — kalorie, wagę, sen i kroki; „oba” — wszystko. Dane o zdrowiu tylko po zgodzie.
  */
 export function DashboardScreen() {
-  const { data, today, error, reload } = useLocalData(loadDashboard);
+  const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
   const { states } = useConsents();
   const greeting = useGreeting();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
@@ -226,6 +227,8 @@ export function DashboardScreen() {
           ) : null}
         </div>
       </header>
+
+      <UpdatedLine updatedAt={loadedAt} onRefresh={reload} />
 
       {firstRun ? (
         <FirstRunCard

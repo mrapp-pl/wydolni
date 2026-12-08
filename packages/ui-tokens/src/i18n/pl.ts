@@ -396,6 +396,8 @@ export const pl = {
       other: "Zaktualizowano {count} godziny temu",
     },
     updatedEarlier: "Zaktualizowano dawniej niż dobę temu",
+    updatedAt: "Zaktualizowano {time}",
+    refresh: "Odśwież",
     refreshFailed: "Nie udało się odświeżyć. Pokazujemy ostatnio wczytane dane.",
     syncSynced: "Zsynchronizowano",
     syncQueued: "W kolejce do zapisu: {count}",
