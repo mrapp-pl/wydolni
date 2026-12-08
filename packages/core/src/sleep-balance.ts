@@ -74,3 +74,21 @@ export function sleepNightBars(balance: Pick<SleepBalance, "perNight">): SleepNi
   const scale = Math.max(1, ...balance.perNight.map((n) => Math.abs(n.diffHours)));
   return balance.perNight.map((n) => ({ day: n.day, diffHours: n.diffHours, ratio: Math.round((n.diffHours / scale) * 100) / 100 + 0 }));
 }
+
+export interface SleepStripSlot {
+  day: string;
+  /** null = night not logged: a gap in the strip, never 0 h */
+  diffHours: number | null;
+  /** bar height as a fraction of the half-height, -1…1; null for a gap */
+  ratio: number | null;
+}
+
+/** One slot per calendar day of the window ending `today` (oldest first); unlogged nights are gaps, not zero. */
+export function sleepStripSlots(balance: Pick<SleepBalance, "perNight">, today: string): SleepStripSlot[] {
+  const byDay = new Map(sleepNightBars(balance).map((b) => [b.day, b]));
+  const days = Array.from({ length: SLEEP_CONSISTENCY.windowDays }, (_, i) => addDays(today, i - (SLEEP_CONSISTENCY.windowDays - 1)));
+  return days.map((day) => {
+    const bar = byDay.get(day);
+    return { day, diffHours: bar?.diffHours ?? null, ratio: bar?.ratio ?? null };
+  });
+}

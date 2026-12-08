@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sleepBalance, sleepNightBars } from "./sleep-balance";
+import { sleepBalance, sleepNightBars, sleepStripSlots } from "./sleep-balance";
 
 const TODAY = "2026-12-06";
 const d = (day: string, sleepHours: number | null | undefined) => ({ day, sleepHours });
@@ -70,5 +70,30 @@ describe("sleepNightBars (#1854)", () => {
     expect(bars.map((x) => x.day)).toEqual(["2026-12-03", "2026-12-05", "2026-12-07", "2026-12-09"]);
     expect(bars[0]!.ratio).toBe(-1);
     expect(sleepNightBars({ perNight: [] })).toEqual([]);
+  });
+});
+
+describe("sleepStripSlots (#1922)", () => {
+  it("returns one slot per day of the 7-day window, with unlogged nights as gaps (null, not 0)", () => {
+    const b = sleepBalance(
+      [
+        ...[0, 1, 2, 3, 4].map((i) => ({ day: `2026-11-${10 + i}`, sleepHours: 7 })),
+        { day: "2026-12-03", sleepHours: 6 },
+        { day: "2026-12-05", sleepHours: 8 },
+        { day: "2026-12-07", sleepHours: 7 },
+        { day: "2026-12-09", sleepHours: 7 },
+      ],
+      "2026-12-09",
+    )!;
+    const slots = sleepStripSlots(b, "2026-12-09");
+    expect(slots.map((s) => s.day)).toEqual(["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"]);
+    expect(slots.map((s) => s.ratio)).toEqual([-1, null, 1, null, 0, null, 0]);
+    expect(slots[1]!.diffHours).toBeNull();
+  });
+
+  it("ignores nights outside the window", () => {
+    const slots = sleepStripSlots({ perNight: [{ day: "2026-11-01", diffHours: 1 }] }, "2026-12-09");
+    expect(slots).toHaveLength(7);
+    expect(slots.every((s) => s.ratio === null)).toBe(true);
   });
 });
