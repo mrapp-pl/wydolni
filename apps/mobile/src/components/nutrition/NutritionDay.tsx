@@ -56,7 +56,7 @@ import { AddMeal } from "./AddMeal";
 import { WhyTargetSheet } from "./WhyTargetSheet";
 import { ExportCard, ExtrasLine, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
-import { BackfillCard } from "./BackfillCard";
+import { CatchUpStrip } from "./CatchUpStrip";
 import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { WeekCard } from "./WeekCard";
 import { Bar, Chips, Note, dayLabel, fmt, readNumber } from "./parts";
@@ -384,7 +384,6 @@ export function NutritionDay() {
       </View>
       {updatedAt !== null ? <RefreshStatus updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
-      {day === localDay() ? <BackfillCard today={day} nutrition={repos.nutrition} onPick={setDay} /> : null}
       <QuickLogRow
         accessibilityLabel={t("nutrition.quickLog.label")}
         actions={[
@@ -392,6 +391,7 @@ export function NutritionDay() {
           { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => jumpTo("water") },
         ]}
       />
+      {day === localDay() ? <CatchUpStrip today={day} nutrition={repos.nutrition} wellness={repos.wellness} consents={repos.consents} onPick={setDay} /> : null}
 
       {!data.settings || editingSettings ? (
         <SettingsForm
