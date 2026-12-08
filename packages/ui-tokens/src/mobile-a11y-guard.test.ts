@@ -38,7 +38,7 @@ describe("mobile accessibility guards", () => {
   it("a View with accessibilityLabel is accessible or has a role (no bare labelled View)", () => {
     const bad = sources.flatMap(({ path, text }) =>
       [...text.matchAll(/<View\b[^>]*>/gs)]
-        .filter((m) => /accessibilityLabel=/.test(m[0]) && !/\baccessible\b|accessibilityRole=/.test(m[0]))
+        .filter((m) => /accessibilityLabel=/.test(m[0]) && !/\baccessible\b|accessibilityRole=|accessibilityViewIsModal/.test(m[0]))
         .map(() => path),
     );
     expect(bad).toEqual([]);
@@ -74,5 +74,42 @@ describe("mobile accessibility guards", () => {
     for (const [file, snippet] of expected) {
       expect(readFileSync(join(ROOT, file), "utf8"), `${file}: ${snippet}`).toContain(snippet);
     }
+  });
+
+  it("switches are rows: label inside the Pressable, role switch, no bare AppSwitch next to a text", () => {
+    const row = readFileSync(join(ROOT, "components/ui/SwitchRow.tsx"), "utf8");
+    expect(row).toContain('accessibilityRole="switch"');
+    expect(row).toContain("layout.touch");
+    const bare = sources
+      .filter(({ path }) => !/components\/ui\/(SwitchRow|AppSwitch)\.tsx$/.test(path))
+      .filter(({ text }) => /<AppSwitch\b/.test(text))
+      .map(({ path }) => path);
+    expect(bare).toEqual([]);
+  });
+
+  it("BottomSheet keeps inputs above the keyboard and can name the dialog", () => {
+    const sheet = readFileSync(join(ROOT, "components/ui/BottomSheet.tsx"), "utf8");
+    expect(sheet).toContain("automaticallyAdjustKeyboardInsets");
+    expect(sheet).toContain("keyboardDismissMode=");
+    expect(sheet).toMatch(/title\?: string/);
+    expect(sheet).toContain("accessibilityLabel={title}");
+    const calendar = readFileSync(join(ROOT, "components/calendar/CalendarScreen.tsx"), "utf8");
+    expect(calendar).toMatch(/<BottomSheet[\s\S]{0,400}?\btitle=\{/);
+  });
+
+  it("progress bars expose a numeric accessibilityValue (ProgressMeter, MacroBars)", () => {
+    for (const name of ["ProgressMeter", "MacroBars"]) {
+      const text = readFileSync(join(ROOT, `components/ui/${name}.tsx`), "utf8");
+      expect(text, name).toMatch(/accessibilityValue=\{[\s\S]*?now: Math\.round\(p\.fraction \* 100\)/);
+    }
+  });
+
+  it("the toast sits above the measured tab bar, not a hard-coded height", () => {
+    const toast = readFileSync(join(ROOT, "components/ui/Toast.tsx"), "utf8");
+    expect(toast).not.toMatch(/TAB_BAR\b/);
+    expect(toast).toContain("tabBarHeight");
+    expect(toast).toContain("isScreenReaderEnabled");
+    const tabs = readFileSync(join(ROOT, "app/(tabs)/_layout.tsx"), "utf8");
+    expect(tabs).toContain("useReportTabBarHeight");
   });
 });

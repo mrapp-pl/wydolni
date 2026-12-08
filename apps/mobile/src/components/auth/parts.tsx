@@ -5,7 +5,7 @@ import * as WebBrowser from "expo-web-browser";
 import { resolveSiteUrl } from "@wydolni/core/site";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { AppSwitch } from "@/components/ui/AppSwitch";
+import { SwitchRow as LabelledSwitch } from "@/components/ui/SwitchRow";
 import { AppText } from "@/components/ui/AppText";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
@@ -51,14 +51,11 @@ export function FormMessage({ message }: { message: Message }) {
   );
 }
 
-/** Przełącznik z etykietą (zgody, oświadczenie 16+). */
+/** Przełącznik z etykietą (zgody, oświadczenie 16+): cały wiersz jest celem dotyku. */
 export function SwitchRow({ label, value, onChange, error }: { label: string; value: boolean; onChange: (v: boolean) => void; error?: string }) {
   return (
     <View style={{ gap: space.xs }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: layout.touch }}>
-        <AppSwitch value={value} onValueChange={onChange} accessibilityLabel={label} />
-        <AppText style={{ flexShrink: 1 }}>{label}</AppText>
-      </View>
+      <LabelledSwitch label={label} value={value} onChange={onChange} />
       {error ? (
         <ErrorText>{error}</ErrorText>
       ) : null}

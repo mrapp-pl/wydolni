@@ -256,7 +256,7 @@ function CalendarBody() {
         </View>
       )}
 
-      <BottomSheet visible={sheetCell !== null} onClose={() => setSheetDay(null)} closeLabel={t("nutrition.calendar.closeDay")} minHeight={260}>
+      <BottomSheet visible={sheetCell !== null} onClose={() => setSheetDay(null)} closeLabel={t("nutrition.calendar.closeDay")} title={sheetDay ? formatDayLabel(sheetDay, "weekdayDate") : undefined} minHeight={260}>
         {sheetCell && sheetDay ? (
           <>
             <AppText variant="title">{formatDayLabel(sheetDay, "weekdayDate")}</AppText>

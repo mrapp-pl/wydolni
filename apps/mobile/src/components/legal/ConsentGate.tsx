@@ -1,8 +1,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Notice } from "@/components/ui/Notice";
-import { Row } from "@/components/ui/Row";
-import { AppSwitch } from "@/components/ui/AppSwitch";
+import { SwitchRow } from "@/components/ui/SwitchRow";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
@@ -80,17 +79,14 @@ export function ConsentGate({
         <AppText tone="muted">
           {t(`legal.consents.${purpose}.covers`)} {t(onAccount ? "legal.gate.account" : "legal.gate.local")}
         </AppText>
-        <Row wrap={false}>
-          <AppSwitch
-            value={checked}
-            onValueChange={(value) => {
-              setChecked(value);
-              setError(null);
-            }}
-            accessibilityLabel={consentText(purpose)}
-          />
-          <AppText style={{ flexShrink: 1 }}>{consentText(purpose)}</AppText>
-        </Row>
+        <SwitchRow
+          label={consentText(purpose)}
+          value={checked}
+          onChange={(value) => {
+            setChecked(value);
+            setError(null);
+          }}
+        />
         {error ? (
           <AppText variant="caption" tone="bad" accessibilityLiveRegion="polite">
             {error}

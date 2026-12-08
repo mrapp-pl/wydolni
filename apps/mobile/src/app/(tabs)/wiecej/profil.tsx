@@ -13,7 +13,7 @@ import { dayMonth, parseDecimal, parseIntOrNull, parseTime } from "@/components/
 import { Badge } from "@/components/ui/Badge";
 import { Row } from "@/components/ui/Row";
 import { Segmented } from "@/components/ui/Segmented";
-import { AppSwitch } from "@/components/ui/AppSwitch";
+import { SwitchRow } from "@/components/ui/SwitchRow";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
@@ -65,14 +65,7 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
         onChangeText={setHeight}
         error={(submitted || height.trim().length >= 3) && !heightOk ? t("plan.profile.heightError") : undefined}
       />
-      <Row wrap={false}>
-        <AppSwitch
-          value={confirmed}
-          onValueChange={setConfirmed}
-          accessibilityLabel={t("plan.profile.ageConfirm")}
-        />
-        <AppText style={{ flexShrink: 1 }}>{t("plan.profile.ageConfirm")}</AppText>
-      </Row>
+      <SwitchRow label={t("plan.profile.ageConfirm")} value={confirmed} onChange={setConfirmed} />
       {submitted && !confirmed ? (
         <ErrorText>{t("plan.profile.ageConfirmError")}</ErrorText>
       ) : null}

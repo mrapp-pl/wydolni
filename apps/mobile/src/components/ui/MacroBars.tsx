@@ -31,6 +31,11 @@ export function MacroBars({ bars, domain = "food", overLabel }: { bars: readonly
             accessible
             accessibilityRole={bar.target ? "progressbar" : undefined}
             accessibilityLabel={`${bar.label}: ${text}${p.state === "over" ? `, ${overLabel}` : ""}`}
+            accessibilityValue={
+              bar.target
+                ? { min: 0, max: 100, now: Math.round(p.fraction * 100), text: `${text}${p.state === "over" ? `, ${overLabel}` : ""}` }
+                : undefined
+            }
             style={{ gap: space.xs }}
           >
             <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
