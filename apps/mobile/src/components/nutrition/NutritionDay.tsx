@@ -4,7 +4,7 @@
 
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, RefreshControl, View } from "react-native";
+import { AppState, View } from "react-native";
 import { followToday } from "@wydolni/core/calendar";
 import { addDays, isDay, localDay } from "@wydolni/core/local-day";
 import { DAY_KINDS, carbsTargetLabel, dayBalance, dayExtrasTotals, mealTotals } from "@wydolni/core/meals";
@@ -45,6 +45,7 @@ import { usePendingDelete } from "@/lib/usePendingDelete";
 import { useSwipeStep } from "@/lib/useSwipeStep";
 import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
@@ -371,7 +372,7 @@ export function NutritionDay() {
     <Screen
       scrollRef={scrollRef}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}
+      refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}
     >
       <View {...swipeHandlers} style={{ gap: space.lg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
