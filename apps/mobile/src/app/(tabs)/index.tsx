@@ -20,6 +20,7 @@ import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { LastWeekCard } from "@/components/plan/LastWeekCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
+import { BreakReturnCard } from "@/components/plan/BreakReturnCard";
 import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { runLoadStatus } from "@wydolni/core/training-load";
@@ -88,6 +89,7 @@ export default function TodayScreen() {
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
   const [firstRunSkipped, setFirstRunSkipped] = useState<boolean | null>(null);
   const [streakHelpOpen, setStreakHelpOpen] = useState(false);
+  const [breakShown, setBreakShown] = useState(false);
   const [icsNote, setIcsNote] = useState<string | null>(null);
   useEffect(() => {
     readFirstRunDismissed().then(setFirstRunSkipped, () => setFirstRunSkipped(false));
@@ -193,7 +195,8 @@ export default function TodayScreen() {
           <Button label={t("plan.today.openProfile")} variant="secondary" onPress={() => router.navigate("/wiecej/profil")} />
         </Card>
       ) : null}
-      <AdherenceCard today={today} onApplied={reload} />
+      <BreakReturnCard today={today} onApplied={reload} onVisible={setBreakShown} />
+      {breakShown ? null : <AdherenceCard today={today} onApplied={reload} />}
       <Card>
         <AppText variant="title">{t("plan.today.planned")}</AppText>
         {todays.length > 0 ? (

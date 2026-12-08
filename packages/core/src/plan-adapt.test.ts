@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getUnit } from "./catalog";
-import { adaptAfterBreak, adaptForAvailableSessions, adaptAfterMissed, adaptForFeeling, EASE_UNIT, isLongDay, isQualityDay, MAX_PAUSE_DAYS, minimumSession, MINIMUM_SESSION_S, pausePlan, skippedDaysBefore, type AdaptDay } from "./plan-adapt";
+import { adaptAfterBreak, adaptForAvailableSessions, breakReturnCard, adaptAfterMissed, adaptForFeeling, EASE_UNIT, isLongDay, isQualityDay, MAX_PAUSE_DAYS, minimumSession, MINIMUM_SESSION_S, pausePlan, skippedDaysBefore, type AdaptDay } from "./plan-adapt";
 
 let n = 0;
 const day = (date: string, unit: string | null, distanceKm: number, extra: Partial<AdaptDay> = {}): AdaptDay => ({
@@ -310,5 +310,27 @@ describe("adaptForAvailableSessions (Plan B na tydzień)", () => {
     const plan = week();
     const a = adaptForAvailableSessions(plan, { today: "2026-11-16", sessions: 2 });
     expect(adaptForAvailableSessions(plan, { today: "2026-11-16", sessions: 2 })).toEqual(a);
+  });
+});
+
+describe("breakReturnCard", () => {
+  const plan = [day("2026-12-08", "E2", 10), day("2026-12-09", "T1", 8)];
+  it("ukryta bez żadnej aktywności w danych", () => {
+    expect(breakReturnCard(plan, [], "2026-12-08")).toBeNull();
+  });
+  it("ukryta przy krótkiej przerwie (0–2 dni)", () => {
+    expect(breakReturnCard(plan, ["2026-12-06"], "2026-12-08")).toBeNull();
+  });
+  it("ukryta, gdy w planie nie ma nic do zmiany", () => {
+    expect(breakReturnCard([], ["2026-11-20"], "2026-12-08")).toBeNull();
+  });
+  it("po tygodniowej przerwie pokazuje propozycję ze zmianami", () => {
+    const p = breakReturnCard(plan, ["2026-11-30"], "2026-12-08");
+    expect(p).not.toBeNull();
+    expect(p?.skippedDays).toBe(7);
+    expect(p?.changes.some((c) => c.action !== "keep")).toBe(true);
+  });
+  it("dzisiejsza aktywność się nie liczy (dzień trwa)", () => {
+    expect(breakReturnCard(plan, ["2026-12-08"], "2026-12-08")).toBeNull();
   });
 });
