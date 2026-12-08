@@ -7,6 +7,7 @@
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import type { AmountUnit } from "@wydolni/core/meals";
+import type { MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { scaleTemplateItems, uniqueTemplateName } from "@wydolni/core/meal-template";
 import { personalPortions, portionEventsFromMeals, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { addWater as addWaterMl } from "@wydolni/core/water";
@@ -390,6 +391,13 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     /** Usuwa wskazane wpisy (cofnięcie kopii); inne wpisy dnia zostają nietknięte. */
     async removeMeals(ids: readonly string[]) {
       for (const id of ids) await meals.remove(id);
+    },
+
+    /** Own meals of the 30 days up to `day` as (type, time) samples; feeds `learnedMealTypeForHour`. Nothing is stored. */
+    async mealTimeSamples(day: string): Promise<MealTimeSample<Meal["meal_type"]>[]> {
+      const from = addDays(day, -30);
+      const rows = await meals.list((r) => mine(r) && r.day >= from && r.day <= day);
+      return rows.map((r) => ({ meal_type: r.meal_type, at: r.eaten_at ?? r.created_at }));
     },
 
     /** Ostatnio zapisane pory posiłków (z 14 dni przed `day`) — podpowiedź „jak ostatnio”. */
