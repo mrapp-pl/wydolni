@@ -3,9 +3,10 @@
 
 import { useRouter } from "expo-router";
 import { weekdayShort } from "@wydolni/core/calendar";
-import { weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
+import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import type { PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { fmt } from "@/components/nutrition/parts";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -15,10 +16,10 @@ import { Card } from "@/components/ui/Card";
  * Hidden for a brand-new user (no plan row this week and no logged runs); with runs but no plan this week it shows
  * the calm empty state. Nothing here changes the plan.
  */
-export function WeekConsistencyCard({ planRows, runDates, today }: { planRows: readonly PlanDayRow[]; runDates: readonly string[]; today: string }) {
+export function WeekConsistencyCard({ planRows, runs, today }: { planRows: readonly PlanDayRow[]; runs: readonly { date: string; distanceKm: number }[]; today: string }) {
   const router = useRouter();
-  const consistency = weekConsistency(planRows.map(toAdaptDay), { weekOf: today, today, runDates });
-  if (!consistency && runDates.length === 0) return null;
+  const consistency = weekConsistency(planRows.map(toAdaptDay), { weekOf: today, today, runDates: runs.map((r) => r.date), runs });
+  if (!consistency && runs.length === 0) return null;
   return (
     <Card>
       <AppText variant="title" accessibilityRole="header">
@@ -32,6 +33,11 @@ export function WeekConsistencyCard({ planRows, runDates, today }: { planRows: r
               {`${weekdayShort(s.date)} · ${t(`goals.trends.consistency.${s.state}`)}`}
             </AppText>
           ))}
+          {consistency.kmVsPlan ? (
+            <AppText>
+              {t(`goals.trends.consistency.km.${kmDiffKind(consistency.kmVsPlan)}`, { logged: fmt(consistency.kmVsPlan.loggedKm, 1), planned: fmt(consistency.kmVsPlan.plannedKm, 1), diff: fmt(Math.abs(consistency.kmVsPlan.diffKm), 1) })}
+            </AppText>
+          ) : null}
           {consistency.extraRuns > 0 ? <AppText tone="muted">{t("goals.trends.consistency.extra", { count: consistency.extraRuns })}</AppText> : null}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.consistency.note")}

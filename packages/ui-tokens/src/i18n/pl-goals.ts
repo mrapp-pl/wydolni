@@ -238,6 +238,11 @@ export const plGoals = {
       withLong: "Zaplanowane: {planned}, zrobione: {done}. Długi bieg jest zrobiony.",
       allDone: "Zaplanowane: {planned}, zrobione: {done}. Wszystko z planu jest za Tobą.",
       extra: "Dodatkowe biegi w dni bez planu: {count}.",
+      km: {
+        on: "Dystans do dziś: {logged} km, w okolicach planu do dziś ({planned} km).",
+        over: "Dystans do dziś: {logged} km, plan do dziś: {planned} km (o {diff} km więcej).",
+        under: "Dystans do dziś: {logged} km, plan do dziś: {planned} km (o {diff} km mniej).",
+      },
       done: "zrobiony",
       shifted: "zmieniony",
       missed: "bez wpisu",
