@@ -15,7 +15,7 @@ import { store } from "@/lib/data";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Bar, fmt } from "./parts";
+import { Bar, Note, fmt } from "./parts";
 
 const nutrition = createNutritionRepo(store);
 const wellness = createWellnessRepo(store);
@@ -95,11 +95,26 @@ export function TodayFoodCard({ today }: { today: string }) {
     };
   }, [today, version]);
 
+  const [waterSaving, setWaterSaving] = useState(false);
+  const [waterError, setWaterError] = useState(false);
   const addWater = useCallback(
     (ml: number) => {
-      void nutrition.addWater(today, ml).then(() => setVersion((v) => v + 1), () => undefined);
+      if (waterSaving) return;
+      setWaterSaving(true);
+      setWaterError(false);
+      // Refresh only after a successful write, so the total never shows an unsaved amount.
+      nutrition.addWater(today, ml).then(
+        () => {
+          setWaterSaving(false);
+          setVersion((v) => v + 1);
+        },
+        () => {
+          setWaterSaving(false);
+          setWaterError(true);
+        },
+      );
     },
-    [today],
+    [today, waterSaving],
   );
 
   if (!food) return null;
@@ -135,8 +150,9 @@ export function TodayFoodCard({ today }: { today: string }) {
             : `${t("nutrition.water.title")}: ${fmt(water.ml, 0)} ml`}
         </AppText>
       </View>
+      {waterError ? <Note text={t("common.saveError")} tone="bad" /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        <Button label={t("nutrition.water.add", { ml: quickMl })} variant="secondary" accessibilityLabel={t("nutrition.water.addLabel", { ml: quickMl })} onPress={() => addWater(quickMl)} />
+        <Button label={t("nutrition.water.add", { ml: quickMl })} variant="secondary" accessibilityLabel={t("nutrition.water.addLabel", { ml: quickMl })} disabled={waterSaving} onPress={() => addWater(quickMl)} />
         <Button label={t("nutrition.quickLog.meal")} variant="secondary" onPress={() => router.navigate("/zywienie?focus=meal")} />
       </View>
     </Card>
