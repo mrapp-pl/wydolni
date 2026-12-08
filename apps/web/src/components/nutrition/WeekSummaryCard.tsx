@@ -8,6 +8,7 @@ import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-wee
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
+import { PrintButton } from "@/components/ui/PrintButton";
 import { dayLabel, fmt } from "./format";
 import type { DayData, Repos } from "./model";
 import { kindLabel } from "./DayTargetCard";
@@ -80,6 +81,13 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
   }
   if (!s) return null;
 
+  return <WeekSummaryFull s={s} current={current} />;
+}
+
+type FullProps = { s: NonNullable<WeekSummaryResult["value"]>; current: WeekSummaryResult | null };
+
+/** The full summary card. `print-area` makes Ctrl+P / the print button output only this card (no navigation chrome). */
+export function WeekSummaryFull({ s, current }: FullProps) {
   const diff = s.avgDiffKcal === null ? null : Math.round(s.avgDiffKcal);
   const lines = [
     s.avgTargetKcal !== null
@@ -95,7 +103,7 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
   ].filter((l): l is string => l !== null);
 
   return (
-    <Card className="flex flex-col gap-2" aria-labelledby="week-summary-title">
+    <Card className="print-area flex flex-col gap-2" aria-labelledby="week-summary-title">
       <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
       <p className="text-xl font-semibold text-ink">{t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}</p>
       {current?.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
@@ -117,6 +125,9 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
         </>
       ) : null}
       <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>
+      <div>
+        <PrintButton label={t("nutrition.weekSummary.print")} />
+      </div>
     </Card>
   );
 }
