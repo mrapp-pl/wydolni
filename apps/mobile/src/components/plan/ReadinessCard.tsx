@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { readinessBreakdown, readinessView } from "@wydolni/core/readiness";
+import { readinessInputsCheck } from "@wydolni/core/readiness-inputs";
 import { signalVsBaseline } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { WellnessRow } from "@wydolni/core/wellness";
@@ -18,10 +19,13 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
   const [showAll, setShowAll] = useState(false);
   const view = readinessView(rows, today, recentLoad);
   const signals = readinessBreakdown(rows, today, recentLoad) ?? [];
+  const inputs = readinessInputsCheck(rows, today);
+  const hint = inputs.suggest === null ? null : inputs.allMissing ? "none" : inputs.suggest;
   const usual = signalVsBaseline(rows, today).filter((s) => s.state !== "noToday");
   return (
     <Card>
       <AppText variant="title">{t("dashboard.readiness.title")}</AppText>
+      {hint ? <AppText tone="muted">{t(`dashboard.readiness.inputsHint.${hint}`)}</AppText> : null}
       {view.kind === "none" ? (
         <AppText tone="muted">{t("dashboard.readiness.none")}</AppText>
       ) : (

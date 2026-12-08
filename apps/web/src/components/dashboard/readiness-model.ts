@@ -8,6 +8,7 @@ import {
   type ReadinessSignalRow,
   type ReadinessView,
 } from "@wydolni/core/readiness";
+import { readinessInputsCheck, type ReadinessInputsCheck } from "@wydolni/core/readiness-inputs";
 import { type SignalVsBaseline, signalVsBaseline } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TrendDay } from "@wydolni/core/trends";
@@ -41,4 +42,10 @@ export type { SignalVsBaseline };
 /** Resting HR, HRV and sleep: today vs the median of the previous 28 days (rows with a value today only). Display only. */
 export function usualSignals(days: readonly TrendDay[], today: string): SignalVsBaseline[] {
   return signalVsBaseline(toWellnessRows(days), today).filter((s) => s.state !== "noToday");
+}
+
+/** i18n key suffix of the single quiet line under the verdict, or null when sleep, resting HR and HRV are all fresh. */
+export function readinessInputsHint(days: readonly TrendDay[], today: string): "sleep" | "rhr" | "hrv" | "none" | null {
+  const check: ReadinessInputsCheck = readinessInputsCheck(toWellnessRows(days), today);
+  return check.suggest === null ? null : check.allMissing ? "none" : check.suggest;
 }

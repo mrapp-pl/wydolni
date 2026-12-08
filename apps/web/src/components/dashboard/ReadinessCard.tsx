@@ -6,7 +6,8 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { readinessSignals, readinessView, usualSignals } from "./readiness-model";
+import { ButtonLink } from "@/components/ui/Button";
+import { readinessInputsHint, readinessSignals, readinessView, usualSignals } from "./readiness-model";
 
 /**
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: rendered only on the
@@ -16,11 +17,20 @@ export function ReadinessCard({ days, today, recentLoad }: { days: readonly Tren
   const view = readinessView(days, today, recentLoad);
   const signals = readinessSignals(days, today, recentLoad);
   const usual = usualSignals(days, today);
+  const hint = readinessInputsHint(days, today);
   return (
     <Card className="flex flex-col gap-2" aria-labelledby="readiness-title">
       <div id="readiness-title">
         <SectionTitle>{t("dashboard.readiness.title")}</SectionTitle>
       </div>
+      {hint ? (
+        <div className="flex flex-wrap items-center gap-2" data-testid="readiness-inputs-hint">
+          <p className="text-sm text-muted">{t(`dashboard.readiness.inputsHint.${hint}`)}</p>
+          <ButtonLink href="/app/zywienie" variant="secondary" size="sm">
+            {t("dashboard.readiness.inputsHint.link")}
+          </ButtonLink>
+        </div>
+      ) : null}
       {view.kind === "none" ? (
         <p className="text-sm text-muted">{t("dashboard.readiness.none")}</p>
       ) : (

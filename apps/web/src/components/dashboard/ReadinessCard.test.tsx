@@ -32,4 +32,13 @@ describe("ReadinessCard (#1139)", () => {
     const html = renderToStaticMarkup(<ReadinessCard days={[{ day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]} today={TODAY} />);
     expect(html).toContain(t("dashboard.readiness.lowConfidence"));
   });
+
+  it("shows one quiet hint with a link when an input is missing, and hides it when all are fresh (#1777)", () => {
+    const missingHrv: TrendDay[] = Array.from({ length: 14 }, (_, i) => ({ day: dayOffset(i), rhr: 50, sleepHours: 8 }));
+    const html = renderToStaticMarkup(<ReadinessCard days={missingHrv} today={TODAY} />);
+    expect(html).toContain(t("dashboard.readiness.inputsHint.hrv"));
+    expect(html).toContain('href="/app/zywienie"');
+    const full = renderToStaticMarkup(<ReadinessCard days={[...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]} today={TODAY} />);
+    expect(full).not.toContain("readiness-inputs-hint");
+  });
 });
