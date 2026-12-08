@@ -76,7 +76,7 @@ export const plNutrition = {
       link: "Dostosuj plan",
     },
     status: { onTarget: "w celu", under: "poniżej celu", over: "powyżej celu", open: "dzień w trakcie" },
-    legend: { onTarget: "Zielony: w celu (±5%)", under: "Żółty: poniżej celu", over: "Czerwony: powyżej celu", open: "Bez koloru: dzisiaj, dzień w trakcie", partial: "~ przy liczbie kcal: dzień mógł być zapisany tylko częściowo", trained: "● trening zrobiony · ○ zaplanowany · ✕ niezrealizowany", race: "⚑ start (zapisany w kalendarzu startów)", marks: "Dwa kółka: waga i sen — pełne = zapisane, sam obrys = brak zapisu" },
+    legend: { onTarget: "✓ zielony: w celu (±5%)", under: "↓ żółty: poniżej celu", over: "↑ czerwony: powyżej celu", open: "Bez koloru: dzisiaj, dzień w trakcie", partial: "~ przy liczbie kcal: dzień mógł być zapisany tylko częściowo", trained: "● trening zrobiony · ○ zaplanowany · ✕ niezrealizowany", race: "⚑ start (zapisany w kalendarzu startów)", marks: "Dwa kółka: waga i sen — pełne = zapisane, sam obrys = brak zapisu" },
     weekday: { mon: "Pn", tue: "Wt", wed: "Śr", thu: "Cz", fri: "Pt", sat: "So", sun: "Nd" },
   },
   date: {
