@@ -406,6 +406,8 @@ export const pl = {
     screenErrorLead: "Ten ekran nie mógł się wyświetlić. Spróbuj ponownie albo wróć na start.",
     screenNotFoundLead: "Takiego ekranu nie ma w aplikacji. Wróć na start.",
     saveError: "Nie udało się zapisać. Spróbuj ponownie.",
+    deleteError: "Nie udało się usunąć. Spróbuj ponownie.",
+    undoError: "Nie udało się cofnąć. Spróbuj ponownie.",
     cancel: "Anuluj",
     undo: "Cofnij",
     remove: "Usuń",
