@@ -27,6 +27,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
@@ -144,7 +146,7 @@ export default function PlanScreen() {
   const { c } = useAppTheme();
   const [icsNote, setIcsNote] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<string | null>(null);
-  const { data, today, failed, reload } = useLocalData(async (day) => {
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(async (day) => {
     const dates = weekDates(anchor ?? day);
     const [athlete, races, days, executed] = await Promise.all([
       loadAthlete(day),
@@ -171,7 +173,8 @@ export default function PlanScreen() {
   );
 
   return (
-    <Screen>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
+      {updatedAt !== null && refreshFailed ? <UpdatedLine updatedAt={updatedAt} refreshFailed /> : null}
       <Generator
         athlete={data.athlete}
         races={data.races}

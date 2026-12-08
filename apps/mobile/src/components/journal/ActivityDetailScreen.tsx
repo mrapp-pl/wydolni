@@ -24,12 +24,15 @@ import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { BestEffortsCard } from "./BestEffortsCard";
+import { CompareRunCard } from "./CompareRunCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { HrBandsCard } from "./HrBandsCard";
 import { RaceReviewCard } from "./RaceReviewCard";
 import { SmallWinCard } from "./SmallWinCard";
+import { TrimCard } from "./TrimCard";
 import { shareActivityGpx } from "./exportGpx";
 import { ShoePicker } from "./ShoePicker";
+import { RpePicker } from "./RpePicker";
 import { useToast } from "@/components/ui/Toast";
 import { notifyJournalChanged, useActivitiesRepo, useJournalShoes } from "./useJournal";
 
@@ -77,7 +80,8 @@ function Table({ head, rows, flex }: { head: string[]; rows: (string | null)[][]
       variant={header ? "caption" : "number"}
       tone={header ? "muted" : "ink"}
       style={{ flex: flex?.[i] ?? 1, textAlign: i ? "right" : "left" }}
-      numberOfLines={1}
+      numberOfLines={header ? undefined : 1}
+      adjustsFontSizeToFit={!header}
     >
       {text ?? "–"}
     </AppText>
@@ -114,6 +118,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   const [unitError, setUnitError] = useState<string | undefined>();
   const [saved, setSaved] = useState<string | null>(null);
   const [shoeError, setShoeError] = useState<string | null>(null);
+  const [rpeError, setRpeError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [gpxMessage, setGpxMessage] = useState<string | null>(null);
   const { shoes } = useJournalShoes(repo);
@@ -207,6 +212,20 @@ export function ActivityDetailScreen({ id }: { id: string }) {
     setSaved(t("journal.shoe.saved"));
   }
 
+  async function saveRpe(rpe: number | null) {
+    const result = await tryAsync(() => repo.update(a!.id, { rpe }));
+    if (!result.ok) {
+      // The stored activity is unchanged, so the picker (bound to it) keeps showing the stored value; tapping again retries.
+      setSaved(null);
+      setRpeError(t("common.saveError"));
+      return;
+    }
+    setRpeError(null);
+    setData((d) => (d ? { ...d, activity: result.value } : d));
+    setSaved(rpe === null ? null : t("journal.rpe.saved", { value: rpe }));
+    notifyJournalChanged();
+  }
+
   async function exportGpx() {
     if (!a || !samples) return;
     setGpxMessage(null);
@@ -296,6 +315,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           />
         </Section>
       ) : null}
+
+      <CompareRunCard repo={repo} activity={a} samples={samples} />
 
       <RaceReviewCard activityId={a.id} source={a.source} splits={analysis?.splits} />
 
@@ -387,6 +408,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
         </View>
         {shoes ? <ShoePicker shoes={shoes} value={a.shoe_id} onChange={(id) => void saveShoe(id)} /> : null}
         {shoeError ? <ErrorText variant="caption">{shoeError}</ErrorText> : null}
+        <RpePicker value={a.rpe} onChange={(v) => void saveRpe(v)} />
+        {rpeError ? <ErrorText variant="caption">{rpeError}</ErrorText> : null}
         {a.notes ? <AppText tone="muted">{a.notes}</AppText> : null}
         {a.source !== "strava" && canExportGpx(samples) ? (
           <View style={{ gap: space.xs }}>
@@ -403,6 +426,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
       <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} />
 
       <BestEffortsCard source={a.source} samples={samples} />
+
+      <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />
 
       {data.stream?.privacy_zone_pending ? (
         <AppText variant="caption" tone="muted">

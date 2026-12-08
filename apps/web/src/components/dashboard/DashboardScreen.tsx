@@ -8,6 +8,7 @@ import { HabitsToday } from "@/components/goals/Habits";
 import { goalRepos, type GoalsData } from "@/components/goals/model";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
+import { MEAL_FOCUS_HREF } from "@/components/nutrition/focus-link";
 import { computeDay, useDayData, useRepos } from "@/components/nutrition/model";
 import { useLocalData } from "@/components/plan/data";
 import { dayMonth, weekdayLong } from "@/components/plan/format";
@@ -47,6 +48,7 @@ import {
 import { TodayCard } from "./TodayCard";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
 import { H1_CLASS } from "@/components/ui/layout";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
 const SCALE = ["1", "2", "3", "4", "5"] as const;
 
@@ -142,7 +144,7 @@ const QUICK_LOG: readonly QuickLogAction[] = [
 ];
 
 export function DashboardScreen() {
-  const { data, today, error, reload } = useLocalData(loadDashboard);
+  const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
   const { states } = useConsents();
   const greeting = useGreeting();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
@@ -208,7 +210,7 @@ export function DashboardScreen() {
         </div>
         <div className="flex flex-wrap gap-2">
           {showLife && !wantFood ? (
-            <ButtonLink href="/app/zywienie" variant="secondary" size="sm">
+            <ButtonLink href={MEAL_FOCUS_HREF} variant="secondary" size="sm">
               <Icon name="plus" size={16} />
               {t("dashboard.quick.meal")}
             </ButtonLink>
@@ -232,6 +234,8 @@ export function DashboardScreen() {
           ) : null}
         </div>
       </header>
+
+      <UpdatedLine updatedAt={loadedAt} onRefresh={reload} />
 
       {firstRun ? (
         <FirstRunCard

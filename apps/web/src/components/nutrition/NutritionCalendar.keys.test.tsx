@@ -8,6 +8,7 @@ import { nutritionCalendarMonth } from "@wydolni/core/nutrition-calendar";
 
 const TODAY = "2026-12-08";
 
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("./ui", () => ({ useToday: () => TODAY }));
 vi.mock("./model", () => ({ useRepos: () => ({}) }));
 vi.mock("@/components/legal/useConsents", () => ({ useConsents: () => ({ states: { health_data: { granted: false } } }) }));

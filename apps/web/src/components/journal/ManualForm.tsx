@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { parseDecimal, parseManualDuration, parseWholeNumber } from "@wydolni/core/activity-format";
 import { todayLocal } from "@wydolni/core/calendar";
+import { isFormDirty } from "@wydolni/core/form-dirty";
 import { warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
 import { suggestShoeId } from "@wydolni/data/shoes";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { ErrorSummary, useFocusFirstError } from "@/components/ui/FormErrors";
 import { CatalogUnitOptions, SelectField, ShoeSelect, TextAreaField } from "./controls";
@@ -27,7 +29,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
-  const [values, setValues] = useState({
+  const [initialValues] = useState(() => ({
     date: warsawLocalDate(now),
     time: warsawLocalTime(now),
     sport: "run" as ActivitySport,
@@ -38,7 +40,18 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
     rpe: "",
     unit: "",
     notes: "",
-  });
+  }));
+  const [values, setValues] = useState(initialValues);
+  const dirty = isFormDirty(initialValues, values);
+  // Zamknięcie karty albo odświeżenie z wpisanymi danymi pyta o potwierdzenie; po zapisie formularz znika, więc strażnik też.
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty]);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const cancel = () => (dirty ? setConfirmingDiscard(true) : onCancel());
   const { shoes, history } = useJournalShoes(repo);
   // Para podpowiadana wg sportu i jednostki, dopóki biegacz sam jej nie wybierze.
   const [pickedShoe, setPickedShoe] = useState<{ id: string | null } | null>(null);
@@ -188,11 +201,18 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
           <Button type="submit" disabled={saving}>
             {t("journal.manual.save")}
           </Button>
-          <Button variant="secondary" onClick={onCancel}>
+          <Button variant="secondary" onClick={cancel}>
             {t("journal.manual.cancel")}
           </Button>
         </div>
       </form>
+      <ConfirmDialog
+        open={confirmingDiscard}
+        message={t("journal.manual.discardConfirm")}
+        confirmLabel={t("journal.manual.discardAction")}
+        onCancel={() => setConfirmingDiscard(false)}
+        onConfirm={onCancel}
+      />
     </Card>
   );
 }

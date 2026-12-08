@@ -8,6 +8,7 @@ import {
   copySourceDays,
   defaultCopySource,
   copyYesterday,
+  fitsOwnFoods,
   fitsRemaining,
   parseMealTemplate,
   planRangeCopy,
@@ -300,5 +301,20 @@ describe("planRangeCopy", () => {
     for (const bad of [{ ...base, days: 1 }, { ...base, days: 8 }, { ...base, days: 2.5 }, { ...base, toStart: base.fromStart }, { ...base, toStart: "nope" }, { ...base, fromStart: "2026-13-40" }]) {
       expect(planRangeCopy(log, { ...bad, onExisting: "skip" })).toEqual({ days: [], entries: 0, copiedDays: 0, skippedDays: 0, mergedDays: 0 });
     }
+  });
+});
+
+describe("fitsOwnFoods", () => {
+  const today = "2026-12-05";
+  const many = (name: string, kcal: number, extra: Partial<FoodLogEntry> = {}) =>
+    Array.from({ length: 3 }, (_, i) => e(`2026-12-0${i + 1}`, "dinner", name, { kcal, ...extra }));
+  it("is empty without history or without a meaningful remainder", () => {
+    expect(fitsOwnFoods([], { kcal: 800 }, { today }, new Set(["jogurt"]))).toEqual([]);
+    expect(fitsOwnFoods(many("jogurt", 90), { kcal: 40 }, { today }, new Set(["jogurt"]))).toEqual([]);
+  });
+  it("keeps only foods still in the own list that have a portion in grams", () => {
+    const entries = [...many("jogurt", 150), ...many("skasowane", 150), ...many("bezgramow", 150, { grams: null })];
+    const names = fitsOwnFoods(entries, { kcal: 600 }, { today }, new Set(["jogurt", "bezgramow"])).map((i) => i.name);
+    expect(names).toEqual(["jogurt"]);
   });
 });

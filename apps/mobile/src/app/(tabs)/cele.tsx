@@ -20,6 +20,7 @@ import { HABIT_DEFAULTS, HABIT_KINDS, type HabitKind } from "@wydolni/core/habit
 import { GOAL_KIND_DB, GoalValidationError } from "@wydolni/data/goals";
 import { borderWidth, layout, space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { attempt } from "@wydolni/data/attempt";
 import { goalRepos, loadGoals, type GoalsData } from "@/components/goals/data";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
@@ -37,6 +38,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { Screen } from "@/components/ui/Screen";
 import { useToast } from "@/components/ui/Toast";
 import { useAppTheme } from "@/theme";
@@ -329,6 +332,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const toast = useToast();
+  const [tickFailed, setTickFailed] = useState(false);
   const defaultName = (k: HabitKind) =>
     k === "custom" ? "" : t(`goals.habits.defaultName.${k}`, { target: HABIT_DEFAULTS[k] === null ? "" : fmt(HABIT_DEFAULTS[k]!, 1) });
 
@@ -361,8 +365,9 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
               checked={s.done}
               disabled={auto}
               onChange={async () => {
-                await goalRepos.habits.setChecked(s.habit.id, today, !s.checked);
-                reload();
+                const result = await attempt(() => goalRepos.habits.setChecked(s.habit.id, today, !s.checked));
+                setTickFailed(!result.ok);
+                if (result.ok) reload();
               }}
             />
             <View style={{ flex: 1 }}>
@@ -381,6 +386,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
           </View>
         );
       })}
+      {tickFailed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       {adding ? (
         <View style={{ gap: space.md }}>
           <Chips label={t("goals.habits.kind")} value={kind} options={HABIT_KINDS.map((k) => ({ value: k, label: t(`goals.habits.kinds.${k}`) }))} onChange={setKind} />
@@ -423,7 +429,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
  * o zdrowiu — bez zgody `health_data` karta wagi pokazuje bramkę, a z celów prostych zostaje km/tydz.
  */
 export default function GoalsScreen() {
-  const { data, today, failed, reload } = useLocalData(loadGoals);
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(loadGoals);
   const { states } = useConsents();
   const { c } = useAppTheme();
   if (!data || !today || !states) {
@@ -434,7 +440,8 @@ export default function GoalsScreen() {
     );
   }
   return (
-    <Screen>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
+      {updatedAt !== null && refreshFailed ? <UpdatedLine updatedAt={updatedAt} refreshFailed /> : null}
       <AppText tone="muted">{t("goals.lead")}</AppText>
       <Pressable
         accessibilityRole="link"

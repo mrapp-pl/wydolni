@@ -83,3 +83,8 @@ export function splitPlate(
 
   return { items: items.map((it, i) => ({ foodId: it.foodId, grams: parts[i]?.grams ?? 0 })), netGrams: net, warning };
 }
+
+/** Coarse "how much of the plate" choices for the manual (no-AI) plate mode; weights feed `splitPlate` as proportions. */
+export const PLATE_SHARES = ["less", "normal", "more"] as const;
+export type PlateShare = (typeof PLATE_SHARES)[number];
+export const PLATE_SHARE_WEIGHT: Readonly<Record<PlateShare, number>> = { less: 0.5, normal: 1, more: 2 };

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { adaptNextWeek, weeklyAdherence } from "@wydolni/core/plan-adherence";
 import { chosenMoveChange, moveOptions, type MoveOption } from "@wydolni/core/week-missed";
-import { adaptAfterBreak, adaptAfterMissed, adaptForFeeling, ILL_RETURN_DAYS, skippedDaysBefore, type AdaptChange, type FeelingReason } from "@wydolni/core/plan-adapt";
+import { adaptAfterMissed, adaptForFeeling, breakReturnCard, ILL_RETURN_DAYS, type AdaptChange, type FeelingReason } from "@wydolni/core/plan-adapt";
 import { planDayHeadline, type PlanDayRow } from "@wydolni/data/plan";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -272,9 +272,8 @@ export function BreakReturnCard({ today, onApplied, onVisible }: { today: string
     };
   }, [today, version]);
 
-  const skipped = data ? skippedDaysBefore(data.activeDates, today) : null;
-  const proposal = data && skipped !== null ? adaptAfterBreak(data.rows.map(toAdaptDay), { today, skippedDays: skipped }) : null;
-  const visible = !hidden && proposal !== null && proposal.changes.some((c) => c.action !== "keep");
+  const proposal = data ? breakReturnCard(data.rows.map(toAdaptDay), data.activeDates, today) : null;
+  const visible = !hidden && proposal !== null;
 
   useEffect(() => onVisible?.(visible), [visible, onVisible]);
 

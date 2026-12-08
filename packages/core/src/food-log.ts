@@ -264,6 +264,19 @@ export function fitsRemaining(
   return out.slice(0, Math.max(0, options.limit ?? 3));
 }
 
+/**
+ * `fitsRemaining` narrowed to what a one-tap chip needs: the food is still in the user's own list and has a typical
+ * portion in grams. Shared by web and phone so both show the same suggestions.
+ */
+export function fitsOwnFoods(
+  entries: readonly FoodLogEntry[],
+  remaining: { kcal: number; proteinG?: number | null },
+  options: FitsRemainingOptions,
+  ownFoodIds: ReadonlySet<string>,
+): FitsRemainingItem[] {
+  return fitsRemaining(entries, remaining, options).filter((i) => i.foodId !== null && ownFoodIds.has(i.foodId) && i.grams !== null);
+}
+
 /** A day before `day` that has logged meals, with what it holds (for the "copy from…" picker). */
 export interface CopySourceDay {
   day: string;

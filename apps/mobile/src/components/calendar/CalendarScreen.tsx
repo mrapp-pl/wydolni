@@ -3,7 +3,7 @@
 
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { PanResponder, Pressable, RefreshControl, View } from "react-native";
+import { PanResponder, Pressable, View } from "react-native";
 import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { isHorizontalDrag, showTodayButton, swipeStep } from "@wydolni/core/calendar-nav";
 import { addDays, localDay } from "@wydolni/core/local-day";
@@ -24,6 +24,7 @@ import { Icon } from "@/components/ui/Icon";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Screen } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { Segmented } from "@/components/ui/Segmented";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { store } from "@/lib/data";
@@ -148,7 +149,7 @@ function CalendarBody() {
   );
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
       <View accessibilityRole="toolbar" accessibilityLabel={view === "week" ? t("nutrition.calendar.weekNav") : t("nutrition.calendar.monthNav")} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
         {navButton(-1, view === "week" ? "prevWeek" : "prev")}
         <AppText variant="title" style={{ flex: 1, textAlign: "center" }}>
