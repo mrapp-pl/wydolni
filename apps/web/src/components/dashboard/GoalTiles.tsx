@@ -28,7 +28,7 @@ function Tile({ tile }: { tile: TileModel }) {
               {tile.value}
               {tile.unit ? <span className="ml-1 text-sm font-medium text-muted">{tile.unit}</span> : null}
             </span>
-            <span className="flex min-w-0 items-center gap-1 text-xs text-muted">
+            <span className="flex min-w-0 items-center gap-1 text-sm text-muted">
               {tile.status ? (
                 <Icon name={tile.status === "ok" ? "check" : "alert"} size={14} className={tile.status === "ok" ? "shrink-0 text-ok" : "shrink-0 text-warn"} />
               ) : null}
@@ -43,8 +43,8 @@ function Tile({ tile }: { tile: TileModel }) {
         </span>
       </Link>
       {tile.explain ? (
-        <details className="px-1 text-xs text-muted">
-          <summary className="flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center font-medium text-ink">{tile.explain.action}</summary>
+        <details className="px-1 text-sm text-muted">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium text-ink">{tile.explain.action}</summary>
           <div className="flex flex-col gap-1 pb-2">
             <p className="font-medium text-ink">{tile.explain.title}</p>
             {tile.explain.lines.map((line) => (
