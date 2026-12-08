@@ -139,7 +139,7 @@ function CalendarBody() {
       accessibilityRole="button"
       accessibilityLabel={t(`nutrition.calendar.${labelKey}`)}
       onPress={() => step(dir)}
-      style={{ width: layout.touch, height: layout.touch, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: c.lane }}
+      style={{ width: layout.touch, minHeight: layout.touch, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: c.lane }}
     >
       <View style={{ transform: [{ rotate: dir === -1 ? "180deg" : "0deg" }] }}>
         <Icon name="chevronRight" size={18} color={c.ink} />
@@ -228,7 +228,7 @@ function CalendarBody() {
                       <View importantForAccessibility="no-hide-descendants" style={{ width: "70%", height: 4, borderRadius: radius.pill, backgroundColor: c.line, overflow: "hidden" }}>
                         <View style={{ width: `${Math.round(kcalBarFraction(cell) * 100)}%`, height: 4, backgroundColor: c.ink }} />
                       </View>
-                      <AppText variant="caption" importantForAccessibility="no-hide-descendants" style={{ height: 16 }}>
+                      <AppText variant="caption" importantForAccessibility="no-hide-descendants" style={{ minHeight: 16 }}>
                         {cell.training ? TRAINING_MARK[cell.training] : ""}
                         {cell.races.length > 0 ? "⚑" : ""}
                         {cell.keyDayCarbs ? t(`nutrition.calendar.keyDayMark.${cell.keyDayCarbs}`) : ""}
