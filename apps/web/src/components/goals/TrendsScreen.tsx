@@ -18,6 +18,7 @@ import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/wee
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
+import { weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useConsents } from "@/components/legal/useConsents";
@@ -35,6 +36,7 @@ import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
 import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
+import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
@@ -76,6 +78,7 @@ export function TrendsScreen() {
   const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
+  const weekLoad = weekLoadVsIntake(days, runDays, today);
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
   const from = s.days[0]!;
@@ -391,6 +394,7 @@ export function TrendsScreen() {
 
       <WeightTrendCard model={weightCard} today={today} />
       {intakeWeight.show ? <IntakeWeightCard line={intakeWeight} /> : null}
+      <WeekLoadIntakeCard rows={weekLoad} />
 
       <Card className="flex flex-col gap-2" data-testid="patterns-card">
         <details className="group">
