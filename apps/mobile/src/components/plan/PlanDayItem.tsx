@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Alert, Pressable, View } from "react-native";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
+import { plannedMoveChange, type MoveOption } from "@wydolni/core/week-missed";
 import { catalogCodeFromId, planDayHeadline, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
 import { layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -13,8 +14,9 @@ import { ErrorText } from "@/components/ui/ErrorText";
 import { attempt } from "@wydolni/data/attempt";
 import { useAppTheme } from "@/theme";
 import { type Athlete, repos } from "./data";
-import { unitPaceText } from "./format";
+import { dayLabel, unitPaceText } from "./format";
 import { Badge } from "@/components/ui/Badge";
+import { useToast } from "@/components/ui/Toast";
 import { Row } from "@/components/ui/Row";
 
 export const isRaceDay = (row: PlanDayRow) => row.race_id !== null && row.catalog_unit_id === null;
@@ -43,12 +45,15 @@ export function PlanDayItem({
   executedKm,
   raceName,
   onChanged,
+  moveOptions,
 }: {
   row: PlanDayRow;
   athlete: Athlete;
   executedKm: number | null;
   raceName?: string;
   onChanged: () => void;
+  /** Free days this planned session can move to (core `plannedMoveOptions`); omit or empty = no move action. */
+  moveOptions?: readonly MoveOption[];
 }) {
   const { c } = useAppTheme();
   const router = useRouter();
@@ -57,6 +62,32 @@ export function PlanDayItem({
   const paces = race ? null : unitPaceText(code, athlete.zones.t10k);
   const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones);
   const [statusError, setStatusError] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [moveError, setMoveError] = useState(false);
+  const toast = useToast();
+  const canMove = row.status === "planned" && !race && !!moveOptions && moveOptions.length > 0;
+  // Moving writes only the date; the toast offers undo, which writes the original date back.
+  const moveTo = async (toDate: string) => {
+    const chosen = moveOptions ? plannedMoveChange(row.id, row.day, toDate, moveOptions) : null;
+    if (!chosen || chosen.action !== "move") return;
+    const date = chosen.toDate;
+    const from = row.day;
+    const result = await attempt(() => repos.plan.update(row.id, { day: date }));
+    setMoveError(!result.ok);
+    if (!result.ok) return;
+    setPicking(false);
+    toast.show({
+      message: t("plan.adapt.moved", { day: dayLabel(date) }),
+      undoLabel: t("common.undo"),
+      onUndo: () => {
+        void attempt(() => repos.plan.update(row.id, { day: from })).then((undone) => {
+          if (undone.ok) toast.show({ message: t("plan.adapt.movedUndone") });
+          onChanged();
+        });
+      },
+    });
+    onChanged();
+  };
   const set = async (status: PlanDayStatus) => {
     const result = await attempt(() => repos.plan.setStatus(row.id, status));
     // A failed write leaves the row as it was; the user sees why and can tap again.
@@ -112,10 +143,28 @@ export function PlanDayItem({
         </AppText>
       ) : null}
       {statusError ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
+      {moveError ? <ErrorText>{t("plan.adapt.moveError")}</ErrorText> : null}
+      {picking && moveOptions ? (
+        <View accessibilityRole="menu" style={{ gap: space.xs }}>
+          <AppText variant="caption">{t("plan.adapt.chooseDayLead")}</AppText>
+          <Row>
+            {moveOptions.map((o) => (
+              <Button
+                key={o.date}
+                label={o.flag === "adjacent-hard" ? t("plan.adapt.chooseDayCaution", { day: dayLabel(o.date) }) : dayLabel(o.date)}
+                accessibilityLabel={o.flag === "adjacent-hard" ? t("plan.adapt.chooseDayCaution", { day: dayLabel(o.date) }) : t("plan.adapt.chooseDayOption", { day: dayLabel(o.date) })}
+                variant="secondary"
+                onPress={() => void moveTo(o.date)}
+              />
+            ))}
+          </Row>
+        </View>
+      ) : null}
       <Row>
         {row.status !== "done" ? <Button label={t("plan.status.done")} variant="secondary" onPress={() => set("done")} /> : null}
         {row.status !== "skipped" ? <Button label={t("plan.status.skipped")} variant="ghost" onPress={() => set("skipped")} /> : null}
         {row.status !== "planned" ? <Button label={t("plan.status.planned")} variant="ghost" onPress={() => set("planned")} /> : null}
+        {canMove ? <Button label={t("plan.adapt.moveLabel")} variant="ghost" onPress={() => setPicking((v) => !v)} /> : null}
         {!race && row.planned_distance_m ? <Button label={t("plan.workout.export")} variant="ghost" onPress={openWatchExport} /> : null}
       </Row>
     </View>
