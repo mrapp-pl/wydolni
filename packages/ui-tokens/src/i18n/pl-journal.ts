@@ -388,6 +388,10 @@ export const plJournal = {
   },
   detail: {
     back: "Dziennik",
+    removedNotice: "Usunięto trening.",
+    removedUndo: "Cofnij",
+    removedRestored: "Przywrócono trening.",
+    removedFailed: "Nie udało się przywrócić treningu.",
     notFoundTitle: "Nie znaleziono treningu",
     notFound: "Nie ma takiego treningu. Mógł zostać usunięty.",
     summary: "Podsumowanie",
