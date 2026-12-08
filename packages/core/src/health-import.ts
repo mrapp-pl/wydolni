@@ -23,6 +23,7 @@ export type RejectReason =
   | "bad_id"
   | "bad_time"
   | "bad_range"
+  | "bad_unit"
   | "out_of_range"
   | "duplicate";
 
@@ -179,6 +180,7 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
       case "weight": {
         const t = isoMs(r.at);
         if (t === null) { reject(r, "bad_time"); continue; }
+        if (r.unit !== "kg" && r.unit !== "lb" && r.unit !== "g") { reject(r, "bad_unit"); continue; }
         const kg = r.unit === "lb" ? r.value * LB_TO_KG : r.unit === "g" ? r.value / 1000 : r.value;
         if (!within(kg, HEALTH_LIMITS.weightKg)) { reject(r, "out_of_range"); continue; }
         setLatest(warsawLocalDate(r.at), src, "weight_kg", round1(kg), t);
