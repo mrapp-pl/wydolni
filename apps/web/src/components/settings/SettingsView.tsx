@@ -5,6 +5,7 @@ import { notifyConsentsChanged } from "@/components/legal/useConsents";
 import { setTheme, useTheme } from "@/lib/use-theme";
 import { AccountSection } from "./AccountSection";
 import { DataSection } from "./DataSection";
+import { ModulesSection } from "./ModulesSection";
 import { ThemeSection } from "./ThemeSection";
 
 /** Ekran Ustawienia: „Twoje dane” (eksport, usunięcie) i „Wygląd” (motyw). */
@@ -18,6 +19,7 @@ export function SettingsView() {
   return (
     <>
       <AccountSection />
+      <ModulesSection />
       <DataSection onDeleted={onDeleted} />
       <ThemeSection value={theme} onChange={setTheme} />
     </>
