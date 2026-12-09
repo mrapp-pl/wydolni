@@ -4,6 +4,19 @@ Decyzja właściciela (29.11.2026): Wydolni rozwija zespół agentów Claude dzi
 (zadania cykliczne na repozytorium `mrapp-pl/wydolni`). Ten plik obowiązuje każdego agenta zespołu **razem z
 `CLAUDE.md`**. Gdy coś jest sprzeczne, wygrywa ostrożniejsza zasada, a sprawa idzie do właściciela.
 
+## P0: strength training module, trimmed team (owner's decision, 9.12.2026)
+
+**Takes precedence over the priorities below.** Decision [004](../docs/decisions/004-strength-module.md), plan
+[`docs/plans/strength-training.md`](../docs/plans/strength-training.md) — read the plan at the start of every run.
+- P0 is the strength module (label `strength`, lane in the issue body). P1–P4 from #1130 follow after it.
+- The team is trimmed to **ten routines running every three hours** during the day (Warsaw time): Strength lead,
+  Strength core, Strength coach panel, Strength athlete view, Strength UX and tests, Product and liaison,
+  Developer A, Quality, Continuity and integrator, Kill switch. Older routines stay off.
+- Save limits: one coherent PR per run (at most two), no full audits every run; with nothing in your lane, end the
+  run quickly with one board comment.
+- The migration for the module is one PR labelled `owner-decision`, never mixed with UI. Work that does not need it
+  (core, local mode, screens) goes first.
+
 ## Product direction: app features first, content freeze (owner's decision, 5.12.2026)
 
 **This section takes precedence over every routine prompt, role file, the SEO plan and older issues.** Where a routine
