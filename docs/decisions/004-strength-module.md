@@ -16,8 +16,9 @@ coach cannot see at a glance what was done.
    execution. Comfortable on the phone and on the computer. P1–P4 from decision 003 follow after P0.
 2. **Modules:** a person chooses what they use (running, nutrition, strength, coaching) at sign-up and can change it in
    settings at any time. Switching a module off hides it; it never deletes data.
-3. **The agent team runs trimmed:** ten routines, every three hours during the day, five of them on this module
-   (lead, core, coach panel, athlete view, UX and tests).
+3. **The agent team runs trimmed:** nine routines, every three hours during the day, five of them on this module
+   (lead, core, coach panel, athlete view, UX and tests). No Slack kill switch; the `stop` label on board #9 still
+   stops every run.
 4. **Later, not now:** video form checks with on-device pose estimation (see the plan).
 
 ## Consequences

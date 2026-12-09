@@ -9,9 +9,10 @@ Decyzja właściciela (29.11.2026): Wydolni rozwija zespół agentów Claude dzi
 **Takes precedence over the priorities below.** Decision [004](../docs/decisions/004-strength-module.md), plan
 [`docs/plans/strength-training.md`](../docs/plans/strength-training.md) — read the plan at the start of every run.
 - P0 is the strength module (label `strength`, lane in the issue body). P1–P4 from #1130 follow after it.
-- The team is trimmed to **ten routines running every three hours** during the day (Warsaw time): Strength lead,
+- The team is trimmed to **nine routines running every three hours** during the day (Warsaw time): Strength lead,
   Strength core, Strength coach panel, Strength athlete view, Strength UX and tests, Product and liaison,
-  Developer A, Quality, Continuity and integrator, Kill switch. Older routines stay off.
+  Developer A, Quality, Continuity and integrator. Older routines, including the Slack kill switch, stay off; the
+  owner stops the team by adding the `stop` label to board #9 (the check at the start of every run stays).
 - Save limits: one coherent PR per run (at most two), no full audits every run; with nothing in your lane, end the
   run quickly with one board comment.
 - The migration for the module is one PR labelled `owner-decision`, never mixed with UI. Work that does not need it
