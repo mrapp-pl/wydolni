@@ -131,7 +131,7 @@ export function comparePlanVsDone(rx: StrengthPrescription, log: StrengthExercis
   const done = log.sets.filter((s) => s.done);
   if (log.status === "substituted") return { ...base, doneSets: done.length, status: "substituted" };
   const differences = new Set<PlanVsDone["differences"][number]>();
-  if (done.length !== planned.length || log.status === "partial") differences.add("sets");
+  if (done.length !== planned.length) differences.add("sets");
   const pool = [...planned];
   for (const set of done) {
     const idx = pool.findIndex((p) => p.side === set.side);
