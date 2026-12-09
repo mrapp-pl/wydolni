@@ -45,7 +45,6 @@ import { Screen } from "@/components/ui/Screen";
 import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { TextLink } from "@/components/ui/TextLink";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
-import { useAppTheme } from "@/theme";
 
 const activitiesRepo = createActivitiesRepo(store);
 
@@ -109,7 +108,6 @@ export default function TrendsRoute() {
 /** Trendy (uproszczone): średnie tygodni każdego wskaźnika i zależności z danych. Kcal tylko ze zgodą żywieniową. */
 function TrendsScreen() {
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
-  const { c } = useAppTheme();
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
