@@ -122,6 +122,7 @@ export function createProfileRepo(store: KeyValueStore, options: CollectionOptio
         username: null,
         user_type: null,
         start_goal: null,
+        modules: null,
         ...patch,
       });
     },

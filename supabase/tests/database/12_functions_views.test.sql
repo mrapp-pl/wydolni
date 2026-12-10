@@ -20,7 +20,7 @@ select set_eq($$
   where n.nspname in ('public', 'private') and p.prosecdef
 $$, array['create_coach_invite', 'accept_coach_invite', 'record_consent', 'record_document_acceptance', 'delete_my_account',
           'handle_new_user', 'age_verified', 'coach_can', 'is_linked_with', 'purge_expired_strava_cache',
-          'check_comment_parent', 'idea_votable', 'has_consent'],
+          'check_comment_parent', 'idea_votable', 'has_consent', 'strength_has_logs'],
   'lista funkcji security definer jest znana (nowa = przegląd + test)');
 
 select ok(
