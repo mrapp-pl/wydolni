@@ -146,8 +146,56 @@ export function AthleteSession() {
       ) : (
         <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
       )}
+      {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
       <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>
     </div>
+  );
+}
+
+/** Accessory/mobility list of the week: one tap per row ticks every set as planned, a second tap undoes it. */
+function AccessoryChecklist({ block, week, reload }: { block: LoadedProgram["accessory"][number] | null; week: number; reload: () => void }) {
+  if (block === null || block.items.length === 0) return null;
+  const done = block.items.filter((i) => i.log?.status === "done").length;
+  async function toggle({ prescription: rx, log }: Item) {
+    const repo = strengthRepo();
+    const slots = setSlots(rx);
+    if (log?.status === "done") {
+      for (const slot of slots) await repo.unlogSet(rx.id, slot.setNo, slot.side);
+      await repo.setExerciseStatus(rx.id, "partial");
+    } else {
+      for (const slot of slots) await repo.logSet(rx.id, { set_no: slot.setNo, side: slot.side, done: true });
+      await repo.setExerciseStatus(rx.id, "done");
+    }
+    reload();
+  }
+  return (
+    <Card className="p-4 sm:p-5">
+      <p className="text-md font-semibold text-ink">{t("strength.athlete.accessoryTitle", { week })}</p>
+      <p className="text-sm text-muted">{t("strength.athlete.accessoryProgress", { done, total: block.items.length })}</p>
+      <ul className="mt-2 flex flex-col gap-1">
+        {block.items.map((item) => {
+          const { prescription: rx } = item;
+          const ticked = item.log?.status === "done";
+          const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets });
+          return (
+            <li key={rx.id}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+                <input
+                  type="checkbox"
+                  className="size-6 shrink-0"
+                  checked={ticked}
+                  aria-label={t("strength.athlete.accessoryTick", { name: rx.exercise })}
+                  onChange={() => void toggle(item)}
+                />
+                <span className={ticked ? "text-md text-muted line-through" : "text-md text-ink"}>
+                  {[rx.exercise, summary, rx.coachComment].filter((x) => x !== "").join(" · ")}
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }
 

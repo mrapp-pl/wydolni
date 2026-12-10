@@ -2,6 +2,7 @@
 // Kształt wierszy odpowiada przyszłym tabelom (plan §3), więc po migracji wymieni się tylko backend kolekcji.
 // Dane zostają w urządzeniu (DEVICE_ONLY_COLLECTIONS). Liczenie (porównania, objętość, progresja) robi @wydolni/core.
 
+import { ACCESSORY_LABEL, isAccessoryLabel, parseAccessoryLine } from "@wydolni/core/strength-accessory";
 import {
   progressPrescription,
   type ExerciseHistoryEntry,
@@ -86,12 +87,19 @@ export interface SetLogInput {
 }
 
 /** Cały program do wyświetlenia: sesje → ćwiczenia → zapis sportowca (typy z @wydolni/core). */
+export type LoadedSession = {
+  session: StrengthSession;
+  items: Array<{ prescription: StrengthPrescription; log: StrengthExerciseLog | null }>;
+};
+
+/**
+ * `sessions` = treningi (A, B, …); `accessory` = blok akcesoriów/mobilności po jednym na tydzień (sesja z zarezerwowaną
+ * etykietą, bez nowej tabeli — zgłoszenie #2025). Blok nie jest „treningiem”: nie trafia do wyboru sesji ani do kart Dziś.
+ */
 export interface LoadedProgram {
   program: StrengthProgram;
-  sessions: Array<{
-    session: StrengthSession;
-    items: Array<{ prescription: StrengthPrescription; log: StrengthExerciseLog | null }>;
-  }>;
+  sessions: LoadedSession[];
+  accessory: LoadedSession[];
 }
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
@@ -213,6 +221,15 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
       for (const [i, row] of sorted.entries()) if (row.position !== i + 1) await prescriptions.update(row.id, { position: i + 1 });
     },
 
+    /** Dodaje linię akcesoriów („clamshells 3x12 na stronę”) do bloku danego tygodnia; blok powstaje przy pierwszej linii. */
+    async addAccessory(programId: string, week: number, line: string): Promise<StrengthPrescriptionRow | null> {
+      const parsed = parseAccessoryLine(line);
+      if (parsed === null) return null;
+      const block = (await sessionsOf(programId)).find((s) => s.week === week && isAccessoryLabel(s.label))
+        ?? (await this.addSession(programId, week, ACCESSORY_LABEL));
+      return addPrescription(block.id, { exercise: parsed.exercise, sets: parsed.sets, reps_text: parsed.repsText, coach_comment: parsed.note });
+    },
+
     /** Kopia tygodnia (sesje i ćwiczenia, bez zapisów sportowca) z opcjonalną progresją (+powtórzenia, +kg). */
     async copyWeek(programId: string, fromWeek: number, toWeek: number, progression: ProgressionOptions = {}): Promise<StrengthSessionRow[]> {
       const created: StrengthSessionRow[] = [];
@@ -272,13 +289,13 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
       if (!program) return null;
       const allLogs = await exerciseLogs.list();
       const allSets = await setLogs.list();
-      const out: LoadedProgram = { program: toProgram(program), sessions: [] };
+      const out: LoadedProgram = { program: toProgram(program), sessions: [], accessory: [] };
       for (const s of await sessionsOf(programId)) {
         const items = (await prescriptionsOf(s.id)).map((p) => {
           const log = allLogs.find((l) => l.prescription_id === p.id);
           return { prescription: toPrescription(p), log: log ? toExerciseLog(log, allSets) : null };
         });
-        out.sessions.push({ session: toSession(s), items });
+        (isAccessoryLabel(s.label) ? out.accessory : out.sessions).push({ session: toSession(s), items });
       }
       return out;
     },

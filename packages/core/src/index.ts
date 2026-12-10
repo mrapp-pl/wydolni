@@ -58,3 +58,4 @@ export * from "./app-modules";
 export * from "./strength-notation";
 export * from "./strength";
 export * from "./strength-paste";
+export * from "./strength-accessory";
