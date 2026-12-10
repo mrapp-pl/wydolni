@@ -57,3 +57,4 @@ export * from "./sleep-hours";
 export * from "./strength-notation";
 export * from "./strength";
 export * from "./strength-paste";
+export * from "./strength-import";
