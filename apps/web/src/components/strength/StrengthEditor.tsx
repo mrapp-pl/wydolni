@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { parsePastedRows, setsToNumber, type StrengthProgram } from "@wydolni/core";
+import { matchExercise, suggestExercises } from "@wydolni/core/strength-catalog";
+import { findLibraryEntry, suggestFromLibrary, type LibraryEntry } from "@wydolni/core/strength-library";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
@@ -12,13 +14,46 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { strengthRepo } from "./data";
+import { AccessoryBlock } from "./AccessoryBlock";
+import { ExerciseLibrary } from "./ExerciseLibrary";
 import { StrengthImport } from "./StrengthImport";
-import { StrengthRow, type RowPatch } from "./StrengthRow";
+import { StrengthRow, type ExerciseSuggestion, type RowPatch } from "./StrengthRow";
 
 interface Loaded {
   programs: StrengthProgram[];
   program: LoadedProgram | null;
   names: string[];
+  library: LibraryEntry[];
+}
+
+const SUGGESTION_LIMIT = 8;
+
+/** Own library first (it has the videos), then names already used in plans, then the app catalog. */
+export function exerciseSuggestions(query: string, library: readonly LibraryEntry[], names: readonly string[]): ExerciseSuggestion[] {
+  const out: ExerciseSuggestion[] = [];
+  const seen = new Set<string>();
+  const add = (s: ExerciseSuggestion) => {
+    const id = s.name.toLowerCase();
+    if (seen.has(id) || (s.catalogKey !== null && seen.has(s.catalogKey)) || out.length >= SUGGESTION_LIMIT) return;
+    seen.add(id);
+    if (s.catalogKey !== null) seen.add(s.catalogKey);
+    out.push(s);
+  };
+  for (const e of suggestFromLibrary(query, library, 4)) add({ name: e.name, catalogKey: e.catalogKey, videoUrl: e.videoUrl, detail: e.group });
+  const used = names.map((name) => ({ name, videoUrl: "", group: "", catalogKey: matchExercise(name)?.key ?? null }));
+  for (const e of suggestFromLibrary(query, used, 3)) add({ name: e.name, catalogKey: e.catalogKey, videoUrl: "", detail: "" });
+  for (const e of suggestExercises(query, SUGGESTION_LIMIT)) {
+    add({ name: e.namePl, catalogKey: e.key, videoUrl: findLibraryEntry(library, e.namePl, e.key)?.videoUrl ?? "", detail: e.nameEn });
+  }
+  return out;
+}
+
+/** Catalog key and, for a row without a video, the video from the own library — for typed or pasted names. */
+function enrich(exercise: string, currentVideo: string, library: readonly LibraryEntry[]): { catalog_key: string | null; video_url?: string } {
+  const key = matchExercise(exercise)?.key ?? null;
+  const entry = findLibraryEntry(library, exercise, key);
+  const catalog_key = key ?? entry?.catalogKey ?? null;
+  return currentVideo.trim() === "" && entry && entry.videoUrl !== "" ? { catalog_key, video_url: entry.videoUrl } : { catalog_key };
 }
 
 async function loadAll(programId: string | null): Promise<Loaded> {
@@ -29,7 +64,8 @@ async function loadAll(programId: string | null): Promise<Loaded> {
   const names = new Set<string>();
   for (const e of await repo.history()) names.add(e.exercise);
   for (const s of program?.sessions ?? []) for (const i of s.items) names.add(i.prescription.exercise);
-  return { programs, program, names: [...names].filter(Boolean).sort((a, b) => a.localeCompare(b, "pl")) };
+  const library = await repo.library();
+  return { programs, program, names: [...names].filter(Boolean).sort((a, b) => a.localeCompare(b, "pl")), library };
 }
 
 export function StrengthEditor() {
@@ -52,6 +88,7 @@ export function StrengthEditor() {
       loaded={data.program}
       programs={data.programs}
       names={data.names}
+      library={data.library}
       week={week}
       setWeek={setWeek}
       pick={(id) => { setProgramId(id); setWeek(1); }}
@@ -87,22 +124,23 @@ function CreateProgram({ onCreated }: { onCreated: (id: string) => void }) {
 }
 
 function ProgramView({
-  loaded, programs, names, week, setWeek, pick, reload,
+  loaded, programs, names, library, week, setWeek, pick, reload,
 }: {
   loaded: LoadedProgram;
   programs: StrengthProgram[];
   names: string[];
+  library: LibraryEntry[];
   week: number;
   setWeek: (n: number) => void;
   pick: (id: string) => void;
   reload: () => void;
 }) {
   const repo = strengthRepo();
-  const listId = useId();
   const programId = loaded.program.id;
-  const maxWeek = Math.max(loaded.program.weeks, ...loaded.sessions.map((s) => s.session.week));
+  const maxWeek = Math.max(loaded.program.weeks, ...loaded.sessions.map((s) => s.session.week), ...loaded.accessory.map((s) => s.session.week));
   const current = Math.min(week, maxWeek);
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
+  const accessory = loaded.accessory.find((s) => s.session.week === current) ?? null;
   const [notice, setNotice] = useState("");
   const [copying, setCopying] = useState(false);
   const [addReps, setAddReps] = useState("");
@@ -146,7 +184,13 @@ function ProgramView({
 
   function onPatch(id: string, patch: RowPatch) {
     const { exercise, ...rest } = patch;
-    void run(() => repo.updatePrescription(id, exercise === undefined ? rest : { ...rest, exercise }));
+    if (exercise === undefined) {
+      void run(() => repo.updatePrescription(id, rest));
+      return;
+    }
+    const rx = loaded.sessions.flatMap((s) => s.items).find((i) => i.prescription.id === id)?.prescription;
+    const linked = "catalog_key" in rest ? {} : enrich(exercise, rest.video_url ?? rx?.videoUrl ?? "", library);
+    void run(() => repo.updatePrescription(id, { ...linked, ...rest, exercise }));
   }
 
   async function paste(sessionId: string, rowId: string, text: string) {
@@ -159,6 +203,7 @@ function ProgramView({
       const input = {
         exercise: r.exercise, reps_text: r.repsText, sets: setsToNumber(r.sets), rir: r.rir, tempo: r.tempo,
         rest_text: r.restText, load_text: r.loadText, coach_comment: r.coachComment, video_url: r.videoUrl,
+        ...enrich(r.exercise, r.videoUrl, library),
       };
       if (i === 0 && fillTarget) await repo.updatePrescription(rowId, input);
       else await repo.addPrescription(sessionId, input);
@@ -194,6 +239,7 @@ function ProgramView({
         </div>
       ) : null}
       <p className="text-sm text-muted">{t("strength.coach.selfCoached")}</p>
+      <ExerciseLibrary entries={library} onChanged={reload} />
 
       <div role="group" aria-label={t("strength.coach.weeks")} className="flex flex-wrap items-center gap-2">
         {Array.from({ length: maxWeek }, (_, i) => i + 1).map((n) => (
@@ -221,10 +267,6 @@ function ProgramView({
       <p className="text-sm text-muted">{t("strength.coach.pasteHint")}</p>
       <p role="status" className="min-h-5 text-sm text-ink">{notice}</p>
 
-      <datalist id={listId}>
-        {names.map((n) => <option key={n} value={n} />)}
-      </datalist>
-
       {sessions.map(({ session, items }) => (
         <Card key={session.id}>
           <SectionTitle
@@ -241,7 +283,7 @@ function ProgramView({
                 rx={prescription}
                 index={i}
                 last={i === items.length - 1}
-                suggestionsId={listId}
+                suggest={(q) => exerciseSuggestions(q, library, names)}
                 onPatch={onPatch}
                 onPaste={(rowId, text) => void paste(session.id, rowId, text)}
                 onMove={(rowId, d) => void move(session.id, rowId, d)}
@@ -265,6 +307,8 @@ function ProgramView({
           <StrengthImport onImported={pick} />
         </div>
       </details>
+
+      <AccessoryBlock key={`acc-${current}`} programId={programId} week={current} block={accessory} reload={reload} />
 
       <ConfirmDialog
         open={removing !== null}
