@@ -5,7 +5,7 @@ import { parsePastedRows, setsToNumber, type StrengthProgram } from "@wydolni/co
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -201,6 +201,7 @@ function ProgramView({
         ))}
         <Button size="sm" variant="ghost" onClick={() => void addWeek()}>{t("strength.coach.addWeek")}</Button>
         <Button size="sm" variant="ghost" onClick={() => setCopying((v) => !v)} aria-expanded={copying}>{t("strength.coach.copyWeek")}</Button>
+        <ButtonLink size="sm" variant="ghost" href="/app/trener/silowy/wykonanie">{t("strength.execution.entryAction")}</ButtonLink>
       </div>
 
       {copying ? (
