@@ -26,6 +26,7 @@ import {
 } from "@/components/plan/AdaptPanel";
 import { ADD_WORKOUT_HASH } from "@/components/journal/links";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
+import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
 import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
@@ -237,6 +238,8 @@ export function DashboardScreen() {
           onDismiss={() => setFirstRunSkipped(true)}
         />
       ) : null}
+
+      <StrengthTodayCard />
 
       {firstRun ? null : (
         <>

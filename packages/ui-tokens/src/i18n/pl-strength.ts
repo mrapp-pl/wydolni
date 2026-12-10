@@ -132,5 +132,10 @@ export const plStrength = {
     restAdd: "+30 s",
     localNote: "Zapisy zostają na tym urządzeniu.",
   },
+  today: {
+    title: "Najbliższy trening siłowy",
+    titleToday: "Dziś trening siłowy",
+    open: "Otwórz trening",
+  },
   fields: { unreadableSep: ", " },
 } as const;
