@@ -18,7 +18,7 @@ select tests.grant_consents('planonly@test.pl');
 select tests.create_user('full@test.pl');
 select tests.grant_consents('full@test.pl');
 
--- Tabele z danymi użytkownika i kolumna właściciela (26) + tabele treści admina/publiczne (5) = 31.
+-- Tabele z danymi użytkownika i kolumna właściciela (31) + tabele treści admina/publiczne (5) = 31.
 create function pg_temp.user_tables() returns table (tbl text, owner_col text) language sql as $$
   values
     ('profiles', 'id'), ('coach_links', 'athlete_id'), ('shoes', 'user_id'), ('races', 'user_id'),
@@ -27,7 +27,9 @@ create function pg_temp.user_tables() returns table (tbl text, owner_col text) l
     ('meals', 'user_id'), ('comments', 'author_id'), ('reports', 'reporter_id'), ('blocks', 'blocker_id'),
     ('consents', 'user_id'), ('legal_events', 'user_id'), ('nutrition_settings', 'user_id'),
     ('nutrition_days', 'user_id'), ('food_favorites', 'user_id'), ('meal_templates', 'user_id'),
-    ('water_days', 'user_id'), ('goals', 'user_id'), ('habits', 'user_id'), ('habit_logs', 'user_id')
+    ('water_days', 'user_id'), ('goals', 'user_id'), ('habits', 'user_id'), ('habit_logs', 'user_id'),
+    ('strength_programs', 'athlete_id'), ('strength_sessions', 'athlete_id'), ('strength_prescriptions', 'athlete_id'),
+    ('strength_exercise_logs', 'athlete_id'), ('strength_set_logs', 'athlete_id')
 $$;
 
 select is_empty($$
@@ -85,6 +87,7 @@ $$;
 create function pg_temp.seed_all() returns void language plpgsql as $$
 declare
   v_shoe uuid; v_race uuid; v_plan uuid; v_activity uuid; v_food uuid; v_recipe uuid; v_habit uuid;
+  v_program uuid; v_session uuid; v_prescription uuid; v_exlog uuid;
 begin
   update public.profiles set height_cm = 170, start_goal = 'race' where id = auth.uid();
   insert into public.shoes (brand, model) values ('Brand', 'A shoe') returning id into v_shoe;
@@ -115,6 +118,13 @@ begin
   insert into public.goals (kind, direction, start_value, target_value) values ('weight', 'lose', 70, 65);
   insert into public.habits (name) values ('A nawyk') returning id into v_habit;
   insert into public.habit_logs (habit_id, day) values (v_habit, '2026-11-03');
+  insert into public.strength_programs (title) values ('A program') returning id into v_program;
+  insert into public.strength_sessions (program_id, week, label) values (v_program, 1, 'A') returning id into v_session;
+  insert into public.strength_prescriptions (session_id, exercise, reps_text, sets) values (v_session, 'hip thrust', '8+8', 3)
+    returning id into v_prescription;
+  insert into public.strength_exercise_logs (prescription_id, athlete_note) values (v_prescription, 'A: notatka')
+    returning id into v_exlog;
+  insert into public.strength_set_logs (exercise_log_id, set_no, side, reps_done, load_kg, done) values (v_exlog, 1, 'left', 8, 30, true);
 end;
 $$;
 
@@ -137,7 +147,7 @@ select is_empty($$ select tbl from pg_temp.visible(auth.uid()) where n = 0 $$, '
 -- 1. Drugi użytkownik: nic nie widzi, nic nie zmieni, nic nie usunie.
 select tests.authenticate_as('b@test.pl');
 select is_empty($$ select tbl from pg_temp.visible(current_setting('tests.a')::uuid) where n > 0 $$,
-  'drugi użytkownik: żaden wiersz A niewidoczny (26 tabel)');
+  'drugi użytkownik: żaden wiersz A niewidoczny (31 tabel)');
 select is_empty($$ select tbl, op from pg_temp.writable(current_setting('tests.a')::uuid) where n > 0 $$,
   'drugi użytkownik: żadnego wiersza A nie zmieni ani nie usunie');
 
