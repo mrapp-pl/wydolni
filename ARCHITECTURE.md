@@ -188,6 +188,7 @@ Schemat: `supabase/migrations/` (jedna migracja na gałąź, rollback w `supabas
 | `searchOff` | `apps/web/src/lib/off-server.ts` | **jedyne** zapytania do Open Food Facts z serwera: wspólny limit (10 wyszukiwań/min) i pamięć wyników 5 min dla `/api/off` i `/api/ai/meal` |
 | `openAiRequest`, `settleAiRequest`, `refuseAi` | `apps/web/src/lib/ai/request.ts` | wspólny początek i koniec płatnego żądania AI (obca strona, bramka, rozmiar, Zod, rezerwacja, limit; rozliczenie tokenów) — każda nowa trasa AI używa tego, nie własnej kopii |
 | `createCoachRepo`, `sessionTitleFrom`, `COACH_LIMITS` | `packages/data/src/coach.ts` | karty podopiecznych, rozmowy, wiadomości, własne instrukcje asystenta |
+| `exerciseHistory`, `suggestNextLoad`, `sameExercise`, `loadStep` | `packages/core/src/strength-history.ts` (import `@wydolni/core/strength-history`) | trening siłowy: seria dat (top ciężar, powtórzenia, tonaż, średnie RIR) jednego ćwiczenia — dopasowanie po `catalogKey`, potem po nazwie bez ogonków; propozycja następnego ciężaru (nigdy nie stosowana sama); buduje na `lastTime`/`progressPrescription` z `strength.ts` |
 | `localCollection`, `memoryStore`, `webStorage`, `LOCAL_USER_ID` | `packages/data/src/` | tryb lokalny; repozytoria: `activities`, `plan`, `races`, `profile`, `nutrition`, `wellness`, `shoes` (`@wydolni/data/<nazwa>`) |
 
 ## Moduły i ekrany (stan 2026-11-09)

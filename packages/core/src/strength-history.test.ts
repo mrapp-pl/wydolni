@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import type { ExerciseHistoryEntry, StrengthExerciseLog, StrengthSetLog } from "./strength";
+import { exerciseHistory, loadStep, normalizeExerciseName, sameExercise, suggestNextLoad } from "./strength-history";
+
+function set(over: Partial<StrengthSetLog> = {}): StrengthSetLog {
+  return { id: "x", exerciseLogId: "l", setNo: 1, side: null, repsDone: null, distanceM: null, loadKg: null, rir: null, done: true, ...over };
+}
+function entry(sets: StrengthSetLog[], at: string, over: Partial<ExerciseHistoryEntry> = {}, status: StrengthExerciseLog["status"] = "done"): ExerciseHistoryEntry {
+  return {
+    exercise: "Hip thrust", catalogKey: null, ...over,
+    log: { id: at, prescriptionId: "p", athleteId: "a", status, substitute: "", athleteNote: "", coachReply: "", loggedAt: at, sets },
+  };
+}
+const T = { exercise: "hip thrust", catalogKey: null };
+
+describe("exerciseHistory", () => {
+  it("builds a dated series, oldest first, from ticked sets", () => {
+    const h = exerciseHistory([
+      entry([set({ repsDone: 10, loadKg: 50, rir: 2 }), set({ setNo: 2, repsDone: 8, loadKg: 55, rir: 1 }), set({ setNo: 3, done: false, repsDone: 5, loadKg: 99 })], "2026-12-08T10:00:00Z"),
+      entry([set({ repsDone: 10, loadKg: 45, rir: 3 })], "2026-12-01T10:00:00Z"),
+    ], T);
+    expect(h.map((p) => p.loggedAt)).toEqual(["2026-12-01T10:00:00Z", "2026-12-08T10:00:00Z"]);
+    expect(h[1]).toMatchObject({ topLoadKg: 55, repsAtTop: 8, totalReps: 18, tonnageKg: 940, sets: 2, avgRir: 1.5 });
+  });
+  it("handles unilateral 8+8 (total load) and distance 20m+20m without load", () => {
+    const uni = exerciseHistory([entry([set({ side: "left", repsDone: 8, loadKg: 16 }), set({ side: "right", repsDone: 8, loadKg: 16 })], "2026-12-01T10:00:00Z", { exercise: "Split squat" })], { exercise: "split squat", catalogKey: null });
+    expect(uni[0]).toMatchObject({ topLoadKg: 16, totalReps: 16, tonnageKg: 256 });
+    const walk = exerciseHistory([entry([set({ distanceM: 20 }), set({ setNo: 2, distanceM: 20 })], "2026-12-01T10:00:00Z", { exercise: "spacer farmera" })], { exercise: "spacer farmera", catalogKey: null });
+    expect(walk[0]).toMatchObject({ topLoadKg: null, repsAtTop: null, totalReps: 0, tonnageKg: 0, sets: 2, avgRir: null });
+  });
+  it("skips skipped, substituted and empty logs", () => {
+    expect(exerciseHistory([entry([set({ loadKg: 50 })], "2026-12-01T10:00:00Z", {}, "skipped"), entry([set({ loadKg: 50 })], "2026-12-02T10:00:00Z", {}, "substituted"), entry([set({ done: false })], "2026-12-03T10:00:00Z")], T)).toEqual([]);
+  });
+  it("matches by catalog key first, then by normalized name", () => {
+    const es = [entry([set({ repsDone: 5, loadKg: 60 })], "2026-12-01T10:00:00Z", { exercise: "Przysiad", catalogKey: "squat" })];
+    expect(exerciseHistory(es, { exercise: "Squat (inne słowa)", catalogKey: "squat" })).toHaveLength(1);
+    expect(exerciseHistory(es, { exercise: "Przysiad", catalogKey: "deadlift" })).toHaveLength(0);
+    expect(exerciseHistory(es, { exercise: "  PRZYSIAD ", catalogKey: null })).toHaveLength(1);
+  });
+});
+
+describe("names", () => {
+  it("normalizes diacritics, case and spaces", () => {
+    expect(normalizeExerciseName("  Wiosłowanie  Łódką ")).toBe("wioslowanie lodka");
+    expect(sameExercise({ exercise: "Spacer farmera", catalogKey: null }, { exercise: "spacer  FARMERA", catalogKey: null })).toBe(true);
+  });
+});
+
+describe("suggestNextLoad", () => {
+  const point = (over: Partial<ReturnType<typeof exerciseHistory>[number]>) => ({ loggedAt: "2026-12-08T10:00:00Z", topLoadKg: 40, repsAtTop: 10, totalReps: 30, tonnageKg: 1200, sets: 3, avgRir: 2, ...over });
+  it("has no suggestion without a load in history", () => {
+    expect(suggestNextLoad({ repsText: "10", rir: "rir2" }, [])).toEqual({ reason: "no_history", loadKg: null, basedOnKg: null });
+    expect(suggestNextLoad({ repsText: "10", rir: "rir2" }, [point({ topLoadKg: null })]).reason).toBe("no_history");
+  });
+  it("adds a step when reps reached and RIR is 2+ above the plan", () => {
+    expect(suggestNextLoad({ repsText: "10", rir: "rir1" }, [point({ avgRir: 3 })])).toEqual({ reason: "easier_than_planned", loadKg: 42.5, basedOnKg: 40 });
+    expect(suggestNextLoad({ repsText: "12", rir: "rir2" }, [point({ topLoadKg: 10, repsAtTop: 12, avgRir: 4 })]).loadKg).toBe(11);
+  });
+  it("keeps the load when about right, reps missed or much harder", () => {
+    expect(suggestNextLoad({ repsText: "10", rir: "rir2" }, [point({ avgRir: 2.5 })]).reason).toBe("as_planned");
+    expect(suggestNextLoad({ repsText: "10", rir: "rir2" }, [point({ repsAtTop: 8, avgRir: 4 })])).toEqual({ reason: "reps_missed", loadKg: 40, basedOnKg: 40 });
+    expect(suggestNextLoad({ repsText: "10", rir: "rir3" }, [point({ avgRir: 1 })]).reason).toBe("harder_than_planned");
+  });
+  it("uses the weaker side of 8+6 and holds without a prescribed RIR", () => {
+    expect(suggestNextLoad({ repsText: "8+6", rir: "rir1" }, [point({ repsAtTop: 6, avgRir: 3 })]).loadKg).toBe(42.5);
+    expect(suggestNextLoad({ repsText: "8+6", rir: "rir1" }, [point({ repsAtTop: 5, avgRir: 3 })]).reason).toBe("reps_missed");
+    expect(suggestNextLoad({ repsText: "10", rir: "" }, [point({ avgRir: 4 })]).reason).toBe("as_planned");
+  });
+  it("uses the latest point that has a load", () => {
+    expect(suggestNextLoad({ repsText: "10", rir: "rir2" }, [point({ topLoadKg: 30 }), point({ topLoadKg: null })]).basedOnKg).toBe(30);
+    expect(loadStep(19.5)).toBe(1);
+    expect(loadStep(20)).toBe(2.5);
+  });
+});
