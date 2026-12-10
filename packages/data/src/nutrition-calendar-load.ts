@@ -8,6 +8,7 @@ import { type CalendarRace, keyDayCarbsStatus, raceWeekCarbs, type NutritionCale
 import { dayVsUsual } from "@wydolni/core/signal-baseline";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import { calendarTrainingFacts } from "./calendar-training";
+import { strengthCalendarDays } from "./strength-calendar";
 import { resolveNutritionDay } from "./nutrition-day";
 import type { NutritionRepo } from "./nutrition";
 import type { KeyValueStore } from "./store";
@@ -33,7 +34,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
     list.push({ name: r.name, distanceM: r.distance_m, status: r.status });
     racesByDay.set(r.race_date, list);
   }
-  const [meals, nutritionDays, planDays, activities, settings, profile, wellness, goal] = await Promise.all([
+  const [meals, nutritionDays, planDays, activities, settings, profile, wellness, goal, strengthDays] = await Promise.all([
     repos.nutrition.mealsBetween(from, to),
     repos.nutrition.nutritionDaysBetween(from, to),
     repos.nutrition.planDaysBetween(from, to),
@@ -43,6 +44,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
     // 35 days of baseline before the grid for the latest weight; weight is health data, so only with consent
     health ? repos.wellness.range(addDays(from, -35), to) : Promise.resolve([]),
     health ? activeGoalEnergy(repos.store, localDay()) : Promise.resolve(null),
+    strengthCalendarDays(repos.store, from, to).catch(() => []),
   ]);
 
   const eaten = new Map<string, { kcal: number; count: number }>();
@@ -59,7 +61,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
   for (const week of grid) {
     for (const day of week) {
       const e = eaten.get(day);
-      const { trained, trainingPlanned, plannedTitle, plannedDistanceM } = calendarTrainingFacts(day, activities, planDays);
+      const { trained, trainingPlanned, plannedTitle, plannedDistanceM } = calendarTrainingFacts(day, activities, planDays, strengthDays);
       const resolved = resolveNutritionDay({
         day,
         settings,

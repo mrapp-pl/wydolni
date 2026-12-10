@@ -145,6 +145,11 @@ export const plStrength = {
     created: "Utworzono plan: ćwiczeń {count}.",
     webEditor: "Pełny edytor planu jest w przeglądarce, w panelu Wydolni.",
   },
+  calendar: {
+    openSession: "Trening siłowy {label}",
+    done: "ukończony",
+    planned: "zaplanowany",
+  },
   today: {
     title: "Najbliższy trening siłowy",
     titleToday: "Dziś trening siłowy",
