@@ -27,6 +27,7 @@ import {
 } from "@/components/plan/AdaptPanel";
 import { ADD_WORKOUT_HASH } from "@/components/journal/links";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
+import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
 import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
@@ -246,6 +247,8 @@ export function DashboardScreen() {
 
       {/* Same two chips as on the phone Today; they only show where the nutrition day is open to the user. */}
       {wantFood ? <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={QUICK_LOG} /> : null}
+
+      <StrengthTodayCard />
 
       {firstRun ? null : (
         <>

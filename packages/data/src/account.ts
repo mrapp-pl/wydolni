@@ -15,7 +15,7 @@ import { LOCAL_USER_ID } from "./index";
 export const APP_KEY_PREFIX = "wydolni:";
 
 /** `legal` = zgody i akceptacje Dokumentów (dowody, append-only — consents.ts). */
-export type DataModule = "journal" | "plan" | "races" | "profile" | "nutrition" | "shoes" | "wellness" | "legal" | "goals" | "assistant";
+export type DataModule = "journal" | "plan" | "races" | "profile" | "nutrition" | "shoes" | "wellness" | "legal" | "goals" | "assistant" | "strength";
 
 /** Każda kolekcja trybu lokalnego i moduł, który ją zapisuje. Nazwa kolekcji = nazwa tabeli. */
 export const LOCAL_COLLECTIONS = [
@@ -46,6 +46,11 @@ export const LOCAL_COLLECTIONS = [
   { name: "ai_sessions", module: "assistant" },
   { name: "ai_messages", module: "assistant" },
   { name: "ai_settings", module: "assistant" },
+  { name: "strength_programs", module: "strength" },
+  { name: "strength_sessions", module: "strength" },
+  { name: "strength_prescriptions", module: "strength" },
+  { name: "strength_exercise_logs", module: "strength" },
+  { name: "strength_set_logs", module: "strength" },
 ] as const satisfies readonly { name: string; module: DataModule }[];
 
 export type LocalCollectionName = (typeof LOCAL_COLLECTIONS)[number]["name"];

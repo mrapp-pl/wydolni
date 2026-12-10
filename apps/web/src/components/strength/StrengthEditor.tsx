@@ -1,0 +1,272 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
+import { parsePastedRows, setsToNumber, type StrengthProgram } from "@wydolni/core";
+import type { LoadedProgram } from "@wydolni/data/strength";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { useLocalData } from "@/components/plan/data";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Field } from "@/components/ui/Field";
+import { SectionTitle } from "@/components/ui/SectionTitle";
+import { strengthRepo } from "./data";
+import { StrengthRow, type RowPatch } from "./StrengthRow";
+
+interface Loaded {
+  programs: StrengthProgram[];
+  program: LoadedProgram | null;
+  names: string[];
+}
+
+async function loadAll(programId: string | null): Promise<Loaded> {
+  const repo = strengthRepo();
+  const programs = await repo.listPrograms();
+  const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
+  const program = id ? await repo.load(id) : null;
+  const names = new Set<string>();
+  for (const e of await repo.history()) names.add(e.exercise);
+  for (const s of program?.sessions ?? []) for (const i of s.items) names.add(i.prescription.exercise);
+  return { programs, program, names: [...names].filter(Boolean).sort((a, b) => a.localeCompare(b, "pl")) };
+}
+
+export function StrengthEditor() {
+  const [programId, setProgramId] = useState<string | null>(null);
+  const [week, setWeek] = useState(1);
+  const { data, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  if (error) {
+    return (
+      <Card>
+        <p className="text-md text-ink">{t("strength.coach.loadError")}</p>
+        <Button className="mt-3" onClick={reload}>{t("strength.coach.retry")}</Button>
+      </Card>
+    );
+  }
+  if (data === null) return <p className="text-md text-muted">{t("strength.coach.loading")}</p>;
+  if (data.program === null) return <CreateProgram onCreated={(id) => { setProgramId(id); reload(); }} />;
+  return (
+    <ProgramView
+      key={data.program.program.id}
+      loaded={data.program}
+      programs={data.programs}
+      names={data.names}
+      week={week}
+      setWeek={setWeek}
+      pick={(id) => { setProgramId(id); setWeek(1); }}
+      reload={reload}
+    />
+  );
+}
+
+function CreateProgram({ onCreated }: { onCreated: (id: string) => void }) {
+  const [title, setTitle] = useState("");
+  async function create() {
+    const name = title.trim();
+    if (name === "") return;
+    const row = await strengthRepo().createProgram({ title: name, weeks: 1 });
+    await strengthRepo().addSession(row.id, 1, "A");
+    onCreated(row.id);
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <EmptyState icon="plan" title={t("strength.coach.emptyTitle")} text={t("strength.coach.emptyText")} variant="page" />
+      <Card>
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          onSubmit={(e) => { e.preventDefault(); void create(); }}
+        >
+          <Field className="sm:flex-1" label={t("strength.coach.programTitle")} placeholder={t("strength.coach.programPlaceholder")} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Button type="submit" disabled={title.trim() === ""}>{t("strength.coach.programCreate")}</Button>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+function ProgramView({
+  loaded, programs, names, week, setWeek, pick, reload,
+}: {
+  loaded: LoadedProgram;
+  programs: StrengthProgram[];
+  names: string[];
+  week: number;
+  setWeek: (n: number) => void;
+  pick: (id: string) => void;
+  reload: () => void;
+}) {
+  const repo = strengthRepo();
+  const listId = useId();
+  const programId = loaded.program.id;
+  const maxWeek = Math.max(loaded.program.weeks, ...loaded.sessions.map((s) => s.session.week));
+  const current = Math.min(week, maxWeek);
+  const sessions = loaded.sessions.filter((s) => s.session.week === current);
+  const [notice, setNotice] = useState("");
+  const [copying, setCopying] = useState(false);
+  const [addReps, setAddReps] = useState("");
+  const [addKg, setAddKg] = useState("");
+  const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
+
+  useEffect(() => {
+    if (notice === "") return;
+    const timer = window.setTimeout(() => setNotice(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  async function run(action: () => Promise<unknown>) {
+    await action();
+    reload();
+  }
+
+  async function addWeek() {
+    const next = maxWeek + 1;
+    await repo.updateProgram(programId, { weeks: next });
+    await repo.addSession(programId, next, "A");
+    setWeek(next);
+    reload();
+  }
+
+  async function copyWeek() {
+    const next = maxWeek + 1;
+    const reps = Number(addReps.replace(",", "."));
+    const kg = Number(addKg.replace(",", "."));
+    await repo.updateProgram(programId, { weeks: next });
+    await repo.copyWeek(programId, current, next, {
+      addReps: Number.isFinite(reps) && reps !== 0 ? reps : undefined,
+      addKg: Number.isFinite(kg) && kg !== 0 ? kg : undefined,
+    });
+    setCopying(false);
+    setAddReps("");
+    setAddKg("");
+    setWeek(next);
+    reload();
+  }
+
+  function onPatch(id: string, patch: RowPatch) {
+    const { exercise, ...rest } = patch;
+    void run(() => repo.updatePrescription(id, exercise === undefined ? rest : { ...rest, exercise }));
+  }
+
+  async function paste(sessionId: string, rowId: string, text: string) {
+    const rows = parsePastedRows(text);
+    if (rows.length === 0) return;
+    const items = loaded.sessions.find((s) => s.session.id === sessionId)?.items ?? [];
+    const target = items.find((i) => i.prescription.id === rowId)?.prescription;
+    const fillTarget = target !== undefined && target.exercise.trim() === "";
+    for (const [i, r] of rows.entries()) {
+      const input = {
+        exercise: r.exercise, reps_text: r.repsText, sets: setsToNumber(r.sets), rir: r.rir, tempo: r.tempo,
+        rest_text: r.restText, load_text: r.loadText, coach_comment: r.coachComment, video_url: r.videoUrl,
+      };
+      if (i === 0 && fillTarget) await repo.updatePrescription(rowId, input);
+      else await repo.addPrescription(sessionId, input);
+    }
+    setNotice(t("strength.coach.pasted", { count: rows.length }));
+    reload();
+  }
+
+  async function move(sessionId: string, rowId: string, delta: -1 | 1) {
+    const ids = (loaded.sessions.find((s) => s.session.id === sessionId)?.items ?? []).map((i) => i.prescription.id);
+    const at = ids.indexOf(rowId);
+    const to = at + delta;
+    if (at < 0 || to < 0 || to >= ids.length) return;
+    [ids[at], ids[to]] = [ids[to]!, ids[at]!];
+    await run(() => repo.reorder(sessionId, ids));
+  }
+
+  const nextLabel = (): string => {
+    const used = new Set(sessions.map((s) => s.session.label));
+    for (let c = 65; c < 91; c++) if (!used.has(String.fromCharCode(c))) return String.fromCharCode(c);
+    return String(sessions.length + 1);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      {programs.length > 1 ? (
+        <div role="group" aria-label={t("strength.coach.programs")} className="flex flex-wrap gap-2">
+          {programs.map((p) => (
+            <Button key={p.id} size="sm" variant={p.id === programId ? "primary" : "secondary"} aria-pressed={p.id === programId} onClick={() => pick(p.id)}>
+              {p.title}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      <p className="text-sm text-muted">{t("strength.coach.selfCoached")}</p>
+
+      <div role="group" aria-label={t("strength.coach.weeks")} className="flex flex-wrap items-center gap-2">
+        {Array.from({ length: maxWeek }, (_, i) => i + 1).map((n) => (
+          <Button key={n} size="sm" variant={n === current ? "primary" : "secondary"} aria-pressed={n === current} onClick={() => setWeek(n)}>
+            {t("strength.coach.week", { n })}
+          </Button>
+        ))}
+        <Button size="sm" variant="ghost" onClick={() => void addWeek()}>{t("strength.coach.addWeek")}</Button>
+        <Button size="sm" variant="ghost" onClick={() => setCopying((v) => !v)} aria-expanded={copying}>{t("strength.coach.copyWeek")}</Button>
+      </div>
+
+      {copying ? (
+        <Card>
+          <SectionTitle note={t("strength.coach.copyWeekHint")}>{t("strength.coach.copyWeekTitle", { n: current })}</SectionTitle>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <Field numeric inputMode="decimal" label={t("strength.coach.addReps")} value={addReps} onChange={(e) => setAddReps(e.target.value)} />
+            <Field numeric inputMode="decimal" label={t("strength.coach.addKg")} value={addKg} onChange={(e) => setAddKg(e.target.value)} />
+            <Button onClick={() => void copyWeek()}>{t("strength.coach.copyConfirm", { n: maxWeek + 1 })}</Button>
+          </div>
+        </Card>
+      ) : null}
+
+      <p className="text-sm text-muted">{t("strength.coach.tempoHelp")} {t("strength.coach.repsHelp")} {t("strength.coach.restHelp")}</p>
+      <p className="text-sm text-muted">{t("strength.coach.pasteHint")}</p>
+      <p role="status" className="min-h-5 text-sm text-ink">{notice}</p>
+
+      <datalist id={listId}>
+        {names.map((n) => <option key={n} value={n} />)}
+      </datalist>
+
+      {sessions.map(({ session, items }) => (
+        <Card key={session.id}>
+          <SectionTitle
+            size="lg"
+            action={<Button size="sm" variant="ghost" onClick={() => setRemoving({ id: session.id, label: session.label })}>{t("strength.coach.removeSession")}</Button>}
+          >
+            {t("strength.coach.sessionLabel", { label: session.label })}
+          </SectionTitle>
+          {items.length === 0 ? <p className="mt-2 text-sm text-muted">{t("strength.coach.emptySession")}</p> : null}
+          <ul className="mt-2 flex flex-col gap-3 lg:gap-0" data-grid>
+            {items.map(({ prescription }, i) => (
+              <StrengthRow
+                key={prescription.id}
+                rx={prescription}
+                index={i}
+                last={i === items.length - 1}
+                suggestionsId={listId}
+                onPatch={onPatch}
+                onPaste={(rowId, text) => void paste(session.id, rowId, text)}
+                onMove={(rowId, d) => void move(session.id, rowId, d)}
+                onRemove={(rowId) => void run(() => repo.removePrescription(rowId))}
+              />
+            ))}
+          </ul>
+          <Button className="mt-3" variant="secondary" size="sm" onClick={() => void run(() => repo.addPrescription(session.id, { exercise: "" }))}>
+            {t("strength.coach.addRow")}
+          </Button>
+        </Card>
+      ))}
+
+      <div>
+        <Button variant="secondary" onClick={() => void run(() => repo.addSession(programId, current, nextLabel()))}>{t("strength.coach.addSession")}</Button>
+      </div>
+
+      <ConfirmDialog
+        open={removing !== null}
+        message={t("strength.coach.removeSessionConfirm", { label: removing?.label ?? "" })}
+        confirmLabel={t("strength.coach.removeConfirmYes")}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          const id = removing?.id;
+          setRemoving(null);
+          if (id) void run(() => repo.removeSession(id));
+        }}
+      />
+    </div>
+  );
+}
