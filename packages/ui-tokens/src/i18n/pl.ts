@@ -4,6 +4,7 @@
 import { plCalc } from "./pl-calc";
 import { plEmbed, plFieldCommon, plPrintFooter } from "./pl-calc-shared";
 import { plJournal } from "./pl-journal";
+import { plStrengthAthlete } from "./pl-strength-athlete";
 import { plPlan } from "./pl-plan";
 import { plPlany } from "./pl-plany";
 import { plBieganie } from "./pl-bieganie";
@@ -420,6 +421,7 @@ export const pl = {
   calc: plCalc,
   trailGuide: plTrailGuide,
   journal: plJournal,
+  strengthAthlete: plStrengthAthlete,
   plan: plPlan,
   plany: plPlany,
   bieganie: plBieganie,

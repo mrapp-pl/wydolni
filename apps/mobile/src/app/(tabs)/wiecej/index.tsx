@@ -19,6 +19,7 @@ const groups: { label: MessageKey; items: MoreItem[] }[] = [
     label: "nav.groupTraining",
     items: [
       { href: "/plan", label: "nav.plan", icon: "plan" },
+      { href: "/wiecej/silownia", label: "strengthAthlete.title", icon: "plan" },
       { href: "/starty", label: "nav.races", icon: "races" },
       { href: "/wiecej/buty", label: "nav.shoes", icon: "shoes" },
     ],
