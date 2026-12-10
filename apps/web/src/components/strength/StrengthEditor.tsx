@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { strengthRepo } from "./data";
+import { StrengthImport } from "./StrengthImport";
 import { StrengthRow, type RowPatch } from "./StrengthRow";
 
 interface Loaded {
@@ -80,6 +81,7 @@ function CreateProgram({ onCreated }: { onCreated: (id: string) => void }) {
           <Button type="submit" disabled={title.trim() === ""}>{t("strength.coach.programCreate")}</Button>
         </form>
       </Card>
+      <StrengthImport onImported={onCreated} />
     </div>
   );
 }
@@ -256,6 +258,13 @@ function ProgramView({
       <div>
         <Button variant="secondary" onClick={() => void run(() => repo.addSession(programId, current, nextLabel()))}>{t("strength.coach.addSession")}</Button>
       </div>
+
+      <details className="rounded-lg border border-line p-3">
+        <summary className="min-h-11 cursor-pointer py-2 text-md font-medium text-ink">{t("strength.import.open")}</summary>
+        <div className="mt-2">
+          <StrengthImport onImported={pick} />
+        </div>
+      </details>
 
       <ConfirmDialog
         open={removing !== null}
