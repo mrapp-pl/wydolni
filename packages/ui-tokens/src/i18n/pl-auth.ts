@@ -100,11 +100,15 @@ export const plAuth = {
   },
   onboarding: {
     title: "Witaj w Wydolni",
-    lead: "Pięć krótkich kroków i zaczynamy. Zmienisz to później w Profilu i Ustawieniach.",
+    lead: "Sześć krótkich kroków i zaczynamy. Zmienisz to później w Profilu i Ustawieniach.",
     step: "Krok {n} z {total}",
     age: {
       title: "Wiek",
       lead: "Konto jest dla osób od 16 lat. Rok urodzenia wystarczy też do wyliczeń (np. zapotrzebowania).",
+    },
+    modules: {
+      title: "Z jakich modułów korzystasz?",
+      lead: "Zaznaczone moduły zobaczysz w menu. Pozostałe możesz włączyć później w Ustawieniach; nic się nie kasuje.",
     },
     type: {
       title: "Do czego chcesz używać Wydolni?",
