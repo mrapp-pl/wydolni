@@ -16,6 +16,8 @@ import {
   type StrengthSetLog,
   type StrengthSide,
 } from "@wydolni/core/strength";
+import { searchForm } from "@wydolni/core/strength-catalog";
+import type { LibraryEntry, LibraryEntryInput } from "@wydolni/core/strength-library";
 import { localCollection, type BaseRow, type CollectionOptions } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import type { KeyValueStore } from "./store";
@@ -69,6 +71,19 @@ export interface StrengthSetLogRow extends BaseRow {
   load_kg: number | null;
   rir: number | null;
   done: boolean;
+}
+
+/** Własna biblioteka ćwiczeń (nazwa, film, grupa) — wklejona raz z arkusza, podpowiada nazwy i linki w planie. */
+export interface StrengthLibraryRow extends BaseRow {
+  owner_id: string;
+  name: string;
+  video_url: string;
+  group_name: string;
+  catalog_key: string | null;
+}
+
+export function toLibraryEntry(r: StrengthLibraryRow): LibraryEntry {
+  return { id: r.id, name: r.name, videoUrl: r.video_url, group: r.group_name, catalogKey: r.catalog_key };
 }
 
 export type ProgramInput = { title: string; weeks?: number; starts_on?: string | null; notes?: string; status?: StrengthProgramStatus };
@@ -134,6 +149,7 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
   const prescriptions = localCollection<StrengthPrescriptionRow>(store, "strength_prescriptions", options);
   const exerciseLogs = localCollection<StrengthExerciseLogRow>(store, "strength_exercise_logs", options);
   const setLogs = localCollection<StrengthSetLogRow>(store, "strength_set_logs", options);
+  const library = localCollection<StrengthLibraryRow>(store, "strength_library", options);
   const now = options.now ?? (() => new Date());
 
   async function sessionsOf(programId: string): Promise<StrengthSessionRow[]> {
@@ -298,6 +314,51 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
         (isAccessoryLabel(s.label) ? out.accessory : out.sessions).push({ session: toSession(s), items });
       }
       return out;
+    },
+
+    /** Własna biblioteka ćwiczeń w kolejności dodania. */
+    async library(): Promise<LibraryEntry[]> {
+      return (await library.list()).map(toLibraryEntry);
+    },
+
+    /**
+     * Dopisuje wklejoną listę: ta sama nazwa (bez wielkości liter i ogonków) aktualizuje wpis — pusty link ani pusta
+     * grupa nie kasują zapisanych.
+     */
+    async importLibrary(entries: readonly LibraryEntryInput[]): Promise<{ added: number; updated: number }> {
+      const existing = new Map((await library.list()).map((r) => [searchForm(r.name), r]));
+      let added = 0;
+      let updated = 0;
+      for (const e of entries) {
+        const name = e.name.trim();
+        if (name === "") continue;
+        const found = existing.get(searchForm(name));
+        if (found) {
+          const patch = {
+            name,
+            video_url: e.videoUrl.trim() || found.video_url,
+            group_name: e.group.trim() || found.group_name,
+            catalog_key: e.catalogKey ?? found.catalog_key,
+          };
+          if (patch.name !== found.name || patch.video_url !== found.video_url || patch.group_name !== found.group_name || patch.catalog_key !== found.catalog_key) {
+            existing.set(searchForm(name), await library.update(found.id, patch));
+            updated++;
+          }
+        } else {
+          const row = await library.insert({ owner_id: LOCAL_USER_ID, name, video_url: e.videoUrl.trim(), group_name: e.group.trim(), catalog_key: e.catalogKey });
+          existing.set(searchForm(name), row);
+          added++;
+        }
+      }
+      return { added, updated };
+    },
+
+    async removeLibraryEntry(id: string): Promise<void> {
+      await library.remove(id);
+    },
+
+    async clearLibrary(): Promise<void> {
+      for (const r of await library.list()) await library.remove(r.id);
     },
 
     /** Historia wszystkich ćwiczeń (do `lastTime` z core: „ostatnio 40 kg × 10”). */

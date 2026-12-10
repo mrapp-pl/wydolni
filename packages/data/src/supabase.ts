@@ -95,7 +95,7 @@ export type AccountTable = keyof typeof TABLE_SPECS;
  * - `strength_*` — moduł treningu siłowego, faza 1 (tylko urządzenie); tabele dojdą w osobnej migracji (owner-decision, #2006);
  * - `fuel_products` — własne żele/izotoniki planera fuelingu; tabela dojdzie w osobnej migracji.
  */
-export const DEVICE_ONLY_COLLECTIONS: readonly string[] = ["consents", "legal_events", "fuel_products", "strength_programs", "strength_sessions", "strength_prescriptions", "strength_exercise_logs", "strength_set_logs"];
+export const DEVICE_ONLY_COLLECTIONS: readonly string[] = ["consents", "legal_events", "fuel_products", "strength_programs", "strength_sessions", "strength_prescriptions", "strength_exercise_logs", "strength_set_logs", "strength_library"];
 
 export function isAccountTable(name: string): name is AccountTable {
   return Object.prototype.hasOwnProperty.call(TABLE_SPECS, name);

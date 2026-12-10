@@ -34,6 +34,7 @@ const COLUMNS: Array<{ field: GridField; className: string; numeric?: boolean }>
 
 export type RowPatch = {
   exercise?: string;
+  catalog_key?: string | null;
   reps_text?: string;
   sets?: number | null;
   rir?: string;
@@ -73,11 +74,19 @@ function toPatch(field: GridField, value: string): RowPatch {
   }
 }
 
+/** One exercise suggestion: from the own library (with a video) or from the app catalog. */
+export interface ExerciseSuggestion {
+  name: string;
+  catalogKey: string | null;
+  videoUrl: string;
+  detail: string;
+}
+
 export function StrengthRow({
   rx,
   index,
   last,
-  suggestionsId,
+  suggest,
   onPatch,
   onPaste,
   onMove,
@@ -86,7 +95,7 @@ export function StrengthRow({
   rx: StrengthPrescription;
   index: number;
   last: boolean;
-  suggestionsId: string;
+  suggest: (query: string) => ExerciseSuggestion[];
   onPatch: (id: string, patch: RowPatch) => void;
   onPaste: (id: string, text: string) => void;
   onMove: (id: string, delta: -1 | 1) => void;
@@ -95,12 +104,43 @@ export function StrengthRow({
   const [draft, setDraft] = useState<GridRow>(() => toGridRow(rx));
   const saved = toGridRow(rx);
   const rowRef = useRef<HTMLLIElement>(null);
+  const exerciseRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [suggesting, setSuggesting] = useState(false);
   const signature = JSON.stringify(saved);
-  // Stored text changed from outside (a paste, a reload): show it, unless the coach is typing in this row.
+  // Stored text changed from outside (a paste, a reload, a video filled in from the library): show it in every cell
+  // except the one the coach is typing in.
   useEffect(() => {
-    if (rowRef.current?.contains(document.activeElement)) return;
-    setDraft(JSON.parse(signature) as GridRow);
+    const active = document.activeElement;
+    const typing = active instanceof HTMLInputElement && rowRef.current?.contains(active) ? (active.dataset.field as GridField | undefined) : undefined;
+    const next = JSON.parse(signature) as GridRow;
+    setDraft((d) => (typing ? { ...next, [typing]: d[typing] } : next));
   }, [signature]);
+  const query = draft.exercise.trim();
+  const suggestions = suggesting && query.length >= 2 ? suggest(query).filter((s) => s.name !== query) : [];
+
+  function pick(s: ExerciseSuggestion) {
+    const video = draft.videoUrl.trim() === "" && s.videoUrl !== "" ? s.videoUrl : null;
+    setDraft((d) => ({ ...d, exercise: s.name, videoUrl: video ?? d.videoUrl }));
+    setSuggesting(false);
+    onPatch(rx.id, { exercise: s.name, catalog_key: s.catalogKey, ...(video ? { video_url: video } : {}) });
+    exerciseRef.current?.focus();
+  }
+
+  function onSuggestionKey(e: KeyboardEvent<HTMLButtonElement>) {
+    const items = Array.from(listRef.current?.querySelectorAll("button") ?? []);
+    const at = items.indexOf(e.currentTarget);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = items[at + (e.key === "ArrowDown" ? 1 : -1)];
+      if (next) next.focus();
+      else exerciseRef.current?.focus();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setSuggesting(false);
+      exerciseRef.current?.focus();
+    }
+  }
   const bad = invalidFields(draft);
   const link = safeVideoUrl(draft.videoUrl);
 
@@ -110,7 +150,14 @@ export function StrengthRow({
   }
 
   // Enter moves down the same column like a spreadsheet (Shift+Enter up); Tab is the browser's own.
+  // In the exercise cell ↓ goes to the suggestions and Esc hides them.
   function onKey(e: KeyboardEvent<HTMLInputElement>, field: GridField) {
+    if (field === "exercise" && suggestions.length > 0 && (e.key === "ArrowDown" || e.key === "Escape")) {
+      e.preventDefault();
+      if (e.key === "Escape") setSuggesting(false);
+      else listRef.current?.querySelector("button")?.focus();
+      return;
+    }
     if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
     e.preventDefault();
     const row = e.currentTarget.closest("[data-grid]");
@@ -131,28 +178,64 @@ export function StrengthRow({
   const badNames = bad.map((f) => FIELD_LABEL[f]).join(t("strength.fields.unreadableSep"));
 
   return (
-    <li ref={rowRef} className={`flex flex-col gap-2 ${CARD_SURFACE} p-3 lg:flex-row lg:flex-wrap lg:items-end lg:rounded-none lg:border-0 lg:border-t lg:bg-transparent lg:px-0 lg:py-2`}>
+    <li
+      ref={rowRef}
+      onBlur={(e) => {
+        if (!listRef.current?.contains(e.relatedTarget) && e.relatedTarget !== exerciseRef.current) setSuggesting(false);
+      }}
+      className={`flex flex-col gap-2 ${CARD_SURFACE} p-3 lg:flex-row lg:flex-wrap lg:items-end lg:rounded-none lg:border-0 lg:border-t lg:bg-transparent lg:px-0 lg:py-2`}>
       <span className="sr-only">{t("strength.coach.rowOf", { n: index + 1 })}</span>
       {COLUMNS.map(({ field, className, numeric }) => {
         const isBad = bad.includes(field);
         return (
-          <label key={field} className={`flex flex-col gap-0.5 ${className}`}>
-            <span className={`text-sm font-medium text-muted ${index === 0 ? "" : "lg:sr-only"}`}>{FIELD_LABEL[field]}</span>
-            <input
-              data-field={field}
-              value={draft[field]}
-              inputMode={field === "sets" ? "numeric" : undefined}
-              list={field === "exercise" ? suggestionsId : undefined}
-              spellCheck={false}
-              autoComplete="off"
-              aria-invalid={isBad || undefined}
-              onChange={(e) => setDraft((d) => ({ ...d, [field]: e.target.value }))}
-              onBlur={() => commit(field)}
-              onKeyDown={(e) => onKey(e, field)}
-              onPaste={field === "exercise" ? paste : undefined}
-              className={controlClass({ error: isBad, className: `w-full ${numeric ? "font-numeric" : ""}` })}
-            />
-          </label>
+          <div key={field} className={`relative flex flex-col ${className}`}>
+            <label className="flex flex-col gap-0.5">
+              <span className={`text-sm font-medium text-muted ${index === 0 ? "" : "lg:sr-only"}`}>{FIELD_LABEL[field]}</span>
+              <input
+                ref={field === "exercise" ? exerciseRef : undefined}
+                data-field={field}
+                value={draft[field]}
+                inputMode={field === "sets" ? "numeric" : undefined}
+                spellCheck={false}
+                autoComplete="off"
+                aria-invalid={isBad || undefined}
+                onChange={(e) => {
+                  setDraft((d) => ({ ...d, [field]: e.target.value }));
+                  if (field === "exercise") setSuggesting(true);
+                }}
+                onBlur={() => commit(field)}
+                onKeyDown={(e) => onKey(e, field)}
+                onPaste={field === "exercise" ? paste : undefined}
+                className={controlClass({ error: isBad, className: `w-full ${numeric ? "font-numeric" : ""}` })}
+              />
+            </label>
+            {field === "exercise" && suggestions.length > 0 ? (
+              <div
+                ref={listRef}
+                role="group"
+                aria-label={t("strength.coach.suggestions")}
+                className={`${CARD_SURFACE} absolute inset-x-0 top-full z-20 mt-1 flex flex-col p-1 shadow-lg lg:right-auto lg:w-80`}
+              >
+                {suggestions.map((s) => (
+                  <button
+                    key={`${s.catalogKey ?? ""}:${s.name}`}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => pick(s)}
+                    onKeyDown={onSuggestionKey}
+                    className="flex min-h-11 flex-col items-start justify-center rounded-control px-2 py-1 text-left hover:bg-lane focus-visible:bg-lane"
+                  >
+                    <span className="text-md text-ink">{s.name}</span>
+                    {s.detail !== "" || s.videoUrl !== "" ? (
+                      <span className="text-sm text-muted">
+                        {[s.detail, s.videoUrl !== "" ? t("strength.coach.suggestionVideo") : ""].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
         );
       })}
       <div className="flex flex-wrap items-center gap-2 lg:w-full">
