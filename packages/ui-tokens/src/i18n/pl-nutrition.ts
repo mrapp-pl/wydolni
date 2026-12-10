@@ -323,6 +323,8 @@ export const plNutrition = {
       matched: "Rozpoznane pozycje",
       gramsLabel: "Gramy: {name}",
       estimate: "szacunek z porcji",
+      totalLabel: "Razem w tym posiłku",
+      totalExact: "z wpisanych gramów",
       lowConfidence: "dopasowanie niepewne — sprawdź",
       noFood: "Nie rozpoznano produktu — dodaj go przez „Szukaj”.",
       noAmount: "Podaj gramy, żeby dodać.",
