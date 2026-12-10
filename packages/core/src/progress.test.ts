@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateRange, progressOf, rangeParts } from "./progress";
+import { estimateRange, progressOf, rangeParts, sumKnownAndRanges } from "./progress";
 
 describe("progressOf", () => {
   it("is under, met (±5 %), over", () => {
@@ -63,5 +63,17 @@ describe("estimateRange", () => {
   it("is null without any usable item", () => {
     expect(estimateRange([])).toBeNull();
     expect(estimateRange([{ value: 0, confidence: "high" }])).toBeNull();
+  });
+});
+
+describe("sumKnownAndRanges", () => {
+  it("adds exact values and range bounds", () => {
+    expect(sumKnownAndRanges([{ value: 100, range: null }, { value: 200, range: { low: 180, high: 240 } }])).toEqual({ low: 280, high: 340, exact: false });
+  });
+  it("is exact when nothing is a range", () => {
+    expect(sumKnownAndRanges([{ value: 100, range: null }, { value: 50, range: null }])).toEqual({ low: 150, high: 150, exact: true });
+  });
+  it("is null for no items", () => {
+    expect(sumKnownAndRanges([])).toBeNull();
   });
 });

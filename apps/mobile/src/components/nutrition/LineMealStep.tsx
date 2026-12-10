@@ -4,6 +4,7 @@
 
 import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { sumKnownAndRanges } from "@wydolni/core/progress";
 import { MEAL_LINE_MAX_CHARS, parseMealLine, type ParsedMealLine } from "@wydolni/core/meal-line";
 import type { Food } from "@wydolni/data/nutrition";
 import { mealLineFoods, resolveLineItem, type ResolvedLineItem } from "@wydolni/data/nutrition-day";
@@ -13,6 +14,7 @@ import { useAppTheme } from "@/theme";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { PortionStepper } from "@/components/ui/PortionStepper";
 import { RangeValue } from "@/components/ui/RangeValue";
 import { readNumber } from "./parts";
 
@@ -51,6 +53,7 @@ export function LineMealStep({
     return { item, i, invalid, resolved };
   });
   const loggable = rows.flatMap((r) => (r.resolved ? [r.resolved] : []));
+  const total = sumKnownAndRanges(loggable.map((r) => ({ value: r.kcal, range: r.kcalRange })));
 
   async function confirm() {
     if (saving || loggable.length === 0) return;
@@ -114,6 +117,20 @@ export function LineMealStep({
               error={invalid ? t("nutrition.errors.range", { min: 1, max: 5000 }) : item.grams === null && !resolved ? t("nutrition.add.line.noAmount") : undefined}
             />
           ) : null}
+          {item.food && (item.grams !== null || edits[i] !== undefined) ? (
+            <PortionStepper
+              label={t("nutrition.add.line.gramsLabel", { name: item.food.name })}
+              decreaseLabel={t("nutrition.add.portionLess")}
+              increaseLabel={t("nutrition.add.portionMore")}
+              value={(() => {
+                const typed = edits[i] === undefined ? null : readNumber(edits[i], 1, 5000);
+                return typed !== null && !Number.isNaN(typed) ? typed : (item.grams ?? 100);
+              })()}
+              min={10}
+              max={5000}
+              onChange={(g) => setEdits((prev) => ({ ...prev, [i]: String(g) }))}
+            />
+          ) : null}
           {resolved ? (
             resolved.kcalRange ? (
               <RangeValue low={resolved.kcalRange.low} high={resolved.kcalRange.high} unit="kcal" size="tile" source={t("nutrition.add.line.estimate")} />
@@ -123,6 +140,20 @@ export function LineMealStep({
           ) : null}
         </View>
       ))}
+
+      {total ? (
+        total.exact ? (
+          <View accessible accessibilityLabel={`${t("nutrition.add.line.totalLabel")}: ${Math.round(total.low)} kcal`}>
+            <AppText variant="title">{`${t("nutrition.add.line.totalLabel")}: ${Math.round(total.low)} kcal`}</AppText>
+            <AppText variant="caption" tone="muted">{t("nutrition.add.line.totalExact")}</AppText>
+          </View>
+        ) : (
+          <View accessible accessibilityLabel={`${t("nutrition.add.line.totalLabel")}: ${Math.round(total.low)}–${Math.round(total.high)} kcal`}>
+            <AppText variant="label">{t("nutrition.add.line.totalLabel")}</AppText>
+            <RangeValue low={total.low} high={total.high} unit="kcal" size="tile" source={t("nutrition.add.line.estimate")} />
+          </View>
+        )
+      ) : null}
 
       {rows.length > 0 ? <Button label={tp("nutrition.add.line.confirm", loggable.length)} onPress={() => void confirm()} disabled={saving || loggable.length === 0} /> : null}
     </>
