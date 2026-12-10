@@ -53,6 +53,7 @@ const connections: NavItem = { href: "/app/polaczenia", label: "nav.connections"
 const settings: NavItem = { href: "/app/ustawienia", label: "nav.settings", icon: "settings" };
 const assistant: NavItem = { href: "/app/asystent", label: "nav.assistant", icon: "assistant" };
 const coach: NavItem = { href: "/app/trener", label: "nav.coach", icon: "coach" };
+const strength: NavItem = { href: "/app/silownia", label: "nav.strength", icon: "strength" };
 
 export const moreTab: NavItem = { href: "/app/wiecej", label: "nav.more", icon: "more" };
 
@@ -72,7 +73,8 @@ export interface PanelNavigation {
  */
 export function panelNav(type: UserType, options: { assistant?: boolean; modules?: readonly AppModule[] | null } = {}): PanelNavigation {
   // Po jawnym wyborze modułów to on rządzi menu (zamiast trybu konta); bez wyboru nic się nie zmienia.
-  const base = options.modules ? filterByModules(baseNav("both"), options.modules) : baseNav(type);
+  // Siłownia jest tylko do jawnego włączenia w modułach (decyzja 004) — bez wyboru jej nie ma.
+  const base = options.modules ? filterByModules(baseNav("both"), options.modules) : hideHrefs(baseNav(type), new Set([strength.href]));
   // Asystent i podopieczni: tylko dla właściciela (serwer mówi, czy je pokazać). Na telefonie w „Więcej”.
   if (!options.assistant) return base;
   const [first, ...rest] = base.groups;
@@ -87,6 +89,7 @@ export function panelNav(type: UserType, options: { assistant?: boolean; modules
 const MODULE_HREFS: Partial<Record<AppModule, string[]>> = {
   running: [plan.href, races.href, shoes.href],
   nutrition: [nutrition.href],
+  strength: [strength.href],
 };
 
 export function filterByModules(nav: PanelNavigation, modules: readonly AppModule[]): PanelNavigation {
@@ -94,6 +97,10 @@ export function filterByModules(nav: PanelNavigation, modules: readonly AppModul
   for (const [module, hrefs] of Object.entries(MODULE_HREFS) as [AppModule, string[]][]) {
     if (!modules.includes(module)) for (const href of hrefs) hidden.add(href);
   }
+  return hideHrefs(nav, hidden);
+}
+
+function hideHrefs(nav: PanelNavigation, hidden: ReadonlySet<string>): PanelNavigation {
   const keep = (item: NavItem) => !hidden.has(item.href);
   return {
     tabs: nav.tabs.filter(keep),
@@ -108,27 +115,27 @@ function baseNav(type: UserType): PanelNavigation {
   if (type === "lifestyle") {
     return {
       tabs: [dashboard, calendar, nutrition, activities],
-      more: [goals, trends, calculators, profile, connections, settings],
+      more: [strength, goals, trends, calculators, profile, connections, settings],
       groups: [
         { label: null, items: [dashboard, calendar] },
         { label: "nav.groupHealth", items: [nutrition, goals, trends] },
-        { label: "nav.groupMove", items: [activities] },
+        { label: "nav.groupMove", items: [activities, strength] },
         tools,
       ],
     };
   }
-  const training: NavGroup = { label: "nav.groupTraining", items: [plan, activities, races, shoes] };
+  const training: NavGroup = { label: "nav.groupTraining", items: [plan, activities, strength, races, shoes] };
   if (type === "runner") {
     return {
       // Decyzja 117: Kalendarz zajął miejsce Planu na pasku; Plan jest na początku „Więcej” i pod kartą treningu na „Dziś”.
       tabs: [dashboard, calendar, nutrition, activities],
-      more: [plan, goals, races, shoes, trends, calculators, profile, connections, settings],
+      more: [plan, strength, goals, races, shoes, trends, calculators, profile, connections, settings],
       groups: [{ label: null, items: [dashboard, calendar] }, training, { label: "nav.groupHealth", items: [nutrition, goals, trends] }, tools],
     };
   }
   return {
     tabs: [dashboard, calendar, nutrition, activities],
-    more: [plan, goals, races, trends, shoes, calculators, profile, connections, settings],
+    more: [plan, strength, goals, races, trends, shoes, calculators, profile, connections, settings],
     groups: [{ label: null, items: [dashboard, calendar] }, training, { label: "nav.groupHealth", items: [nutrition, goals, trends] }, tools],
   };
 }
