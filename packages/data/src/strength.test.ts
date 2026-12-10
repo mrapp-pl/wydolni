@@ -118,3 +118,26 @@ describe("strength repo (local)", () => {
     expect(await repo.library()).toEqual([]);
   });
 });
+
+describe("accessory block (#2025)", () => {
+  it("keeps accessory lines out of training sessions, per week, and copies them with the week", async () => {
+    const repo = createStrengthRepo(memoryStore());
+    const program = await repo.createProgram({ title: "Test", weeks: 1 });
+    await repo.addSession(program.id, 1, "A");
+    await repo.addAccessory(program.id, 1, "clamshells 3x12 na stronę");
+    await repo.addAccessory(program.id, 1, 'deska 2x 80"');
+    expect(await repo.addAccessory(program.id, 1, "  ")).toBeNull();
+    const loaded = await repo.load(program.id);
+    expect(loaded?.sessions.map((s) => s.session.label)).toEqual(["A"]);
+    expect(loaded?.accessory).toHaveLength(1);
+    const rows = loaded?.accessory[0]?.items.map((i) => i.prescription) ?? [];
+    expect(rows.map((r) => [r.exercise, r.sets, r.repsText, r.coachComment])).toEqual([
+      ["clamshells", 3, "12", "na stronę"],
+      ["deska", 2, '80"', ""],
+    ]);
+    await repo.copyWeek(program.id, 1, 2);
+    const copied = await repo.load(program.id);
+    expect(copied?.accessory.map((s) => s.session.week)).toEqual([1, 2]);
+    expect(copied?.accessory[1]?.items).toHaveLength(2);
+  });
+});

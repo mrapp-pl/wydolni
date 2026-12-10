@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { strengthRepo } from "./data";
+import { AccessoryBlock } from "./AccessoryBlock";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { StrengthRow, type ExerciseSuggestion, type RowPatch } from "./StrengthRow";
 
@@ -134,9 +135,10 @@ function ProgramView({
 }) {
   const repo = strengthRepo();
   const programId = loaded.program.id;
-  const maxWeek = Math.max(loaded.program.weeks, ...loaded.sessions.map((s) => s.session.week));
+  const maxWeek = Math.max(loaded.program.weeks, ...loaded.sessions.map((s) => s.session.week), ...loaded.accessory.map((s) => s.session.week));
   const current = Math.min(week, maxWeek);
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
+  const accessory = loaded.accessory.find((s) => s.session.week === current) ?? null;
   const [notice, setNotice] = useState("");
   const [copying, setCopying] = useState(false);
   const [addReps, setAddReps] = useState("");
@@ -296,6 +298,8 @@ function ProgramView({
       <div>
         <Button variant="secondary" onClick={() => void run(() => repo.addSession(programId, current, nextLabel()))}>{t("strength.coach.addSession")}</Button>
       </div>
+
+      <AccessoryBlock key={`acc-${current}`} programId={programId} week={current} block={accessory} reload={reload} />
 
       <ConfirmDialog
         open={removing !== null}
