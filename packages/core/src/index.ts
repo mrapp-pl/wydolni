@@ -56,4 +56,3 @@ export * from "./meal-template";
 export * from "./sleep-hours";
 export * from "./strength-notation";
 export * from "./strength";
-export * from "./strength-catalog";

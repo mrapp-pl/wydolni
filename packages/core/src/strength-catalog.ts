@@ -1,4 +1,5 @@
 // Strength exercise catalog (plan: docs/plans/strength-training.md §6, issue #1998).
+// Not re-exported from the package index (72 entries would weigh on every page): import from "@wydolni/core/strength-catalog".
 // A static list of common strength, core and mobility exercises with Polish names, English names and aliases the way
 // coaches write them in spreadsheets. It only powers suggestions: free text stays allowed everywhere, and a
 // prescription keeps the coach's own wording (`catalogKey` is optional).
