@@ -205,3 +205,18 @@ describe("panelNav with chosen modules", () => {
     expect(hrefs(panelNav("lifestyle", { modules: ["running", "nutrition"] }))).toContain("/app/plan");
   });
 });
+
+describe("strength module in the menu", () => {
+  const all = (n: ReturnType<typeof panelNav>) => [...n.tabs, ...n.more, ...n.groups.flatMap((g) => g.items)].map((i) => i.href);
+  it("stays hidden without an explicit module choice", () => {
+    for (const type of ["runner", "lifestyle", "both"] as const) expect(all(panelNav(type))).not.toContain("/app/silownia");
+  });
+  it("shows in the menu and in Więcej once strength is on", () => {
+    const nav = panelNav("both", { modules: ["running", "strength"] });
+    expect(nav.more.map((i) => i.href)).toContain("/app/silownia");
+    expect(nav.groups.flatMap((g) => g.items.map((i) => i.href))).toContain("/app/silownia");
+  });
+  it("hides when strength is off", () => {
+    expect(all(panelNav("both", { modules: ["running", "nutrition"] }))).not.toContain("/app/silownia");
+  });
+});
