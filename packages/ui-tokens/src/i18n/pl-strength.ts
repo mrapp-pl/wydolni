@@ -145,5 +145,10 @@ export const plStrength = {
     created: "Utworzono plan: ćwiczeń {count}.",
     webEditor: "Pełny edytor planu jest w przeglądarce, w panelu Wydolni.",
   },
+  today: {
+    title: "Najbliższy trening siłowy",
+    titleToday: "Dziś trening siłowy",
+    open: "Otwórz trening",
+  },
   fields: { unreadableSep: ", " },
 } as const;
