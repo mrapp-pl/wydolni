@@ -28,6 +28,7 @@ const symbols = {
   water: { ios: "drop", android: "water_drop", web: "water_drop" },
   info: { ios: "info.circle", android: "info", web: "info" },
   watch: { ios: "applewatch", android: "watch", web: "watch" },
+  strength: { ios: "dumbbell", android: "fitness_center", web: "fitness_center" },
 } as const satisfies Record<string, SymbolName>;
 
 export type IconName = keyof typeof symbols;
