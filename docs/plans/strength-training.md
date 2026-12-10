@@ -120,6 +120,8 @@ map columns, take cell comments as athlete notes. Preview before saving.
 1. `lane:core` Notation parser/formatter for reps, sets, RIR, tempo, rest, load — tests from every row in §1.
 2. `lane:core` Domain types, plan-vs-done comparison, session/week volume, "last time" lookup, progression helpers.
 3. `lane:core` Exercise catalog (≈ 60 common exercises, Polish names, aliases, unilateral, equipment).
+   Done and extended (10.12.2026): 448 exercises with categories and coach spelling, an own library with videos —
+   see [`modules.md`](modules.md).
 4. `lane:core` Local-mode data layer (`packages/data`) for programs, sessions, prescriptions and logs.
 5. `lane:athlete` Athlete session screen on web (local mode) — set check, corrections, skip, note, rest timer.
 6. `lane:athlete` Same on mobile (Expo).

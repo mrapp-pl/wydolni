@@ -118,7 +118,10 @@ function CoachList() {
     <>
       <Card>
         <SectionTitle note={t("strength.coach.entryLead")}>{t("strength.coach.entryTitle")}</SectionTitle>
-        <ButtonLink className="mt-3" variant="secondary" href="/app/trener/silowy">{t("strength.coach.entryAction")}</ButtonLink>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ButtonLink variant="secondary" href="/app/trener/silowy">{t("strength.coach.entryAction")}</ButtonLink>
+          <ButtonLink variant="secondary" href="/app/trener/silowy/wykonanie">{t("strength.execution.entryAction")}</ButtonLink>
+        </div>
       </Card>
       {adding ? (
         <Card>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { comparePlanVsDone, lastTime } from "@wydolni/core/strength";
 import { deleteModuleData, exportAllData, LOCAL_COLLECTIONS } from "./account";
 import { memoryStore } from "./store";
+import { parseExerciseList } from "@wydolni/core/strength-library";
 import { createStrengthRepo } from "./strength";
 
 async function seeded() {
@@ -92,10 +93,28 @@ describe("strength repo (local)", () => {
   it("is part of 'my data': export and delete include the collections", async () => {
     const { store, hip, repo } = await seeded();
     await repo.logSet(hip.id, { set_no: 1 });
-    expect(LOCAL_COLLECTIONS.filter((c) => c.module === "strength")).toHaveLength(5);
+    expect(LOCAL_COLLECTIONS.filter((c) => c.module === "strength")).toHaveLength(6);
     const exported = await exportAllData(store);
     expect(JSON.stringify(exported)).toContain("hip thrust");
     await deleteModuleData(store, ["strength"]);
     expect(await createStrengthRepo(store).listPrograms()).toEqual([]);
+  });
+
+  it("keeps an own exercise library: import merges by name and never wipes a saved link", async () => {
+    const { store, repo } = await seeded();
+    expect(await repo.importLibrary(parseExerciseList("SL RDL\thttps://youtu.be/a\tTył uda\nCouch Stretch\thttps://youtu.be/b"))).toEqual({ added: 2, updated: 0 });
+    expect(await repo.importLibrary(parseExerciseList("sl rdl\nCouch Stretch\thttps://youtu.be/c\nNowe"))).toEqual({ added: 1, updated: 2 });
+    const lib = await repo.library();
+    expect(lib.map((e) => [e.name, e.videoUrl, e.group, e.catalogKey])).toEqual([
+      ["sl rdl", "https://youtu.be/a", "Tył uda", "single-leg-rdl"],
+      ["Couch Stretch", "https://youtu.be/c", "", "couch-stretch"],
+      ["Nowe", "", "", null],
+    ]);
+    expect(await repo.importLibrary(parseExerciseList("Nowe"))).toEqual({ added: 0, updated: 0 });
+    await repo.removeLibraryEntry(lib[2]!.id);
+    expect(await repo.library()).toHaveLength(2);
+    expect(JSON.stringify(await exportAllData(store))).toContain("youtu.be/a");
+    await repo.clearLibrary();
+    expect(await repo.library()).toEqual([]);
   });
 });
