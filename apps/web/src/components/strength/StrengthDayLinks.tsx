@@ -19,7 +19,7 @@ export function StrengthDayLinks({ day }: { day: string }) {
             className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent"
           >
             <span>{t("strength.calendar.openSession", { label: s.label })}</span>
-            <span className="text-xs font-normal text-muted">{s.done ? t("strength.calendar.done") : t("strength.calendar.planned")}</span>
+            <span className="text-sm font-normal text-muted">{s.done ? t("strength.calendar.done") : t("strength.calendar.planned")}</span>
           </Link>
         </li>
       ))}
