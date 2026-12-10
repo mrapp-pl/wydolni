@@ -58,7 +58,7 @@ async function syncStatus(rx: StrengthPrescription): Promise<void> {
 
 const isHttpUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim());
 
-export function AthleteSessionScreen() {
+export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
   const [programId, setProgramId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<Rest | null>(null);
@@ -69,7 +69,7 @@ export function AthleteSessionScreen() {
   if (data.program === null) return <Screen><PastePlan onCreated={(id) => { setProgramId(id); reload(); }} /></Screen>;
 
   const { program, sessions } = data.program;
-  const chosen = sessions.find((s) => s.session.id === sessionId) ?? pickSession(sessions, today);
+  const chosen = sessions.find((s) => s.session.id === sessionId) ?? (day ? sessions.find((s) => s.session.plannedOn === day) : undefined) ?? pickSession(sessions, today);
   const startRest = (seconds: number | null) => setRest(seconds === null || seconds <= 0 ? null : { endsAt: Date.now() + seconds * 1000, total: seconds });
 
   return (
