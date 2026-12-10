@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { defaultModules, normalizeModules, toggleModule } from "./app-modules";
+
+describe("app modules", () => {
+  it("derives defaults from the account type", () => {
+    expect(defaultModules("runner")).toEqual(["running"]);
+    expect(defaultModules("lifestyle")).toEqual(["nutrition"]);
+    expect(defaultModules("both")).toEqual(["running", "nutrition"]);
+    expect(defaultModules(null)).toEqual(["running", "nutrition"]);
+  });
+  it("normalizes untrusted input", () => {
+    expect(normalizeModules(["coach", "running", "running", "bogus", 3])).toEqual(["running", "coach"]);
+    expect(normalizeModules([])).toEqual([]);
+    expect(normalizeModules("running")).toBeNull();
+    expect(normalizeModules(null)).toBeNull();
+  });
+  it("toggles keeping a stable order", () => {
+    expect(toggleModule(["running"], "strength", true)).toEqual(["running", "strength"]);
+    expect(toggleModule(["strength", "running"], "running", false)).toEqual(["strength"]);
+    expect(toggleModule(["running"], "running", true)).toEqual(["running"]);
+  });
+});

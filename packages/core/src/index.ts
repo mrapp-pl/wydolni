@@ -54,5 +54,6 @@ export * from "./wellness-csv";
 export * from "./volume-vs-usual";
 export * from "./meal-template";
 export * from "./sleep-hours";
+export * from "./app-modules";
 export * from "./strength-notation";
 export * from "./strength";

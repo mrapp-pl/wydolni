@@ -180,3 +180,28 @@ describe("showsBackToMore (#1057)", () => {
     expect(showsBackToMore("/app/dziennik", panelNav("runner").more)).toBe(false);
   });
 });
+
+describe("panelNav with chosen modules", () => {
+  const hrefs = (n: ReturnType<typeof panelNav>) => n.groups.flatMap((g) => g.items.map((i) => i.href));
+  it("changes nothing without a choice", () => {
+    expect(panelNav("runner", { modules: null })).toEqual(panelNav("runner"));
+  });
+  it("hides running pages when running is off, keeps nutrition", () => {
+    const nav = panelNav("both", { modules: ["nutrition"] });
+    expect(hrefs(nav)).not.toContain("/app/plan");
+    expect(hrefs(nav)).not.toContain("/app/starty");
+    expect(hrefs(nav)).not.toContain("/app/buty");
+    expect(hrefs(nav)).toContain("/app/zywienie");
+  });
+  it("hides nutrition from tabs and groups when it is off, and drops empty groups", () => {
+    const nav = panelNav("both", { modules: ["running"] });
+    expect(nav.tabs.map((i) => i.href)).not.toContain("/app/zywienie");
+    expect(hrefs(nav)).not.toContain("/app/zywienie");
+    const none = panelNav("both", { modules: [] });
+    expect(none.groups.every((g) => g.items.length > 0)).toBe(true);
+    expect(hrefs(none)).toContain("/app/ustawienia");
+  });
+  it("lets modules override the account type", () => {
+    expect(hrefs(panelNav("lifestyle", { modules: ["running", "nutrition"] }))).toContain("/app/plan");
+  });
+});
