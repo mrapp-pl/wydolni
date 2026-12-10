@@ -28,6 +28,7 @@ import { plRecovery } from "./pl-recovery";
 import { plTrailGuide } from "./pl-trailguide";
 import { plPlansIcs } from "./pl-plans-ics";
 import { plRoadmap } from "./pl-roadmap";
+import { plStrength } from "./pl-strength";
 
 export const pl = {
   plans: { zero5k: { ics: plPlansIcs } },
@@ -441,4 +442,5 @@ export const pl = {
   assistant: plAssistant,
   recovery: plRecovery,
   roadmap: plRoadmap,
+  strength: plStrength,
 } as const;
