@@ -28,7 +28,8 @@ export function StrengthImport({ onImported }: { onImported: (programId: string)
   const [sheets, setSheets] = useState<ReadSheet[] | null>(null);
   const [sheetIndex, setSheetIndex] = useState(0);
   const [title, setTitle] = useState("");
-  const [state, setState] = useState<"idle" | "reading" | "error" | "toobig" | "saving">("idle");
+  const [state, setState] = useState<"idle" | "reading" | "error" | "toobig" | "saving" | "saveerror">("idle");
+  const [fileName, setFileName] = useState("");
 
   const sheet = sheets?.[sheetIndex] ?? null;
   const draft: ImportDraft | null = sheet ? parseCoachSheet(sheet.grid, sheet.comments) : null;
@@ -45,6 +46,7 @@ export function StrengthImport({ onImported }: { onImported: (programId: string)
       const best = Math.max(0, read.findIndex((s) => parseCoachSheet(s.grid, s.comments).exerciseCount > 0));
       setSheets(read);
       setSheetIndex(best);
+      setFileName(file.name);
       setTitle(file.name.replace(/\.xlsx$/i, "").slice(0, 80));
       setState("idle");
     } catch {
@@ -56,10 +58,14 @@ export function StrengthImport({ onImported }: { onImported: (programId: string)
   async function save() {
     if (!draft || draft.exerciseCount === 0 || title.trim() === "") return;
     setState("saving");
-    const id = await saveImportedProgram(strengthRepo(), title.trim(), draft);
-    setSheets(null);
-    setState("idle");
-    onImported(id);
+    try {
+      const id = await saveImportedProgram(strengthRepo(), title.trim(), draft);
+      setSheets(null);
+      setState("idle");
+      onImported(id);
+    } catch {
+      setState("saveerror");
+    }
   }
 
   const noteCount = draft?.sessions.reduce((n, s) => n + s.exercises.filter((e) => e.athleteNote !== "").length, 0) ?? 0;
@@ -82,6 +88,8 @@ export function StrengthImport({ onImported }: { onImported: (programId: string)
           {state === "reading" ? t("strength.import.reading") : ""}
           {state === "error" ? t("strength.import.readError") : ""}
           {state === "toobig" ? t("strength.import.tooBig") : ""}
+          {state === "saveerror" ? t("strength.import.saveError") : ""}
+          {state === "idle" && sheets && fileName ? t("strength.import.loaded", { name: fileName }) : ""}
         </p>
 
         {sheets && sheets.length > 1 ? (
@@ -117,6 +125,7 @@ export function StrengthImport({ onImported }: { onImported: (programId: string)
                       return key ? <li key={`${i.where}-${i.kind}-${n}`}>{t(key, { where: i.where })}</li> : null;
                     })}
                   </ul>
+                  {draft.issues.length > 12 ? <p className="mt-1 text-sm text-muted">{t("strength.import.moreIssues", { count: draft.issues.length - 12 })}</p> : null}
                 </div>
               ) : null}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">

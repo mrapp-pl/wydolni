@@ -208,7 +208,7 @@ export const plStrength = {
   },
   import: {
     title: "Import z arkusza",
-    lead: "Wczytaj plik .xlsx od trenera: tygodnie (Tydzień 1, 2…), treningi (Trening A, B) i wiersze ćwiczeń z nagłówkami. Zobaczysz podgląd, zanim cokolwiek zapiszę. Plik nie opuszcza tego urządzenia.",
+    lead: "Wczytaj plik .xlsx od trenera: tygodnie (Tydzień 1, 2…), treningi (Trening A, B) i wiersze ćwiczeń z nagłówkami. Zobaczysz podgląd, zanim cokolwiek zapiszę. Plik nie opuszcza tego urządzenia. Po anulowaniu wybierz plik ponownie.",
     pick: "Wybierz plik .xlsx",
     choose: "Plik .xlsx",
     reading: "Czytam plik…",
@@ -228,6 +228,9 @@ export const plStrength = {
     save: "Zapisz jako nowy plan",
     saved: "Zaimportowano plan „{title}”.",
     cancel: "Anuluj",
+    saveError: "Nie udało się zapisać planu na tym urządzeniu. Spróbuj ponownie.",
+    loaded: "Wczytano: {name}",
+    moreIssues: "Kolejnych uwag: {count}.",
     open: "Importuj z arkusza",
   },
   fields: { unreadableSep: ", " },
