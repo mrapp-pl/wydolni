@@ -111,3 +111,22 @@ export function latestWeight(rows: WellnessRow[], day: string): number | null {
     .sort((a, b) => b.day.localeCompare(a.day))[0];
   return found ? (found.weight_kg as number) : null;
 }
+
+/** Ranges of the quick day entry (same limits as the `wellness_days` constraints). */
+export const QUICK_WELLNESS_RANGE = {
+  weightKg: { min: 25, max: 300 },
+  sleepHours: { min: 0, max: 24 },
+} as const;
+
+export interface QuickWellnessValues {
+  weight_kg: number | null;
+  sleep_minutes: number | null;
+}
+
+/** Weight (kg) and sleep (hours) from the calendar day sheet → values stored in `wellness_days` (sleep in whole minutes). `null` clears a field. */
+export function quickWellnessValues(input: { weightKg: number | null; sleepHours: number | null }): QuickWellnessValues {
+  return {
+    weight_kg: input.weightKg === null ? null : round1(input.weightKg),
+    sleep_minutes: input.sleepHours === null ? null : Math.round(input.sleepHours * 60),
+  };
+}

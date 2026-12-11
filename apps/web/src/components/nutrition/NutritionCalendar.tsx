@@ -19,6 +19,7 @@ import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 import { Loading } from "@/components/plan/ui";
 import { StrengthDayLinks } from "@/components/strength/StrengthDayLinks";
 import { useMonthData } from "./calendar-model";
+import { QuickWellnessForm } from "./QuickWellnessForm";
 import { fmt } from "./format";
 import { useRepos } from "./model";
 import { useSwipeStep } from "@/lib/use-swipe-step";
@@ -79,8 +80,9 @@ export function NutritionCalendar() {
   const month = focus ? startOfMonth(focus) : null;
   const repos = useRepos();
   const { states } = useConsents();
+  const [reloadKey, setReloadKey] = useState(0);
   const health = states?.health_data.granted === true;
-  const { data, error, retry } = useMonthData(repos, month, states ? states.health_data.granted : null, today);
+  const { data, error, retry } = useMonthData(repos, month, states ? states.health_data.granted : null, today, reloadKey);
 
   const step = (dir: -1 | 1) => {
     if (!focus) return;
@@ -277,6 +279,7 @@ export function NutritionCalendar() {
                 <li key={line}>{line}</li>
               ))}
             </ul>
+            {health ? <QuickWellnessForm key={sheetCell.date} repos={repos} day={sheetCell.date} onSaved={() => setReloadKey((k) => k + 1)} /> : null}
             <StrengthDayLinks day={sheetCell.date} />
             <Link href={`/app/zywienie?day=${sheetCell.date}`} className="inline-flex min-h-11 items-center justify-center rounded-pill bg-ink px-4 text-sm font-semibold text-bg">
               {t("nutrition.calendar.openDay")}
