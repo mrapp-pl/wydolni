@@ -25,6 +25,7 @@ import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { openExternal } from "@/lib/openExternal";
 import { useAppTheme } from "@/theme";
+import { ExerciseHistory } from "./ExerciseHistory";
 import { strengthRepo } from "./data";
 
 const MAX = { reps: 999, distance: 10000, load: 1000, rir: 10 } as const;
@@ -197,7 +198,8 @@ function Aside({ title, text }: { title: string; text: string }) {
 function ExerciseCard({ item, history, reload, startRest }: { item: Item; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void }) {
   const { prescription: rx, log } = item;
   const [skipping, setSkipping] = useState(false);
-  const slots = setSlots(rx);
+  const [usedKg, setUsedKg] = useState<number | null>(null);
+  const slots = setSlots(rx).map((slot) => (usedKg === null ? slot : { ...slot, planned: { ...slot.planned, loadKg: usedKg } }));
   const prev = lastTime(rx, history.filter((h) => h.log.prescriptionId !== rx.id));
   const summary = [formatPrescription({ repsText: rx.repsText, sets: rx.sets, rir: rx.rir, tempo: rx.tempo, restText: rx.restText }), formatLoad(rx.loadText)]
     .filter((x) => x !== "")
@@ -227,6 +229,7 @@ function ExerciseCard({ item, history, reload, startRest }: { item: Item; histor
       </View>
       {rx.coachComment.trim() !== "" ? <Aside title={t("strength.athlete.coachComment")} text={rx.coachComment} /> : null}
       {isHttpUrl(rx.videoUrl) ? <TextLink label={t("strength.athlete.video")} onPress={() => void openExternal(rx.videoUrl.trim())} underline /> : null}
+      <ExerciseHistory rx={rx} history={history} usedKg={usedKg} onUse={setUsedKg} />
 
       {setAside && log ? (
         <View style={{ gap: space.sm }}>
