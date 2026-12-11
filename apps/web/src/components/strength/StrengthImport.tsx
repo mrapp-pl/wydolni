@@ -22,8 +22,14 @@ const ISSUE_KEY: Record<ImportIssue["kind"], MessageKey | null> = {
   bad_video: "strength.import.issueVideo",
 };
 
+/** First few exercise names of a session for the preview ("a, b, c…"). */
+function previewNames(names: string[]): string {
+  const shown = names.filter((n) => n.trim() !== "").slice(0, 3).join(", ");
+  return names.length > 3 ? `${shown}…` : shown;
+}
+
 /** Import arkusza trenera (.xlsx) z podglądem; zapis jako nowy plan w trybie lokalnym. */
-export function StrengthImport({ onImported }: { onImported: (programId: string) => void }) {
+export function StrengthImport({ onImported }: { onImported: (programId: string, title: string) => void }) {
   const inputId = useId();
   const [sheets, setSheets] = useState<ReadSheet[] | null>(null);
   const [sheetIndex, setSheetIndex] = useState(0);
@@ -62,7 +68,7 @@ export function StrengthImport({ onImported }: { onImported: (programId: string)
       const id = await saveImportedProgram(strengthRepo(), title.trim(), draft);
       setSheets(null);
       setState("idle");
-      onImported(id);
+      onImported(id, title.trim());
     } catch {
       setState("saveerror");
     }
@@ -113,7 +119,10 @@ export function StrengthImport({ onImported }: { onImported: (programId: string)
               </p>
               <ul className="flex flex-col gap-1 text-sm text-muted">
                 {draft.sessions.map((s) => (
-                  <li key={`${s.week}-${s.label}`}>{t("strength.import.weekLine", { week: s.week, label: s.label, count: s.exercises.length })}</li>
+                  <li key={`${s.week}-${s.label}`}>
+                    {t("strength.import.weekLine", { week: s.week, label: s.label, count: s.exercises.length })}
+                    {s.exercises.length > 0 ? ` — ${previewNames(s.exercises.map((e) => e.exercise))}` : ""}
+                  </li>
                 ))}
               </ul>
               {draft.issues.length > 0 ? (

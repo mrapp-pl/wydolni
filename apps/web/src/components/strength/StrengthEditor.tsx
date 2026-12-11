@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { parsePastedRows, setsToNumber, type StrengthProgram } from "@wydolni/core";
 import { matchExercise, suggestExercises } from "@wydolni/core/strength-catalog";
 import { findLibraryEntry, suggestFromLibrary, type LibraryEntry } from "@wydolni/core/strength-library";
@@ -71,6 +71,7 @@ async function loadAll(programId: string | null): Promise<Loaded> {
 export function StrengthEditor() {
   const [programId, setProgramId] = useState<string | null>(null);
   const [week, setWeek] = useState(1);
+  const [imported, setImported] = useState("");
   const { data, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
   if (error) {
     return (
@@ -91,7 +92,8 @@ export function StrengthEditor() {
       library={data.library}
       week={week}
       setWeek={setWeek}
-      pick={(id) => { setProgramId(id); setWeek(1); }}
+      pick={(id, importedTitle) => { setProgramId(id); setWeek(1); setImported(importedTitle ?? ""); }}
+      imported={imported}
       reload={reload}
     />
   );
@@ -124,7 +126,7 @@ function CreateProgram({ onCreated }: { onCreated: (id: string) => void }) {
 }
 
 function ProgramView({
-  loaded, programs, names, library, week, setWeek, pick, reload,
+  loaded, programs, names, library, week, setWeek, pick, imported, reload,
 }: {
   loaded: LoadedProgram;
   programs: StrengthProgram[];
@@ -132,7 +134,8 @@ function ProgramView({
   library: LibraryEntry[];
   week: number;
   setWeek: (n: number) => void;
-  pick: (id: string) => void;
+  pick: (id: string, importedTitle?: string) => void;
+  imported: string;
   reload: () => void;
 }) {
   const repo = strengthRepo();
@@ -141,11 +144,16 @@ function ProgramView({
   const current = Math.min(week, maxWeek);
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
   const accessory = loaded.accessory.find((s) => s.session.week === current) ?? null;
+  const importedRef = useRef<HTMLParagraphElement>(null);
   const [notice, setNotice] = useState("");
   const [copying, setCopying] = useState(false);
   const [addReps, setAddReps] = useState("");
   const [addKg, setAddKg] = useState("");
   const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
+
+  useEffect(() => {
+    if (imported !== "") importedRef.current?.focus();
+  }, [imported]);
 
   useEffect(() => {
     if (notice === "") return;
@@ -237,6 +245,9 @@ function ProgramView({
             </Button>
           ))}
         </div>
+      ) : null}
+      {imported !== "" ? (
+        <p ref={importedRef} tabIndex={-1} role="status" className="text-md font-medium text-ink">{t("strength.import.saved", { title: imported })}</p>
       ) : null}
       <p className="text-sm text-muted">{t("strength.coach.selfCoached")}</p>
       <ExerciseLibrary entries={library} onChanged={reload} />
