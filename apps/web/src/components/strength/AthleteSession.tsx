@@ -83,6 +83,12 @@ export function AthleteSession() {
   const [programId, setProgramId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
+  // `?dzien=YYYY-MM-DD` (link from the calendar): open the session planned for that day. Read once; the screen renders after load.
+  const [dayParam] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const v = new URLSearchParams(window.location.search).get("dzien");
+    return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  });
   const { data, today, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
 
   if (error) {
@@ -107,7 +113,7 @@ export function AthleteSession() {
   }
 
   const { program, sessions } = data.program;
-  const chosen = sessions.find((s) => s.session.id === sessionId) ?? pickSession(sessions, today);
+  const chosen = sessions.find((s) => s.session.id === sessionId) ?? (dayParam ? sessions.find((s) => s.session.plannedOn === dayParam) : undefined) ?? pickSession(sessions, today);
   const startRest = (seconds: number | null) => setRest(seconds === null || seconds <= 0 ? null : { endsAt: Date.now() + seconds * 1000, total: seconds });
 
   return (
