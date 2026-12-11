@@ -94,6 +94,7 @@ export const plNutrition = {
   },
   dayKind: {
     label: "Typ dnia",
+    summary: "Typ dnia: {kind}",
     fromPlan: "Z planu: {kind}",
     resetToPlan: "Wróć do planu",
     rest: "Wolne",
