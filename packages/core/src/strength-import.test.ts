@@ -78,4 +78,19 @@ describe("parseCoachSheet", () => {
     expect(d.sessions[0]).toMatchObject({ week: 3, label: "A" });
     expect(d.sessions[0]!.exercises[0]!.loadText).toBe("");
   });
+
+  it("does not count a stacked session label row as an exercise", () => {
+    const grid = [
+      ["Tydzień 1"],
+      ["Trening A"],
+      H,
+      ["hip thrust", "8", "3", "rir2"],
+      ["pallof press", "10", "2"],
+      ["Trening B"],
+      H,
+      ["przysiad", "6", "3", "rir1"],
+    ];
+    const draft = parseCoachSheet(grid);
+    expect(draft.sessions.map((x) => [x.label, x.exercises.length])).toEqual([["A", 2], ["B", 1]]);
+  });
 });

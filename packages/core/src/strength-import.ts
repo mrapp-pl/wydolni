@@ -145,6 +145,8 @@ export function parseCoachSheet(grid: CellGrid, comments: CellComments = new Map
       const name = cells("exercise");
       if (name === "") continue; // a stray value without an exercise name is skipped
       if (matchHeader(name) === "exercise") break; // the next header row under the same block
+      const labelOnly = [...block.columns.entries()].every(([col, c]) => col === "exercise" || cellAt(grid, r, c) === "");
+      if (labelOnly && (SESSION.test(name) || WEEK.test(name))) break; // a stacked layout: the next session's label row
       const sets = cells("sets");
       const comment = cells("coachComment");
       const video = /https?:\/\/\S+/i.exec(comment)?.[0] ?? "";
