@@ -140,4 +140,20 @@ describe("accessory block (#2025)", () => {
     expect(copied?.accessory.map((s) => s.session.week)).toEqual([1, 2]);
     expect(copied?.accessory[1]?.items).toHaveLength(2);
   });
+
+  it("copies one session within its week, without the date", async () => {
+    const repo = createStrengthRepo(memoryStore());
+    const program = await repo.createProgram({ title: "Test", weeks: 1 });
+    const a = await repo.addSession(program.id, 1, "A");
+    await repo.updateSession(a.id, { planned_on: "2026-12-14" });
+    await repo.addPrescription(a.id, { exercise: "hip thrust", sets: 3, reps_text: "8", load_text: "40kg" });
+    const copy = await repo.copySession(a.id, "B");
+    expect(copy?.label).toBe("B");
+    const loaded = await repo.load(program.id);
+    const b = loaded?.sessions.find((x) => x.session.label === "B");
+    expect(b?.session.week).toBe(1);
+    expect(b?.session.plannedOn).toBeNull();
+    expect(b?.items.map((x) => [x.prescription.exercise, x.prescription.sets, x.prescription.loadText])).toEqual([["hip thrust", 3, "40kg"]]);
+    expect(await repo.copySession("missing", "C")).toBeNull();
+  });
 });

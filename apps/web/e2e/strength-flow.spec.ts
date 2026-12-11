@@ -70,6 +70,18 @@ test("strength: empty states, coach writes a week, athlete ticks sets", async ({
   await noHorizontalScroll(page);
   await shot(page, "coach-editor");
 
+  // Date of the session and a copy of it (the copy starts without a date).
+  await page.getByLabel("Data treningu").fill("2026-12-14");
+  await expect(page.getByLabel("Data treningu")).toHaveValue("2026-12-14");
+  await page.getByRole("button", { name: "Kopiuj trening" }).click();
+  await expect(page.getByRole("heading", { name: "Trening B" })).toBeVisible();
+  await expect(page.getByLabel("Data treningu").nth(1)).toHaveValue("");
+  await noHorizontalScroll(page);
+  await shot(page, "coach-editor-copy");
+  await page.getByRole("button", { name: "Usuń trening" }).nth(1).click();
+  await page.getByRole("button", { name: "Usuń", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Trening B" })).toHaveCount(0);
+
   // Athlete: the plan is shown in one line; every set has its own named "as planned" button.
   await page.goto("/app/silownia");
   await expect(page.getByRole("heading", { name: "Hip thrust" })).toBeVisible();

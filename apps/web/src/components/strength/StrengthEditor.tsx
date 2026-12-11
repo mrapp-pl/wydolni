@@ -269,10 +269,25 @@ function ProgramView({
         <Card key={session.id}>
           <SectionTitle
             size="lg"
-            action={<Button size="sm" variant="ghost" onClick={() => setRemoving({ id: session.id, label: session.label })}>{t("strength.coach.removeSession")}</Button>}
+            action={
+              <div className="flex gap-1">
+                <Button size="sm" variant="ghost" onClick={() => void run(() => repo.copySession(session.id, nextLabel()))}>{t("strength.coach.copySession")}</Button>
+                <Button size="sm" variant="ghost" onClick={() => setRemoving({ id: session.id, label: session.label })}>{t("strength.coach.removeSession")}</Button>
+              </div>
+            }
           >
             {t("strength.coach.sessionLabel", { label: session.label })}
           </SectionTitle>
+          <div className="mt-2 max-w-60">
+            <Field
+              label={t("strength.coach.sessionDate")}
+              hint={t("strength.coach.sessionDateHint")}
+              type="date"
+              numeric
+              value={session.plannedOn ?? ""}
+              onChange={(e) => void run(() => repo.updateSession(session.id, { planned_on: e.target.value === "" ? null : e.target.value }))}
+            />
+          </div>
           {items.length === 0 ? <p className="mt-2 text-sm text-muted">{t("strength.coach.emptySession")}</p> : null}
           <ul className="mt-2 flex flex-col gap-3 lg:gap-0" data-grid>
             {items.map(({ prescription }, i) => (
