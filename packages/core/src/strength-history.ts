@@ -116,3 +116,27 @@ export function suggestNextLoad(
   if (last.avgRir <= planned - 2) return hold("harder_than_planned");
   return hold("as_planned");
 }
+
+export interface HistoryBar {
+  loggedAt: string;
+  topLoadKg: number;
+  repsAtTop: number | null;
+  /** Bar height 20…100 (% of the tallest bar); every bar is 100 when all loads are equal. */
+  heightPct: number;
+}
+
+/**
+ * Last `limit` sessions that had a load (oldest first) as chart bars. Sessions without a load (bodyweight)
+ * are left out; the chart needs numbers and the list below it carries the same values as text.
+ */
+export function historyBars(history: readonly ExerciseHistoryPoint[], limit = 6): HistoryBar[] {
+  const withLoad = history.filter((p): p is ExerciseHistoryPoint & { topLoadKg: number } => p.topLoadKg !== null).slice(-Math.max(0, limit));
+  if (withLoad.length === 0) return [];
+  const max = Math.max(...withLoad.map((p) => p.topLoadKg));
+  return withLoad.map((p) => ({
+    loggedAt: p.loggedAt,
+    topLoadKg: p.topLoadKg,
+    repsAtTop: p.repsAtTop,
+    heightPct: max <= 0 ? 100 : Math.max(20, Math.round((p.topLoadKg / max) * 100)),
+  }));
+}

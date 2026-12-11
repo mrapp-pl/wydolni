@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExerciseHistoryEntry, StrengthExerciseLog, StrengthSetLog } from "./strength";
-import { exerciseHistory, loadStep, normalizeExerciseName, sameExercise, suggestNextLoad } from "./strength-history";
+import { exerciseHistory, historyBars, loadStep, normalizeExerciseName, sameExercise, suggestNextLoad } from "./strength-history";
 
 function set(over: Partial<StrengthSetLog> = {}): StrengthSetLog {
   return { id: "x", exerciseLogId: "l", setNo: 1, side: null, repsDone: null, distanceM: null, loadKg: null, rir: null, done: true, ...over };
@@ -70,5 +70,26 @@ describe("suggestNextLoad", () => {
     expect(suggestNextLoad({ repsText: "10", rir: "rir2" }, [point({ topLoadKg: 30 }), point({ topLoadKg: null })]).basedOnKg).toBe(30);
     expect(loadStep(19.5)).toBe(1);
     expect(loadStep(20)).toBe(2.5);
+  });
+});
+
+describe("historyBars", () => {
+  const p = (loggedAt: string, topLoadKg: number | null, repsAtTop: number | null = 10) => ({ loggedAt, topLoadKg, repsAtTop, totalReps: 30, tonnageKg: 0, sets: 3, avgRir: 2 });
+  it("is empty without history or loads", () => {
+    expect(historyBars([])).toEqual([]);
+    expect(historyBars([p("2026-12-01T10:00:00Z", null)])).toEqual([]);
+  });
+  it("scales to the tallest bar with a floor of 20 %", () => {
+    const bars = historyBars([p("2026-12-01T10:00:00Z", 10), p("2026-12-04T10:00:00Z", 40), p("2026-12-08T10:00:00Z", 30)]);
+    expect(bars.map((b) => b.heightPct)).toEqual([25, 100, 75]);
+    expect(historyBars([p("2026-12-01T10:00:00Z", 2), p("2026-12-04T10:00:00Z", 40)])[0]?.heightPct).toBe(20);
+  });
+  it("keeps the last six with a load, oldest first", () => {
+    const pts = Array.from({ length: 8 }, (_, i) => p(`2026-12-0${i + 1}T10:00:00Z`, 20 + i));
+    const bars = historyBars([...pts, p("2026-12-09T10:00:00Z", null)]);
+    expect(bars).toHaveLength(6);
+    expect(bars[0]?.topLoadKg).toBe(22);
+    expect(bars[5]?.topLoadKg).toBe(27);
+    expect(historyBars(pts.slice(0, 2).map((x) => ({ ...x, topLoadKg: 20 }))).map((b) => b.heightPct)).toEqual([100, 100]);
   });
 });

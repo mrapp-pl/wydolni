@@ -41,6 +41,7 @@ import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";
 import { TextButton } from "@/components/ui/StepButton";
+import { ExerciseHistory } from "./ExerciseHistory";
 import { strengthRepo } from "./data";
 
 const EDITOR_HREF = "/app/trener/silowy";
@@ -272,7 +273,10 @@ function ExerciseCard({
 }) {
   const { prescription: rx, log } = item;
   const [skipping, setSkipping] = useState(false);
-  const slots = setSlots(rx);
+  const [usedKg, setUsedKg] = useState<number | null>(null);
+  const slots = setSlots(rx).map((slot) =>
+    usedKg === null ? slot : { ...slot, planned: { ...slot.planned, loadKg: usedKg } },
+  );
   const prev = lastTime(rx, history.filter((h) => h.log.prescriptionId !== rx.id));
   const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets, rir: rx.rir, tempo: rx.tempo, restText: rx.restText });
   const load = formatLoad(rx.loadText);
@@ -310,6 +314,7 @@ function ExerciseCard({
         </div>
       ) : null}
       {isHttpUrl(rx.videoUrl) ? <ExternalLink href={rx.videoUrl.trim()}>{t("strength.athlete.video")}</ExternalLink> : null}
+      <ExerciseHistory rx={rx} history={history} usedKg={usedKg} onUse={setUsedKg} />
 
       {setAside && log ? (
         <div className="flex flex-col gap-2">
