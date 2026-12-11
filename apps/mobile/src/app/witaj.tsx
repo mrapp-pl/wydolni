@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 import { router } from "expo-router";
+import { APP_MODULES, defaultModules, toggleModule, type AppModule } from "@wydolni/core/app-modules";
 import { isAllowedBirthYear } from "@wydolni/core/athlete";
 import { todayLocal } from "@wydolni/core/calendar";
 import { RECORDED_DOCUMENTS, type LegalDocument } from "@wydolni/core/legal-documents";
@@ -26,6 +27,7 @@ import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { useAccount } from "@/lib/account";
 import { store } from "@/lib/data";
+import { saveModules } from "@/lib/modules";
 import { supabase } from "@/lib/supabase";
 
 const USER_TYPES: UserType[] = ["runner", "lifestyle", "both"];
@@ -37,6 +39,13 @@ const consentText = (purpose: (typeof PURPOSES)[number]): ConsentText => ({
   version: ONBOARDING_CONSENT_VERSION,
   text: t(purpose === "health_data" ? "auth.onboarding.consents.health.text" : "auth.onboarding.consents.nutrition.text"),
 });
+
+const MODULE_LABELS: Record<AppModule, { label: MessageKey; hint: MessageKey }> = {
+  running: { label: "settings.modulesChoice.running", hint: "settings.modulesChoice.runningHint" },
+  nutrition: { label: "settings.modulesChoice.nutrition", hint: "settings.modulesChoice.nutritionHint" },
+  strength: { label: "settings.modulesChoice.strength", hint: "settings.modulesChoice.strengthHint" },
+  coach: { label: "settings.modulesChoice.coach", hint: "settings.modulesChoice.coachHint" },
+};
 
 type Errors = Partial<Record<"birthYear" | "age" | "type" | "documents", string>>;
 
@@ -51,6 +60,9 @@ export default function WelcomeScreen() {
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [userType, setUserType] = useState<UserType | null>(null);
   const [goal, setGoal] = useState<StartGoal | null>(null);
+  // null = bez własnego wyboru: pokazujemy podpowiedź z typu konta (siłownia i podopieczni wyłączone).
+  const [pickedModules, setPickedModules] = useState<AppModule[] | null>(null);
+  const shownModules = pickedModules ?? defaultModules(userType);
   const [consents, setConsents] = useState({ health_data: false, nutrition_data: false });
   const [pendingDocs, setPendingDocs] = useState<readonly LegalDocument[]>(RECORDED_DOCUMENTS);
   const [docsAccepted, setDocsAccepted] = useState(false);
@@ -101,6 +113,7 @@ export default function WelcomeScreen() {
     setFailed(false);
     try {
       await createProfileRepo(store).save({ birthYear: year, ageConfirmed: true, userType, startGoal: goal });
+      await saveModules(shownModules);
       await recordAcceptances(supabase, pendingDocs);
       setPendingDocs([]);
       for (const purpose of PURPOSES) {
@@ -167,6 +180,24 @@ export default function WelcomeScreen() {
           {errors.type ? (
             <ErrorText>{errors.type}</ErrorText>
           ) : null}
+        </Section>
+      </Card>
+      <Card>
+        <Section title={t("settings.modulesChoice.title")} lead={t("settings.modulesChoice.lead")}>
+          <View style={{ gap: space.xs }}>
+            {APP_MODULES.map((module) => (
+              <View key={module}>
+                <SwitchRow
+                  label={t(MODULE_LABELS[module].label)}
+                  value={shownModules.includes(module)}
+                  onChange={(on) => setPickedModules(toggleModule(shownModules, module, on))}
+                />
+                <AppText variant="caption" tone="muted">
+                  {t(MODULE_LABELS[module].hint)}
+                </AppText>
+              </View>
+            ))}
+          </View>
         </Section>
       </Card>
       <Card>
