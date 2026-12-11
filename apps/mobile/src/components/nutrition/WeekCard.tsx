@@ -151,6 +151,14 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
               {t(`nutrition.weekSummary.obs.${o.rule}`, o.params)}
             </AppText>
           ))}
+          {current.water ? (
+            <AppText variant="caption">
+              {current.water.targetMl > 0
+                ? t("nutrition.weekSummary.water.line", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0), target: fmt(current.water.targetMl, 0), reached: current.water.daysReached })
+                : t("nutrition.weekSummary.water.lineNoTarget", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0) })}
+              {current.water.longRunBelowMl !== null ? ` ${t("nutrition.weekSummary.water.longRun", { avg: fmt(current.water.longRunBelowMl, 0) })}` : ""}
+            </AppText>
+          ) : null}
           <AppText variant="caption" tone="muted">
             {t("nutrition.weekSummary.note")}
           </AppText>

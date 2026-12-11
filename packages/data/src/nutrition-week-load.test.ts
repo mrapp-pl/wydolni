@@ -35,4 +35,17 @@ describe("loadWeekSummary", () => {
     const r = await loadWeekSummary(repo, store, input("2026-11-05"), false);
     expect(r.fuel).toEqual([]);
   });
+
+  it("adds a water summary only from 4 logged water days (no target without a weight)", async () => {
+    const store = memoryStore();
+    const repo = createNutritionRepo(store);
+    await repo.addWater("2026-11-02", 2000);
+    await repo.addWater("2026-11-03", 1500);
+    await repo.addWater("2026-11-04", 1800);
+    expect((await loadWeekSummary(repo, store, input("2026-11-05"), false)).water).toBeNull();
+    await repo.addWater("2026-11-05", 2200);
+    await repo.addWater("2026-11-09", 3000);
+    const r = await loadWeekSummary(repo, store, input("2026-11-05"), false);
+    expect(r.water).toMatchObject({ loggedDays: 4, totalDays: 7, avgMl: 1880, targetMl: 0 });
+  });
 });
