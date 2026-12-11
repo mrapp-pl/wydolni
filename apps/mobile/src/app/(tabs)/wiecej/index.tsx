@@ -1,3 +1,4 @@
+import { isModuleVisible, type AppModule } from "@wydolni/core/app-modules";
 import { Link, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
@@ -5,9 +6,10 @@ import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
+import { useModules } from "@/lib/modules";
 import { useAppTheme } from "@/theme";
 
-type MoreItem = { href: Href; label: MessageKey; icon: IconName };
+type MoreItem = { href: Href; label: MessageKey; icon: IconName; module?: AppModule };
 
 /**
  * Te same grupy i kolejność co „Więcej” w panelu web (navigation.ts: Trening · Zdrowie i cele · Narzędzia i konto).
@@ -18,10 +20,10 @@ const groups: { label: MessageKey; items: MoreItem[] }[] = [
   {
     label: "nav.groupTraining",
     items: [
-      { href: "/plan", label: "nav.plan", icon: "plan" },
-      { href: "/silownia", label: "nav.strength", icon: "strength" },
-      { href: "/starty", label: "nav.races", icon: "races" },
-      { href: "/wiecej/buty", label: "nav.shoes", icon: "shoes" },
+      { href: "/plan", label: "nav.plan", icon: "plan", module: "running" },
+      { href: "/silownia", label: "nav.strength", icon: "strength", module: "strength" },
+      { href: "/starty", label: "nav.races", icon: "races", module: "running" },
+      { href: "/wiecej/buty", label: "nav.shoes", icon: "shoes", module: "running" },
     ],
   },
   {
@@ -95,10 +97,15 @@ function MoreGroup({ label, items }: { label: MessageKey | null; items: MoreItem
 }
 
 export default function MoreScreen() {
+  const { modules } = useModules();
+  // Wyłączony moduł tylko znika z menu (adresy działają, dane zostają); grupa bez pozycji znika razem z nimi.
+  const visible = groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => isModuleVisible(modules, item.module)) }))
+    .filter((group) => group.items.length > 0);
   return (
     <Screen>
       <AppText tone="muted">{t("panel.more.lead")}</AppText>
-      {groups.map((group) => (
+      {visible.map((group) => (
         <MoreGroup key={group.label} label={group.label} items={group.items} />
       ))}
       {devItems.length > 0 ? <MoreGroup label={null} items={devItems} /> : null}

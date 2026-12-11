@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultModules, normalizeModules, toggleModule } from "./app-modules";
+import { defaultModules, effectiveModules, isModuleVisible, normalizeModules, toggleModule } from "./app-modules";
 
 describe("app modules", () => {
   it("derives defaults from the account type", () => {
@@ -18,5 +18,15 @@ describe("app modules", () => {
     expect(toggleModule(["running"], "strength", true)).toEqual(["running", "strength"]);
     expect(toggleModule(["strength", "running"], "running", false)).toEqual(["strength"]);
     expect(toggleModule(["running"], "running", true)).toEqual(["running"]);
+  });
+  it("uses the choice, else the account-type default", () => {
+    expect(effectiveModules(["strength"], "runner")).toEqual(["strength"]);
+    expect(effectiveModules([], "runner")).toEqual([]);
+    expect(effectiveModules(null, "lifestyle")).toEqual(["nutrition"]);
+  });
+  it("shows module-less items always and module items only when on", () => {
+    expect(isModuleVisible([], undefined)).toBe(true);
+    expect(isModuleVisible(["running"], "strength")).toBe(false);
+    expect(isModuleVisible(["running", "strength"], "strength")).toBe(true);
   });
 });
