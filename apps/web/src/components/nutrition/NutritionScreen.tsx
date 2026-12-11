@@ -127,7 +127,8 @@ export function NutritionScreen() {
             {today ? <BackfillCard today={today} repos={repos} onPick={setPicked} /> : null}
             <WeekSummaryCard data={data} repos={repos} health={states ? states.health_data.granted : false} />
           </ConsentGate>
-          <ConsentGate purpose="health_data">
+          {/* Druga zgoda dopiero po włączeniu dziennika żywienia: jedna karta zgody naraz, nie dwie. */}
+          <ConsentGate purpose="health_data" fallback={states && !states.nutrition_data.granted ? null : undefined}>
             <WellnessCard key={`wellness-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
           </ConsentGate>
         </div>
