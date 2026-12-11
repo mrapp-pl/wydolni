@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 import { router } from "expo-router";
+import { APP_MODULES, defaultModules, toggleModule, type AppModule } from "@wydolni/core/app-modules";
 import { isAllowedBirthYear } from "@wydolni/core/athlete";
 import { todayLocal } from "@wydolni/core/calendar";
 import { RECORDED_DOCUMENTS, type LegalDocument } from "@wydolni/core/legal-documents";
@@ -24,8 +25,10 @@ import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
+import { MODULE_LABELS } from "@/components/settings/ModulesSettings";
 import { useAccount } from "@/lib/account";
 import { store } from "@/lib/data";
+import { refreshModules, saveModules } from "@/lib/modules";
 import { supabase } from "@/lib/supabase";
 
 const USER_TYPES: UserType[] = ["runner", "lifestyle", "both"];
@@ -51,6 +54,10 @@ export default function WelcomeScreen() {
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [userType, setUserType] = useState<UserType | null>(null);
   const [goal, setGoal] = useState<StartGoal | null>(null);
+  // Moduły: do pierwszej zmiany podpowiadane z trybu konta (siłownia i podopieczni tylko po jawnym wyborze).
+  const [modulesPicked, setModules] = useState<AppModule[]>([]);
+  const [modulesTouched, setModulesTouched] = useState(false);
+  const modules = modulesTouched ? modulesPicked : defaultModules(userType);
   const [consents, setConsents] = useState({ health_data: false, nutrition_data: false });
   const [pendingDocs, setPendingDocs] = useState<readonly LegalDocument[]>(RECORDED_DOCUMENTS);
   const [docsAccepted, setDocsAccepted] = useState(false);
@@ -101,6 +108,8 @@ export default function WelcomeScreen() {
     setFailed(false);
     try {
       await createProfileRepo(store).save({ birthYear: year, ageConfirmed: true, userType, startGoal: goal });
+      await saveModules(modules);
+      await refreshModules();
       await recordAcceptances(supabase, pendingDocs);
       setPendingDocs([]);
       for (const purpose of PURPOSES) {
@@ -182,6 +191,25 @@ export default function WelcomeScreen() {
             ))}
             <Choice selected={goal === null} label={t("auth.onboarding.goal.none")} onPress={() => setGoal(null)} />
           </View>
+        </Section>
+      </Card>
+      <Card>
+        <Section title={t("auth.onboarding.modules.title")} lead={t("auth.onboarding.modules.lead")}>
+          {APP_MODULES.map((module) => (
+            <View key={module} style={{ gap: space.xs }}>
+              <SwitchRow
+                label={t(MODULE_LABELS[module].label)}
+                value={modules.includes(module)}
+                onChange={(on) => {
+                  setModulesTouched(true);
+                  setModules(toggleModule(modules, module, on));
+                }}
+              />
+              <AppText variant="caption" tone="muted">
+                {t(MODULE_LABELS[module].hint)}
+              </AppText>
+            </View>
+          ))}
         </Section>
       </Card>
       <Card>

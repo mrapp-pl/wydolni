@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { saveModules, useModules } from "@/lib/modules";
 import { useUserType } from "@/lib/user-type";
 
-const LABELS: Record<AppModule, { label: Parameters<typeof t>[0]; hint: Parameters<typeof t>[0] }> = {
+export const MODULE_LABELS: Record<AppModule, { label: Parameters<typeof t>[0]; hint: Parameters<typeof t>[0] }> = {
   running: { label: "settings.modulesChoice.running", hint: "settings.modulesChoice.runningHint" },
   nutrition: { label: "settings.modulesChoice.nutrition", hint: "settings.modulesChoice.nutritionHint" },
   strength: { label: "settings.modulesChoice.strength", hint: "settings.modulesChoice.strengthHint" },
@@ -36,8 +36,8 @@ export function ModulesSection() {
                 onChange={(e) => saveModules(toggleModule(current, module, e.target.checked))}
               />
               <span className="flex flex-col">
-                <span className="text-md font-medium text-ink">{t(LABELS[module].label)}</span>
-                <span className="text-sm text-muted">{t(LABELS[module].hint)}</span>
+                <span className="text-md font-medium text-ink">{t(MODULE_LABELS[module].label)}</span>
+                <span className="text-sm text-muted">{t(MODULE_LABELS[module].hint)}</span>
               </span>
             </label>
           </li>

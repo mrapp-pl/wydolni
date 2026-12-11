@@ -100,7 +100,7 @@ export const plAuth = {
   },
   onboarding: {
     title: "Witaj w Wydolni",
-    lead: "Pięć krótkich kroków i zaczynamy. Zmienisz to później w Profilu i Ustawieniach.",
+    lead: "Sześć krótkich kroków i zaczynamy. Zmienisz to później w Profilu i Ustawieniach.",
     step: "Krok {n} z {total}",
     age: {
       title: "Wiek",
@@ -126,6 +126,10 @@ export const plAuth = {
         maintain_weight: "Utrzymać wagę",
         get_fit: "Poprawić formę",
       },
+    },
+    modules: {
+      title: "Z czego korzystasz?",
+      lead: "Wyłączony moduł znika z menu, ale nic się nie kasuje — zmienisz to w Ustawieniach.",
     },
     consents: {
       title: "Dane o zdrowiu",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultModules, normalizeModules, toggleModule } from "./app-modules";
+import { defaultModules, effectiveModules, normalizeModules, toggleModule } from "./app-modules";
 
 describe("app modules", () => {
   it("derives defaults from the account type", () => {
@@ -18,5 +18,11 @@ describe("app modules", () => {
     expect(toggleModule(["running"], "strength", true)).toEqual(["running", "strength"]);
     expect(toggleModule(["strength", "running"], "running", false)).toEqual(["strength"]);
     expect(toggleModule(["running"], "running", true)).toEqual(["running"]);
+  });
+  it("prefers an explicit choice over the account type, even an empty one", () => {
+    expect(effectiveModules(["strength"], "runner")).toEqual(["strength"]);
+    expect(effectiveModules([], "both")).toEqual([]);
+    expect(effectiveModules(null, "lifestyle")).toEqual(["nutrition"]);
+    expect(effectiveModules(undefined, null)).toEqual(["running", "nutrition"]);
   });
 });

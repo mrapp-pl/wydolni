@@ -5,6 +5,7 @@ import { fontSize, nativeFontFamily } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useReportTabBarHeight } from "@/components/ui/Toast";
+import { useModules } from "@/lib/modules";
 import { useAppTheme } from "@/theme";
 
 function tabIcon(name: IconName) {
@@ -45,6 +46,7 @@ function MeasuredTabBar(props: BottomTabBarProps) {
  */
 export default function TabsLayout() {
   const { c } = useAppTheme();
+  const { modules } = useModules();
   return (
     <Tabs
       tabBar={(props) => <MeasuredTabBar {...props} />}
@@ -59,7 +61,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: t("nav.today"), tabBarIcon: tabIcon("today") }} />
       <Tabs.Screen name="kalendarz" options={{ title: t("nav.calendar"), tabBarIcon: tabIcon("calendar") }} />
-      <Tabs.Screen name="zywienie" options={{ title: t("nav.nutrition"), tabBarIcon: tabIcon("nutrition") }} />
+      <Tabs.Screen name="zywienie" options={{ title: t("nav.nutrition"), tabBarIcon: tabIcon("nutrition"), ...(modules.includes("nutrition") ? {} : { href: null }) }} />
       <Tabs.Screen name="dziennik" options={{ title: t("nav.journal"), tabBarIcon: tabIcon("journal") }} />
       <Tabs.Screen name="plan" options={{ title: t("nav.plan"), tabBarIcon: tabIcon("plan"), href: null }} />
       <Tabs.Screen name="cele" options={{ title: t("nav.goals"), tabBarIcon: tabIcon("goals"), href: null }} />

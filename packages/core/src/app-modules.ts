@@ -29,3 +29,8 @@ export function toggleModule(current: readonly AppModule[], module: AppModule, o
   else picked.delete(module);
   return APP_MODULES.filter((m) => picked.has(m));
 }
+
+/** Moduły w użyciu: jawny wybór, a bez niego podpowiedź z trybu konta (siłownia i podopieczni tylko po jawnym wyborze). */
+export function effectiveModules(chosen: readonly AppModule[] | null | undefined, type: ModuleUserType | null | undefined): AppModule[] {
+  return chosen ? [...chosen] : defaultModules(type);
+}
