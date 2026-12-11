@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 // Main strength path in local mode (no login): empty states -> coach writes a week -> athlete ticks sets.
-// The "coach sees plan vs done" step is added when the execution view (#2021) lands on main.
+// Last step: the coach sees plan vs done on the execution view (#2021), reads the athlete's note and replies.
 // Screenshots (light/dark/390/desktop) go to test-results/strength/ when STRENGTH_SHOTS=1.
 const OUT = join(process.cwd(), "test-results", "strength");
 const SHOTS = process.env.STRENGTH_SHOTS === "1";
@@ -102,4 +102,32 @@ test("strength: empty states, coach writes a week, athlete ticks sets", async ({
   // The tick survives a reload (data lives on the device).
   await page.reload();
   await expect(page.getByText("Zrobione zgodnie z planem").first()).toBeVisible();
+
+  // Athlete leaves a note for the coach on the exercise.
+  await page.getByRole("button", { name: /notatk/i }).first().click();
+  const note = page.getByLabel("Notatka dla trenera").first();
+  await note.fill("Maszyna zamiast sztangi, lekko w prawym biodrze");
+  await note.blur();
+  await expect(page.getByText("Notatka zapisana").first()).toBeVisible();
+
+  // Coach: execution view shows plan next to what was done, in words (colour is never the only signal).
+  await page.goto("/app/trener/silowy/wykonanie");
+  // NOTE: the exercise name is a <p>, not a heading, on the execution view (reported on #2028); switch to a heading query when fixed.
+  await expect(page.getByText("Hip thrust", { exact: true })).toBeVisible();
+  await expect(page.getByText("Plan:").first()).toBeVisible();
+  await expect(page.getByText("Wykonanie:").first()).toBeVisible();
+  await expect(page.getByText("Maszyna zamiast sztangi, lekko w prawym biodrze")).toBeVisible();
+  await expect(page.getByText("Czeka na odpowiedź").first()).toBeVisible();
+  await noHorizontalScroll(page);
+  await shot(page, "coach-execution");
+
+  // Coach replies; the reply is saved and survives a reload.
+  const reply = page.getByLabel("Twoja odpowiedź").first();
+  await reply.fill("Ok, zostań przy maszynie; biodro daj znać za tydzień");
+  await page.getByRole("button", { name: "Zapisz odpowiedź" }).first().click();
+  await expect(page.getByText("Odpowiedź zapisana.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Twoja odpowiedź").first()).toHaveValue("Ok, zostań przy maszynie; biodro daj znać za tydzień");
+  await expect(page.getByText("Czeka na odpowiedź")).toHaveCount(0);
+  await shot(page, "coach-execution-replied");
 });
