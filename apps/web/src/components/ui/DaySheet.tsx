@@ -4,8 +4,8 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 
 /**
  * Day detail container: a bottom sheet on a phone, a side panel from `wide` (app direction §5.2, §6).
- * Built on the native `<dialog>` (modal): focus is trapped, Escape and the backdrop close it, focus returns to the
- * opener. Controlled by `open` + `onClose`. The content is a slot; the title names the day ("sobota, 5 grudnia").
+ * Built on the native `<dialog>` (modal): focus is trapped, Escape and the backdrop close it. Focus moves to the close button on open and returns to
+ * the opener on close (explicit, tested). Controlled by `open` + `onClose`. The content is a slot; the title names the day ("sobota, 5 grudnia").
  */
 export function DaySheet({
   open,
@@ -21,13 +21,26 @@ export function DaySheet({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      const active = document.activeElement;
+      opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+      dialog.showModal();
+      // Explicit, so entry does not depend on the browser's autofocus choice: the close button is first in tab order.
+      closeRef.current?.focus();
+    }
+    if (!open && dialog.open) {
+      dialog.close();
+      const back = opener.current;
+      opener.current = null;
+      if (back?.isConnected) back.focus();
+    }
   }, [open]);
 
   return (
@@ -49,6 +62,7 @@ export function DaySheet({
             {title}
           </h2>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label={closeLabel}

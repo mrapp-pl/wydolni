@@ -3,11 +3,11 @@
 
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { PanResponder, Pressable, RefreshControl, View } from "react-native";
+import { PanResponder, Pressable, View } from "react-native";
 import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { isHorizontalDrag, showTodayButton, swipeStep } from "@wydolni/core/calendar-nav";
 import { addDays, localDay } from "@wydolni/core/local-day";
-import { type NutritionCalendarCell, type NutritionCalendarMonth, calendarWeekOf, calendarWeekSummary, kcalBarFraction } from "@wydolni/core/nutrition-calendar";
+import { type NutritionCalendarCell, type NutritionCalendarMonth, calendarWeekOf, calendarWeekSummary, kcalBarFraction, statusMark } from "@wydolni/core/nutrition-calendar";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
 import { loadMonth } from "@wydolni/data/nutrition-calendar-load";
 import { createWellnessRepo } from "@wydolni/data/wellness";
@@ -18,12 +18,14 @@ import { useConsents } from "@/components/legal/useConsents";
 import { fmt } from "@/components/nutrition/parts";
 import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { DayStatusStrip } from "@/components/calendar/DayStatusStrip";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Screen } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { Segmented } from "@/components/ui/Segmented";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { store } from "@/lib/data";
@@ -148,7 +150,7 @@ function CalendarBody() {
   );
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
       <View accessibilityRole="toolbar" accessibilityLabel={view === "week" ? t("nutrition.calendar.weekNav") : t("nutrition.calendar.monthNav")} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
         {navButton(-1, view === "week" ? "prevWeek" : "prev")}
         <AppText variant="title" style={{ flex: 1, textAlign: "center" }}>
@@ -224,6 +226,7 @@ function CalendarBody() {
                     >
                       <AppText variant="caption" importantForAccessibility="no-hide-descendants">
                         {String(Number(cell.date.slice(8)))}
+                        {statusMark(cell)}
                       </AppText>
                       <View importantForAccessibility="no-hide-descendants" style={{ width: "70%", height: 4, borderRadius: radius.pill, backgroundColor: c.line, overflow: "hidden" }}>
                         <View style={{ width: `${Math.round(kcalBarFraction(cell) * 100)}%`, height: 4, backgroundColor: c.ink }} />
@@ -260,6 +263,7 @@ function CalendarBody() {
         {sheetCell && sheetDay ? (
           <>
             <AppText variant="title">{formatDayLabel(sheetDay, "weekdayDate")}</AppText>
+            <DayStatusStrip cell={sheetCell} health={health === true} />
             <View style={{ gap: space.xs }}>
               {dayLines(sheetCell, health === true).map((line) => (
                 <AppText key={line}>{line}</AppText>

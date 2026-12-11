@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { ChipLink } from "@/components/ui/ChipLink";
 import { useSyncExternalStore } from "react";
 import { parseFavourites } from "@wydolni/core/calc-favourites";
@@ -13,15 +14,10 @@ export function FavouriteButton({ id, known, labels }: { id: string; known: read
   const set = new Set(known);
   const on = parseFavourites(raw, set).includes(id);
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={() => saveToggledFavourite(id, set)}
-      className="flex min-h-11 w-fit items-center gap-2 rounded-pill bg-lane px-4 text-sm font-medium text-ink hover:bg-line"
-    >
+    <Button variant="secondary" aria-pressed={on} onClick={() => saveToggledFavourite(id, set)} className="w-fit">
       <Icon name="star" size={18} fill={on ? "currentColor" : "none"} />
       {on ? labels.remove : labels.add}
-    </button>
+    </Button>
   );
 }
 

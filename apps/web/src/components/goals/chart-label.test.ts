@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trendChartFullLabel, trendChartLabel } from "./chart-label";
+import { trendChartFullLabel, trendChartLabel, trendChartRows } from "./chart-label";
 
 const f = (v: number) => `${v} kg`;
 
@@ -29,5 +29,25 @@ describe("trendChartFullLabel", () => {
   });
   it("jedna seria = to samo co trendChartLabel", () => {
     expect(trendChartFullLabel("Waga", [{ label: "Waga", values: [80, 81] }], f)).toBe(trendChartLabel("Waga", [80, 81], f));
+  });
+});
+
+describe("trendChartRows", () => {
+  const days = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"];
+  it("one row per day with a value; empty days are skipped", () => {
+    const rows = trendChartRows(
+      days,
+      [
+        { label: "Waga", values: [80, null, 81, null] },
+        { label: "Trend", values: [80, null, null, null] },
+      ],
+      f,
+      (d) => d.slice(8),
+    );
+    expect(rows).toEqual(["01: Waga 80 kg; Trend 80 kg", "03: Waga 81 kg"]);
+  });
+  it("counts exactly the non-null values of a single series", () => {
+    const values = [1, null, 3, 4];
+    expect(trendChartRows(days, [{ label: "A", values }], f, (d) => d)).toHaveLength(3);
   });
 });

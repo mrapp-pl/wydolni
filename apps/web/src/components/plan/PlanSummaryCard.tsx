@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useTransientState } from "@/components/ui/useTransientState";
 import { repos } from "./data";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
-const km = (n: number) => String(n).replace(".", ",");
+const km = (n: number) => formatDecimalTrim(n, 2);
 
 /** Sama karta (bez danych): liczby planu + tekst do skopiowania. */
 export function PlanSummaryView({ summary }: { summary: PlanSummary }) {

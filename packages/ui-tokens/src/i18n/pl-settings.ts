@@ -1,6 +1,19 @@
 // Teksty modułu „settings” (Ustawienia: Twoje dane, Wygląd) (PL). Osobny plik, żeby równoległe sesje nie edytowały jednego pliku.
 export const plSettings = {
   lead: "Konto, dane, zgody i wygląd aplikacji.",
+  modulesChoice: {
+    title: "Moduły",
+    lead: "Wybierz, z czego korzystasz. Wyłączony moduł znika z menu, ale nic się nie kasuje — włączysz go z powrotem w każdej chwili.",
+    running: "Bieganie",
+    runningHint: "Plan, starty, buty",
+    nutrition: "Żywienie",
+    nutritionHint: "Jedzenie i kalendarz posiłków",
+    strength: "Siłownia",
+    strengthHint: "Trening siłowy: plan, serie, notatki",
+    coach: "Prowadzę podopiecznych",
+    coachHint: "Panel trenera",
+    saved: "Zapisane w tej przeglądarce.",
+  },
   data: {
     title: "Twoje dane",
     localWeb:

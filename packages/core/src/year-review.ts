@@ -100,3 +100,14 @@ export function yearRecords(activities: readonly RecordActivity[], year: number)
   const prefix = `${year}-`;
   return personalRecords(activities.filter((a) => a.local_date.startsWith(prefix)));
 }
+
+/**
+ * Review year to promote on Today: only in December and January, and only when that year has at least one
+ * shareable run. Returns the year, or null when the "Your year" link should stay hidden.
+ */
+export function yearPromoYear(today: string, activities: readonly YearActivity[]): number | null {
+  const month = today.slice(5, 7);
+  if (month !== "12" && month !== "01") return null;
+  const year = defaultReviewYear(today);
+  return yearReview(activities, year).runs > 0 ? year : null;
+}

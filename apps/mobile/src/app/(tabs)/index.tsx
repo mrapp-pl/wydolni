@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
-import { RefreshControl, View } from "react-native";
+import { View } from "react-native";
 import { space } from "@wydolni/ui-tokens";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { createConsentsRepo } from "@wydolni/data/consents";
@@ -20,11 +20,15 @@ import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { LastWeekCard } from "@/components/plan/LastWeekCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
+import { BreakReturnCard } from "@/components/plan/BreakReturnCard";
 import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
+import { MoodCard } from "@/components/plan/MoodCard";
+import { StepsWeekCard } from "@/components/plan/StepsWeekCard";
 import { ShareTextButton } from "@/components/plan/ShareTextButton";
+import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
@@ -41,6 +45,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { Screen } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { RefreshStatus } from "@/components/ui/RefreshStatus";
 import { useAppTheme } from "@/theme";
 
@@ -88,6 +93,7 @@ export default function TodayScreen() {
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
   const [firstRunSkipped, setFirstRunSkipped] = useState<boolean | null>(null);
   const [streakHelpOpen, setStreakHelpOpen] = useState(false);
+  const [breakShown, setBreakShown] = useState(false);
   const [icsNote, setIcsNote] = useState<string | null>(null);
   useEffect(() => {
     readFirstRunDismissed().then(setFirstRunSkipped, () => setFirstRunSkipped(false));
@@ -168,7 +174,7 @@ export default function TodayScreen() {
   const mode = data.athlete.profile?.user_type ?? "both";
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
       <View style={{ gap: space.xs }}>
         <AppText tone="muted">
           {weekdayLong(today)}, {dayMonth(today)}
@@ -186,14 +192,17 @@ export default function TodayScreen() {
       <TodayFoodCard today={today} />
       <YesterdayNudgeCard today={today} />
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
+      {data.wellnessRows ? <MoodCard today={today} /> : null}
       {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
+      {data.wellnessRows ? <StepsWeekCard today={today} /> : null}
       {data.athlete.zones.t10k === null ? (
         <Card>
           <AppText>{t("plan.today.profileHint")}</AppText>
           <Button label={t("plan.today.openProfile")} variant="secondary" onPress={() => router.navigate("/wiecej/profil")} />
         </Card>
       ) : null}
-      <AdherenceCard today={today} onApplied={reload} />
+      <BreakReturnCard today={today} onApplied={reload} onVisible={setBreakShown} />
+      {breakShown ? null : <AdherenceCard today={today} onApplied={reload} />}
       <Card>
         <AppText variant="title">{t("plan.today.planned")}</AppText>
         {todays.length > 0 ? (
@@ -235,6 +244,7 @@ export default function TodayScreen() {
         {icsNote ? <ErrorText>{icsNote}</ErrorText> : null}
       </Card>
       <ReluctanceCard />
+      {mode !== "lifestyle" && (today.slice(5, 7) === "12" || today.slice(5, 7) === "01") ? <YearPromoCard today={today} /> : null}
       <Card>
         <AppText variant="title">{t("plan.today.nextRace")}</AppText>
         {next ? (

@@ -1,7 +1,9 @@
 // Posiłki dnia na telefonie: pory z oceną 1–10, edycja i usuwanie wpisów, kopiowanie z wczoraj, zapis pory jako szablonu.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { approxDuration } from "@wydolni/core/time";
+import { mealTimeline } from "@wydolni/core/meal-timeline";
 import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { type AmountUnit, amountUnits, rescaleMealValues } from "@wydolni/core/meals";
@@ -10,10 +12,13 @@ import { foodEntry, type MealGroup } from "@wydolni/data/nutrition-day";
 import { space } from "@wydolni/ui-tokens";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { attempt } from "@wydolni/data/attempt";
 import { Button } from "@/components/ui/Button";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useFieldChain } from "@/components/ui/keyboard";
+import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 import { CopyFromDay } from "./CopyFromDay";
 import { Chips, Row, fmt, readNumber } from "./parts";
@@ -52,6 +57,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const p = readNumber(protein, 0, 1000);
   const c = readNumber(carbs, 0, 1000);
   const fa = readNumber(fat, 0, 1000);
+  const [failed, setFailed] = useState(false);
   const a = readNumber(amount, 0.1, 5000);
   const k = readNumber(kcal, 0, 10000);
   const entry = food && a !== null && !Number.isNaN(a) ? foodEntry(food, a, unit) : null;
@@ -61,18 +67,22 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
     setTried(true);
     if (!day) return;
     const base = { ...mealToItem(meal), day, meal_type: mealType };
+    let write: () => Promise<unknown>;
     if (food) {
       if (!entry) return;
-      await repo.updateMeal(meal.id, { ...base, name: food.name, ...entry });
+      write = () => repo.updateMeal(meal.id, { ...base, name: food.name, ...entry });
     } else if (isRecipe) {
       if (sv === null || Number.isNaN(sv)) return;
       const scaled = rescaleMealValues({ kcal: meal.kcal, protein_g: meal.protein_g, carbs_g: meal.carbs_g, fat_g: meal.fat_g }, meal.servings, sv);
-      await repo.updateMeal(meal.id, { ...base, servings: sv, amount_unit: "serving", ...scaled, kcal: scaled.kcal ?? 0 });
+      write = () => repo.updateMeal(meal.id, { ...base, servings: sv, amount_unit: "serving", ...scaled, kcal: scaled.kcal ?? 0 });
     } else {
       if (!name.trim() || k === null || Number.isNaN(k) || Number.isNaN(p) || Number.isNaN(c) || Number.isNaN(fa)) return;
-      await repo.updateMeal(meal.id, { ...base, name, kcal: k, protein_g: p, carbs_g: c, fat_g: fa });
+      write = () => repo.updateMeal(meal.id, { ...base, name, kcal: k, protein_g: p, carbs_g: c, fat_g: fa });
     }
-    onDone();
+    const result = await attempt(write);
+    // On failure the form stays open with the user's input.
+    setFailed(!result.ok);
+    if (result.ok) onDone();
   }
 
   // Android Return: name > kcal > protein > carbs > fat (custom meal); the single amount / servings field otherwise.
@@ -146,6 +156,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
           <Field label={t("nutrition.add.fat")} keyboardType="decimal-pad" numeric value={fat} onChangeText={setFat} {...chain(4)} error={tried && Number.isNaN(fa) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
         </>
       )}
+      {failed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       <Button label={t("nutrition.meals.save")} onPress={() => void save()} />
       <Button label={t("nutrition.cancel")} variant="secondary" onPress={onDone} />
     </View>
@@ -157,7 +168,9 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
   const [copyWhat, setCopyWhat] = useState<"all" | MealType>("all");
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
   const [templateName, setTemplateName] = useState("");
+  const [view, setView] = useState<"list" | "timeline">("list");
   const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const toast = useToast();
 
   async function copyAcross(direction: "fromYesterday" | "toTomorrow") {
@@ -173,10 +186,13 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
         message: done,
         undoLabel: t("common.undo"),
         onUndo: () =>
-          void repo.removeMeals(ids).then(() => {
-            setStatus(null);
-            onSaved();
-          }),
+          void repo
+            .removeMeals(ids)
+            .then(() => {
+              setStatus(null);
+              onSaved();
+            })
+            .catch(() => setError(t("common.undoError"))),
       });
     }
     onSaved();
@@ -184,11 +200,45 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
 
   async function saveTemplate(group: MealGroup) {
     const name = templateName.trim() || t(`nutrition.meals.types.${group.type}`);
-    await repo.saveTemplate(name, group.type, group.meals.map(mealToItem));
+    const result = await attempt(() => repo.saveTemplate(name, group.type, group.meals.map(mealToItem)));
+    if (!result.ok) {
+      setError(t("common.saveError"));
+      return;
+    }
+    setError(null);
     setTemplateFor(null);
     setStatus(t("nutrition.meals.templateSaved", { name }));
     onSaved();
   }
+
+  function renderMeal(m: Meal) {
+    return editing === m.id ? (
+      <MealEdit
+        key={m.id}
+        meal={m}
+        foods={foods}
+        repo={repo}
+        onDone={() => {
+          setEditing(null);
+          onSaved();
+        }}
+      />
+    ) : (
+      <Row
+        key={m.id}
+        title={m.name}
+        detail={amountText(m)}
+        value={t("nutrition.kcal", { value: fmt(m.kcal ?? 0, 0) })}
+        onEdit={() => setEditing(m.id)}
+        editLabel={t("nutrition.meals.edit", { name: m.name })}
+        removeLabel={t("nutrition.removeItem", { name: m.name })}
+        onRemove={() => onRemove(m)}
+      />
+    );
+  }
+
+  // Timeline: every meal of the day in type order (so untimed ones keep it), grouped by the time eaten. Kept in memory only.
+  const timeline = useMemo(() => mealTimeline(groups.flatMap((g) => g.meals)), [groups]);
 
   return (
     <Card>
@@ -199,7 +249,54 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
           <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyAcross("fromYesterday")} />
         </View>
       ) : null}
-      {groups.map((g) => {
+      {groups.length > 0 ? (
+        <Segmented
+          label={t("nutrition.meals.view.label")}
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "list", label: t("nutrition.meals.view.list") },
+            { value: "timeline", label: t("nutrition.meals.view.timeline") },
+          ]}
+        />
+      ) : null}
+      {view === "timeline" && groups.length > 0 ? (
+        <View style={{ gap: space.md }}>
+          {timeline.blocks.map((b) => {
+            const gap = b.gapBeforeMinutes === null ? null : approxDuration(b.gapBeforeMinutes * 60, 1);
+            return (
+              <View key={b.minutes} style={{ gap: space.xs }}>
+                {gap ? (
+                  <AppText variant="caption" tone={b.longGapBefore ? "ink" : "muted"}>
+                    {t("nutrition.meals.timeline.gap", { duration: gap.hours === 0 ? t("plan.week.minutes", { min: gap.minutes }) : gap.minutes === 0 ? t("plan.week.hours", { h: gap.hours }) : t("plan.week.hoursMinutes", { h: gap.hours, min: gap.minutes }) })}
+                  </AppText>
+                ) : null}
+                <View accessibilityRole="header" accessibilityLabel={t("nutrition.meals.timeline.blockLabel", { time: b.time })} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                  <AppText variant="label" style={{ flex: 1 }}>
+                    {b.time}
+                  </AppText>
+                  <AppText variant="number" tone="muted" numberOfLines={1} adjustsFontSizeToFit>
+                    {t("nutrition.kcal", { value: fmt(b.totals.kcal, 0) })}
+                  </AppText>
+                </View>
+                <AppText variant="caption" tone="muted">
+                  {t("nutrition.macroLine", { protein: fmt(b.totals.proteinG), carbs: fmt(b.totals.carbsG), fat: fmt(b.totals.fatG) })}
+                </AppText>
+                {b.meals.map((m) => renderMeal(m))}
+              </View>
+            );
+          })}
+          {timeline.untimed.length > 0 ? (
+            <View style={{ gap: space.xs }}>
+              <AppText variant="label" accessibilityRole="header">
+                {t("nutrition.meals.timeline.untimed")}
+              </AppText>
+              {timeline.untimed.map((m) => renderMeal(m))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      {view === "list" ? groups.map((g) => {
         const reasons = mealBalanceNotes(g.score);
         return (
           <View key={g.type} style={{ gap: space.xs }}>
@@ -216,31 +313,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
                 {reasons.map((code) => t(`nutrition.quality.reasons.${code}`)).join(" · ")}
               </AppText>
             ) : null}
-            {g.meals.map((m) =>
-              editing === m.id ? (
-                <MealEdit
-                  key={m.id}
-                  meal={m}
-                  foods={foods}
-                  repo={repo}
-                  onDone={() => {
-                    setEditing(null);
-                    onSaved();
-                  }}
-                />
-              ) : (
-                <Row
-                  key={m.id}
-                  title={m.name}
-                  detail={amountText(m)}
-                  value={t("nutrition.kcal", { value: fmt(m.kcal ?? 0, 0) })}
-                  onEdit={() => setEditing(m.id)}
-                  editLabel={t("nutrition.meals.edit", { name: m.name })}
-                  removeLabel={t("nutrition.removeItem", { name: m.name })}
-                  onRemove={() => onRemove(m)}
-                />
-              ),
-            )}
+            {g.meals.map((m) => renderMeal(m))}
             {templateFor === g.type ? (
               <View style={{ gap: space.sm }}>
                 <Field label={t("nutrition.meals.templateName")} value={templateName} placeholder={t(`nutrition.meals.types.${g.type}`)} onChangeText={setTemplateName} />
@@ -260,7 +333,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
             )}
           </View>
         );
-      })}
+      }) : null}
       <View style={{ gap: space.sm }}>
         <Chips
           label={t("nutrition.meals.copyWhat")}
@@ -272,6 +345,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
         <Button label={t("nutrition.meals.copyToTomorrow")} variant="secondary" onPress={() => void copyAcross("toTomorrow")} />
         <CopyFromDay day={day} repo={repo} what={copyWhat} onCopied={(ids) => finishCopy(ids, tp("nutrition.meals.copied", ids.length))} />
       </View>
+      {error ? <ErrorText>{error}</ErrorText> : null}
       {status ? (
         <AppText accessibilityLiveRegion="polite">{status}</AppText>
       ) : null}

@@ -9,6 +9,7 @@ import { defaultReviewYear, reviewYears, yearRecords, yearReview } from "@wydoln
 import { toYearActivity } from "@wydolni/data/year-activity";
 import { space } from "@wydolni/ui-tokens";
 import { type MessageKey, t } from "@wydolni/ui-tokens/i18n";
+import { FormPredictionsCard } from "@/components/journal/FormPredictionsCard";
 import { useActivities } from "@/components/journal/useJournal";
 import { Chips, fmt } from "@/components/nutrition/parts";
 import { dayMonth } from "@/components/plan/format";
@@ -19,6 +20,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Screen } from "@/components/ui/Screen";
+import { MonthBars } from "@/components/journal/MonthBars";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { Stat } from "@/components/ui/Stat";
 
 const monthName = (m: number) => t(`plan.monthName.m${m}` as MessageKey);
@@ -26,7 +29,7 @@ const monthName = (m: number) => t(`plan.monthName.m${m}` as MessageKey);
 /** „Twój rok” na telefonie: tylko do odczytu, prywatne, bez udostępniania. Liczby z `@wydolni/core/year-review` (bez Stravy). */
 export default function YearRoute() {
   const router = useRouter();
-  const { rows, failed, retry } = useActivities();
+  const { rows, failed, retry, refresh, refreshing } = useActivities();
   const [picked, setPicked] = useState<number | null>(null);
   if (!rows) {
     return <Screen>{failed ? <LoadErrorState onRetry={retry} /> : <LoadingState shape="cards" />}</Screen>;
@@ -42,7 +45,7 @@ export default function YearRoute() {
   const timeline = TIMELINE_DISTANCES.map((id) => ({ id, points: prTimeline(rows, id) })).filter((l) => l.points.length >= 2);
 
   return (
-    <Screen>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
       {years.length > 1 ? (
         <Chips label={t("journal.year.pick")} options={years.map((y) => ({ value: String(y), label: String(y) }))} value={String(year)} onChange={(v) => setPicked(Number(v))} />
       ) : null}
@@ -81,12 +84,7 @@ export default function YearRoute() {
             <AppText variant="title" accessibilityRole="header">
               {t("journal.year.months")}
             </AppText>
-            {r.monthlyKm.map((km, i) => (
-              <View key={i} style={{ flexDirection: "row", justifyContent: "space-between" }} accessible accessibilityLabel={`${monthName(i + 1)}: ${formatKm(km)} km`}>
-                <AppText>{monthName(i + 1)}</AppText>
-                <AppText tone={km > 0 ? undefined : "muted"}>{formatKm(km)} km</AppText>
-              </View>
-            ))}
+            <MonthBars monthlyKm={r.monthlyKm} monthName={monthName} />
           </Card>
 
           <Card>
@@ -109,6 +107,8 @@ export default function YearRoute() {
               })
             )}
           </Card>
+
+          <FormPredictionsCard activities={rows} today={today} />
 
           <Card testID="pr-timeline">
             <AppText variant="title" accessibilityRole="header">

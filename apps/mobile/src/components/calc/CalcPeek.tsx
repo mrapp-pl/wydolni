@@ -99,7 +99,7 @@ export function CalcPeekFrame({ children }: { children: (scroll: ScrollProps) =>
             }}
           >
             <View style={{ flex: 1, minWidth: 0 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              <AppText variant="caption" tone="muted" numberOfLines={1}>
+              <AppText variant="caption" tone="muted" numberOfLines={2}>
                 {peek.label}
               </AppText>
               <BigNumber value={peek.value} unit={peek.unit} size="tile" />

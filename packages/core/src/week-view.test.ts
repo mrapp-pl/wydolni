@@ -35,4 +35,13 @@ describe("weekView", () => {
     const v = weekView({ ...base, planned: [{ date: "2026-12-01", km: NaN }, { date: "2026-12-14", km: 9 }], done: [{ date: "2026-12-01", km: -3 }] });
     expect(v.empty).toBe(true);
   });
+
+  it("marks days with logged meals and ignores dates outside the week", () => {
+    const v = weekView({ ...base, planned: [], done: [], loggedDates: ["2026-12-01", "2026-12-01", "2026-12-20"] });
+    expect(v.days.filter((d) => d.mealsLogged).map((d) => d.date)).toEqual(["2026-12-01"]);
+  });
+
+  it("has no logged marks when loggedDates is not given", () => {
+    expect(weekView({ ...base, planned: [], done: [] }).days.every((d) => !d.mealsLogged)).toBe(true);
+  });
 });

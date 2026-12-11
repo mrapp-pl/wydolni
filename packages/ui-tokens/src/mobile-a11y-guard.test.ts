@@ -137,4 +137,24 @@ describe("mobile accessibility guards", () => {
     expect(text).toContain("if (last) onLast();");
     expect(text).toContain("refs.current[index + 1]?.focus()");
   });
+
+  it("Choice reads its hint with the label (hints can be disabled on iOS) and sits in a labelled radiogroup", () => {
+    const parts = readFileSync(join(ROOT, "components/auth/parts.tsx"), "utf8");
+    expect(parts).toContain("accessibilityLabel={hint ? `${label}. ${hint}` : label}");
+    const witaj = readFileSync(join(ROOT, "app/witaj.tsx"), "utf8");
+    expect(witaj).toMatch(/accessibilityRole="radiogroup" accessibilityLabel=\{t\("auth\.onboarding\.type\.title"\)\}/);
+    expect(witaj).toMatch(/accessibilityRole="radiogroup" accessibilityLabel=\{t\("auth\.onboarding\.goal\.title"\)\}/);
+  });
+
+  it("LastWeekCard marks each day with a shape and a legend, not colour alone", () => {
+    const card = readFileSync(join(ROOT, "components/plan/LastWeekCard.tsx"), "utf8");
+    expect(card).toContain("complianceMark(s.status)");
+    expect(card).toContain('t("dashboard.lastWeek.marksLegend")');
+  });
+
+  it("every main tab screen supports pull-to-refresh", () => {
+    const tabs = ["app/(tabs)/index.tsx", "app/(tabs)/plan.tsx", "app/(tabs)/cele.tsx", "app/(tabs)/starty.tsx", "components/journal/JournalScreen.tsx", "components/nutrition/NutritionDay.tsx"];
+    const missing = tabs.filter((file) => !/refreshControl=\{/.test(readFileSync(join(ROOT, file), "utf8")));
+    expect(missing).toEqual([]);
+  });
 });

@@ -8,8 +8,10 @@ import {
   copySourceDays,
   defaultCopySource,
   copyYesterday,
+  fitsOwnFoods,
   fitsRemaining,
   parseMealTemplate,
+  planRangeCopy,
   rankFoods,
   templateFromEntries,
   type FoodLogEntry,
@@ -245,5 +247,74 @@ describe("copy from any earlier day", () => {
     const twice = [e("2026-12-01", "lunch", "Rice", 100, 150), e("2026-12-01", "lunch", "Rice", 100, 150), e("2026-12-07", "lunch", "Rice", 100, 150)];
     expect(copyOverlap(twice, "2026-12-01", "2026-12-07", ["lunch"])).toBe(1);
     expect(copyOverlap([e("2026-12-01", "lunch", "Rice", 100, 150), e("2026-12-07", "lunch", "Rice", 100, 200)], "2026-12-01", "2026-12-07", ["lunch"])).toBe(0);
+  });
+});
+
+describe("planRangeCopy", () => {
+  const e = (day: string, mealType: string, name: string, kcal = 100): FoodLogEntry => ({ day, mealType, foodId: null, name, grams: 100, kcal });
+  const log = [
+    e("2026-12-01", "breakfast", "Oats", 300),
+    e("2026-12-01", "dinner", "Rice", 500),
+    e("2026-12-02", "lunch", "Soup", 400),
+    // 2026-12-03 has no meals
+    e("2026-12-04", "breakfast", "Egg", 150),
+  ];
+  const base = { fromStart: "2026-12-01", days: 4, toStart: "2026-12-08" } as const;
+
+  it("shifts every day by the same offset and leaves empty source days out", () => {
+    const plan = planRangeCopy(log, { ...base, onExisting: "skip" });
+    expect(plan.days.map((d) => [d.fromDay, d.toDay, d.count, d.kcal])).toEqual([
+      ["2026-12-01", "2026-12-08", 2, 800],
+      ["2026-12-02", "2026-12-09", 1, 400],
+      ["2026-12-04", "2026-12-11", 1, 150],
+    ]);
+    expect(plan).toMatchObject({ entries: 4, copiedDays: 3, skippedDays: 0, mergedDays: 0 });
+  });
+
+  it("skips target days that already have entries in skip mode and reports them", () => {
+    const plan = planRangeCopy([...log, e("2026-12-09", "lunch", "Pasta")], { ...base, onExisting: "skip" });
+    expect(plan.days.find((d) => d.toDay === "2026-12-09")).toMatchObject({ existing: 1, skipped: true });
+    expect(plan).toMatchObject({ entries: 3, copiedDays: 2, skippedDays: 1, mergedDays: 0 });
+  });
+
+  it("tops up target days in merge mode", () => {
+    const plan = planRangeCopy([...log, e("2026-12-09", "lunch", "Pasta")], { ...base, onExisting: "merge" });
+    expect(plan).toMatchObject({ entries: 4, copiedDays: 3, skippedDays: 0, mergedDays: 1 });
+  });
+
+  it("copies the original entries when the ranges overlap", () => {
+    const plan = planRangeCopy(log, { fromStart: "2026-12-01", days: 2, toStart: "2026-12-02", onExisting: "merge" });
+    expect(plan.days.map((d) => [d.fromDay, d.toDay, d.count])).toEqual([
+      ["2026-12-01", "2026-12-02", 2],
+      ["2026-12-02", "2026-12-03", 1],
+    ]);
+    expect(plan.days[0]?.existing).toBe(1);
+  });
+
+  it("works across a month and a clock-change boundary", () => {
+    const l = [e("2026-10-24", "lunch", "A"), e("2026-10-25", "lunch", "B"), e("2026-10-26", "lunch", "C")];
+    const plan = planRangeCopy(l, { fromStart: "2026-10-24", days: 3, toStart: "2026-10-31", onExisting: "skip" });
+    expect(plan.days.map((d) => d.toDay)).toEqual(["2026-10-31", "2026-11-01", "2026-11-02"]);
+  });
+
+  it("returns an empty plan for invalid input", () => {
+    for (const bad of [{ ...base, days: 1 }, { ...base, days: 8 }, { ...base, days: 2.5 }, { ...base, toStart: base.fromStart }, { ...base, toStart: "nope" }, { ...base, fromStart: "2026-13-40" }]) {
+      expect(planRangeCopy(log, { ...bad, onExisting: "skip" })).toEqual({ days: [], entries: 0, copiedDays: 0, skippedDays: 0, mergedDays: 0 });
+    }
+  });
+});
+
+describe("fitsOwnFoods", () => {
+  const today = "2026-12-05";
+  const many = (name: string, kcal: number, extra: Partial<FoodLogEntry> = {}) =>
+    Array.from({ length: 3 }, (_, i) => e(`2026-12-0${i + 1}`, "dinner", name, { kcal, ...extra }));
+  it("is empty without history or without a meaningful remainder", () => {
+    expect(fitsOwnFoods([], { kcal: 800 }, { today }, new Set(["jogurt"]))).toEqual([]);
+    expect(fitsOwnFoods(many("jogurt", 90), { kcal: 40 }, { today }, new Set(["jogurt"]))).toEqual([]);
+  });
+  it("keeps only foods still in the own list that have a portion in grams", () => {
+    const entries = [...many("jogurt", 150), ...many("skasowane", 150), ...many("bezgramow", 150, { grams: null })];
+    const names = fitsOwnFoods(entries, { kcal: 600 }, { today }, new Set(["jogurt", "bezgramow"])).map((i) => i.name);
+    expect(names).toEqual(["jogurt"]);
   });
 });

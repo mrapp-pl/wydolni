@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefreshControl, View } from "react-native";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
@@ -11,6 +11,7 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
@@ -22,6 +23,7 @@ import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { store } from "@/lib/data";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
+import { WeekLoadIntakeCard } from "@/components/goals/WeekLoadIntakeCard";
 import { WeekBars } from "@/components/goals/WeekBars";
 import { LoadCard } from "@/components/journal/LoadCard";
 import { WeekEffortCard } from "@/components/journal/WeekEffortCard";
@@ -30,6 +32,7 @@ import { WeekMissedCard } from "@/components/goals/WeekMissedCard";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { Chips, fmt } from "@/components/nutrition/parts";
+import { SleepNightsStrip } from "@/components/ui/SleepNightsStrip";
 import { dayLabel, dayMonth } from "@/components/plan/format";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { AppText } from "@/components/ui/AppText";
@@ -39,9 +42,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Screen } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { TextLink } from "@/components/ui/TextLink";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
-import { useAppTheme } from "@/theme";
 
 const activitiesRepo = createActivitiesRepo(store);
 
@@ -105,7 +108,6 @@ export default function TrendsRoute() {
 /** Trendy (uproszczone): średnie tygodni każdego wskaźnika i zależności z danych. Kcal tylko ze zgodą żywieniową. */
 function TrendsScreen() {
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
-  const { c } = useAppTheme();
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
@@ -149,6 +151,8 @@ function TrendsScreen() {
   const records = monthRecords(data.monthRuns, today);
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
+  const loadRows = weekLoadVsIntake(days, runDays, today);
+  const loadLine = weekLoadIntakeLine(loadRows);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const forecast = forecastText(weightCard.forecast, today);
@@ -162,7 +166,7 @@ function TrendsScreen() {
     .join(", ");
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
       <AppText tone="muted">{t("goals.trends.lead")}</AppText>
       {updatedAt !== null ? <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       <Chips
@@ -182,6 +186,12 @@ function TrendsScreen() {
           {t("goals.trends.week.note")}
         </AppText>
       </Card>
+      {loadLine ? (
+        <Card testID="week-load-line">
+          <AppText>{t("goals.trends.weekLoad.line", { km: fmt(loadLine.runKm, 1), minutes: loadLine.runMinutes, kcal: fmt(loadLine.avgKcal, 0), days: loadLine.kcalDays })}</AppText>
+        </Card>
+      ) : null}
+      <WeekLoadIntakeCard rows={loadRows} />
       {deltas.length > 0 ? (
         <Card>
           <AppText variant="title">{t("goals.trends.deltas.title")}</AppText>
@@ -246,6 +256,7 @@ function TrendsScreen() {
               })}
             </AppText>
           ) : null}
+          {balance ? <SleepNightsStrip balance={balance} today={today} /> : null}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.sleepConsistency.note")}
           </AppText>

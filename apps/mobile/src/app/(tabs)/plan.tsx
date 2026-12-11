@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { addDays, startOfWeek, weekDates } from "@wydolni/core/calendar";
 import { blockPeakKm, generateBlock, MIN_BASE_KM } from "@wydolni/core/generator";
+import { plannedMoveOptions } from "@wydolni/core/week-missed";
 import { dayHrLimit, formatKm, formatWorkKm, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumbers } from "@wydolni/core/plan-week";
 import { catalogCodeFromId, phaseFromDb, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import { raceKm, type RaceRow } from "@wydolni/data/races";
@@ -12,6 +13,7 @@ import { AdaptPlanCard } from "@/components/plan/AdaptPlanCard";
 import { PausePlanCard } from "@/components/plan/PausePlanCard";
 import { PlanSummaryCard } from "@/components/plan/PlanSummaryCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
+import { toAdaptDay } from "@/components/plan/adapt";
 import { type Athlete, loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
@@ -27,6 +29,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
@@ -144,7 +148,7 @@ export default function PlanScreen() {
   const { c } = useAppTheme();
   const [icsNote, setIcsNote] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<string | null>(null);
-  const { data, today, failed, reload } = useLocalData(async (day) => {
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(async (day) => {
     const dates = weekDates(anchor ?? day);
     const [athlete, races, days, executed] = await Promise.all([
       loadAthlete(day),
@@ -162,6 +166,8 @@ export default function PlanScreen() {
     );
   }
   const { dates } = data;
+  const adaptDays = data.days.map(toAdaptDay);
+  const doneDates = data.executed.map((e) => e.date);
   const inWeek = data.days.filter((d) => d.day >= dates[0]! && d.status !== "skipped");
   const prev = data.days.filter((d) => d.day < dates[0]! && d.status !== "skipped");
   const violations = planWeekViolations(inWeek.map(stored), prev.map(stored), data.athlete.level);
@@ -171,7 +177,8 @@ export default function PlanScreen() {
   );
 
   return (
-    <Screen>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
+      {updatedAt !== null && refreshFailed ? <UpdatedLine updatedAt={updatedAt} refreshFailed /> : null}
       <Generator
         athlete={data.athlete}
         races={data.races}
@@ -252,6 +259,7 @@ export default function PlanScreen() {
                   executedKm={i === 0 && done ? done.distanceKm : null}
                   raceName={data.races.find((r) => r.id === row.race_id)?.name}
                   onChanged={reload}
+                  moveOptions={plannedMoveOptions(adaptDays, { id: row.id, today, doneDates })}
                 />
               ))}
             </View>

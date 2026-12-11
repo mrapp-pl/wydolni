@@ -20,13 +20,14 @@ import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { loadAthlete, repos, useLocalData } from "./data";
 import { dayMonth, parseDecimal, parseIntOrNull, parseTime } from "./format";
 import { Badge, Checkbox, Loading, SectionTitle, Select } from "./ui";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 export function ProfileView() {
   const { data, today, error, reload } = useLocalData(async (day) => {
     const athlete = await loadAthlete(day);
     return { ...athlete, history: await repos().profile.history() };
   });
-  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="form" />;
   return (
     <>
       <BasicsForm key={data.profile ? "saved" : "new"} profile={data.profile} today={today} onSaved={reload} />
@@ -164,7 +165,7 @@ export function ZonesForm({ current, today, onSaved }: { current: ZonesRow | nul
   const b = stored.basis;
   const [kind, setKind] = useState<BasisKind>(b?.kind ?? "none");
   const [time, setTime] = useState(b && b.kind !== "test30" ? formatDuration(b.timeSeconds) : "");
-  const [distance, setDistance] = useState(b?.kind === "test30" ? String(b.distanceKm).replace(".", ",") : "");
+  const [distance, setDistance] = useState(b?.kind === "test30" ? formatDecimalTrim(b.distanceKm, 3) : "");
   const [beginner, setBeginner] = useState(b?.kind === "test30" ? Boolean(b.beginner) : false);
   const [hrmax, setHrmax] = useState(current?.hr_max ? String(current.hr_max) : "");
   const [lthr, setLthr] = useState(current?.lthr ? String(current.lthr) : "");

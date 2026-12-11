@@ -3,6 +3,18 @@ export const plShoes = {
   lead: "Przebieg, rola i limit każdej pary. Buty zwykle wymienia się po 600–700 km.",
   emptyTitle: "Policz kilometry swoich butów",
   empty: "Nie masz jeszcze żadnych butów. Dodaj pierwszą parę, żeby śledzić jej przebieg.",
+  compare: {
+    title: "Porównanie par",
+    caption: "Biegi z przypisanymi butami, 4–16 km, co najmniej 15 min",
+    shoe: "Buty",
+    runs: "Biegi",
+    pace: "Mediana tempa",
+    hr: "Mediana tętna",
+    ef: "Efektywność",
+    notEnough: "za mało biegów (min. {min})",
+    none: "—",
+    note: "To obserwacja, nie dowód: pogoda, trasa i zmęczenie też wpływają na tempo i tętno. Efektywność = prędkość (m/min) na uderzenie serca; wyższa = więcej prędkości przy tym samym tętnie.",
+  },
   active: "W użyciu",
   retiredList: "Wycofane",
   add: {

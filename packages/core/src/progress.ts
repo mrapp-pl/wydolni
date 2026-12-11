@@ -43,6 +43,25 @@ export function stepPortion(grams: number, direction: 1 | -1, opts: { step?: num
   return Math.min(max, Math.max(min, next));
 }
 
+/**
+ * Total of a list of values where some are exact (`kcalRange` null) and some are ranges: bounds add up.
+ * `exact` is true when no item is a range (a bare number is then honest). Empty input → null.
+ */
+export function sumKnownAndRanges(
+  items: ReadonlyArray<{ value: number; range: { low: number; high: number } | null }>,
+): { low: number; high: number; exact: boolean } | null {
+  if (items.length === 0) return null;
+  let low = 0;
+  let high = 0;
+  let exact = true;
+  for (const item of items) {
+    low += item.range ? item.range.low : item.value;
+    high += item.range ? item.range.high : item.value;
+    if (item.range) exact = false;
+  }
+  return { low, high, exact };
+}
+
 export type EstimateConfidence = "high" | "medium" | "low";
 
 /** Relative uncertainty of one recognised item's quantity, by how sure the recogniser was. */

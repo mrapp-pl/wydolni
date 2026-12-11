@@ -33,6 +33,12 @@ export function estimateRpe(a: Pick<LoadActivity, "unitCode" | "race">): number 
 
 const validRpe = (rpe: number | null) => rpe !== null && Number.isInteger(rpe) && rpe >= 1 && rpe <= 10;
 
+/** Wartość RPE po dotknięciu `picked`: ponowne dotknięcie zaznaczonej wartości czyści ocenę (null); poza 1–10 bez zmian. */
+export function rpeAfterPick(current: number | null, picked: number): number | null {
+  if (!validRpe(picked)) return validRpe(current) ? current : null;
+  return current === picked ? null : picked;
+}
+
 /** Obciążenie jednego treningu (minuty × RPE) i czy RPE było szacowane. */
 export function sessionLoad(a: LoadActivity): { load: number; estimated: boolean } {
   const minutes = Number.isFinite(a.durationS) ? Math.max(0, a.durationS) / 60 : 0;

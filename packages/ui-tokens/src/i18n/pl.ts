@@ -28,6 +28,7 @@ import { plRecovery } from "./pl-recovery";
 import { plTrailGuide } from "./pl-trailguide";
 import { plPlansIcs } from "./pl-plans-ics";
 import { plRoadmap } from "./pl-roadmap";
+import { plStrength } from "./pl-strength";
 
 export const pl = {
   plans: { zero5k: { ics: plPlansIcs } },
@@ -44,6 +45,7 @@ export const pl = {
     offlineBack: "Wróć do pulpitu",
     offlineHintsTitle: "Co zwykle działa bez internetu",
     offlineHintsLead: "Strony, które już się na tym telefonie otwierały, wracają z pamięci. Dane zapisane w aplikacji są na urządzeniu.",
+    offlineHintsNone: "Żadna część aplikacji nie jest jeszcze zapisana na tym telefonie. Otwórz ją raz z internetem, a potem będzie działać także bez niego.",
     offlineHints: { nutrition: "Jedzenie", calculators: "Kalkulatory", journal: "Dziennik", plan: "Plan" },
     install: {
       title: "Zainstaluj aplikację",
@@ -84,6 +86,19 @@ export const pl = {
     mainMenu: "Menu główne",
     bottomMenu: "Menu strony na telefonie",
     panelMenu: "Menu panelu",
+    jump: {
+      open: "Szukaj w panelu",
+      short: "Szukaj",
+      title: "Przejdź do…",
+      label: "Dokąd chcesz przejść?",
+      placeholder: "Np. jedzenie, wczoraj, 2026-12-05",
+      hint: "Skrót: Ctrl+K lub ⌘K. Wpisz nazwę ekranu albo dzień.",
+      results: "Wyniki",
+      day: "Kalendarz: {date}",
+      dayDescription: "Otwórz ten dzień w kalendarzu",
+      none: "Nic nie pasuje. Spróbuj innego słowa albo daty.",
+      close: "Zamknij",
+    },
     footerMenu: "Na skróty",
     guides: "Poradniki",
     tools: "Narzędzia",
@@ -100,6 +115,7 @@ export const pl = {
     groupTools: "Narzędzia i konto",
     assistant: "Asystent",
     coach: "Podopieczni",
+    strength: "Siłownia",
     connections: "Połączenia",
     calendar: "Kalendarz",
     groupCoach: "Trener",
@@ -118,6 +134,7 @@ export const pl = {
       settings: "Kopia i usunięcie danych, zgody, wygląd",
       assistant: "Asystent do pytań o trening",
       coach: "Zaproszenia i podopieczni",
+      strength: "Plan siłowy i odhaczanie serii",
     },
   },
   embed: plEmbed,
@@ -382,6 +399,8 @@ export const pl = {
       other: "Zaktualizowano {count} godziny temu",
     },
     updatedEarlier: "Zaktualizowano dawniej niż dobę temu",
+    updatedAt: "Zaktualizowano {time}",
+    refresh: "Odśwież",
     refreshFailed: "Nie udało się odświeżyć. Pokazujemy ostatnio wczytane dane.",
     syncSynced: "Zsynchronizowano",
     syncQueued: "W kolejce do zapisu: {count}",
@@ -390,6 +409,8 @@ export const pl = {
     screenErrorLead: "Ten ekran nie mógł się wyświetlić. Spróbuj ponownie albo wróć na start.",
     screenNotFoundLead: "Takiego ekranu nie ma w aplikacji. Wróć na start.",
     saveError: "Nie udało się zapisać. Spróbuj ponownie.",
+    deleteError: "Nie udało się usunąć. Spróbuj ponownie.",
+    undoError: "Nie udało się cofnąć. Spróbuj ponownie.",
     cancel: "Anuluj",
     undo: "Cofnij",
     remove: "Usuń",
@@ -423,4 +444,5 @@ export const pl = {
   assistant: plAssistant,
   recovery: plRecovery,
   roadmap: plRoadmap,
+  strength: plStrength,
 } as const;
