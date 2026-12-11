@@ -181,7 +181,7 @@ function ExerciseRow({ row, onSaved }: { row: ExecutionRow; onSaved: () => void 
   return (
     <li className={`flex flex-col gap-2 rounded-control border-l-4 bg-lane/40 px-3 py-2 ${TONE_BORDER[row.tone]}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-md font-semibold text-ink">{rx.exercise || "—"}</p>
+        <h3 className="text-md font-semibold text-ink">{rx.exercise || "—"}</h3>
         <Badge tone={TONE_BADGE[row.tone]}>{statusLabel(row)}</Badge>
         {rx.optional ? <Badge tone="outline" size="xs">{t("strength.execution.optional")}</Badge> : null}
         {row.needsReply ? <Badge tone="accent">{t("strength.execution.needsReply")}</Badge> : null}

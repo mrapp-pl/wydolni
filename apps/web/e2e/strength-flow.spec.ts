@@ -112,8 +112,7 @@ test("strength: empty states, coach writes a week, athlete ticks sets", async ({
 
   // Coach: execution view shows plan next to what was done, in words (colour is never the only signal).
   await page.goto("/app/trener/silowy/wykonanie");
-  // NOTE: the exercise name is a <p>, not a heading, on the execution view (reported on #2028); switch to a heading query when fixed.
-  await expect(page.getByText("Hip thrust", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hip thrust", level: 3 })).toBeVisible();
   await expect(page.getByText("Plan:").first()).toBeVisible();
   await expect(page.getByText("Wykonanie:").first()).toBeVisible();
   await expect(page.getByText("Maszyna zamiast sztangi, lekko w prawym biodrze")).toBeVisible();
