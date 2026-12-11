@@ -246,6 +246,20 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
       return addPrescription(block.id, { exercise: parsed.exercise, sets: parsed.sets, reps_text: parsed.repsText, coach_comment: parsed.note });
     },
 
+    /** Kopia jednego treningu w tym samym tygodniu (bez daty i bez zapisów sportowca); `label` to oznaczenie kopii. */
+    async copySession(sessionId: string, label: string): Promise<StrengthSessionRow | null> {
+      const source = await sessions.get(sessionId);
+      if (!source) return null;
+      const copy = await this.addSession(source.program_id, source.week, label);
+      for (const p of await prescriptionsOf(source.id)) {
+        await addPrescription(copy.id, {
+          exercise: p.exercise, catalog_key: p.catalog_key, reps_text: p.reps_text, sets: p.sets, rir: p.rir, tempo: p.tempo,
+          rest_text: p.rest_text, load_text: p.load_text, coach_comment: p.coach_comment, video_url: p.video_url, optional: p.optional,
+        });
+      }
+      return copy;
+    },
+
     /** Kopia tygodnia (sesje i ćwiczenia, bez zapisów sportowca) z opcjonalną progresją (+powtórzenia, +kg). */
     async copyWeek(programId: string, fromWeek: number, toWeek: number, progression: ProgressionOptions = {}): Promise<StrengthSessionRow[]> {
       const created: StrengthSessionRow[] = [];
