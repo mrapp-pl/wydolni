@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { dayRange } from "@wydolni/core/local-day";
 import { RECOVERY_DEFAULTS } from "@wydolni/core/recovery";
 import { parseSleepHours } from "@wydolni/core/sleep-hours";
@@ -156,7 +157,7 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
           ) : null}
         </div>
         {trend.points.length === 0 ? (
-          <p className="text-sm text-muted">{t("nutrition.wellness.trendEmpty")}</p>
+          <EmptyState icon="trends" text={t("nutrition.wellness.trendEmpty")} />
         ) : (
           <ol className="grid grid-cols-7 gap-1">
             {dayRange(data.day, 7).map((d) => {
