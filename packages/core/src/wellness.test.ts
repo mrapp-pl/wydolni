@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayRange } from "./local-day";
-import { latestWeight, personalThresholds, recoveryForDay, toDailyReadings, weightTrend, type WellnessRow } from "./wellness";
+import { latestWeight, parseWellnessDayInput, personalThresholds, recoveryForDay, toDailyReadings, weightTrend, type WellnessRow } from "./wellness";
 
 const history = (end: string, n: number, row: Omit<WellnessRow, "day">): WellnessRow[] => dayRange(end, n).map((day) => ({ day, ...row }));
 
@@ -72,5 +72,31 @@ describe("weightTrend", () => {
     const rows = [{ day: "2026-10-30", weight_kg: 72 }, { day: "2026-11-05", weight_kg: 70 }, { day: "2026-11-01", weight_kg: null }];
     expect(latestWeight(rows, "2026-11-02")).toBe(72);
     expect(latestWeight(rows, "2026-10-01")).toBeNull();
+  });
+});
+
+describe("parseWellnessDayInput", () => {
+  it("parses filled fields, rounds whole numbers and keeps HRV to one decimal", () => {
+    const r = parseWellnessDayInput({ resting_hr: "52", hrv_ms: "63,46", readiness: "7", steps: "8 421" });
+    expect(r.errors).toEqual({});
+    expect(r.values).toEqual({ resting_hr: 52, hrv_ms: 63.5, readiness: 7, steps: 8421 });
+  });
+
+  it("leaves empty fields out so they never overwrite a stored value", () => {
+    const r = parseWellnessDayInput({ resting_hr: "", hrv_ms: "  ", steps: "100" });
+    expect(r.values).toEqual({ steps: 100 });
+    expect(r.errors).toEqual({});
+  });
+
+  it("reports range and number errors per field", () => {
+    const r = parseWellnessDayInput({ resting_hr: "10", hrv_ms: "abc", readiness: "11", steps: "-5" });
+    expect(r.errors).toEqual({ resting_hr: "range", hrv_ms: "number", readiness: "range", steps: "number" });
+    expect(r.values).toEqual({});
+  });
+
+  it("accepts the range edges", () => {
+    const r = parseWellnessDayInput({ resting_hr: "20", hrv_ms: "500", readiness: "1", steps: "0" });
+    expect(r.errors).toEqual({});
+    expect(r.values.steps).toBe(0);
   });
 });
