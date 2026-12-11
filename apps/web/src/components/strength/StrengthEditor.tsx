@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { parsePastedRows, setsToNumber, type StrengthProgram } from "@wydolni/core";
 import { matchExercise, suggestExercises } from "@wydolni/core/strength-catalog";
 import { findLibraryEntry, suggestFromLibrary, type LibraryEntry } from "@wydolni/core/strength-library";
@@ -16,6 +16,7 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
 import { strengthRepo } from "./data";
 import { AccessoryBlock } from "./AccessoryBlock";
 import { ExerciseLibrary } from "./ExerciseLibrary";
+import { StrengthImport } from "./StrengthImport";
 import { StrengthRow, type ExerciseSuggestion, type RowPatch } from "./StrengthRow";
 
 interface Loaded {
@@ -70,6 +71,7 @@ async function loadAll(programId: string | null): Promise<Loaded> {
 export function StrengthEditor() {
   const [programId, setProgramId] = useState<string | null>(null);
   const [week, setWeek] = useState(1);
+  const [imported, setImported] = useState("");
   const { data, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
   if (error) {
     return (
@@ -90,7 +92,8 @@ export function StrengthEditor() {
       library={data.library}
       week={week}
       setWeek={setWeek}
-      pick={(id) => { setProgramId(id); setWeek(1); }}
+      pick={(id, importedTitle) => { setProgramId(id); setWeek(1); setImported(importedTitle ?? ""); }}
+      imported={imported}
       reload={reload}
     />
   );
@@ -117,12 +120,13 @@ function CreateProgram({ onCreated }: { onCreated: (id: string) => void }) {
           <Button type="submit" disabled={title.trim() === ""}>{t("strength.coach.programCreate")}</Button>
         </form>
       </Card>
+      <StrengthImport onImported={onCreated} />
     </div>
   );
 }
 
 function ProgramView({
-  loaded, programs, names, library, week, setWeek, pick, reload,
+  loaded, programs, names, library, week, setWeek, pick, imported, reload,
 }: {
   loaded: LoadedProgram;
   programs: StrengthProgram[];
@@ -130,7 +134,8 @@ function ProgramView({
   library: LibraryEntry[];
   week: number;
   setWeek: (n: number) => void;
-  pick: (id: string) => void;
+  pick: (id: string, importedTitle?: string) => void;
+  imported: string;
   reload: () => void;
 }) {
   const repo = strengthRepo();
@@ -139,11 +144,16 @@ function ProgramView({
   const current = Math.min(week, maxWeek);
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
   const accessory = loaded.accessory.find((s) => s.session.week === current) ?? null;
+  const importedRef = useRef<HTMLParagraphElement>(null);
   const [notice, setNotice] = useState("");
   const [copying, setCopying] = useState(false);
   const [addReps, setAddReps] = useState("");
   const [addKg, setAddKg] = useState("");
   const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
+
+  useEffect(() => {
+    if (imported !== "") importedRef.current?.focus();
+  }, [imported]);
 
   useEffect(() => {
     if (notice === "") return;
@@ -236,6 +246,9 @@ function ProgramView({
           ))}
         </div>
       ) : null}
+      {imported !== "" ? (
+        <p ref={importedRef} tabIndex={-1} role="status" className="text-md font-medium text-ink">{t("strength.import.saved", { title: imported })}</p>
+      ) : null}
       <p className="text-sm text-muted">{t("strength.coach.selfCoached")}</p>
       <ExerciseLibrary entries={library} onChanged={reload} />
 
@@ -313,6 +326,13 @@ function ProgramView({
       <div>
         <Button variant="secondary" onClick={() => void run(() => repo.addSession(programId, current, nextLabel()))}>{t("strength.coach.addSession")}</Button>
       </div>
+
+      <details className="rounded-lg border border-line p-3">
+        <summary className="min-h-11 cursor-pointer py-2 text-md font-medium text-ink">{t("strength.import.open")}</summary>
+        <div className="mt-2">
+          <StrengthImport onImported={pick} />
+        </div>
+      </details>
 
       <AccessoryBlock key={`acc-${current}`} programId={programId} week={current} block={accessory} reload={reload} />
 
