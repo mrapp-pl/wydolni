@@ -15,6 +15,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
@@ -102,6 +103,7 @@ export function AthleteSessionScreen() {
         ) : (
           <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
         )}
+        {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
         <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>
         <AppText variant="caption" tone="muted">{t("strength.mobile.webEditor")}</AppText>
         {rest ? <View style={{ height: space.xxl * 3 }} /> : null}
@@ -110,6 +112,42 @@ export function AthleteSessionScreen() {
         <RestBar rest={rest} onAdd={() => setRest({ endsAt: rest.endsAt + REST_STEP_S * 1000, total: rest.total + REST_STEP_S })} onSkip={() => setRest(null)} />
       ) : null}
     </View>
+  );
+}
+
+/** Accessory/mobility list of the week: one tap per row ticks every set as planned, a second tap undoes it. */
+function AccessoryChecklist({ block, week, reload }: { block: LoadedProgram["accessory"][number] | null; week: number; reload: () => void }) {
+  if (block === null || block.items.length === 0) return null;
+  const done = block.items.filter((i) => i.log?.status === "done").length;
+  async function toggle({ prescription: rx, log }: Item) {
+    const slots = setSlots(rx);
+    if (log?.status === "done") {
+      for (const slot of slots) await strengthRepo.unlogSet(rx.id, slot.setNo, slot.side);
+      await strengthRepo.setExerciseStatus(rx.id, "partial");
+    } else {
+      for (const slot of slots) await strengthRepo.logSet(rx.id, { set_no: slot.setNo, side: slot.side, done: true });
+      await strengthRepo.setExerciseStatus(rx.id, "done");
+    }
+    reload();
+  }
+  return (
+    <Card>
+      <AppText variant="title">{t("strength.athlete.accessoryTitle", { week })}</AppText>
+      <AppText variant="caption" tone="muted">{t("strength.athlete.accessoryProgress", { done, total: block.items.length })}</AppText>
+      {block.items.map((item) => {
+        const { prescription: rx } = item;
+        const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets });
+        return (
+          <Checkbox
+            key={rx.id}
+            checked={item.log?.status === "done"}
+            onChange={() => void toggle(item)}
+            label={[rx.exercise, summary, rx.coachComment].filter((x) => x !== "").join(" · ")}
+            accessibilityLabel={t("strength.athlete.accessoryTick", { name: rx.exercise })}
+          />
+        );
+      })}
+    </Card>
   );
 }
 
