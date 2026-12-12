@@ -40,7 +40,9 @@ note per exercise), the coach sees plan versus execution without opening comment
 - **Words:** "tempo" already means running pace in the app. In this module the label is **"Tempo ruchu"** with a help
   text (`2011` = 2 s down · 0 s pause · 1 s up · 1 s pause).
 
-## 3. Data model (one migration — owner decision)
+## 3. Data model (one migration — approved and merged 12.12.2026, #2012)
+
+Status: the tables, RLS, coach permissions and `profiles.modules` are in `supabase/migrations/` (pgTAP `16_strength`). `author_id` is nullable (`on delete set null`). `strength_library` stays local.
 
 Additive only, with `supabase/rollback/*.down.sql`, pgTAP tests and the checklists from `ARCHITECTURE.md`
 (`01_schema_guards`, `11_isolation_matrix`, `LOCAL_COLLECTIONS`, `TABLE_SPECS`, `migrate.ts`).
@@ -130,7 +132,7 @@ map columns, take cell comments as athlete notes. Preview before saving.
 9. `lane:ux` Screen layouts, empty states and e2e paths (editor → log sets → execution view); screenshots.
 10. `lane:coach` Import from the spreadsheet layout in §1 with preview.
 
-**Phase 2 — migration (owner decision):** tables, RLS, pgTAP, `profiles.modules`, coach permissions; Supabase data
+**Phase 2 — migration (approved and merged 12.12.2026; next: Supabase data layer and sync, issue #2047):** tables, RLS, pgTAP, `profiles.modules`, coach permissions; Supabase data
 layer and sync; modules saved to the profile.
 
 **Phase 3 — coach access (owner decision on reopening invites):** invite flow in settings, coach panel list of
@@ -141,7 +143,7 @@ suggestions, accessory/mobility block ("clamshells 3×12 na stronę"), printing 
 
 ## 8. Owner decisions (one issue, `owner-decision`)
 
-1. Approve the phase 2 migration when its PR is ready (it applies to production on merge).
+1. ~~Approve the phase 2 migration~~ — decided 12.12.2026: approved and merged (#2012).
 2. Coach = module on any account (recommended) vs a separate coach account type.
 3. Reopen coach invites for strength sharing (needs consent text and the legal check).
 4. Default modules for existing accounts (recommended: derived from `user_type`, strength off until chosen).
