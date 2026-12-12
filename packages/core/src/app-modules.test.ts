@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultModules, effectiveModules, normalizeModules, toggleModule } from "./app-modules";
+import { defaultModules, effectiveModules, filterItemsByModules, isModuleVisible, normalizeModules, toggleModule } from "./app-modules";
 
 describe("app modules", () => {
   it("derives defaults from the account type", () => {
@@ -24,5 +24,13 @@ describe("app modules", () => {
     expect(effectiveModules([], "both")).toEqual([]);
     expect(effectiveModules(null, "lifestyle")).toEqual(["nutrition"]);
     expect(effectiveModules(undefined, null)).toEqual(["running", "nutrition"]);
+  });
+  it("keeps menu items whose module is on, and items without a module", () => {
+    const items = [{ id: "plan", module: "running" as const }, { id: "gym", module: "strength" as const }, { id: "profile" }];
+    expect(filterItemsByModules(items, ["running"]).map((i) => i.id)).toEqual(["plan", "profile"]);
+    expect(filterItemsByModules(items, ["strength"]).map((i) => i.id)).toEqual(["gym", "profile"]);
+    expect(filterItemsByModules(items, []).map((i) => i.id)).toEqual(["profile"]);
+    expect(isModuleVisible(undefined, [])).toBe(true);
+    expect(isModuleVisible("coach", ["running"])).toBe(false);
   });
 });

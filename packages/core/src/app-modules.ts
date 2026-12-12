@@ -34,3 +34,13 @@ export function toggleModule(current: readonly AppModule[], module: AppModule, o
 export function effectiveModules(chosen: readonly AppModule[] | null | undefined, type: ModuleUserType | null | undefined): AppModule[] {
   return chosen ? [...chosen] : defaultModules(type);
 }
+
+/** Menu: pozycja przypisana do modułu jest widoczna tylko, gdy moduł jest w użyciu (bez przypisania — zawsze). */
+export function isModuleVisible(module: AppModule | undefined, modules: readonly AppModule[]): boolean {
+  return module === undefined || modules.includes(module);
+}
+
+/** Zostawia pozycje menu widoczne przy wybranych modułach; kolejność bez zmian. */
+export function filterItemsByModules<T extends { module?: AppModule }>(items: readonly T[], modules: readonly AppModule[]): T[] {
+  return items.filter((item) => isModuleVisible(item.module, modules));
+}

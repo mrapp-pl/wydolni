@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { APP_MODULES } from "@wydolni/core/app-modules";
+import { MODULE_LABELS } from "@/components/settings/ModulesSection";
 import { ONBOARDING_STEPS } from "./OnboardingForm";
 
 const source = readFileSync(new URL("./OnboardingForm.tsx", import.meta.url), "utf8");
@@ -18,5 +20,12 @@ describe("onboarding: zapowiedź zgadza się z formularzem", () => {
 
   it("etykieta kroku", () => {
     expect(t("auth.onboarding.step", { n: 2, total: ONBOARDING_STEPS })).toBe("Krok 2 z 6");
+  });
+
+  it("krok modułów: tytuł, opis i etykieta każdego modułu istnieją, a wybór idzie przez saveModules", () => {
+    expect(t("auth.onboarding.modules.title")).toBe("Z czego korzystasz?");
+    expect(t("auth.onboarding.modules.lead")).not.toBe("auth.onboarding.modules.lead");
+    for (const mod of APP_MODULES) { expect(t(MODULE_LABELS[mod].label)).not.toBe(MODULE_LABELS[mod].label); expect(t(MODULE_LABELS[mod].hint)).not.toBe(MODULE_LABELS[mod].hint); }
+    expect(source).toContain("saveModules(modules)");
   });
 });

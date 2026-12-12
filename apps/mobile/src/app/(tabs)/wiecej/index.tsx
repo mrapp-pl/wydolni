@@ -1,5 +1,5 @@
 import { Link, type Href } from "expo-router";
-import type { AppModule } from "@wydolni/core/app-modules";
+import { filterItemsByModules, type AppModule } from "@wydolni/core/app-modules";
 import { Pressable, View } from "react-native";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -100,7 +100,7 @@ export default function MoreScreen() {
   const { modules } = useModules();
   // Wyłączony moduł znika z menu (adresy działają, dane zostają).
   const visible = groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => !item.module || modules.includes(item.module)) }))
+    .map((group) => ({ ...group, items: filterItemsByModules(group.items, modules) }))
     .filter((group) => group.items.length > 0);
   return (
     <Screen>
