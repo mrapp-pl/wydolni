@@ -24,7 +24,8 @@ import type { KeyValueStore } from "./store";
 
 export interface StrengthProgramRow extends BaseRow {
   athlete_id: string;
-  author_id: string;
+  /** `null`, gdy konto autora (trenera) usunięto — program zostaje u sportowca. */
+  author_id: string | null;
   title: string;
   starts_on: string | null;
   weeks: number;

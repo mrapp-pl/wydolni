@@ -10,7 +10,8 @@ export type StrengthSide = "left" | "right";
 export interface StrengthProgram {
   id: string;
   athleteId: string;
-  authorId: string;
+  /** `null` after the author's account was deleted (the program stays with the athlete). */
+  authorId: string | null;
   title: string;
   startsOn: string | null; // YYYY-MM-DD
   weeks: number;
