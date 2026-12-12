@@ -10,7 +10,8 @@ select tables_are('public', array[
   'goals', 'habits', 'habit_logs',
   'food_favorites', 'meal_templates', 'water_days',
   'coach_athletes', 'ai_sessions', 'ai_messages', 'ai_settings', 'ai_usage',
-  'ideas', 'idea_votes'
+  'ideas', 'idea_votes',
+  'strength_programs', 'strength_sessions', 'strength_prescriptions', 'strength_exercise_logs', 'strength_set_logs'
 ], 'lista tabel public jest znana (nowa tabela = polityki + test)');
 
 select views_are('public', array[
