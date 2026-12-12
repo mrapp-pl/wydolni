@@ -174,6 +174,10 @@ export const plStrength = {
     created: "Utworzono plan: ćwiczeń {count}.",
     webEditor: "Pełny edytor planu jest w przeglądarce, w panelu Wydolni.",
   },
+  moduleOff: {
+    text: "Moduł „Siłownia” jest wyłączony, więc nie pojawia się w menu, na pulpicie ani w kalendarzu. Plany i zapisy są nietknięte.",
+    action: "Włącz w ustawieniach",
+  },
   calendar: {
     openSession: "Trening siłowy {label}",
     done: "ukończony",

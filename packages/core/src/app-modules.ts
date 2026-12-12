@@ -29,3 +29,8 @@ export function toggleModule(current: readonly AppModule[], module: AppModule, o
   else picked.delete(module);
   return APP_MODULES.filter((m) => picked.has(m));
 }
+
+/** Czy punkt wejścia modułu (karta, link, wpis menu) ma być widoczny. Brak wyboru (`null`) = moduł siłowy i podopieczni wyłączeni. */
+export function isModuleOn(modules: readonly AppModule[] | null | undefined, module: AppModule): boolean {
+  return modules != null && modules.includes(module);
+}
