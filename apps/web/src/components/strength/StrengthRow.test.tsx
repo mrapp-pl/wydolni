@@ -62,3 +62,51 @@ describe("StrengthRow suggestions", () => {
     host.remove();
   });
 });
+
+describe("StrengthRow keyboard", () => {
+  async function mount(onMove: (id: string, d: -1 | 1) => void) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const none = () => [];
+    await act(async () => {
+      createRoot(host).render(
+        <ul data-grid>
+          {["p1", "p2"].map((id, i) => (
+            <StrengthRow key={id} rx={{ ...rx, id }} index={i} last={i === 1} suggest={none} onPatch={() => {}} onPaste={() => {}} onMove={onMove} onRemove={() => {}} />
+          ))}
+        </ul>,
+      );
+    });
+    return host;
+  }
+  const press = (el: Element, init: KeyboardEventInit) =>
+    act(async () => {
+      el.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+    });
+
+  it("moves between cells with Enter and the arrow keys", async () => {
+    const host = await mount(() => {});
+    const cell = (row: number, field: string) => host.querySelectorAll("li")[row]!.querySelector<HTMLInputElement>(`input[data-field="${field}"]`)!;
+    cell(0, "repsText").focus();
+    await press(cell(0, "repsText"), { key: "Enter" });
+    expect(document.activeElement).toBe(cell(1, "repsText"));
+    await press(cell(1, "repsText"), { key: "ArrowUp" });
+    expect(document.activeElement).toBe(cell(0, "repsText"));
+    await press(cell(0, "repsText"), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(cell(0, "sets"));
+    await press(cell(0, "sets"), { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(cell(0, "repsText"));
+    host.remove();
+  });
+
+  it("moves the row with Alt+Arrow and not past the ends", async () => {
+    const onMove = vi.fn<(id: string, d: -1 | 1) => void>();
+    const host = await mount(onMove);
+    const first = host.querySelector<HTMLInputElement>('input[data-field="loadText"]')!;
+    await press(first, { key: "ArrowUp", altKey: true });
+    expect(onMove).not.toHaveBeenCalled();
+    await press(first, { key: "ArrowDown", altKey: true });
+    expect(onMove).toHaveBeenCalledWith("p1", 1);
+    host.remove();
+  });
+});

@@ -61,6 +61,7 @@ export const plStrength = {
     restHelp: "(30s)150s = 30 s między stronami, 150 s między seriami.",
     unreadable: "Nie rozumiem zapisu: {fields}. Zostawiam tekst bez zmian.",
     optional: "Tylko jeśli starczy czasu",
+    keyboardHelp: "Klawiatura: Enter lub ↓ w dół kolumny, Shift+Enter lub ↑ w górę, ←/→ na brzegu pola do sąsiedniej komórki, Alt+↑/↓ przesuwa ćwiczenie.",
     moveUp: "Przesuń w górę",
     moveDown: "Przesuń w dół",
     removeRow: "Usuń ćwiczenie",

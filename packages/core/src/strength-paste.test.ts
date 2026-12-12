@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invalidFields, parsePastedRows, safeVideoUrl, setsToNumber, splitClipboard } from "./strength-paste";
+import { gridTarget, invalidFields, moveId, parsePastedRows, safeVideoUrl, setsToNumber, splitClipboard } from "./strength-paste";
 
 describe("splitClipboard", () => {
   it("splits tabs and lines, CRLF included", () => {
@@ -48,5 +48,37 @@ describe("setsToNumber / safeVideoUrl", () => {
     expect(safeVideoUrl("https://youtu.be/abc")).toBe("https://youtu.be/abc");
     expect(safeVideoUrl("javascript:alert(1)")).toBeNull();
     expect(safeVideoUrl("")).toBeNull();
+  });
+});
+
+describe("moveId", () => {
+  it("moves an id by one place and keeps the rest in order", () => {
+    expect(moveId(["a", "b", "c"], "b", -1)).toEqual(["b", "a", "c"]);
+    expect(moveId(["a", "b", "c"], "a", 1)).toEqual(["b", "a", "c"]);
+    expect(moveId(["a", "b", "c"], "a", 2)).toEqual(["b", "c", "a"]);
+  });
+  it("returns the same list at the edges, for unknown ids and for zero", () => {
+    const ids = ["a", "b"];
+    expect(moveId(ids, "a", -1)).toBe(ids);
+    expect(moveId(ids, "b", 1)).toBe(ids);
+    expect(moveId(ids, "x", 1)).toBe(ids);
+    expect(moveId(ids, "a", 0)).toBe(ids);
+  });
+});
+
+describe("gridTarget", () => {
+  it("moves like a spreadsheet and stops at the top and bottom", () => {
+    expect(gridTarget("Enter", { row: 0, col: 2 }, 3)).toEqual({ row: 1, col: 2 });
+    expect(gridTarget("ShiftEnter", { row: 1, col: 2 }, 3)).toEqual({ row: 0, col: 2 });
+    expect(gridTarget("ArrowUp", { row: 0, col: 2 }, 3)).toBeNull();
+    expect(gridTarget("ArrowDown", { row: 2, col: 2 }, 3)).toBeNull();
+  });
+  it("moves sideways and wraps to the neighbouring row at the ends", () => {
+    expect(gridTarget("ArrowRight", { row: 0, col: 0 }, 2)).toEqual({ row: 0, col: 1 });
+    expect(gridTarget("ArrowRight", { row: 0, col: 8 }, 2)).toEqual({ row: 1, col: 0 });
+    expect(gridTarget("ArrowLeft", { row: 1, col: 0 }, 2)).toEqual({ row: 0, col: 8 });
+    expect(gridTarget("ArrowLeft", { row: 0, col: 0 }, 2)).toBeNull();
+    expect(gridTarget("ArrowRight", { row: 1, col: 8 }, 2)).toBeNull();
+    expect(gridTarget("ArrowRight", { row: 0, col: 8 }, 2, false)).toBeNull();
   });
 });
