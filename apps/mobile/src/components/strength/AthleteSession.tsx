@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatDuration, formatKg, formatLoad, formatPrescription, lastTime, type ExerciseHistoryEntry, type PlannedSet, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
@@ -104,6 +105,7 @@ export function AthleteSessionScreen() {
           <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
         )}
         <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>
+        <TextLink label={t("strength.mobile.weekEntry")} onPress={() => router.push("/silownia-tydzien")} underline />
         <AppText variant="caption" tone="muted">{t("strength.mobile.webEditor")}</AppText>
         {rest ? <View style={{ height: space.xxl * 3 }} /> : null}
       </Screen>

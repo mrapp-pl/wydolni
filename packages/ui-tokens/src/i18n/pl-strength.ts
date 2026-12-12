@@ -173,6 +173,10 @@ export const plStrength = {
     nothingPasted: "Nie widzę żadnego wiersza. Skopiuj komórki z arkusza i wklej je w pole.",
     created: "Utworzono plan: ćwiczeń {count}.",
     webEditor: "Pełny edytor planu jest w przeglądarce, w panelu Wydolni.",
+    weekEntry: "Zobacz tydzień: plan i wykonanie",
+    weekTitle: "Tydzień: plan i wykonanie",
+    weekLead: "Tylko do odczytu. Odpowiedź do notatek wpiszesz w przeglądarce, w panelu Wydolni.",
+    weekBack: "Wróć do treningu",
   },
   calendar: {
     openSession: "Trening siłowy {label}",
