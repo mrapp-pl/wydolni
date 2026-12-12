@@ -2196,7 +2196,7 @@ export type Database = {
       strength_programs: {
         Row: {
           athlete_id: string
-          author_id: string
+          author_id: string | null
           created_at: string
           id: string
           notes: string
@@ -2208,7 +2208,7 @@ export type Database = {
         }
         Insert: {
           athlete_id?: string
-          author_id?: string
+          author_id?: string | null
           created_at?: string
           id?: string
           notes?: string
@@ -2220,7 +2220,7 @@ export type Database = {
         }
         Update: {
           athlete_id?: string
-          author_id?: string
+          author_id?: string | null
           created_at?: string
           id?: string
           notes?: string

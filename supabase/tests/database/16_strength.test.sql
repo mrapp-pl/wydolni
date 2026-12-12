@@ -2,7 +2,7 @@
 -- trener tylko z strength_read, trener bez zaproszenia, z nieprzyjętym zaproszeniem i odwołany, anon.
 -- Trener układa plan i odpisuje na zapis, ale nie zmienia zapisu sportowca; sportowiec nie zmienia odpowiedzi trenera.
 begin;
-select plan(48);
+select plan(49);
 
 select tests.create_user('a@test.pl');
 select tests.grant_consents('a@test.pl');
@@ -148,6 +148,11 @@ select tests.authenticate_as('a@test.pl');
 select is((select coach_reply from public.strength_exercise_logs), 'dobra robota', 'sportowiec widzi odpowiedź trenera');
 select tests.authenticate_as_anon();
 select throws_ok($$ select count(*) from public.strength_programs $$, '42501', null, 'anon nie ma dostępu do programów');
+-- Trener usuwa konto: program, który ułożył sportowcowi, zostaje (bez autora), dane sportowca nie znikają.
+select tests.clear_authentication();
+delete from auth.users where email = 'c@test.pl';
+select is((select count(*)::int from public.strength_programs where title = 'Program trenera' and author_id is null), 1,
+  'usunięcie konta trenera nie kasuje programu sportowca');
 select tests.authenticate_as('a@test.pl');
 with d as (delete from public.strength_programs where title = 'A program' returning id)
 select is((select count(*)::int from d), 1, 'sportowiec usuwa własny program z zapisami');

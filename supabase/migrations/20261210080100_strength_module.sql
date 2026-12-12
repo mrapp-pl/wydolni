@@ -26,8 +26,9 @@ comment on column public.profiles.modules is
 create table public.strength_programs (
   id uuid primary key default gen_random_uuid(),
   athlete_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
-  -- kto ułożył program: sportowiec (samodzielnie) albo trener; ustawia trigger, niezmienny
-  author_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  -- kto ułożył program: sportowiec (samodzielnie) albo trener; ustawia trigger, klient go nie zmieni.
+  -- Usunięcie konta autora (np. trenera) nie kasuje programu sportowca ani jego wykonania — autor znika (null).
+  author_id uuid default auth.uid() references public.profiles (id) on delete set null,
   title text not null check (char_length(title) between 1 and 120),
   starts_on date,
   weeks smallint not null default 4 check (weeks between 1 and 52),
@@ -147,7 +148,7 @@ end;
 $$;
 
 create trigger strength_programs_immutable before update on public.strength_programs
-  for each row execute function private.forbid_column_changes('id', 'athlete_id', 'author_id', 'created_at');
+  for each row execute function private.forbid_column_changes('id', 'athlete_id', 'created_at');
 create trigger strength_sessions_immutable before update on public.strength_sessions
   for each row execute function private.forbid_column_changes('id', 'athlete_id', 'program_id', 'created_at');
 create trigger strength_prescriptions_immutable before update on public.strength_prescriptions
@@ -157,7 +158,8 @@ create trigger strength_exercise_logs_immutable before update on public.strength
 create trigger strength_set_logs_immutable before update on public.strength_set_logs
   for each row execute function private.forbid_column_changes('id', 'athlete_id', 'exercise_log_id', 'created_at');
 
--- Autora programu ustawia serwer (klient nie podszyje się pod trenera).
+-- Autora programu ustawia serwer (klient nie podszyje się pod trenera) i klient go potem nie zmienia.
+-- Nie przez forbid_column_changes: ON DELETE SET NULL po usunięciu konta autora musi móc wyczyścić to pole.
 create function private.guard_strength_program_author()
 returns trigger
 language plpgsql
@@ -165,12 +167,16 @@ set search_path = ''
 as $$
 begin
   if private.is_client_role() then
-    new.author_id := auth.uid();
+    if tg_op = 'INSERT' then
+      new.author_id := auth.uid();
+    elsif new.author_id is distinct from old.author_id then
+      raise exception 'column strength_programs.author_id is immutable' using errcode = '42501';
+    end if;
   end if;
   return new;
 end;
 $$;
-create trigger strength_programs_guard_author before insert on public.strength_programs
+create trigger strength_programs_guard_author before insert or update on public.strength_programs
   for each row execute function private.guard_strength_program_author();
 
 -- Sportowiec nie zmienia odpowiedzi trenera; trener zmienia wyłącznie coach_reply (nie zapis sportowca).
