@@ -1,0 +1,631 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  formatDuration,
+  formatKg,
+  formatLoad,
+  formatPrescription,
+  lastTime,
+  type ExerciseHistoryEntry,
+  type PlannedSet,
+  type StrengthExerciseLog,
+  type StrengthPrescription,
+  type StrengthProgram,
+  type StrengthSetLog,
+} from "@wydolni/core";
+import { parseDecimalInRange } from "@wydolni/core/calculators";
+import {
+  isAsPlanned,
+  pickSession,
+  restAfterSlot,
+  sessionProgress,
+  setSlots,
+  slotLog,
+  statusFromSets,
+  type SetSlot,
+} from "@wydolni/core/strength-session";
+import type { LoadedProgram } from "@wydolni/data/strength";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { useLocalData } from "@/components/plan/data";
+import { Badge } from "@/components/ui/Badge";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Card, CARD_SURFACE } from "@/components/ui/Card";
+import { ABOVE_BOTTOM_NAV } from "@/components/ui/layout";
+import { controlClass } from "@/components/ui/control";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ExternalLink } from "@/components/ui/ExternalLink";
+import { Field } from "@/components/ui/Field";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { Notice } from "@/components/ui/Notice";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Select } from "@/components/ui/Select";
+import { TextButton } from "@/components/ui/StepButton";
+import { ExerciseHistory } from "./ExerciseHistory";
+import { strengthRepo } from "./data";
+
+const EDITOR_HREF = "/app/trener/silowy";
+const MAX = { reps: 999, distance: 10000, load: 1000, rir: 10 } as const;
+const REST_STEP_S = 30;
+
+interface Loaded {
+  programs: StrengthProgram[];
+  program: LoadedProgram | null;
+  history: ExerciseHistoryEntry[];
+}
+
+type Item = LoadedProgram["sessions"][number]["items"][number];
+
+async function loadAll(programId: string | null): Promise<Loaded> {
+  const repo = strengthRepo();
+  const programs = await repo.listPrograms();
+  const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
+  const program = id ? await repo.load(id) : null;
+  return { programs, program, history: await repo.history() };
+}
+
+/** The athlete's current log of one prescription (null = nothing recorded yet). */
+async function currentLog(prescriptionId: string): Promise<StrengthExerciseLog | null> {
+  return (await strengthRepo().history()).find((h) => h.log.prescriptionId === prescriptionId)?.log ?? null;
+}
+
+/** After a set changes: done when every slot is ticked, partial otherwise (skipped/substituted stay as chosen). */
+async function syncStatus(rx: StrengthPrescription): Promise<void> {
+  const repo = strengthRepo();
+  const log = await currentLog(rx.id);
+  const sets = log?.sets ?? [];
+  if (log !== null && (log.status === "skipped" || log.status === "substituted")) return;
+  await repo.setExerciseStatus(rx.id, statusFromSets(rx, sets) ?? "partial");
+}
+
+const isHttpUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim());
+
+export function AthleteSession() {
+  const [programId, setProgramId] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
+  // `?dzien=YYYY-MM-DD` (link from the calendar): open the session planned for that day. Read once; the screen renders after load.
+  const [dayParam] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const v = new URLSearchParams(window.location.search).get("dzien");
+    return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  });
+  const { data, today, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+
+  if (error) {
+    return (
+      <Card className="p-4 sm:p-5">
+        <p className="text-md text-ink">{t("strength.athlete.loadError")}</p>
+        <Button className="mt-3" onClick={reload}>{t("strength.athlete.retry")}</Button>
+      </Card>
+    );
+  }
+  if (data === null || today === null) return <p className="text-md text-muted">{t("strength.athlete.loading")}</p>;
+  if (data.program === null) {
+    return (
+      <EmptyState
+        icon="plan"
+        variant="page"
+        title={t("strength.athlete.emptyTitle")}
+        text={t("strength.athlete.emptyText")}
+        action={<ButtonLink href={EDITOR_HREF}>{t("strength.athlete.emptyAction")}</ButtonLink>}
+      />
+    );
+  }
+
+  const { program, sessions } = data.program;
+  const chosen = sessions.find((s) => s.session.id === sessionId) ?? (dayParam ? sessions.find((s) => s.session.plannedOn === dayParam) : undefined) ?? pickSession(sessions, today);
+  const startRest = (seconds: number | null) => setRest(seconds === null || seconds <= 0 ? null : { endsAt: Date.now() + seconds * 1000, total: seconds });
+
+  return (
+    <div className={["flex flex-col gap-4", rest ? "pb-24" : ""].join(" ")}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        {data.programs.length > 1 ? (
+          <Select
+            className="sm:max-w-xs"
+            label={t("strength.athlete.programs")}
+            value={program.id}
+            onChange={(e) => { setProgramId(e.target.value); setSessionId(null); }}
+          >
+            {data.programs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+          </Select>
+        ) : (
+          <p className="text-lg font-semibold text-ink">{program.title}</p>
+        )}
+        <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>
+      </div>
+
+      {sessions.length > 1 ? (
+        <div role="group" aria-label={t("strength.athlete.sessions")} className="flex flex-wrap gap-2">
+          {sessions.map(({ session }) => (
+            <FilterChip key={session.id} pressed={session.id === chosen?.session.id} onClick={() => setSessionId(session.id)}>
+              {t("strength.athlete.sessionLabel", { week: session.week, label: session.label })}
+              {session.plannedOn === today ? ` · ${t("strength.athlete.today")}` : ""}
+            </FilterChip>
+          ))}
+        </div>
+      ) : null}
+
+      {rest ? <RestTimer rest={rest} onAdd={() => setRest({ endsAt: rest.endsAt + REST_STEP_S * 1000, total: rest.total + REST_STEP_S })} onSkip={() => setRest(null)} /> : null}
+
+      {chosen ? (
+        <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} />
+      ) : (
+        <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
+      )}
+      {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
+      <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>
+    </div>
+  );
+}
+
+/** Accessory/mobility list of the week: one tap per row ticks every set as planned, a second tap undoes it. */
+function AccessoryChecklist({ block, week, reload }: { block: LoadedProgram["accessory"][number] | null; week: number; reload: () => void }) {
+  if (block === null || block.items.length === 0) return null;
+  const done = block.items.filter((i) => i.log?.status === "done").length;
+  async function toggle({ prescription: rx, log }: Item) {
+    const repo = strengthRepo();
+    const slots = setSlots(rx);
+    if (log?.status === "done") {
+      for (const slot of slots) await repo.unlogSet(rx.id, slot.setNo, slot.side);
+      await repo.setExerciseStatus(rx.id, "partial");
+    } else {
+      for (const slot of slots) await repo.logSet(rx.id, { set_no: slot.setNo, side: slot.side, done: true });
+      await repo.setExerciseStatus(rx.id, "done");
+    }
+    reload();
+  }
+  return (
+    <Card className="p-4 sm:p-5">
+      <p className="text-md font-semibold text-ink">{t("strength.athlete.accessoryTitle", { week })}</p>
+      <p className="text-sm text-muted">{t("strength.athlete.accessoryProgress", { done, total: block.items.length })}</p>
+      <ul className="mt-2 flex flex-col gap-1">
+        {block.items.map((item) => {
+          const { prescription: rx } = item;
+          const ticked = item.log?.status === "done";
+          const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets });
+          return (
+            <li key={rx.id}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+                <input
+                  type="checkbox"
+                  className="size-6 shrink-0"
+                  checked={ticked}
+                  aria-label={t("strength.athlete.accessoryTick", { name: rx.exercise })}
+                  onChange={() => void toggle(item)}
+                />
+                <span className={ticked ? "text-md text-muted line-through" : "text-md text-ink"}>
+                  {[rx.exercise, summary, rx.coachComment].filter((x) => x !== "").join(" · ")}
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+function SessionView({
+  items,
+  history,
+  reload,
+  startRest,
+}: {
+  items: Item[];
+  history: ExerciseHistoryEntry[];
+  reload: () => void;
+  startRest: (seconds: number | null) => void;
+}) {
+  if (items.length === 0) return <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />;
+  const progress = sessionProgress(items);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <p className="text-md font-semibold text-ink">{t("strength.athlete.progress", { done: progress.finished, total: progress.total })}</p>
+        <ProgressBar fraction={progress.total === 0 ? 0 : progress.finished / progress.total} label={t("strength.athlete.progress", { done: progress.finished, total: progress.total })} />
+      </div>
+      {progress.complete ? <Notice tone="ok">{t("strength.athlete.complete")}</Notice> : null}
+      <ol className="flex flex-col gap-3">
+        {items.map((item) => (
+          <li key={item.prescription.id}>
+            <ExerciseCard item={item} history={history} reload={reload} startRest={startRest} />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function plannedText(p: PlannedSet): string {
+  const parts: string[] = [];
+  if (p.reps !== null) parts.push(t("strength.athlete.plannedReps", { reps: p.reps }));
+  if (p.distanceM !== null) parts.push(t("strength.athlete.plannedDistance", { m: p.distanceM }));
+  if (p.loadKg !== null) parts.push(t("strength.athlete.plannedLoad", { kg: formatKg(p.loadKg) }));
+  if (p.rir !== null) parts.push(t("strength.athlete.plannedRir", { rir: p.rir }));
+  return parts.join(" · ");
+}
+
+function doneText(s: StrengthSetLog): string {
+  const parts: string[] = [];
+  if (s.repsDone !== null) parts.push(t("strength.athlete.plannedReps", { reps: s.repsDone }));
+  if (s.distanceM !== null) parts.push(t("strength.athlete.plannedDistance", { m: s.distanceM }));
+  if (s.loadKg !== null) parts.push(t("strength.athlete.plannedLoad", { kg: formatKg(s.loadKg) }));
+  if (s.rir !== null) parts.push(t("strength.athlete.plannedRir", { rir: s.rir }));
+  return parts.join(" · ");
+}
+
+function slotName(slot: SetSlot): string {
+  if (slot.side === null) return t("strength.athlete.setLabel", { n: slot.setNo });
+  return t("strength.athlete.setLabelSide", { n: slot.setNo, side: t(slot.side === "left" ? "strength.athlete.left" : "strength.athlete.right") });
+}
+
+function ExerciseCard({
+  item,
+  history,
+  reload,
+  startRest,
+}: {
+  item: Item;
+  history: ExerciseHistoryEntry[];
+  reload: () => void;
+  startRest: (seconds: number | null) => void;
+}) {
+  const { prescription: rx, log } = item;
+  const [skipping, setSkipping] = useState(false);
+  const [usedKg, setUsedKg] = useState<number | null>(null);
+  const slots = setSlots(rx).map((slot) =>
+    usedKg === null ? slot : { ...slot, planned: { ...slot.planned, loadKg: usedKg } },
+  );
+  const prev = lastTime(rx, history.filter((h) => h.log.prescriptionId !== rx.id));
+  const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets, rir: rx.rir, tempo: rx.tempo, restText: rx.restText });
+  const load = formatLoad(rx.loadText);
+  const setAside = log !== null && (log.status === "skipped" || log.status === "substituted");
+
+  async function restore() {
+    const repo = strengthRepo();
+    await repo.setExerciseStatus(rx.id, statusFromSets(rx, log?.sets ?? []) ?? "partial");
+    reload();
+  }
+
+  return (
+    <Card className="flex flex-col gap-3 p-4 sm:p-5">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold text-ink [overflow-wrap:anywhere]">{rx.exercise}</h2>
+          {rx.optional ? <Badge size="xs">{t("strength.athlete.optional")}</Badge> : null}
+        </div>
+        {summary !== "" || load !== "" ? (
+          <p className="text-md text-ink tabular-nums">{[summary, load].filter((x) => x !== "").join(" · ")}</p>
+        ) : null}
+        {prev && prev.loadKg !== null ? (
+          <p className="text-sm text-muted tabular-nums">
+            {t("strength.athlete.lastTime", {
+              value: prev.reps !== null ? t("strength.athlete.lastTimeLoadReps", { kg: formatKg(prev.loadKg), reps: prev.reps }) : formatKg(prev.loadKg),
+            })}
+          </p>
+        ) : null}
+      </div>
+
+      {rx.coachComment.trim() !== "" ? (
+        <div className="rounded-control bg-zebra px-3 py-2">
+          <p className="text-sm font-medium text-muted">{t("strength.athlete.coachComment")}</p>
+          <p className="text-md text-ink whitespace-pre-line">{rx.coachComment}</p>
+        </div>
+      ) : null}
+      {isHttpUrl(rx.videoUrl) ? <ExternalLink href={rx.videoUrl.trim()}>{t("strength.athlete.video")}</ExternalLink> : null}
+      <ExerciseHistory rx={rx} history={history} usedKg={usedKg} onUse={setUsedKg} />
+
+      {setAside && log ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-md text-ink">
+            {log.status === "substituted" && log.substitute !== ""
+              ? t("strength.athlete.substituted", { name: log.substitute })
+              : t("strength.athlete.skipped")}
+          </p>
+          <div>
+            <Button variant="secondary" onClick={() => void restore()}>{t("strength.athlete.restore")}</Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <ul className="flex flex-col gap-2">
+            {slots.map((slot) => (
+              <li key={`${slot.setNo}-${slot.side ?? "both"}`}>
+                <SlotRow rx={rx} slot={slot} logged={slotLog(log, slot)} reload={reload} startRest={startRest} />
+              </li>
+            ))}
+          </ul>
+          {slots.length === 0 ? <FreeSetRow rx={rx} log={log} reload={reload} /> : null}
+          {skipping ? (
+            <SkipForm rx={rx} onDone={() => { setSkipping(false); reload(); }} onCancel={() => setSkipping(false)} />
+          ) : (
+            <div>
+              <TextButton tone="muted" onClick={() => setSkipping(true)}>{t("strength.athlete.skip")}</TextButton>
+            </div>
+          )}
+        </>
+      )}
+
+      <NoteField key={`${rx.id}:${log?.athleteNote ?? ""}`} rx={rx} log={log} />
+      {log && log.coachReply.trim() !== "" ? (
+        <div className="rounded-control bg-zebra px-3 py-2">
+          <p className="text-sm font-medium text-muted">{t("strength.athlete.coachReply")}</p>
+          <p className="text-md text-ink whitespace-pre-line">{log.coachReply}</p>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function SlotRow({
+  rx,
+  slot,
+  logged,
+  reload,
+  startRest,
+}: {
+  rx: StrengthPrescription;
+  slot: SetSlot;
+  logged: StrengthSetLog | null;
+  reload: () => void;
+  startRest: (seconds: number | null) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const name = slotName(slot);
+  const planned = plannedText(slot.planned);
+  const done = logged?.done === true;
+
+  async function save(values: { reps: number | null; distance: number | null; load: number | null; rir: number | null }) {
+    await strengthRepo().logSet(rx.id, {
+      set_no: slot.setNo,
+      side: slot.side,
+      reps_done: values.reps,
+      distance_m: values.distance,
+      load_kg: values.load,
+      rir: values.rir,
+      done: true,
+    });
+    await syncStatus(rx);
+    setEditing(false);
+    reload();
+    startRest(restAfterSlot(rx, slot));
+  }
+
+  async function undo() {
+    await strengthRepo().unlogSet(rx.id, slot.setNo, slot.side);
+    await syncStatus(rx);
+    reload();
+  }
+
+  const asPlanned = () =>
+    save({ reps: slot.planned.reps, distance: slot.planned.distanceM, load: slot.planned.loadKg, rir: slot.planned.rir });
+
+  return (
+    <div className={["flex flex-col gap-2 rounded-control border px-3 py-2", done ? "border-ok/30 bg-ok-soft" : "border-line"].join(" ")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-md font-semibold text-ink">{name}</p>
+          {done && logged ? (
+            <p className="text-sm text-ink tabular-nums">
+              {isAsPlanned(slot.planned, logged) ? t("strength.athlete.doneAsPlanned") : t("strength.athlete.doneValues", { values: doneText(logged) })}
+            </p>
+          ) : planned !== "" ? (
+            <p className="text-sm text-muted tabular-nums">{planned}</p>
+          ) : null}
+        </div>
+        {!editing ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {done ? (
+              <>
+                <Button variant="ghost" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
+                  {t("strength.athlete.change")}
+                </Button>
+                <Button variant="secondary" aria-label={t("strength.athlete.undoFor", { set: name })} onClick={() => void undo()}>
+                  {t("strength.athlete.undo")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
+                  {t("strength.athlete.change")}
+                </Button>
+                <Button aria-label={t("strength.athlete.asPlannedFor", { set: name })} onClick={() => void asPlanned()}>
+                  {t("strength.athlete.asPlanned")}
+                </Button>
+              </>
+            )}
+          </div>
+        ) : null}
+      </div>
+      {editing ? (
+        <SetEditor
+          planned={slot.planned}
+          initial={done ? logged : null}
+          onSave={(v) => void save(v)}
+          onCancel={() => setEditing(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** An exercise without a readable set count: one row to tick a set at a time. */
+function FreeSetRow({ rx, log, reload }: { rx: StrengthPrescription; log: StrengthExerciseLog | null; reload: () => void }) {
+  const ticked = (log?.sets ?? []).filter((s) => s.done).length;
+  const slot: SetSlot = { setNo: ticked + 1, side: null, planned: { side: null, reps: null, distanceM: null, loadKg: null, rir: null } };
+  return <SlotRow rx={rx} slot={slot} logged={null} reload={reload} startRest={() => undefined} />;
+}
+
+const numText = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n).replace(".", ","));
+
+function SetEditor({
+  planned,
+  initial,
+  onSave,
+  onCancel,
+}: {
+  planned: PlannedSet;
+  initial: StrengthSetLog | null;
+  onSave: (v: { reps: number | null; distance: number | null; load: number | null; rir: number | null }) => void;
+  onCancel: () => void;
+}) {
+  const distanceMode = planned.distanceM !== null;
+  const [reps, setReps] = useState(numText(initial ? (distanceMode ? initial.distanceM : initial.repsDone) : distanceMode ? planned.distanceM : planned.reps));
+  const [load, setLoad] = useState(numText(initial ? initial.loadKg : planned.loadKg));
+  const [rir, setRir] = useState(numText(initial ? initial.rir : planned.rir));
+  const [tried, setTried] = useState(false);
+
+  const read = (text: string, max: number) => (text.trim() === "" ? { ok: true, value: null } : ((v) => ({ ok: v !== null, value: v }))(parseDecimalInRange(text, 0, max)));
+  const repsMax = distanceMode ? MAX.distance : MAX.reps;
+  const r = read(reps, repsMax);
+  const l = read(load, MAX.load);
+  const q = read(rir, MAX.rir);
+
+  return (
+    <form
+      className="flex flex-col gap-3"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        setTried(true);
+        if (!r.ok || !l.ok || !q.ok) return;
+        onSave({ reps: distanceMode ? null : r.value, distance: distanceMode ? r.value : null, load: l.value, rir: q.value });
+      }}
+    >
+      <div className="grid grid-cols-3 gap-2">
+        <Field
+          numeric
+          inputMode="numeric"
+          label={t(distanceMode ? "strength.athlete.fieldDistance" : "strength.athlete.fieldReps")}
+          value={reps}
+          onChange={(e) => setReps(e.target.value)}
+          error={tried && !r.ok ? t("strength.athlete.invalid", { max: repsMax }) : undefined}
+        />
+        <Field
+          numeric
+          inputMode="decimal"
+          label={t("strength.athlete.fieldLoad")}
+          value={load}
+          onChange={(e) => setLoad(e.target.value)}
+          error={tried && !l.ok ? t("strength.athlete.invalid", { max: MAX.load }) : undefined}
+        />
+        <Field
+          numeric
+          inputMode="numeric"
+          label={t("strength.athlete.fieldRir")}
+          value={rir}
+          onChange={(e) => setRir(e.target.value)}
+          error={tried && !q.ok ? t("strength.athlete.invalid", { max: MAX.rir }) : undefined}
+        />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit">{t("strength.athlete.save")}</Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>{t("strength.athlete.cancel")}</Button>
+      </div>
+    </form>
+  );
+}
+
+type Reason = "reasonTime" | "reasonEquipment" | "reasonPain" | "reasonOther";
+const REASONS: Reason[] = ["reasonTime", "reasonEquipment", "reasonPain", "reasonOther"];
+
+function SkipForm({ rx, onDone, onCancel }: { rx: StrengthPrescription; onDone: () => void; onCancel: () => void }) {
+  const [reason, setReason] = useState<Reason | null>(null);
+  const [substitute, setSubstitute] = useState("");
+
+  async function submit() {
+    const repo = strengthRepo();
+    const name = substitute.trim();
+    if (name !== "") {
+      await repo.setExerciseStatus(rx.id, "substituted", name);
+    } else {
+      await repo.setExerciseStatus(rx.id, "skipped");
+    }
+    if (reason !== null) {
+      const current = (await currentLog(rx.id))?.athleteNote ?? "";
+      const line = t("strength.athlete.skippedReason", { reason: t(`strength.athlete.${reason}`) });
+      if (!current.includes(line)) await repo.setAthleteNote(rx.id, current.trim() === "" ? line : `${line}\n${current}`);
+    }
+    onDone();
+  }
+
+  return (
+    <form className="flex flex-col gap-3 rounded-control border border-line px-3 py-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <p className="text-md font-semibold text-ink">{t("strength.athlete.skipTitle")}</p>
+      <div role="group" aria-label={t("strength.athlete.skipReasons")} className="flex flex-wrap gap-2">
+        {REASONS.map((key) => (
+          <FilterChip key={key} pressed={reason === key} onClick={() => setReason(reason === key ? null : key)}>
+            {t(`strength.athlete.${key}`)}
+          </FilterChip>
+        ))}
+      </div>
+      <Field label={t("strength.athlete.substitute")} placeholder={t("strength.athlete.substitutePlaceholder")} value={substitute} onChange={(e) => setSubstitute(e.target.value)} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit">{t("strength.athlete.skipConfirm")}</Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>{t("strength.athlete.cancel")}</Button>
+      </div>
+    </form>
+  );
+}
+
+function NoteField({ rx, log }: { rx: StrengthPrescription; log: StrengthExerciseLog | null }) {
+  const [value, setValue] = useState(log?.athleteNote ?? "");
+  const [saved, setSaved] = useState(false);
+  const [open, setOpen] = useState(() => (log?.athleteNote ?? "") !== "");
+  const [id] = useState(() => `note-${rx.id}`);
+
+  async function save() {
+    if (value === (log?.athleteNote ?? "")) return;
+    await strengthRepo().setAthleteNote(rx.id, value);
+    setSaved(true);
+  }
+
+  if (!open) {
+    return (
+      <div>
+        <TextButton tone="muted" aria-expanded={false} onClick={() => setOpen(true)}>{t("strength.athlete.addNote")}</TextButton>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-sm font-medium text-ink">{t("strength.athlete.note")}</label>
+      <textarea
+        id={id}
+        rows={2}
+        className={controlClass({ className: "w-full py-2" })}
+        placeholder={t("strength.athlete.notePlaceholder")}
+        value={value}
+        onChange={(e) => { setValue(e.target.value); setSaved(false); }}
+        onBlur={() => void save()}
+        autoFocus={(log?.athleteNote ?? "") === ""}
+      />
+      <p className="min-h-5 text-sm text-muted" aria-live="polite">{saved ? t("strength.athlete.noteSaved") : ""}</p>
+    </div>
+  );
+}
+
+function RestTimer({ rest, onAdd, onSkip }: { rest: { endsAt: number; total: number }; onAdd: () => void; onSkip: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const left = Math.max(0, Math.ceil((rest.endsAt - now) / 1000));
+  const finished = left === 0;
+  return (
+    <div className={`${CARD_SURFACE} fixed inset-x-3 ${ABOVE_BOTTOM_NAV} z-20 flex flex-col gap-2 px-4 py-3 shadow-sm wide:bottom-6 wide:left-auto wide:right-6 wide:w-[26rem]`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-lg font-semibold text-ink tabular-nums" aria-live={finished ? "polite" : "off"}>
+          {finished ? t("strength.athlete.restDone") : t("strength.athlete.restLeft", { time: formatDuration(left) })}
+        </p>
+        <div className="flex gap-2">
+          {!finished ? <Button variant="secondary" onClick={onAdd}>{t("strength.athlete.restAdd")}</Button> : null}
+          <Button variant="ghost" onClick={onSkip}>{t(finished ? "strength.athlete.cancel" : "strength.athlete.restSkip")}</Button>
+        </div>
+      </div>
+      <ProgressBar fraction={rest.total === 0 ? 1 : 1 - left / rest.total} label={t("strength.athlete.rest")} />
+    </div>
+  );
+}

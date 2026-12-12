@@ -28,6 +28,7 @@ import { plRecovery } from "./pl-recovery";
 import { plTrailGuide } from "./pl-trailguide";
 import { plPlansIcs } from "./pl-plans-ics";
 import { plRoadmap } from "./pl-roadmap";
+import { plStrength } from "./pl-strength";
 
 export const pl = {
   plans: { zero5k: { ics: plPlansIcs } },
@@ -114,6 +115,7 @@ export const pl = {
     groupTools: "Narzędzia i konto",
     assistant: "Asystent",
     coach: "Podopieczni",
+    strength: "Siłownia",
     connections: "Połączenia",
     calendar: "Kalendarz",
     groupCoach: "Trener",
@@ -132,6 +134,7 @@ export const pl = {
       settings: "Kopia i usunięcie danych, zgody, wygląd",
       assistant: "Asystent do pytań o trening",
       coach: "Zaproszenia i podopieczni",
+      strength: "Plan siłowy i odhaczanie serii",
     },
   },
   embed: plEmbed,
@@ -441,4 +444,5 @@ export const pl = {
   assistant: plAssistant,
   recovery: plRecovery,
   roadmap: plRoadmap,
+  strength: plStrength,
 } as const;
