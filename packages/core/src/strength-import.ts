@@ -63,8 +63,11 @@ export function cellAddress(row: number, col: number): string {
   return `${letters}${row + 1}`;
 }
 
+// Coaches often write „ilość powtórzeń”, „liczba serii” — the count word in front says nothing about the column.
+const COUNT_PREFIX = /^(?:ilość|ilosc|liczba|l\.)\s*/i;
+
 function matchHeader(text: string): Column | null {
-  const t = text.trim();
+  const t = text.trim().replace(COUNT_PREFIX, "");
   for (const [column, re] of HEADERS) if (re.test(t)) return column;
   return null;
 }

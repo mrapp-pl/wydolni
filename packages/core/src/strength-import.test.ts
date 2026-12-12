@@ -79,6 +79,19 @@ describe("parseCoachSheet", () => {
     expect(d.sessions[0]!.exercises[0]!.loadText).toBe("");
   });
 
+  it("reads headers written with a count word („ilość powtórzeń”, „ilość serii”)", () => {
+    const g = [
+      ["Tydzień 1"],
+      ["Trening A"],
+      ["Ćwiczenie", "ilość powtórzeń", "ilość serii", "intensywność", "tempo", "przerwa", "ciężar", "komentarz"],
+      ["SL leg press", "8+8", "3", "rir2", "-", "180s", "", "spróbuj 35kg"],
+    ];
+    const d = parseCoachSheet(g);
+    expect(d.issues).toEqual([]);
+    expect(d.sessions).toHaveLength(1);
+    expect(d.sessions[0]!.exercises[0]).toMatchObject({ repsText: "8+8", sets: 3, coachComment: "spróbuj 35kg" });
+  });
+
   it("does not count a stacked session label row as an exercise", () => {
     const grid = [
       ["Tydzień 1"],
