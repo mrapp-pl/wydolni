@@ -111,6 +111,8 @@ function parseSheet(xml: string, shared: readonly string[]): string[][] {
     if (type === "s") value = shared[Number(/<v>(\d+)<\/v>/.exec(body)?.[1])] ?? "";
     else if (type === "inlineStr") value = textOf(body);
     else value = decodeXml(/<v>([\s\S]*?)<\/v>/.exec(body)?.[1] ?? "");
+    // Number cells from some exporters (Google Sheets) come as `3.0` — the sheet shows 3, so read it as typed.
+    if ((type === null || type === "n") && /^-?\d+\.0+$/.test(value)) value = value.replace(/\.0+$/, "");
     if (value === "") continue;
     const r = (grid[row] ??= []);
     for (let i = r.length; i < col; i++) r[i] = "";
@@ -120,11 +122,27 @@ function parseSheet(xml: string, shared: readonly string[]): string[][] {
   return grid;
 }
 
+/**
+ * New Excel keeps a threaded comment's legacy copy as `[Threaded comment] Your version of Excel… Comment: <text> Reply: <text>`.
+ * Keep only what people wrote: the comment and its replies, one per line.
+ */
+export function cleanThreadedComment(text: string): string {
+  if (!/^\s*\[Threaded comment\]/i.test(text)) return text;
+  const start = text.search(/^\s*Comment:\s*$/im);
+  if (start === -1) return text;
+  return text
+    .slice(start)
+    .split(/^\s*(?:Comment|Reply):\s*$/im)
+    .map((part) => part.split("\n").map((line) => line.trim()).filter((line) => line !== "").join(" "))
+    .filter((part) => part !== "")
+    .join("\n");
+}
+
 function parseComments(xml: string): Map<string, string> {
   const out = new Map<string, string>();
   for (const c of xml.matchAll(/<comment\b([^>]*)>([\s\S]*?)<\/comment>/g)) {
     const ref = attr(c[1] ?? "", "ref");
-    const text = textOf(c[2] ?? "").trim();
+    const text = cleanThreadedComment(textOf(c[2] ?? "").trim());
     if (ref && text !== "") out.set(ref.toUpperCase(), text);
   }
   return out;

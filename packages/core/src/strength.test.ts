@@ -43,6 +43,10 @@ describe("comparePlanVsDone", () => {
     expect(r.differences.sort()).toEqual(["load", "reps", "rir"]);
     expect(comparePlanVsDone(rx(), log([set(), set()], { status: "partial" })).differences).toEqual(["sets"]);
   });
+  it("treats a log with only a note and no ticked set as not started", () => {
+    expect(comparePlanVsDone(rx(), log([], { athleteNote: "40kg" })).status).toBe("pending");
+    expect(comparePlanVsDone(rx(), log([set({ done: false })])).status).toBe("pending");
+  });
   it("same values as planned are not a change", () => {
     expect(comparePlanVsDone(rx(), log([set({ repsDone: 10, loadKg: 40, rir: 2 }), set(), set()])).status).toBe("as_planned");
   });

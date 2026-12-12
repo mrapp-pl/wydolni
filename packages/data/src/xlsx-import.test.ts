@@ -1,7 +1,7 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { parseCoachSheet } from "@wydolni/core";
-import { readXlsx } from "./xlsx-import";
+import { cleanThreadedComment, readXlsx } from "./xlsx-import";
 import { crc32 } from "./xlsx";
 
 // A small synthetic workbook built here (never a real person's file): deflated parts, shared strings, one comment.
@@ -90,6 +90,25 @@ describe("readXlsx", () => {
     const draft = parseCoachSheet(sheet!.grid, sheet!.comments);
     expect(draft.sessions).toHaveLength(1);
     expect(draft.sessions[0]!.exercises[0]).toMatchObject({ exercise: "hip thrust", sets: 3, athleteNote: "maszyna zamiast sztangi", videoUrl: "https://example.com/x" });
+  });
+
+  it("reads whole numbers stored as `3.0` the way the sheet shows them", async () => {
+    const xml = sheetXml
+      .replace(`<c r="C4"><v>3</v></c>`, `<c r="C4" t="n"><v>3.0</v></c><c r="E4"><v>2011.0</v></c>`)
+      .replace(`</is></c></row>`, `</is></c><c r="J4"><v>2.5</v></c></row>`);
+    const [sheet] = await readXlsx(zip({ ...files, "xl/worksheets/sheet1.xml": xml }, true));
+    expect(sheet?.grid[3]?.slice(2, 6)).toEqual(["3", "rir2", "2011", "(30s)150s"]);
+    expect(sheet?.grid[3]?.[9]).toBe("2.5");
+    const draft = parseCoachSheet(sheet!.grid, sheet!.comments);
+    expect(draft.issues).toEqual([]);
+    expect(draft.sessions[0]!.exercises[0]).toMatchObject({ sets: 3, tempo: "2011" });
+  });
+
+  it("keeps only what people wrote in an Excel threaded comment", () => {
+    const legacy =
+      "[Threaded comment]\n Your version of Excel allows you to read this threaded comment; however, any edits to it will get removed. Learn more: https://go.microsoft.com/fwlink/?linkid=870924\nComment:\n\t40kg\nReply:\n\tdobrze, zostań przy 40\n";
+    expect(cleanThreadedComment(legacy)).toBe("40kg\ndobrze, zostań przy 40");
+    expect(cleanThreadedComment("maszyna zamiast sztangi")).toBe("maszyna zamiast sztangi");
   });
 
   it("rejects a file that is not a workbook", async () => {
