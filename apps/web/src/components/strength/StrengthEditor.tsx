@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { parsePastedRows, setsToNumber, type StrengthProgram } from "@wydolni/core";
+import { moveId, parsePastedRows, setsToNumber, type StrengthProgram } from "@wydolni/core";
 import { matchExercise, suggestExercises } from "@wydolni/core/strength-catalog";
 import { findLibraryEntry, suggestFromLibrary, type LibraryEntry } from "@wydolni/core/strength-library";
 import type { LoadedProgram } from "@wydolni/data/strength";
@@ -222,11 +222,9 @@ function ProgramView({
 
   async function move(sessionId: string, rowId: string, delta: -1 | 1) {
     const ids = (loaded.sessions.find((s) => s.session.id === sessionId)?.items ?? []).map((i) => i.prescription.id);
-    const at = ids.indexOf(rowId);
-    const to = at + delta;
-    if (at < 0 || to < 0 || to >= ids.length) return;
-    [ids[at], ids[to]] = [ids[to]!, ids[at]!];
-    await run(() => repo.reorder(sessionId, ids));
+    const next = moveId(ids, rowId, delta);
+    if (next === ids) return;
+    await run(() => repo.reorder(sessionId, [...next]));
   }
 
   const nextLabel = (): string => {
@@ -274,7 +272,7 @@ function ProgramView({
         </Card>
       ) : null}
 
-      <p className="text-sm text-muted">{t("strength.coach.tempoHelp")} {t("strength.coach.repsHelp")} {t("strength.coach.restHelp")}</p>
+      <p className="text-sm text-muted">{t("strength.coach.tempoHelp")} {t("strength.coach.repsHelp")} {t("strength.coach.restHelp")} {t("strength.coach.keyboardHelp")}</p>
       <p className="text-sm text-muted">{t("strength.coach.pasteHint")}</p>
       <p role="status" className="min-h-5 text-sm text-ink">{notice}</p>
 

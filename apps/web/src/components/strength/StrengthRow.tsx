@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { invalidFields, safeVideoUrl, setsToNumber, type GridField, type GridRow, type StrengthPrescription } from "@wydolni/core";
+import { GRID_FIELDS, gridTarget, invalidFields, safeVideoUrl, setsToNumber, type GridField, type GridRow, type StrengthPrescription } from "@wydolni/core";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { CARD_SURFACE } from "@/components/ui/Card";
@@ -149,7 +149,8 @@ export function StrengthRow({
     onPatch(rx.id, toPatch(field, draft[field]));
   }
 
-  // Enter moves down the same column like a spreadsheet (Shift+Enter up); Tab is the browser's own.
+  // Enter / ↓ move down the same column like a spreadsheet (Shift+Enter / ↑ up), ←/→ at the cell edge to the next cell,
+  // Alt+↑/↓ move the row; Tab is the browser's own.
   // In the exercise cell ↓ goes to the suggestions and Esc hides them.
   function onKey(e: KeyboardEvent<HTMLInputElement>, field: GridField) {
     if (field === "exercise" && suggestions.length > 0 && (e.key === "ArrowDown" || e.key === "Escape")) {
@@ -158,13 +159,35 @@ export function StrengthRow({
       else listRef.current?.querySelector("button")?.focus();
       return;
     }
-    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    if (e.nativeEvent.isComposing) return;
+    const input = e.currentTarget;
+    // Alt+↑ / Alt+↓ moves the whole row; the focus stays in the same column.
+    if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      const delta = e.key === "ArrowUp" ? -1 : 1;
+      if (delta === -1 ? index === 0 : last) return;
+      onMove(rx.id, delta);
+      requestAnimationFrame(() => {
+        const rows = input.closest("[data-grid]")?.querySelectorAll("li");
+        rows?.[index + delta]?.querySelector<HTMLInputElement>(`input[data-field="${field}"]`)?.focus();
+      });
+      return;
+    }
+    const key =
+      e.key === "Enter" ? (e.shiftKey ? "ShiftEnter" : "Enter")
+      : e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowRight" ? e.key
+      : null;
+    if (!key || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Left/right leave the cell only when the caret is already at its edge, so text can still be edited.
+    if (key === "ArrowLeft" && (input.selectionStart !== 0 || input.selectionEnd !== 0)) return;
+    if (key === "ArrowRight" && (input.selectionStart !== input.value.length || input.selectionEnd !== input.value.length)) return;
+    const grid = input.closest("[data-grid]");
+    if (!grid) return;
     e.preventDefault();
-    const row = e.currentTarget.closest("[data-grid]");
-    if (!row) return;
-    const cells = Array.from(row.querySelectorAll<HTMLInputElement>(`input[data-field="${field}"]`));
-    const at = cells.indexOf(e.currentTarget);
-    cells[at + (e.shiftKey ? -1 : 1)]?.focus();
+    const rows = Array.from(grid.querySelectorAll("li"));
+    const to = gridTarget(key, { row: index, col: GRID_FIELDS.indexOf(field) }, rows.length);
+    if (!to) return;
+    rows[to.row]?.querySelector<HTMLInputElement>(`input[data-field="${GRID_FIELDS[to.col]}"]`)?.focus();
   }
 
   function paste(e: ClipboardEvent<HTMLInputElement>) {
