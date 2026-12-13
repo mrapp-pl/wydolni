@@ -272,7 +272,10 @@ function ProgramView({
         </Card>
       ) : null}
 
-      <p className="text-sm text-muted">{t("strength.coach.tempoHelp")} {t("strength.coach.repsHelp")} {t("strength.coach.restHelp")} {t("strength.coach.keyboardHelp")}</p>
+      <details className="text-sm text-muted">
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium text-ink">{t("strength.coach.notationHelpTitle")}</summary>
+        <p>{t("strength.coach.tempoHelp")} {t("strength.coach.repsHelp")} {t("strength.coach.restHelp")} {t("strength.coach.keyboardHelp")}</p>
+      </details>
       <p className="text-sm text-muted">{t("strength.coach.pasteHint")}</p>
       <p role="status" className="min-h-5 text-sm text-ink">{notice}</p>
 
