@@ -13,6 +13,7 @@ export const plSettings = {
     coach: "Prowadzę podopiecznych",
     coachHint: "Panel trenera",
     saved: "Zapisane w tej przeglądarce.",
+    savedPhone: "Zapisane w tym telefonie.",
   },
   data: {
     title: "Twoje dane",
