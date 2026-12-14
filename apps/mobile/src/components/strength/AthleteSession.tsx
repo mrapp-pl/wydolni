@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { router } from "expo-router";
+import { useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatDuration, formatKg, formatLoad, formatPrescription, lastTime, type ExerciseHistoryEntry, type PlannedSet, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import { parseDecimalInRange } from "@wydolni/core/calculators";
@@ -15,13 +16,14 @@ import { AppText } from "@/components/ui/AppText";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
-import { Screen } from "@/components/ui/Screen";
+import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { openExternal } from "@/lib/openExternal";
 import { useAppTheme } from "@/theme";
@@ -30,6 +32,13 @@ import { strengthRepo } from "./data";
 
 const MAX = { reps: 999, distance: 10000, load: 1000, rir: 10 } as const;
 const REST_STEP_S = 30;
+type ViewNode = ComponentRef<typeof View>;
+/** Space the rest sheet and the tab bar take at the bottom of the window; the next set must end above it. */
+const REST_SHEET_RESERVE = 300;
+
+/** Which set is next (first one not ticked) and a ref to its row, so the screen can scroll it above the rest sheet. */
+const NextSetContext = createContext<{ key: string | null; node: RefObject<ViewNode | null> } | null>(null);
+const slotKeyOf = (rxId: string, slot: SetSlot) => `${rxId}:${slot.setNo}:${slot.side ?? "both"}`;
 
 interface Loaded {
   programs: StrengthProgram[];
@@ -59,23 +68,42 @@ async function syncStatus(rx: StrengthPrescription): Promise<void> {
 
 const isHttpUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim());
 
-export function AthleteSessionScreen() {
+export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
   const [programId, setProgramId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<Rest | null>(null);
   const { data, today, failed, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  const { height: windowHeight } = useWindowDimensions();
+  const scrollRef = useRef<ScreenHandle>(null);
+  const scrollY = useRef(0);
+  const nextNode = useRef<ViewNode | null>(null);
+  const restEnd = rest?.endsAt ?? null;
+  // Right after a tick the next set's button can sit under the rest sheet: scroll it above (one tap per set).
+  useEffect(() => {
+    if (restEnd === null) return;
+    const id = setTimeout(() => {
+      nextNode.current?.measureInWindow((_x, y, _w, h) => {
+        if (y + h > windowHeight - REST_SHEET_RESERVE) scrollRef.current?.scrollTo({ y: Math.max(0, scrollY.current + y - space.xl * 2), animated: true });
+      });
+    }, 300);
+    return () => clearTimeout(id);
+  }, [restEnd, windowHeight]);
 
   if (failed) return <Screen><LoadErrorState onRetry={reload} /></Screen>;
   if (data === null || today === null) return <Screen><LoadingState label={t("strength.athlete.loading")} /></Screen>;
   if (data.program === null) return <Screen><PastePlan onCreated={(id) => { setProgramId(id); reload(); }} /></Screen>;
 
   const { program, sessions } = data.program;
-  const chosen = sessions.find((s) => s.session.id === sessionId) ?? pickSession(sessions, today);
+  const chosen = sessions.find((s) => s.session.id === sessionId) ?? (day ? sessions.find((s) => s.session.plannedOn === day) : undefined) ?? pickSession(sessions, today);
   const startRest = (seconds: number | null) => setRest(seconds === null || seconds <= 0 ? null : { endsAt: Date.now() + seconds * 1000, total: seconds });
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen>
+      <Screen
+        scrollRef={scrollRef}
+        onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+        scrollEventThrottle={100}
+      >
         <AppText tone="muted">{t("strength.athlete.lead")}</AppText>
         {data.programs.length > 1 ? (
           <Chips
@@ -99,11 +127,13 @@ export function AthleteSessionScreen() {
           />
         ) : null}
         {chosen ? (
-          <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} />
+          <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} nextNode={nextNode} />
         ) : (
           <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
         )}
+        {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
         <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>
+        <TextLink label={t("strength.mobile.weekEntry")} onPress={() => router.push("/silownia-tydzien")} underline />
         <AppText variant="caption" tone="muted">{t("strength.mobile.webEditor")}</AppText>
         {rest ? <View style={{ height: space.xxl * 3 }} /> : null}
       </Screen>
@@ -111,6 +141,42 @@ export function AthleteSessionScreen() {
         <RestBar rest={rest} onAdd={() => setRest({ endsAt: rest.endsAt + REST_STEP_S * 1000, total: rest.total + REST_STEP_S })} onSkip={() => setRest(null)} />
       ) : null}
     </View>
+  );
+}
+
+/** Accessory/mobility list of the week: one tap per row ticks every set as planned, a second tap undoes it. */
+function AccessoryChecklist({ block, week, reload }: { block: LoadedProgram["accessory"][number] | null; week: number; reload: () => void }) {
+  if (block === null || block.items.length === 0) return null;
+  const done = block.items.filter((i) => i.log?.status === "done").length;
+  async function toggle({ prescription: rx, log }: Item) {
+    const slots = setSlots(rx);
+    if (log?.status === "done") {
+      for (const slot of slots) await strengthRepo.unlogSet(rx.id, slot.setNo, slot.side);
+      await strengthRepo.setExerciseStatus(rx.id, "partial");
+    } else {
+      for (const slot of slots) await strengthRepo.logSet(rx.id, { set_no: slot.setNo, side: slot.side, done: true });
+      await strengthRepo.setExerciseStatus(rx.id, "done");
+    }
+    reload();
+  }
+  return (
+    <Card>
+      <AppText variant="title">{t("strength.athlete.accessoryTitle", { week })}</AppText>
+      <AppText variant="caption" tone="muted">{t("strength.athlete.accessoryProgress", { done, total: block.items.length })}</AppText>
+      {block.items.map((item) => {
+        const { prescription: rx } = item;
+        const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets });
+        return (
+          <Checkbox
+            key={rx.id}
+            checked={item.log?.status === "done"}
+            onChange={() => void toggle(item)}
+            label={[rx.exercise, summary, rx.coachComment].filter((x) => x !== "").join(" · ")}
+            accessibilityLabel={t("strength.athlete.accessoryTick", { name: rx.exercise })}
+          />
+        );
+      })}
+    </Card>
   );
 }
 
@@ -154,12 +220,18 @@ function PastePlan({ onCreated }: { onCreated: (id: string) => void }) {
   );
 }
 
-function SessionView({ items, history, reload, startRest }: { items: Item[]; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void }) {
+function SessionView({ items, history, reload, startRest, nextNode }: { items: Item[]; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; nextNode: RefObject<ViewNode | null> }) {
   if (items.length === 0) return <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />;
   const progress = sessionProgress(items);
   const label = t("strength.athlete.progress", { done: progress.finished, total: progress.total });
+  let nextKey: string | null = null;
+  for (const { prescription: rx, log } of items) {
+    if (log !== null && (log.status === "skipped" || log.status === "substituted")) continue;
+    const open = setSlots(rx).find((slot) => slotLog(log, slot)?.done !== true);
+    if (open) { nextKey = slotKeyOf(rx.id, open); break; }
+  }
   return (
-    <>
+    <NextSetContext.Provider value={{ key: nextKey, node: nextNode }}>
       <ProgressMeter domain="move" value={progress.finished} target={Math.max(1, progress.total)} label={label}>
         <AppText variant="label">{label}</AppText>
       </ProgressMeter>
@@ -167,7 +239,7 @@ function SessionView({ items, history, reload, startRest }: { items: Item[]; his
       {items.map((item) => (
         <ExerciseCard key={item.prescription.id} item={item} history={history} reload={reload} startRest={startRest} />
       ))}
-    </>
+    </NextSetContext.Provider>
   );
 }
 
@@ -271,6 +343,8 @@ function SlotRow({ rx, slot, logged, reload, startRest }: { rx: StrengthPrescrip
   const name = slotName(slot);
   const planned = valuesText(slot.planned);
   const done = logged?.done === true;
+  const next = useContext(NextSetContext);
+  const isNext = next !== null && next.key === slotKeyOf(rx.id, slot);
 
   async function save(v: { reps: number | null; distance: number | null; load: number | null; rir: number | null }) {
     await strengthRepo.logSet(rx.id, { set_no: slot.setNo, side: slot.side, reps_done: v.reps, distance_m: v.distance, load_kg: v.load, rir: v.rir, done: true });
@@ -287,6 +361,8 @@ function SlotRow({ rx, slot, logged, reload, startRest }: { rx: StrengthPrescrip
 
   return (
     <View
+      ref={isNext ? next.node : undefined}
+      collapsable={false}
       style={{
         gap: space.sm,
         padding: space.md,

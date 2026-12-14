@@ -110,3 +110,26 @@ describe("StrengthRow keyboard", () => {
     host.remove();
   });
 });
+
+describe("StrengthRow disclosure on a phone", () => {
+  it("folds comment and video behind a button that reports its state", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createRoot(host).render(
+        <ul data-grid>
+          <StrengthRow rx={{ ...rx, coachComment: "Pauza" }} index={0} last suggest={() => []} onPatch={() => {}} onPaste={() => {}} onMove={() => {}} onRemove={() => {}} />
+        </ul>,
+      );
+    });
+    const toggle = Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.includes("Komentarz i film"))!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.textContent).toContain("uzupełnione");
+    const field = host.querySelector<HTMLInputElement>('input[data-field="coachComment"]')!;
+    expect(field.closest("div")!.className).toContain("max-lg:hidden");
+    await act(async () => { toggle.click(); });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(field.closest("div")!.className).not.toContain("max-lg:hidden");
+    host.remove();
+  });
+});

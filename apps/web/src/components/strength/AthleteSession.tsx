@@ -401,43 +401,49 @@ function SlotRow({
   const asPlanned = () =>
     save({ reps: slot.planned.reps, distance: slot.planned.distanceM, load: slot.planned.loadKg, rir: slot.planned.rir });
 
+  const doneLine = done && logged
+    ? isAsPlanned(slot.planned, logged) ? t("strength.athlete.doneAsPlanned") : t("strength.athlete.doneValues", { values: doneText(logged) })
+    : null;
+
   return (
-    <div className={["flex flex-col gap-2 rounded-control border px-3 py-2", done ? "border-ok/30 bg-ok-soft" : "border-line"].join(" ")}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-md font-semibold text-ink">{name}</p>
-          {done && logged ? (
-            <p className="text-sm text-ink tabular-nums">
-              {isAsPlanned(slot.planned, logged) ? t("strength.athlete.doneAsPlanned") : t("strength.athlete.doneValues", { values: doneText(logged) })}
-            </p>
-          ) : planned !== "" ? (
-            <p className="text-sm text-muted tabular-nums">{planned}</p>
+    <div className={["flex flex-col gap-2 rounded-control border px-3", done ? "border-ok/30 bg-ok-soft py-1" : "border-line py-2"].join(" ")}>
+      {done ? (
+        // A finished set collapses to one line: name, what was done, small actions.
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 text-sm text-ink tabular-nums">
+            <span className="font-semibold">{name}</span>
+            <span className="text-muted"> · </span>
+            {doneLine}
+          </p>
+          {!editing ? (
+            <div className="flex shrink-0 items-center">
+              <Button variant="ghost" size="sm" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
+                {t("strength.athlete.change")}
+              </Button>
+              <Button variant="ghost" size="sm" aria-label={t("strength.athlete.undoFor", { set: name })} onClick={() => void undo()}>
+                {t("strength.athlete.undo")}
+              </Button>
+            </div>
           ) : null}
         </div>
-        {!editing ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {done ? (
-              <>
-                <Button variant="ghost" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
-                  {t("strength.athlete.change")}
-                </Button>
-                <Button variant="secondary" aria-label={t("strength.athlete.undoFor", { set: name })} onClick={() => void undo()}>
-                  {t("strength.athlete.undo")}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button variant="ghost" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
-                  {t("strength.athlete.change")}
-                </Button>
-                <Button aria-label={t("strength.athlete.asPlannedFor", { set: name })} onClick={() => void asPlanned()}>
-                  {t("strength.athlete.asPlanned")}
-                </Button>
-              </>
-            )}
-          </div>
-        ) : null}
-      </div>
+      ) : (
+        <>
+          <p className="text-md text-ink tabular-nums">
+            <span className="font-semibold">{name}</span>
+            {planned !== "" ? <span className="text-muted"> · {planned}</span> : null}
+          </p>
+          {!editing ? (
+            <div className="flex items-center gap-2">
+              <Button className="min-w-0 flex-1" aria-label={t("strength.athlete.asPlannedFor", { set: name })} onClick={() => void asPlanned()}>
+                <span aria-hidden="true">✓</span> {t("strength.athlete.asPlanned")}
+              </Button>
+              <Button variant="secondary" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
+                {t("strength.athlete.change")}
+              </Button>
+            </div>
+          ) : null}
+        </>
+      )}
       {editing ? (
         <SetEditor
           planned={slot.planned}
