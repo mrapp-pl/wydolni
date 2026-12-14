@@ -185,10 +185,6 @@ export const plStrength = {
     text: "Moduł „Siłownia” jest wyłączony, więc nie pojawia się w menu, na pulpicie ani w kalendarzu. Plany i zapisy są nietknięte.",
     action: "Włącz w ustawieniach",
   },
-  moduleOff: {
-    text: "Moduł „Siłownia” jest wyłączony, więc nie pojawia się w menu, na pulpicie ani w kalendarzu. Plany i zapisy są nietknięte.",
-    action: "Włącz w ustawieniach",
-  },
   calendar: {
     openSession: "Trening siłowy {label}",
     done: "ukończony",
