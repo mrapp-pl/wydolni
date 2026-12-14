@@ -44,9 +44,9 @@ chowa menu i nie kasuje danych.
 4. **Siłownia — faza programu** jako pole programu (adaptacja, hipertrofia, siła, konwersja, roztrenowanie), widoczne
    w nagłówku tygodnia.
 5. **Moduły w onboardingu i w aplikacji mobilnej** (#2004).
-6. **Synchronizacja między urządzeniami** — tabele siłowni, biblioteka ćwiczeń i `profiles.modules` w jednej migracji
-   (#2006, decyzja właściciela). Do tego czasu plan, biblioteka i wybór modułów zostają w tej przeglądarce.
-7. **Trener w koncie zawodnika** (faza 3: zaproszenia, zgoda, kontrola prawna — decyzja właściciela). Przygotowane 14.12: wąska ścieżka tylko do planu siłowego — [`strength-training.md` §4a](strength-training.md#4a-coach-invite--strength-plan-only-prepared-14122026-owner-decision).
+6. **Synchronizacja między urządzeniami** — plany, zapisy i `profiles.modules`: migracja #2012 (12.12.2026);
+   własna biblioteka ćwiczeń: migracja `20261214090000_strength_library` (tylko właściciel, bez dostępu trenera).
+7. **Trener w koncie zawodnika** (faza 3: zaproszenia, zgoda, kontrola prawna — decyzja właściciela). Baza gotowa 14.12: wąska ścieżka tylko do planu siłowego — [`strength-training.md` §4a](strength-training.md#4a-coach-invite--strength-plan-only-prepared-14122026-owner-decision).
 
 Import `.xlsx` (plan siłowni §6) schodzi na dalszy plan: arkusz trenera to głównie lista ćwiczeń z filmami, a ją
 wkleja się do biblioteki w kilka sekund.

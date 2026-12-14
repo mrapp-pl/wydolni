@@ -7,6 +7,7 @@ import { parseDecimalInRange } from "@wydolni/core/calculators";
 import { formatClockMinutes } from "@wydolni/core/daylight";
 import { parsePastedRows, setsToNumber } from "@wydolni/core/strength-paste";
 import { isAsPlanned, pickSession, restAfterSlot, sessionProgress, setSlots, slotLog, statusFromSets, type SetSlot } from "@wydolni/core/strength-session";
+import type { LibraryEntry } from "@wydolni/core/strength-library";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -25,10 +26,12 @@ import { Notice } from "@/components/ui/Notice";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
+import { useToast } from "@/components/ui/Toast";
 import { openExternal } from "@/lib/openExternal";
 import { useAppTheme } from "@/theme";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { strengthRepo } from "./data";
+import { LibraryPickerSheet, type PickedPlan } from "./LibraryPicker";
 
 const MAX = { reps: 999, distance: 10000, load: 1000, rir: 10 } as const;
 const REST_STEP_S = 30;
@@ -44,6 +47,7 @@ interface Loaded {
   programs: StrengthProgram[];
   program: LoadedProgram | null;
   history: ExerciseHistoryEntry[];
+  library: LibraryEntry[];
 }
 type Item = LoadedProgram["sessions"][number]["items"][number];
 type Rest = { endsAt: number; total: number };
@@ -52,7 +56,7 @@ async function loadAll(programId: string | null): Promise<Loaded> {
   const programs = await strengthRepo.listPrograms();
   const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
   const program = id ? await strengthRepo.load(id) : null;
-  return { programs, program, history: await strengthRepo.history() };
+  return { programs, program, history: await strengthRepo.history(), library: await strengthRepo.library() };
 }
 
 async function currentLog(prescriptionId: string): Promise<StrengthExerciseLog | null> {
@@ -72,6 +76,8 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
   const [programId, setProgramId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<Rest | null>(null);
+  const [picking, setPicking] = useState(false);
+  const toast = useToast();
   const { data, today, failed, reload } = useLocalData(() => loadAll(programId), programId ?? "");
   const { height: windowHeight } = useWindowDimensions();
   const scrollRef = useRef<ScreenHandle>(null);
@@ -91,10 +97,20 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
 
   if (failed) return <Screen><LoadErrorState onRetry={reload} /></Screen>;
   if (data === null || today === null) return <Screen><LoadingState label={t("strength.athlete.loading")} /></Screen>;
-  if (data.program === null) return <Screen><PastePlan onCreated={(id) => { setProgramId(id); reload(); }} /></Screen>;
+  if (data.program === null) {
+    return <Screen><PastePlan onCreated={(id, pick) => { setProgramId(id); setPicking(pick); reload(); }} /></Screen>;
+  }
 
   const { program, sessions } = data.program;
   const chosen = sessions.find((s) => s.session.id === sessionId) ?? (day ? sessions.find((s) => s.session.plannedOn === day) : undefined) ?? pickSession(sessions, today);
+  async function addPicked(sessionId: string, label: string, plan: PickedPlan) {
+    for (const o of plan.picked) {
+      await strengthRepo.addPrescription(sessionId, { exercise: o.name, catalog_key: o.catalogKey, video_url: o.videoUrl, sets: plan.sets, reps_text: plan.repsText });
+    }
+    setPicking(false);
+    toast.show({ message: t("strength.picker.addedPhone", { label, count: plan.picked.length }) });
+    reload();
+  }
   const startRest = (seconds: number | null) => setRest(seconds === null || seconds <= 0 ? null : { endsAt: Date.now() + seconds * 1000, total: seconds });
 
   return (
@@ -131,6 +147,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         ) : (
           <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
         )}
+        {chosen ? <Button variant="secondary" label={t("strength.picker.open")} onPress={() => setPicking(true)} /> : null}
         {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
         <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>
         <TextLink label={t("strength.mobile.weekEntry")} onPress={() => router.push("/silownia-tydzien")} underline />
@@ -139,6 +156,15 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
       </Screen>
       {rest ? (
         <RestBar rest={rest} onAdd={() => setRest({ endsAt: rest.endsAt + REST_STEP_S * 1000, total: rest.total + REST_STEP_S })} onSkip={() => setRest(null)} />
+      ) : null}
+      {chosen ? (
+        <LibraryPickerSheet
+          visible={picking}
+          label={chosen.session.label}
+          library={data.library}
+          onAdd={(plan) => void addPicked(chosen.session.id, chosen.session.label, plan)}
+          onClose={() => setPicking(false)}
+        />
       ) : null}
     </View>
   );
@@ -180,7 +206,7 @@ function AccessoryChecklist({ block, week, reload }: { block: LoadedProgram["acc
   );
 }
 
-function PastePlan({ onCreated }: { onCreated: (id: string) => void }) {
+function PastePlan({ onCreated }: { onCreated: (id: string, pick: boolean) => void }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
@@ -198,7 +224,12 @@ function PastePlan({ onCreated }: { onCreated: (id: string) => void }) {
         rest_text: r.restText, load_text: r.loadText, coach_comment: r.coachComment, video_url: r.videoUrl,
       });
     }
-    onCreated(program.id);
+    onCreated(program.id, false);
+  }
+  async function fromLibrary() {
+    const program = await strengthRepo.createProgram({ title: title.trim() === "" ? t("strength.mobile.defaultTitle") : title.trim(), weeks: 1 });
+    await strengthRepo.addSession(program.id, 1, "A");
+    onCreated(program.id, true);
   }
   return (
     <>
@@ -216,6 +247,7 @@ function PastePlan({ onCreated }: { onCreated: (id: string) => void }) {
         />
         <Button label={t("strength.mobile.create")} onPress={() => void create()} />
       </Card>
+      <Button variant="secondary" label={t("strength.picker.fromLibraryPlan")} onPress={() => void fromLibrary()} />
     </>
   );
 }
@@ -235,7 +267,7 @@ function SessionView({ items, history, reload, startRest, nextNode }: { items: I
       <ProgressMeter domain="move" value={progress.finished} target={Math.max(1, progress.total)} label={label}>
         <AppText variant="label">{label}</AppText>
       </ProgressMeter>
-      {progress.complete ? <Notice>{t("strength.athlete.complete")}</Notice> : null}
+      {progress.complete ? <Notice><AppText>{t("strength.athlete.complete")}</AppText></Notice> : null}
       {items.map((item) => (
         <ExerciseCard key={item.prescription.id} item={item} history={history} reload={reload} startRest={startRest} />
       ))}

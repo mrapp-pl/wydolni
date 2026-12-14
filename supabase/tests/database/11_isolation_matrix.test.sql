@@ -18,7 +18,7 @@ select tests.grant_consents('planonly@test.pl');
 select tests.create_user('full@test.pl');
 select tests.grant_consents('full@test.pl');
 
--- Tabele z danymi użytkownika i kolumna właściciela (31) + tabele treści admina/publiczne (5) = 31.
+-- Tabele z danymi użytkownika i kolumna właściciela (32) + tabele treści admina/publiczne (5) = 31.
 create function pg_temp.user_tables() returns table (tbl text, owner_col text) language sql as $$
   values
     ('profiles', 'id'), ('coach_links', 'athlete_id'), ('shoes', 'user_id'), ('races', 'user_id'),
@@ -29,7 +29,7 @@ create function pg_temp.user_tables() returns table (tbl text, owner_col text) l
     ('nutrition_days', 'user_id'), ('food_favorites', 'user_id'), ('meal_templates', 'user_id'),
     ('water_days', 'user_id'), ('goals', 'user_id'), ('habits', 'user_id'), ('habit_logs', 'user_id'),
     ('strength_programs', 'athlete_id'), ('strength_sessions', 'athlete_id'), ('strength_prescriptions', 'athlete_id'),
-    ('strength_exercise_logs', 'athlete_id'), ('strength_set_logs', 'athlete_id')
+    ('strength_exercise_logs', 'athlete_id'), ('strength_set_logs', 'athlete_id'), ('strength_library', 'owner_id')
 $$;
 
 select is_empty($$
@@ -125,6 +125,7 @@ begin
   insert into public.strength_exercise_logs (prescription_id, athlete_note) values (v_prescription, 'A: notatka')
     returning id into v_exlog;
   insert into public.strength_set_logs (exercise_log_id, set_no, side, reps_done, load_kg, done) values (v_exlog, 1, 'left', 8, 30, true);
+  insert into public.strength_library (name, video_url, group_name) values ('SL RDL', 'https://youtu.be/a', 'Tył uda');
 end;
 $$;
 
@@ -147,7 +148,7 @@ select is_empty($$ select tbl from pg_temp.visible(auth.uid()) where n = 0 $$, '
 -- 1. Drugi użytkownik: nic nie widzi, nic nie zmieni, nic nie usunie.
 select tests.authenticate_as('b@test.pl');
 select is_empty($$ select tbl from pg_temp.visible(current_setting('tests.a')::uuid) where n > 0 $$,
-  'drugi użytkownik: żaden wiersz A niewidoczny (31 tabel)');
+  'drugi użytkownik: żaden wiersz A niewidoczny (32 tabele)');
 select is_empty($$ select tbl, op from pg_temp.writable(current_setting('tests.a')::uuid) where n > 0 $$,
   'drugi użytkownik: żadnego wiersza A nie zmieni ani nie usunie');
 
