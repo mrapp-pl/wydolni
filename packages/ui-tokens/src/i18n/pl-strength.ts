@@ -242,6 +242,11 @@ export const plStrength = {
     replied: "Odpowiedziano",
     optional: "Tylko jeśli starczy czasu",
   },
+  moduleOff: {
+    title: "Moduł „Siłownia” jest wyłączony",
+    body: "Włącz go w ustawieniach, żeby zobaczyć plan i zaznaczać serie. Twoje treningi nie zostały usunięte.",
+    cta: "Otwórz ustawienia",
+  },
   today: {
     title: "Najbliższy trening siłowy",
     titleToday: "Dziś trening siłowy",

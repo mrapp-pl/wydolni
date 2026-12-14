@@ -8,6 +8,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
+import { useModuleOn } from "@/lib/modules";
 import { strengthRepo } from "./data";
 
 async function load(today: string) {
@@ -22,7 +23,8 @@ async function load(today: string) {
 /** Ekran Dziś: najbliższy trening siłowy. Bez planu karty nie ma (edytor jest w przeglądarce). */
 export function StrengthTodayCard() {
   const { data } = useLocalData(load);
-  if (!data) return null;
+  const { on } = useModuleOn("strength");
+  if (!on || !data) return null;
   const { session, progress, today } = data;
   const label = t("strength.athlete.sessionLabel", { week: session.week, label: session.label });
   const progressText = t("strength.athlete.progress", { done: progress.finished, total: progress.total });
