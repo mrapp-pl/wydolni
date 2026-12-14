@@ -2550,8 +2550,16 @@ export type Database = {
         Args: { p_token: string }
         Returns: string
       }
+      accept_strength_coach_invite: {
+        Args: { p_token: string; p_terms_version: string; p_terms_hash: string }
+        Returns: string
+      }
       create_coach_invite: {
         Args: { p_email: string; p_permissions?: Database["public"]["Enums"]["coach_permission"][] }
+        Returns: { link_id: string; token: string }[]
+      }
+      create_strength_coach_invite: {
+        Args: { p_email: string }
         Returns: { link_id: string; token: string }[]
       }
       delete_my_account: {
@@ -2581,7 +2589,7 @@ export type Database = {
       data_source: "fit" | "gpx" | "manual" | "garmin" | "strava" | "health"
       food_source: "open_food_facts" | "curated" | "user"
       legal_document: "terms" | "privacy_policy" | "community_rules"
-      legal_event_type: "document_accepted" | "age_confirmed" | "account_deletion_requested" | "account_deleted" | "data_export_requested" | "strava_disconnected" | "strava_data_deleted"
+      legal_event_type: "document_accepted" | "age_confirmed" | "account_deletion_requested" | "account_deleted" | "data_export_requested" | "strava_disconnected" | "strava_data_deleted" | "coach_terms_confirmed"
       meal_type: "breakfast" | "second_breakfast" | "lunch" | "dinner" | "snack" | "pre_workout" | "during_workout" | "post_workout"
       news_status: "new" | "used" | "discarded"
       nutrition_day_kind: "rest" | "easy" | "quality" | "long" | "race"
@@ -2634,7 +2642,7 @@ export const Constants = {
       data_source: ["fit", "gpx", "manual", "garmin", "strava", "health"],
       food_source: ["open_food_facts", "curated", "user"],
       legal_document: ["terms", "privacy_policy", "community_rules"],
-      legal_event_type: ["document_accepted", "age_confirmed", "account_deletion_requested", "account_deleted", "data_export_requested", "strava_disconnected", "strava_data_deleted"],
+      legal_event_type: ["document_accepted", "age_confirmed", "account_deletion_requested", "account_deleted", "data_export_requested", "strava_disconnected", "strava_data_deleted", "coach_terms_confirmed"],
       meal_type: ["breakfast", "second_breakfast", "lunch", "dinner", "snack", "pre_workout", "during_workout", "post_workout"],
       news_status: ["new", "used", "discarded"],
       nutrition_day_kind: ["rest", "easy", "quality", "long", "race"],
