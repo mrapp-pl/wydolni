@@ -13,6 +13,7 @@ import { loadMonth } from "@wydolni/data/nutrition-calendar-load";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { StrengthDayLinks } from "@/components/strength/StrengthDayLinks";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { fmt } from "@/components/nutrition/parts";
@@ -269,6 +270,7 @@ function CalendarBody() {
                 <AppText key={line}>{line}</AppText>
               ))}
             </View>
+            <StrengthDayLinks day={sheetDay} onOpen={() => setSheetDay(null)} />
             <Button
               label={t("nutrition.calendar.openDay")}
               onPress={() => {
