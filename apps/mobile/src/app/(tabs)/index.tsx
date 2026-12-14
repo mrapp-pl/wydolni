@@ -21,6 +21,7 @@ import { LastWeekCard } from "@/components/plan/LastWeekCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { BreakReturnCard } from "@/components/plan/BreakReturnCard";
+import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
 import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { runLoadStatus } from "@wydolni/core/training-load";
@@ -189,6 +190,7 @@ export default function TodayScreen() {
           { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=water") },
         ]}
       />
+      <StrengthTodayCard />
       <TodayFoodCard today={today} />
       <YesterdayNudgeCard today={today} />
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}

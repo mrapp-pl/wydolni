@@ -34,3 +34,13 @@ export function toggleModule(current: readonly AppModule[], module: AppModule, o
 export function isModuleOn(modules: readonly AppModule[] | null | undefined, module: AppModule): boolean {
   return modules != null && modules.includes(module);
 }
+
+/** Moduły, które realnie obowiązują: wybór użytkownika albo (bez wyboru) podpowiedź z trybu konta. */
+export function effectiveModules(chosen: readonly AppModule[] | null | undefined, type: ModuleUserType | null | undefined): AppModule[] {
+  return chosen ? [...chosen] : defaultModules(type);
+}
+
+/** Czy pozycja menu należąca do modułu ma być widoczna (pozycje bez modułu są zawsze widoczne). */
+export function isModuleVisible(modules: readonly AppModule[], module: AppModule | undefined): boolean {
+  return module === undefined || modules.includes(module);
+}
