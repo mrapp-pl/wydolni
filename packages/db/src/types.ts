@@ -2118,6 +2118,47 @@ export type Database = {
           },
         ]
       }
+      strength_library: {
+        Row: {
+          catalog_key: string | null
+          created_at: string
+          group_name: string
+          id: string
+          name: string
+          owner_id: string
+          updated_at: string
+          video_url: string
+        }
+        Insert: {
+          catalog_key?: string | null
+          created_at?: string
+          group_name?: string
+          id?: string
+          name: string
+          owner_id?: string
+          updated_at?: string
+          video_url?: string
+        }
+        Update: {
+          catalog_key?: string | null
+          created_at?: string
+          group_name?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          updated_at?: string
+          video_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strength_library_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       strength_prescriptions: {
         Row: {
           athlete_id: string
