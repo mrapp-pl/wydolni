@@ -47,6 +47,7 @@ import {
 } from "./model";
 import { TodayCard } from "./TodayCard";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
+import { WeekStrip } from "./WeekStrip";
 import { H1_CLASS } from "@/components/ui/layout";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
@@ -299,6 +300,8 @@ export function DashboardScreen() {
               />
             ) : null}
           </div>
+
+          {showRun ? <WeekStrip /> : null}
 
           <div
             className={showMood ? "grid gap-4 wide:grid-cols-2" : "grid gap-4"}

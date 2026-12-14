@@ -130,6 +130,7 @@ export const plDashboard = {
   },
   week: {
     title: "Tydzień",
+    stripTitle: "Tydzień w skrócie",
     summary: "{done} z {planned} km",
     summaryNoPlan: "{done} km",
     print: "Drukuj / zapisz jako PDF",

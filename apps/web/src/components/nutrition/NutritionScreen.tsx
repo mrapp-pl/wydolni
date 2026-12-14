@@ -10,6 +10,7 @@ import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { Loading } from "@/components/plan/ui";
 import { Icon } from "@/components/ui/Icon";
+import { WeekStrip } from "@/components/dashboard/WeekStrip";
 import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { wantsMealFocus } from "./focus-link";
@@ -99,6 +100,8 @@ export function NutritionScreen() {
       {states?.nutrition_data.granted && states.health_data.granted ? (
         <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
       ) : null}
+
+      <WeekStrip />
 
       <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" {...swipe}>
         <div className="flex min-w-0 flex-col gap-4">
