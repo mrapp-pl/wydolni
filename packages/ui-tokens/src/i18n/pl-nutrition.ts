@@ -445,6 +445,18 @@ export const plNutrition = {
     question: "Pytanie asystenta: {text}",
     notFood: "Na zdjęciu ani w opisie nie widać jedzenia.",
     empty: "Nie udało się rozpoznać żadnego produktu. Dopisz więcej szczegółów.",
+    review: {
+      title: "Sprawdź rozpoznane produkty",
+      row: "{name} · {portion}",
+      grams: "Gramy: {name}",
+      less: "Mniej: {name}, o 10 g",
+      more: "Więcej: {name}, o 10 g",
+      total: "Razem",
+      source: "ze zdjęcia",
+      save: "Zapisz",
+      nothingToSave: "Zaznacz co najmniej jeden produkt z dopasowaniem.",
+      unavailable: "Rozpoznawanie ze zdjęcia jest teraz niedostępne. Wybierz posiłek z ostatnich albo wyszukaj produkt.",
+    },
     offUnavailable: "Open Food Facts nie odpowiadało albo przekroczono limit wyszukiwań — część produktów może nie mieć kandydatów. Spróbuj za minutę.",
   },
   off: {
