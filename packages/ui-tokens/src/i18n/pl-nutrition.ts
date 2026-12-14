@@ -193,6 +193,8 @@ export const plNutrition = {
     pieces: "{value} szt.",
     edit: "Edytuj: {name}",
     editTitle: "Edycja wpisu",
+    discardAction: "Odrzuć",
+    discardConfirm: "Odrzucić zmiany? Niezapisane poprawki wpisu znikną.",
     day: "Dzień",
     dayChoices: { "0": "Dziś", "-1": "Wczoraj", "-2": "Przedwczoraj" },
     dayInvalid: "Wpisz poprawną datę, np. 2026-11-02.",
