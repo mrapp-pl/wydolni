@@ -16,6 +16,7 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
 import { strengthRepo } from "./data";
 import { AccessoryBlock } from "./AccessoryBlock";
 import { ExerciseLibrary } from "./ExerciseLibrary";
+import { LibraryPicker, type PickedExercise } from "./LibraryPicker";
 import { StrengthImport } from "./StrengthImport";
 import { StrengthRow, type ExerciseSuggestion, type RowPatch } from "./StrengthRow";
 
@@ -149,6 +150,7 @@ function ProgramView({
   const [copying, setCopying] = useState(false);
   const [addReps, setAddReps] = useState("");
   const [addKg, setAddKg] = useState("");
+  const [picking, setPicking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
 
   useEffect(() => {
@@ -217,6 +219,15 @@ function ProgramView({
       else await repo.addPrescription(sessionId, input);
     }
     setNotice(t("strength.coach.pasted", { count: rows.length }));
+    reload();
+  }
+
+  async function addPicked(sessionId: string, label: string, list: readonly PickedExercise[]) {
+    for (const e of list) {
+      await repo.addPrescription(sessionId, { exercise: e.name, catalog_key: e.catalogKey, video_url: e.videoUrl });
+    }
+    setPicking(null);
+    setNotice(t("strength.picker.added", { label, count: list.length }));
     reload();
   }
 
@@ -318,9 +329,27 @@ function ProgramView({
               />
             ))}
           </ul>
-          <Button className="mt-3" variant="secondary" size="sm" onClick={() => void run(() => repo.addPrescription(session.id, { exercise: "" }))}>
-            {t("strength.coach.addRow")}
-          </Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" onClick={() => void run(() => repo.addPrescription(session.id, { exercise: "" }))}>
+              {t("strength.coach.addRow")}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={picking === session.id}
+              onClick={() => setPicking((id) => (id === session.id ? null : session.id))}
+            >
+              {t("strength.picker.open")}
+            </Button>
+          </div>
+          {picking === session.id ? (
+            <LibraryPicker
+              label={session.label}
+              library={library}
+              onClose={() => setPicking(null)}
+              onAdd={(list) => void addPicked(session.id, session.label, list)}
+            />
+          ) : null}
         </Card>
       ))}
 
