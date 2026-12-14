@@ -4,6 +4,7 @@ export const plDashboard = {
   title: "Dziś",
   greeting: { morning: "Dzień dobry", day: "Cześć", evening: "Dobry wieczór" },
   quick: { meal: "Posiłek", workout: "Trening", weight: "Pomiar" },
+  todayStatus: { label: "Stan dzisiejszego dnia" },
   goals: {
     title: "Cele",
     manage: "Zarządzaj",
