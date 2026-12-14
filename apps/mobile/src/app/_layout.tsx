@@ -78,6 +78,7 @@ export default function RootLayout() {
         <Stack.Screen name="start/[id]" options={{ title: t("nav.races") }} />
         <Stack.Screen name="trendy" options={{ title: t("nav.trends"), headerBackButtonDisplayMode: "minimal" }} />
         <Stack.Screen name="silownia" options={{ title: t("strength.athlete.title"), headerBackButtonDisplayMode: "minimal" }} />
+        <Stack.Screen name="silownia-tydzien" options={{ title: t("strength.mobile.weekTitle"), headerBackButtonDisplayMode: "minimal" }} />
         <Stack.Screen name="rok" options={{ title: t("journal.year.title"), headerBackButtonDisplayMode: "minimal" }} />
       </Stack>
       </ToastProvider>

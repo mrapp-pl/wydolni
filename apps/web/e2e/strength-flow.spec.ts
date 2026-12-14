@@ -64,6 +64,10 @@ test("strength: empty states, coach writes a week, athlete ticks sets", async ({
   await row.locator('input[data-field="tempo"]').fill("2011");
   await row.locator('input[data-field="restText"]').fill("(30s)150s");
   await row.locator('input[data-field="loadText"]').fill("40kg");
+  // Comment and video sit behind a disclosure on a phone.
+  await expect(row.locator('input[data-field="coachComment"]')).toBeHidden();
+  await row.getByRole("button", { name: /Komentarz i film/ }).click();
+  await expect(row.locator('input[data-field="coachComment"]')).toBeVisible();
   await row.locator('input[data-field="coachComment"]').fill("Pauza na górze");
   await row.locator('input[data-field="coachComment"]').blur();
   await expect(row.locator('input[data-field="rir"]')).not.toHaveAttribute("aria-invalid", "true");

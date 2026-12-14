@@ -50,6 +50,8 @@ for (const v of variants) {
       await row.locator('input[data-field="rir"]').fill("rir2");
       await row.locator('input[data-field="tempo"]').fill("2011");
       await row.locator('input[data-field="restText"]').fill("(30s)150s");
+      const more = row.getByRole("button", { name: /Komentarz i film/ });
+      if (await more.isVisible()) await more.click(); // phone: comment and video sit behind a disclosure
       await row.locator('input[data-field="coachComment"]').fill("Pauza na górze");
       await row.locator('input[data-field="coachComment"]').blur();
       expect(await violations(page), "editor with a plan").toEqual([]);
