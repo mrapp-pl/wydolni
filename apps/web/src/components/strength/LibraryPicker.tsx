@@ -1,37 +1,14 @@
 "use client";
 
 import { useId, useState } from "react";
-import { suggestExercises } from "@wydolni/core/strength-catalog";
-import { findLibraryEntry, suggestFromLibrary, type LibraryEntry } from "@wydolni/core/strength-library";
+import { groupPickOptions, pickerOptions, togglePick, type LibraryEntry, type PickOption } from "@wydolni/core/strength-library";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { CARD_SURFACE } from "@/components/ui/Card";
 import { controlClass } from "@/components/ui/control";
 
 /** One exercise picked for a session: name, catalog link and video (from the own library when it has one). */
-export interface PickedExercise {
-  id: string;
-  name: string;
-  catalogKey: string | null;
-  videoUrl: string;
-  detail: string;
-}
-
-const SEARCH_LIMIT = 40;
-
-/** Library entries grouped in their order of appearance (no group → the shared "no group" heading). */
-function groupsOf(entries: readonly PickedExercise[]): Array<[string, PickedExercise[]]> {
-  const groups = new Map<string, PickedExercise[]>();
-  for (const e of entries) {
-    const key = e.detail.trim() || t("strength.library.noGroup");
-    groups.set(key, [...(groups.get(key) ?? []), e]);
-  }
-  return [...groups];
-}
-
-const fromLibrary = (e: LibraryEntry): PickedExercise => ({
-  id: `lib:${e.id}`, name: e.name, catalogKey: e.catalogKey, videoUrl: e.videoUrl, detail: e.group,
-});
+export type PickedExercise = PickOption;
 
 /**
  * Pick several exercises at once (the own library first, then the app catalog while searching) and add them to a
@@ -54,21 +31,9 @@ export function LibraryPicker({
   const [picked, setPicked] = useState<PickedExercise[]>([]);
   const q = query.trim();
 
-  const own = (q === "" ? library : suggestFromLibrary(q, library, SEARCH_LIMIT)).map(fromLibrary);
-  const ownKeys = new Set(own.map((e) => e.catalogKey).filter(Boolean));
-  const catalog: PickedExercise[] =
-    q === ""
-      ? []
-      : suggestExercises(q, SEARCH_LIMIT)
-          .filter((e) => !ownKeys.has(e.key))
-          .map((e) => ({
-            id: `cat:${e.key}`, name: e.namePl, catalogKey: e.key,
-            videoUrl: findLibraryEntry(library, e.namePl, e.key)?.videoUrl ?? "", detail: e.nameEn,
-          }));
-
+  const { library: own, catalog } = pickerOptions(q, library);
   const isPicked = (id: string) => picked.some((p) => p.id === id);
-  const toggle = (e: PickedExercise, on: boolean) =>
-    setPicked((list) => (on ? (list.some((p) => p.id === e.id) ? list : [...list, e]) : list.filter((p) => p.id !== e.id)));
+  const toggle = (e: PickedExercise, on: boolean) => setPicked((list) => togglePick(list, e, on));
 
   const row = (e: PickedExercise, showDetail: boolean) => (
     <li key={e.id}>
@@ -108,10 +73,10 @@ export function LibraryPicker({
         {library.length === 0 && q === "" ? <p className="text-sm text-muted">{t("strength.picker.emptyLibrary")}</p> : null}
         {own.length > 0 ? (
           q === "" ? (
-            groupsOf(own).map(([group, items]) => (
+            groupPickOptions(own, t("strength.library.noGroup")).map(({ group, options }) => (
               <details key={group} className="rounded-control border border-line px-3">
-                <summary className="flex min-h-11 cursor-pointer items-center text-md font-medium text-ink">{group} · {items.length}</summary>
-                <ul className="pb-2">{items.map((e) => row(e, false))}</ul>
+                <summary className="flex min-h-11 cursor-pointer items-center text-md font-medium text-ink">{group} · {options.length}</summary>
+                <ul className="pb-2">{options.map((e) => row(e, false))}</ul>
               </details>
             ))
           ) : (
