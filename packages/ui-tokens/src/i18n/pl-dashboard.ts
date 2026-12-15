@@ -280,6 +280,20 @@ export const plDashboard = {
       none: "Na razie opieram się tylko na treningu — dodaj sen z ostatniej nocy, żeby to doprecyzować.",
       link: "Dodaj wpis",
     },
+    longRun: {
+      asPlanned: "Dziś w planie długie wybieganie — Twoje sygnały nie odbiegają od normy, możesz biec według planu.",
+      considerShortening: "Dziś w planie długie wybieganie, a kilka sygnałów odbiega od Twojej normy — rozważ krótszy albo wolniejszy bieg.",
+      reasons: {
+        RHR_HIGH: "Tętno spoczynkowe wyższe niż zwykle",
+        HRV_LOW: "HRV niższe niż zwykle",
+        SLEEP_SHORT: "Kilka dni z rzędu krótszy sen",
+        READINESS_LOW: "Niska zapisana gotowość",
+        ILLNESS: "Zapisana infekcja",
+        QUALITY_DECLINE: "Spadek jakości kolejnych akcentów",
+        LOAD_SPIKE: "Gwałtowny wzrost obciążenia treningowego",
+        LOAD_HIGH: "Wysokie obciążenie treningowe",
+      },
+    },
     why: "Dlaczego?",
     noReasons: "Brak sygnałów odbiegających od Twojej normy.",
     reasons: {

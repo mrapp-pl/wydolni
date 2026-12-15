@@ -32,6 +32,7 @@ import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "./ReadinessCard";
+import { plannedSessionToday } from "./readiness-model";
 import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
@@ -245,7 +246,7 @@ export function DashboardScreen() {
         <>
           <GoalTiles tiles={tiles} missing={missing} />
 
-          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
+          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} recentLoad={runLoadStatus(data.loadDays, today)} plannedToday={plannedSessionToday(data.days, today)} /> : null}
 
           {showRun ? <ReluctanceCard /> : null}
 
