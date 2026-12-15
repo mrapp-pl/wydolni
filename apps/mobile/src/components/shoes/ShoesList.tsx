@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorText } from "@/components/ui/ErrorText";
+import { cancelWithGuard } from "@/components/ui/confirmDiscard";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
@@ -169,7 +170,16 @@ export function ShoesList() {
           />
           {saveFailed ? <ErrorText variant="body">{t("common.saveError")}</ErrorText> : null}
           <Button label={t("shoes.add.submit")} onPress={() => void add()} disabled={saving} />
-          <Button label={t("shoes.cancel")} variant="secondary" onPress={() => setAdding(false)} />
+          <Button label={t("shoes.cancel")} variant="secondary" onPress={() =>
+              cancelWithGuard({ brand: "", model: "", initial: "0" }, { brand, model, initial }, t("shoes.add.discardConfirm"), () => {
+                setAdding(false);
+                setBrand("");
+                setModel("");
+                setInitial("0");
+                setTried(false);
+              })
+            }
+          />
         </Card>
       ) : items.list.length > 0 ? (
         <Button label={t("shoes.add.open")} onPress={() => setAdding(true)} />
