@@ -14,7 +14,7 @@ export const plSettings = {
     coachHint: "Panel trenera",
     saved: "Zapisane w tej przeglądarce.",
     savedPhone: "Zapisane w tym telefonie.",
-    savedAccount: "Zapisane na koncie — ten sam wybór w telefonie i w przeglądarce.",
+    savedAccount: "Zapisane na Twoim koncie.",
     saveFailed: "Nie udało się zapisać wyboru. Sprawdź połączenie i spróbuj jeszcze raz.",
   },
   data: {
