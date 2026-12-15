@@ -29,6 +29,9 @@ export const STRENGTH_LOAD_RULES = {
   rpeHard: 8,
   rpeModerate: 7,
   rpeDefault: 6,
+  /** A session is "heavy" with at least this many done sets at RIR ≤ `heavyMaxRir` (logged, else planned). */
+  heavySets: 8,
+  heavyMaxRir: 2,
 } as const;
 
 interface DoneSet {
@@ -148,6 +151,19 @@ export function estimateStrengthSession(items: readonly SessionItem[]): Strength
   return { minutes, rpe, load: minutes * rpe, sets, estimated: true };
 }
 
+/**
+ * True when the session holds at least `heavySets` done sets close to failure (RIR ≤ `heavyMaxRir`, the logged RIR or
+ * else the planned one). Sets without any RIR never count, so a session logged without RIR is not called heavy.
+ */
+export function isHeavyStrengthSession(items: readonly SessionItem[]): boolean {
+  const R = STRENGTH_LOAD_RULES;
+  let hard = 0;
+  for (const { prescription, log } of items) {
+    for (const s of doneSets(prescription, log)) if (s.rir !== null && Number.isFinite(s.rir) && s.rir >= 0 && s.rir <= R.heavyMaxRir) hard++;
+  }
+  return hard >= R.heavySets;
+}
+
 /** Estimated minutes of one strength session (0 when nothing was done) — e.g. `strengthMin` of the kcal target. */
 export function estimateStrengthSessionMinutes(items: readonly SessionItem[]): number {
   return estimateStrengthSession(items).minutes;
@@ -188,4 +204,15 @@ export function strengthLoadActivities(
     out.push({ date, durationS: est.minutes * 60, rpe: null, sport: "strength", unitCode: null, race: false, estimatedRpe: est.rpe });
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+/** Local days with a heavy module session (`isHeavyStrengthSession`), sorted and unique — input of `strengthBeforeKeyRun`. */
+export function heavyStrengthDays(sessions: readonly StrengthLoadSession[]): string[] {
+  const days = new Set<string>();
+  for (const { session, items } of sessions) {
+    if (!isHeavyStrengthSession(items)) continue;
+    const day = strengthSessionDay(session, items);
+    if (day !== null) days.add(day);
+  }
+  return [...days].sort();
 }

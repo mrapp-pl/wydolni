@@ -10,6 +10,10 @@ import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { heavyStrengthDaysIn } from "@wydolni/data/strength-calendar";
+import { getStore } from "@/lib/data";
+import { useModules } from "@/lib/modules";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
@@ -63,6 +67,8 @@ export function TrendsScreen() {
   const { data, today, error, reload } = useLocalData(load);
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
+  const strengthOn = isModuleOn(useModules(), "strength");
+  const { data: heavyDays } = useLocalData((day) => heavyStrengthDaysIn(getStore(), addDays(day, -14), day), "heavy-strength");
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   const days = consentScopedDays(data.days, grantedFrom(states));
@@ -79,7 +85,7 @@ export function TrendsScreen() {
     data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
     today,
   );
-  const weekObs = trendsObservations({ days, runs: runDays, today });
+  const weekObs = trendsObservations({ days, runs: runDays, today, heavyStrengthDays: strengthOn ? (heavyDays ?? []) : [] });
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });

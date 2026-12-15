@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calendarTrainingFacts } from "./calendar-training";
 import { memoryStore } from "./store";
 import { createStrengthRepo } from "./strength";
-import { strengthCalendarDays } from "./strength-calendar";
+import { heavyStrengthDaysIn, strengthCalendarDays } from "./strength-calendar";
 
 async function seeded() {
   const store = memoryStore();
@@ -44,5 +44,31 @@ describe("strengthCalendarDays (#2024)", () => {
     expect(calendarTrainingFacts("2026-12-10", [], [], [{ day: "2026-12-10", done: false }])).toMatchObject({ trainingPlanned: true, trained: false });
     expect(calendarTrainingFacts("2026-12-10", [], [], [{ day: "2026-12-10", done: true }])).toMatchObject({ trainingPlanned: true, trained: true });
     expect(calendarTrainingFacts("2026-12-11", [], [], [{ day: "2026-12-10", done: true }])).toMatchObject({ trainingPlanned: false, trained: false });
+  });
+});
+
+describe("heavyStrengthDaysIn (#2102)", () => {
+  async function heavyProgram(rir: number) {
+    const { store, repo, program } = await seeded();
+    const [a] = (await repo.load(program.id))?.sessions ?? [];
+    if (!a) throw new Error("no session");
+    const squat = await repo.addPrescription(a.session.id, { exercise: "przysiad", reps_text: "5", sets: 8, rir: "rir1" });
+    for (let n = 1; n <= 8; n++) await repo.logSet(squat.id, { set_no: n, rir });
+    return { store, repo, program };
+  }
+
+  it("returns the training day of a session with enough sets close to failure", async () => {
+    const { store } = await heavyProgram(1);
+    // the repo clock logs on 1.12.2026 — the day the session was trained, not the planned 10.12
+    expect(await heavyStrengthDaysIn(store, "2026-11-25", "2026-12-14")).toEqual(["2026-12-01"]);
+    expect(await heavyStrengthDaysIn(store, "2026-12-02", "2026-12-14")).toEqual([]);
+  });
+
+  it("ignores light sessions and archived programs", async () => {
+    const light = await heavyProgram(3);
+    expect(await heavyStrengthDaysIn(light.store, "2026-11-25", "2026-12-14")).toEqual([]);
+    const archived = await heavyProgram(0);
+    await archived.repo.updateProgram(archived.program.id, { status: "archived" });
+    expect(await heavyStrengthDaysIn(archived.store, "2026-11-25", "2026-12-14")).toEqual([]);
   });
 });

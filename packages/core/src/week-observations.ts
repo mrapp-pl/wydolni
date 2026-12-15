@@ -58,6 +58,8 @@ export const OBSERVATION_RULES = {
   sleepChangeMinNights: 4,
   /** average sleep change vs the previous 7 days (minutes) worth a note, inclusive */
   sleepChangeMin: 30,
+  /** heavy strength days followed by a long or hard run (within `hardPairWindowDays`) that earn a note */
+  strengthBeforeKeyRunMin: 2,
 } as const;
 
 export type ObservationRule =
@@ -66,6 +68,7 @@ export type ObservationRule =
   | "HARD_DAYS_BACK_TO_BACK"
   | "NO_REST_DAYS"
   | "LONG_RUN_DOMINATES"
+  | "STRENGTH_BEFORE_KEY_RUN"
   | "WEIGHT_LOSS_FAST"
   | "NUTRITION_UNDER"
   | "NUTRITION_OVER"
@@ -93,6 +96,7 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "HARD_DAYS_BACK_TO_BACK",
   "NO_REST_DAYS",
   "LONG_RUN_DOMINATES",
+  "STRENGTH_BEFORE_KEY_RUN",
   "WEIGHT_LOSS_FAST",
   "NUTRITION_UNDER",
   "NUTRITION_OVER",
@@ -147,6 +151,8 @@ export interface WeekObservationsInput {
   trainingStreak?: number;
   /** from `longRunDominance()`; null/undefined = not applicable or the week is not over */
   longRunDominance?: LongRunDominance | null;
+  /** from `strengthBeforeKeyRun()`; 0/undefined = none */
+  strengthBeforeKeyRun?: number;
   /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
   weekendPattern?: WeekendPattern | null;
   /** from `dayTypeIntake()`; null/undefined = thin data or no clear difference */
@@ -314,6 +320,25 @@ export function hardDayPairs(
 }
 
 /**
+ * Heavy strength days (see `isHeavyStrengthSession` in strength-load.ts) followed the next local day by a long or
+ * hard run (`isLongOrHardSession`), both inside the `hardPairWindowDays` days ending on `today`. A strength session
+ * on the same day as the run, or the day after it, does not count. Each strength day counts once.
+ */
+export function strengthBeforeKeyRun(
+  heavyStrengthDays: readonly string[],
+  runs: readonly { date: string; durationMin: number; distanceKm?: number | null; rpe?: number | null }[],
+  today: string,
+): number {
+  const window = new Set(dayRange(today, OBSERVATION_RULES.hardPairWindowDays));
+  const keyRunDays = new Set(
+    runs.filter((r) => window.has(r.date) && isLongOrHardSession({ startMin: 0, durationMin: r.durationMin, distanceKm: r.distanceKm, rpe: r.rpe })).map((r) => r.date),
+  );
+  let count = 0;
+  for (const d of new Set(heavyStrengthDays)) if (window.has(d) && keyRunDays.has(addDays(d, 1))) count++;
+  return count;
+}
+
+/**
  * Length of the unbroken run of local days with at least one logged activity, counted back from `today`.
  * A streak still counts when today has no activity yet but yesterday does; one that ended 2+ days ago is 0.
  * Invalid dates are ignored and several activities on one day count once.
@@ -390,6 +415,9 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   const lr = input.longRunDominance;
   if (lr) found.push(obs("LONG_RUN_DOMINATES", { pct: lr.sharePct, longestKm: lr.longestKm, totalKm: lr.totalKm }));
 
+  const clashes = input.strengthBeforeKeyRun ?? 0;
+  if (Number.isFinite(clashes) && clashes >= R.strengthBeforeKeyRunMin) found.push(obs("STRENGTH_BEFORE_KEY_RUN", { count: clashes }));
+
   if (input.proteinSpread) found.push(obs("PROTEIN_SPREAD", { days: input.proteinSpread.days, dominantDays: input.proteinSpread.dominantDays }));
 
   const wp = input.weekendPattern;
@@ -462,6 +490,8 @@ export interface TrendsObservationsInput {
   runs: readonly { date: string; distanceKm: number; durationS: number }[];
   /** last day of the 7-day window (local `YYYY-MM-DD`) */
   today: string;
+  /** local days with a heavy strength-module session (`heavyStrengthDays`); omit when the module is off */
+  heavyStrengthDays?: readonly string[];
 }
 
 const hasValue = (d: TrendDay) =>
@@ -500,6 +530,11 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
     ),
     trainingStreak: trainingStreakDays(
       input.runs.map((r) => r.date),
+      input.today,
+    ),
+    strengthBeforeKeyRun: strengthBeforeKeyRun(
+      input.heavyStrengthDays ?? [],
+      input.runs.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm })),
       input.today,
     ),
     weight: weightTrend(
