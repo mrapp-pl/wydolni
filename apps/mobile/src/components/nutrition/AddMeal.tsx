@@ -22,7 +22,6 @@ import { useToast } from "@/components/ui/Toast";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { offLookup } from "./offClient";
 import { LineMealStep } from "./LineMealStep";
-import { MyFoods } from "./MyFoods";
 import { Chips, readNumber } from "./parts";
 import { PlateMealStep, type PlateLine } from "./PlateMealStep";
 import { PickedFoodStep, type PickedItem } from "./PickedFoodStep";
@@ -30,7 +29,15 @@ import { EMPTY_QUICK, QuickMealStep } from "./QuickMealStep";
 import { SearchStep, type OffState } from "./SearchStep";
 import { TemplatesStep } from "./TemplatesStep";
 
-type Source = "search" | "line" | "plate" | "templates" | "quick" | "foods";
+export type AddMealSource = "search" | "line" | "plate" | "templates" | "quick";
+type Source = AddMealSource;
+
+/** Order from the add row above the meals: open this step (and the barcode camera); `n` changes on every tap. */
+export interface AddMealRequest {
+  source: AddMealSource;
+  scan?: boolean;
+  n: number;
+}
 
 export interface AddMealData {
   day: string;
@@ -52,12 +59,15 @@ export function AddMeal({
   repo,
   onSaved,
   remaining = null,
+  request = null,
 }: {
   data: AddMealData;
   repo: NutritionRepo;
   onSaved: () => void;
   /** What is left of today's target; null without a target (no "fits what is left" chips). */
   remaining?: { kcal: number; proteinG: number } | null;
+  /** Tap in the add row: switch to that step; a new `n` repeats it even for the same step. */
+  request?: AddMealRequest | null;
 }) {
   const toast = useToast();
   const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
@@ -75,6 +85,15 @@ export function AddMeal({
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [seenRequest, setSeenRequest] = useState<number | null>(null);
+  if (request && request.n !== seenRequest) {
+    setSeenRequest(request.n);
+    setSource(request.source);
+    setTried(false);
+    setStatus(null);
+    if (request.source === "search") setPicked(null);
+    if (request.scan) setScanner(true);
+  }
   useEffect(() => {
     let active = true;
     void repo.mealTimeSamples(data.day).then((samples) => active && !typeTouched.current && setMealType(defaultMealType(samples)));
@@ -283,7 +302,7 @@ export function AddMeal({
       <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={(v) => { typeTouched.current = true; setMealType(v); }} />
       <Chips
         label={t("nutrition.add.source")}
-        options={(["search", "line", "plate", "templates", "quick", "foods"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
+        options={(["search", "line", "plate", "templates", "quick"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
         value={source}
         onChange={(s) => {
           setSource(s);
@@ -393,7 +412,6 @@ export function AddMeal({
         />
       ) : null}
 
-      {source === "foods" ? <MyFoods foods={data.foods} repo={repo} onChanged={onSaved} /> : null}
 
       {source === "quick" ? (
         <QuickMealStep

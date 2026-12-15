@@ -12,6 +12,7 @@ import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { shareMonthlyXlsx } from "./exportXlsx";
 import { useAppTheme } from "@/theme";
 import { Bar, Note, dayShort, fmt } from "./parts";
@@ -114,10 +115,13 @@ export function WaterCard({
         ))}
         <Button label={t("nutrition.water.undo")} variant="ghost" disabled={saving || ml <= 0} accessibilityLabel={t("nutrition.water.undoLabel")} onPress={() => add(-WATER.glassMl)} />
       </View>
-      <WaterStrip {...strip} targetMl={targetMl} />
-      <AppText variant="caption" tone="muted">
-        {range ? t("nutrition.water.goalHint", { perKg: fmt(perKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
-      </AppText>
+      {/* The week strip and how the goal is set are folded: the card stays a compact "glasses + add" row. */}
+      <Disclosure label={t("nutrition.waterMore")}>
+        <WaterStrip {...strip} targetMl={targetMl} />
+        <AppText variant="caption" tone="muted">
+          {range ? t("nutrition.water.goalHint", { perKg: fmt(perKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
+        </AppText>
+      </Disclosure>
     </Card>
   );
 }
