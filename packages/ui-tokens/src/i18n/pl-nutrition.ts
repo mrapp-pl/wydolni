@@ -643,7 +643,6 @@ export const plNutrition = {
       HARD_DAYS_BACK_TO_BACK: "Pary mocnych dni z rzędu w ostatnich 14 dniach: {pairs} — rozważ lekki dzień pomiędzy",
       NO_REST_DAYS: "Trening zapisany {days} dni z rzędu — rozważ lekki lub wolny dzień",
       LONG_RUN_DOMINATES: "Najdłuższy bieg to {pct}% dystansu tego tygodnia ({longestKm} z {totalKm} km) — rozważ rozłożenie km na więcej dni",
-      STRENGTH_BEFORE_KEY_RUN: "Ciężka siłownia dzień przed mocnym biegiem w ostatnich 14 dniach: {count} — rozważ przestawienie jej na dzień po akcencie albo na spokojny dzień",
       LOAD_STEADY: "Obciążenie treningowe jest równe (stosunek {ratio})",
       WEIGHT_LOSS_FAST: "Waga spadła o {changeKg} kg w krótkim czasie",
       WEIGHT_CHANGE: "Zmiana wagi w tym okresie: {changeKg} kg",

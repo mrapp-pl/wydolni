@@ -11,9 +11,6 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
-import { isModuleOn } from "@wydolni/core/app-modules";
-import { heavyStrengthDaysIn } from "@wydolni/data/strength-calendar";
-import { useModules } from "@/lib/modules";
 import { weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
@@ -114,8 +111,6 @@ function TrendsScreen() {
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
-  const strengthOn = isModuleOn(useModules().modules, "strength");
-  const { data: heavyDays } = useLocalData((day) => heavyStrengthDaysIn(store, addDays(day, -14), day), "heavy-strength");
   if (!data || !today || !states) {
     return (
       <Screen>
@@ -149,7 +144,7 @@ function TrendsScreen() {
   const insights = trendInsights(days.filter((d) => d.day >= s.days[0]!));
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
-  const weekObs = trendsObservations({ days, runs: runDays, today, heavyStrengthDays: strengthOn ? (heavyDays ?? []) : [] });
+  const weekObs = trendsObservations({ days, runs: runDays, today });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
