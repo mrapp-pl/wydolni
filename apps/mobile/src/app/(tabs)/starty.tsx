@@ -7,6 +7,7 @@ import { checkRaceSpacing } from "@wydolni/core/generator";
 import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
 import { pacingPlan, proposeZonesFromRace, resultVsPrediction } from "@wydolni/core/race-plan";
 import { formatDuration, formatPace } from "@wydolni/core/time";
+import { attempt } from "@wydolni/data/attempt";
 import { raceKm, readPacing, type RacePriority, type RaceResultRow, type RaceRow } from "@wydolni/data/races";
 import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -190,8 +191,9 @@ function RaceItem({
         text: t("races.card.remove"),
         style: "destructive",
         onPress: async () => {
-          await repos.races.remove(race.id);
-          onChanged();
+          const result = await attempt(() => repos.races.remove(race.id));
+          if (result.ok) onChanged();
+          else Alert.alert(t("common.deleteError"));
         },
       },
     ]);

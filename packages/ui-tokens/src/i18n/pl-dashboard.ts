@@ -137,6 +137,7 @@ export const plDashboard = {
     quality: { one: "{count} akcent", few: "{count} akcenty", many: "{count} akcentów", other: "{count} akcentu" },
     legendDone: "zrobione",
     legendPlanned: "plan",
+    mealsLogged: "posiłki zapisane",
     dayTip: "{day}: {done} z {planned} km",
     dayTipDone: "{day}: {done} km",
     dayTipPlanned: "{day}: plan {planned} km",

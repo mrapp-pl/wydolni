@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { addDays, startOfWeek, weekDates } from "@wydolni/core/calendar";
 import { blockPeakKm, generateBlock, MIN_BASE_KM } from "@wydolni/core/generator";
+import { plannedMoveOptions } from "@wydolni/core/week-missed";
 import { dayHrLimit, formatKm, formatWorkKm, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumbers } from "@wydolni/core/plan-week";
 import { catalogCodeFromId, phaseFromDb, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import { raceKm, type RaceRow } from "@wydolni/data/races";
@@ -12,6 +13,7 @@ import { AdaptPlanCard } from "@/components/plan/AdaptPlanCard";
 import { PausePlanCard } from "@/components/plan/PausePlanCard";
 import { PlanSummaryCard } from "@/components/plan/PlanSummaryCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
+import { toAdaptDay } from "@/components/plan/adapt";
 import { type Athlete, loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
@@ -164,6 +166,8 @@ export default function PlanScreen() {
     );
   }
   const { dates } = data;
+  const adaptDays = data.days.map(toAdaptDay);
+  const doneDates = data.executed.map((e) => e.date);
   const inWeek = data.days.filter((d) => d.day >= dates[0]! && d.status !== "skipped");
   const prev = data.days.filter((d) => d.day < dates[0]! && d.status !== "skipped");
   const violations = planWeekViolations(inWeek.map(stored), prev.map(stored), data.athlete.level);
@@ -255,6 +259,7 @@ export default function PlanScreen() {
                   executedKm={i === 0 && done ? done.distanceKm : null}
                   raceName={data.races.find((r) => r.id === row.race_id)?.name}
                   onChanged={reload}
+                  moveOptions={plannedMoveOptions(adaptDays, { id: row.id, today, doneDates })}
                 />
               ))}
             </View>

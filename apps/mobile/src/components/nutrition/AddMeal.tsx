@@ -15,6 +15,8 @@ import type { GenericFood } from "@wydolni/core/generic-foods";
 import { foodEntry, genericToFoodInput, logResolvedLineItems, offToFoodInput, searchGenericFoods, type ResolvedLineItem } from "@wydolni/data/nutrition-day";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { attempt } from "@wydolni/data/attempt";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Card } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
 import { BarcodeScanner } from "./BarcodeScanner";
@@ -81,6 +83,7 @@ export function AddMeal({
     };
   }, [repo, data.day]);
   const savingRef = useRef(false); // synchronous guard: two taps before the state re-render
+  const [favFailed, setFavFailed] = useState(false);
 
   const [eatAgain, setEatAgain] = useState<Food[]>([]);
   const { day } = data;
@@ -156,8 +159,9 @@ export function AddMeal({
   }
 
   async function toggle(food: Food) {
-    await repo.toggleFavorite(food.id);
-    onSaved();
+    const result = await attempt(() => repo.toggleFavorite(food.id));
+    setFavFailed(!result.ok);
+    if (result.ok) onSaved();
   }
 
   /** Confirms a save with a shared toast whose "Undo" removes exactly the entries just added. */
@@ -412,6 +416,7 @@ export function AddMeal({
         </AppText>
       ) : null}
 
+      {favFailed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       {status ? (
         <AppText tone="ok" accessibilityLiveRegion="polite">
           {`✓ ${status}`}

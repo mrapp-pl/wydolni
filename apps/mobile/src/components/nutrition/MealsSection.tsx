@@ -12,7 +12,9 @@ import { foodEntry, type MealGroup } from "@wydolni/data/nutrition-day";
 import { space } from "@wydolni/ui-tokens";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { attempt } from "@wydolni/data/attempt";
 import { Button } from "@/components/ui/Button";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useFieldChain } from "@/components/ui/keyboard";
@@ -55,6 +57,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const p = readNumber(protein, 0, 1000);
   const c = readNumber(carbs, 0, 1000);
   const fa = readNumber(fat, 0, 1000);
+  const [failed, setFailed] = useState(false);
   const a = readNumber(amount, 0.1, 5000);
   const k = readNumber(kcal, 0, 10000);
   const entry = food && a !== null && !Number.isNaN(a) ? foodEntry(food, a, unit) : null;
@@ -64,18 +67,22 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
     setTried(true);
     if (!day) return;
     const base = { ...mealToItem(meal), day, meal_type: mealType };
+    let write: () => Promise<unknown>;
     if (food) {
       if (!entry) return;
-      await repo.updateMeal(meal.id, { ...base, name: food.name, ...entry });
+      write = () => repo.updateMeal(meal.id, { ...base, name: food.name, ...entry });
     } else if (isRecipe) {
       if (sv === null || Number.isNaN(sv)) return;
       const scaled = rescaleMealValues({ kcal: meal.kcal, protein_g: meal.protein_g, carbs_g: meal.carbs_g, fat_g: meal.fat_g }, meal.servings, sv);
-      await repo.updateMeal(meal.id, { ...base, servings: sv, amount_unit: "serving", ...scaled, kcal: scaled.kcal ?? 0 });
+      write = () => repo.updateMeal(meal.id, { ...base, servings: sv, amount_unit: "serving", ...scaled, kcal: scaled.kcal ?? 0 });
     } else {
       if (!name.trim() || k === null || Number.isNaN(k) || Number.isNaN(p) || Number.isNaN(c) || Number.isNaN(fa)) return;
-      await repo.updateMeal(meal.id, { ...base, name, kcal: k, protein_g: p, carbs_g: c, fat_g: fa });
+      write = () => repo.updateMeal(meal.id, { ...base, name, kcal: k, protein_g: p, carbs_g: c, fat_g: fa });
     }
-    onDone();
+    const result = await attempt(write);
+    // On failure the form stays open with the user's input.
+    setFailed(!result.ok);
+    if (result.ok) onDone();
   }
 
   // Android Return: name > kcal > protein > carbs > fat (custom meal); the single amount / servings field otherwise.
@@ -149,6 +156,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
           <Field label={t("nutrition.add.fat")} keyboardType="decimal-pad" numeric value={fat} onChangeText={setFat} {...chain(4)} error={tried && Number.isNaN(fa) ? t("nutrition.errors.range", { min: 0, max: 1000 }) : undefined} />
         </>
       )}
+      {failed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       <Button label={t("nutrition.meals.save")} onPress={() => void save()} />
       <Button label={t("nutrition.cancel")} variant="secondary" onPress={onDone} />
     </View>
@@ -162,6 +170,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
   const [templateName, setTemplateName] = useState("");
   const [view, setView] = useState<"list" | "timeline">("list");
   const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const toast = useToast();
 
   async function copyAcross(direction: "fromYesterday" | "toTomorrow") {
@@ -177,10 +186,13 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
         message: done,
         undoLabel: t("common.undo"),
         onUndo: () =>
-          void repo.removeMeals(ids).then(() => {
-            setStatus(null);
-            onSaved();
-          }),
+          void repo
+            .removeMeals(ids)
+            .then(() => {
+              setStatus(null);
+              onSaved();
+            })
+            .catch(() => setError(t("common.undoError"))),
       });
     }
     onSaved();
@@ -188,7 +200,12 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
 
   async function saveTemplate(group: MealGroup) {
     const name = templateName.trim() || t(`nutrition.meals.types.${group.type}`);
-    await repo.saveTemplate(name, group.type, group.meals.map(mealToItem));
+    const result = await attempt(() => repo.saveTemplate(name, group.type, group.meals.map(mealToItem)));
+    if (!result.ok) {
+      setError(t("common.saveError"));
+      return;
+    }
+    setError(null);
     setTemplateFor(null);
     setStatus(t("nutrition.meals.templateSaved", { name }));
     onSaved();
@@ -328,6 +345,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
         <Button label={t("nutrition.meals.copyToTomorrow")} variant="secondary" onPress={() => void copyAcross("toTomorrow")} />
         <CopyFromDay day={day} repo={repo} what={copyWhat} onCopied={(ids) => finishCopy(ids, tp("nutrition.meals.copied", ids.length))} />
       </View>
+      {error ? <ErrorText>{error}</ErrorText> : null}
       {status ? (
         <AppText accessibilityLiveRegion="polite">{status}</AppText>
       ) : null}

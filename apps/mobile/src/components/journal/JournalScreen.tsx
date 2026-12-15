@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
 import { groupByWeek, sliceWeeks, weekStartOf } from "@wydolni/core/activity-model";
+import { filterActivities, journalQuery } from "@wydolni/core/activity-filter";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorText } from "@/components/ui/ErrorText";
+import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
 import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
@@ -113,7 +115,11 @@ export function JournalScreen() {
   // Removing a duplicate = hide at once + 5 s „Cofnij”; the real delete runs when the window ends or the screen closes.
   const pendingRemoval = usePendingDelete((id) => repo.remove(id), reload);
   const visibleRows = useMemo(() => rows?.filter((r) => !pendingRemoval.state.pending.includes(r.id)) ?? null, [rows, pendingRemoval.state.pending]);
-  const { shown: weeks, hasMore } = sliceWeeks(visibleRows ? groupByWeek(visibleRows) : [], visibleWeeks);
+  // Text search over title and note (same core matcher as the web journal); kept in memory only.
+  const [query, setQuery] = useState("");
+  const searching = journalQuery(query) !== null;
+  const matching = useMemo(() => (visibleRows ? filterActivities(visibleRows, { query }) : null), [visibleRows, query]);
+  const { shown: weeks, hasMore } = sliceWeeks(matching ? groupByWeek(matching) : [], visibleWeeks);
   const removeDuplicate = (drop: ActivityRow) => {
     pendingRemoval.schedule(drop.id);
     toast.show({ message: t("journal.duplicates.removed"), undoLabel: t("common.undo"), durationMs: PENDING_DELETE_MS, onUndo: () => pendingRemoval.undo(drop.id) });
@@ -184,6 +190,34 @@ export function JournalScreen() {
       ) : (
         <>
         <DuplicatesCard rows={visibleRows ?? rows} onKeepOnly={removeDuplicate} />
+        <View accessibilityRole="search" style={{ gap: space.sm }}>
+          <Field
+            label={t("journal.filter.search")}
+            placeholder={t("journal.filter.searchPlaceholder")}
+            value={query}
+            onChangeText={(v) => {
+              setQuery(v);
+              setVisibleWeeks(WEEKS_PER_PAGE);
+            }}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+          />
+          {searching ? (
+            <View accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
+              <AppText variant="caption" tone="muted">
+                {tp("journal.filter.shown", matching?.length ?? 0)}
+              </AppText>
+              <Button label={t("journal.filter.searchClear")} variant="secondary" onPress={() => setQuery("")} />
+            </View>
+          ) : null}
+        </View>
+        {searching && matching?.length === 0 ? (
+          <Card>
+            <EmptyState variant="page" title={t("journal.filter.emptyTitle")} icon="journal" text={t("journal.filter.empty")} />
+          </Card>
+        ) : null}
         {weeks.map((week) => (
           <Card key={week.weekStart} style={{ gap: 0 }}>
             <View

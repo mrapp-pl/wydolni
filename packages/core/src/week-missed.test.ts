@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdaptDay } from "./plan-adapt";
-import { chosenMoveChange, loggedRunDates, missedSentenceKind, moveOptions, weekMissed } from "./week-missed";
+import { plannedMoveChange, plannedMoveOptions, chosenMoveChange, loggedRunDates, missedSentenceKind, moveOptions, weekMissed } from "./week-missed";
 
 // 2026-12-07 is a Monday. S1 = interval session (quality), E1 = easy run; check catalog codes used elsewhere.
 const day = (id: string, date: string, unit: string | null, status: AdaptDay["status"] = "planned", distanceKm = 8): AdaptDay => ({
@@ -123,5 +123,67 @@ describe("chosenMoveChange", () => {
   it("refuses a day that is not offered", () => {
     expect(chosenMoveChange("a", "2026-12-07", "2026-12-10", options)).toBeNull();
     expect(chosenMoveChange("a", "2026-12-07", "2026-12-09", [])).toBeNull();
+  });
+});
+
+describe("plannedMoveOptions", () => {
+  // Monday 2026-12-07 .. Sunday 2026-12-13
+  it("offers free days from today to Sunday and never the session's own day", () => {
+    const days = [day("e", "2026-12-10", "E1")];
+    const o = plannedMoveOptions(days, { id: "e", today: "2026-12-08" });
+    expect(o.map((x) => x.date)).toEqual(["2026-12-08", "2026-12-09", "2026-12-11", "2026-12-12", "2026-12-13"]);
+    expect(o.every((x) => x.flag === "ok")).toBe(true);
+  });
+
+  it("does not offer days with another session", () => {
+    const days = [day("e", "2026-12-10", "E1"), day("o", "2026-12-11", "E1")];
+    expect(plannedMoveOptions(days, { id: "e", today: "2026-12-08" }).map((x) => x.date)).not.toContain("2026-12-11");
+  });
+
+  it("flags a hard session placed next to another hard one, and lists ok days first", () => {
+    const days = [day("q", "2026-12-10", "K3"), day("l", "2026-12-12", "K5")];
+    const o = plannedMoveOptions(days, { id: "q", today: "2026-12-08" });
+    expect(o.find((x) => x.date === "2026-12-11")?.flag).toBe("adjacent-hard");
+    expect(o.find((x) => x.date === "2026-12-13")?.flag).toBe("adjacent-hard");
+    expect(o.find((x) => x.date === "2026-12-09")?.flag).toBe("ok");
+    expect(o[0]!.flag).toBe("ok");
+    expect(o.at(-1)!.flag).toBe("adjacent-hard");
+  });
+
+  it("does not count the old day of the moved session as a neighbour", () => {
+    // moving the only hard session from Thu to Fri: Thu becomes empty, so Fri is fine
+    const days = [day("q", "2026-12-10", "K3")];
+    expect(plannedMoveOptions(days, { id: "q", today: "2026-12-08" }).find((x) => x.date === "2026-12-11")?.flag).toBe("ok");
+  });
+
+  it("does not flag an easy run next to a hard day", () => {
+    const days = [day("e", "2026-12-09", "E1"), day("q", "2026-12-11", "K3")];
+    expect(plannedMoveOptions(days, { id: "e", today: "2026-12-08" }).find((x) => x.date === "2026-12-10")?.flag).toBe("ok");
+  });
+
+  it("counts a hard session really done earlier this week as a neighbour", () => {
+    const days = [day("d", "2026-12-08", "K3", "done"), day("q", "2026-12-11", "K3")];
+    expect(plannedMoveOptions(days, { id: "q", today: "2026-12-09" }).find((x) => x.date === "2026-12-09")?.flag).toBe("adjacent-hard");
+  });
+
+  it("is empty for done, skipped, past, next-week or unknown sessions", () => {
+    const today = "2026-12-09";
+    expect(plannedMoveOptions([day("a", "2026-12-10", "E1", "done")], { id: "a", today })).toEqual([]);
+    expect(plannedMoveOptions([day("a", "2026-12-10", "E1", "skipped")], { id: "a", today })).toEqual([]);
+    expect(plannedMoveOptions([day("a", "2026-12-08", "E1")], { id: "a", today })).toEqual([]);
+    expect(plannedMoveOptions([day("a", "2026-12-14", "E1")], { id: "a", today })).toEqual([]);
+    expect(plannedMoveOptions([], { id: "zzz", today })).toEqual([]);
+  });
+
+  it("is empty on Sunday for a session that has no later day (week boundary)", () => {
+    expect(plannedMoveOptions([day("a", "2026-12-13", "E1")], { id: "a", today: "2026-12-13" })).toEqual([]);
+  });
+
+  it("builds the change only for an offered date, with the plannedMove reason", () => {
+    const days = [day("e", "2026-12-10", "E1")];
+    const o = plannedMoveOptions(days, { id: "e", today: "2026-12-08" });
+    expect(plannedMoveChange("e", "2026-12-10", "2026-12-11", o)).toEqual({ id: "e", date: "2026-12-10", action: "move", toDate: "2026-12-11", reason: "plannedMove" });
+    expect(plannedMoveChange("e", "2026-12-10", "2026-12-10", o)).toBeNull();
+    expect(plannedMoveChange("e", "2026-12-10", "2026-12-20", o)).toBeNull();
   });
 });

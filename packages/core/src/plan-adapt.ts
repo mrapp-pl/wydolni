@@ -36,6 +36,7 @@ export type AdaptReason =
   | "missedMove"
   | "missedDrop"
   | "missedEasy"
+  | "plannedMove"
   | "minimum"
   | "raceKept"
   | "pauseShift"

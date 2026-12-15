@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ErrorSummary, InlineError, useFocusFirstError } from "@/components/ui/FormErrors";
+import { APP_MODULES, defaultModules, toggleModule, type AppModule } from "@wydolni/core";
 import { birthYearProblem } from "@wydolni/core/account";
 import { todayLocal } from "@wydolni/core/calendar";
 import { RECORDED_DOCUMENTS, type LegalDocument } from "@wydolni/core/legal-documents";
@@ -19,6 +20,7 @@ import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Checkbox, Loading } from "@/components/plan/ui";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { saveModules } from "@/lib/modules";
 import { useAccount } from "@/lib/account";
 import { getStore } from "@/lib/data";
 import { browserClient } from "@/lib/supabase/client";
@@ -34,10 +36,17 @@ const consentText = (purpose: "health_data" | "nutrition_data"): ConsentText => 
   text: t(purpose === "health_data" ? "auth.onboarding.consents.health.text" : "auth.onboarding.consents.nutrition.text"),
 });
 
+const MODULE_LABELS: Record<AppModule, { label: MessageKey; hint: MessageKey }> = {
+  running: { label: "settings.modulesChoice.running", hint: "settings.modulesChoice.runningHint" },
+  nutrition: { label: "settings.modulesChoice.nutrition", hint: "settings.modulesChoice.nutritionHint" },
+  strength: { label: "settings.modulesChoice.strength", hint: "settings.modulesChoice.strengthHint" },
+  coach: { label: "settings.modulesChoice.coach", hint: "settings.modulesChoice.coachHint" },
+};
+
 type Errors = Partial<Record<"birthYear" | "age" | "type" | "documents", string>>;
 
-/** Liczba sekcji formularza; zapowiedź „Pięć krótkich kroków” w tekstach musi się z nią zgadzać (test). */
-export const ONBOARDING_STEPS = 5;
+/** Liczba sekcji formularza; zapowiedź „Sześć krótkich kroków” w tekstach musi się z nią zgadzać (test). */
+export const ONBOARDING_STEPS = 6;
 
 function Section({ step, title, lead, children }: { step: number; title: string; lead?: string; children: ReactNode }) {
   return (
@@ -81,6 +90,9 @@ export function OnboardingForm() {
   const [birthYear, setBirthYear] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [userType, setUserType] = useState<UserType | null>(null);
+  // null = jeszcze bez własnego wyboru: pokazujemy podpowiedź z typu konta (siłownia i podopieczni wyłączone).
+  const [pickedModules, setPickedModules] = useState<AppModule[] | null>(null);
+  const shownModules = pickedModules ?? defaultModules(userType);
   const [goal, setGoal] = useState<StartGoal | null>(null);
   const [consents, setConsents] = useState({ health_data: false, nutrition_data: false });
   const [pendingDocs, setPendingDocs] = useState<readonly LegalDocument[]>(RECORDED_DOCUMENTS);
@@ -148,6 +160,7 @@ export function OnboardingForm() {
       for (const purpose of ["health_data", "nutrition_data"] as const) {
         if (consents[purpose]) await recordConsent(client, consentText(purpose), true, "web");
       }
+      saveModules(shownModules);
       router.push("/app");
     } catch {
       setFailed(true);
@@ -191,7 +204,28 @@ export function OnboardingForm() {
         {errors.type ? <InlineError>{errors.type}</InlineError> : null}
       </Section>
 
-      <Section step={3} title={t("auth.onboarding.goal.title")} lead={t("auth.onboarding.goal.lead")}>
+      <Section step={3} title={t("auth.onboarding.modules.title")} lead={t("auth.onboarding.modules.lead")}>
+        <ul className="flex flex-col">
+          {APP_MODULES.map((module) => (
+            <li key={module} className="border-t border-line first:border-t-0">
+              <label className="flex min-h-14 cursor-pointer items-center gap-3 py-2">
+                <input
+                  type="checkbox"
+                  className="size-6 accent-[var(--accent)]"
+                  checked={shownModules.includes(module)}
+                  onChange={(e) => setPickedModules(toggleModule(shownModules, module, e.target.checked))}
+                />
+                <span className="flex flex-col">
+                  <span className="text-md font-medium text-ink">{t(MODULE_LABELS[module].label)}</span>
+                  <span className="text-sm text-muted">{t(MODULE_LABELS[module].hint)}</span>
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section step={4} title={t("auth.onboarding.goal.title")} lead={t("auth.onboarding.goal.lead")}>
         <div className="grid gap-2 sm:grid-cols-2">
           {GOALS.map((option) => (
             <Choice
@@ -206,7 +240,7 @@ export function OnboardingForm() {
         </div>
       </Section>
 
-      <Section step={4} title={t("auth.onboarding.consents.title")} lead={t("auth.onboarding.consents.lead")}>
+      <Section step={5} title={t("auth.onboarding.consents.title")} lead={t("auth.onboarding.consents.lead")}>
         {(["health_data", "nutrition_data"] as const).map((purpose) => {
           const key = purpose === "health_data" ? "health" : "nutrition";
           return (
@@ -222,7 +256,7 @@ export function OnboardingForm() {
         })}
       </Section>
 
-      <Section step={5} title={t("auth.onboarding.docs.title")}>
+      <Section step={6} title={t("auth.onboarding.docs.title")}>
         <p className="text-md text-muted">
           {t("auth.onboarding.docs.lead")} <TextLink href="/regulamin">{t("auth.onboarding.docs.terms")}</TextLink>,{" "}
           <TextLink href="/zasady-spolecznosci">{t("auth.onboarding.docs.community")}</TextLink>,{" "}

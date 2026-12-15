@@ -25,3 +25,12 @@ describe("mobile race form save failure copy", () => {
     expect(t("common.saveError").length).toBeGreaterThan(10);
   });
 });
+
+describe("mobile failed-write copy", () => {
+  it("delete and undo failures resolve to Polish text", () => {
+    for (const key of ["common.deleteError", "common.undoError"] as const) {
+      expect(t(key), key).not.toBe(key);
+      expect(t(key).length, key).toBeGreaterThan(10);
+    }
+  });
+});

@@ -21,11 +21,15 @@ import { LastWeekCard } from "@/components/plan/LastWeekCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { BreakReturnCard } from "@/components/plan/BreakReturnCard";
+import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
 import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
+import { MoodCard } from "@/components/plan/MoodCard";
+import { StepsWeekCard } from "@/components/plan/StepsWeekCard";
 import { ShareTextButton } from "@/components/plan/ShareTextButton";
+import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
@@ -186,10 +190,13 @@ export default function TodayScreen() {
           { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=water") },
         ]}
       />
+      <StrengthTodayCard />
       <TodayFoodCard today={today} />
       <YesterdayNudgeCard today={today} />
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
+      {data.wellnessRows ? <MoodCard today={today} /> : null}
       {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
+      {data.wellnessRows ? <StepsWeekCard today={today} /> : null}
       {data.athlete.zones.t10k === null ? (
         <Card>
           <AppText>{t("plan.today.profileHint")}</AppText>
@@ -239,6 +246,7 @@ export default function TodayScreen() {
         {icsNote ? <ErrorText>{icsNote}</ErrorText> : null}
       </Card>
       <ReluctanceCard />
+      {mode !== "lifestyle" && (today.slice(5, 7) === "12" || today.slice(5, 7) === "01") ? <YearPromoCard today={today} /> : null}
       <Card>
         <AppText variant="title">{t("plan.today.nextRace")}</AppText>
         {next ? (

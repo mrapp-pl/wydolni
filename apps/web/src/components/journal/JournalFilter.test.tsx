@@ -20,4 +20,13 @@ describe("JournalFilter", () => {
     expect(html).not.toContain(t("journal.filter.sports"));
     expect(html).toContain(t("journal.filter.period"));
   });
+
+  it("shows a labelled search field only when a handler is given", () => {
+    const withSearch = renderToStaticMarkup(<JournalFilter sports={["run"]} sport={null} period="all" shown={5} query="łąka" onQuery={noop} onSport={noop} onPeriod={noop} />);
+    expect(withSearch).toContain(t("journal.filter.search"));
+    expect(withSearch).toContain('type="search"');
+    expect(withSearch).toContain('value="łąka"');
+    const without = renderToStaticMarkup(<JournalFilter sports={["run"]} sport={null} period="all" shown={5} onSport={noop} onPeriod={noop} />);
+    expect(without).not.toContain('type="search"');
+  });
 });

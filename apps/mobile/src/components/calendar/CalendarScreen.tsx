@@ -13,11 +13,13 @@ import { loadMonth } from "@wydolni/data/nutrition-calendar-load";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { StrengthDayLinks } from "@/components/strength/StrengthDayLinks";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { fmt } from "@/components/nutrition/parts";
 import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { DayStatusStrip } from "@/components/calendar/DayStatusStrip";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
@@ -262,11 +264,13 @@ function CalendarBody() {
         {sheetCell && sheetDay ? (
           <>
             <AppText variant="title">{formatDayLabel(sheetDay, "weekdayDate")}</AppText>
+            <DayStatusStrip cell={sheetCell} health={health === true} />
             <View style={{ gap: space.xs }}>
               {dayLines(sheetCell, health === true).map((line) => (
                 <AppText key={line}>{line}</AppText>
               ))}
             </View>
+            <StrengthDayLinks day={sheetDay} onOpen={() => setSheetDay(null)} />
             <Button
               label={t("nutrition.calendar.openDay")}
               onPress={() => {
