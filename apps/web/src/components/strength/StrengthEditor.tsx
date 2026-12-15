@@ -18,6 +18,7 @@ import { AccessoryBlock } from "./AccessoryBlock";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { LibraryPicker, type PickedExercise } from "./LibraryPicker";
 import { StrengthImport } from "./StrengthImport";
+import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
 import { StrengthRow, type ExerciseSuggestion, type RowPatch } from "./StrengthRow";
 
 interface Loaded {
@@ -269,6 +270,7 @@ function ProgramView({
         ))}
         <Button size="sm" variant="ghost" onClick={() => void addWeek()}>{t("strength.coach.addWeek")}</Button>
         <Button size="sm" variant="ghost" onClick={() => setCopying((v) => !v)} aria-expanded={copying}>{t("strength.coach.copyWeek")}</Button>
+        <StrengthPrintButton label={t("strength.coach.print")} />
         <ButtonLink size="sm" variant="ghost" href="/app/trener/silowy/wykonanie">{t("strength.execution.entryAction")}</ButtonLink>
       </div>
 
@@ -365,6 +367,8 @@ function ProgramView({
       </details>
 
       <AccessoryBlock key={`acc-${current}`} programId={programId} week={current} block={accessory} reload={reload} />
+
+      <StrengthPrintWeek title={loaded.program.title} week={current} sessions={sessions} accessory={accessory} />
 
       <ConfirmDialog
         open={removing !== null}
