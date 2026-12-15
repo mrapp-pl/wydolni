@@ -4,6 +4,7 @@ import { buildMonthlyExport, type ExportLabels } from "@wydolni/data/monthly-exp
 import { XLSX_MIME } from "@wydolni/data/xlsx";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { store } from "@/lib/data";
+import { toPolishDecimalText } from "@wydolni/core/calculators";
 
 /** Teksty arkusza z plików tłumaczeń (jak na web). */
 const labels: ExportLabels = {
@@ -16,7 +17,7 @@ const labels: ExportLabels = {
   racePriority: (priority) => t(`races.priority.${priority}`),
   shoeRole: (role) => t(`shoes.roles.${role}`),
   shoeWear: (wear) => t(`shoes.wear.${wear}`),
-  amountUnit: (unit, value) => t(`nutrition.export.amount.${unit}`, { value: value.replace(".", ",") }),
+  amountUnit: (unit, value) => t(`nutrition.export.amount.${unit}`, { value: toPolishDecimalText(value) }),
   offSource: t("nutrition.export.offSource"),
   ownSource: t("nutrition.export.ownSource"),
 };

@@ -5,6 +5,7 @@ import type { Level } from "@wydolni/core/catalog";
 import { PACE_ZONES, type T10kSource } from "@wydolni/core/paces";
 import { formatPaceRange } from "@wydolni/core/plan-week";
 import { formatDuration, formatPace } from "@wydolni/core/time";
+import { attempt } from "@wydolni/data/attempt";
 import { readPaceZones, type ProfileRow, type ZonesRow } from "@wydolni/data/profile";
 import { space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -23,6 +24,7 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { DIGITS_WITH_PUNCTUATION } from "@/components/ui/keyboard";
 import { Screen } from "@/components/ui/Screen";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 type Kind = "10k" | "5k" | "hm" | "test30";
 
@@ -33,6 +35,7 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
   const [level, setLevel] = useState<Level>(profile?.level ?? "B");
   const [submitted, setSubmitted] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const by = parseIntOrNull(year);
   const yearOk = by !== null && isAllowedBirthYear(by, Number(today.slice(0, 4)));
   // Wzrost nieobowiązkowy: puste pole = brak (żywienie bierze wtedy wartość z „Dane do wyliczeń”).
@@ -41,7 +44,14 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
   async function save() {
     setSubmitted(true);
     if (!yearOk || !confirmed || !heightOk) return;
-    await repos.profile.save({ birthYear: by, level, heightCm: height.trim() === "" ? null : heightCm, ageConfirmed: true });
+    const result = await attempt(() =>
+      repos.profile.save({ birthYear: by, level, heightCm: height.trim() === "" ? null : heightCm, ageConfirmed: true }),
+    );
+    setSaveFailed(!result.ok);
+    if (!result.ok) {
+      setSaved(false);
+      return;
+    }
     setSaved(true);
     onSaved();
   }
@@ -79,6 +89,7 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
         {t("plan.profile.levelHint")}
       </AppText>
       <Button label={t("plan.profile.save")} onPress={save} />
+      {saveFailed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       {saved ? <AppText tone="ok" accessibilityLiveRegion="polite">{t("plan.profile.saved")}</AppText> : null}
     </Card>
   );
@@ -89,7 +100,7 @@ function Zones({ current, today, onSaved }: { current: ZonesRow | null; today: s
   const b = stored.basis;
   const [kind, setKind] = useState<Kind>(b?.kind ?? "10k");
   const [time, setTime] = useState(b && b.kind !== "test30" ? formatDuration(b.timeSeconds) : "");
-  const [dist, setDist] = useState(b?.kind === "test30" ? String(b.distanceKm).replace(".", ",") : "");
+  const [dist, setDist] = useState(b?.kind === "test30" ? formatDecimalTrim(b.distanceKm, 3) : "");
   const [hrmax, setHrmax] = useState(current?.hr_max ? String(current.hr_max) : "");
   const [lthr, setLthr] = useState(current?.lthr ? String(current.lthr) : "");
   const [lt1, setLt1] = useState(current?.lt1_hr ? String(current.lt1_hr) : "");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecordActivity } from "./records";
-import { defaultReviewYear, reviewYears, yearRecords, yearReview, type YearActivity } from "./year-review";
+import { defaultReviewYear, reviewYears, yearPromoYear, yearRecords, yearReview, type YearActivity } from "./year-review";
 
 const act = (date: string, km: number, min: number, extra: Partial<YearActivity> = {}): YearActivity => ({
   date,
@@ -77,5 +77,23 @@ describe("yearRecords", () => {
   it("pusty rok → brak rekordów; Strava pomijana", () => {
     expect(yearRecords([run("s", "2026-02-01", 10, 40, "strava")], 2026).distances).toEqual([]);
     expect(yearRecords([], 2026).longest).toBeNull();
+  });
+});
+
+describe("yearPromoYear", () => {
+  it("shows in December for the current year when it has a run", () => {
+    expect(yearPromoYear("2026-12-08", [act("2026-03-01", 5, 30)])).toBe(2026);
+  });
+  it("shows in January for the previous year", () => {
+    expect(yearPromoYear("2027-01-03", [act("2026-12-30", 5, 30)])).toBe(2026);
+  });
+  it("hidden outside December and January", () => {
+    expect(yearPromoYear("2026-07-01", [act("2026-03-01", 5, 30)])).toBeNull();
+  });
+  it("hidden without runs in the review year, or when the only runs are from Strava", () => {
+    expect(yearPromoYear("2026-12-08", [])).toBeNull();
+    expect(yearPromoYear("2026-12-08", [act("2025-03-01", 5, 30)])).toBeNull();
+    expect(yearPromoYear("2026-12-08", [act("2026-03-01", 5, 30, { source: "strava" })])).toBeNull();
+    expect(yearPromoYear("2026-12-08", [act("2026-03-01", 5, 30, { run: false })])).toBeNull();
   });
 });

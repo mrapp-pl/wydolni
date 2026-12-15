@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { OfflineHints } from "@/components/pwa/OfflineHints";
 import { ButtonLink } from "@/components/ui/Button";
 import { StatePage } from "@/components/ui/StatePage";
 
@@ -29,41 +29,14 @@ export default function OfflinePage() {
           <h2 id="offline-hints" className="text-lg font-semibold text-ink">
             {t("pwa.offlineHintsTitle")}
           </h2>
-          <p className="text-md text-muted">{t("pwa.offlineHintsLead")}</p>
-          <ul className="flex flex-col">
-            <li>
-              <Link
-                href="/app/zywienie"
-                className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline"
-              >
-                {t("pwa.offlineHints.nutrition")}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/app/kalkulatory"
-                className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline"
-              >
-                {t("pwa.offlineHints.calculators")}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/app/dziennik"
-                className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline"
-              >
-                {t("pwa.offlineHints.journal")}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/app/plan"
-                className="inline-flex min-h-11 items-center text-md font-semibold text-accent underline"
-              >
-                {t("pwa.offlineHints.plan")}
-              </Link>
-            </li>
-          </ul>
+          <OfflineHints
+            hints={[
+              { href: "/app/zywienie", label: t("pwa.offlineHints.nutrition") },
+              { href: "/app/kalkulatory", label: t("pwa.offlineHints.calculators") },
+              { href: "/app/dziennik", label: t("pwa.offlineHints.journal") },
+              { href: "/app/plan", label: t("pwa.offlineHints.plan") },
+            ]}
+          />
         </section>
       </StatePage>
     </main>

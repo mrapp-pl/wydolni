@@ -84,3 +84,21 @@ export function seasonWarnings(races: readonly SeasonRace[]): SeasonWarning[] {
   }
   return out;
 }
+
+export interface SeasonCardData {
+  weeks: SeasonWeek[];
+  warnings: SeasonWarning[];
+}
+
+/**
+ * Dane karty „Plan sezonu” (web i telefon): tygodnie z korektą od poniedziałku bieżącego tygodnia oraz ostrzeżenia.
+ * `null`, gdy kartę trzeba ukryć: mniej niż dwa przyszłe starty albo nic do pokazania.
+ */
+export function seasonCardData(races: readonly SeasonRace[], today: string): SeasonCardData | null {
+  if (races.length < 2) return null;
+  const monday = startOfWeek(today);
+  const weeks = seasonLoad(races).filter((w) => w.weekStart >= monday);
+  const warnings = seasonWarnings(races);
+  if (weeks.length === 0 && warnings.length === 0) return null;
+  return { weeks, warnings };
+}

@@ -6,7 +6,7 @@ import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydol
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
-import { fitsRemaining, type FoodLogEntry } from "@wydolni/core/food-log";
+import { fitsOwnFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import { MEAL_TYPES, parseTemplateItems, type Food, type MealType } from "@wydolni/data/nutrition";
 import { portionGramsFor, rangeFor } from "@wydolni/core/personal-portions";
 import { foodEntry, offToFoodInput } from "@wydolni/data/nutrition-day";
@@ -19,15 +19,17 @@ import { AiMealPanel } from "./AiMealPanel";
 import { AmountFields, entryNutrients, errorText, Preview, useAmount } from "./entry";
 import { FoodPicker } from "./FoodPicker";
 import { LineMealPanel } from "./LineMealPanel";
+import { PlateMealPanel } from "./PlateMealPanel";
 import { checkNumber, fmt, toField, type NumberCheck } from "./format";
 import { type DayData, type Repos, foodLabel, recipeServing } from "./model";
 import { OffAttribution } from "./OffSearch";
 import { EditIcon, Kcal, RemoveIcon, Segmented, Select, SmallButton } from "./ui";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
-type Source = "ai" | "search" | "line" | "templates" | "recipe" | "quick";
-const SOURCES: readonly Source[] = ["search", "line", "templates", "recipe", "quick"];
+type Source = "ai" | "search" | "line" | "plate" | "templates" | "recipe" | "quick";
+const SOURCES: readonly Source[] = ["search", "line", "plate", "templates", "recipe", "quick"];
 /** „Opis lub zdjęcie” tylko gdy asystent AI jest włączony dla tego konta (na razie właściciel). */
 const SOURCES_WITH_AI: readonly Source[] = ["ai", ...SOURCES];
 
@@ -86,8 +88,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   // Usual foods (own entries only, a plain count threshold in core) that fit what is left of today.
   const fits = useMemo(() => {
     if (!remaining) return [];
-    const own = new Map(data.foods.map((f) => [f.id, f]));
-    return fitsRemaining(log, remaining, { today: data.day, mealType }).filter((i) => i.foodId !== null && own.has(i.foodId) && i.grams !== null);
+    return fitsOwnFoods(log, remaining, { today: data.day, mealType }, new Set(data.foods.map((f) => f.id)));
   }, [log, remaining, data.day, data.foods, mealType]);
 
   const food = picked?.kind === "food" ? picked.food : null;
@@ -133,7 +134,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   async function persist() {
     const day = data.day;
     // Panel „Opis lub zdjęcie” zapisuje sam (po zatwierdzeniu listy); Enter w jego polach nie dodaje posiłku.
-    if (source === "ai" || source === "line") return;
+    if (source === "ai" || source === "line" || source === "plate") return;
     if (source === "search") {
       if (picked?.kind === "food") {
         if (!amount.entry) return;
@@ -243,6 +244,8 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
 
       {source === "line" ? <LineMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} /> : null}
 
+      {source === "plate" ? <PlateMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} /> : null}
+
       {source === "search" ? (
         picked ? (
           <div className="flex flex-col gap-3">
@@ -349,7 +352,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
             <Select label={t("nutrition.add.templateScale")} value={String(templateScale)} onChange={(e) => setTemplateScale(Number(e.target.value))} className="max-w-48">
               {TEMPLATE_SCALE_STEPS.map((step) => (
                 <option key={step} value={step}>
-                  {t("nutrition.add.templateScaleOption", { factor: String(step).replace(".", ",") })}
+                  {t("nutrition.add.templateScaleOption", { factor: formatDecimalTrim(step, 2) })}
                 </option>
               ))}
             </Select>

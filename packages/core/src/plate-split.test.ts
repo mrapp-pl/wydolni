@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitPlate } from "./plate-split";
+import { PLATE_SHARES, PLATE_SHARE_WEIGHT, splitPlate } from "./plate-split";
 
 const sumGrams = (r: ReturnType<typeof splitPlate>) => r.items.reduce((a, b) => a + b.grams, 0);
 
@@ -77,5 +77,21 @@ describe("splitPlate", () => {
       expect(sumGrams(r)).toBe(r.netGrams);
       for (const g of r.items) expect(Number.isInteger(g.grams) && g.grams >= 0).toBe(true);
     }
+  });
+});
+
+describe("PLATE_SHARE_WEIGHT", () => {
+  it("orders less < normal < more and splits a weighed plate exactly", () => {
+    const [less, normal, more] = PLATE_SHARES.map((k) => PLATE_SHARE_WEIGHT[k]);
+    expect(less).toBeLessThan(normal ?? 0);
+    expect(normal).toBeLessThan(more ?? 0);
+    const r = splitPlate(
+      603,
+      PLATE_SHARES.map((k) => ({ foodId: k, proportion: PLATE_SHARE_WEIGHT[k] })),
+      { tareGrams: 250 },
+    );
+    expect(r.netGrams).toBe(353);
+    expect(sumGrams(r)).toBe(353);
+    expect(r.items.map((i) => i.grams)).toEqual([50, 101, 202]);
   });
 });

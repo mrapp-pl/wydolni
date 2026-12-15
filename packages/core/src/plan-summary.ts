@@ -4,6 +4,7 @@ import { addDays, startOfWeek } from "./calendar";
 import { shareMessage } from "./share-message";
 import { round1 } from "./round";
 import { pluralPl } from "./text";
+import { formatDecimalTrim } from "./calculators";
 
 export interface PlanSummaryDay {
   date: string;
@@ -65,7 +66,7 @@ export function planSummary(days: readonly PlanSummaryDay[], runs: readonly Plan
   };
 }
 
-const fmtKm = (km: number) => String(km).replace(".", ",");
+const fmtKm = (km: number) => formatDecimalTrim(km, 2);
 
 /** Tekst do skopiowania: mieści się w jednym SMS-ie (≤ 160 znaków) i kończy się linkiem do /plan-na-cel. */
 export function planSummaryText(s: PlanSummary): string {
