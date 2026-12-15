@@ -196,6 +196,10 @@ export const plStrength = {
   moduleOff: {
     text: "Moduł „Siłownia” jest wyłączony, więc nie pojawia się w menu, na pulpicie ani w kalendarzu. Plany i zapisy są nietknięte.",
     action: "Włącz w ustawieniach",
+    // Phone: full-screen gate when a strength link is opened with the module off.
+    title: "Moduł „Siłownia” jest wyłączony",
+    body: "Włącz go w ustawieniach, żeby zobaczyć plan i zaznaczać serie. Twoje treningi nie zostały usunięte.",
+    cta: "Otwórz ustawienia",
   },
   calendar: {
     openSession: "Trening siłowy {label}",
@@ -257,11 +261,6 @@ export const plStrength = {
     needsReply: "Czeka na odpowiedź",
     replied: "Odpowiedziano",
     optional: "Tylko jeśli starczy czasu",
-  },
-  moduleOff: {
-    title: "Moduł „Siłownia” jest wyłączony",
-    body: "Włącz go w ustawieniach, żeby zobaczyć plan i zaznaczać serie. Twoje treningi nie zostały usunięte.",
-    cta: "Otwórz ustawienia",
   },
   today: {
     title: "Najbliższy trening siłowy",
