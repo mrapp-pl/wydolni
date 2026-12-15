@@ -2,8 +2,10 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
+import { applyTilePrefs } from "@wydolni/core/tile-prefs";
 import { grantedFrom } from "@wydolni/data/consents";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { useHiddenTiles } from "@/lib/hidden-tiles";
 import { HabitsToday } from "@/components/goals/Habits";
 import { goalRepos, type GoalsData } from "@/components/goals/model";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
@@ -142,6 +144,7 @@ export function DashboardScreen() {
   const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
   const { states } = useConsents();
   const greeting = useGreeting();
+  const hiddenTiles = useHiddenTiles();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
   const [breakShown, setBreakShown] = useState(false);
   // Pominięcie pierwszego uruchomienia pamiętamy w przeglądarce (nie w bazie).
@@ -172,7 +175,7 @@ export function DashboardScreen() {
   const food = dayState.data
     ? foodToday(dayState.data, computeDay(dayState.data))
     : null;
-  const tiles = buildTiles(data, today, granted, food?.kcal ?? null);
+  const tiles = applyTilePrefs(buildTiles(data, today, granted, food?.kcal ?? null), hiddenTiles);
   const showRun = runs(type);
   const showLife = lifestyle(type);
   const missing: GatedPurpose[] = showLife
