@@ -250,6 +250,7 @@ export const plDashboard = {
     },
     marksLegend: "✓ zgodnie z planem · ≈ blisko · ✕ daleko od planu albo opuszczony · + poza planem",
     planLink: "Plan tygodnia",
+    shareOpen: "Karta tygodnia do udostępnienia",
     share: "Udostępnij kartę tygodnia",
     download: "Pobierz obraz",
     shareHint: "Obraz powstaje na Twoim urządzeniu i zawiera tylko kilometry, liczbę treningów i serię — bez tętna, wagi i trasy.",
