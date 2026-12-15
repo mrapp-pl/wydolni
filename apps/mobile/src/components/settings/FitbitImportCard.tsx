@@ -16,11 +16,13 @@ import { pickGarminTexts } from "./garminFiles";
 const P = "settings.connections.fitbitImport";
 const G = "settings.connections.garminImport";
 const repo = createWellnessRepo(store);
+/** Same limit as JSON files on the web; the phone never opens a Takeout ZIP. */
+const MAX_BYTES = 20 * 1024 * 1024;
 
 type State =
   | { kind: "idle" }
   | { kind: "reading" }
-  | { kind: "preview"; preview: HealthImportPreview; names: string[]; unrecognized: string[] }
+  | { kind: "preview"; preview: HealthImportPreview; names: string[]; unrecognized: string[]; notes: string[] }
   | { kind: "saving" }
   | { kind: "saved"; days: number }
   | { kind: "error"; message: string };
@@ -33,11 +35,20 @@ export function FitbitImportCard({ onSaved }: { onSaved?: () => void } = {}) {
   async function pick() {
     setState({ kind: "reading" });
     try {
-      const files = await pickGarminTexts();
+      const files = await pickGarminTexts({ maxFileBytes: MAX_BYTES, maxTotalBytes: MAX_BYTES, refuseZip: true });
       if (!files) return setState({ kind: "idle" });
+      const zips = files.filter((f) => f.skipped === "zip").map((f) => f.name);
+      const big = files.filter((f) => f.skipped === "too_big").map((f) => f.name);
+      const notes = [
+        ...(zips.length > 0 ? [t(`${P}.phoneZip` as MessageKey, { names: zips.join(", ") })] : []),
+        ...(big.length > 0 ? [t(`${P}.phoneTooBig` as MessageKey, { names: big.join(", ") })] : []),
+      ];
+      const readable = files.filter((f) => !f.failed);
+      if (readable.length === 0 && notes.length > 0) return setState({ kind: "error", message: notes.join(" ") });
       const existing = await repo.range("0000-01-01", "9999-12-31");
-      const { preview, unreadable, unrecognized } = previewFitbitTexts(files.filter((f) => !f.failed), existing, unit);
-      setState({ kind: "preview", preview, names: [...unreadable, ...files.filter((f) => f.failed).map((f) => f.name)], unrecognized });
+      const { preview, unreadable, unrecognized } = previewFitbitTexts(readable, existing, unit);
+      const failed = files.filter((f) => f.failed && !f.skipped).map((f) => f.name);
+      setState({ kind: "preview", preview, names: [...unreadable, ...failed], unrecognized, notes });
     } catch {
       setState({ kind: "error", message: t(`${G}.saveError` as MessageKey) });
     }
@@ -78,6 +89,7 @@ export function FitbitImportCard({ onSaved }: { onSaved?: () => void } = {}) {
         {busy ? <AppText tone="muted">{t(`${G}.saving` as MessageKey)}</AppText> : null}
         {state.kind === "error" ? <ErrorText>{state.message}</ErrorText> : null}
         {state.kind === "saved" ? <AppText tone="ok" accessibilityLiveRegion="polite">{t(`${G}.saved` as MessageKey, { days: state.days })}</AppText> : null}
+        {state.kind === "preview" && state.notes.length > 0 ? <ErrorText>{state.notes.join(" ")}</ErrorText> : null}
         {state.kind === "preview" ? (
           <Preview
             preview={state.preview}
