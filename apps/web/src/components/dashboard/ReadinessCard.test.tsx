@@ -67,7 +67,7 @@ describe("ReadinessCard (#1139)", () => {
     it("suggests shortening with reasons when two signals deviate", () => {
       const html = renderToStaticMarkup(<ReadinessCard days={bad} today={TODAY} plannedToday={long} />);
       expect(html).toContain(t("dashboard.readiness.longRun.considerShortening"));
-      expect(html).toContain(t("dashboard.readiness.longRun.reasons.RHR_HIGH"));
+      expect(html).toContain(t("dashboard.readiness.reasons.RHR_HIGH", { value: 70, baseline: 50 }));
     });
 
     it("is hidden with too little data", () => {

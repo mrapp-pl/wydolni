@@ -48,9 +48,10 @@ export function ReadinessCard({ days, today, recentLoad, plannedToday }: { days:
               <p className="font-medium">{t(`dashboard.readiness.longRun.${longRun.kind}`)}</p>
               {longRun.reasons.length > 0 ? (
                 <ul className="flex list-disc flex-col gap-1 pl-5">
-                  {longRun.reasons.map((code) => (
-                    <li key={code}>{t(`dashboard.readiness.longRun.reasons.${code}`)}</li>
-                  ))}
+                  {longRun.reasons.map((code) => {
+                    const values = view.reasons.find((r) => r.code === code)?.values;
+                    return <li key={code}>{t(`dashboard.readiness.reasons.${code}`, { value: values?.value ?? "", baseline: values?.baseline ?? "" })}</li>;
+                  })}
                 </ul>
               ) : null}
             </div>
