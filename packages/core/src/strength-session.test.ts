@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StrengthExerciseLog, StrengthPrescription, StrengthSession, StrengthSetLog } from "./strength";
-import { isAsPlanned, pickSession, restAfterSlot, sessionProgress, setSlots, slotLog, statusFromSets } from "./strength-session";
+import { isAsPlanned, pickSession, restAfterSlot, sessionProgress, sessionTodayState, setSlots, slotLog, statusFromSets } from "./strength-session";
 
 function rx(over: Partial<StrengthPrescription> = {}): StrengthPrescription {
   return {
@@ -106,6 +106,30 @@ describe("sessionProgress", () => {
   });
   it("an empty session is never complete", () => {
     expect(sessionProgress([]).complete).toBe(false);
+  });
+});
+
+describe("sessionTodayState", () => {
+  const a = rx({ id: "a" });
+  const b = rx({ id: "b" });
+  const opt = rx({ id: "o", optional: true });
+  it("nothing logged (or only a note) → planned", () => {
+    expect(sessionTodayState(sessionProgress([{ prescription: a, log: null }, { prescription: b, log: null }]))).toBe("planned");
+    expect(sessionTodayState(sessionProgress([{ prescription: a, log: log([], { status: "partial" }) }]))).toBe("planned");
+  });
+  it("some sets or exercises logged → in progress", () => {
+    expect(sessionTodayState(sessionProgress([{ prescription: a, log: log([set()], { status: "partial" }) }, { prescription: b, log: null }]))).toBe("inProgress");
+    expect(sessionTodayState(sessionProgress([{ prescription: a, log: log([], { status: "skipped" }) }, { prescription: b, log: null }]))).toBe("inProgress");
+  });
+  it("every counted exercise finished → done; an untouched optional one does not hold it back", () => {
+    expect(sessionTodayState(sessionProgress([
+      { prescription: a, log: log([set()], { status: "done" }) },
+      { prescription: b, log: log([], { status: "substituted" }) },
+      { prescription: opt, log: null },
+    ]))).toBe("done");
+  });
+  it("a session without exercises stays planned", () => {
+    expect(sessionTodayState(sessionProgress([]))).toBe("planned");
   });
 });
 
