@@ -53,6 +53,26 @@ export function markNotesSeen(seen: CoachSeenNotes, logs: readonly (StrengthExer
   return next;
 }
 
+/** True when this log has a note waiting for a reply that the coach has not opened yet (or that changed since). */
+export function isNoteUnseen(log: StrengthExerciseLog | null, seen: CoachSeenNotes): boolean {
+  return log !== null && awaitsReply(log) && seen[log.id] !== noteFingerprint(log);
+}
+
+/** Reads the stored seen map; anything malformed (or not an object of strings) becomes an empty map. */
+export function parseCoachSeenNotes(raw: string | null): CoachSeenNotes {
+  if (raw === null || raw === "") return {};
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(value)) if (typeof v === "string") out[k] = v;
+  return out;
+}
+
 function toneOf(c: PlanVsDone): ExecutionTone {
   if (c.status === "as_planned") return "ok";
   if (c.status === "changed" || c.status === "substituted") return "changed";

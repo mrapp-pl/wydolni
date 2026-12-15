@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StrengthExerciseLog, StrengthPrescription, StrengthSetLog } from "./strength";
-import { awaitsReply, countAwaitingReply, executionRows, markNotesSeen, noteFingerprint, weekExecutionSummary } from "./strength-execution";
+import { awaitsReply, countAwaitingReply, executionRows, isNoteUnseen, markNotesSeen, noteFingerprint, parseCoachSeenNotes, weekExecutionSummary } from "./strength-execution";
 
 function rx(id: string, over: Partial<StrengthPrescription> = {}): StrengthPrescription {
   return {
@@ -95,5 +95,35 @@ describe("countAwaitingReply", () => {
     const seen = Object.freeze({});
     expect(markNotesSeen(seen, [note])).not.toBe(seen);
     expect(Object.keys(seen)).toHaveLength(0);
+  });
+});
+
+describe("isNoteUnseen", () => {
+  const note = log("a", [], { athleteNote: "kolano" });
+  it("is true for a waiting note the coach has not opened", () => {
+    expect(isNoteUnseen(note, {})).toBe(true);
+    expect(isNoteUnseen(null, {})).toBe(false);
+    expect(isNoteUnseen(log("b", []), {})).toBe(false);
+  });
+  it("is false once seen or replied, and true again after the athlete edits the note", () => {
+    const seen = markNotesSeen({}, [note]);
+    expect(isNoteUnseen(note, seen)).toBe(false);
+    expect(isNoteUnseen({ ...note, coachReply: "ok" }, {})).toBe(false);
+    expect(isNoteUnseen({ ...note, athleteNote: "kolano i biodro" }, seen)).toBe(true);
+  });
+});
+
+describe("parseCoachSeenNotes", () => {
+  it("round-trips a stored map", () => {
+    const seen = markNotesSeen({}, [log("a", [], { athleteNote: "kolano" })]);
+    expect(parseCoachSeenNotes(JSON.stringify(seen))).toEqual(seen);
+  });
+  it("drops anything malformed", () => {
+    expect(parseCoachSeenNotes(null)).toEqual({});
+    expect(parseCoachSeenNotes("")).toEqual({});
+    expect(parseCoachSeenNotes("{oops")).toEqual({});
+    expect(parseCoachSeenNotes("[1,2]")).toEqual({});
+    expect(parseCoachSeenNotes("null")).toEqual({});
+    expect(parseCoachSeenNotes(JSON.stringify({ a: "1-x", b: 2, c: null }))).toEqual({ a: "1-x" });
   });
 });
