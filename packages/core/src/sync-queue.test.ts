@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterSend, applyPending, classifyWriteError, enqueue, isTempId, rewriteIds, tempId, type PendingOp } from "./sync-queue";
+import { afterSend, applyPending, classifyWriteError, enqueue, isPendingSync, isTempId, rewriteIds, tempId, type PendingOp } from "./sync-queue";
 
 const at = "2026-12-16T08:00:00Z";
 const ins = (id: string, row: Record<string, unknown>, collection = "meals"): PendingOp => ({ kind: "insert", collection, id, row, at });
@@ -11,6 +11,9 @@ describe("temp ids", () => {
     expect(tempId("abc")).toBe("pending:abc");
     expect(isTempId("pending:abc")).toBe(true);
     expect(isTempId("4f1c")).toBe(false);
+    expect(isPendingSync({ id: "a", pendingSync: true })).toBe(true);
+    expect(isPendingSync({ id: "a" })).toBe(false);
+    expect(isPendingSync(null)).toBe(false);
   });
 });
 

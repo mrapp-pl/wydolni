@@ -410,6 +410,7 @@ export const pl = {
     syncOffline: "Bez połączenia",
     syncDropped: "Konto nie przyjęło części wpisów zapisanych bez połączenia (liczba: {count}). Sprawdź je i dodaj ponownie.",
     syncDroppedOk: "Rozumiem",
+    savedOnPhone: "zapisane w telefonie",
     backToStart: "Wróć na start",
     screenErrorLead: "Ten ekran nie mógł się wyświetlić. Spróbuj ponownie albo wróć na start.",
     screenNotFoundLead: "Takiego ekranu nie ma w aplikacji. Wróć na start.",

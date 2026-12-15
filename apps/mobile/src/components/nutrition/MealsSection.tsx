@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { approxDuration } from "@wydolni/core/time";
+import { isPendingSync } from "@wydolni/core/sync-queue";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
 import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
@@ -227,7 +228,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
       <Row
         key={m.id}
         title={m.name}
-        detail={amountText(m)}
+        detail={isPendingSync(m) ? `${amountText(m)} · ${t("common.savedOnPhone")}` : amountText(m)}
         value={t("nutrition.kcal", { value: fmt(m.kcal ?? 0, 0) })}
         onEdit={() => setEditing(m.id)}
         editLabel={t("nutrition.meals.edit", { name: m.name })}

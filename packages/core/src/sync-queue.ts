@@ -19,6 +19,10 @@ export const TEMP_ID_PREFIX = "pending:";
 
 export const isTempId = (id: string): boolean => id.startsWith(TEMP_ID_PREFIX);
 
+/** True for a row shown from the offline queue (not yet on the account). */
+export const isPendingSync = (row: unknown): boolean =>
+  typeof row === "object" && row !== null && (row as { pendingSync?: unknown }).pendingSync === true;
+
 /** Temporary id for a row created offline (`uuid` from the caller, so this stays pure). */
 export const tempId = (uuid: string): string => `${TEMP_ID_PREFIX}${uuid}`;
 
