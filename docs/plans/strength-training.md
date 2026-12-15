@@ -82,6 +82,51 @@ Recommended model (owner decision):
   `docs/research/prawo_i_licencje.md`, and GPS privacy for activities (not needed for strength-only sharing).
 - Until then the module works **self-coached**: the athlete writes (or imports) the program in their own account.
 
+### 4a. Coach invite — strength plan only (prepared 14.12.2026, owner decision)
+
+Narrow path that does not touch health data or GPS: the general invite RPCs stay closed; two new RPCs
+(`20261214120100_strength_coach_invite.sql`, pgTAP `17_strength_coach_invite`):
+- `create_strength_coach_invite(email)` → link with exactly `strength_read` + `strength_write`, one-time token, 7 days;
+- `accept_strength_coach_invite(token, terms_version, terms_hash)` → only strength-only invites, only the invited
+  e-mail, only with the coach's confirmation of the terms (TRN-WARUNKI-002), stored in `legal_events`
+  (`coach_terms_confirmed`, version + SHA-256 of the text, link id);
+- revoking: either side sets `status = 'revoked'` (existing policy and guard); access ends at once.
+
+What the coach sees: the athlete's strength programs, sessions, exercises, set logs, **exercise notes** and skip
+reasons; writes plans and `coach_reply`. Not: activities, routes, heart rate, sleep, weight, meals, races.
+Through `profiles` (`is_linked_with`) the coach also sees display name, birth year and height — to review
+(minimisation: a strength-only coach may not need height and birth year).
+
+Stages (each its own PR):
+1. Migration above — **owner decision** (opens a client RPC).
+2. Athlete: settings card „Trener” → e-mail → link to copy/share (no e-mail provider; sending mail = new
+   subprocessor decision); list of invites and coaches with „Cofnij dostęp”. Consent text below, ticked before the
+   link is shown.
+3. Coach: page `/app/zaproszenie/[token]` → log in → terms text below + checkbox → accept.
+4. Coach panel „Podopieczni”: list of linked athletes → the existing editor and execution view scoped to the
+   athlete (`athlete_id`), reply field. Data layer: a strength repo variant that reads/writes by `athlete_id`.
+5. Phone: the athlete sees „Plan od trenera: <imię>” and the coach's replies (read path exists through RLS).
+
+Coach account: registration is closed (`REGISTRATION_ENABLED`). Until it opens, the owner creates the coach's account
+in Supabase (Authentication → Invite user) — **owner decision**.
+
+Draft texts (Polish, for the owner and the lawyer; final wording goes to the translation files):
+- Athlete, before sharing the link: „Trener zobaczy i będzie mógł edytować Twój plan siłowy. Zobaczy też Twój zapis
+  serii, notatki do ćwiczeń i powody pominięcia (np. ból). Nie zobaczy biegów, tras, tętna, snu, wagi ani posiłków.
+  Dostęp cofniesz w każdej chwili w Ustawieniach — trener traci go od razu.” + checkbox „Rozumiem i zapraszam”.
+- Coach, at acceptance (TRN-WARUNKI-002): „Korzystam z danych zawodnika wyłącznie w Wydolni i wyłącznie po to, by
+  z nim współpracować. Nie kopiuję, nie pobieram i nie udostępniam ich dalej. Zawodnik może cofnąć mój dostęp
+  w każdej chwili.” + checkbox „Potwierdzam”.
+
+Legal check before enabling (owner + lawyer):
+- Regulamin § 8 ust. 2 lists „podgląd dziennika i planu, edycja planu, Notatki Trenera” — add the strength plan
+  explicitly (legal document change = owner decision).
+- Exercise notes and the „ból” skip reason can be health data (art. 9 RODO). Options: (a) treat the athlete's tick
+  above as explicit consent for this scope (record it in `consents` with the link id, like `coach_health`);
+  (b) hide notes and skip reasons from the coach unless a separate „Zgoda na wgląd Trenera” is given.
+  Recommendation: (a) — the athlete writes notes for the coach; the text names it plainly.
+- TRN-WARUNKI-002 is marked „po opinii prawnika” — the coach text above is the proposal to review.
+
 ## 5. Modules
 
 - `profiles.modules`: any of `running`, `nutrition`, `strength`, `coach`. Defaults derived from today's `user_type`

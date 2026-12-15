@@ -12,6 +12,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { cancelWithGuard } from "@/components/ui/confirmDiscard";
 import { Field } from "@/components/ui/Field";
 import { DIGITS_WITH_PUNCTUATION } from "@/components/ui/keyboard";
 import { useAppTheme } from "@/theme";
@@ -63,6 +64,9 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
       notes: "",
     };
   });
+  const [initial] = useState(values);
+  const cancel = () =>
+    cancelWithGuard({ ...initial, shoe: "" }, { ...values, shoe: pickedShoe ? (pickedShoe.id ?? "none") : "" }, t("journal.manual.discardConfirm"), onCancel);
   const { shoes, history } = useJournalShoes(repo);
   // Para podpowiadana wg sportu i jednostki, dopóki biegacz sam jej nie wybierze.
   const [pickedShoe, setPickedShoe] = useState<{ id: string | null } | null>(null);
@@ -180,7 +184,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
       <Field label={t("journal.manual.notes")} value={values.notes} onChangeText={set("notes")} multiline maxLength={2000} style={{ minHeight: 88, paddingTop: space.sm, textAlignVertical: "top" }} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         <Button label={t("journal.manual.save")} onPress={() => void submit()} disabled={saving} />
-        <Button label={t("journal.manual.cancel")} variant="secondary" onPress={onCancel} />
+        <Button label={t("journal.manual.cancel")} variant="secondary" onPress={cancel} />
       </View>
     </Card>
   );
