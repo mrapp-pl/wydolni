@@ -93,19 +93,46 @@ export function PlanView() {
 
   const move = (dir: -1 | 1) => setAnchor(view === "week" ? addDays(startOfWeek(current), dir * 7) : addMonths(current, dir));
 
+  // Plan-building tools (new block, start over) and the whole-plan calendar export. With a plan they sit under the week,
+  // which is what this screen is opened for (#1207); without a plan they come first.
+  const hasPlan = data.days.length > 0;
+  const planTools = (
+    <div className="flex flex-col gap-3">
+      <GeneratorPanel
+        athlete={data.athlete}
+        races={data.races}
+        today={today}
+        onSaved={(start) => {
+          setView("week");
+          setAnchor(start);
+          reload();
+        }}
+      />
+      <RunWalkPanel
+        today={today}
+        onSaved={(start) => {
+          setView("week");
+          setAnchor(start);
+          reload();
+        }}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="secondary" size="sm" onClick={() => void exportPlan()}>
+          {t("races.ical.planExport")}
+        </Button>
+        {exportNote ? (
+          <p role="status" className="text-sm text-muted">
+            {exportNote}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+
   return (
     <>
+      {hasPlan ? null : planTools}
       <div className="flex flex-col gap-3">
-        <GeneratorPanel
-          athlete={data.athlete}
-          races={data.races}
-          today={today}
-          onSaved={(start) => {
-            setView("week");
-            setAnchor(start);
-            reload();
-          }}
-        />
         <Disclosure summary={t("plan.adapt.menu")}>
           <div className="flex flex-col gap-3">
             <FeelingPanel
@@ -136,14 +163,6 @@ export function PlanView() {
         </Disclosure>
         <PlanSummaryCard today={today} />
         <MissedCard today={today} onApplied={reload} />
-        <RunWalkPanel
-          today={today}
-          onSaved={(start) => {
-            setView("week");
-            setAnchor(start);
-            reload();
-          }}
-        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -174,17 +193,6 @@ export function PlanView() {
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" size="sm" onClick={() => void exportPlan()}>
-          {t("races.ical.planExport")}
-        </Button>
-        {exportNote ? (
-          <p role="status" className="text-sm text-muted">
-            {exportNote}
-          </p>
-        ) : null}
-      </div>
-
       {view === "week" ? (
         <>
           <WeekView data={data} today={today} onChanged={reload} />
@@ -208,6 +216,8 @@ export function PlanView() {
           }}
         />
       )}
+
+      {hasPlan ? planTools : null}
     </>
   );
 }
