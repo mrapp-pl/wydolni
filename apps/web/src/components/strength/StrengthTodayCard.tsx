@@ -1,5 +1,6 @@
 "use client";
 
+import { isModuleOn } from "@wydolni/core";
 import { pickSession, sessionProgress } from "@wydolni/core/strength-session";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
@@ -21,8 +22,7 @@ async function load(today: string) {
 
 /** Pulpit: najbliższy trening siłowy (tylko z włączonym modułem siłowym). Bez planu — skrót do edytora. */
 export function StrengthTodayCard() {
-  const modules = useModules();
-  const on = modules?.includes("strength") ?? false;
+  const on = isModuleOn(useModules(), "strength");
   const { data } = useLocalData(load, on ? "on" : "off");
   if (!on || data === null) return null;
   if (data.empty) {
