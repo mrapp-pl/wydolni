@@ -8,6 +8,7 @@ import { calibratePredictions } from "@wydolni/core/predict";
 import { racePredictionFor } from "@wydolni/core/race-hub";
 import { basisFromSource, type RaceBasis } from "@wydolni/core/race-plan";
 import { createPlanRepo } from "@wydolni/data/plan";
+import { flushSync } from "@/lib/sync";
 import { athleteInputFromZones, createProfileRepo, readPaceZones, type ProfileRow, type ZonesRow } from "@wydolni/data/profile";
 import { createRacesRepo, raceKm, readPacing, type RaceRow } from "@wydolni/data/races";
 import { store } from "@/lib/data";
@@ -62,6 +63,7 @@ export function useLocalData<T>(load: (today: string) => Promise<T>, key = "") {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     const today = todayLocal();
+    await flushSync(); // pull-to-refresh also sends entries saved offline
     try {
       const data = await loadRef.current(today);
       todayRef.current = today;

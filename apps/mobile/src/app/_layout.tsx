@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { ScreenMessage } from "@/components/ui/ScreenMessage";
 import { ToastProvider } from "@/components/ui/Toast";
 import { useAccountGate } from "@/components/auth/useAccountGate";
+import { useFlushOnForeground } from "@/lib/sync";
 import {
   Figtree_400Regular,
   Figtree_500Medium,
@@ -41,6 +42,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 export default function RootLayout() {
   const { scheme } = useAppTheme();
   useAccountGate();
+  useFlushOnForeground();
   const [loaded, error] = useFonts({
     Figtree_400Regular,
     Figtree_500Medium,
