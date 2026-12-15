@@ -360,6 +360,14 @@ export const plGoals = {
       none: "Za mało danych na obserwacje. Zapisz coś z co najmniej 3 dni tygodnia (trening, wagę, sen albo kroki).",
       note: "To obserwacje z Twoich zapisów, nie ocena zdrowia.",
     },
+    cadence: {
+      title: "Kadencja w spokojnych biegach (8 tygodni)",
+      up: "Średnio {spm} kroków/min — o {n} więcej niż na początku tych 8 tygodni.",
+      down: "Średnio {spm} kroków/min — o {n} mniej niż na początku tych 8 tygodni.",
+      same: "Średnio {spm} kroków/min — tyle co na początku tych 8 tygodni.",
+      barsLabel: "Kadencja w spokojnych biegach, tydzień po tygodniu",
+      note: "Tylko spokojne biegi od 20 minut z zapisem kadencji z zegarka. To opis, nie ocena ani cel.",
+    },
     efficiency: {
       title: "Wydolność tlenowa (8 tygodni)",
       higher: "Na podobnym tętnie biegasz o ok. {pct}% szybciej niż na początku tych 8 tygodni.",

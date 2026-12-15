@@ -26,6 +26,7 @@ import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { WeekLoadIntakeCard } from "@/components/goals/WeekLoadIntakeCard";
 import { WeekBars } from "@/components/goals/WeekBars";
 import { EfficiencyTrendCard } from "@/components/goals/EfficiencyTrendCard";
+import { CadenceTrendCard } from "@/components/goals/CadenceTrendCard";
 import { getUnit } from "@wydolni/core/catalog";
 import { LoadCard } from "@/components/journal/LoadCard";
 import { WeekEffortCard } from "@/components/journal/WeekEffortCard";
@@ -231,6 +232,16 @@ function TrendsScreen() {
           distanceM: r.distanceKm * 1000,
           durationS: r.durationS,
           avgHeartRateBpm: r.avgHr ?? null,
+          rpe: r.rpe ?? null,
+          unitCategory: getUnit((r.unitCode ?? "").toUpperCase())?.category ?? null,
+        }))}
+      />
+      <CadenceTrendCard
+        today={today}
+        runs={data.monthRuns.map((r) => ({
+          date: r.date,
+          durationS: r.durationS,
+          cadenceSpm: r.avgCadence ?? null,
           rpe: r.rpe ?? null,
           unitCategory: getUnit((r.unitCode ?? "").toUpperCase())?.category ?? null,
         }))}

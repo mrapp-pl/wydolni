@@ -40,6 +40,7 @@ import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
 import { EfficiencyTrendCard } from "./EfficiencyTrendCard";
+import { CadenceTrendCard } from "./CadenceTrendCard";
 import { SleepNightsStrip } from "./SleepNightsStrip";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
@@ -338,6 +339,16 @@ export function TrendsScreen() {
           distanceM: r.distanceKm * 1000,
           durationS: r.durationS,
           avgHeartRateBpm: r.avgHr ?? null,
+          rpe: r.rpe ?? null,
+          unitCategory: getUnit((r.unitCode ?? "").toUpperCase())?.category ?? null,
+        }))}
+      />
+      <CadenceTrendCard
+        today={today}
+        runs={data.monthRuns.map((r) => ({
+          date: r.date,
+          durationS: r.durationS,
+          cadenceSpm: r.avgCadence ?? null,
           rpe: r.rpe ?? null,
           unitCategory: getUnit((r.unitCode ?? "").toUpperCase())?.category ?? null,
         }))}
