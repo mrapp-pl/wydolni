@@ -34,7 +34,7 @@ with the real data-layer repos and writes it into the test browser's localStorag
 no account, no secrets, no Supabase. The spec writes light / dark / 390 / 320 px / desktop screenshots of `/app`,
 `/app/plan`, `/app/tydzien`, `/app/zywienie`, `/app/dziennik`, `/app/trendy` and `/app/cele` to
 `apps/web/test-results/panel-seeded/` and prints the baseline table below. Use `seedPanel(page)` in any panel e2e test
-that needs data. One smoke test (seeded home shows *Dziś*, not the first-run card) runs in default CI.
+that needs data. One smoke test (seeded home shows *Dziś*, not the first-run card) runs in every default `e2e` run.
 
 Baseline at 390 px (seeded, `main` on 2026-12-15; "cards" = top-level `Card` surfaces, goal tiles count one each;
 "actions" = links, buttons, summaries and fields in `<main>`):

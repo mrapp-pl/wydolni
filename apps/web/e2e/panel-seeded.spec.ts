@@ -7,7 +7,7 @@ import { seedPanel } from "./fixtures/panel-seed";
 // could not show their real layout. `seedPanel` writes three weeks of invented sample data into the test browser's
 // localStorage (local mode: no account, no secrets, no Supabase).
 //
-// Always on (CI): one smoke test that the seeded home renders with data and without the first-run card.
+// Always on (every default e2e run): one smoke test that the seeded home renders with data and without the first-run card.
 // Opt-in screenshots + baseline table:  VISUAL_SET=1 pnpm --filter @wydolni/web e2e panel-seeded
 //   - PNGs to apps/web/test-results/panel-seeded/<screen>--<variant>.png (git-ignored, attach to PRs by hand)
 //   - prints a markdown table at 390 px: page height, cards and interactive elements above the fold, small targets,
