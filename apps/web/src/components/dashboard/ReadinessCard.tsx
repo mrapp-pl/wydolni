@@ -49,7 +49,7 @@ export function ReadinessCard({ days, today, recentLoad }: { days: readonly Tren
             ) : (
               <ul className="flex list-disc flex-col gap-1 pl-5">
                 {view.reasons.map((r) => (
-                  <li key={r.code}>{t(`dashboard.readiness.reasons.${r.code}`, { value: r.values.value ?? "", baseline: r.values.baseline ?? "" })}</li>
+                  <li key={r.code}>{t(`dashboard.readiness.reasons.${r.code}`, { value: r.values.value ?? "", baseline: r.values.baseline ?? "", days: r.values.days ?? "" })}</li>
                 ))}
               </ul>
             )}
@@ -64,6 +64,11 @@ export function ReadinessCard({ days, today, recentLoad }: { days: readonly Tren
                     baseline: s.baseline ?? "",
                   })}
                   {s.state === "flagged" ? ` — ${t("dashboard.readiness.breakdown.flagged")}` : ""}
+                  {s.trend ? (
+                    <span className="block text-muted" data-testid="readiness-hrv-trend">
+                      {t(`dashboard.readiness.breakdown.hrvTrend.${s.trend.state}`, { mean: s.trend.mean7 ?? "", low: s.trend.low ?? "", high: s.trend.high ?? "" })}
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>

@@ -285,6 +285,7 @@ export const plDashboard = {
     reasons: {
       RHR_HIGH: "Tętno spoczynkowe {value} przy Twoim zwykłym {baseline}",
       HRV_LOW: "HRV {value} przy Twoim zwykłym {baseline}",
+      HRV_TREND_LOW: "HRV — średnia z 7 dni {value} ms, poniżej Twojego zwykłego zakresu (od {baseline} ms); dni z rzędu: {days}",
       SLEEP_SHORT: "Kilka dni z rzędu krótszy sen",
       READINESS_LOW: "Niska zapisana gotowość",
       ILLNESS: "Zapisana infekcja",
@@ -299,6 +300,11 @@ export const plDashboard = {
       ruleIllness: "Zapisana infekcja liczy się osobno i sama wystarcza, żeby zasugerować odpoczynek.",
       rhr: { vsBaseline: "Tętno spoczynkowe: {value} dziś, Twoja norma {baseline}", today: "Tętno spoczynkowe: {value} dziś (za mało danych na Twoją normę)", noData: "Tętno spoczynkowe: brak danych" },
       hrv: { vsBaseline: "HRV: {value} dziś, Twoja norma {baseline}", today: "HRV: {value} dziś (za mało danych na Twoją normę)", noData: "HRV: brak danych" },
+      hrvTrend: {
+        within: "HRV, średnia z 7 dni: {mean} ms — w Twoim zwykłym zakresie ({low}–{high} ms)",
+        below: "HRV, średnia z 7 dni: {mean} ms — poniżej Twojego zwykłego zakresu ({low}–{high} ms)",
+        above: "HRV, średnia z 7 dni: {mean} ms — powyżej Twojego zwykłego zakresu ({low}–{high} ms)",
+      },
       sleep: { vsBaseline: "Sen: {value} h", today: "Sen: {value} h", noData: "Sen: brak danych" },
       load: { vsBaseline: "Obciążenie treningowe", today: "Obciążenie treningowe", noData: "Obciążenie treningowe: nie uwzględniono" },
     },

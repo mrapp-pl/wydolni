@@ -42,7 +42,7 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
             ) : (
               view.reasons.map((r) => (
                 <AppText key={r.code}>
-                  • {t(`dashboard.readiness.reasons.${r.code}`, { value: r.values.value ?? "", baseline: r.values.baseline ?? "" })}
+                  • {t(`dashboard.readiness.reasons.${r.code}`, { value: r.values.value ?? "", baseline: r.values.baseline ?? "", days: r.values.days ?? "" })}
                 </AppText>
               ))
             )
@@ -56,6 +56,9 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
                     baseline: sig.baseline ?? "",
                   })}
                   {sig.state === "flagged" ? ` — ${t("dashboard.readiness.breakdown.flagged")}` : ""}
+                  {sig.trend
+                    ? `\n  ${t(`dashboard.readiness.breakdown.hrvTrend.${sig.trend.state}`, { mean: sig.trend.mean7 ?? "", low: sig.trend.low ?? "", high: sig.trend.high ?? "" })}`
+                    : ""}
                 </AppText>
               ))
             : null}

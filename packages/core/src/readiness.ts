@@ -3,11 +3,12 @@
 // Built on `recoveryForDay` (flags against personal thresholds) and `loadStatus` (training load).
 
 import { type RecoveryFlagCode } from "./recovery";
+import { type HrvTrend, hrvTrend } from "./signal-baseline";
 import type { LoadStatus } from "./training-load";
 import { type WellnessRow, personalThresholds, recoveryForDay } from "./wellness";
 
 export type ReadinessVerdict = "easy" | "normal" | "rest";
-export type ReadinessReason = RecoveryFlagCode | "LOAD_SPIKE" | "LOAD_HIGH";
+export type ReadinessReason = RecoveryFlagCode | "HRV_TREND_LOW" | "LOAD_SPIKE" | "LOAD_HIGH";
 
 export interface Readiness {
   verdict: ReadinessVerdict;
@@ -46,6 +47,9 @@ export function readiness(
   if (!assessment) return null;
 
   const reasons: ReadinessReason[] = assessment.flags.map((f) => f.code);
+  // HRV trend (#2109): a 7-day mean below the user's normal band is one signal when today's single morning is not
+  // already flagged (the dip lasts even if this morning looks fine). It never adds a second HRV signal.
+  if (!reasons.includes("HRV_LOW") && hrvTrend(rows, day).state === "below") reasons.push("HRV_TREND_LOW");
   if (opts.illness && !reasons.includes("ILLNESS")) reasons.push("ILLNESS");
   if (recentLoad && recentLoad.state !== "noData") {
     if (recentLoad.spike) reasons.push("LOAD_SPIKE");
@@ -69,8 +73,8 @@ export function readiness(
 
 export interface ReadinessReasonView {
   code: ReadinessReason;
-  /** numbers for the Polish message, e.g. today's value and the personal baseline */
-  values: { value?: number; baseline?: number };
+  /** numbers for the Polish message, e.g. today's value and the personal baseline (HRV trend: 7-day mean, band low, days below) */
+  values: { value?: number; baseline?: number; days?: number };
 }
 
 export type ReadinessView =
@@ -91,6 +95,10 @@ export function readinessView(rows: WellnessRow[], day: string, recentLoad?: Loa
   const reasons = result.reasons.slice(0, MAX_REASONS).map((code): ReadinessReasonView => {
     if (code === "RHR_HIGH") return { code, values: { value: todayRow?.resting_hr ?? undefined, baseline: thresholds.rhrBaseline } };
     if (code === "HRV_LOW") return { code, values: { value: todayRow?.hrv_ms ?? undefined, baseline: thresholds.hrvBaseline } };
+    if (code === "HRV_TREND_LOW") {
+      const trend = hrvTrend(rows, day);
+      return { code, values: { value: trend.mean7, baseline: trend.low, days: trend.daysBelow } };
+    }
     return { code, values: {} };
   });
   return { kind: "ready", verdict: result.verdict, confidence: result.confidence, reasons };
@@ -106,6 +114,8 @@ export interface ReadinessSignalRow {
   value?: number;
   /** the user's own baseline for the same unit; absent while the baseline is too thin */
   baseline?: number;
+  /** HRV only, when there is enough history: the 7-day mean vs the user's normal band */
+  trend?: Omit<HrvTrend, "state"> & { state: Exclude<HrvTrend["state"], "insufficient"> };
 }
 
 /**
@@ -132,7 +142,7 @@ export function readinessBreakdown(rows: WellnessRow[], day: string, recentLoad?
   };
   return [
     row("rhr", has(todayRow.resting_hr) ? todayRow.resting_hr : undefined, thresholds.rhrBaseline, result.reasons.includes("RHR_HIGH")),
-    row("hrv", has(todayRow.hrv_ms) ? todayRow.hrv_ms : undefined, thresholds.hrvBaseline, result.reasons.includes("HRV_LOW")),
+    hrvRow(rows, day, has(todayRow.hrv_ms) ? todayRow.hrv_ms : undefined, thresholds.hrvBaseline, result.reasons),
     row("sleep", sleepHours, undefined, result.reasons.includes("SLEEP_SHORT")),
     loadRow,
   ];
@@ -168,4 +178,16 @@ export function readinessRuleView(
     easyAt: READINESS_RULES.easyAt,
     restAt: READINESS_RULES.restAt,
   };
+}
+
+/** HRV row of the breakdown: today vs the baseline, plus the 7-day trend when there is enough history (#2109). */
+function hrvRow(rows: WellnessRow[], day: string, today: number | undefined, baseline: number | undefined, reasons: readonly ReadinessReason[]): ReadinessSignalRow {
+  // The row is about today's morning (flagged only by `HRV_LOW`); the `trend` below it says where the week is, so a
+  // fine morning in a low week is not marked as "off your normal".
+  const out: ReadinessSignalRow = { key: "hrv", state: today === undefined ? "noData" : reasons.includes("HRV_LOW") ? "flagged" : "ok" };
+  if (today !== undefined) out.value = today;
+  if (baseline !== undefined) out.baseline = baseline;
+  const trend = hrvTrend(rows, day);
+  if (trend.state !== "insufficient") out.trend = { state: trend.state, mean7: trend.mean7, low: trend.low, high: trend.high, daysBelow: trend.daysBelow };
+  return out;
 }

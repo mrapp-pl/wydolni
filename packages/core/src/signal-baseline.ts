@@ -81,3 +81,70 @@ export function signalVsBaseline(rows: readonly WellnessRow[], day: string): Sig
 export function dayVsUsual(rows: readonly WellnessRow[], day: string): DaySignalVsUsual[] {
   return compare(rows, day, ["sleep", "weight", "rhr", "hrv"], DAY_USUAL_MIN_DAYS).filter((r) => r.state === "ok");
 }
+
+/**
+ * HRV trend (#2109): the 7-day rolling mean against the user's normal band (mean ± 0.5 SD of the 60 days before
+ * that week, never narrower than ± `minBandPct` of the mean, so a very steady history does not turn every small dip
+ * into "below").
+ */
+export const HRV_TREND = {
+  windowDays: 7,
+  /** values needed inside the 7-day window */
+  minWindowValues: 4,
+  baselineDays: 60,
+  /** values needed in the 60-day baseline */
+  minBaselineValues: 21,
+  /** half-width of the normal band, in standard deviations */
+  bandSd: 0.5,
+  /** minimum half-width of the band, as a fraction of the baseline mean */
+  minBandPct: 0.07,
+  /** how far back `daysBelow` looks */
+  maxStreakDays: 14,
+} as const;
+
+export interface HrvTrend {
+  state: "below" | "within" | "above" | "insufficient";
+  /** 7-day mean ending on `day`, whole ms (absent when `insufficient`) */
+  mean7?: number;
+  /** normal band, whole ms (absent when `insufficient`) */
+  low?: number;
+  high?: number;
+  /** consecutive days, ending on `day`, whose own 7-day mean was below the band (0 unless `below`) */
+  daysBelow: number;
+}
+
+function hrvMean(byDay: ReadonlyMap<string, number>, end: string): number | null {
+  const values: number[] = [];
+  for (let i = 0; i < HRV_TREND.windowDays; i++) {
+    const v = byDay.get(addDays(end, -i));
+    if (v !== undefined) values.push(v);
+  }
+  return values.length >= HRV_TREND.minWindowValues ? values.reduce((a, b) => a + b, 0) / values.length : null;
+}
+
+/** HRV 7-day mean vs the user's own normal band; `insufficient` with thin data (see `HRV_TREND`). */
+export function hrvTrend(rows: readonly WellnessRow[], day: string): HrvTrend {
+  const T = HRV_TREND;
+  const byDay = new Map<string, number>();
+  for (const r of rows) if (has(r.hrv_ms) && r.hrv_ms > 0) byDay.set(r.day, r.hrv_ms);
+  const mean7 = hrvMean(byDay, day);
+  const baseEnd = addDays(day, -T.windowDays);
+  const baseFrom = addDays(baseEnd, -(T.baselineDays - 1));
+  const base = [...byDay.entries()].filter(([d]) => d >= baseFrom && d <= baseEnd).map(([, v]) => v);
+  if (mean7 === null || base.length < T.minBaselineValues) return { state: "insufficient", daysBelow: 0 };
+  const mean = base.reduce((a, b) => a + b, 0) / base.length;
+  const sd = Math.sqrt(base.reduce((a, b) => a + (b - mean) ** 2, 0) / base.length);
+  const half = Math.max(T.bandSd * sd, T.minBandPct * mean);
+  const low = mean - half;
+  const high = mean + half;
+  const state = mean7 < low ? "below" : mean7 > high ? "above" : "within";
+  let daysBelow = 0;
+  if (state === "below") {
+    for (let i = 0; i < T.maxStreakDays; i++) {
+      const m = hrvMean(byDay, addDays(day, -i));
+      if (m === null || m >= low) break;
+      daysBelow++;
+    }
+  }
+  return { state, mean7: Math.round(mean7), low: Math.round(low), high: Math.round(high), daysBelow };
+}

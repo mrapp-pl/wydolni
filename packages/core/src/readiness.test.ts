@@ -113,7 +113,7 @@ describe("readinessBreakdown", () => {
     const rows = [...baseline(), { day: DAY, resting_hr: 60, hrv_ms: 80, sleep_minutes: 450 }];
     expect(readinessBreakdown(rows, DAY, load({ state: "balanced" }))).toEqual([
       { key: "rhr", state: "flagged", value: 60, baseline: 50 },
-      { key: "hrv", state: "ok", value: 80, baseline: 80 },
+      { key: "hrv", state: "ok", value: 80, baseline: 80, trend: { state: "within", mean7: 80, low: 74, high: 86, daysBelow: 0 } },
       { key: "sleep", state: "ok", value: 7.5 },
       { key: "load", state: "ok" },
     ]);

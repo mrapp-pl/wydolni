@@ -7,6 +7,7 @@ import { dayRange } from "./local-day";
 import { isLongOrHardSession } from "./recovery-meal";
 import { type DayTypeIntake, type WeekendPattern } from "./nutrition-week";
 import { round1 } from "./round";
+import { hrvTrend } from "./signal-baseline";
 import { type LoadActivity, loadSeries, loadStatus, sessionLoad } from "./training-load";
 import type { TrendDay } from "./trends";
 import { type WeightTrend, weightTrend } from "./wellness";
@@ -58,6 +59,12 @@ export const OBSERVATION_RULES = {
   sleepChangeMinNights: 4,
   /** average sleep change vs the previous 7 days (minutes) worth a note, inclusive */
   sleepChangeMin: 30,
+  /** resting HR: days with a value needed in the 28-day baseline before the 7-day window */
+  rhrBaselineMinDays: 14,
+  /** resting HR counts as elevated from baseline median + max(this many bpm, 1 SD) */
+  rhrElevatedMinBpm: 3,
+  /** consecutive elevated days (ending today or yesterday) that earn the note — only with a second signal */
+  rhrElevatedDays: 3,
 } as const;
 
 export type ObservationRule =
@@ -65,6 +72,7 @@ export type ObservationRule =
   | "LOAD_RAMP"
   | "HARD_DAYS_BACK_TO_BACK"
   | "NO_REST_DAYS"
+  | "RHR_ELEVATED"
   | "LONG_RUN_DOMINATES"
   | "WEIGHT_LOSS_FAST"
   | "NUTRITION_UNDER"
@@ -92,6 +100,7 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "LOAD_RAMP",
   "HARD_DAYS_BACK_TO_BACK",
   "NO_REST_DAYS",
+  "RHR_ELEVATED",
   "LONG_RUN_DOMINATES",
   "WEIGHT_LOSS_FAST",
   "NUTRITION_UNDER",
@@ -145,6 +154,10 @@ export interface WeekObservationsInput {
   hardDayPairs?: number;
   /** from `trainingStreakDays()`; 0/undefined = none */
   trainingStreak?: number;
+  /** from `restingHrElevated()`; shown only together with a second signal (short sleep, load spike/ramp, `hrvBelow`) */
+  rhrElevated?: RhrElevated | null;
+  /** the 7-day HRV mean is below the user's normal band (`hrvTrend`) — a second signal for `rhrElevated` */
+  hrvBelow?: boolean;
   /** from `longRunDominance()`; null/undefined = not applicable or the week is not over */
   longRunDominance?: LongRunDominance | null;
   /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
@@ -313,6 +326,43 @@ export function hardDayPairs(
   return pairs;
 }
 
+export interface RhrElevated {
+  /** consecutive days with resting HR above the user's usual, ending today (or yesterday when today has no value) */
+  days: number;
+  /** the user's usual resting HR (median of the 28 days before the 7-day window), whole bpm */
+  usualBpm: number;
+}
+
+/**
+ * Resting HR above the user's own usual for at least `rhrElevatedDays` days in a row. Usual = median of the 28 days
+ * before the last 7 (needs `rhrBaselineMinDays` values); elevated = at least usual + max(`rhrElevatedMinBpm`, 1 SD).
+ * A day without a value ends the streak. States the fact only; `weekObservations` shows it only with a second signal.
+ */
+export function restingHrElevated(days: readonly { day: string; rhr?: number | null }[], today: string): RhrElevated | null {
+  const R = OBSERVATION_RULES;
+  const byDay = new Map<string, number>();
+  for (const d of days) if (typeof d.rhr === "number" && Number.isFinite(d.rhr) && d.rhr > 0) byDay.set(d.day, d.rhr);
+  const base = dayRange(addDays(today, -7), 28)
+    .map((d) => byDay.get(d))
+    .filter((v): v is number => v !== undefined);
+  if (base.length < R.rhrBaselineMinDays) return null;
+  const sorted = [...base].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+  const mean = base.reduce((a, b) => a + b, 0) / base.length;
+  const sd = Math.sqrt(base.reduce((a, b) => a + (b - mean) ** 2, 0) / base.length);
+  const threshold = median + Math.max(R.rhrElevatedMinBpm, sd);
+  let day = byDay.has(today) ? today : addDays(today, -1);
+  let streak = 0;
+  while (streak < 7) {
+    const v = byDay.get(day);
+    if (v === undefined || v < threshold) break;
+    streak++;
+    day = addDays(day, -1);
+  }
+  return streak >= R.rhrElevatedDays ? { days: streak, usualBpm: Math.round(median) } : null;
+}
+
 /**
  * Length of the unbroken run of local days with at least one logged activity, counted back from `today`.
  * A streak still counts when today has no activity yet but yesterday does; one that ended 2+ days ago is 0.
@@ -386,6 +436,11 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   if ((input.hardDayPairs ?? 0) >= 1) found.push(obs("HARD_DAYS_BACK_TO_BACK", { pairs: input.hardDayPairs as number }));
 
   if ((input.trainingStreak ?? 0) >= R.noRestStreakDays) found.push(obs("NO_REST_DAYS", { days: input.trainingStreak as number }));
+
+  // Never on resting HR alone: it needs short sleep, a load spike or ramp, or an HRV week below the usual band.
+  const rhr = input.rhrElevated;
+  const second = Boolean(input.sleepShort) || (ac !== null && ac !== undefined && ac > R.loadSpike) || rise !== null || input.hrvBelow === true;
+  if (rhr && second) found.push(obs("RHR_ELEVATED", { days: rhr.days, usualBpm: rhr.usualBpm }));
 
   const lr = input.longRunDominance;
   if (lr) found.push(obs("LONG_RUN_DOMINATES", { pct: lr.sharePct, longestKm: lr.longestKm, totalKm: lr.totalKm }));
@@ -508,5 +563,7 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       7,
     ),
     sleepShort: sleepBelowBaseline(input.days, input.today),
+    rhrElevated: restingHrElevated(input.days, input.today),
+    hrvBelow: hrvTrend(input.days.map((d) => ({ day: d.day, hrv_ms: d.hrv ?? null })), input.today).state === "below",
   });
 }
