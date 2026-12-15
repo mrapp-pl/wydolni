@@ -102,6 +102,21 @@ export function sleepVsNextDayPace(wellness: readonly WellnessRow[], runs: reado
 }
 
 /**
+ * Sen (godziny) → energia (1–5) z tego samego wpisu dnia D: sen dnia D to noc przed D (jak w gotowości), a energia
+ * opisuje dzień, który po niej nastąpił. Dni bez snu albo bez energii nie tworzą pary (brak wpisu nie jest zerem).
+ */
+export function sleepVsEnergy(days: readonly { day: string; sleepHours?: number | null; energy?: number | null }[]): CorrelationPair[] {
+  const out: CorrelationPair[] = [];
+  for (const d of days) {
+    const { sleepHours: h, energy: e } = d;
+    if (h === null || h === undefined || !Number.isFinite(h) || h <= 0) continue;
+    if (e === null || e === undefined || !Number.isFinite(e) || e < 1 || e > 5) continue;
+    out.push({ day: d.day, x: round1(h), y: e });
+  }
+  return out.sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/**
  * Średnie dzienne kcal z 7 dni kończących się dniem D (wymaga ≥ 5 dni z zapisem) → zmiana wagi w 14 dniach
  * po D (`weightTrend`, wymaga ≥ 2 pomiarów). Dni bez zapisu kcal nie liczą się jako 0.
  */

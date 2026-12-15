@@ -351,6 +351,13 @@ export const plGoals = {
         positiveModerate: "W Twoich danych przy wyższym średnim spożyciu waga w kolejnych 2 tygodniach bywa nieco wyższa.",
         positiveStrong: "W Twoich danych przy wyższym średnim spożyciu waga w kolejnych 2 tygodniach bywa wyraźnie wyższa.",
       },
+      sleepEnergy: {
+        title: "Sen a energia następnego dnia",
+        positiveModerate: "W Twoich danych po krótszej nocy energia w ciągu dnia jest zwykle nieco niższa.",
+        positiveStrong: "W Twoich danych po krótszej nocy energia w ciągu dnia jest zwykle wyraźnie niższa.",
+        negativeModerate: "W Twoich danych po dłuższej nocy energia w ciągu dnia jest zwykle nieco niższa.",
+        negativeStrong: "W Twoich danych po dłuższej nocy energia w ciągu dnia jest zwykle wyraźnie niższa.",
+      },
     },
     insights: "Zależności w Twoich danych",
     empty: "Trendy pokażą się, gdy zapiszesz pierwsze dane — wagę, kroki, sen albo samopoczucie. Wystarczy kilka dni.",
