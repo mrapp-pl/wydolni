@@ -1,8 +1,10 @@
 // Today's readiness verdict (easy / normal / rest) from the user's own baseline and recent load.
 // Advisory training guidance only: no diagnosis, never "rest" from a single weak signal.
-// Built on `recoveryForDay` (flags against personal thresholds) and `loadStatus` (training load).
+// Built on `recoveryForDay` (flags against personal thresholds) and `loadStatus` (training load). The HRV signal is the
+// 7-day mean vs the user's normal range (`hrvTrend`) when there is enough history, else today's single value.
 
 import { type RecoveryFlagCode } from "./recovery";
+import { type HrvTrend, hrvTrend } from "./signal-baseline";
 import type { LoadStatus } from "./training-load";
 import { type WellnessRow, personalThresholds, recoveryForDay } from "./wellness";
 
@@ -46,6 +48,7 @@ export function readiness(
   if (!assessment) return null;
 
   const reasons: ReadinessReason[] = assessment.flags.map((f) => f.code);
+  applyHrvTrend(reasons, hrvTrend(rows, day));
   if (opts.illness && !reasons.includes("ILLNESS")) reasons.push("ILLNESS");
   if (recentLoad && recentLoad.state !== "noData") {
     if (recentLoad.spike) reasons.push("LOAD_SPIKE");
@@ -67,6 +70,20 @@ export function readiness(
   return { verdict, reasons, confidence };
 }
 
+/**
+ * With enough history the 7-day HRV trend replaces the single-morning HRV flag: one low morning inside the normal
+ * range no longer counts, a 7-day mean below the range does. It stays one signal of several (rest needs `restAt`).
+ */
+function applyHrvTrend(reasons: ReadinessReason[], trend: HrvTrend): void {
+  if (trend.state === "insufficient") return;
+  const at = reasons.indexOf("HRV_LOW");
+  if (trend.state === "below") {
+    if (at === -1) reasons.splice(reasons[0] === "RHR_HIGH" ? 1 : 0, 0, "HRV_LOW");
+  } else if (at !== -1) {
+    reasons.splice(at, 1);
+  }
+}
+
 export interface ReadinessReasonView {
   code: ReadinessReason;
   /** numbers for the Polish message, e.g. today's value and the personal baseline */
@@ -75,7 +92,14 @@ export interface ReadinessReasonView {
 
 export type ReadinessView =
   | { kind: "none" }
-  | { kind: "ready"; verdict: ReadinessVerdict; confidence: Readiness["confidence"]; reasons: ReadinessReasonView[] };
+  | {
+      kind: "ready";
+      verdict: ReadinessVerdict;
+      confidence: Readiness["confidence"];
+      reasons: ReadinessReasonView[];
+      /** 7-day HRV mean vs the normal range; absent while the history is too thin */
+      hrvTrend?: HrvTrend;
+    };
 
 const MAX_REASONS = 3;
 
@@ -88,12 +112,18 @@ export function readinessView(rows: WellnessRow[], day: string, recentLoad?: Loa
   if (!result) return { kind: "none" };
   const todayRow = rows.find((r) => r.day === day);
   const thresholds = personalThresholds(rows, day);
+  const trend = hrvTrend(rows, day);
+  const useTrend = trend.state !== "insufficient";
   const reasons = result.reasons.slice(0, MAX_REASONS).map((code): ReadinessReasonView => {
     if (code === "RHR_HIGH") return { code, values: { value: todayRow?.resting_hr ?? undefined, baseline: thresholds.rhrBaseline } };
-    if (code === "HRV_LOW") return { code, values: { value: todayRow?.hrv_ms ?? undefined, baseline: thresholds.hrvBaseline } };
+    if (code === "HRV_LOW") {
+      return useTrend
+        ? { code, values: { value: trend.mean7, baseline: trend.usual } }
+        : { code, values: { value: todayRow?.hrv_ms ?? undefined, baseline: thresholds.hrvBaseline } };
+    }
     return { code, values: {} };
   });
-  return { kind: "ready", verdict: result.verdict, confidence: result.confidence, reasons };
+  return { kind: "ready", verdict: result.verdict, confidence: result.confidence, reasons, ...(useTrend ? { hrvTrend: trend } : {}) };
 }
 
 export type ReadinessSignalKey = "rhr" | "hrv" | "sleep" | "load";

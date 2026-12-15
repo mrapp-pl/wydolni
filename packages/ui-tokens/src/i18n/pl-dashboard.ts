@@ -273,6 +273,16 @@ export const plDashboard = {
       rest: "Wiele sygnałów odbiega od Twojej normy — rozważ dziś odpoczynek albo bardzo lekki ruch.",
     },
     lowConfidence: "Mało danych do porównania z Twoją normą — traktuj to jako luźną wskazówkę.",
+    hrvTrend: {
+      within: "HRV (śr. 7 dni): {mean} ms — w Twoim zwykłym zakresie ({low}–{high} ms)",
+      above: "HRV (śr. 7 dni): {mean} ms — powyżej Twojego zwykłego zakresu ({low}–{high} ms)",
+      below: {
+        one: "HRV (śr. 7 dni): {mean} ms — poniżej Twojego zwykłego zakresu ({low}–{high} ms) od {count} dnia",
+        few: "HRV (śr. 7 dni): {mean} ms — poniżej Twojego zwykłego zakresu ({low}–{high} ms) od {count} dni",
+        many: "HRV (śr. 7 dni): {mean} ms — poniżej Twojego zwykłego zakresu ({low}–{high} ms) od {count} dni",
+        other: "HRV (śr. 7 dni): {mean} ms — poniżej Twojego zwykłego zakresu ({low}–{high} ms) od {count} dnia",
+      },
+    },
     inputsHint: {
       sleep: "Brakuje świeżego snu — dodaj sen z ostatniej nocy, a wskazówka będzie dokładniejsza.",
       rhr: "Brakuje świeżego tętna spoczynkowego — dodaj je, a wskazówka będzie dokładniejsza.",
