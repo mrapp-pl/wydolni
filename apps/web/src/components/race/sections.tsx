@@ -12,6 +12,8 @@ import type { RaceDayItem } from "@wydolni/core/race-day";
 import type { PacingPlan } from "@wydolni/core/race-plan";
 import type { ShoeSummary } from "@wydolni/core/shoes";
 import type { TaperPreview } from "@wydolni/core/taper";
+import type { RaceWeekSleep } from "@wydolni/core/race-sleep";
+import { fmt } from "@/components/nutrition/format";
 import { formatKm } from "@wydolni/core/plan-week";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import type { ActivityRow } from "@wydolni/data/activities";
@@ -306,6 +308,17 @@ function signed(seconds: number): string {
   return `${s > 0 ? "+" : s < 0 ? "−" : ""}${Math.abs(s)} s`;
 }
 
+
+/** Sen przed startem (#2165): krótsze noce niż zwykle w tygodniu startu — liczby z core, jedno zdanie. */
+export function RaceSleepCard({ sleep }: { sleep: RaceWeekSleep }) {
+  return (
+    <Card className="flex flex-col gap-2" data-testid="race-sleep">
+      <SectionTitle>{t("races.hub.sleep.title")}</SectionTitle>
+      <p className="text-md text-ink">{t("races.hub.sleep.line", { avg: fmt(sleep.avgHours, 1), usual: fmt(sleep.usualHours, 1), diff: sleep.diffMin })}</p>
+      <p className="text-sm text-muted">{t("races.hub.sleep.note", { nights: sleep.nights })}</p>
+    </Card>
+  );
+}
 
 /** Podgląd taperu: bieżące km planu obok proponowanych (tylko podgląd, bez zapisu). */
 export function TaperCard({ preview }: { preview: TaperPreview }) {

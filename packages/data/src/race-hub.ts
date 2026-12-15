@@ -40,6 +40,8 @@ export interface RaceHubData {
   samples: ActivitySample[] | null;
   /** ostatnia masa ciała z regeneracji (do fuelingu), jeśli wpisana w ostatnich 60 dniach */
   latestWeightKg: number | null;
+  /** sen z ostatnich 60 dni (dzień przebudzenia, godziny) — do notki o krótkim śnie w tygodniu startu (#2165) */
+  sleepNights: { day: string; sleepHours: number }[];
   /** biegi z ostatnich 6 tygodni (wejście dla `longRunReadiness`; filtrowanie długich i Stravy robi core) */
   recentRuns: LongRunInput[];
   /** lekcje z wcześniejszych startów (najnowsze pierwsze) */
@@ -107,6 +109,7 @@ export async function loadRaceHub(store: KeyValueStore, raceId: string, today: s
     activity,
     samples: stream?.samples ?? null,
     latestWeightKg: latest?.weight_kg ?? null,
+    sleepNights: weights.flatMap((w) => (typeof w.sleep_minutes === "number" && w.sleep_minutes > 0 ? [{ day: w.day, sleepHours: w.sleep_minutes / 60 }] : [])),
     recentRuns: allActivities.flatMap((a) =>
       a.distance_m && a.duration_s
         ? [{ date: a.local_date, distanceKm: a.distance_m / 1000, durationS: a.duration_s, elapsedS: a.elapsed_s, sport: a.sport, source: a.source }]

@@ -93,6 +93,7 @@ describe("loadRaceHub", () => {
       prepareImport({ format: "gpx", sport: "run", title: "Start", startedAt: "2026-11-01T09:00:00.000Z", samples: syntheticSamples([{ durationS: 1200, speed: 1000 / 240 }]), laps: [], device: {} }),
     );
     await createWellnessRepo(store).saveDay("2026-10-30", { weight_kg: 71.5 });
+    await createWellnessRepo(store).saveDay("2026-10-31", { sleep_minutes: 390 });
     await createFuelRepo(store).add({ name: "Mój żel", kind: "gel", carbsG: 30 });
 
     const data = (await loadRaceHub(store, hm.id, "2026-11-02"))!;
@@ -102,6 +103,8 @@ describe("loadRaceHub", () => {
     expect(data.activity?.title).toBe("Start");
     expect(data.samples!.length).toBeGreaterThan(100);
     expect(data.latestWeightKg).toBe(71.5);
+    // sleep nights in hours for the race-week sleep note (#2165); days without sleep are left out
+    expect(data.sleepNights).toEqual([{ day: "2026-10-31", sleepHours: 6.5 }]);
     expect(data.lessons).toEqual([{ raceId: old.id, name: "Dycha", date: "2026-10-18", text: "Km 1 za szybko" }]);
     expect(data.ownProducts).toHaveLength(1);
     expect(data.shoes).toBeNull();

@@ -178,6 +178,11 @@ export const plRaces = {
       skipped: "Pominięto biegi z długimi przerwami (czas całkowity wyraźnie dłuższy niż czas ruchu): {count}.",
       disclaimer: "Orientacyjnie, na podstawie Twoich biegów z dziennika (bez danych ze Stravy). To wskazówka treningowa, nie obietnica wyniku ani ocena zdrowia.",
     },
+    sleep: {
+      title: "Sen przed startem",
+      line: "Sen w ostatnich nocach średnio {avg} h — ok. {diff} min mniej niż zwykle ({usual} h). Przed startem warto dać sobie dłuższe noce.",
+      note: "Z Twoich wpisów snu (liczba nocy: {nights}). To wskazówka treningowa, nie ocena zdrowia.",
+    },
     taper: {
       title: "Taper",
       intro: "Szczyt Twojego planu to {peak} km tygodniowo. Ostatnie 3 tygodnie możesz zmniejszyć objętość (80 / 60 / 40% szczytu), intensywność zostaje.",
