@@ -1,9 +1,11 @@
 // "New coach reply" marker for the athlete (plan: docs/plans/strength-training.md §4a, stage 5).
-// Pure functions. The table has no reply timestamp, so "seen" is remembered per exercise log as the reply text
-// that was shown: a reply counts as new until the athlete has seen exactly this text (an edited reply is new again).
+// Pure functions. The table has no reply timestamp, so "seen" is remembered per exercise log as a fingerprint of the
+// reply that was shown (never the text itself): a reply counts as new until the athlete has seen exactly this text
+// (an edited reply gives a different fingerprint, so it is new again).
 import type { StrengthExerciseLog } from "./strength";
+import { textFingerprint } from "./strength-execution";
 
-/** Exercise log id → the coach reply text the athlete has already seen (stored locally, per device). */
+/** Exercise log id → fingerprint of the coach reply the athlete has already seen (stored locally, per device). */
 export type SeenReplies = Readonly<Record<string, string>>;
 
 type ReplyLog = Pick<StrengthExerciseLog, "id" | "coachReply">;
@@ -12,7 +14,7 @@ type ReplyLog = Pick<StrengthExerciseLog, "id" | "coachReply">;
 export function isReplyUnseen(log: ReplyLog | null, seen: SeenReplies): boolean {
   if (log === null) return false;
   const reply = log.coachReply.trim();
-  return reply !== "" && seen[log.id] !== reply;
+  return reply !== "" && seen[log.id] !== textFingerprint(reply);
 }
 
 /** Number of unseen replies among the logs (e.g. one session or one week). */
@@ -26,7 +28,7 @@ export function markRepliesSeen(logs: ReadonlyArray<ReplyLog | null>, seen: Seen
   for (const log of logs) {
     if (!isReplyUnseen(log, seen) || log === null) continue;
     next ??= { ...seen };
-    next[log.id] = log.coachReply.trim();
+    next[log.id] = textFingerprint(log.coachReply);
   }
   return next ?? seen;
 }

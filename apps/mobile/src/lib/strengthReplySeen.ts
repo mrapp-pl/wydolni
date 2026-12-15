@@ -2,7 +2,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { parseSeenReplies, type SeenReplies } from "@wydolni/core";
 
-const KEY = "wydolni.strength.seenReplies";
+// `wydolni:` prefix: "Usuń wszystkie dane" removes every key with it (packages/data/src/account.ts).
+const KEY = "wydolni:strengthSeenReplies";
 
 export async function readSeenReplies(): Promise<SeenReplies> {
   try {

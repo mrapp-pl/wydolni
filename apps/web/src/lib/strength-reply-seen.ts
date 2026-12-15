@@ -2,7 +2,8 @@
 // The rule itself lives in @wydolni/core (strength-reply.ts); this file only reads and writes localStorage.
 import { parseSeenReplies, type SeenReplies } from "@wydolni/core";
 
-const KEY = "wydolni.strength.seenReplies";
+// `wydolni:` prefix: "Usuń wszystkie dane" removes every key with it (packages/data/src/account.ts).
+const KEY = "wydolni:strengthSeenReplies";
 
 export function readSeenReplies(): SeenReplies {
   try {
