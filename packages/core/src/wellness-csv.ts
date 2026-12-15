@@ -4,6 +4,7 @@
 
 import { warsawLocalDate } from "./activity-model";
 import { detectDelimiter, norm, parseDay, parseNumber, splitRows } from "./csv-util";
+import { isSamsungHealthCsv, mapSamsungHealthCsv } from "./samsung-health";
 import { HEALTH_LIMITS, type HealthRecord } from "./health-import";
 import { buildHealthImportPreview, type HealthImportPreview } from "./health-import-preview";
 import { type WellnessRow } from "./wellness";
@@ -24,7 +25,7 @@ export interface WellnessCsvRowError {
 export type WellnessCsvFileError = "empty" | "no_header" | "no_day_column" | "no_value_columns" | "too_many_rows";
 
 /** Which export the header looks like; `generic` = the plain Polish/English layout. */
-export type WellnessCsvLayout = "generic" | "oura" | "withings" | "fitbit";
+export type WellnessCsvLayout = "generic" | "oura" | "withings" | "fitbit" | "samsung";
 
 export interface WellnessCsvResult {
   records: HealthRecord[];
@@ -110,6 +111,18 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
   });
   const body = text.replace(/^﻿/, "");
   if (body.trim() === "") return fail("empty");
+  if (isSamsungHealthCsv(body)) {
+    const samsung = mapSamsungHealthCsv(body);
+    if (samsung.kind !== "weight" && samsung.kind !== "sleep") return { ...fail("no_value_columns", ","), layout: "samsung" };
+    return {
+      records: samsung.records,
+      errors: samsung.badLines.map((line) => ({ line, reason: "bad_number" as const })),
+      fileError: null,
+      delimiter: ",",
+      layout: "samsung",
+      ignoredColumns: samsung.ignoredColumns,
+    };
+  }
   const delimiter = detectDelimiter(body.split(/\r\n|\n|\r/, 1)[0] ?? "");
   const rows = splitRows(body, delimiter);
   const header = rows[0];
