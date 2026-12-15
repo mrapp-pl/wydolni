@@ -6,7 +6,8 @@ import { pluralPl } from "@wydolni/core/text";
 import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { formatClockMinutes } from "@wydolni/core/daylight";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { dayLabel, fmt } from "./format";
@@ -101,6 +102,9 @@ export function WeekSummaryFull({ s, current }: FullProps) {
     s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
     s.micros.fiber === null ? null : t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
     s.micros.sodium === null ? null : t("nutrition.weekSummary.sodium", { mg: s.micros.sodium.avgMg, days: s.micros.sodium.days, total: s.totalDays, ref: s.micros.sodium.referenceMg }),
+    current?.eatingWindow
+      ? tp("nutrition.weekSummary.eatingWindow", current.eatingWindow.days, { first: formatClockMinutes(current.eatingWindow.firstAvgMin), last: formatClockMinutes(current.eatingWindow.lastAvgMin) })
+      : null,
     s.partialDays > 0 ? t("nutrition.weekSummary.partialNote", { count: s.partialDays }) : null,
   ].filter((l): l is string => l !== null);
 
