@@ -133,4 +133,14 @@ test("strength: empty states, coach writes a week, athlete ticks sets", async ({
   await expect(page.getByLabel("Twoja odpowiedź").first()).toHaveValue("Ok, zostań przy maszynie; biodro daj znać za tydzień");
   await expect(page.getByText("Czeka na odpowiedź")).toHaveCount(0);
   await shot(page, "coach-execution-replied");
+
+  // Athlete: the reply is marked as new on the card; once seen, the marker goes away on the next visit.
+  await page.goto("/app/silownia");
+  await expect(page.getByText("Ok, zostań przy maszynie; biodro daj znać za tydzień")).toBeVisible();
+  await expect(page.getByText("Nowa", { exact: true }).first()).toBeVisible();
+  await noHorizontalScroll(page);
+  await shot(page, "athlete-coach-reply-new");
+  await page.reload();
+  await expect(page.getByText("Ok, zostań przy maszynie; biodro daj znać za tydzień")).toBeVisible();
+  await expect(page.getByText("Nowa", { exact: true })).toHaveCount(0);
 });
