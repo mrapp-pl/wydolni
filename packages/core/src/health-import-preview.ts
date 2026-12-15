@@ -71,7 +71,7 @@ const has = (v: number | null | undefined): v is number => v !== null && v !== u
 
 export function buildHealthImportPreview(
   records: readonly HealthRecord[],
-  parseSkipped: ReadonlyArray<GarminSkip | { reason: AppleHealthSkipReason }>,
+  parseSkipped: ReadonlyArray<GarminSkip | { reason: AppleHealthSkipReason } | { reason: GarminSkipReason }>,
   existing: readonly WellnessRow[],
   skippedOverflow = 0,
 ): HealthImportPreview {
@@ -105,7 +105,7 @@ export function buildHealthImportPreview(
     if (!kindByKey.has(k)) kindByKey.set(k, r.kind);
   }
   for (const r of mapped.rejected) if (r.reason === "out_of_range") bump(KIND_FIELD[kindByKey.get(`${r.source}:${r.id}`) as HealthRecord["kind"]]);
-  for (const s of parseSkipped) if (s.reason === "out_of_range" && "file" in s) bump(GARMIN_FILE_FIELD[s.file]);
+  for (const s of parseSkipped) if (s.reason === "out_of_range" && "file" in s) bump(GARMIN_FILE_FIELD[s.file as GarminSkip["file"]]);
   return {
     rows,
     days: rows.length,

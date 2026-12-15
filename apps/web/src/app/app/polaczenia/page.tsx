@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ConnectionsList } from "@/components/settings/ConnectionsList";
 import { ImportedDataSummary } from "@/components/settings/ImportedDataSummary";
+import { ZeppImportCard } from "@/components/settings/ZeppImportCard";
 import { GarminImportCard } from "@/components/settings/GarminImportCard";
 import { AppleHealthImportCard } from "@/components/settings/AppleHealthImportCard";
 import { WellnessCsvImportCard } from "@/components/settings/WellnessCsvImportCard";
@@ -17,6 +18,7 @@ export default function ConnectionsPage() {
       <GarminImportCard />
       <AppleHealthImportCard />
       <WellnessCsvImportCard />
+      <ZeppImportCard />
     </PanelPage>
   );
 }

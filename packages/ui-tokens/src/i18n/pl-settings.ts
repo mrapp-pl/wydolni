@@ -111,6 +111,14 @@ export const plSettings = {
       staleDismiss: "Ukryj",
       counts: "Treningi: {workouts} · noce snu: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} · waga: {weight}",
     },
+    zeppImport: {
+      title: "Import z Zepp / Amazfit",
+      lead: "Wybierz plik ZIP z eksportu danych aplikacji Zepp (Profil → Ustawienia → eksport danych) albo pliki CSV z folderów SLEEP, HEARTRATE_AUTO i BODY. Czytamy sen, tętno spoczynkowe i wagę; plik nie opuszcza Twojej przeglądarki, a przed zapisem zobaczysz podgląd.",
+      choose: "Wybierz plik",
+      reading: "Czytam plik…",
+      badFile: "Nie udało się odczytać pliku. Sprawdź, czy to eksport z aplikacji Zepp (ZIP albo CSV).",
+      fields: "Sen: dni {sleep} · tętno spoczynkowe: dni {rhr} · waga: dni {weight}",
+    },
     garminImport: {
       title: "Import z Garmin: sen, tętno spoczynkowe, HRV",
       lead: "Wybierz pliki JSON z eksportu konta Garmin (np. …_sleepData.json, UDSFile_….json, …_healthStatusData.json). Pliki są czytane w tej przeglądarce i nigdzie nie wysyłane. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
