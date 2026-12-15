@@ -642,6 +642,7 @@ export const plNutrition = {
       LOAD_RAMP: "Obciążenie rośnie od {weeks} tygodni z rzędu (łącznie o {pct}%) — rozważ lżejszy tydzień",
       HARD_DAYS_BACK_TO_BACK: "Pary mocnych dni z rzędu w ostatnich 14 dniach: {pairs} — rozważ lekki dzień pomiędzy",
       NO_REST_DAYS: "Trening zapisany {days} dni z rzędu — rozważ lekki lub wolny dzień",
+      RHR_ELEVATED: "Tętno spoczynkowe wyższe niż Twoje zwykłe (ok. {usualBpm} bpm) — dni z rzędu: {days}; do tego krótszy sen albo wyższe obciążenie. Rozważ kilka lżejszych dni",
       LONG_RUN_DOMINATES: "Najdłuższy bieg to {pct}% dystansu tego tygodnia ({longestKm} z {totalKm} km) — rozważ rozłożenie km na więcej dni",
       LOAD_STEADY: "Obciążenie treningowe jest równe (stosunek {ratio})",
       WEIGHT_LOSS_FAST: "Waga spadła o {changeKg} kg w krótkim czasie",
