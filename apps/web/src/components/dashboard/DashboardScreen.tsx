@@ -272,7 +272,7 @@ export function DashboardScreen() {
             <AdherenceCard today={today} onApplied={reload} />
           ) : null}
 
-          {wantFood ? <TodayStatusStrip repos={nutritionRepos} today={today} health={Boolean(granted.health_data)} /> : null}
+          {wantFood ? <TodayStatusStrip key={loadedAt ?? 0} repos={nutritionRepos} today={today} health={Boolean(granted.health_data)} /> : null}
 
           {wantFood ? <YesterdayNudgeCard repos={nutritionRepos} today={today} /> : null}
 
