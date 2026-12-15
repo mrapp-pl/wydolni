@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { calendarTrainingFacts } from "./calendar-training";
 import { memoryStore } from "./store";
 import { createStrengthRepo } from "./strength";
-import { strengthCalendarDays } from "./strength-calendar";
+import { strengthCalendarDays, strengthDatedSessions } from "./strength-calendar";
+import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
 
 async function seeded() {
   const store = memoryStore();
@@ -44,5 +45,23 @@ describe("strengthCalendarDays (#2024)", () => {
     expect(calendarTrainingFacts("2026-12-10", [], [], [{ day: "2026-12-10", done: false }])).toMatchObject({ trainingPlanned: true, trained: false });
     expect(calendarTrainingFacts("2026-12-10", [], [], [{ day: "2026-12-10", done: true }])).toMatchObject({ trainingPlanned: true, trained: true });
     expect(calendarTrainingFacts("2026-12-11", [], [], [{ day: "2026-12-10", done: true }])).toMatchObject({ trainingPlanned: false, trained: false });
+  });
+});
+
+describe("strengthDatedSessions (#2111)", () => {
+  it("returns dated sessions in range with their items, skipping archived programs", async () => {
+    const { store, repo, program, hip } = await seeded();
+    const inDecember = await strengthDatedSessions(store, "2026-12-01", "2026-12-31");
+    expect(inDecember.map((s) => s.plannedOn)).toEqual(["2026-12-10"]);
+    expect(inDecember[0]?.items.map((i) => i.prescription.id)).toEqual([hip.id]);
+    expect(strengthWeeksTable(inDecember, "2026-12-07", 2)).toEqual([{ planned: 1, done: 0 }, null]);
+
+    await repo.logSet(hip.id, { set_no: 1 });
+    await repo.logSet(hip.id, { set_no: 2 });
+    await repo.setExerciseStatus(hip.id, "done");
+    expect(strengthWeeksTable(await strengthDatedSessions(store, "2026-12-01", "2026-12-31"), "2026-12-07", 1)).toEqual([{ planned: 1, done: 1 }]);
+
+    await repo.updateProgram(program.id, { status: "archived" });
+    expect(await strengthDatedSessions(store, "2026-12-01", "2026-12-31")).toEqual([]);
   });
 });

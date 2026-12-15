@@ -11,7 +11,10 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
-import { weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
+import { WEEK_LOAD_INTAKE, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
+import { strengthDatedSessions } from "@wydolni/data/strength-calendar";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
@@ -22,6 +25,7 @@ import { space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { store } from "@/lib/data";
+import { useModules } from "@/lib/modules";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { WeekLoadIntakeCard } from "@/components/goals/WeekLoadIntakeCard";
 import { WeekBars } from "@/components/goals/WeekBars";
@@ -48,17 +52,21 @@ import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
 const activitiesRepo = createActivitiesRepo(store);
 
-async function load(today: string) {
+async function load(today: string, strengthOn: boolean) {
   const weekStart = startOfWeek(today);
-  const [trends, goal, runs, planRows, activities, monthRuns] = await Promise.all([
+  const [trends, goal, runs, planRows, activities, monthRuns, strength] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos.plan.listRange(weekStart, addDays(weekStart, 6)),
     activitiesRepo.list(),
     planRepos.plan.executedRuns(addDays(today, -400), today),
+    // Strength sessions of the 8-week table, only with the module on; a failed read hides the column, not the screen.
+    strengthOn
+      ? strengthDatedSessions(store, addDays(weekStart, -7 * (WEEK_LOAD_INTAKE.weeks - 1)), addDays(weekStart, 6)).catch(() => null)
+      : Promise.resolve(null),
   ]);
-  return { ...trends, runs, planRows, activities, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, activities, monthRuns, strength, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -107,7 +115,9 @@ export default function TrendsRoute() {
 
 /** Trendy (uproszczone): średnie tygodni każdego wskaźnika i zależności z danych. Kcal tylko ze zgodą żywieniową. */
 function TrendsScreen() {
-  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
+  const { modules, ready: modulesReady } = useModules();
+  const strengthOn = modulesReady && isModuleOn(modules, "strength");
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
@@ -152,6 +162,7 @@ function TrendsScreen() {
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
   const loadRows = weekLoadVsIntake(days, runDays, today);
+  const strengthWeeks = data.strength && loadRows[0] ? strengthWeeksTable(data.strength, loadRows[0].weekStart, loadRows.length) : null;
   const loadLine = weekLoadIntakeLine(loadRows);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
@@ -191,7 +202,7 @@ function TrendsScreen() {
           <AppText>{t("goals.trends.weekLoad.line", { km: fmt(loadLine.runKm, 1), minutes: loadLine.runMinutes, kcal: fmt(loadLine.avgKcal, 0), days: loadLine.kcalDays })}</AppText>
         </Card>
       ) : null}
-      <WeekLoadIntakeCard rows={loadRows} />
+      <WeekLoadIntakeCard rows={loadRows} strength={strengthWeeks} />
       {deltas.length > 0 ? (
         <Card>
           <AppText variant="title">{t("goals.trends.deltas.title")}</AppText>

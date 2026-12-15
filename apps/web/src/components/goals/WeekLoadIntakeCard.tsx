@@ -1,5 +1,6 @@
 "use client";
 
+import type { StrengthWeekCount } from "@wydolni/core/strength-weeks";
 import type { WeekLoadRow } from "@wydolni/core/week-load-intake";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
@@ -8,8 +9,12 @@ import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
 import { DataTable } from "@/components/ui/DataTable";
 
-/** 8 tygodni obok siebie: bieganie, średnie spożycie, zmiana trendu wagi. Liczby z core (`weekLoadVsIntake`), tu tylko tekst. */
-export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
+/**
+ * 8 tygodni obok siebie: bieganie, średnie spożycie, zmiana trendu wagi, a z modułem siłowym — treningi siłowe
+ * zrobione / zaplanowane (`strength`, ta sama kolejność tygodni co `rows`; null = bez kolumny).
+ * Liczby z core (`weekLoadVsIntake`, `strengthWeeksTable`), tu tylko tekst.
+ */
+export function WeekLoadIntakeCard({ rows, strength = null }: { rows: WeekLoadRow[]; strength?: readonly (StrengthWeekCount | null)[] | null }) {
   if (rows.length === 0) return null;
   const mark = t("goals.trends.weekLoad.partialMark");
   const dash = t("goals.trends.weekLoad.none");
@@ -24,8 +29,9 @@ export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
           t("goals.trends.weekLoad.colRun"),
           t("goals.trends.weekLoad.colKcal"),
           t("goals.trends.weekLoad.colWeight"),
+          ...(strength ? [t("goals.trends.weekLoad.colStrength")] : []),
         ]}
-        rows={rows.map((r) => ({
+        rows={rows.map((r, i) => ({
           key: r.weekStart,
           cells: [
             <>
@@ -41,11 +47,23 @@ export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
             `${fmt(r.runKm, 1)} km · ${r.runMinutes} min`,
             r.avgKcal !== null ? fmt(r.avgKcal, 0) : dash,
             r.weightTrendDeltaKg !== null ? fmtSigned(r.weightTrendDeltaKg, 1) : dash,
+            ...(strength ? [strengthCell(strength[i] ?? null, dash)] : []),
           ],
         }))}
       />
       <p className="text-sm text-muted">{t("goals.trends.weekLoad.legend")}</p>
+      {strength ? <p className="text-sm text-muted">{t("goals.trends.weekLoad.strengthLegend")}</p> : null}
       <p className="text-sm text-muted">{t("goals.trends.weekLoad.note")}</p>
     </Card>
+  );
+}
+
+function strengthCell(cell: StrengthWeekCount | null, dash: string) {
+  if (!cell) return dash;
+  return (
+    <>
+      <span aria-hidden="true">{`${cell.done}/${cell.planned}`}</span>
+      <span className="sr-only">{t("goals.trends.weekLoad.strengthSr", { done: cell.done, planned: cell.planned })}</span>
+    </>
   );
 }
