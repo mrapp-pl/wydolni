@@ -12,7 +12,6 @@ import { toAdaptDay } from "@/components/plan/adapt";
 import { trendsObservations } from "@wydolni/core/week-observations";
 import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthSessions } from "@wydolni/data/strength-calendar";
-import { heavyStrengthDays } from "@wydolni/core/strength-load";
 import { strengthMissedTwice, strengthWeekLine } from "@wydolni/core/strength-week";
 import { getStore } from "@/lib/data";
 import { useModules } from "@/lib/modules";
@@ -92,7 +91,6 @@ export function TrendsScreen() {
     days,
     runs: runDays,
     today,
-    heavyStrengthDays: heavyStrengthDays(gym),
     strengthMissedTwice: strengthMissedTwice(gym, today),
   });
   const gymWeek = strengthWeekLine(gym, startOfWeek(today));

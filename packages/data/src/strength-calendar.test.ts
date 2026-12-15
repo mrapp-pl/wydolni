@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { calendarTrainingFacts } from "./calendar-training";
 import { memoryStore } from "./store";
 import { createStrengthRepo } from "./strength";
-import { heavyStrengthDays } from "@wydolni/core/strength-load";
 import { strengthCalendarDays, strengthLoadIn, strengthSessions } from "./strength-calendar";
 
 async function seeded() {
@@ -48,28 +47,14 @@ describe("strengthCalendarDays (#2024)", () => {
   });
 });
 
-describe("strengthSessions → heavyStrengthDays (#2102)", () => {
-  async function heavyProgram(rir: number) {
+describe("strengthSessions (#2101)", () => {
+  it("returns every session of non-archived programs with its exercises", async () => {
     const { store, repo, program } = await seeded();
-    const [a] = (await repo.load(program.id))?.sessions ?? [];
-    if (!a) throw new Error("no session");
-    const squat = await repo.addPrescription(a.session.id, { exercise: "przysiad", reps_text: "5", sets: 8, rir: "rir1" });
-    for (let n = 1; n <= 8; n++) await repo.logSet(squat.id, { set_no: n, rir });
-    return { store, repo, program };
-  }
-
-  it("returns the training day of a session with enough sets close to failure", async () => {
-    const { store } = await heavyProgram(1);
-    // the repo clock logs on 1.12.2026 — the day the session was trained, not the planned 10.12
-    expect(heavyStrengthDays(await strengthSessions(store))).toEqual(["2026-12-01"]);
-  });
-
-  it("ignores light sessions and archived programs", async () => {
-    const light = await heavyProgram(3);
-    expect(heavyStrengthDays(await strengthSessions(light.store))).toEqual([]);
-    const archived = await heavyProgram(0);
-    await archived.repo.updateProgram(archived.program.id, { status: "archived" });
-    expect(await strengthSessions(archived.store)).toEqual([]);
+    const sessions = await strengthSessions(store);
+    expect(sessions.map((s) => s.session.plannedOn).sort()).toEqual(["2026-12-10", "2027-01-20"]);
+    expect(sessions.find((s) => s.session.plannedOn === "2026-12-10")?.items).toHaveLength(1);
+    await repo.updateProgram(program.id, { status: "archived" });
+    expect(await strengthSessions(store)).toEqual([]);
   });
 });
 

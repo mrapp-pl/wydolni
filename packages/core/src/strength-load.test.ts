@@ -3,8 +3,6 @@ import type { StrengthExerciseLog, StrengthPrescription, StrengthSetLog } from "
 import {
   estimateStrengthSession,
   estimateStrengthSessionMinutes,
-  heavyStrengthDays,
-  isHeavyStrengthSession,
   STRENGTH_LOAD_RULES,
   strengthLoadActivities,
   strengthSessionDay,
@@ -150,36 +148,6 @@ describe("estimateRpe with a caller estimate", () => {
     expect(estimateRpe({ unitCode: null, estimatedRpe: 11 })).toBe(4);
     expect(estimateRpe({ unitCode: null, estimatedRpe: null })).toBe(4);
     expect(estimateRpe({ unitCode: null, race: true })).toBe(9);
-  });
-});
-
-describe("isHeavyStrengthSession / heavyStrengthDays", () => {
-  const heavy = (rir: number | null, sets = 3, n = 3): SessionItem[] =>
-    Array.from({ length: n }, (_, i) => ({
-      prescription: rx({ id: `p${i}`, sets, rir: "" }),
-      log: log(Array.from({ length: sets }, (_, k) => set({ setNo: k + 1, rir })), { prescriptionId: `p${i}`, loggedAt: "2026-12-07T17:00:00Z" }),
-    }));
-
-  it("needs enough done sets at RIR ≤ 2", () => {
-    expect(isHeavyStrengthSession(heavy(2))).toBe(true); // 9 hard sets
-    expect(isHeavyStrengthSession(heavy(1, 2, 3))).toBe(false); // 6 hard sets
-    expect(isHeavyStrengthSession(heavy(3))).toBe(false);
-  });
-
-  it("uses the planned RIR when the set has none, and never counts sets without any RIR", () => {
-    expect(isHeavyStrengthSession([{ prescription: rx({ sets: 8, rir: "rir1" }), log: log([]) }])).toBe(true);
-    expect(isHeavyStrengthSession(heavy(null))).toBe(false);
-  });
-
-  it("skipped exercises do not make a session heavy", () => {
-    expect(isHeavyStrengthSession([{ prescription: rx({ sets: 8, rir: "rir1" }), log: log([], { status: "skipped" }) }])).toBe(false);
-  });
-
-  it("lists the local days of heavy sessions once, sorted", () => {
-    const light = { session: { plannedOn: null }, items: heavy(3) };
-    const a = { session: { plannedOn: null }, items: heavy(1) };
-    const b = { session: { plannedOn: "2026-12-01" }, items: [{ prescription: rx({ sets: 8, rir: "rir0" }), log: log([], { loggedAt: "2026-12-01T09:00:00Z" }) }] };
-    expect(heavyStrengthDays([a, light, b, a])).toEqual(["2026-12-01", "2026-12-07"]);
   });
 });
 

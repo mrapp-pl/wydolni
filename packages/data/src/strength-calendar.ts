@@ -35,7 +35,7 @@ export async function strengthCalendarDays(store: KeyValueStore, from: string, t
 
 /**
  * Every session (with its exercises and logs) of the non-archived programs — input of the strength lines in the
- * weekly report (`heavyStrengthDays`, `strengthWeekLine`, `strengthMissedTwice` in core; #2101, #2102).
+ * weekly report (`strengthWeekLine`, `strengthMissedTwice` in core; #2101).
  */
 export async function strengthSessions(store: KeyValueStore): Promise<StrengthLoadSession[]> {
   return loadSessions(store);
