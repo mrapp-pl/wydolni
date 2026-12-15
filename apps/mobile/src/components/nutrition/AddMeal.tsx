@@ -10,6 +10,7 @@ import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-
 import { type AmountUnit, amountUnits, scaleFood } from "@wydolni/core/meals";
 import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { isBarcode } from "@wydolni/core/off";
+import { isFrequentFood, rankFoodResults } from "@wydolni/core/food-search-rank";
 import { filterFoods, MEAL_TYPES, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import type { GenericFood } from "@wydolni/core/generic-foods";
 import { foodEntry, genericToFoodInput, logResolvedLineItems, offToFoodInput, searchGenericFoods, type ResolvedLineItem } from "@wydolni/data/nutrition-day";
@@ -97,6 +98,18 @@ export function AddMeal({
     };
   }, [repo, day, mealType, data.recent]);
 
+  // How often each own food was logged lately: equally good search matches put those first (#2164, rule in core).
+  const [usage, setUsage] = useState<ReadonlyMap<string, number>>(() => new Map());
+  useEffect(() => {
+    let live = true;
+    void repo.foodUsage(day).then((u) => {
+      if (live) setUsage(u);
+    });
+    return () => {
+      live = false;
+    };
+  }, [repo, day, data.recent]);
+
   // Usual foods (own entries only) that fit what is left of today: one tap to the portion step.
   const [log, setLog] = useState<FoodLogEntry[]>([]);
   useEffect(() => {
@@ -111,7 +124,7 @@ export function AddMeal({
   const fits = remaining ? fitsOwnFoods(log, remaining, { today: day, mealType }, new Set(data.foods.map((f) => f.id))) : [];
 
   const q = query.trim();
-  const own = q ? filterFoods(data.foods, q).slice(0, 15) : [];
+  const own = q ? rankFoodResults(filterFoods(data.foods, q), usage, q).slice(0, 15) : [];
   const ownNames = new Set(data.foods.map((f) => f.name));
   const generic = q.length >= 2 && !isBarcode(q) ? searchGenericFoods(q, ownNames) : [];
   const favorites = data.foods.filter((f) => data.favorites.has(f.id));
@@ -330,6 +343,7 @@ export function AddMeal({
           favorites={favorites}
           recent={data.recent}
           favoriteIds={data.favorites}
+          frequentIds={new Set(own.filter((f) => isFrequentFood(f.id, usage)).map((f) => f.id))}
           own={own}
           generic={generic}
           onQuery={(text) => {
