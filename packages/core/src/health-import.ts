@@ -6,7 +6,8 @@ import { type ActivitySport, warsawLocalDate } from "./activity-model";
 import { type WellnessRow } from "./wellness";
 import { sportFromKey } from "./sport-map";
 
-export const HEALTH_SOURCES = ["apple_health", "health_connect", "garmin_export", "csv_import"] as const;
+// Code-level tags of where a record came from; never stored as such (saved rows use the existing `data_source` values).
+export const HEALTH_SOURCES = ["apple_health", "health_connect", "garmin_export", "csv_import", "polar_export"] as const;
 export type HealthSource = (typeof HEALTH_SOURCES)[number];
 
 export type HealthRecord =
