@@ -34,6 +34,14 @@ export async function strengthCalendarDays(store: KeyValueStore, from: string, t
 }
 
 /**
+ * Every session (with its exercises and logs) of the non-archived programs — input of the strength lines in the
+ * weekly report (`strengthWeekLine`, `strengthMissedTwice` in core; #2101).
+ */
+export async function strengthSessions(store: KeyValueStore): Promise<StrengthLoadSession[]> {
+  return loadSessions(store);
+}
+
+/**
  * Module sessions trained within `from`…`to` as estimated `LoadActivity` rows (`strengthLoadActivities` in core).
  * No journal dedupe here: callers that also count journal strength activities use `withoutJournalDuplicates` (#2100).
  */

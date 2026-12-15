@@ -10,6 +10,11 @@ import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { strengthSessions } from "@wydolni/data/strength-calendar";
+import { strengthMissedTwice, strengthWeekLine } from "@wydolni/core/strength-week";
+import { getStore } from "@/lib/data";
+import { useModules } from "@/lib/modules";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
@@ -40,7 +45,6 @@ import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
 import { createActivitiesRepo, toLoadActivity } from "@wydolni/data/activities";
-import { getStore } from "@/lib/data";
 import { formatHoursMinutes } from "@wydolni/core/time";
 import { type WeekTimeByKind, weekTimeByKind } from "@wydolni/core/week-time";
 import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
@@ -70,6 +74,8 @@ export function TrendsScreen() {
   const { data, today, error, reload } = useLocalData(load);
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
+  const strengthOn = isModuleOn(useModules(), "strength");
+  const { data: strengthData } = useLocalData(() => strengthSessions(getStore()), "strength-sessions");
   const strengthLoad = useStrengthLoad(7);
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
@@ -87,7 +93,14 @@ export function TrendsScreen() {
     data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
     today,
   );
-  const weekObs = trendsObservations({ days, runs: runDays, today });
+  const gym = strengthOn ? (strengthData ?? []) : [];
+  const weekObs = trendsObservations({
+    days,
+    runs: runDays,
+    today,
+    strengthMissedTwice: strengthMissedTwice(gym, today),
+  });
+  const gymWeek = strengthWeekLine(gym, startOfWeek(today));
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });
@@ -259,6 +272,12 @@ export function TrendsScreen() {
         ) : (
           <EmptyState icon="trends" text={t("goals.trends.week.none")} />
         )}
+        {gymWeek ? (
+          <p className="text-md text-ink" data-testid="week-strength">
+            {t("goals.trends.week.strength", { done: gymWeek.done, planned: gymWeek.planned, sets: gymWeek.sets })}
+            {gymWeek.skipped > 0 ? ` · ${t("goals.trends.week.strengthSkipped", { skipped: gymWeek.skipped })}` : null}
+          </p>
+        ) : null}
         {weekTime(data.weekActivities.map(toLoadActivity), strengthLoad, today)}
         <p className="text-sm text-muted">{t("goals.trends.week.note")}</p>
       </Card>

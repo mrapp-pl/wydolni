@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calendarTrainingFacts } from "./calendar-training";
 import { memoryStore } from "./store";
 import { createStrengthRepo } from "./strength";
-import { strengthCalendarDays, strengthLoadIn } from "./strength-calendar";
+import { strengthCalendarDays, strengthLoadIn, strengthSessions } from "./strength-calendar";
 
 async function seeded() {
   const store = memoryStore();
@@ -44,6 +44,17 @@ describe("strengthCalendarDays (#2024)", () => {
     expect(calendarTrainingFacts("2026-12-10", [], [], [{ day: "2026-12-10", done: false }])).toMatchObject({ trainingPlanned: true, trained: false });
     expect(calendarTrainingFacts("2026-12-10", [], [], [{ day: "2026-12-10", done: true }])).toMatchObject({ trainingPlanned: true, trained: true });
     expect(calendarTrainingFacts("2026-12-11", [], [], [{ day: "2026-12-10", done: true }])).toMatchObject({ trainingPlanned: false, trained: false });
+  });
+});
+
+describe("strengthSessions (#2101)", () => {
+  it("returns every session of non-archived programs with its exercises", async () => {
+    const { store, repo, program } = await seeded();
+    const sessions = await strengthSessions(store);
+    expect(sessions.map((s) => s.session.plannedOn).sort()).toEqual(["2026-12-10", "2027-01-20"]);
+    expect(sessions.find((s) => s.session.plannedOn === "2026-12-10")?.items).toHaveLength(1);
+    await repo.updateProgram(program.id, { status: "archived" });
+    expect(await strengthSessions(store)).toEqual([]);
   });
 });
 

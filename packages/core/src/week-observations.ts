@@ -66,6 +66,7 @@ export type ObservationRule =
   | "HARD_DAYS_BACK_TO_BACK"
   | "NO_REST_DAYS"
   | "LONG_RUN_DOMINATES"
+  | "STRENGTH_MISSED"
   | "WEIGHT_LOSS_FAST"
   | "NUTRITION_UNDER"
   | "NUTRITION_OVER"
@@ -93,6 +94,7 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "HARD_DAYS_BACK_TO_BACK",
   "NO_REST_DAYS",
   "LONG_RUN_DOMINATES",
+  "STRENGTH_MISSED",
   "WEIGHT_LOSS_FAST",
   "NUTRITION_UNDER",
   "NUTRITION_OVER",
@@ -147,6 +149,8 @@ export interface WeekObservationsInput {
   trainingStreak?: number;
   /** from `longRunDominance()`; null/undefined = not applicable or the week is not over */
   longRunDominance?: LongRunDominance | null;
+  /** from `strengthMissedTwice()` (strength-week.ts); planned strength sessions missed two finished weeks in a row */
+  strengthMissedTwice?: boolean;
   /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
   weekendPattern?: WeekendPattern | null;
   /** from `dayTypeIntake()`; null/undefined = thin data or no clear difference */
@@ -390,6 +394,8 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   const lr = input.longRunDominance;
   if (lr) found.push(obs("LONG_RUN_DOMINATES", { pct: lr.sharePct, longestKm: lr.longestKm, totalKm: lr.totalKm }));
 
+  if (input.strengthMissedTwice === true) found.push(obs("STRENGTH_MISSED", { weeks: 2 }));
+
   if (input.proteinSpread) found.push(obs("PROTEIN_SPREAD", { days: input.proteinSpread.days, dominantDays: input.proteinSpread.dominantDays }));
 
   const wp = input.weekendPattern;
@@ -462,6 +468,8 @@ export interface TrendsObservationsInput {
   runs: readonly { date: string; distanceKm: number; durationS: number }[];
   /** last day of the 7-day window (local `YYYY-MM-DD`) */
   today: string;
+  /** from `strengthMissedTwice()`; omit when the module is off */
+  strengthMissedTwice?: boolean;
 }
 
 const hasValue = (d: TrendDay) =>
@@ -502,6 +510,7 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       input.runs.map((r) => r.date),
       input.today,
     ),
+    strengthMissedTwice: input.strengthMissedTwice ?? false,
     weight: weightTrend(
       input.days.map((d) => ({ day: d.day, weight_kg: d.weightKg })),
       input.today,

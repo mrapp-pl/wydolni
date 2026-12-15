@@ -11,6 +11,10 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { strengthSessions } from "@wydolni/data/strength-calendar";
+import { strengthMissedTwice, strengthWeekLine } from "@wydolni/core/strength-week";
+import { useModules } from "@/lib/modules";
 import { weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
@@ -114,6 +118,8 @@ function TrendsScreen() {
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
+  const strengthOn = isModuleOn(useModules().modules, "strength");
+  const { data: strengthData } = useLocalData(() => strengthSessions(store), "strength-sessions");
   const strengthLoad = useStrengthLoad(7);
   if (!data || !today || !states) {
     return (
@@ -148,7 +154,14 @@ function TrendsScreen() {
   const insights = trendInsights(days.filter((d) => d.day >= s.days[0]!));
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
-  const weekObs = trendsObservations({ days, runs: runDays, today });
+  const gym = strengthOn ? (strengthData ?? []) : [];
+  const weekObs = trendsObservations({
+    days,
+    runs: runDays,
+    today,
+    strengthMissedTwice: strengthMissedTwice(gym, today),
+  });
+  const gymWeek = strengthWeekLine(gym, startOfWeek(today));
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
@@ -186,6 +199,12 @@ function TrendsScreen() {
         ) : (
           <AppText tone="muted">{t("goals.trends.week.none")}</AppText>
         )}
+        {gymWeek ? (
+          <AppText testID="week-strength">
+            {t("goals.trends.week.strength", { done: gymWeek.done, planned: gymWeek.planned, sets: gymWeek.sets })}
+            {gymWeek.skipped > 0 ? ` · ${t("goals.trends.week.strengthSkipped", { skipped: gymWeek.skipped })}` : null}
+          </AppText>
+        ) : null}
         {weekTimeLine(weekTimeByKind(data.activities.map(toLoadActivity), strengthLoad, startOfWeek(today)))}
         <AppText variant="caption" tone="muted">
           {t("goals.trends.week.note")}
