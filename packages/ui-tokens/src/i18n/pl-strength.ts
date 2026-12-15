@@ -201,6 +201,7 @@ export const plStrength = {
     openSession: "Trening siłowy {label}",
     done: "ukończony",
     planned: "zaplanowany",
+    icsSummary: "Siłownia: Trening {label} · ćwiczenia: {count}",
   },
   execution: {
     entryTitle: "Wykonanie planu",
