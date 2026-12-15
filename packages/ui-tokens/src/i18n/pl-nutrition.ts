@@ -621,6 +621,11 @@ export const plNutrition = {
       allOk: "Zapisane jedzenie na dni akcentów pokrywa cel.",
     },
     observations: "Obserwacje z tego tygodnia",
+    /** `mealGapObservation`: the user's own days that missed the target vs the rest, per meal; never a verdict. */
+    mealGap: {
+      under: "Najwięcej brakuje w posiłku „{meal}”: średnio {kcal} kcal mniej niż w dni na celu (z {days} dni).",
+      over: "Najwięcej ponad cel w posiłku „{meal}”: średnio {kcal} kcal więcej niż w dni na celu (z {days} dni).",
+    },
     obs: {
       VOLUME_UP: "Biegowych km o {pct}% więcej niż tydzień wcześniej ({km} km wobec {prevKm} km)",
       VOLUME_DOWN: "Biegowych km o {pct}% mniej niż tydzień wcześniej ({km} km wobec {prevKm} km)",

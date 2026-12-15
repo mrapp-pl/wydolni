@@ -11,7 +11,7 @@ import type { NutritionRepo } from "@wydolni/data/nutrition";
 import { type WeekSummaryInput, type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import type { KeyValueStore } from "@wydolni/data/store";
 import { space } from "@wydolni/ui-tokens";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -169,6 +169,15 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
           </AppText>
         </>
       )}
+      {current?.mealGap ? (
+        <AppText variant="caption" testID="meal-gap-line">
+          {t(`nutrition.weekSummary.mealGap.${current.mealGap.direction}`, {
+            meal: t(`nutrition.meals.types.${current.mealGap.mealType}` as MessageKey).toLowerCase(),
+            kcal: fmt(current.mealGap.kcal, 0),
+            days: current.mealGap.days,
+          })}
+        </AppText>
+      ) : null}
     </Card>
   );
 }

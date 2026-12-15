@@ -6,7 +6,7 @@ import { pluralPl } from "@wydolni/core/text";
 import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { dayLabel, fmt } from "./format";
@@ -125,6 +125,15 @@ export function WeekSummaryFull({ s, current }: FullProps) {
             ))}
           </ul>
         </>
+      ) : null}
+      {current?.mealGap ? (
+        <p className="text-sm text-ink" data-testid="meal-gap-line">
+          {t(`nutrition.weekSummary.mealGap.${current.mealGap.direction}`, {
+            meal: t(`nutrition.meals.types.${current.mealGap.mealType}` as MessageKey).toLowerCase(),
+            kcal: fmt(current.mealGap.kcal, 0),
+            days: current.mealGap.days,
+          })}
+        </p>
       ) : null}
       <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>
       <div>
