@@ -37,8 +37,25 @@ function lookup(messages: Messages, key: string): unknown {
   return node;
 }
 
-const interpolate = (text: string, params?: Params) =>
-  params ? text.replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match)) : text;
+/** Decimal separator of a UI locale (Polish: comma). Only for plain numbers passed as params, never for pre-formatted strings. */
+const DECIMAL: Record<Locale, string> = { pl: "," };
+
+/**
+ * A number param that is not an integer is written with the locale's decimal separator ("21,6 km", not "21.6 km").
+ * Rounding stays with the caller (core helpers); this only fixes the separator. Integers and strings are unchanged.
+ */
+export function formatParam(value: string | number, locale: Locale = defaultLocale): string {
+  if (typeof value !== "number" || !Number.isFinite(value) || Number.isInteger(value)) return String(value);
+  return String(value).replace(".", DECIMAL[locale]);
+}
+
+const interpolate = (text: string, params: Params | undefined, locale: Locale) =>
+  params
+    ? text.replace(/\{(\w+)\}/g, (match, name: string) => {
+        const value = params[name];
+        return value === undefined || value === null ? match : formatParam(value, locale);
+      })
+    : text;
 
 /** Tworzy funkcje t()/tp() dla języka. Brakujący klucz zwraca sam klucz (widać go w UI, nie wywraca ekranu). */
 export function createTranslator(locale: Locale = defaultLocale) {
@@ -47,14 +64,14 @@ export function createTranslator(locale: Locale = defaultLocale) {
 
   function t(key: MessageKey, params?: Params): string {
     const value = lookup(messages, key);
-    return typeof value === "string" ? interpolate(value, params) : key;
+    return typeof value === "string" ? interpolate(value, params, locale) : key;
   }
 
   function tp(key: PluralKey, count: number, params?: Params): string {
     const forms = lookup(messages, key) as Plural | undefined;
     if (!forms) return key;
     const category = (rules?.select(count) ?? "other") as keyof Plural;
-    return interpolate(forms[category] ?? forms.other, { count, ...params });
+    return interpolate(forms[category] ?? forms.other, { count, ...params }, locale);
   }
 
   return { locale, t, tp };

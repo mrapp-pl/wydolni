@@ -41,3 +41,16 @@ describe("MetricList", () => {
     expect(html).toContain("grid-cols-3");
   });
 });
+
+describe("Metric hint at 320 px (#926)", () => {
+  it("wraps instead of cutting the text with an ellipsis", () => {
+    const html = renderToStaticMarkup(
+      <dl>
+        <Metric label="Kondycja" value="34" hint="średnia z 6 tygodni" />
+      </dl>,
+    );
+    const hint = html.slice(html.lastIndexOf("<dd"));
+    expect(hint).toContain("średnia z 6 tygodni");
+    expect(hint).not.toContain("truncate");
+  });
+});
