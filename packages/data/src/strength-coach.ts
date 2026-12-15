@@ -8,8 +8,8 @@
 //  - brak dostępu (brak zaproszenia, cofnięty link) to wynik `no_access`, nie wyjątek.
 // Nie wywołuje żadnego RPC zaproszeń. Wartości przechodzą przez `strengthRowForDb` (limity kolumn).
 
-import { isAccessoryLabel } from "@wydolni/core/strength-accessory";
-import type { StrengthProgram, StrengthProgramStatus } from "@wydolni/core/strength";
+import { ACCESSORY_LABEL, isAccessoryLabel, parseAccessoryLine } from "@wydolni/core/strength-accessory";
+import { progressPrescription, type ProgressionOptions, type StrengthProgram, type StrengthProgramStatus } from "@wydolni/core/strength";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   toExerciseLog,
@@ -116,6 +116,26 @@ export function createCoachStrengthRepo(client: WydolniClient, athleteId: string
     return ok(Math.max(0, ...rows.map((r) => r.position)) + 1);
   }
 
+  /** Kopiuje ćwiczenia sesji `fromId` do `toId` (bez zapisów sportowca); `next` podaje reps/load po ewentualnej progresji. */
+  async function copyPrescriptions(
+    fromId: string,
+    toId: string,
+    next: (p: StrengthPrescriptionRow) => { repsText: string; loadText: string },
+  ): Promise<CoachResult<true>> {
+    const rows = await readRows<StrengthPrescriptionRow>("strength_prescriptions", "session_id", [fromId]);
+    if (!rows.ok) return rows;
+    for (const [i, p] of [...rows.data].sort(byPosition).entries()) {
+      const { repsText, loadText } = next(p);
+      const res = await insertRow<StrengthPrescriptionRow>("strength_prescriptions", {
+        session_id: toId, position: i + 1, exercise: p.exercise, catalog_key: p.catalog_key, reps_text: repsText, sets: p.sets,
+        rir: p.rir, tempo: p.tempo, rest_text: p.rest_text, load_text: loadText, coach_comment: p.coach_comment,
+        video_url: p.video_url, optional: p.optional,
+      });
+      if (!res.ok) return res;
+    }
+    return ok(true);
+  }
+
   return {
     // ----- odczyt -----
     async listPrograms(): Promise<CoachResult<StrengthProgram[]>> {
@@ -200,6 +220,62 @@ export function createCoachStrengthRepo(client: WydolniClient, athleteId: string
     updatePrescription: (id: string, patch: PrescriptionPatch) =>
       updateRow<StrengthPrescriptionRow>("strength_prescriptions", id, pick(patch, PATCHABLE.strength_prescriptions)),
     removePrescription: (id: string) => deleteRow("strength_prescriptions", id),
+
+    /** Nowa kolejność ćwiczeń sesji (`orderedIds`; pominięte idą na koniec). Zmienia tylko `position`. */
+    async reorder(sessionId: string, orderedIds: readonly string[]): Promise<CoachResult<true>> {
+      const found = await readRows<StrengthPrescriptionRow>("strength_prescriptions", "session_id", [sessionId]);
+      if (!found.ok) return found;
+      const rank = (id: string) => (orderedIds.includes(id) ? orderedIds.indexOf(id) : orderedIds.length);
+      const sorted = [...found.data].sort((a, b) => rank(a.id) - rank(b.id) || a.position - b.position);
+      for (const [i, row] of sorted.entries()) {
+        if (row.position === i + 1) continue;
+        const res = await updateRow<StrengthPrescriptionRow>("strength_prescriptions", row.id, { position: i + 1 });
+        if (!res.ok) return res;
+      }
+      return ok(true);
+    },
+
+    /** Linia akcesoriów („clamshells 3x12 na stronę”) w bloku danego tygodnia; blok powstaje przy pierwszej linii. */
+    async addAccessory(programId: string, week: number, line: string): Promise<CoachResult<StrengthPrescriptionRow | null>> {
+      const parsed = parseAccessoryLine(line);
+      if (parsed === null) return ok(null);
+      const sessions = await readRows<StrengthSessionRow>("strength_sessions", "program_id", [programId]);
+      if (!sessions.ok) return sessions;
+      let block = sessions.data.find((s) => s.week === week && isAccessoryLabel(s.label)) ?? null;
+      if (block === null) {
+        const created = await this.addSession(programId, week, ACCESSORY_LABEL);
+        if (!created.ok) return created;
+        block = created.data;
+      }
+      return this.addPrescription(block.id, { exercise: parsed.exercise, sets: parsed.sets, reps_text: parsed.repsText, coach_comment: parsed.note });
+    },
+
+    /** Kopia treningu w tym samym tygodniu (bez daty i bez zapisów sportowca). */
+    async copySession(sessionId: string, label: string): Promise<CoachResult<StrengthSessionRow>> {
+      const found = await readRows<StrengthSessionRow>("strength_sessions", "id", [sessionId]);
+      if (!found.ok) return found;
+      const source = found.data[0];
+      if (!source) return noAccess;
+      const copy = await this.addSession(source.program_id, source.week, label);
+      if (!copy.ok) return copy;
+      const copied = await copyPrescriptions(source.id, copy.data.id, (p) => ({ repsText: p.reps_text, loadText: p.load_text }));
+      return copied.ok ? copy : copied;
+    },
+
+    /** Kopia tygodnia (sesje i ćwiczenia, bez zapisów sportowca) z progresją (+powtórzenia, +kg) liczoną w core. */
+    async copyWeek(programId: string, fromWeek: number, toWeek: number, progression: ProgressionOptions = {}): Promise<CoachResult<StrengthSessionRow[]>> {
+      const sessions = await readRows<StrengthSessionRow>("strength_sessions", "program_id", [programId]);
+      if (!sessions.ok) return sessions;
+      const created: StrengthSessionRow[] = [];
+      for (const source of sessions.data.filter((s) => s.week === fromWeek).sort(byPosition)) {
+        const copy = await this.addSession(programId, toWeek, source.label);
+        if (!copy.ok) return copy;
+        const copied = await copyPrescriptions(source.id, copy.data.id, (p) => progressPrescription({ repsText: p.reps_text, loadText: p.load_text }, progression));
+        if (!copied.ok) return copied;
+        created.push(copy.data);
+      }
+      return ok(created);
+    },
 
     // ----- odpowiedź do zapisu sportowca (jedyny zapis w dzienniku) -----
     /** Zapisuje wyłącznie `coach_reply` dziennika ćwiczenia (id dziennika z `load`). Nie zakłada dziennika. */

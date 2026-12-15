@@ -3,6 +3,8 @@
 import { createCoachStrengthRepo, listStrengthAthletes, type StrengthAthleteLink } from "@wydolni/data/strength-coach";
 import { browserClient } from "@/lib/supabase/client";
 import type { ExecutionSource } from "./StrengthExecution";
+import type { EditorScope, EditorSource } from "./editorSource";
+import { strengthRepo } from "./data";
 
 export type CoachAthletesState =
   | { kind: "none" } // no account / signed out: nothing to show
@@ -44,4 +46,48 @@ export async function coachExecutionSource(athleteId: string): Promise<Execution
       return (await repo.setCoachReply(exerciseLogId, text)).ok;
     },
   };
+}
+
+/** Turns a refusal (no link, revoked, read-only) into an exception the editor shows as a message. */
+function must<T>(res: { ok: true; data: T } | { ok: false; reason: string }): T {
+  if (!res.ok) throw new Error(res.reason);
+  return res.data;
+}
+
+/**
+ * Plan editor scope for one linked athlete: writes go to the athlete's account through the coach repo (RLS decides;
+ * `strength_write` needed). The coach's exercise library stays on the coach's device; the athlete's history is not read.
+ */
+export async function coachEditorScope(athleteId: string): Promise<EditorScope | null> {
+  const client = browserClient();
+  if (!client) return null;
+  const { data } = await client.auth.getUser();
+  const coachId = data.user?.id;
+  if (!coachId) return null;
+  const repo = createCoachStrengthRepo(client, athleteId, coachId);
+  const source: EditorSource = {
+    listPrograms: async () => must(await repo.listPrograms()),
+    load: async (id) => must(await repo.load(id)),
+    history: async () => [],
+    library: () => strengthRepo().library(),
+    createProgram: async (input) => must(await repo.createProgram(input)),
+    updateProgram: async (id, patch) => must(await repo.updateProgram(id, patch)),
+    addSession: async (programId, week, label) => must(await repo.addSession(programId, week, label)),
+    updateSession: async (id, patch) => must(await repo.updateSession(id, patch)),
+    removeSession: async (id) => void must(await repo.removeSession(id)),
+    copySession: async (id, label) => must(await repo.copySession(id, label)),
+    copyWeek: async (programId, from, to, progression) => must(await repo.copyWeek(programId, from, to, progression)),
+    addPrescription: async (sessionId, input) => must(await repo.addPrescription(sessionId, input)),
+    updatePrescription: async (id, patch) => must(await repo.updatePrescription(id, patch)),
+    removePrescription: async (id) => void must(await repo.removePrescription(id)),
+    reorder: async (sessionId, ids) => void must(await repo.reorder(sessionId, ids)),
+    addAccessory: async (programId, week, line) => must(await repo.addAccessory(programId, week, line)),
+  };
+  return { source, athleteId };
+}
+
+/** Does the signed-in coach have `strength_write` on this athlete? (false for a read-only link or no link) */
+export async function canEditAthletePlan(athleteId: string): Promise<boolean> {
+  const state = await loadCoachAthletes();
+  return state.kind === "ok" && state.athletes.some((a) => a.athleteId === athleteId && a.canEditPlan);
 }
