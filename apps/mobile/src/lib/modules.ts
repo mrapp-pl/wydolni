@@ -1,31 +1,32 @@
 import { useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { effectiveModules, normalizeModules, type AppModule } from "@wydolni/core/app-modules";
+import { createModulesRepo } from "@wydolni/data/modules";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { store } from "./data";
 
-// Wybór modułów (bieganie, żywienie, siłownia, podopieczni). Do czasu migracji z `profiles.modules`
-// (zgłoszenie #2006, decyzja właściciela) trzymany lokalnie w telefonie; to preferencja menu, nie dane zdrowotne.
-// Klucz jak w przeglądarce (`wydolni:modules`). Wyłączony moduł tylko znika z menu — dane zostają.
-const KEY = "wydolni:modules";
+// Wybór modułów (bieganie, żywienie, siłownia, podopieczni). Po zalogowaniu na koncie (`profiles.modules` —
+// ten sam wybór co w przeglądarce), bez konta w telefonie (klucz `wydolni:modules`, jak dotąd); repo
+// `@wydolni/data/modules`. Wybór sprzed zalogowania przechodzi na konto raz. To preferencja menu, nie dane
+// zdrowotne. Wyłączony moduł tylko znika z menu — dane zostają.
 const listeners = new Set<() => void>();
 
 export async function loadModules(): Promise<AppModule[] | null> {
+  const repo = createModulesRepo(store);
+  await repo.adoptDeviceChoice().catch(() => false);
   try {
-    const raw = await AsyncStorage.getItem(KEY);
-    return raw ? normalizeModules(JSON.parse(raw)) : null;
+    return normalizeModules(await repo.get());
   } catch {
     return null;
   }
 }
 
+/** Zapis na konto (po zalogowaniu) albo w telefonie. Błąd zapisu idzie do wołającego; ekran i tak czyta to, co zapisane. */
 export async function saveModules(modules: readonly AppModule[]): Promise<void> {
   try {
-    await AsyncStorage.setItem(KEY, JSON.stringify(modules));
-  } catch {
-    // brak miejsca — wybór obowiązuje do zamknięcia aplikacji
+    await createModulesRepo(store).save(modules);
+  } finally {
+    for (const listener of listeners) listener();
   }
-  for (const listener of listeners) listener();
 }
 
 /** Wybrane moduły (null = jeszcze nie wybrano) i obowiązujące moduły (z podpowiedzią z trybu konta); `ready` po odczycie. */
