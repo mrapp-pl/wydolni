@@ -19,10 +19,15 @@ export interface LoadActivity {
   sport: string;
   unitCode?: string | null;
   race?: boolean;
+  /** RPE estimated by the caller (e.g. a strength-module session from its logged RIR); used when `rpe` is missing. */
+  estimatedRpe?: number | null;
 }
 
-/** Szacunek RPE bez oceny: start 9, akcent 7, długi 5, spokojny 3; inne treningi 4. */
-export function estimateRpe(a: Pick<LoadActivity, "unitCode" | "race">): number {
+const validRpe = (rpe: number | null) => rpe !== null && Number.isInteger(rpe) && rpe >= 1 && rpe <= 10;
+
+/** Szacunek RPE bez oceny: szacunek wywołującego (`estimatedRpe`), start 9, akcent 7, długi 5, spokojny 3; inne 4. */
+export function estimateRpe(a: Pick<LoadActivity, "unitCode" | "race" | "estimatedRpe">): number {
+  if (a.estimatedRpe !== undefined && a.estimatedRpe !== null && validRpe(a.estimatedRpe)) return a.estimatedRpe;
   if (a.race) return 9;
   const unit = a.unitCode ? getUnit(a.unitCode) : undefined;
   if (unit?.quality) return 7;
@@ -30,8 +35,6 @@ export function estimateRpe(a: Pick<LoadActivity, "unitCode" | "race">): number 
   if (unit?.category === "E") return 3;
   return 4;
 }
-
-const validRpe = (rpe: number | null) => rpe !== null && Number.isInteger(rpe) && rpe >= 1 && rpe <= 10;
 
 /** Wartość RPE po dotknięciu `picked`: ponowne dotknięcie zaznaczonej wartości czyści ocenę (null); poza 1–10 bez zmian. */
 export function rpeAfterPick(current: number | null, picked: number): number | null {
