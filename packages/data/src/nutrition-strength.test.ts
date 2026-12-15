@@ -7,7 +7,7 @@ import { resolveNutritionDay } from "./nutrition-day";
 import { memoryStore } from "./store";
 import { createStrengthRepo } from "./strength";
 import { strengthMinutesByDay } from "./strength-calendar";
-import type { Tables } from "./types";
+import type { Tables } from "@wydolni/db";
 
 const DAY = "2026-12-10";
 const settings = { id: "s", user_id: "local", sex: "male", birth_year: 1990, height_cm: 180, weight_kg: 80, deficit_per_day: 0 } as unknown as Tables<"nutrition_settings">;
