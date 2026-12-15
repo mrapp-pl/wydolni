@@ -19,6 +19,13 @@ type Props = { data: DayData; repos: Repos; health: boolean };
 const fuelAmount = (n: { loggedG: number | null; targetG: number }) =>
   n.loggedG === null || n.loggedG <= 0 ? t("nutrition.weekSummary.fuel.none") : t("nutrition.weekSummary.fuel.amount", { logged: fmt(n.loggedG, 0), target: fmt(n.targetG, 0) });
 
+/** Strength-only days show protein alone; a hard run plus strength names both (#2104). */
+function fuelLine(r: FuelRow, day: string): string {
+  if (r.focus === "strength" || r.kind === null) return t("nutrition.weekSummary.fuel.lineStrength", { day, protein: fuelAmount(r.protein) });
+  const params = { day, kind: kindLabel(r.kind).toLowerCase(), carbs: fuelAmount(r.carbs), protein: fuelAmount(r.protein) };
+  return t(r.focus === "both" ? "nutrition.weekSummary.fuel.lineBoth" : "nutrition.weekSummary.fuel.line", params);
+}
+
 function FuelRows({ rows }: { rows: FuelRow[] }) {
   const hint = t(`nutrition.weekSummary.fuel.${fuelHintKey(rows)}`);
   return (
@@ -27,7 +34,7 @@ function FuelRows({ rows }: { rows: FuelRow[] }) {
       <ul className="flex flex-col gap-1 text-sm text-ink">
         {rows.map((r) => (
           <li key={r.day}>
-            {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day, { weekday: "short", day: "numeric", month: "numeric" }), kind: kindLabel(r.kind).toLowerCase(), carbs: fuelAmount(r.carbs), protein: fuelAmount(r.protein) })}
+            {fuelLine(r, dayLabel(r.day, { weekday: "short", day: "numeric", month: "numeric" }))}
           </li>
         ))}
       </ul>

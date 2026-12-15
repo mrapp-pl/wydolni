@@ -611,6 +611,9 @@ export const plNutrition = {
     fuel: {
       title: "Paliwo na ważne dni",
       line: "{day} ({kind}): węglowodany {carbs}, białko {protein}",
+      /** strength session only (#2104): protein is what is checked; carbs are not judged */
+      lineStrength: "{day} (siłownia): białko {protein}",
+      lineBoth: "{day} ({kind} + siłownia): węglowodany {carbs}, białko {protein}",
       amount: "{logged} z {target} g",
       none: "brak zapisu",
       ok: "w normie",
@@ -618,7 +621,7 @@ export const plNutrition = {
       hintCarbs: "Rozważ więcej węglowodanów przed takim dniem.",
       hintProtein: "Rozważ więcej białka po takim dniu.",
       hintBoth: "Rozważ więcej węglowodanów przed takim dniem i białka po nim.",
-      allOk: "Zapisane jedzenie na dni akcentów pokrywa cel.",
+      allOk: "Zapisane jedzenie na ważne dni treningowe pokrywa cel.",
     },
     observations: "Obserwacje z tego tygodnia",
     obs: {

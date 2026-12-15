@@ -135,11 +135,17 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
               {current.fuel.map((r) => {
                 const amount = (n: { loggedG: number | null; targetG: number }) =>
                   n.loggedG === null || n.loggedG <= 0 ? t("nutrition.weekSummary.fuel.none") : t("nutrition.weekSummary.fuel.amount", { logged: fmt(n.loggedG, 0), target: fmt(n.targetG, 0) });
-                return (
-                  <AppText key={r.day}>
-                    {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day), kind: t(`nutrition.dayKind.${r.kind}`).toLowerCase(), carbs: amount(r.carbs), protein: amount(r.protein) })}
-                  </AppText>
-                );
+                // Strength-only days show protein alone; a hard run plus strength names both (#2104).
+                const text =
+                  r.focus === "strength" || r.kind === null
+                    ? t("nutrition.weekSummary.fuel.lineStrength", { day: dayLabel(r.day), protein: amount(r.protein) })
+                    : t(r.focus === "both" ? "nutrition.weekSummary.fuel.lineBoth" : "nutrition.weekSummary.fuel.line", {
+                        day: dayLabel(r.day),
+                        kind: t(`nutrition.dayKind.${r.kind}`).toLowerCase(),
+                        carbs: amount(r.carbs),
+                        protein: amount(r.protein),
+                      });
+                return <AppText key={r.day}>{text}</AppText>;
               })}
               <AppText variant="caption" tone="muted">
                 {t(`nutrition.weekSummary.fuel.${fuelHintKey(current.fuel)}`)}

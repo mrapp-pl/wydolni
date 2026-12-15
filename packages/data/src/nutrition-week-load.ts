@@ -8,7 +8,10 @@ import { mealTotals } from "@wydolni/core/meals";
 import { isLongOrHardSession } from "@wydolni/core/recovery-meal";
 import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, runRestIntake, type RunRestIntake, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { type Observation, longRunDominance, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
+import { isModuleOn } from "@wydolni/core/app-modules";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
+import { createModulesRepo } from "./modules";
+import { strengthCalendarDays } from "./strength-calendar";
 import type { NutritionRepo } from "./nutrition";
 import { RUN_SPORTS, type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
 import type { KeyValueStore } from "./store";
@@ -60,13 +63,14 @@ export async function loadWeekSummary(
   const [from, to] = [dates[0] ?? data.day, dates[6] ?? data.day];
   // Weekend vs weekday needs ~4 weeks of meals: the 3 weeks before the shown one, then the shown week itself.
   const earlierDates = Array.from({ length: 21 }, (_, i) => addDays(from, i - 21));
-  const [earlierMeals, mealsByDay, activities, prevActivities, rampActivities, goal] = await Promise.all([
+  const [earlierMeals, mealsByDay, activities, prevActivities, rampActivities, goal, strengthDone] = await Promise.all([
     Promise.all(earlierDates.map((d) => nutrition.mealsForDay(d))),
     Promise.all(dates.map((d) => nutrition.mealsForDay(d))),
     nutrition.activitiesBetween(from, to),
     nutrition.activitiesBetween(addDays(from, -7), addDays(from, -1)),
     nutrition.activitiesBetween(addDays(from, -28), addDays(from, -1)),
     health && data.goalFrom !== null ? activeGoalEnergy(store, localDay()) : Promise.resolve(null),
+    strengthDoneDays(store, from, to),
   ]);
   const today = localDay();
   // The last 7 days ending today can start in the previous week: read those meals separately (local reads only).
@@ -103,6 +107,7 @@ export async function loadWeekSummary(
         kind: resolved.kind,
         logged: meals.length > 0 && !isOpenDay(date, today) ? { kcal: eaten.kcal, carbsG: eaten.carbsG, proteinG: eaten.proteinG } : null,
         target: fuelTargetFromMacros(resolved.target.macros),
+        strength: strengthDone.has(date),
       });
     }
     return {
@@ -158,4 +163,14 @@ export async function loadWeekSummary(
       })
     : [];
   return { week: from, value, observations, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: loggingCoverage(days.filter((d) => d.logged).map((d) => d.date), to).missingForSummary, coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest };
+}
+
+/** Days with a completed, dated strength session — only while the strength module is on (off = fuel check unchanged). */
+async function strengthDoneDays(store: KeyValueStore, from: string, to: string): Promise<Set<string>> {
+  try {
+    if (!isModuleOn(await createModulesRepo(store).get(), "strength")) return new Set();
+    return new Set((await strengthCalendarDays(store, from, to)).filter((d) => d.done).map((d) => d.day));
+  } catch {
+    return new Set();
+  }
 }
