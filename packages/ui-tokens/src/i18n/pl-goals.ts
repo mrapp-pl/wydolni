@@ -360,6 +360,14 @@ export const plGoals = {
       none: "Za mało danych na obserwacje. Zapisz coś z co najmniej 3 dni tygodnia (trening, wagę, sen albo kroki).",
       note: "To obserwacje z Twoich zapisów, nie ocena zdrowia.",
     },
+    efficiency: {
+      title: "Wydolność tlenowa (8 tygodni)",
+      higher: "Na podobnym tętnie biegasz o ok. {pct}% szybciej niż na początku tych 8 tygodni.",
+      lower: "Na podobnym tętnie biegasz o ok. {pct}% wolniej niż na początku tych 8 tygodni.",
+      similar: "Na podobnym tętnie biegasz w podobnym tempie jak na początku tych 8 tygodni.",
+      barsLabel: "Prędkość na uderzenie serca w spokojnych biegach, tydzień po tygodniu",
+      note: "Tylko spokojne biegi z tętnem, od 20 minut. Upał, podbiegi i zmęczenie też zmieniają ten wynik — to opis, nie ocena.",
+    },
     deltas: {
       title: "Na tle poprzedniego tygodnia",
       kcal: "Średnio kcal: {value} ({delta} kcal{pct})",

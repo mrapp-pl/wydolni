@@ -1,7 +1,7 @@
 // Efficiency factor (EF): running speed per heartbeat = speed [m/min] / average heart rate [bpm].
 // A higher EF at a similar effort means more speed for the same heart rate. Two runs can be compared.
 
-import { addDays } from "./calendar";
+import { addDays, startOfWeek } from "./calendar";
 
 export const EFFICIENCY_RANGE = {
   paceSPerKm: { min: 120, max: 1200 },
@@ -103,4 +103,83 @@ export function efficiencyVsRecent(current: EfficiencyRun, recent: readonly Effi
 
 function windowStart(date: string, days: number): string {
   return addDays(date, -days);
+}
+
+// ── Aerobic efficiency over a training block (#2147) ───────────────────────────
+
+/** Rules of the 8-week efficiency trend from easy runs. */
+export const EF_TREND = {
+  weeks: 8,
+  /** weeks with at least one usable easy run needed before anything is shown */
+  minWeeks: 6,
+  /** easy runs shorter than this are ignored (warm-up heart rate distorts short runs) */
+  minDurationS: 1200,
+  /** an untagged run counts as easy with RPE at or below this */
+  maxEasyRpe: 4,
+  /** weeks compared at each end of the block */
+  edgeWeeks: 3,
+} as const;
+
+export interface EfficiencyTrendRun {
+  /** local date, YYYY-MM-DD */
+  date: string;
+  distanceM: number;
+  durationS: number;
+  avgHeartRateBpm: number | null;
+  rpe?: number | null;
+  /** catalog category of the logged unit ("E" = easy), when known */
+  unitCategory?: string | null;
+}
+
+export interface EfficiencyTrend {
+  /** oldest first; `ef` = weekly median EF of the usable easy runs, null for a week without one */
+  weeks: { weekStart: string; ef: number | null; runs: number }[];
+  /** last `edgeWeeks` usable weeks vs the first ones, percent, 0.1 (positive = more speed per heartbeat) */
+  changePercent: number;
+  kind: "higher" | "lower" | "similar";
+}
+
+/** Easy run: catalog category E, or (untagged) RPE at or below `EF_TREND.maxEasyRpe`. Unknown intensity is not easy. */
+export function isEasyForEfficiency(run: Pick<EfficiencyTrendRun, "rpe" | "unitCategory">): boolean {
+  if (run.unitCategory) return run.unitCategory === "E";
+  return typeof run.rpe === "number" && Number.isFinite(run.rpe) && run.rpe >= 1 && run.rpe <= EF_TREND.maxEasyRpe;
+}
+
+/**
+ * Weekly median efficiency factor of easy runs (with heart rate, ≥ 20 min) over the `weeks` weeks ending with the week
+ * of `today`, and the change between the first and the last `edgeWeeks` weeks that have a value (raw speed per
+ * heartbeat, so rounding does not distort it). Null with fewer than `minWeeks` usable weeks. Description only:
+ * heat, hills and fatigue move the number too.
+ */
+export function efficiencyTrend(runs: readonly EfficiencyTrendRun[], today: string, weeks: number = EF_TREND.weeks): EfficiencyTrend | null {
+  const T = EF_TREND;
+  const firstMonday = addDays(startOfWeek(today), -7 * (weeks - 1));
+  const raw = (r: EfficiencyTrendRun) => 60000 / ((r.durationS / r.distanceM) * 1000) / (r.avgHeartRateBpm as number);
+  const usable = runs.filter(
+    (r) =>
+      r.date >= firstMonday &&
+      r.date <= today &&
+      r.durationS >= T.minDurationS &&
+      r.distanceM > 0 &&
+      r.avgHeartRateBpm !== null &&
+      isEasyForEfficiency(r) &&
+      efficiencyFactor((r.durationS / r.distanceM) * 1000, r.avgHeartRateBpm) !== null,
+  );
+  const rows = Array.from({ length: weeks }, (_, i) => {
+    const weekStart = addDays(firstMonday, i * 7);
+    const end = addDays(weekStart, 6);
+    const inWeek = usable.filter((r) => r.date >= weekStart && r.date <= end).map(raw);
+    return { weekStart, raw: inWeek.length > 0 ? median(inWeek) : null, runs: inWeek.length };
+  });
+  const valued = rows.filter((w): w is { weekStart: string; raw: number; runs: number } => w.raw !== null);
+  if (valued.length < T.minWeeks) return null;
+  const n = Math.min(T.edgeWeeks, Math.floor(valued.length / 2));
+  const first = median(valued.slice(0, n).map((w) => w.raw));
+  const last = median(valued.slice(-n).map((w) => w.raw));
+  const changePercent = Math.round((last / first - 1) * 1000) / 10;
+  return {
+    weeks: rows.map((w) => ({ weekStart: w.weekStart, ef: w.raw === null ? null : round2(w.raw), runs: w.runs })),
+    changePercent,
+    kind: Math.abs(changePercent) <= EF_SIMILAR_BAND_PERCENT ? "similar" : changePercent > 0 ? "higher" : "lower",
+  };
 }
