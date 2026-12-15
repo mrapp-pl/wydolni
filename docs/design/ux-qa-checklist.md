@@ -51,6 +51,22 @@ Baseline at 390 px (seeded, `main` on 2026-12-15; "cards" = top-level `Card` sur
 
 Stage A/B panel PRs paste the same table for the screens they touch (before/after).
 
+### Phone app with data (Expo web)
+
+The cloud cannot run the native app, but Expo web renders the same screens. The phone keeps local data under the same
+keys as the web panel, so the same seed works:
+
+```
+cd apps/mobile && CI=1 BROWSER=none npx expo start --web --port 8098     # no file watching with CI=1: restart after edits
+PHONE_URL=http://127.0.0.1:8098 pnpm --filter @wydolni/web e2e phone-seeded
+PHONE_URL=http://127.0.0.1:8098 FONT_SCALE=2 pnpm --filter @wydolni/web e2e phone-seeded   # 200 % text (#1746)
+```
+
+Dziś, Jedzenie, Kalendarz and Trendy at 390 / 390 dark / 320 px go to `apps/web/test-results/phone-seeded/`; the spec fails
+on a blank screen, horizontal overflow or a target under 44 px. Web-only differences: `adjustsFontSizeToFit` does not
+shrink text on web (a one-line number may show "…"), and the bottom-bar labels sit in a 10 px high box. Native gestures,
+haptics and the camera still need a device (decision 88).
+
 ## 4. Manual checks
 
 - Tap targets of at least 44 px for primary actions; focus ring visible; pressed state on touch.
