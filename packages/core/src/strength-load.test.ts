@@ -8,9 +8,10 @@ import {
   STRENGTH_LOAD_RULES,
   strengthLoadActivities,
   strengthSessionDay,
+  withoutJournalDuplicates,
 } from "./strength-load";
 import type { SessionItem } from "./strength-session";
-import { estimateRpe, loadSeries, sessionLoad } from "./training-load";
+import { estimateRpe, loadSeries, runLoadStatus, sessionLoad } from "./training-load";
 
 function rx(over: Partial<StrengthPrescription> = {}): StrengthPrescription {
   return {
@@ -179,5 +180,28 @@ describe("isHeavyStrengthSession / heavyStrengthDays", () => {
     const a = { session: { plannedOn: null }, items: heavy(1) };
     const b = { session: { plannedOn: "2026-12-01" }, items: [{ prescription: rx({ sets: 8, rir: "rir0" }), log: log([], { loggedAt: "2026-12-01T09:00:00Z" }) }] };
     expect(heavyStrengthDays([a, light, b, a])).toEqual(["2026-12-01", "2026-12-07"]);
+  });
+});
+
+describe("runLoadStatus with strength sessions (#2100)", () => {
+  it("adds module sessions to the run totals and leaves the result unchanged without them", () => {
+    const runs = Array.from({ length: 20 }, (_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, "0")}`, durationS: 2400 }));
+    const plain = runLoadStatus(runs, "2026-12-20");
+    expect(runLoadStatus(runs, "2026-12-20", [])).toEqual(plain);
+    const gym = strengthLoadActivities([{ session: { plannedOn: null }, items: [{ prescription: rx(), log: log(threeSets(), { loggedAt: "2026-12-19T17:00:00Z" }) }] }]);
+    const withGym = runLoadStatus(runs, "2026-12-20", gym);
+    expect(withGym.fatigue).toBeGreaterThan(plain.fatigue);
+  });
+});
+
+describe("withoutJournalDuplicates", () => {
+  it("drops module rows only on days with a journal strength activity", () => {
+    const rows = [{ date: "2026-12-01" }, { date: "2026-12-02" }, { date: "2026-12-03" }];
+    const journal = [
+      { date: "2026-12-01", sport: "strength" },
+      { date: "2026-12-02", sport: "run" },
+    ];
+    expect(withoutJournalDuplicates(rows, journal)).toEqual([{ date: "2026-12-02" }, { date: "2026-12-03" }]);
+    expect(withoutJournalDuplicates(rows, [])).toEqual(rows);
   });
 });

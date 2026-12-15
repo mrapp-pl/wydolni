@@ -27,6 +27,7 @@ import {
 import { ADD_WORKOUT_HASH } from "@/components/journal/links";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
+import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
@@ -140,6 +141,7 @@ function useGreeting(): string {
  */
 export function DashboardScreen() {
   const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
+  const strengthLoad = useStrengthLoad(28);
   const { states } = useConsents();
   const greeting = useGreeting();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
@@ -245,7 +247,7 @@ export function DashboardScreen() {
         <>
           <GoalTiles tiles={tiles} missing={missing} />
 
-          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
+          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)} /> : null}
 
           {showRun ? <ReluctanceCard /> : null}
 

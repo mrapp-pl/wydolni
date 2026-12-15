@@ -22,6 +22,7 @@ import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { BreakReturnCard } from "@/components/plan/BreakReturnCard";
 import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
+import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { runLoadStatus } from "@wydolni/core/training-load";
@@ -92,6 +93,7 @@ async function load(today: string) {
 export default function TodayScreen() {
   const { c } = useAppTheme();
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
+  const strengthLoad = useStrengthLoad(28);
   const [firstRunSkipped, setFirstRunSkipped] = useState<boolean | null>(null);
   const [streakHelpOpen, setStreakHelpOpen] = useState(false);
   const [breakShown, setBreakShown] = useState(false);
@@ -193,7 +195,7 @@ export default function TodayScreen() {
       <StrengthTodayCard />
       <TodayFoodCard today={today} />
       <YesterdayNudgeCard today={today} />
-      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
+      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)} /> : null}
       {data.wellnessRows ? <MoodCard today={today} /> : null}
       {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
       {data.wellnessRows ? <StepsWeekCard today={today} /> : null}

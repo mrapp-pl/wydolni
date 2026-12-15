@@ -186,24 +186,34 @@ export interface StrengthLoadSession {
 
 /**
  * Module sessions as `LoadActivity` rows: sport `strength`, `rpe` null and the RIR-based effort in `estimatedRpe`, so
- * `sessionLoad` gives minutes × that effort and counts the session as estimated. Sessions with nothing done or without a day
- * are left out. Dedupe: a day that already has a journal activity with sport `strength` keeps the journal entry
- * only (the user logged the same session twice).
+ * `sessionLoad` gives minutes × that effort and counts the session as estimated. Sessions with nothing done or without
+ * a day are left out. With `journal`, duplicates are dropped (see `withoutJournalDuplicates`). Sorted by day.
  */
 export function strengthLoadActivities(
   sessions: readonly StrengthLoadSession[],
   journal: readonly Pick<LoadActivity, "date" | "sport">[] = [],
 ): LoadActivity[] {
-  const journalStrengthDays = new Set(journal.filter((a) => a.sport === "strength").map((a) => a.date));
   const out: LoadActivity[] = [];
   for (const { session, items } of sessions) {
     const est = estimateStrengthSession(items);
     if (est.sets === 0) continue;
     const date = strengthSessionDay(session, items);
-    if (date === null || journalStrengthDays.has(date)) continue;
+    if (date === null) continue;
     out.push({ date, durationS: est.minutes * 60, rpe: null, sport: "strength", unitCode: null, race: false, estimatedRpe: est.rpe });
   }
-  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return withoutJournalDuplicates(out, journal).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+/**
+ * Dedupe: a day that already has a journal activity with sport `strength` keeps the journal entry only (the user
+ * logged the same session twice), so module rows on that day are dropped.
+ */
+export function withoutJournalDuplicates<T extends Pick<LoadActivity, "date">>(
+  moduleRows: readonly T[],
+  journal: readonly Pick<LoadActivity, "date" | "sport">[],
+): T[] {
+  const journalStrengthDays = new Set(journal.filter((a) => a.sport === "strength").map((a) => a.date));
+  return moduleRows.filter((r) => !journalStrengthDays.has(r.date));
 }
 
 /** Local days with a heavy module session (`isHeavyStrengthSession`), sorted and unique — input of `strengthBeforeKeyRun`. */

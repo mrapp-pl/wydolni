@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calendarTrainingFacts } from "./calendar-training";
 import { memoryStore } from "./store";
 import { createStrengthRepo } from "./strength";
-import { heavyStrengthDaysIn, strengthCalendarDays } from "./strength-calendar";
+import { heavyStrengthDaysIn, strengthCalendarDays, strengthLoadIn } from "./strength-calendar";
 
 async function seeded() {
   const store = memoryStore();
@@ -70,5 +70,23 @@ describe("heavyStrengthDaysIn (#2102)", () => {
     const archived = await heavyProgram(0);
     await archived.repo.updateProgram(archived.program.id, { status: "archived" });
     expect(await heavyStrengthDaysIn(archived.store, "2026-11-25", "2026-12-14")).toEqual([]);
+  });
+});
+
+describe("strengthLoadIn (#2100)", () => {
+  it("returns estimated strength load rows for sessions trained inside the range", async () => {
+    const { store, repo, hip } = await seeded();
+    await repo.logSet(hip.id, { set_no: 1 });
+    await repo.logSet(hip.id, { set_no: 2 });
+    const rows = await strengthLoadIn(store, "2026-11-25", "2026-12-14");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ date: "2026-12-01", sport: "strength", rpe: null });
+    expect(rows[0]?.durationS).toBeGreaterThan(0);
+    expect(await strengthLoadIn(store, "2026-12-02", "2026-12-14")).toEqual([]);
+  });
+
+  it("is empty when nothing was logged", async () => {
+    const { store } = await seeded();
+    expect(await strengthLoadIn(store, "2026-11-01", "2027-01-31")).toEqual([]);
   });
 });

@@ -154,9 +154,14 @@ export function loadStatus(series: LoadSeries): LoadStatus {
 
 /**
  * Load status for `today` from per-day run totals (date + seconds), e.g. the phone/web `executed` list.
- * RPE is unknown there, so every session load is estimated. Empty input -> `noData`.
+ * RPE is unknown there, so every session load is estimated. `extra` adds other sessions as they are (e.g. strength
+ * module sessions from `strengthLoadActivities`). Empty input -> `noData`.
  */
-export function runLoadStatus(days: readonly { date: string; durationS: number }[], today: string): LoadStatus {
+export function runLoadStatus(
+  days: readonly { date: string; durationS: number }[],
+  today: string,
+  extra: readonly LoadActivity[] = [],
+): LoadStatus {
   const activities: LoadActivity[] = days.map((d) => ({ date: d.date, durationS: d.durationS, rpe: null, sport: "run" }));
-  return loadStatus(loadSeries(activities, addDays(today, -27), today));
+  return loadStatus(loadSeries([...activities, ...extra], addDays(today, -27), today));
 }
