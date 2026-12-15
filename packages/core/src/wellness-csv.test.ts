@@ -92,3 +92,73 @@ describe("wellnessToCsv", () => {
     expect(wellnessToCsv([])).toBe("\uFEFFdata;waga kg;sen h;tętno spoczynkowe bpm;HRV ms\r\n");
   });
 });
+
+describe("device exports (#2105)", () => {
+  it("Oura: summary_date, sleep in seconds, lowest heart rate, average HRV; other columns listed as skipped", () => {
+    const text = [
+      "summary_date,score,total_sleep_duration,lowest_heart_rate,average_hrv,temperature_delta",
+      "2026-12-01,82,27000,48,61,-0.1",
+      "2026-12-02,75,25230,50,,0.2",
+    ].join("\n");
+    const r = mapWellnessCsv(text);
+    expect(r.layout).toBe("oura");
+    expect(r.ignoredColumns).toEqual(["score", "temperature_delta"]);
+    expect(r.errors).toEqual([]);
+    const p = previewWellnessCsv(text, []);
+    expect(p.layout).toBe("oura");
+    expect(p.preview.rows.map((x) => [x.day, x.sleep_minutes, x.resting_hr, x.hrv_ms])).toEqual([
+      ["2026-12-01", 450, 48, 61],
+      ["2026-12-02", 421, 50, undefined],
+    ]);
+  });
+
+  it("Oura API style: `day` and an ISO timestamp with a zone go to the Warsaw day", () => {
+    const text = "day,total_sleep_duration,average_hrv\n2026-12-01T23:30:00Z,28800,58\n";
+    const p = previewWellnessCsv(text, []);
+    expect(p.preview.rows[0]).toMatchObject({ day: "2026-12-02", sleep_minutes: 480, hrv_ms: 58 });
+  });
+
+  it("Withings weight file: quoted headers with units and a local timestamp", () => {
+    const text = [
+      'Date,"Weight (kg)","Fat mass (kg)","Bone mass (kg)","Muscle mass (kg)","Hydration (kg)",Comments',
+      '"2026-12-01 07:32:10",72.40,14.1,3.0,55.2,40.1,',
+      '"2026-12-02 07:30:00",72.15,,,,,',
+    ].join("\n");
+    const r = mapWellnessCsv(text);
+    expect(r.layout).toBe("withings");
+    expect(r.ignoredColumns).toEqual(["Fat mass (kg)", "Bone mass (kg)", "Muscle mass (kg)", "Hydration (kg)", "Comments"]);
+    expect(previewWellnessCsv(text, []).preview.rows.map((x) => [x.day, x.weight_kg])).toEqual([["2026-12-01", 72.4], ["2026-12-02", 72.2]]);
+  });
+
+  it("Withings sleep file: night on the wake-up day (`to`), duration in seconds", () => {
+    const text = "from,to,light (s),deep (s),rem (s),awake (s),duration (s)\n2026-12-01 23:10,2026-12-02 06:40,12000,6000,5400,600,23400\n";
+    const r = mapWellnessCsv(text);
+    expect(r.layout).toBe("withings");
+    expect(previewWellnessCsv(text, []).preview.rows[0]).toMatchObject({ day: "2026-12-02", sleep_minutes: 390 });
+  });
+
+  it("Fitbit: body file (Date, Weight, BMI, Fat) and sleep file (Start/End Time, Minutes Asleep)", () => {
+    const body = "Date,Weight,BMI,Fat\n2026-12-01,71.2,22.4,18\n";
+    const rb = mapWellnessCsv(body);
+    expect(rb.layout).toBe("fitbit");
+    expect(rb.ignoredColumns).toEqual(["BMI", "Fat"]);
+    expect(previewWellnessCsv(body, []).preview.rows[0]).toMatchObject({ day: "2026-12-01", weight_kg: 71.2 });
+
+    const sleep = "Start Time,End Time,Minutes Asleep,Minutes Awake,Number of Awakenings,Time in Bed\n2026-12-01 23:05,2026-12-02 06:50,421,44,3,465\n";
+    const rs = mapWellnessCsv(sleep);
+    expect(rs.layout).toBe("fitbit");
+    expect(previewWellnessCsv(sleep, []).preview.rows[0]).toMatchObject({ day: "2026-12-02", sleep_minutes: 421 });
+  });
+
+  it("generic files are unchanged: layout generic, nothing skipped", () => {
+    const r = mapWellnessCsv("Data;Waga;Sen;Tętno spoczynkowe;HRV\n2026-12-01;72,4;7:30;52;60\n");
+    expect(r.layout).toBe("generic");
+    expect(r.ignoredColumns).toEqual([]);
+    expect(r.records).toHaveLength(4);
+  });
+
+  it("a duplicate day keeps the last value, as before", () => {
+    const text = "summary_date,total_sleep_duration\n2026-12-01,27000\n2026-12-01,28800\n";
+    expect(previewWellnessCsv(text, []).preview.rows).toEqual([expect.objectContaining({ day: "2026-12-01", sleep_minutes: 480 })]);
+  });
+});

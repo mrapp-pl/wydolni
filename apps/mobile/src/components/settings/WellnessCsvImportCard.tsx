@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { type HealthImportPreview, type PreviewField, wellnessValuesFromRow } from "@wydolni/core/health-import-preview";
-import { previewWellnessCsv, type WellnessCsvRowError } from "@wydolni/core/wellness-csv";
+import { previewWellnessCsv, type WellnessCsvLayout, type WellnessCsvRowError } from "@wydolni/core/wellness-csv";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey, type PluralKey } from "@wydolni/ui-tokens/i18n";
@@ -22,7 +22,7 @@ const LISTED_DAYS = 5;
 type State =
   | { kind: "idle" }
   | { kind: "reading" }
-  | { kind: "preview"; preview: HealthImportPreview; errors: WellnessCsvRowError[] }
+  | { kind: "preview"; preview: HealthImportPreview; errors: WellnessCsvRowError[]; layout: WellnessCsvLayout; ignoredColumns: string[] }
   | { kind: "saving" }
   | { kind: "saved"; days: number }
   | { kind: "error"; message: string };
@@ -43,7 +43,7 @@ export function WellnessCsvImportCard({ onSaved }: { onSaved?: () => void } = {}
       const existing = await repo.range("0000-01-01", "9999-12-31");
       const result = previewWellnessCsv(file.text, existing);
       if (result.fileError) return setState({ kind: "error", message: t(`${P}.fileError.${result.fileError}` as MessageKey) });
-      setState({ kind: "preview", preview: result.preview, errors: result.errors });
+      setState({ kind: "preview", preview: result.preview, errors: result.errors, layout: result.layout, ignoredColumns: result.ignoredColumns });
     } catch {
       setState({ kind: "error", message: t(`${P}.unreadable` as MessageKey) });
     }
@@ -72,18 +72,29 @@ export function WellnessCsvImportCard({ onSaved }: { onSaved?: () => void } = {}
         {state.kind === "error" ? <ErrorText>{state.message}</ErrorText> : null}
         {state.kind === "saved" ? <AppText tone="ok" accessibilityLiveRegion="polite">{t(`${G}.saved` as MessageKey, { days: state.days })}</AppText> : null}
         {state.kind === "preview" ? (
-          <Preview preview={state.preview} errors={state.errors} onConfirm={() => void confirm(state.preview)} onCancel={() => setState({ kind: "idle" })} />
+          <Preview preview={state.preview} errors={state.errors} note={sourceNote(state.layout, state.ignoredColumns)} onConfirm={() => void confirm(state.preview)} onCancel={() => setState({ kind: "idle" })} />
         ) : null}
       </View>
     </Card>
   );
 }
 
-function Preview({ preview, errors, onConfirm, onCancel }: { preview: HealthImportPreview; errors: WellnessCsvRowError[]; onConfirm: () => void; onCancel: () => void }) {
+/** "Rozpoznany plik: Oura. Pominięte kolumny …" — empty for a plain file with only known columns. */
+function sourceNote(layout: WellnessCsvLayout, ignored: readonly string[]): string {
+  return [
+    layout !== "generic" ? t(`${P}.recognized` as MessageKey, { source: t(`${P}.layout.${layout}` as MessageKey) }) : "",
+    ignored.length > 0 ? t(`${P}.ignoredColumns` as MessageKey, { names: ignored.join(", ") }) : "",
+  ]
+    .filter((x) => x !== "")
+    .join(" ");
+}
+
+function Preview({ preview, errors, note, onConfirm, onCancel }: { preview: HealthImportPreview; errors: WellnessCsvRowError[]; note: string; onConfirm: () => void; onCancel: () => void }) {
   const listed = preview.overwrites.slice(0, LISTED_DAYS).map((o) => `${o.day} (${o.fields.map(fieldName).join(", ")})`);
   return (
     <View style={{ gap: space.md }}>
       <AppText variant="label">{t(`${G}.previewTitle` as MessageKey)}</AppText>
+      {note !== "" ? <AppText tone="muted">{note}</AppText> : null}
       {preview.days === 0 ? (
         <Notice>
           <AppText>{t(`${G}.noData` as MessageKey)}</AppText>

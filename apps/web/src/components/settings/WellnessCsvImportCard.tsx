@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { previewWellnessCsv, type WellnessCsvRowError } from "@wydolni/core/wellness-csv";
+import { previewWellnessCsv, type WellnessCsvLayout, type WellnessCsvRowError } from "@wydolni/core/wellness-csv";
 import type { HealthImportPreview } from "@wydolni/core/health-import-preview";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -18,7 +18,7 @@ const MAX_LISTED_ERRORS = 20;
 
 type State =
   | { kind: "idle" }
-  | { kind: "preview"; preview: HealthImportPreview; errors: WellnessCsvRowError[] }
+  | { kind: "preview"; preview: HealthImportPreview; errors: WellnessCsvRowError[]; layout: WellnessCsvLayout; ignoredColumns: string[] }
   | { kind: "saving" }
   | { kind: "saved"; days: number }
   | { kind: "error"; message: string };
@@ -52,7 +52,7 @@ export function WellnessCsvImportCard() {
         setState({ kind: "error", message: t(`${P}.fileError.${result.fileError}` as MessageKey) });
         return;
       }
-      setState({ kind: "preview", preview: result.preview, errors: result.errors });
+      setState({ kind: "preview", preview: result.preview, errors: result.errors, layout: result.layout, ignoredColumns: result.ignoredColumns });
     } catch {
       setState({ kind: "error", message: t(`${P}.unreadable` as MessageKey) });
     }
@@ -106,6 +106,16 @@ export function WellnessCsvImportCard() {
           {state.kind === "saved" ? <Notice tone="ok">{t("settings.connections.garminImport.saved", { days: state.days })}</Notice> : null}
           {state.kind === "preview" ? (
             <>
+              {state.layout !== "generic" || state.ignoredColumns.length > 0 ? (
+                <p className="text-sm text-muted" data-testid="wellness-csv-source">
+                  {[
+                    state.layout !== "generic" ? t(`${P}.recognized` as MessageKey, { source: t(`${P}.layout.${state.layout}` as MessageKey) }) : "",
+                    state.ignoredColumns.length > 0 ? t(`${P}.ignoredColumns` as MessageKey, { names: state.ignoredColumns.join(", ") }) : "",
+                  ]
+                    .filter((x) => x !== "")
+                    .join(" ")}
+                </p>
+              ) : null}
               <ImportPreview
                 preview={state.preview}
                 unrecognized={[]}

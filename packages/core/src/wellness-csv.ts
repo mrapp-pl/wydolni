@@ -1,6 +1,8 @@
 // Wellness import from CSV (weight, sleep, resting HR, HRV by day): pure mapping, no I/O, nothing is written here.
 // Scale apps and hand-kept spreadsheets export CSV; the result feeds the existing preview-and-confirm flow.
+// Device exports (Oura, Withings, Fitbit) are recognised by their own column names and units (issue #2105).
 
+import { warsawLocalDate } from "./activity-model";
 import { detectDelimiter, norm, parseDay, parseNumber, splitRows } from "./csv-util";
 import { HEALTH_LIMITS, type HealthRecord } from "./health-import";
 import { buildHealthImportPreview, type HealthImportPreview } from "./health-import-preview";
@@ -21,24 +23,60 @@ export interface WellnessCsvRowError {
 
 export type WellnessCsvFileError = "empty" | "no_header" | "no_day_column" | "no_value_columns" | "too_many_rows";
 
+/** Which export the header looks like; `generic` = the plain Polish/English layout. */
+export type WellnessCsvLayout = "generic" | "oura" | "withings" | "fitbit";
+
 export interface WellnessCsvResult {
   records: HealthRecord[];
   errors: WellnessCsvRowError[];
   fileError: WellnessCsvFileError | null;
   delimiter: ";" | "," | "\t" | null;
+  layout: WellnessCsvLayout;
+  /** header names (as in the file) that Wydolni does not store; shown in the preview as skipped */
+  ignoredColumns: string[];
 }
 
 type Field = "day" | "weight" | "sleep" | "restingHr" | "hrv";
 
+// Order matters inside a list only for readability: the first header (left to right) matching any alias wins,
+// except `day`, where the aliases are tried in this order (a sleep export has both a start and an end time —
+// the night belongs to the day you wake up).
 const ALIASES: Record<Field, readonly string[]> = {
-  day: ["data", "dzien", "date", "day"],
+  day: ["data", "dzien", "date", "day", "summary date", "end time", "end", "to"],
   weight: ["waga", "waga kg", "waga lb", "masa ciala", "weight", "weight kg", "weight lb", "weight lbs", "body weight"],
-  sleep: ["sen", "sen h", "sen min", "czas snu", "sleep", "sleep h", "sleep hours", "sleep min", "sleep minutes", "sleep duration"],
-  restingHr: ["tetno spoczynkowe", "tetno spoczynkowe bpm", "spoczynkowe tetno", "resting hr", "resting heart rate", "rhr", "resting hr bpm"],
-  hrv: ["hrv", "hrv ms", "zmiennosc rytmu serca"],
+  sleep: [
+    "sen", "sen h", "sen min", "czas snu", "sleep", "sleep h", "sleep hours", "sleep min", "sleep minutes", "sleep duration",
+    // Oura (seconds), Fitbit (minutes), Withings (seconds)
+    "total sleep duration", "total sleep duration s", "minutes asleep", "duration s", "total sleep time s",
+  ],
+  restingHr: [
+    "tetno spoczynkowe", "tetno spoczynkowe bpm", "spoczynkowe tetno", "resting hr", "resting heart rate", "rhr", "resting hr bpm",
+    "lowest heart rate", "lowest resting heart rate", "average resting heart rate", "resting heart rate bpm", "heart rate resting",
+  ],
+  hrv: ["hrv", "hrv ms", "zmiennosc rytmu serca", "average hrv", "average hrv ms", "hrv rmssd", "rmssd", "rmssd ms"],
 };
 
-/** Sleep cell → minutes: "7:30", "7h 30", "7h30m", "7,5" (hours), or minutes when the header says so / the value is > 24. */
+/** Header signatures of device exports (normalised names). */
+const LAYOUTS: Array<[Exclude<WellnessCsvLayout, "generic">, (headers: readonly string[]) => boolean]> = [
+  ["oura", (h) => h.includes("summary date") || h.includes("total sleep duration") || h.includes("lowest heart rate") || h.includes("average hrv")],
+  ["fitbit", (h) => h.includes("minutes asleep") || (h.includes("start time") && h.includes("end time")) || (h.includes("bmi") && h.includes("weight") && h.includes("fat"))],
+  ["withings", (h) => h.some((x) => /\b(kg|s)$/.test(x) && /^(weight|fat mass|bone mass|muscle mass|light|deep|rem|awake|duration)\b/.test(x))],
+];
+
+/** Day cell → `YYYY-MM-DD`. A timestamp with a zone (`Z`, `+01:00`) is moved to the Warsaw day; a plain date or local time keeps its date. */
+function parseDayCell(raw: string): string | null {
+  const t = raw.trim().replace(/^"|"$/g, "");
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:Z|[+-]\d{2}:?\d{2})$/i.test(t)) {
+    const iso = t.replace(" ", "T").replace(/([+-]\d{2})(\d{2})$/, "$1:$2").replace(/\s+/g, "");
+    if (Number.isFinite(Date.parse(iso))) return warsawLocalDate(iso);
+  }
+  return parseDay(t);
+}
+
+/**
+ * Sleep cell → minutes: "7:30", "7h 30", "7h30m", "7,5" (hours), or minutes when the header says so / the value is > 24,
+ * or seconds when the header says so (Oura `total_sleep_duration`, Withings `duration (s)`).
+ */
 function parseSleepMinutes(raw: string, header: string): number | null | "bad" {
   const t = raw.trim().toLowerCase();
   if (t === "") return null;
@@ -50,8 +88,10 @@ function parseSleepMinutes(raw: string, header: string): number | null | "bad" {
   const n = parseNumber(t.replace(/\s*(h|g|min|m)$/, ""));
   if (n === null) return null;
   if (!Number.isFinite(n) || n < 0) return "bad";
+  const secondsColumn = /\bs$|seconds|\bsec\b|^total sleep duration$/.test(header);
   const minutesColumn = /\bmin\b|minutes/.test(header);
   const hoursColumn = /\bh\b|hours/.test(header);
+  if (secondsColumn) return Math.round(n / 60);
   if (minutesColumn || (!hoursColumn && n > 24)) return Math.round(n);
   return Math.round(n * 60);
 }
@@ -65,6 +105,8 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
     errors: [],
     fileError,
     delimiter,
+    layout: "generic",
+    ignoredColumns: [],
   });
   const body = text.replace(/^﻿/, "");
   if (body.trim() === "") return fail("empty");
@@ -76,10 +118,21 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
 
   const normalized = header.map(norm);
   const index: Partial<Record<Field, number>> = {};
-  for (const field of Object.keys(ALIASES) as Field[]) {
-    const i = normalized.findIndex((h, pos) => ALIASES[field].includes(h) && !Object.values(index).includes(pos));
+  const taken = (pos: number) => Object.values(index).includes(pos);
+  for (const alias of ALIASES.day) {
+    const i = normalized.findIndex((h) => h === alias);
+    if (i >= 0) {
+      index.day = i;
+      break;
+    }
+  }
+  for (const field of ["weight", "sleep", "restingHr", "hrv"] as const) {
+    const i = normalized.findIndex((h, pos) => ALIASES[field].includes(h) && !taken(pos));
     if (i >= 0) index[field] = i;
   }
+  const layout = LAYOUTS.find(([, test]) => test(normalized))?.[0] ?? "generic";
+  const used = new Set(Object.values(index));
+  const ignoredColumns = header.map((h) => h.trim().replace(/^﻿/, "")).filter((h, pos) => h !== "" && !used.has(pos));
   if (index.day === undefined) return fail("no_day_column", delimiter);
   if (index.weight === undefined && index.sleep === undefined && index.restingHr === undefined && index.hrv === undefined) {
     return fail("no_value_columns", delimiter);
@@ -96,7 +149,7 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
     const r = rows[n] as string[];
     if (r.every((c) => c.trim() === "")) continue;
     const line = n + 1;
-    const day = parseDay(cell(r, "day"));
+    const day = parseDayCell(cell(r, "day"));
     if (day === null) {
       errors.push({ line, reason: "bad_day", column: "day" });
       continue;
@@ -134,19 +187,27 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
     if (next.length === 0 && rowErrors.length === 0) errors.push({ line, reason: "no_values" });
     records.push(...next);
   }
-  return { records, errors, fileError: null, delimiter };
+  return { records, errors, fileError: null, delimiter, layout, ignoredColumns };
 }
 
 export interface WellnessCsvPreview {
   preview: HealthImportPreview;
   errors: WellnessCsvRowError[];
   fileError: WellnessCsvFileError | null;
+  layout: WellnessCsvLayout;
+  ignoredColumns: string[];
 }
 
 /** CSV text → preview with overwrites against the user's existing days. */
 export function previewWellnessCsv(text: string, existing: readonly WellnessRow[]): WellnessCsvPreview {
   const mapped = mapWellnessCsv(text);
-  return { preview: buildHealthImportPreview(mapped.records, [], existing), errors: mapped.errors, fileError: mapped.fileError };
+  return {
+    preview: buildHealthImportPreview(mapped.records, [], existing),
+    errors: mapped.errors,
+    fileError: mapped.fileError,
+    layout: mapped.layout,
+    ignoredColumns: mapped.ignoredColumns,
+  };
 }
 
 export const WELLNESS_CSV_HEADER = ["data", "waga kg", "sen h", "tętno spoczynkowe bpm", "HRV ms"] as const;
