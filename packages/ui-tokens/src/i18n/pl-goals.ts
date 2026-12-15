@@ -359,6 +359,10 @@ export const plGoals = {
       title: "Ten tydzień",
       none: "Za mało danych na obserwacje. Zapisz coś z co najmniej 3 dni tygodnia (trening, wagę, sen albo kroki).",
       note: "To obserwacje z Twoich zapisów, nie ocena zdrowia.",
+      time: "Czas treningu w tym tygodniu: {parts}",
+      timeRun: "bieganie {time}",
+      timeStrength: "siłownia {time}",
+      timeOther: "inne {time}",
     },
     deltas: {
       title: "Na tle poprzedniego tygodnia",

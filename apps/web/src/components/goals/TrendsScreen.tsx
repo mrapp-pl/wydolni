@@ -39,6 +39,11 @@ import { type ChartSeries, TrendChart } from "./TrendChart";
 import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
+import { createActivitiesRepo, toLoadActivity } from "@wydolni/data/activities";
+import { getStore } from "@/lib/data";
+import { formatHoursMinutes } from "@wydolni/core/time";
+import { type WeekTimeByKind, weekTimeByKind } from "@wydolni/core/week-time";
+import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { SleepNightsStrip } from "./SleepNightsStrip";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
@@ -52,7 +57,9 @@ async function load(today: string) {
     planRepos().plan.listRange(startOfWeek(today), addDays(startOfWeek(today), 6)),
     planRepos().plan.executedRuns(addDays(today, -400), today),
   ]);
-  return { ...trends, runs, planRows, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  const weekStart = startOfWeek(today);
+  const weekActivities = (await createActivitiesRepo(getStore()).list()).filter((a) => a.local_date >= weekStart && a.local_date <= today);
+  return { ...trends, runs, planRows, monthRuns, weekActivities, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 
@@ -63,6 +70,7 @@ export function TrendsScreen() {
   const { data, today, error, reload } = useLocalData(load);
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
+  const strengthLoad = useStrengthLoad(7);
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   const days = consentScopedDays(data.days, grantedFrom(states));
@@ -251,6 +259,7 @@ export function TrendsScreen() {
         ) : (
           <EmptyState icon="trends" text={t("goals.trends.week.none")} />
         )}
+        {weekTime(data.weekActivities.map(toLoadActivity), strengthLoad, today)}
         <p className="text-sm text-muted">{t("goals.trends.week.note")}</p>
       </Card>
 
@@ -474,4 +483,24 @@ export function TrendsScreen() {
       <GoalsFootnote />
     </>
   );
+}
+
+/** "Czas treningu w tym tygodniu: bieganie 2 h 10 min, siłownia 45 min" — kinds with time only; null without any (#2152). */
+export function weekTimeText(time: WeekTimeByKind | null): string | null {
+  if (!time) return null;
+  const parts = [
+    time.run > 0 ? t("goals.trends.week.timeRun", { time: formatHoursMinutes(time.run) }) : null,
+    time.strength > 0 ? t("goals.trends.week.timeStrength", { time: formatHoursMinutes(time.strength) }) : null,
+    time.other > 0 ? t("goals.trends.week.timeOther", { time: formatHoursMinutes(time.other) }) : null,
+  ].filter((p): p is string => p !== null);
+  return t("goals.trends.week.time", { parts: parts.join(", ") });
+}
+
+function weekTime(journal: Parameters<typeof weekTimeByKind>[0], strength: Parameters<typeof weekTimeByKind>[1], today: string) {
+  const text = weekTimeText(weekTimeByKind(journal, strength, startOfWeek(today)));
+  return text ? (
+    <p className="text-md text-ink" data-testid="week-time">
+      {text}
+    </p>
+  ) : null;
 }

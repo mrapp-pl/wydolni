@@ -65,3 +65,14 @@ export function approxDuration(totalSeconds: number, stepMin = 5): { hours: numb
   const total = Math.max(stepMin, Math.round(totalSeconds / 60 / stepMin) * stepMin);
   return { hours: Math.floor(total / 60), minutes: total % 60 };
 }
+
+/** Minutes → "45 min", "1 h", "4 h 10 min" with non-breaking spaces (rounded to whole minutes first, never "60 min"). Invalid or negative → "--". */
+export function formatHoursMinutes(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes < 0) return "--";
+  const total = Math.round(minutes);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  // non-breaking spaces keep each value on one line ("1 h 50 min" never splits after "50")
+  if (h === 0) return `${m}\u00a0min`;
+  return m === 0 ? `${h}\u00a0h` : `${h}\u00a0h\u00a0${m}\u00a0min`;
+}

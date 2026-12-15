@@ -20,11 +20,14 @@ import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights, weeklyBarsLabel, weeklyBarsView, weeklyMeans } from "@wydolni/core/trends";
 import { space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
-import { createActivitiesRepo } from "@wydolni/data/activities";
+import { createActivitiesRepo, toLoadActivity } from "@wydolni/data/activities";
 import { store } from "@/lib/data";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { WeekLoadIntakeCard } from "@/components/goals/WeekLoadIntakeCard";
 import { WeekBars } from "@/components/goals/WeekBars";
+import { formatHoursMinutes } from "@wydolni/core/time";
+import { weekTimeByKind } from "@wydolni/core/week-time";
+import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { LoadCard } from "@/components/journal/LoadCard";
 import { WeekEffortCard } from "@/components/journal/WeekEffortCard";
 import { WeekConsistencyCard } from "@/components/goals/WeekConsistencyCard";
@@ -111,6 +114,7 @@ function TrendsScreen() {
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
+  const strengthLoad = useStrengthLoad(7);
   if (!data || !today || !states) {
     return (
       <Screen>
@@ -182,6 +186,7 @@ function TrendsScreen() {
         ) : (
           <AppText tone="muted">{t("goals.trends.week.none")}</AppText>
         )}
+        {weekTimeLine(weekTimeByKind(data.activities.map(toLoadActivity), strengthLoad, startOfWeek(today)))}
         <AppText variant="caption" tone="muted">
           {t("goals.trends.week.note")}
         </AppText>
@@ -434,4 +439,15 @@ function TrendsScreen() {
       </AppText>
     </Screen>
   );
+}
+
+/** "Czas treningu w tym tygodniu: …" — kinds with time only; nothing without any training time (#2152). */
+function weekTimeLine(time: ReturnType<typeof weekTimeByKind>) {
+  if (!time) return null;
+  const parts = [
+    time.run > 0 ? t("goals.trends.week.timeRun", { time: formatHoursMinutes(time.run) }) : null,
+    time.strength > 0 ? t("goals.trends.week.timeStrength", { time: formatHoursMinutes(time.strength) }) : null,
+    time.other > 0 ? t("goals.trends.week.timeOther", { time: formatHoursMinutes(time.other) }) : null,
+  ].filter((p): p is string => p !== null);
+  return <AppText testID="week-time">{t("goals.trends.week.time", { parts: parts.join(", ") })}</AppText>;
 }
