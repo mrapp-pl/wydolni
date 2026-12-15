@@ -30,6 +30,8 @@ export interface SyncQueueOptions {
   onDropped?: (ops: PendingOp[]) => void;
   /** Called whenever the number of queued ops changes (for a "waiting to sync" badge). */
   onPendingChange?: (count: number) => void;
+  /** False when another account (or nobody) is signed in now: replay stops so ops are never sent with someone else's session. */
+  isCurrent?: () => Promise<boolean>;
 }
 
 export interface FlushResult {
@@ -44,7 +46,11 @@ export interface QueuedBackend extends CollectionBackend {
   /** Sends what is queued, in order. Safe to call often (app focus, pull-to-refresh). */
   flush(): Promise<FlushResult>;
   pendingCount(): Promise<number>;
+  /** The account backend without the queue (the device-to-account migration must see every failure). */
+  readonly inner: CollectionBackend;
 }
+
+const MAX_ID_MAP = 500;
 
 /** The view flag never goes to the server (a screen may pass a listed row back as a patch). */
 function clean<V extends object>(value: V): V {
@@ -67,6 +73,7 @@ function parseOps(raw: string | null): PendingOp[] {
 
 export function queuedBackend(backend: CollectionBackend, device: KeyValueStore, options: SyncQueueOptions = {}): QueuedBackend {
   const key = `${SYNC_QUEUE_PREFIX}${backend.userId}`;
+  const idKey = `${key}:ids`;
   const newId = options.newId ?? defaultId;
   const now = options.now ?? (() => new Date());
   /** last rows seen per collection, to return a whole row from an update made offline */
@@ -87,6 +94,36 @@ export function queuedBackend(backend: CollectionBackend, device: KeyValueStore,
     options.onPendingChange?.(ops.length);
   }
 
+  /** temp id → server id of entries already sent (a screen may still show the temp id). */
+  async function idMap(): Promise<Record<string, string>> {
+    try {
+      const raw = await device.getItem(idKey);
+      const value: unknown = raw ? JSON.parse(raw) : {};
+      return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  }
+  async function rememberId(from: string, to: string) {
+    const map = await idMap();
+    map[from] = to;
+    const entries = Object.entries(map).slice(-MAX_ID_MAP);
+    await device.setItem(idKey, JSON.stringify(Object.fromEntries(entries)));
+  }
+  async function resolve(id: string): Promise<string> {
+    return isTempId(id) ? ((await idMap())[id] ?? id) : id;
+  }
+  /** Top-level payload values that are temp ids of already-sent entries → their server ids. */
+  async function resolvePayload<V extends object>(value: V): Promise<V> {
+    const temps = Object.values(value).filter((v): v is string => typeof v === "string" && isTempId(v));
+    if (temps.length === 0) return value;
+    const map = await idMap();
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) out[k] = typeof v === "string" && isTempId(v) ? (map[v] ?? v) : v;
+    return out as V;
+  }
+  const holdsTempId = (value: object) => Object.values(value).some((v) => typeof v === "string" && isTempId(v));
+
   function remember(collection: string, rows: readonly SyncRow[]) {
     const map = seen.get(collection) ?? new Map<string, SyncRow>();
     for (const r of rows) map.set(r.id, r);
@@ -98,6 +135,7 @@ export function queuedBackend(backend: CollectionBackend, device: KeyValueStore,
     const dropped: PendingOp[] = [];
     let sent = 0;
     while (ops.length > 0) {
+      if (options.isCurrent && !(await options.isCurrent())) break;
       const head = ops[0]!;
       const target = backend.collection<BaseRow>(head.collection);
       if (!target) {
@@ -110,7 +148,9 @@ export function queuedBackend(backend: CollectionBackend, device: KeyValueStore,
       let step;
       try {
         if (head.kind === "insert") {
-          const saved = await target.insert(head.row as never);
+          const { created_at: _shown, ...row } = head.row;
+          const saved = await target.insert(row as never);
+          await rememberId(head.id, saved.id);
           step = afterSend(ops, { kind: "sent", serverId: saved.id });
         } else if (head.kind === "update") {
           if (isTempId(head.id)) step = afterSend(ops, { kind: "missing" });
@@ -141,16 +181,21 @@ export function queuedBackend(backend: CollectionBackend, device: KeyValueStore,
       return applyPending(rows as unknown as SyncRow[], await load(), name).rows as unknown as T[];
     };
 
-    /** Tries the account first (after sending what is queued); queues the op when there is no connection. */
-    async function write<R>(direct: () => Promise<R>, queued: () => Promise<R>): Promise<R> {
+    /**
+     * Tries the account first (after sending what is queued); queues the op when there is no connection or when it
+     * still refers to an entry waiting in the queue. `prepare` runs after the flush, so temp ids of entries just sent
+     * are translated to their server ids.
+     */
+    async function write<P, R>(prepare: () => Promise<P>, direct: (p: P) => Promise<R>, queued: (p: P) => Promise<R>, mustQueue: (p: P) => boolean): Promise<R> {
       return serial(async () => {
         if ((await load()).length > 0) await flushNow();
-        if ((await load()).length > 0) return queued();
+        const p = await prepare();
+        if ((await load()).length > 0 || mustQueue(p)) return queued(p);
         try {
-          return await direct();
+          return await direct(p);
         } catch (error) {
           if (classifyWriteError(error) !== "transient") throw error;
-          return queued();
+          return queued(p);
         }
       });
     }
@@ -164,39 +209,51 @@ export function queuedBackend(backend: CollectionBackend, device: KeyValueStore,
         const rows = await view(await remote.list());
         return where ? rows.filter(where) : rows;
       },
-      async get(id) {
+      async get(shownId) {
+        const id = await resolve(shownId);
         if (isTempId(id)) return (applyPending<SyncRow>([], await load(), name).rows.find((r) => r.id === id) as unknown as T | undefined) ?? null;
         const row = await remote.get(id);
         const rows = await view(row ? [row] : []);
         return rows.find((r) => r.id === id) ?? null;
       },
       insert(input) {
-        const row = clean(input);
+        const base = clean(input);
         return write(
-          () => remote.insert(row),
-          async () => {
+          () => resolvePayload(base),
+          (row) => remote.insert(row),
+          async (row) => {
             const id = tempId(newId());
             const created_at = now().toISOString();
+            // created_at is kept for the screens (lists sort by it); it is stripped again when the row is sent
             const full = { ...(row as object), created_at } as Record<string, unknown>;
-            await push({ kind: "insert", collection: name, id, row: row as Record<string, unknown>, at: created_at });
+            await push({ kind: "insert", collection: name, id, row: full, at: created_at });
             return { ...full, id, pendingSync: true } as unknown as T;
           },
+          (row) => holdsTempId(row), // a reference to an entry still in the queue cannot go to the account before it
         );
       },
-      update(id, input) {
-        const patch = clean(input);
-        const queued = async () => {
-          await push({ kind: "update", collection: name, id, patch: patch as Record<string, unknown>, at: now().toISOString() });
-          const ops = await load();
-          const base = seen.get(name)?.get(id) ?? ({ id } as SyncRow);
-          const row = applyPending([base], ops, name).rows[0] ?? { ...base, ...(patch as object), id };
-          return row as unknown as T;
-        };
-        return isTempId(id) ? serial(queued) : write(() => remote.update(id, patch), queued);
+      update(shownId, input) {
+        const base = clean(input);
+        return write(
+          async () => ({ id: await resolve(shownId), patch: await resolvePayload(base) }),
+          ({ id, patch }) => remote.update(id, patch),
+          async ({ id, patch }) => {
+            await push({ kind: "update", collection: name, id, patch: patch as Record<string, unknown>, at: now().toISOString() });
+            const ops = await load();
+            const known = seen.get(name)?.get(id) ?? seen.get(name)?.get(shownId) ?? ({ id } as SyncRow);
+            const row = applyPending([{ ...known, id }], ops, name).rows[0] ?? { ...known, ...(patch as object), id };
+            return row as unknown as T;
+          },
+          ({ id, patch }) => isTempId(id) || holdsTempId(patch),
+        );
       },
-      remove(id) {
-        const queued = () => push({ kind: "remove", collection: name, id, at: now().toISOString() });
-        return isTempId(id) ? serial(queued) : write(() => remote.remove(id), queued);
+      remove(shownId) {
+        return write(
+          () => resolve(shownId),
+          (id) => remote.remove(id),
+          (id) => push({ kind: "remove", collection: name, id, at: now().toISOString() }),
+          (id) => isTempId(id),
+        );
       },
       async exportAll() {
         return view(await remote.exportAll());
@@ -220,6 +277,7 @@ export function queuedBackend(backend: CollectionBackend, device: KeyValueStore,
     ...(backend.consents ? { consents: backend.consents } : {}),
     flush: () => serial(flushNow),
     pendingCount: async () => (await load()).length,
+    inner: backend,
   };
 }
 
@@ -229,7 +287,13 @@ export function queuedRemote(remote: RemoteSource, device: KeyValueStore, option
   const active = async () => {
     const backend = await remote.current();
     if (!backend) return null;
-    if (cached?.from !== backend) cached = { from: backend, to: queuedBackend(backend, device, options) };
+    if (cached?.from !== backend) {
+      const userId = backend.userId;
+      cached = {
+        from: backend,
+        to: queuedBackend(backend, device, { ...options, isCurrent: async () => (await remote.current())?.userId === userId }),
+      };
+    }
     return cached.to;
   };
   return { current: active, active };

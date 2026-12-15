@@ -116,7 +116,9 @@ export function classifyWriteError(error: unknown): WriteErrorClass {
   const status = typeof e?.status === "number" ? e.status : null;
   if (code === "23505") return "already_saved";
   if (/failed to fetch|network ?request failed|networkerror|load failed|fetch failed|timed? ?out|timeout|econn|enotfound|offline|aborted/i.test(message)) return "transient";
-  if (status !== null && (status >= 500 || status === 408 || status === 429)) return "transient";
+  if (status !== null && (status >= 500 || status === 401 || status === 408 || status === 429)) return "transient";
+  // an expired session is not a refusal of the entry: keep it until the user is signed in again
+  if (code === "PGRST301" || /jwt expired|invalid jwt|not authenticated/i.test(message)) return "transient";
   if (e?.name === "TypeError" && /fetch/i.test(message)) return "transient";
   if (code === "" && status === null && /^[^:]*:\s*$/.test(message)) return "transient"; // empty message from a dropped connection
   return "permanent";

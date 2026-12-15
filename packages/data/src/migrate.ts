@@ -189,6 +189,9 @@ export async function migrateDeviceToAccount(
   backend: CollectionBackend,
   options: MigrationOptions = {},
 ): Promise<MigrationResult> {
+  // The offline write queue (sync-queue.ts) must not hide failures here: a queued row refused later would be lost
+  // after the device copy is cleared. The migration talks to the account directly and stops on any error.
+  backend = (backend as CollectionBackend & { inner?: CollectionBackend }).inner ?? backend;
   const prefix = options.prefix ?? LOCAL_PREFIX;
   const progress = await readProgress(store, backend.userId);
   const save = () => store.setItem(progressKey(backend.userId), JSON.stringify(progress));

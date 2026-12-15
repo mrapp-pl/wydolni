@@ -85,6 +85,8 @@ describe("classifyWriteError", () => {
     expect(classifyWriteError({ message: "meals: Load failed" })).toBe("transient");
     expect(classifyWriteError({ message: "bad gateway", status: 502 })).toBe("transient");
     expect(classifyWriteError({ message: "too many", status: 429 })).toBe("transient");
+    expect(classifyWriteError({ code: "PGRST301", message: "meals: JWT expired" })).toBe("transient");
+    expect(classifyWriteError({ message: "unauthorized", status: 401 })).toBe("transient");
   });
   it("refusals are permanent; a unique violation means the insert already landed", () => {
     expect(classifyWriteError({ code: "42501", message: "meals: new row violates row-level security policy" })).toBe("permanent");

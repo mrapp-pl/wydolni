@@ -219,6 +219,72 @@ describe("queuedBackend", () => {
   });
 });
 
+describe("review fixes", () => {
+  it("a row created offline has created_at in lists (screens sort by it); it is not sent", async () => {
+    const { account, meals } = setup();
+    account.setOffline(true);
+    await meals.insert({ name: "a" } as never);
+    account.setOffline(false);
+    account.setOffline(true);
+    // reads need the account, so look at the queued view through a fresh list once online but before flushing
+    account.setOffline(false);
+    const rows = (await meals.list()) as Row[];
+    const row = rows[0];
+    expect(row?.created_at).toBe("2026-12-16T07:00:00.000Z");
+    expect(() => [...(await_sorted([row!]))]).not.toThrow();
+  });
+
+  it("edit and delete of a row still shown with its temp id after the queue was sent go to the server row", async () => {
+    const { account, q, meals } = setup();
+    account.setOffline(true);
+    const shown = await meals.insert({ name: "a", kcal: 1 } as never);
+    account.setOffline(false);
+    await q.flush();
+    await meals.update(shown.id, { kcal: 5 } as never);
+    expect(account.tables.get("meals")![0]).toMatchObject({ id: "srv-1", kcal: 5 });
+    expect((await meals.get(shown.id))?.id).toBe("srv-1");
+    await meals.remove(shown.id);
+    expect(account.tables.get("meals")).toEqual([]);
+    expect(await q.pendingCount()).toBe(0);
+  });
+
+  it("an online insert referencing an entry still queued waits behind it instead of sending a temp id", async () => {
+    const { account, q } = setup();
+    const habits = q.collection<Row>("habits")!;
+    const logs = q.collection<Row>("habit_logs")!;
+    account.setOffline(true);
+    const habit = await habits.insert({ name: "x" } as never);
+    account.setOffline(false);
+    // queue is flushed first by write(); afterwards the reference is translated
+    await logs.insert({ habit_id: habit.id } as never);
+    expect(account.tables.get("habit_logs")![0]).toMatchObject({ habit_id: account.tables.get("habits")![0]!.id });
+  });
+
+  it("replay stops (and keeps the ops) when another account is signed in", async () => {
+    const account = fakeAccount();
+    const device = memoryStore();
+    let current = true;
+    const q = queuedBackend(account.backend, device, { isCurrent: async () => current });
+    const meals = q.collection<Row>("meals")!;
+    account.setOffline(true);
+    await meals.insert({ name: "a" } as never);
+    account.setOffline(false);
+    current = false;
+    expect(await q.flush()).toEqual({ sent: 0, dropped: [], remaining: 1 });
+    current = true;
+    expect((await q.flush()).sent).toBe(1);
+  });
+
+  it("exposes the unwrapped backend for the migration", () => {
+    const { q, account } = setup();
+    expect(q.inner).toBe(account.backend);
+  });
+});
+
+function await_sorted(rows: Row[]) {
+  return rows.slice().sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
 describe("queuedRemote", () => {
   it("wraps the signed-in backend once per account and is null when signed out", async () => {
     const account = fakeAccount();

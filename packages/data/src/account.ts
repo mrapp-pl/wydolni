@@ -9,6 +9,7 @@ import { deviceCollection, localCollection, type BaseRow } from "./collection";
 import { LOCAL_PREFIX } from "./optional";
 import { activeBackend } from "./remote";
 import type { KeyValueStore } from "./store";
+import { SYNC_QUEUE_PREFIX } from "./sync-queue";
 import { LOCAL_USER_ID } from "./index";
 
 /** Wspólny prefiks wszystkich kluczy aplikacji w magazynie (kolekcje `wydolni:v1:…`, ustawienia `wydolni:…`). */
@@ -108,7 +109,8 @@ export async function exportAllData(store: KeyValueStore, options: AccountOption
   const registered = new Set<string>(LOCAL_COLLECTIONS.map(({ name }) => collectionKey(name, prefix)));
   const other: Record<string, unknown> = {};
   for (const key of await appKeys(store)) {
-    if (registered.has(key)) continue;
+    // the offline write queue may hold another account's unsent entries: never part of an export
+    if (registered.has(key) || key.startsWith(SYNC_QUEUE_PREFIX)) continue;
     const raw = await store.getItem(key);
     if (raw !== null) other[key] = parseValue(raw);
   }
