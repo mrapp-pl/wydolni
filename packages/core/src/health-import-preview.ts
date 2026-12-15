@@ -2,6 +2,7 @@
 // Czysta logika (bez sieci i bez zapisu) — wspólna dla plików Garmin i, później, Apple Health / Health Connect.
 
 import { type AppleHealthParseResult, type AppleHealthSkipReason } from "./apple-health-parser";
+import { type FitbitSkip, type FitbitTakeoutFiles, groupFitbitFiles, parseFitbitTakeout } from "./fitbit-takeout";
 import { type GarminSkip, type GarminSkipReason, type GarminWellnessFiles, parseGarminWellnessExport } from "./garmin-wellness";
 import { type HealthRecord, type ImportedWellnessRow, type RejectReason, mapHealthRecords } from "./health-import";
 import { type WellnessRow } from "./wellness";
@@ -51,7 +52,7 @@ export interface HealthImportPreview {
   overwrites: PreviewOverwrite[];
   /** Ile dni ma dane danego rodzaju. */
   fieldCounts: Record<PreviewField, number>;
-  skipped: Partial<Record<GarminSkipReason | RejectReason | AppleHealthSkipReason, number>>;
+  skipped: Partial<Record<GarminSkipReason | RejectReason | AppleHealthSkipReason | FitbitSkip["reason"], number>>;
   skippedTotal: number;
   /** Rekordy pominięte jako poza wiarygodnym zakresem (`HEALTH_LIMITS`), wg rodzaju pomiaru. Podzbiór `skipped.out_of_range`. */
   implausible: Partial<Record<PreviewField, number>>;
@@ -71,7 +72,7 @@ const has = (v: number | null | undefined): v is number => v !== null && v !== u
 
 export function buildHealthImportPreview(
   records: readonly HealthRecord[],
-  parseSkipped: ReadonlyArray<GarminSkip | { reason: AppleHealthSkipReason }>,
+  parseSkipped: ReadonlyArray<GarminSkip | FitbitSkip | { reason: AppleHealthSkipReason }>,
   existing: readonly WellnessRow[],
   skippedOverflow = 0,
 ): HealthImportPreview {
@@ -105,7 +106,11 @@ export function buildHealthImportPreview(
     if (!kindByKey.has(k)) kindByKey.set(k, r.kind);
   }
   for (const r of mapped.rejected) if (r.reason === "out_of_range") bump(KIND_FIELD[kindByKey.get(`${r.source}:${r.id}`) as HealthRecord["kind"]]);
-  for (const s of parseSkipped) if (s.reason === "out_of_range" && "file" in s) bump(GARMIN_FILE_FIELD[s.file]);
+  for (const s of parseSkipped) {
+    if (s.reason !== "out_of_range") continue;
+    if ("file" in s) bump(GARMIN_FILE_FIELD[s.file]);
+    else if ("field" in s) bump(s.field);
+  }
   return {
     rows,
     days: rows.length,
@@ -162,4 +167,32 @@ export function wellnessValuesFromRow(row: ImportedWellnessRow): Partial<Record<
     if (has(v)) out[f] = v;
   }
   return out;
+}
+
+export interface FitbitTextPreview {
+  preview: HealthImportPreview;
+  /** Files that were not valid JSON. */
+  unreadable: string[];
+  /** Valid JSON that is not a Fitbit Takeout file we read. */
+  unrecognized: string[];
+}
+
+/** Raw text of picked Fitbit Takeout files → one preview (#2106). Corrupt files are named, not fatal. */
+export function previewFitbitTexts(
+  files: ReadonlyArray<{ name: string; text: string }>,
+  existing: readonly WellnessRow[],
+  weightUnit: "kg" | "lb" = "kg",
+): FitbitTextPreview {
+  const parsed: Array<{ name: string; json: unknown }> = [];
+  const unreadable: string[] = [];
+  for (const f of files) {
+    try {
+      parsed.push({ name: f.name, json: JSON.parse(f.text) as unknown });
+    } catch {
+      unreadable.push(f.name);
+    }
+  }
+  const { grouped, unrecognized } = groupFitbitFiles(parsed);
+  const result = parseFitbitTakeout(grouped as FitbitTakeoutFiles, weightUnit);
+  return { preview: buildHealthImportPreview(result.records, result.skipped, existing), unreadable, unrecognized };
 }
