@@ -2,7 +2,6 @@
 // `@wydolni/core/readiness` plus up to three reasons with their numbers. No new maths here — only mapping.
 
 import { type LongRunDayHint, type LongRunPlannedSession, longRunDayHint } from "@wydolni/core/long-run-day-hint";
-import { catalogCodeFromId, type PlanDayRow } from "@wydolni/data/plan";
 import {
   readiness as coreReadiness,
   readinessBreakdown as coreReadinessBreakdown,
@@ -61,12 +60,6 @@ export function readinessRule(days: readonly TrendDay[], today: string, recentLo
 }
 
 export type { LongRunDayHint };
-
-/** Today's still-planned run from the week's plan rows (race days and finished or skipped days are not a long run to judge). */
-export function plannedSessionToday(rows: readonly PlanDayRow[], today: string): LongRunPlannedSession | null {
-  const row = rows.find((r) => r.day === today && r.status === "planned" && r.catalog_unit_id !== null);
-  return row ? { kind: "run", unit: catalogCodeFromId(row.catalog_unit_id) } : null;
-}
 
 /** Hint for a planned long run; null when today is not one or the readiness has too little data. Mapping only. */
 export function longRunHint(days: readonly TrendDay[], today: string, recentLoad: LoadStatus | null | undefined, session: LongRunPlannedSession | null): LongRunDayHint | null {

@@ -32,7 +32,6 @@ import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "./ReadinessCard";
-import { plannedSessionToday } from "./readiness-model";
 import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
@@ -45,6 +44,7 @@ import {
   runs,
   scopedGoals,
   stepsWeek,
+  plannedSessionToday,
 } from "./model";
 import { TodayCard } from "./TodayCard";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";

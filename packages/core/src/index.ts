@@ -11,7 +11,6 @@ export * from "./rules";
 export * from "./nutrition";
 export * from "./recovery";
 export * from "./readiness";
-export * from "./long-run-day-hint";
 export * from "./readiness-inputs";
 export * from "./signal-baseline";
 export * from "./week-observations";
