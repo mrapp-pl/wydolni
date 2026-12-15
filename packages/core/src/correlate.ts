@@ -80,8 +80,10 @@ export function correlate(pairs: readonly CorrelationPair[], options: { minPairs
 }
 
 /**
- * Sen (godziny, wpis dnia D) → tempo (s/km) biegu dnia D+1. Biegi powinny być przefiltrowane do porównywalnego
- * wysiłku (np. tylko spokojne) — to zadanie wywołującego. Kilka biegów jednego dnia → średnia tempa.
+ * Sen nocy → tempo (s/km) biegu po tej nocy. Wpis snu należy do dnia przebudzenia (`sleepDay` w health-import.ts;
+ * ręczny wpis i karta gotowości tak samo), więc noc z wpisu dnia D poprzedza biegi dnia D — to ten sam dzień (#2161).
+ * Biegi powinny być przefiltrowane do porównywalnego wysiłku (np. tylko spokojne) — to zadanie wywołującego.
+ * Kilka biegów jednego dnia → średnia tempa.
  */
 export function sleepVsNextDayPace(wellness: readonly WellnessRow[], runs: readonly { day: string; paceSecPerKm: number }[]): CorrelationPair[] {
   const pace = new Map<string, number[]>();
@@ -93,8 +95,7 @@ export function sleepVsNextDayPace(wellness: readonly WellnessRow[], runs: reado
   for (const w of wellness) {
     const minutes = w.sleep_minutes;
     if (minutes === null || minutes === undefined || !Number.isFinite(minutes) || minutes <= 0) continue;
-    const next = addDays(w.day, 1);
-    const paces = pace.get(next);
+    const paces = pace.get(w.day);
     if (!paces) continue;
     out.push({ day: w.day, x: round1(minutes / 60), y: paces.reduce((s, v) => s + v, 0) / paces.length });
   }
