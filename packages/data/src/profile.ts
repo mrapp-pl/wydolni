@@ -1,6 +1,7 @@
 // Profil (profiles) i wersje stref (athlete_zones) w trybie lokalnym. Strefy i tempa liczy @wydolni/core
 // (athleteZones); tu zapisujemy dane wejściowe i wynik jako nową wersję — historia zostaje.
 
+import type { AppModule } from "@wydolni/core/app-modules";
 import { isAllowedHeightCm } from "@wydolni/core/athlete";
 import type { Json, Tables } from "@wydolni/db";
 import { type CollectionOptions, localCollection } from "./collection";
@@ -53,6 +54,8 @@ export interface ProfileInput {
   userType?: UserType | null;
   /** cel wybrany przy onboardingu */
   startGoal?: StartGoal | null;
+  /** włączone moduły aplikacji (`profiles.modules`); null = nie wybrano */
+  modules?: readonly AppModule[] | null;
 }
 
 export interface ZonesInput {
@@ -104,6 +107,7 @@ export function createProfileRepo(store: KeyValueStore, options: CollectionOptio
         ...(input.heightCm !== undefined ? { height_cm: input.heightCm } : {}),
         ...(input.userType !== undefined ? { user_type: input.userType } : {}),
         ...(input.startGoal !== undefined ? { start_goal: input.startGoal } : {}),
+        ...(input.modules !== undefined ? { modules: input.modules === null ? null : [...input.modules] } : {}),
         ...(input.ageConfirmed === true && !existing?.age_confirmed_at ? { age_confirmed_at: now().toISOString() } : {}),
         ...(input.ageConfirmed === false ? { age_confirmed_at: null } : {}),
       };
@@ -122,6 +126,7 @@ export function createProfileRepo(store: KeyValueStore, options: CollectionOptio
         username: null,
         user_type: null,
         start_goal: null,
+        modules: null,
         ...patch,
       });
     },

@@ -40,7 +40,9 @@ note per exercise), the coach sees plan versus execution without opening comment
 - **Words:** "tempo" already means running pace in the app. In this module the label is **"Tempo ruchu"** with a help
   text (`2011` = 2 s down · 0 s pause · 1 s up · 1 s pause).
 
-## 3. Data model (one migration — owner decision)
+## 3. Data model (one migration — approved and merged 12.12.2026, #2012)
+
+Status: the tables, RLS, coach permissions and `profiles.modules` are in `supabase/migrations/` (pgTAP `16_strength`). `author_id` is nullable (`on delete set null`). `strength_library` stays local.
 
 Additive only, with `supabase/rollback/*.down.sql`, pgTAP tests and the checklists from `ARCHITECTURE.md`
 (`01_schema_guards`, `11_isolation_matrix`, `LOCAL_COLLECTIONS`, `TABLE_SPECS`, `migrate.ts`).
@@ -79,6 +81,51 @@ Recommended model (owner decision):
 - Reopening the invite RPCs needs: a consent text for sharing training data with a coach, the legal check from
   `docs/research/prawo_i_licencje.md`, and GPS privacy for activities (not needed for strength-only sharing).
 - Until then the module works **self-coached**: the athlete writes (or imports) the program in their own account.
+
+### 4a. Coach invite — strength plan only (prepared 14.12.2026, owner decision)
+
+Narrow path that does not touch health data or GPS: the general invite RPCs stay closed; two new RPCs
+(`20261214120100_strength_coach_invite.sql`, pgTAP `17_strength_coach_invite`):
+- `create_strength_coach_invite(email)` → link with exactly `strength_read` + `strength_write`, one-time token, 7 days;
+- `accept_strength_coach_invite(token, terms_version, terms_hash)` → only strength-only invites, only the invited
+  e-mail, only with the coach's confirmation of the terms (TRN-WARUNKI-002), stored in `legal_events`
+  (`coach_terms_confirmed`, version + SHA-256 of the text, link id);
+- revoking: either side sets `status = 'revoked'` (existing policy and guard); access ends at once.
+
+What the coach sees: the athlete's strength programs, sessions, exercises, set logs, **exercise notes** and skip
+reasons; writes plans and `coach_reply`. Not: activities, routes, heart rate, sleep, weight, meals, races.
+Through `profiles` (`is_linked_with`) the coach also sees display name, birth year and height — to review
+(minimisation: a strength-only coach may not need height and birth year).
+
+Stages (each its own PR):
+1. Migration above — **owner decision** (opens a client RPC).
+2. Athlete: settings card „Trener” → e-mail → link to copy/share (no e-mail provider; sending mail = new
+   subprocessor decision); list of invites and coaches with „Cofnij dostęp”. Consent text below, ticked before the
+   link is shown.
+3. Coach: page `/app/zaproszenie/[token]` → log in → terms text below + checkbox → accept.
+4. Coach panel „Podopieczni”: list of linked athletes → the existing editor and execution view scoped to the
+   athlete (`athlete_id`), reply field. Data layer: a strength repo variant that reads/writes by `athlete_id`.
+5. Phone: the athlete sees „Plan od trenera: <imię>” and the coach's replies (read path exists through RLS).
+
+Coach account: registration is closed (`REGISTRATION_ENABLED`). Until it opens, the owner creates the coach's account
+in Supabase (Authentication → Invite user) — **owner decision**.
+
+Draft texts (Polish, for the owner and the lawyer; final wording goes to the translation files):
+- Athlete, before sharing the link: „Trener zobaczy i będzie mógł edytować Twój plan siłowy. Zobaczy też Twój zapis
+  serii, notatki do ćwiczeń i powody pominięcia (np. ból). Nie zobaczy biegów, tras, tętna, snu, wagi ani posiłków.
+  Dostęp cofniesz w każdej chwili w Ustawieniach — trener traci go od razu.” + checkbox „Rozumiem i zapraszam”.
+- Coach, at acceptance (TRN-WARUNKI-002): „Korzystam z danych zawodnika wyłącznie w Wydolni i wyłącznie po to, by
+  z nim współpracować. Nie kopiuję, nie pobieram i nie udostępniam ich dalej. Zawodnik może cofnąć mój dostęp
+  w każdej chwili.” + checkbox „Potwierdzam”.
+
+Legal check before enabling (owner + lawyer):
+- Regulamin § 8 ust. 2 lists „podgląd dziennika i planu, edycja planu, Notatki Trenera” — add the strength plan
+  explicitly (legal document change = owner decision).
+- Exercise notes and the „ból” skip reason can be health data (art. 9 RODO). Options: (a) treat the athlete's tick
+  above as explicit consent for this scope (record it in `consents` with the link id, like `coach_health`);
+  (b) hide notes and skip reasons from the coach unless a separate „Zgoda na wgląd Trenera” is given.
+  Recommendation: (a) — the athlete writes notes for the coach; the text names it plainly.
+- TRN-WARUNKI-002 is marked „po opinii prawnika” — the coach text above is the proposal to review.
 
 ## 5. Modules
 
@@ -120,6 +167,8 @@ map columns, take cell comments as athlete notes. Preview before saving.
 1. `lane:core` Notation parser/formatter for reps, sets, RIR, tempo, rest, load — tests from every row in §1.
 2. `lane:core` Domain types, plan-vs-done comparison, session/week volume, "last time" lookup, progression helpers.
 3. `lane:core` Exercise catalog (≈ 60 common exercises, Polish names, aliases, unilateral, equipment).
+   Done and extended (10.12.2026): 448 exercises with categories and coach spelling, an own library with videos —
+   see [`modules.md`](modules.md).
 4. `lane:core` Local-mode data layer (`packages/data`) for programs, sessions, prescriptions and logs.
 5. `lane:athlete` Athlete session screen on web (local mode) — set check, corrections, skip, note, rest timer.
 6. `lane:athlete` Same on mobile (Expo).
@@ -128,8 +177,8 @@ map columns, take cell comments as athlete notes. Preview before saving.
 9. `lane:ux` Screen layouts, empty states and e2e paths (editor → log sets → execution view); screenshots.
 10. `lane:coach` Import from the spreadsheet layout in §1 with preview.
 
-**Phase 2 — migration (owner decision):** tables, RLS, pgTAP, `profiles.modules`, coach permissions; Supabase data
-layer and sync; modules saved to the profile.
+**Phase 2 — migration (approved and merged 12.12.2026; data layer and sync merged, #2047; applied in production 14.12.2026):** tables, RLS, pgTAP, `profiles.modules`, coach permissions; Supabase data
+layer and sync; modules saved to the profile. Next: coach stages 4–5 data layer and screens (#2083–#2085), blocked for invite UI only by owner items 6.2–6.4 in #2007.
 
 **Phase 3 — coach access (owner decision on reopening invites):** invite flow in settings, coach panel list of
 athletes, execution view and replies for a linked coach, notifications ("new notes from the athlete").
@@ -139,7 +188,7 @@ suggestions, accessory/mobility block ("clamshells 3×12 na stronę"), printing 
 
 ## 8. Owner decisions (one issue, `owner-decision`)
 
-1. Approve the phase 2 migration when its PR is ready (it applies to production on merge).
+1. ~~Approve the phase 2 migration~~ — decided 12.12.2026: approved and merged (#2012).
 2. Coach = module on any account (recommended) vs a separate coach account type.
 3. Reopen coach invites for strength sharing (needs consent text and the legal check).
 4. Default modules for existing accounts (recommended: derived from `user_type`, strength off until chosen).

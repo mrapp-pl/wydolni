@@ -28,6 +28,7 @@ import {
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
+import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, CARD_SURFACE } from "@/components/ui/Card";
@@ -41,6 +42,7 @@ import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";
 import { TextButton } from "@/components/ui/StepButton";
+import { ExerciseHistory } from "./ExerciseHistory";
 import { strengthRepo } from "./data";
 
 const EDITOR_HREF = "/app/trener/silowy";
@@ -83,6 +85,12 @@ export function AthleteSession() {
   const [programId, setProgramId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
+  // `?dzien=YYYY-MM-DD` (link from the calendar): open the session planned for that day. Read once; the screen renders after load.
+  const [dayParam] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const v = new URLSearchParams(window.location.search).get("dzien");
+    return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  });
   const { data, today, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
 
   if (error) {
@@ -107,7 +115,7 @@ export function AthleteSession() {
   }
 
   const { program, sessions } = data.program;
-  const chosen = sessions.find((s) => s.session.id === sessionId) ?? pickSession(sessions, today);
+  const chosen = sessions.find((s) => s.session.id === sessionId) ?? (dayParam ? sessions.find((s) => s.session.plannedOn === dayParam) : undefined) ?? pickSession(sessions, today);
   const startRest = (seconds: number | null) => setRest(seconds === null || seconds <= 0 ? null : { endsAt: Date.now() + seconds * 1000, total: seconds });
 
   return (
@@ -125,7 +133,10 @@ export function AthleteSession() {
         ) : (
           <p className="text-lg font-semibold text-ink">{program.title}</p>
         )}
-        <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          {chosen ? <StrengthPrintButton label={t("strength.athlete.print")} /> : null}
+          <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>
+        </div>
       </div>
 
       {sessions.length > 1 ? (
@@ -146,8 +157,64 @@ export function AthleteSession() {
       ) : (
         <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
       )}
+      {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
       <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>
+      {chosen ? (
+        <StrengthPrintWeek
+          title={program.title}
+          week={chosen.session.week}
+          sessions={sessions.filter((s) => s.session.week === chosen.session.week)}
+          accessory={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/** Accessory/mobility list of the week: one tap per row ticks every set as planned, a second tap undoes it. */
+function AccessoryChecklist({ block, week, reload }: { block: LoadedProgram["accessory"][number] | null; week: number; reload: () => void }) {
+  if (block === null || block.items.length === 0) return null;
+  const done = block.items.filter((i) => i.log?.status === "done").length;
+  async function toggle({ prescription: rx, log }: Item) {
+    const repo = strengthRepo();
+    const slots = setSlots(rx);
+    if (log?.status === "done") {
+      for (const slot of slots) await repo.unlogSet(rx.id, slot.setNo, slot.side);
+      await repo.setExerciseStatus(rx.id, "partial");
+    } else {
+      for (const slot of slots) await repo.logSet(rx.id, { set_no: slot.setNo, side: slot.side, done: true });
+      await repo.setExerciseStatus(rx.id, "done");
+    }
+    reload();
+  }
+  return (
+    <Card className="p-4 sm:p-5">
+      <p className="text-md font-semibold text-ink">{t("strength.athlete.accessoryTitle", { week })}</p>
+      <p className="text-sm text-muted">{t("strength.athlete.accessoryProgress", { done, total: block.items.length })}</p>
+      <ul className="mt-2 flex flex-col gap-1">
+        {block.items.map((item) => {
+          const { prescription: rx } = item;
+          const ticked = item.log?.status === "done";
+          const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets });
+          return (
+            <li key={rx.id}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+                <input
+                  type="checkbox"
+                  className="size-6 shrink-0"
+                  checked={ticked}
+                  aria-label={t("strength.athlete.accessoryTick", { name: rx.exercise })}
+                  onChange={() => void toggle(item)}
+                />
+                <span className={ticked ? "text-md text-muted line-through" : "text-md text-ink"}>
+                  {[rx.exercise, summary, rx.coachComment].filter((x) => x !== "").join(" · ")}
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }
 
@@ -218,7 +285,10 @@ function ExerciseCard({
 }) {
   const { prescription: rx, log } = item;
   const [skipping, setSkipping] = useState(false);
-  const slots = setSlots(rx);
+  const [usedKg, setUsedKg] = useState<number | null>(null);
+  const slots = setSlots(rx).map((slot) =>
+    usedKg === null ? slot : { ...slot, planned: { ...slot.planned, loadKg: usedKg } },
+  );
   const prev = lastTime(rx, history.filter((h) => h.log.prescriptionId !== rx.id));
   const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets, rir: rx.rir, tempo: rx.tempo, restText: rx.restText });
   const load = formatLoad(rx.loadText);
@@ -256,6 +326,7 @@ function ExerciseCard({
         </div>
       ) : null}
       {isHttpUrl(rx.videoUrl) ? <ExternalLink href={rx.videoUrl.trim()}>{t("strength.athlete.video")}</ExternalLink> : null}
+      <ExerciseHistory rx={rx} history={history} usedKg={usedKg} onUse={setUsedKg} />
 
       {setAside && log ? (
         <div className="flex flex-col gap-2">
@@ -342,43 +413,49 @@ function SlotRow({
   const asPlanned = () =>
     save({ reps: slot.planned.reps, distance: slot.planned.distanceM, load: slot.planned.loadKg, rir: slot.planned.rir });
 
+  const doneLine = done && logged
+    ? isAsPlanned(slot.planned, logged) ? t("strength.athlete.doneAsPlanned") : t("strength.athlete.doneValues", { values: doneText(logged) })
+    : null;
+
   return (
-    <div className={["flex flex-col gap-2 rounded-control border px-3 py-2", done ? "border-ok/30 bg-ok-soft" : "border-line"].join(" ")}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-md font-semibold text-ink">{name}</p>
-          {done && logged ? (
-            <p className="text-sm text-ink tabular-nums">
-              {isAsPlanned(slot.planned, logged) ? t("strength.athlete.doneAsPlanned") : t("strength.athlete.doneValues", { values: doneText(logged) })}
-            </p>
-          ) : planned !== "" ? (
-            <p className="text-sm text-muted tabular-nums">{planned}</p>
+    <div className={["flex flex-col gap-2 rounded-control border px-3", done ? "border-ok/30 bg-ok-soft py-1" : "border-line py-2"].join(" ")}>
+      {done ? (
+        // A finished set collapses to one line: name, what was done, small actions.
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 text-sm text-ink tabular-nums">
+            <span className="font-semibold">{name}</span>
+            <span className="text-muted"> · </span>
+            {doneLine}
+          </p>
+          {!editing ? (
+            <div className="flex shrink-0 items-center">
+              <Button variant="ghost" size="sm" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
+                {t("strength.athlete.change")}
+              </Button>
+              <Button variant="ghost" size="sm" aria-label={t("strength.athlete.undoFor", { set: name })} onClick={() => void undo()}>
+                {t("strength.athlete.undo")}
+              </Button>
+            </div>
           ) : null}
         </div>
-        {!editing ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {done ? (
-              <>
-                <Button variant="ghost" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
-                  {t("strength.athlete.change")}
-                </Button>
-                <Button variant="secondary" aria-label={t("strength.athlete.undoFor", { set: name })} onClick={() => void undo()}>
-                  {t("strength.athlete.undo")}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button variant="ghost" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
-                  {t("strength.athlete.change")}
-                </Button>
-                <Button aria-label={t("strength.athlete.asPlannedFor", { set: name })} onClick={() => void asPlanned()}>
-                  {t("strength.athlete.asPlanned")}
-                </Button>
-              </>
-            )}
-          </div>
-        ) : null}
-      </div>
+      ) : (
+        <>
+          <p className="text-md text-ink tabular-nums">
+            <span className="font-semibold">{name}</span>
+            {planned !== "" ? <span className="text-muted"> · {planned}</span> : null}
+          </p>
+          {!editing ? (
+            <div className="flex items-center gap-2">
+              <Button className="min-w-0 flex-1" aria-label={t("strength.athlete.asPlannedFor", { set: name })} onClick={() => void asPlanned()}>
+                <span aria-hidden="true">✓</span> {t("strength.athlete.asPlanned")}
+              </Button>
+              <Button variant="secondary" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
+                {t("strength.athlete.change")}
+              </Button>
+            </div>
+          ) : null}
+        </>
+      )}
       {editing ? (
         <SetEditor
           planned={slot.planned}

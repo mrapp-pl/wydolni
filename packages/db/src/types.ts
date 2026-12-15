@@ -1719,6 +1719,7 @@ export type Database = {
           is_public: boolean
           level: Database["public"]["Enums"]["athlete_level"] | null
           locale: string
+          modules: string[] | null
           public_fields: Database["public"]["Enums"]["profile_public_field"][]
           start_goal: Database["public"]["Enums"]["start_goal"] | null
           updated_at: string
@@ -1737,6 +1738,7 @@ export type Database = {
           is_public?: boolean
           level?: Database["public"]["Enums"]["athlete_level"] | null
           locale?: string
+          modules?: string[] | null
           public_fields?: Database["public"]["Enums"]["profile_public_field"][]
           start_goal?: Database["public"]["Enums"]["start_goal"] | null
           updated_at?: string
@@ -1755,6 +1757,7 @@ export type Database = {
           is_public?: boolean
           level?: Database["public"]["Enums"]["athlete_level"] | null
           locale?: string
+          modules?: string[] | null
           public_fields?: Database["public"]["Enums"]["profile_public_field"][]
           start_goal?: Database["public"]["Enums"]["start_goal"] | null
           updated_at?: string
@@ -2061,6 +2064,351 @@ export type Database = {
           },
         ]
       }
+      strength_exercise_logs: {
+        Row: {
+          athlete_id: string
+          athlete_note: string
+          coach_reply: string
+          created_at: string
+          id: string
+          logged_at: string
+          prescription_id: string
+          status: string
+          substitute: string
+          updated_at: string
+        }
+        Insert: {
+          athlete_id?: string
+          athlete_note?: string
+          coach_reply?: string
+          created_at?: string
+          id?: string
+          logged_at?: string
+          prescription_id: string
+          status?: string
+          substitute?: string
+          updated_at?: string
+        }
+        Update: {
+          athlete_id?: string
+          athlete_note?: string
+          coach_reply?: string
+          created_at?: string
+          id?: string
+          logged_at?: string
+          prescription_id?: string
+          status?: string
+          substitute?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strength_exercise_logs_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "strength_exercise_logs_prescription_id_athlete_id_fkey"
+            columns: ["prescription_id", "athlete_id"]
+            isOneToOne: false
+            referencedRelation: "strength_prescriptions"
+            referencedColumns: ["id", "athlete_id"]
+          },
+        ]
+      }
+      strength_library: {
+        Row: {
+          catalog_key: string | null
+          created_at: string
+          group_name: string
+          id: string
+          name: string
+          owner_id: string
+          updated_at: string
+          video_url: string
+        }
+        Insert: {
+          catalog_key?: string | null
+          created_at?: string
+          group_name?: string
+          id?: string
+          name: string
+          owner_id?: string
+          updated_at?: string
+          video_url?: string
+        }
+        Update: {
+          catalog_key?: string | null
+          created_at?: string
+          group_name?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          updated_at?: string
+          video_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strength_library_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strength_prescriptions: {
+        Row: {
+          athlete_id: string
+          catalog_key: string | null
+          coach_comment: string
+          created_at: string
+          exercise: string
+          id: string
+          load_text: string
+          optional: boolean
+          position: number
+          reps_text: string
+          rest_text: string
+          rir: string
+          session_id: string
+          sets: number | null
+          tempo: string
+          updated_at: string
+          video_url: string
+        }
+        Insert: {
+          athlete_id?: string
+          catalog_key?: string | null
+          coach_comment?: string
+          created_at?: string
+          exercise: string
+          id?: string
+          load_text?: string
+          optional?: boolean
+          position?: number
+          reps_text?: string
+          rest_text?: string
+          rir?: string
+          session_id: string
+          sets?: number | null
+          tempo?: string
+          updated_at?: string
+          video_url?: string
+        }
+        Update: {
+          athlete_id?: string
+          catalog_key?: string | null
+          coach_comment?: string
+          created_at?: string
+          exercise?: string
+          id?: string
+          load_text?: string
+          optional?: boolean
+          position?: number
+          reps_text?: string
+          rest_text?: string
+          rir?: string
+          session_id?: string
+          sets?: number | null
+          tempo?: string
+          updated_at?: string
+          video_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strength_prescriptions_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "strength_prescriptions_session_id_athlete_id_fkey"
+            columns: ["session_id", "athlete_id"]
+            isOneToOne: false
+            referencedRelation: "strength_sessions"
+            referencedColumns: ["id", "athlete_id"]
+          },
+        ]
+      }
+      strength_programs: {
+        Row: {
+          athlete_id: string
+          author_id: string | null
+          created_at: string
+          id: string
+          notes: string
+          starts_on: string | null
+          status: string
+          title: string
+          updated_at: string
+          weeks: number
+        }
+        Insert: {
+          athlete_id?: string
+          author_id?: string | null
+          created_at?: string
+          id?: string
+          notes?: string
+          starts_on?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          weeks?: number
+        }
+        Update: {
+          athlete_id?: string
+          author_id?: string | null
+          created_at?: string
+          id?: string
+          notes?: string
+          starts_on?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          weeks?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strength_programs_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "strength_programs_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strength_sessions: {
+        Row: {
+          athlete_id: string
+          created_at: string
+          id: string
+          label: string
+          plan_day_id: string | null
+          planned_on: string | null
+          position: number
+          program_id: string
+          updated_at: string
+          week: number
+        }
+        Insert: {
+          athlete_id?: string
+          created_at?: string
+          id?: string
+          label?: string
+          plan_day_id?: string | null
+          planned_on?: string | null
+          position?: number
+          program_id: string
+          updated_at?: string
+          week: number
+        }
+        Update: {
+          athlete_id?: string
+          created_at?: string
+          id?: string
+          label?: string
+          plan_day_id?: string | null
+          planned_on?: string | null
+          position?: number
+          program_id?: string
+          updated_at?: string
+          week?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strength_sessions_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "strength_sessions_plan_day_id_athlete_id_fkey"
+            columns: ["plan_day_id", "athlete_id"]
+            isOneToOne: false
+            referencedRelation: "plan_days"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "strength_sessions_program_id_athlete_id_fkey"
+            columns: ["program_id", "athlete_id"]
+            isOneToOne: false
+            referencedRelation: "strength_programs"
+            referencedColumns: ["id", "athlete_id"]
+          },
+        ]
+      }
+      strength_set_logs: {
+        Row: {
+          athlete_id: string
+          created_at: string
+          distance_m: number | null
+          done: boolean
+          exercise_log_id: string
+          id: string
+          load_kg: number | null
+          reps_done: number | null
+          rir: number | null
+          set_no: number
+          side: string | null
+          updated_at: string
+        }
+        Insert: {
+          athlete_id?: string
+          created_at?: string
+          distance_m?: number | null
+          done?: boolean
+          exercise_log_id: string
+          id?: string
+          load_kg?: number | null
+          reps_done?: number | null
+          rir?: number | null
+          set_no: number
+          side?: string | null
+          updated_at?: string
+        }
+        Update: {
+          athlete_id?: string
+          created_at?: string
+          distance_m?: number | null
+          done?: boolean
+          exercise_log_id?: string
+          id?: string
+          load_kg?: number | null
+          reps_done?: number | null
+          rir?: number | null
+          set_no?: number
+          side?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strength_set_logs_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "strength_set_logs_exercise_log_id_athlete_id_fkey"
+            columns: ["exercise_log_id", "athlete_id"]
+            isOneToOne: false
+            referencedRelation: "strength_exercise_logs"
+            referencedColumns: ["id", "athlete_id"]
+          },
+        ]
+      }
       water_days: {
         Row: {
           created_at: string
@@ -2243,8 +2591,16 @@ export type Database = {
         Args: { p_token: string }
         Returns: string
       }
+      accept_strength_coach_invite: {
+        Args: { p_token: string; p_terms_version: string; p_terms_hash: string }
+        Returns: string
+      }
       create_coach_invite: {
         Args: { p_email: string; p_permissions?: Database["public"]["Enums"]["coach_permission"][] }
+        Returns: { link_id: string; token: string }[]
+      }
+      create_strength_coach_invite: {
+        Args: { p_email: string }
         Returns: { link_id: string; token: string }[]
       }
       delete_my_account: {
@@ -2267,14 +2623,14 @@ export type Database = {
       athlete_level: "A" | "B" | "C"
       biological_sex: "male" | "female"
       coach_link_status: "pending" | "active" | "revoked"
-      coach_permission: "activities" | "plan_read" | "plan_write" | "zones_read" | "zones_write" | "races_read" | "wellness_read"
+      coach_permission: "activities" | "plan_read" | "plan_write" | "zones_read" | "zones_write" | "races_read" | "wellness_read" | "strength_read" | "strength_write"
       comment_status: "visible" | "hidden" | "removed"
       consent_channel: "web" | "ios" | "android"
       consent_purpose: "health_data" | "nutrition_data" | "profiling" | "ai_features" | "research_stats" | "marketing_email"
       data_source: "fit" | "gpx" | "manual" | "garmin" | "strava" | "health"
       food_source: "open_food_facts" | "curated" | "user"
       legal_document: "terms" | "privacy_policy" | "community_rules"
-      legal_event_type: "document_accepted" | "age_confirmed" | "account_deletion_requested" | "account_deleted" | "data_export_requested" | "strava_disconnected" | "strava_data_deleted"
+      legal_event_type: "document_accepted" | "age_confirmed" | "account_deletion_requested" | "account_deleted" | "data_export_requested" | "strava_disconnected" | "strava_data_deleted" | "coach_terms_confirmed"
       meal_type: "breakfast" | "second_breakfast" | "lunch" | "dinner" | "snack" | "pre_workout" | "during_workout" | "post_workout"
       news_status: "new" | "used" | "discarded"
       nutrition_day_kind: "rest" | "easy" | "quality" | "long" | "race"
@@ -2320,14 +2676,14 @@ export const Constants = {
       athlete_level: ["A", "B", "C"],
       biological_sex: ["male", "female"],
       coach_link_status: ["pending", "active", "revoked"],
-      coach_permission: ["activities", "plan_read", "plan_write", "zones_read", "zones_write", "races_read", "wellness_read"],
+      coach_permission: ["activities", "plan_read", "plan_write", "zones_read", "zones_write", "races_read", "wellness_read", "strength_read", "strength_write"],
       comment_status: ["visible", "hidden", "removed"],
       consent_channel: ["web", "ios", "android"],
       consent_purpose: ["health_data", "nutrition_data", "profiling", "ai_features", "research_stats", "marketing_email"],
       data_source: ["fit", "gpx", "manual", "garmin", "strava", "health"],
       food_source: ["open_food_facts", "curated", "user"],
       legal_document: ["terms", "privacy_policy", "community_rules"],
-      legal_event_type: ["document_accepted", "age_confirmed", "account_deletion_requested", "account_deleted", "data_export_requested", "strava_disconnected", "strava_data_deleted"],
+      legal_event_type: ["document_accepted", "age_confirmed", "account_deletion_requested", "account_deleted", "data_export_requested", "strava_disconnected", "strava_data_deleted", "coach_terms_confirmed"],
       meal_type: ["breakfast", "second_breakfast", "lunch", "dinner", "snack", "pre_workout", "during_workout", "post_workout"],
       news_status: ["new", "used", "discarded"],
       nutrition_day_kind: ["rest", "easy", "quality", "long", "race"],

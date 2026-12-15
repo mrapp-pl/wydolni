@@ -12,6 +12,7 @@ import type { BaseRow, Collection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { catalogCodeFromId, catalogUnitId } from "./plan";
 import type { AccountConsents, CollectionBackend, RemoteSource } from "./remote";
+import { strengthRowForDb } from "./strength-db";
 
 export type { Database };
 export type WydolniClient = SupabaseClient<Database>;
@@ -23,7 +24,7 @@ type Row = Record<string, unknown>;
 /** Jak kolekcja trybu lokalnego leży w bazie. */
 export interface TableSpec {
   /** Kolumna właściciela (filtr „tylko moje”). */
-  owner: "user_id" | "owner_id" | "id";
+  owner: "user_id" | "owner_id" | "athlete_id" | "id";
   /** Wiersz lokalny → kolumny tabeli (po podmianie id użytkownika). */
   toDb?: (row: Row, userId: string) => Row;
   /** Wiersz z tabeli → kształt lokalny (przed podmianą id użytkownika). */
@@ -60,6 +61,15 @@ export const TABLE_SPECS = {
   ai_settings: { owner: "user_id" },
   // Lokalnie tylko produkty własne (source = 'user'); współdzielone (owner_id null) czyta moduł żywienia osobno.
   foods: { owner: "owner_id" },
+  // Trening siłowy (migracja 20261210080100): każda tabela ma `athlete_id` = właściciel; plan i zapisy czyszczone
+  // do limitów kolumn (strength-db.ts), żeby jeden zbyt długi wpis z urządzenia nie zatrzymał całego przeniesienia.
+  strength_programs: { owner: "athlete_id", toDb: (row) => strengthRowForDb("strength_programs", row) },
+  strength_sessions: { owner: "athlete_id", toDb: (row) => strengthRowForDb("strength_sessions", row) },
+  strength_prescriptions: { owner: "athlete_id", toDb: (row) => strengthRowForDb("strength_prescriptions", row) },
+  strength_exercise_logs: { owner: "athlete_id", toDb: (row) => strengthRowForDb("strength_exercise_logs", row) },
+  strength_set_logs: { owner: "athlete_id", toDb: (row) => strengthRowForDb("strength_set_logs", row) },
+  // Własna biblioteka ćwiczeń (migracja 20261214090000): tylko właściciel, także bez dostępu trenera.
+  strength_library: { owner: "owner_id", toDb: (row) => strengthRowForDb("strength_library", row) },
   // Profil powstaje razem z kontem (trigger); „insert” z repozytorium = uzupełnienie istniejącego wiersza.
   profiles: { owner: "id" },
   activities: {
@@ -92,17 +102,16 @@ export type AccountTable = keyof typeof TABLE_SPECS;
  * Kolekcje świadomie tylko w urządzeniu (bez zapisu wprost do tabeli):
  * - `consents`, `legal_events` — na koncie zgody i akceptacje idą wyłącznie przez funkcje
  *   `record_consent` / `record_document_acceptance` (dowód z hashem treści, append-only); lokalny wpis to kopia w urządzeniu;
- * - `strength_*` — moduł treningu siłowego, faza 1 (tylko urządzenie); tabele dojdą w osobnej migracji (owner-decision, #2006);
  * - `fuel_products` — własne żele/izotoniki planera fuelingu; tabela dojdzie w osobnej migracji.
  */
-export const DEVICE_ONLY_COLLECTIONS: readonly string[] = ["consents", "legal_events", "fuel_products", "strength_programs", "strength_sessions", "strength_prescriptions", "strength_exercise_logs", "strength_set_logs"];
+export const DEVICE_ONLY_COLLECTIONS: readonly string[] = ["consents", "legal_events", "fuel_products"];
 
 export function isAccountTable(name: string): name is AccountTable {
   return Object.prototype.hasOwnProperty.call(TABLE_SPECS, name);
 }
 
 /** Pola z id użytkownika, które repozytoria wypełniają `LOCAL_USER_ID`. */
-const USER_FIELDS = ["user_id", "owner_id", "created_by", "updated_by"] as const;
+const USER_FIELDS = ["user_id", "owner_id", "athlete_id", "author_id", "created_by", "updated_by"] as const;
 /** Pola nadawane przez serwer — nigdy nie wysyłamy ich w zapisie. */
 const SERVER_FIELDS = ["id", "created_at", "updated_at"] as const;
 

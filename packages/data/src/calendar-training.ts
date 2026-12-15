@@ -15,16 +15,24 @@ export interface CalendarTrainingFacts {
 type ActivityLite = Pick<Tables<"activities">, "local_date" | "sport">;
 type PlanDayLite = Pick<Tables<"plan_days">, "day" | "status" | "planned_distance_m" | "title" | "catalog_unit_id">;
 
+/** A dated strength session (see `strengthCalendarDays`): it counts as planned, and as trained once complete. */
+export interface StrengthDayLite {
+  day: string;
+  done: boolean;
+}
+
 export function calendarTrainingFacts(
   day: string,
   activities: readonly ActivityLite[] | null,
   planDays: readonly PlanDayLite[] | null,
+  strength: readonly StrengthDayLite[] = [],
 ): CalendarTrainingFacts {
   const plan = (planDays ?? []).filter((p) => p.day === day);
-  const trained = (activities ?? []).some((a) => a.local_date === day) || plan.some((p) => p.status === "done");
-  const trainingPlanned = plan.some(
-    (p) => p.status !== "skipped" && ((p.planned_distance_m ?? 0) > 0 || (p.title ?? "").trim() !== "" || p.catalog_unit_id != null),
-  );
+  const strengthToday = strength.filter((x) => x.day === day);
+  const trained = (activities ?? []).some((a) => a.local_date === day) || plan.some((p) => p.status === "done") || strengthToday.some((x) => x.done);
+  const trainingPlanned =
+    plan.some((p) => p.status !== "skipped" && ((p.planned_distance_m ?? 0) > 0 || (p.title ?? "").trim() !== "" || p.catalog_unit_id != null)) ||
+    strengthToday.length > 0;
   const planned = plan.filter((p) => p.status !== "skipped");
   const plannedTitle = planned.map((p) => (p.title ?? "").trim()).find((x) => x !== "") ?? null;
   const plannedDistanceM = planned.map((p) => p.planned_distance_m ?? 0).find((m) => m > 0) ?? null;

@@ -24,6 +24,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   openGraph: { siteName: t("app.name"), locale: "pl_PL", type: "website" },
   twitter: { card: "summary_large_image" },
+  // Google Search Console: second verification method next to the DNS TXT record, so ownership survives DNS changes.
+  // The token is public by design (it is served in every page's HTML).
+  verification: { google: "hY2cElCS8vd5NFDXAXDufuE8BrUrZ0XRCQ-79hwWi_c" },
 };
 
 export const viewport: Viewport = {

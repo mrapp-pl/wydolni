@@ -18,6 +18,7 @@ export const plShoes = {
   active: "W użyciu",
   retiredList: "Wycofane",
   add: {
+    discardConfirm: "Wpisane dane o butach znikną.",
     open: "Dodaj buty",
     title: "Nowa para",
     brand: "Marka",

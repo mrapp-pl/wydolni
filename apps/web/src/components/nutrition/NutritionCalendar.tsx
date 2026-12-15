@@ -17,6 +17,7 @@ import { DaySheet } from "@/components/ui/DaySheet";
 import { StepButton } from "@/components/ui/StepButton";
 import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 import { Loading } from "@/components/plan/ui";
+import { StrengthDayLinks } from "@/components/strength/StrengthDayLinks";
 import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
@@ -276,6 +277,7 @@ export function NutritionCalendar() {
                 <li key={line}>{line}</li>
               ))}
             </ul>
+            <StrengthDayLinks day={sheetCell.date} />
             <Link href={`/app/zywienie?day=${sheetCell.date}`} className="inline-flex min-h-11 items-center justify-center rounded-pill bg-ink px-4 text-sm font-semibold text-bg">
               {t("nutrition.calendar.openDay")}
             </Link>

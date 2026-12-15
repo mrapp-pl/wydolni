@@ -95,3 +95,35 @@ export function safeVideoUrl(text: string): string | null {
     return null;
   }
 }
+
+/** Returns a copy of `ids` with `id` moved by `delta` places; the same array when the move is not possible. */
+export function moveId(ids: readonly string[], id: string, delta: number): readonly string[] {
+  const at = ids.indexOf(id);
+  const to = at + delta;
+  if (at < 0 || delta === 0 || to < 0 || to >= ids.length) return ids;
+  const next = ids.slice();
+  next.splice(at, 1);
+  next.splice(to, 0, id);
+  return next;
+}
+
+export type GridKey = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" | "Enter" | "ShiftEnter";
+
+/**
+ * Where the focus goes from cell (row, col) of a rows × GRID_FIELDS grid for a key; null at an edge (stay put).
+ * Left/right wrap to the neighbouring row only when `wrap` is set (the caret was at the cell's end).
+ */
+export function gridTarget(key: GridKey, at: { row: number; col: number }, rows: number, wrap = true): { row: number; col: number } | null {
+  const cols = GRID_FIELDS.length;
+  const { row, col } = at;
+  let next: { row: number; col: number };
+  switch (key) {
+    case "ArrowUp":
+    case "ShiftEnter": next = { row: row - 1, col }; break;
+    case "ArrowDown":
+    case "Enter": next = { row: row + 1, col }; break;
+    case "ArrowLeft": next = col > 0 ? { row, col: col - 1 } : wrap ? { row: row - 1, col: cols - 1 } : { row: -1, col }; break;
+    case "ArrowRight": next = col < cols - 1 ? { row, col: col + 1 } : wrap ? { row: row + 1, col: 0 } : { row: rows, col }; break;
+  }
+  return next.row < 0 || next.row >= rows ? null : next;
+}

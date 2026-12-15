@@ -51,6 +51,7 @@ export const LOCAL_COLLECTIONS = [
   { name: "strength_prescriptions", module: "strength" },
   { name: "strength_exercise_logs", module: "strength" },
   { name: "strength_set_logs", module: "strength" },
+  { name: "strength_library", module: "strength" },
 ] as const satisfies readonly { name: string; module: DataModule }[];
 
 export type LocalCollectionName = (typeof LOCAL_COLLECTIONS)[number]["name"];

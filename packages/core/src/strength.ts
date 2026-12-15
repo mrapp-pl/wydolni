@@ -10,7 +10,8 @@ export type StrengthSide = "left" | "right";
 export interface StrengthProgram {
   id: string;
   athleteId: string;
-  authorId: string;
+  /** `null` after the author's account was deleted (the program stays with the athlete). */
+  authorId: string | null;
   title: string;
   startsOn: string | null; // YYYY-MM-DD
   weeks: number;
@@ -130,6 +131,8 @@ export function comparePlanVsDone(rx: StrengthPrescription, log: StrengthExercis
   if (log.status === "skipped") return { ...base, status: "skipped" };
   const done = log.sets.filter((s) => s.done);
   if (log.status === "substituted") return { ...base, doneSets: done.length, status: "substituted" };
+  // A log with only a note (e.g. imported from the coach's sheet) and no ticked set is not an execution yet.
+  if (done.length === 0) return { ...base, status: "pending" };
   const differences = new Set<PlanVsDone["differences"][number]>();
   if (done.length !== planned.length) differences.add("sets");
   const pool = [...planned];

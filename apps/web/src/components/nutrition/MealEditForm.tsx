@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { isFormDirty } from "@wydolni/core/form-dirty";
 import type { AmountUnit } from "@wydolni/core/meals";
 import { mealDayChoices, parseMealDay, localDay } from "@wydolni/core/local-day";
 import { scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import { MEAL_TYPES, mealToItem, type Meal, type MealType } from "@wydolni/data/nutrition";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { AmountFields, entryNutrients, errorText, Preview, useAmount } from "./entry";
 import { checkNumber, toField } from "./format";
@@ -39,6 +41,35 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
   const [dayText, setDayText] = useState(meal.day);
   const [submitted, setSubmitted] = useState(false);
   const day = parseMealDay(dayText);
+  // Niezapisane zmiany: Anuluj i zamknięcie karty pytają o potwierdzenie; nietknięty formularz zamyka się bez pytania.
+  const [initial] = useState({
+    mealType: meal.meal_type,
+    servings: toField(meal.servings ?? 1),
+    name: meal.name,
+    kcal: toField(meal.kcal, 0),
+    protein: toField(meal.protein_g),
+    carbs: toField(meal.carbs_g),
+    fat: toField(meal.fat_g),
+    day: meal.day,
+    amount: toField(initialAmount ?? 0),
+    unit,
+  });
+  const dirty = isFormDirty(initial, {
+    mealType,
+    servings: servingsText,
+    ...manual,
+    day: dayText,
+    amount: food ? amount.amountText : initial.amount,
+    unit: food ? amount.unit : initial.unit,
+  });
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty]);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const cancel = () => (dirty ? setConfirmingDiscard(true) : onDone());
 
   const servings = checkNumber(servingsText, 0.1, 50, true);
   const recipePreview = recipe && servings.value !== null ? scaleNutrients(recipeServing(recipe, data.foods).perServing, servings.value) : null;
@@ -75,6 +106,7 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
   }
 
   return (
+    <>
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3 rounded-control border border-line bg-surface p-3" aria-label={t("nutrition.meals.editTitle")} noValidate>
       <Select label={t("nutrition.add.mealType")} value={mealType} onChange={(e) => setMealType(e.target.value as MealType)} className="max-w-xs">
         {MEAL_TYPES.map((type) => (
@@ -138,10 +170,18 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
 
       <div className="flex flex-wrap gap-3">
         <Button type="submit">{t("nutrition.meals.save")}</Button>
-        <Button variant="secondary" onClick={onDone}>
+        <Button variant="secondary" onClick={cancel}>
           {t("nutrition.cancel")}
         </Button>
       </div>
     </form>
+      <ConfirmDialog
+        open={confirmingDiscard}
+        message={t("nutrition.meals.discardConfirm")}
+        confirmLabel={t("nutrition.meals.discardAction")}
+        onCancel={() => setConfirmingDiscard(false)}
+        onConfirm={onDone}
+      />
+    </>
   );
 }

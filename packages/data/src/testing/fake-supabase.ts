@@ -13,7 +13,13 @@ export interface FakeSupabaseOptions {
   unique?: Record<string, string[][]>;
 }
 
-const OWNER: Record<string, string> = { profiles: "id", foods: "owner_id" };
+const STRENGTH_TABLES = ["strength_programs", "strength_sessions", "strength_prescriptions", "strength_exercise_logs", "strength_set_logs"];
+const OWNER: Record<string, string> = {
+  profiles: "id",
+  foods: "owner_id",
+  strength_library: "owner_id",
+  ...Object.fromEntries(STRENGTH_TABLES.map((t) => [t, "athlete_id"])),
+};
 const DEFAULT_UNIQUE: Record<string, string[][]> = {
   wellness_days: [["user_id", "day"]],
   nutrition_settings: [["user_id"]],
