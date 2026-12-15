@@ -210,3 +210,47 @@ export function createCoachStrengthRepo(client: WydolniClient, athleteId: string
 }
 
 export type CoachStrengthRepo = ReturnType<typeof createCoachStrengthRepo>;
+
+// ----- lista podopiecznych trenera (aktywne linki z uprawnieniem do planu siłowego) -----
+
+export interface StrengthAthleteLink {
+  linkId: string;
+  athleteId: string;
+  /** Imię widoczne dla trenera (z profilu przez `is_linked_with`); pusty tekst, gdy go brak. */
+  displayName: string;
+  /** `strength_write` pozwala układać plan; samo `strength_read` — tylko czytać i odpowiadać. */
+  canEditPlan: boolean;
+}
+
+/**
+ * Aktywni podopieczni zalogowanego trenera z uprawnieniem `strength_read` lub `strength_write`.
+ * Bez linków (albo bez dostępu) wynik to pusta lista; trener nie dostaje nic poza imieniem z profilu.
+ */
+export async function listStrengthAthletes(client: WydolniClient, coachId: string): Promise<CoachResult<StrengthAthleteLink[]>> {
+  const db = client as unknown as SupabaseClient;
+  const { data, error } = await db
+    .from("coach_links")
+    .select("id, athlete_id, permissions")
+    .eq("coach_id", coachId)
+    .eq("status", "active")
+    .overlaps("permissions", ["strength_read", "strength_write"]);
+  if (error) return fromError(error);
+  const links = (data ?? []) as { id: string; athlete_id: string; permissions: string[] }[];
+  if (links.length === 0) return ok([]);
+  const { data: profiles, error: profileError } = await db
+    .from("profiles")
+    .select("id, display_name")
+    .in("id", links.map((l) => l.athlete_id));
+  if (profileError) return fromError(profileError);
+  const names = new Map(((profiles ?? []) as { id: string; display_name: string | null }[]).map((p) => [p.id, p.display_name ?? ""]));
+  return ok(
+    links
+      .map((l) => ({
+        linkId: l.id,
+        athleteId: l.athlete_id,
+        displayName: (names.get(l.athlete_id) ?? "").trim(),
+        canEditPlan: l.permissions.includes("strength_write"),
+      }))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName, "pl")),
+  );
+}
