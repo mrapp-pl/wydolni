@@ -50,6 +50,14 @@ describe("phone app at large font scale", () => {
     }
     expect(offenders).toEqual([]);
   });
+  it("shrinks bottom-tab labels to fit instead of cutting them to 'Kalend…' at 320 px (#1746)", () => {
+    const tabs = readFileSync(join(ROOT, "app/(tabs)/_layout.tsx"), "utf8");
+    const label = tabs.slice(tabs.indexOf("function TabLabel"), tabs.indexOf("function MeasuredTabBar"));
+    expect(label).toMatch(/numberOfLines=\{1\}/);
+    expect(label).toMatch(/adjustsFontSizeToFit/);
+    expect(label).toMatch(/minimumFontScale=/);
+  });
+
   it("keeps shared label/value rows able to wrap or shrink", () => {
     const read = (f: string) => readFileSync(join(ROOT, "components/ui", f), "utf8");
     expect(read("MacroBars.tsx")).toMatch(/flexWrap: "wrap", justifyContent: "space-between"/);
