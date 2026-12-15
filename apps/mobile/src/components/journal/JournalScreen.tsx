@@ -1,8 +1,9 @@
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
 import { groupByWeek, sliceWeeks, weekStartOf } from "@wydolni/core/activity-model";
+import { filterActivities, journalQuery } from "@wydolni/core/activity-filter";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
@@ -13,15 +14,18 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorText } from "@/components/ui/ErrorText";
+import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { TextLink } from "@/components/ui/TextLink";
 import { useToast } from "@/components/ui/Toast";
 import { useStorageNote } from "@/lib/account";
 import { usePendingDelete } from "@/lib/usePendingDelete";
 import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
-import { pickAndImport, type ImportResult } from "./importFile";
+import { pickAndImport, type ConfirmMerge, type ImportResult } from "./importFile";
 import { DuplicatesCard } from "./DuplicatesCard";
 import { ManualForm } from "./ManualForm";
 import { useActivities } from "./useJournal";
@@ -51,7 +55,7 @@ function ActivityItem({ a, onPress }: { a: ActivityRow; onPress: () => void }) {
           {shortDate(a.local_date)}
         </AppText>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>
+          <AppText variant="label" numberOfLines={2} style={{ flexShrink: 1 }}>
             {activityTitle(a)}
           </AppText>
           {a.catalog_unit_code ? (
@@ -101,7 +105,7 @@ function ResultLine({ result, onOpen }: { result: ImportResult; onOpen: (id: str
 export function JournalScreen() {
   const router = useRouter();
   const { c } = useAppTheme();
-  const { repo, rows, failed, reload, retry } = useActivities();
+  const { repo, rows, failed, reload, retry, refresh, refreshing, refreshFailed, updatedAt } = useActivities();
   const [manual, setManual] = useState(false);
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<ImportResult[]>([]);
@@ -111,7 +115,11 @@ export function JournalScreen() {
   // Removing a duplicate = hide at once + 5 s „Cofnij”; the real delete runs when the window ends or the screen closes.
   const pendingRemoval = usePendingDelete((id) => repo.remove(id), reload);
   const visibleRows = useMemo(() => rows?.filter((r) => !pendingRemoval.state.pending.includes(r.id)) ?? null, [rows, pendingRemoval.state.pending]);
-  const { shown: weeks, hasMore } = sliceWeeks(visibleRows ? groupByWeek(visibleRows) : [], visibleWeeks);
+  // Text search over title and note (same core matcher as the web journal); kept in memory only.
+  const [query, setQuery] = useState("");
+  const searching = journalQuery(query) !== null;
+  const matching = useMemo(() => (visibleRows ? filterActivities(visibleRows, { query }) : null), [visibleRows, query]);
+  const { shown: weeks, hasMore } = sliceWeeks(matching ? groupByWeek(matching) : [], visibleWeeks);
   const removeDuplicate = (drop: ActivityRow) => {
     pendingRemoval.schedule(drop.id);
     toast.show({ message: t("journal.duplicates.removed"), undoLabel: t("common.undo"), durationMs: PENDING_DELETE_MS, onUndo: () => pendingRemoval.undo(drop.id) });
@@ -119,9 +127,17 @@ export function JournalScreen() {
   const thisWeek = rows ? weekStartOf(todayLocal()) : null;
   const open = (id: string) => router.push({ pathname: "/dziennik/[id]", params: { id } });
 
+  const confirmMerge: ConfirmMerge = ({ distance, time }) =>
+    new Promise((resolve) => {
+      Alert.alert(t("journal.import.mergeOffer.title"), t("journal.import.mergeOffer.message", { distance, time }), [
+        { text: t("journal.import.mergeOffer.no"), style: "cancel", onPress: () => resolve(false) },
+        { text: t("journal.import.mergeOffer.yes"), onPress: () => resolve(true) },
+      ], { cancelable: false });
+    });
+
   async function importFiles() {
     setBusy(true);
-    const out = await pickAndImport(repo);
+    const out = await pickAndImport(repo, confirmMerge);
     setBusy(false);
     if (!out) return;
     setResults(out);
@@ -129,7 +145,8 @@ export function JournalScreen() {
   }
 
   return (
-    <Screen keyboardShouldPersistTaps="handled">
+    <Screen keyboardShouldPersistTaps="handled" refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
+      {updatedAt !== null && refreshFailed ? <UpdatedLine updatedAt={updatedAt} refreshFailed /> : null}
       <AppText tone="muted">{[t("journal.lead"), storageNote].filter(Boolean).join(" ")}</AppText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         <Button label={busy ? t("journal.import.reading") : t("journal.import.pick")} onPress={() => void importFiles()} disabled={busy} />
@@ -173,6 +190,34 @@ export function JournalScreen() {
       ) : (
         <>
         <DuplicatesCard rows={visibleRows ?? rows} onKeepOnly={removeDuplicate} />
+        <View accessibilityRole="search" style={{ gap: space.sm }}>
+          <Field
+            label={t("journal.filter.search")}
+            placeholder={t("journal.filter.searchPlaceholder")}
+            value={query}
+            onChangeText={(v) => {
+              setQuery(v);
+              setVisibleWeeks(WEEKS_PER_PAGE);
+            }}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+          />
+          {searching ? (
+            <View accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
+              <AppText variant="caption" tone="muted">
+                {tp("journal.filter.shown", matching?.length ?? 0)}
+              </AppText>
+              <Button label={t("journal.filter.searchClear")} variant="secondary" onPress={() => setQuery("")} />
+            </View>
+          ) : null}
+        </View>
+        {searching && matching?.length === 0 ? (
+          <Card>
+            <EmptyState variant="page" title={t("journal.filter.emptyTitle")} icon="journal" text={t("journal.filter.empty")} />
+          </Card>
+        ) : null}
         {weeks.map((week) => (
           <Card key={week.weekStart} style={{ gap: 0 }}>
             <View

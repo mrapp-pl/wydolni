@@ -1,13 +1,10 @@
 // Liczby w polskim zapisie (przecinek dziesiętny) i rozbicie daty dnia — wspólne dla web i mobile.
 // Teksty (nazwy dni, miesięcy) są w i18n; tu tylko liczby i części daty.
 
-/** Liczba z przecinkiem dziesiętnym, np. 10.523 → "10,52". Zaokrąglenie połówek w górę. */
-export function formatDecimal(value: number, digits = 1): string {
-  if (!Number.isFinite(value)) return "–";
-  const f = 10 ** digits;
-  const rounded = Math.round(value * f) / f;
-  return rounded.toFixed(digits).replace(".", ",").replace(/^-(0,?0*)$/, "$1");
-}
+import { formatDecimal } from "./calculators";
+
+/** One implementation of the Polish decimal formatter: lives in `calculators.ts`, re-exported here (#1859). */
+export { formatDecimal };
 
 /** Metry → kilometry z przecinkiem, np. 10523 → "10,52". */
 export function formatKm(meters: number, digits = 2): string {

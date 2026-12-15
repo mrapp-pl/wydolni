@@ -8,6 +8,7 @@ import { HabitsToday } from "@/components/goals/Habits";
 import { goalRepos, type GoalsData } from "@/components/goals/model";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
+import { MEAL_FOCUS_HREF } from "@/components/nutrition/focus-link";
 import { computeDay, useDayData, useRepos } from "@/components/nutrition/model";
 import { useLocalData } from "@/components/plan/data";
 import { dayMonth, weekdayLong } from "@/components/plan/format";
@@ -25,6 +26,7 @@ import {
 } from "@/components/plan/AdaptPanel";
 import { ADD_WORKOUT_HASH } from "@/components/journal/links";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
+import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
 import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
@@ -46,6 +48,7 @@ import {
 import { TodayCard } from "./TodayCard";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
 import { H1_CLASS } from "@/components/ui/layout";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
 const SCALE = ["1", "2", "3", "4", "5"] as const;
 
@@ -136,7 +139,7 @@ function useGreeting(): string {
  * i kilometry; „lifestyle” — kalorie, wagę, sen i kroki; „oba” — wszystko. Dane o zdrowiu tylko po zgodzie.
  */
 export function DashboardScreen() {
-  const { data, today, error, reload } = useLocalData(loadDashboard);
+  const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
   const { states } = useConsents();
   const greeting = useGreeting();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
@@ -160,7 +163,7 @@ export function DashboardScreen() {
 
   if (!data || !today || !states)
     return (
-      <Loading text={t("common.loading")} error={error} onRetry={reload} />
+      <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />
     );
 
   const granted = grantedFrom(states);
@@ -202,7 +205,7 @@ export function DashboardScreen() {
         </div>
         <div className="flex flex-wrap gap-2">
           {showLife ? (
-            <ButtonLink href="/app/zywienie" variant="secondary" size="sm">
+            <ButtonLink href={MEAL_FOCUS_HREF} variant="secondary" size="sm">
               <Icon name="plus" size={16} />
               {t("dashboard.quick.meal")}
             </ButtonLink>
@@ -227,12 +230,16 @@ export function DashboardScreen() {
         </div>
       </header>
 
+      <UpdatedLine updatedAt={loadedAt} onRefresh={reload} />
+
       {firstRun ? (
         <FirstRunCard
           userType={type}
           onDismiss={() => setFirstRunSkipped(true)}
         />
       ) : null}
+
+      <StrengthTodayCard />
 
       {firstRun ? null : (
         <>

@@ -8,10 +8,11 @@ import { type PaceZone, PACE_ZONES, zonePace } from "./paces";
 import { type Violation, type WeekKind, scaleReps, validateBlock } from "./rules";
 import { formatDuration, formatPace } from "./time";
 import { round1 } from "./round";
+import { formatDecimalTrim } from "./calculators";
 
 export type WorkKm = Partial<Record<PaceZone, number>>;
 
-const fmtKm = (km: number) => String(round1(km)).replace(".", ",");
+const fmtKm = (km: number) => formatDecimalTrim(round1(km), 1);
 
 /** "Q 8 km · R 0,6 km" — czytelne dla człowieka i odczytywalne przez parseWorkKm. */
 export function formatWorkKm(work: WorkKm): string {
@@ -170,7 +171,7 @@ export function weekNumbers(
 /** km z przecinkiem: 14 → "14", 14.25 → "14,3". */
 export function formatKm(km: number, decimals = 1): string {
   const f = 10 ** decimals;
-  return String(Math.round(km * f) / f).replace(".", ",");
+  return formatDecimalTrim(km, decimals);
 }
 
 /** Przedział czasu "41:39–41:53"; jeden czas, gdy końce równe po zaokrągleniu. */

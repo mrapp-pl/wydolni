@@ -51,3 +51,22 @@ describe("mobile water add guard", () => {
     expect(readFileSync(join(ROOT, "components/nutrition/NutritionDay.tsx"), "utf8")).toMatch(/onAdd=\{async \(delta\)/);
   });
 });
+
+// Mood and energy on phone Today (#1958): consent-gated, saves per tap, never swallows a failed write.
+describe("mobile mood card", () => {
+  const card = readFileSync(join(ROOT, "components/plan/MoodCard.tsx"), "utf8");
+  it("ignores taps while saving and shows common.saveError", () => {
+    expect(card).toMatch(/if \(saving\) return/);
+    expect(card).toContain('t("common.saveError")');
+  });
+  it("is rendered on Today only when health data is available (consent)", () => {
+    expect(readFileSync(join(ROOT, "app/(tabs)/index.tsx"), "utf8")).toMatch(/data\.wellnessRows \? <MoodCard/);
+  });
+});
+
+// Steps week card on phone Today (#1963): consent-gated like the readiness card.
+describe("mobile steps week card", () => {
+  it("is rendered on Today only when health data is available (consent)", () => {
+    expect(readFileSync(join(ROOT, "app/(tabs)/index.tsx"), "utf8")).toMatch(/data\.wellnessRows \? <StepsWeekCard/);
+  });
+});

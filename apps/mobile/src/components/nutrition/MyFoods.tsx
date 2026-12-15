@@ -133,7 +133,7 @@ export function MyFoods({ foods, repo, onChanged }: { foods: Food[]; repo: Nutri
           foods.map((f) => (
             <View key={f.id} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, borderTopWidth: borderWidth.hairline, borderTopColor: c.line, paddingVertical: space.xs }}>
               <View style={{ flex: 1 }}>
-                <AppText numberOfLines={1}>{f.brand ? `${f.name} (${f.brand})` : f.name}</AppText>
+                <AppText numberOfLines={2}>{f.brand ? `${f.name} (${f.brand})` : f.name}</AppText>
                 <AppText variant="caption" tone="muted">
                   {t("nutrition.off.per100", { kcal: fmt(f.kcal_per_100g, 0) })}
                 </AppText>

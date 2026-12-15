@@ -11,11 +11,12 @@ import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { dayLabel, fmt } from "@/components/nutrition/format";
 
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { getStore } from "@/lib/data";
 import { AiWorkspace } from "./AiWorkspace";
 import { OwnerOnly } from "./AssistantScreen";
@@ -115,6 +116,13 @@ function CoachList() {
 
   return (
     <>
+      <Card>
+        <SectionTitle note={t("strength.coach.entryLead")}>{t("strength.coach.entryTitle")}</SectionTitle>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ButtonLink variant="secondary" href="/app/trener/silowy">{t("strength.coach.entryAction")}</ButtonLink>
+          <ButtonLink variant="secondary" href="/app/trener/silowy/wykonanie">{t("strength.execution.entryAction")}</ButtonLink>
+        </div>
+      </Card>
       {adding ? (
         <Card>
           <AthleteForm onSave={add} onCancel={() => setAdding(false)} />

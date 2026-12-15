@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { addDays, addMonths, monthGrid, startOfWeek, weekDates } from "@wydolni/core/calendar";
 import { getUnit } from "@wydolni/core/catalog";
+import { plannedMoveChange, plannedMoveOptions } from "@wydolni/core/week-missed";
 import { weekWithAvailableSessions } from "@wydolni/core/plan-availability";
 import { formatKm, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumbers } from "@wydolni/core/plan-week";
 import { catalogCodeFromId, phaseFromDb, planDayHeadline, planDayKm, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
@@ -13,10 +14,11 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { downloadCalendar } from "@/components/race/ical";
 import { Icon } from "@/components/ui/Icon";
+import { applyChanges, toAdaptDay } from "./adapt";
 import { ArrowButton } from "./ArrowButton";
 import { choiceToSessions, loadSessionsChoice, saveSessionsChoice, type SessionsChoice } from "./availability";
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
-import { dayButtonLabel, dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
+import { dayButtonLabel, dayLabel, dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
 import { GeneratorPanel } from "./GeneratorPanel";
 import { FeelingPanel, MissedCard } from "./AdaptPanel";
 import { AvailablePanel } from "./AvailablePanel";
@@ -25,6 +27,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { WeekEmpty } from "./WeekEmpty";
 import { RunWalkPanel } from "./RunWalkPanel";
 import { PrintWeek } from "./PrintWeek";
+import { WeekIcsExport } from "./WeekIcsExport";
 import { WeekWorkoutsExport } from "./WeekWorkoutsExport";
 import { PlanSummaryCard } from "./PlanSummaryCard";
 import { computedDayFields, DayForm, isRaceDay, PlanDayCard, statusTone } from "./PlanDayCard";
@@ -79,7 +82,7 @@ export function PlanView() {
   }, `${view}:${anchor ?? ""}`);
 
   const [exportNote, setExportNote] = useState<string | null>(null);
-  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
+  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   async function exportPlan() {
     const days = (await repos().plan.all()).filter((d) => d.day >= today!);
@@ -190,6 +193,7 @@ export function PlanView() {
               {t("plan.week.print")}
             </Button>
           </div>
+          <WeekIcsExport rows={data.days} from={data.from} to={data.to} />
           <WeekWorkoutsExport rows={data.days.filter((d) => d.day >= data.from && d.day <= data.to)} athlete={data.athlete} />
           <PrintWeek from={data.from} to={data.to} rows={data.days.filter((d) => d.day >= data.from && d.day <= data.to)} t10k={data.athlete.zones.t10k} raceNames={Object.fromEntries(data.races.map((r) => [r.id, r.name]))} />
         </>
@@ -227,6 +231,9 @@ function unitBadgeTone(row: PlanDayRow): BadgeTone {
 function WeekView({ data, today, onChanged }: { data: PlanData; today: string; onChanged: () => void }) {
   const [adding, setAdding] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [moved, setMoved] = useState<{ id: string; from: string; text: string } | null>(null);
+  const [moveError, setMoveError] = useState(false);
+  const [undone, setUndone] = useState(false);
   const [choice, setChoice] = useState<SessionsChoice>(loadSessionsChoice); // WeekView renderuje się dopiero po wczytaniu danych (tylko w przeglądarce)
   const dates = weekDates(data.from);
   const inWeek = data.days.filter((d) => d.day >= data.from && d.day <= data.to);
@@ -251,6 +258,35 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
     picked && dates.includes(picked) ? picked : dates.includes(today) ? today : (dates.find((d) => inWeek.some((r) => r.day === d)) ?? dates[0]!);
   const selectedRows = inWeek.filter((d) => d.day === selected);
   const selectedExecuted = data.executed.find((e) => e.date === selected);
+
+  // "Move to another day": free days of today's week for a planned session; changes reuse the existing apply path.
+  const doneDates = data.executed.filter((e) => e.distanceKm > 0 || e.durationS > 0).map((e) => e.date);
+  const adaptDays = data.days.map(toAdaptDay);
+  async function moveSession(row: PlanDayRow, toDate: string) {
+    const options = plannedMoveOptions(adaptDays, { id: row.id, today, doneDates });
+    const change = plannedMoveChange(row.id, row.day, toDate, options);
+    if (!change) return;
+    setMoveError(false);
+    setUndone(false);
+    try {
+      await applyChanges([change], data.days);
+      setMoved({ id: row.id, from: row.day, text: t("plan.adapt.moved", { day: dayLabel(toDate) }) });
+      onChanged();
+    } catch {
+      setMoveError(true);
+    }
+  }
+  async function undoMove() {
+    if (!moved) return;
+    try {
+      await repos().plan.update(moved.id, { day: moved.from });
+      setMoved(null);
+      setUndone(true);
+      onChanged();
+    } catch {
+      setMoveError(true);
+    }
+  }
 
   return (
     <>
@@ -433,6 +469,23 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
               {selectedExecuted ? <span className="text-ok">{t("plan.day.executed", { km: formatKm(selectedExecuted.distanceKm) })}</span> : null}
             </p>
           ) : null}
+          <div role="status" className="text-sm text-ok">
+            {moved ? (
+              <span className="flex flex-wrap items-center gap-2">
+                {moved.text}
+                <Button variant="ghost" size="sm" onClick={() => void undoMove()}>
+                  {t("plan.adapt.movedUndo")}
+                </Button>
+              </span>
+            ) : undone ? (
+              t("plan.adapt.movedUndone")
+            ) : null}
+          </div>
+          {moveError ? (
+            <p role="alert" className="text-sm text-warn">
+              {t("plan.adapt.moveError")}
+            </p>
+          ) : null}
           {selectedRows.map((row, i) => (
             <PlanDayCard
               key={row.id}
@@ -442,6 +495,8 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
               raceName={raceName(row.race_id)}
               onChanged={onChanged}
               doneVariant={selected === today ? "primary" : "secondary"}
+              moveTargets={plannedMoveOptions(adaptDays, { id: row.id, today, doneDates })}
+              onMove={(toDate) => void moveSession(row, toDate)}
             />
           ))}
           {adding === selected ? (

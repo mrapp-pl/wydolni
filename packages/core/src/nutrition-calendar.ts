@@ -321,3 +321,11 @@ export function keyDayCarbsStatus(day: string, kind: DayKind | null, logged: { k
   if (!row || row.carbs.status === "unknown") return null;
   return row.carbs.status === "ok" ? "met" : "low";
 }
+
+/** Shape that repeats the status colour in a month cell (colour is never the only signal); the words live in the cell label. */
+export const STATUS_MARK = { onTarget: "✓", under: "↓", over: "↑" } as const;
+
+/** Mark of a logged, closed day; none for an open (today) or unlogged day, so unlogged days never read as a miss. */
+export function statusMark(c: Pick<NutritionCalendarCell, "logged" | "open" | "status">): string {
+  return c.logged && !c.open && c.status ? STATUS_MARK[c.status] : "";
+}

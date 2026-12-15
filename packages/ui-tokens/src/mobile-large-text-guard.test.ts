@@ -56,4 +56,12 @@ describe("phone app at large font scale", () => {
     expect(read("ProgressMeter.tsx")).toMatch(/tone="muted" style=\{\{ flexShrink: 1 \}\}/);
     expect(read("PortionStepper.tsx")).toMatch(/numberOfLines=\{1\} adjustsFontSizeToFit/);
   });
+
+  it("lets food names in search results and My foods wrap to two lines instead of cutting the brand", () => {
+    for (const f of ["nutrition/SearchStep.tsx", "nutrition/MyFoods.tsx"]) {
+      const src = readFileSync(join(ROOT, "components", f), "utf8");
+      expect(src, f).not.toMatch(/<AppText numberOfLines=\{1\}>\{(label\(food\)|isDishFood|f\.brand)/);
+      expect(src, f).toMatch(/<AppText numberOfLines=\{2\}>/);
+    }
+  });
 });

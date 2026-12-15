@@ -34,7 +34,7 @@ export function useLocalData<T>(load: (today: string) => Promise<T>, key = "") {
   useEffect(() => {
     loadRef.current = load;
   });
-  const [state, setState] = useState<{ data: T; today: string } | null>(null);
+  const [state, setState] = useState<{ data: T; today: string; loadedAt: number } | null>(null);
   const [tick, setTick] = useState(0);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -42,7 +42,7 @@ export function useLocalData<T>(load: (today: string) => Promise<T>, key = "") {
     const today = todayLocal();
     loadRef.current(today).then(
       (data) => {
-        if (alive) setState({ data, today });
+        if (alive) setState({ data, today, loadedAt: Date.now() });
       },
       () => {
         // uszkodzone dane lokalne — ekran pokazuje komunikat i „Spróbuj ponownie” zamiast się wywrócić
@@ -57,7 +57,7 @@ export function useLocalData<T>(load: (today: string) => Promise<T>, key = "") {
     setError(false);
     setTick((n) => n + 1);
   }, []);
-  return { data: state?.data ?? null, today: state?.today ?? null, error, reload };
+  return { data: state?.data ?? null, today: state?.today ?? null, loadedAt: state?.loadedAt ?? null, error, reload };
 }
 
 export interface Athlete {

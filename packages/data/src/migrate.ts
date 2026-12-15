@@ -43,6 +43,12 @@ export const MIGRATION_PLAN: readonly { name: string; refs: Readonly<Record<stri
   { name: "ai_sessions", refs: { athlete_id: "coach_athletes" } },
   { name: "ai_messages", refs: { session_id: "ai_sessions" } },
   { name: "ai_settings", refs: {} },
+  { name: "strength_programs", refs: {} },
+  { name: "strength_sessions", refs: { program_id: "strength_programs" } },
+  { name: "strength_prescriptions", refs: { session_id: "strength_sessions" } },
+  { name: "strength_exercise_logs", refs: { prescription_id: "strength_prescriptions" } },
+  { name: "strength_set_logs", refs: { exercise_log_id: "strength_exercise_logs" } },
+  { name: "strength_library", refs: {} },
 ];
 
 /** Pola profilu z urządzenia, które uzupełniają konto (tylko puste na koncie). Wiek potwierdza onboarding. */
