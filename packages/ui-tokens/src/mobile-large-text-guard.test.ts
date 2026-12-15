@@ -50,6 +50,12 @@ describe("phone app at large font scale", () => {
     }
     expect(offenders).toEqual([]);
   });
+  it("gives every shared Button a 44 px minimum width as well as height (arrow buttons were 38 px wide)", () => {
+    const button = readFileSync(join(ROOT, "components/ui/Button.tsx"), "utf8");
+    expect(button).toMatch(/minHeight: layout\.touch/);
+    expect(button).toMatch(/minWidth: layout\.touch/);
+  });
+
   it("shrinks bottom-tab labels to fit instead of cutting them to 'Kalend…' at 320 px (#1746)", () => {
     const tabs = readFileSync(join(ROOT, "app/(tabs)/_layout.tsx"), "utf8");
     const label = tabs.slice(tabs.indexOf("function TabLabel"), tabs.indexOf("function MeasuredTabBar"));
