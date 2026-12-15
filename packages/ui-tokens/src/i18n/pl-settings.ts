@@ -176,7 +176,10 @@ export const plSettings = {
     },
     fitbitImport: {
       title: "Import z Fitbit (Google Takeout): sen, tętno spoczynkowe, waga",
-      lead: "Wybierz pliki JSON z eksportu Fitbit w Google Takeout (np. sleep-….json, resting_heart_rate-….json, weight-….json). Liczymy tylko główny sen nocy. Pliki są czytane w tej przeglądarce i nigdzie nie wysyłane. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      lead: "Wybierz archiwum ZIP z Google Takeout albo same pliki JSON z folderu Fitbit (np. sleep-….json, resting_heart_rate-….json, weight-….json). Liczymy tylko główny sen nocy. Pliki są czytane w tej przeglądarce i nigdzie nie wysyłane. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      leadPhone: "Wybierz pliki JSON z folderu Fitbit z eksportu Google Takeout zapisane w telefonie (np. sleep-….json, resting_heart_rate-….json, weight-….json). Liczymy tylko główny sen nocy. Pliki są czytane w telefonie i nigdzie nie wysyłane, a kopia robocza jest od razu usuwana. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      zipTooBig: "Archiwum jest za duże (limit: 200 MB). Rozpakuj je i wybierz same pliki z folderu Fitbit.",
+      zipUnreadable: "Nie udało się otworzyć archiwum ZIP. Rozpakuj je i wybierz same pliki JSON.",
       unit: "Jednostka wagi na koncie Fitbit",
       unitHint: "Plik nie zapisuje jednostki — wybierz tę, której używasz w aplikacji Fitbit.",
       unitKg: "kilogramy (kg)",

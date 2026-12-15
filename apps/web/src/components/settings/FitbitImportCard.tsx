@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { classifyFitbitFile } from "@wydolni/core/fitbit-takeout";
 import { previewFitbitTexts, type HealthImportPreview } from "@wydolni/core/health-import-preview";
+import { readZipEntries } from "@wydolni/data/xlsx-import";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +16,8 @@ import { ImportPreview } from "./GarminImportCard";
 
 const P = "settings.connections.fitbitImport";
 const MAX_BYTES = 20 * 1024 * 1024;
+const MAX_ZIP_BYTES = 200 * 1024 * 1024;
+const isZip = (f: File) => /\.zip$/i.test(f.name);
 
 type State =
   | { kind: "idle" }
@@ -39,15 +43,40 @@ export function FitbitImportCard() {
   const [unit, setUnit] = useState<"kg" | "lb">("kg");
   const [state, setState] = useState<State>({ kind: "idle" });
 
+  /** Fitbit JSON files from a Takeout ZIP (only the three kinds we read are extracted). */
+  async function zipTexts(file: File): Promise<Array<{ name: string; text: string }> | null> {
+    if (file.size > MAX_ZIP_BYTES) {
+      setState({ kind: "error", message: t(`${P}.zipTooBig`) });
+      return null;
+    }
+    try {
+      const entries = await readZipEntries(new Uint8Array(await file.arrayBuffer()), {
+        match: (name) => classifyFitbitFile(name) !== null,
+        maxFileBytes: MAX_ZIP_BYTES,
+        maxTotalBytes: 100 * 1024 * 1024,
+      });
+      return [...entries].map(([name, text]) => ({ name, text }));
+    } catch {
+      setState({ kind: "error", message: t(`${P}.zipUnreadable`) });
+      return null;
+    }
+  }
+
   async function pick(files: File[]) {
     if (files.length === 0) return;
-    const total = files.reduce((sum, f) => sum + f.size, 0);
+    const plain = files.filter((f) => !isZip(f));
+    const total = plain.reduce((sum, f) => sum + f.size, 0);
     if (total > MAX_BYTES) {
       setState({ kind: "error", message: t(`${P}.tooBig`) });
       return;
     }
     try {
-      const texts = await Promise.all(files.map(async (f) => ({ name: f.name, text: await readText(f) })));
+      const texts = await Promise.all(plain.map(async (f) => ({ name: f.name, text: await readText(f) })));
+      for (const zip of files.filter(isZip)) {
+        const inner = await zipTexts(zip);
+        if (inner === null) return;
+        texts.push(...inner);
+      }
       const existing = await repo.range("0000-01-01", "9999-12-31");
       const { preview, unrecognized, unreadable } = previewFitbitTexts(texts, existing, unit);
       setState({ kind: "preview", preview, unrecognized, unreadable });
@@ -100,7 +129,7 @@ export function FitbitImportCard() {
           <input
             ref={input}
             type="file"
-            accept=".json,application/json"
+            accept=".json,.zip,application/json,application/zip"
             multiple
             className="sr-only"
             tabIndex={-1}

@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { zipStored } from "../../../packages/data/src/xlsx";
 
 // Fitbit Google Takeout JSON import (#2106): preview first, weight unit chosen by the user, save writes the days.
 // Screenshots (light, dark, 390 px) go to test-results/fitbit/ with SHOTS=1.
@@ -39,3 +40,15 @@ for (const scheme of ["light", "dark"] as const) {
     expect(saved).toContain("421");
   });
 }
+
+test("fitbit takeout import: a Takeout ZIP is read without unzipping", async ({ page }) => {
+  const enc = new TextEncoder();
+  const zip = zipStored([
+    ["Takeout/Fitbit/Global Export Data/sleep-2026-12-01.json", enc.encode(sleep)],
+    ["Takeout/Fitbit/Global Export Data/resting_heart_rate-2026-12-01.json", enc.encode(rhr)],
+    ["Takeout/Mail/All mail.mbox", enc.encode("From x")],
+  ]);
+  await page.goto("/app/polaczenia");
+  await page.getByTestId("fitbit-file-input").setInputFiles({ name: "takeout-20261215.zip", mimeType: "application/zip", buffer: Buffer.from(zip) });
+  await expect(page.getByText("Sen: 1 · tętno spoczynkowe: 1 · waga: 0 (liczba dni)")).toBeVisible();
+});
