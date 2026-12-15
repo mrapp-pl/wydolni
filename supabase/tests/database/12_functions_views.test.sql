@@ -12,15 +12,17 @@ $$, 'każda funkcja w public i private ma search_path = '''' (bez przejęcia prz
 select set_eq($$
   select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
-$$, array['record_consent', 'record_document_acceptance', 'delete_my_account'],
-  'zalogowany wywoła przez API tylko 3 znane funkcje RPC (zaproszenia trenera zamknięte do czasu modułu trenera)');
+$$, array['record_consent', 'record_document_acceptance', 'delete_my_account',
+          'create_strength_coach_invite', 'accept_strength_coach_invite'],
+  'zalogowany wywoła przez API tylko 5 znanych funkcji RPC (ogólne zaproszenia trenera zamknięte; otwarte tylko do planu siłowego)');
 
 select set_eq($$
   select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('public', 'private') and p.prosecdef
 $$, array['create_coach_invite', 'accept_coach_invite', 'record_consent', 'record_document_acceptance', 'delete_my_account',
           'handle_new_user', 'age_verified', 'coach_can', 'is_linked_with', 'purge_expired_strava_cache',
-          'check_comment_parent', 'idea_votable', 'has_consent', 'strength_has_logs'],
+          'check_comment_parent', 'idea_votable', 'has_consent', 'strength_has_logs',
+          'create_strength_coach_invite', 'accept_strength_coach_invite'],
   'lista funkcji security definer jest znana (nowa = przegląd + test)');
 
 select ok(

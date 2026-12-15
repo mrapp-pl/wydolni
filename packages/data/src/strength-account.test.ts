@@ -22,8 +22,7 @@ async function deviceWithProgram() {
   });
   await repo.logSet(hip.id, { set_no: 1, side: "left", load_kg: 40.5, reps_done: 8 });
   await repo.setAthleteNote(hip.id, "ciężko");
-  await repo.library(); // biblioteka zostaje w urządzeniu
-  await repo.importLibrary([{ name: "Martwy ciąg", videoUrl: "https://example.com/m", group: "Nogi", catalogKey: null }]);
+  await repo.importLibrary([{ name: "Martwy ciąg", videoUrl: "http://example.com/m", group: "Nogi", catalogKey: null }]);
   return { store, repo, program, hip };
 }
 
@@ -36,7 +35,7 @@ describe("strength on the account (Supabase)", () => {
 
     const pending = await pendingMigration(store, backend);
     expect(pending.counts).toMatchObject({ strength_programs: 1, strength_sessions: 1, strength_prescriptions: 1, strength_exercise_logs: 1, strength_set_logs: 1 });
-    expect(pending.counts.strength_library).toBeUndefined();
+    expect(pending.counts.strength_library).toBe(1);
 
     await migrateDeviceToAccount(store, backend);
 
@@ -51,9 +50,10 @@ describe("strength on the account (Supabase)", () => {
     expect(log).toMatchObject({ athlete_id: ME, prescription_id: prescription!.id, athlete_note: "ciężko" });
     expect(set).toMatchObject({ athlete_id: ME, exercise_log_id: log!.id, side: "left", load_kg: 40.5 });
 
-    // plan i zapisy zniknęły z urządzenia, biblioteka ćwiczeń nie
+    // biblioteka ćwiczeń też przechodzi na konto (link podniesiony do https), urządzenie jest puste
+    expect(fake.rows("strength_library")).toMatchObject([{ owner_id: ME, name: "Martwy ciąg", video_url: "https://example.com/m", group_name: "Nogi" }]);
     expect(await store.getItem("wydolni:v1:strength_programs")).toBeNull();
-    expect(await store.getItem("wydolni:v1:strength_library")).not.toBeNull();
+    expect(await store.getItem("wydolni:v1:strength_library")).toBeNull();
   });
 
   it("the same repo reads and writes the account once signed in, and never sees another athlete's rows", async () => {
