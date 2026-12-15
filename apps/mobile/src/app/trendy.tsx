@@ -11,6 +11,10 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
+import { strengthRepo } from "@/components/strength/data";
+import { useModules } from "@/lib/modules";
 import { weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
@@ -50,15 +54,18 @@ const activitiesRepo = createActivitiesRepo(store);
 
 async function load(today: string) {
   const weekStart = startOfWeek(today);
-  const [trends, goal, runs, planRows, activities, monthRuns] = await Promise.all([
+  const [trends, goal, runs, planRows, activities, monthRuns, strengthHistory] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos.plan.listRange(weekStart, addDays(weekStart, 6)),
     activitiesRepo.list(),
     planRepos.plan.executedRuns(addDays(today, -400), today),
+    // Zapis serii — do obserwacji „ciężka siłownia dzień przed akcentem” (#2102).
+    strengthRepo.history(),
   ]);
-  return { ...trends, runs, planRows, activities, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => h.log)).filter((d) => d.date >= addDays(today, -14));
+  return { ...trends, runs, planRows, activities, monthRuns, strengthDays, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -111,6 +118,7 @@ function TrendsScreen() {
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
+  const strengthOn = isModuleOn(useModules().chosen, "strength");
   if (!data || !today || !states) {
     return (
       <Screen>
@@ -144,7 +152,14 @@ function TrendsScreen() {
   const insights = trendInsights(days.filter((d) => d.day >= s.days[0]!));
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
-  const weekObs = trendsObservations({ days, runs: runDays, today });
+  const weekObs = trendsObservations({
+    days,
+    runs: runDays,
+    today,
+    ...(strengthOn
+      ? { strengthDays: data.strengthDays, keyRuns: data.monthRuns.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm, rpe: r.rpe })) }
+      : {}),
+  });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
