@@ -17,6 +17,8 @@ const HINT_KEY = "wydolni:modulesHint";
 /** undefined = jeszcze nie czytano (pierwszy subskrybent czyta podpowiedź i wczytuje wybór z repo). */
 let current: AppModule[] | null | undefined;
 let loading = false;
+/** Bumped by every save; a load that started before the latest save must not overwrite it on screen. */
+let saveGen = 0;
 const listeners = new Set<() => void>();
 
 function parse(raw: string | null): AppModule[] | null {
@@ -52,12 +54,18 @@ function publish(modules: AppModule[] | null): void {
 export function refreshModules(): void {
   if (typeof window === "undefined" || loading) return;
   loading = true;
+  const gen = saveGen;
   const repo = createModulesRepo(getStore());
   repo
     .adoptDeviceChoice()
     .catch(() => false)
     .then(() => repo.get())
-    .then(publish, () => undefined)
+    .then(
+      (modules) => {
+        if (gen === saveGen) publish(modules);
+      },
+      () => undefined,
+    )
     .finally(() => {
       loading = false;
     });
@@ -66,10 +74,12 @@ export function refreshModules(): void {
 /** Zapis wyboru: menu przełącza się od razu, zapis idzie na konto (po zalogowaniu) albo do przeglądarki. */
 export async function saveModules(modules: readonly AppModule[]): Promise<void> {
   const clean = normalizeModules([...modules]) ?? [];
+  saveGen += 1;
   publish(clean);
   try {
     await createModulesRepo(getStore()).save(clean);
   } catch (error) {
+    loading = false; // odczyt sprzed zapisu i tak zostanie pominięty — czytamy od nowa
     refreshModules(); // menu wraca do tego, co naprawdę jest zapisane
     throw error;
   }

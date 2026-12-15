@@ -144,6 +144,23 @@ describe("saveModules", () => {
     expect(hook.snapshot?.()).toEqual(["running"]);
   });
 
+  it("wolny pierwszy odczyt nie cofa wyboru zapisanego w międzyczasie", async () => {
+    stubWindow(fakeStorage());
+    let resolveGet: (v: unknown) => void = () => undefined;
+    get.mockReturnValueOnce(new Promise((resolve) => (resolveGet = resolve)));
+    save.mockResolvedValue(["running", "strength"]);
+    const { saveModules, useModules } = await load();
+    useModules();
+    hook.subscribe?.(() => undefined); // start first load (pending)
+    await flush();
+
+    await saveModules(["running", "strength"]);
+    resolveGet(["running"]); // the old value arrives late
+    await flush();
+
+    expect(hook.snapshot?.()).toEqual(["running", "strength"]);
+  });
+
   it("działa, gdy localStorage jest zablokowany (tryb prywatny)", async () => {
     stubWindow(fakeStorage({}, true));
     save.mockResolvedValue(["strength"]);

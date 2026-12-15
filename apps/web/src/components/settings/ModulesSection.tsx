@@ -19,7 +19,7 @@ const LABELS: Record<AppModule, { label: Parameters<typeof t>[0]; hint: Paramete
 /**
  * Wybór modułów: wyłączony znika z menu, dane zostają. Bez wcześniejszego wyboru pokazuje to, co menu pokazuje dziś
  * (dolny pasek ma „Jedzenie” w każdym trybie, więc „runner” widzi bieganie i żywienie).
- * Po zalogowaniu wybór leży na koncie — ten sam w telefonie i w przeglądarce.
+ * Po zalogowaniu wybór leży na koncie (`profiles.modules`).
  */
 export function ModulesSection() {
   const chosen = useModules();
