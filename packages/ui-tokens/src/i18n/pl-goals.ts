@@ -360,6 +360,13 @@ export const plGoals = {
       none: "Za mało danych na obserwacje. Zapisz coś z co najmniej 3 dni tygodnia (trening, wagę, sen albo kroki).",
       note: "To obserwacje z Twoich zapisów, nie ocena zdrowia.",
     },
+    readinessHistory: {
+      title: "Gotowość — ostatnie 2 tygodnie",
+      none: "brak danych",
+      day: "{day}: {verdict}",
+      listLabel: "Gotowość dzień po dniu, od najstarszego",
+      note: "Przeliczone z Twoich wpisów tak samo jak karta „Gotowość na dziś”. To wskazówka treningowa, nie ocena zdrowia.",
+    },
     deltas: {
       title: "Na tle poprzedniego tygodnia",
       kcal: "Średnio kcal: {value} ({delta} kcal{pct})",

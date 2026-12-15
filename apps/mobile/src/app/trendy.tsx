@@ -25,6 +25,7 @@ import { store } from "@/lib/data";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { WeekLoadIntakeCard } from "@/components/goals/WeekLoadIntakeCard";
 import { WeekBars } from "@/components/goals/WeekBars";
+import { ReadinessHistoryStrip } from "@/components/goals/ReadinessHistoryStrip";
 import { LoadCard } from "@/components/journal/LoadCard";
 import { WeekEffortCard } from "@/components/journal/WeekEffortCard";
 import { WeekConsistencyCard } from "@/components/goals/WeekConsistencyCard";
@@ -222,6 +223,7 @@ function TrendsScreen() {
         </AppText>
       </Card>
       <WeekConsistencyCard planRows={data.planRows} runs={data.runs} today={today} />
+      <ReadinessHistoryStrip days={days} runs={runDays} today={today} />
       {records ? (
         <Card>
           <AppText variant="title">{t("goals.trends.records.title")}</AppText>

@@ -39,6 +39,7 @@ import { type ChartSeries, TrendChart } from "./TrendChart";
 import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
+import { ReadinessHistoryStrip } from "./ReadinessHistoryStrip";
 import { SleepNightsStrip } from "./SleepNightsStrip";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
@@ -329,6 +330,8 @@ export function TrendsScreen() {
           <EmptyState icon="trends" text={t("goals.trends.consistency.empty")} />
         )}
       </Card>
+
+      <ReadinessHistoryStrip days={days} runs={runDays} today={today} />
 
       <Card className="flex flex-col gap-2" data-testid="month-records">
         <SectionTitle>{t("goals.trends.records.title")}</SectionTitle>

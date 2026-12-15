@@ -3,7 +3,9 @@
 // Built on `recoveryForDay` (flags against personal thresholds) and `loadStatus` (training load).
 
 import { type RecoveryFlagCode } from "./recovery";
-import type { LoadStatus } from "./training-load";
+import { addDays } from "./calendar";
+import { type LoadStatus, runLoadStatus } from "./training-load";
+import type { TrendDay } from "./trends";
 import { type WellnessRow, personalThresholds, recoveryForDay } from "./wellness";
 
 export type ReadinessVerdict = "easy" | "normal" | "rest";
@@ -168,4 +170,45 @@ export function readinessRuleView(
     easyAt: READINESS_RULES.easyAt,
     restAt: READINESS_RULES.restAt,
   };
+}
+
+export interface ReadinessHistoryDay {
+  day: string;
+  /** null = no wellness entry that day (we never judge a day by other days' data) */
+  verdict: ReadinessVerdict | null;
+  reasons: ReadinessReason[];
+}
+
+/**
+ * Readiness of each of the `days` days ending on `today` (oldest first), recomputed from the logged data (#2174):
+ * for day D only wellness rows and runs up to D are used, with the run load status of D (`runLoadStatus`), so a past
+ * verdict never depends on later data and today's equals the Today card's. Nothing is stored.
+ */
+export function readinessHistory(
+  rows: readonly WellnessRow[],
+  runDays: readonly { date: string; durationS: number }[],
+  today: string,
+  days = 14,
+): ReadinessHistoryDay[] {
+  const out: ReadinessHistoryDay[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const day = addDays(today, -i);
+    const upTo = rows.filter((r) => r.day <= day);
+    const load = runLoadStatus(runDays.filter((r) => r.date <= day), day);
+    const r = readiness(upTo, day, load);
+    out.push({ day, verdict: r?.verdict ?? null, reasons: r?.reasons ?? [] });
+  }
+  return out;
+}
+
+/** Trends day rows (hours, rhr, hrv) → the wellness rows readiness reads (same mapping as the Today card). */
+export function wellnessFromTrendDays(days: readonly TrendDay[]): WellnessRow[] {
+  return days.map((d) => ({
+    day: d.day,
+    resting_hr: d.rhr ?? null,
+    hrv_ms: d.hrv ?? null,
+    sleep_minutes: typeof d.sleepHours === "number" ? Math.round(d.sleepHours * 60) : null,
+    weight_kg: d.weightKg ?? null,
+    steps: d.steps ?? null,
+  }));
 }
