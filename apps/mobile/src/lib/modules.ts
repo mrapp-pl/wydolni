@@ -38,10 +38,14 @@ export function useModules(): { chosen: AppModule[] | null; modules: AppModule[]
   });
   useEffect(() => {
     let alive = true;
-    const load = () =>
-      Promise.all([loadModules(), createProfileRepo(store).get().catch(() => null)]).then(([chosen, profile]) => {
-        if (alive) setState({ chosen, type: profile?.user_type ?? null, ready: true });
+    // Only the newest read may set state: a slow first read must not undo a choice saved after it started.
+    let latest = 0;
+    const load = () => {
+      const id = ++latest;
+      return Promise.all([loadModules(), createProfileRepo(store).get().catch(() => null)]).then(([chosen, profile]) => {
+        if (alive && id === latest) setState({ chosen, type: profile?.user_type ?? null, ready: true });
       });
+    };
     void load();
     listeners.add(load);
     return () => {
