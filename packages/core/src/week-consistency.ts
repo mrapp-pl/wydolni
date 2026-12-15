@@ -4,6 +4,7 @@
 
 import { addDays, startOfWeek } from "./calendar";
 import { type AdaptDay, isLongDay } from "./plan-adapt";
+import { withLoggedRuns } from "./plan-logged";
 
 /** done = finished as planned, shifted = finished in a changed form, missed = day passed without it, upcoming = still ahead. */
 export type SessionState = "done" | "shifted" | "missed" | "upcoming";
@@ -60,7 +61,10 @@ export interface WeekConsistencyInput {
   today: string;
   /** Dates of runs logged in the journal (any week; only this week's are used). */
   runDates?: readonly string[];
-  /** Logged runs with distance (any week; only this week's, up to today, are used). Enables `kmVsPlan`. */
+  /**
+   * Logged runs with distance (any week; only this week's, up to today, are used). Enables `kmVsPlan`, and a planned
+   * day with a run logged on its date counts as done or shifted even when it was not ticked (`withLoggedRuns`).
+   */
   runs?: readonly { date: string; distanceKm: number }[];
 }
 
@@ -89,7 +93,8 @@ function kmVersusPlan(week: readonly AdaptDay[], input: WeekConsistencyInput, we
 export function weekConsistency(days: readonly AdaptDay[], input: WeekConsistencyInput): WeekConsistency | null {
   const weekStart = startOfWeek(input.weekOf);
   const weekEnd = addDays(weekStart, 6);
-  const week = days.filter((d) => d.date >= weekStart && d.date <= weekEnd).sort((a, b) => a.date.localeCompare(b.date));
+  const logged = input.runs ? withLoggedRuns(days, input.runs.filter((r) => r.date <= input.today)) : days;
+  const week = logged.filter((d) => d.date >= weekStart && d.date <= weekEnd).sort((a, b) => a.date.localeCompare(b.date));
   if (week.length === 0) return null;
   const counts: Record<SessionState, number> = { done: 0, shifted: 0, missed: 0, upcoming: 0 };
   const sessions = week.map((d): WeekSession => {

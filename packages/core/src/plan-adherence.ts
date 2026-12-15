@@ -5,6 +5,7 @@
 
 import { addDays, startOfWeek } from "./calendar";
 import { FEELING_FACTORS, type AdaptChange, type AdaptDay, type AdaptStatus, type FeelingReason } from "./plan-adapt";
+import { withLoggedRuns, type LoggedRun } from "./plan-logged";
 import { round1 } from "./round";
 import { WEEK_RULES } from "./rules";
 import type { LoadStatus } from "./training-load";
@@ -53,6 +54,11 @@ export interface WeeklyAdherenceInput {
   feeling?: FeelingReason | null;
   /** Current load status from `loadStatus`, if available. */
   load?: Pick<LoadStatus, "state" | "spike"> | null;
+  /**
+   * Runs logged in the journal (any dates). A planned day the user did not tick counts as done (or changed) when a
+   * run was logged on its date — the same rule as the last-week recap (`withLoggedRuns`).
+   */
+  runs?: readonly LoggedRun[];
 }
 
 const isFinished = (s: AdaptStatus) => s === "done" || s === "changed";
@@ -60,7 +66,7 @@ const isFinished = (s: AdaptStatus) => s === "done" || s === "changed";
 export function weeklyAdherence(days: readonly AdaptDay[], input: WeeklyAdherenceInput): WeeklyAdherence {
   const weekStart = startOfWeek(input.weekOf);
   const weekEnd = addDays(weekStart, 6);
-  const week = days.filter((d) => d.date >= weekStart && d.date <= weekEnd);
+  const week = (input.runs ? withLoggedRuns(days, input.runs) : days).filter((d) => d.date >= weekStart && d.date <= weekEnd);
   const counts: Record<AdaptStatus, number> = { planned: 0, done: 0, changed: 0, skipped: 0 };
   let plannedKm = 0;
   let doneKm = 0;
