@@ -89,7 +89,7 @@ test("strength: empty states, coach writes a week, athlete ticks sets", async ({
   // Athlete: the plan is shown in one line; every set has its own named "as planned" button.
   await page.goto("/app/silownia");
   await expect(page.getByRole("heading", { name: "Hip thrust" })).toBeVisible();
-  await expect(page.getByText("Pauza na górze")).toBeVisible();
+  await expect(page.getByText("Pauza na górze").first()).toBeVisible();
   await noHorizontalScroll(page);
   await shot(page, "athlete-session");
   const asPlanned = page.getByRole("button", { name: /zgodnie z planem$/ });
