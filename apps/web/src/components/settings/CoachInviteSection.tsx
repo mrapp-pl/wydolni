@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
 import { formatDayLabel } from "@wydolni/core/calendar";
 import { coachInvitePath, coachLinkRevocable, STRENGTH_COACH_ATHLETE_CONSENT } from "@wydolni/core/strength-coach-invite";
@@ -69,7 +69,7 @@ function CoachInviteGate() {
   if (!repo) {
     return (
       <CoachCard>
-        <p className="text-sm text-muted" role="status">
+        <p className="text-sm text-muted">
           {t("coachInvite.settings.loading")}
         </p>
       </CoachCard>
@@ -104,6 +104,12 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: StrengthCoachInv
   const [links, setLinks] = useState<AthleteCoachLink[] | null>(null);
   const [listError, setListError] = useState<"list" | "revoke" | null>(null);
   const [revokedNote, setRevokedNote] = useState(false);
+  // Fokus po akcjach, które usuwają aktywny przycisk: na link (po utworzeniu) i na nagłówek listy (po cofnięciu).
+  const linkRef = useRef<HTMLInputElement>(null);
+  const listHeadingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (link) linkRef.current?.focus();
+  }, [link]);
 
   // Lista: wczytanie przy wejściu i po każdej zmianie (`version`); wynik tylko z odpowiedzi serwera (callback).
   const [version, setVersion] = useState(0);
@@ -146,6 +152,7 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: StrengthCoachInv
     const result = await repo.revoke(id);
     if (!result.ok) return setListError("revoke");
     setRevokedNote(true);
+    listHeadingRef.current?.focus();
     reload();
   };
 
@@ -157,6 +164,7 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: StrengthCoachInv
             {t("coachInvite.settings.linkHint")}
           </Notice>
           <input
+            ref={linkRef}
             readOnly
             aria-label={t("coachInvite.settings.linkTitle")}
             value={link}
@@ -188,7 +196,7 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: StrengthCoachInv
             marker="required"
             value={email}
             maxLength={254}
-            error={error && error !== "consent" ? t(`coachInvite.settings.error.${error}`) : undefined}
+            error={error === "invalid_email" || error === "self" ? t(`coachInvite.settings.error.${error}`) : undefined}
             onChange={(e) => {
               setEmail(e.target.value);
               setError(null);
@@ -219,6 +227,7 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: StrengthCoachInv
               </p>
             ) : null}
           </div>
+          {error === "too_many" || error === "not_allowed" || error === "failed" ? <Notice tone="bad">{t(`coachInvite.settings.error.${error}`)}</Notice> : null}
           <div>
             <Button type="submit" loading={busy}>
               {t("coachInvite.settings.submit")}
@@ -228,7 +237,9 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: StrengthCoachInv
       )}
 
       <div className="flex flex-col gap-2 border-t border-line pt-4">
-        <h3 className="text-md font-semibold text-ink">{t("coachInvite.settings.listTitle")}</h3>
+        <h3 ref={listHeadingRef} tabIndex={-1} className="text-md font-semibold text-ink outline-none">
+          {t("coachInvite.settings.listTitle")}
+        </h3>
         <p role="status" className="text-sm text-muted empty:hidden">
           {links === null ? t("coachInvite.settings.loading") : revokedNote ? t("coachInvite.settings.revoked") : ""}
         </p>

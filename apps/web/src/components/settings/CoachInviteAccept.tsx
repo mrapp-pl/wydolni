@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { useRouter } from "next/navigation";
 import { coachInvitePath, STRENGTH_COACH_TERMS } from "@wydolni/core/strength-coach-invite";
 import { createStrengthCoachInviteRepo, type StrengthCoachInviteRepo } from "@wydolni/data/strength-coach-invite";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
+import { clearOfflineCache } from "@/components/pwa/ServiceWorker";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
@@ -50,8 +52,18 @@ export function CoachInviteAccept({ token }: { token: string | null }) {
   return <CoachInviteAcceptForm repo={repo} token={token} />;
 }
 
+/** Wylogowanie i powrót na tę stronę przez logowanie (zalogowanego logowanie odsyła od razu dalej, więc najpierw wyloguj). */
+async function switchAccount(token: string, go: (href: string) => void) {
+  const client = await loadBrowserClient().catch(() => null);
+  await client?.auth.signOut().catch(() => undefined);
+  // Jak przy zwykłym wylogowaniu: kopie stron z pamięci urządzenia znikają razem z sesją.
+  await clearOfflineCache();
+  go(`/logowanie?dalej=${encodeURIComponent(coachInvitePath(token))}`);
+}
+
 /** Warunki trenera (TRN-WARUNKI-002) z wymaganym polem i jeden wynik: sukces albo jeden neutralny błąd. */
 export function CoachInviteAcceptForm({ repo, token }: { repo: StrengthCoachInviteRepo; token: string }) {
+  const router = useRouter();
   const boxId = useId();
   const errorId = useId();
   const [checked, setChecked] = useState(false);
@@ -71,7 +83,22 @@ export function CoachInviteAcceptForm({ repo, token }: { repo: StrengthCoachInvi
       </div>
     );
   }
-  if (result === "error") return <Notice tone="bad">{t("coachInvite.accept.error")}</Notice>;
+  if (result === "error") {
+    // Najczęstsza przyczyna: inne konto niż adres z zaproszenia — więc wyjście do logowania i do panelu.
+    return (
+      <div className="flex flex-col gap-4">
+        <Notice tone="bad">{t("coachInvite.accept.error")}</Notice>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={() => void switchAccount(token, router.push)}>
+            {t("coachInvite.accept.otherAccount")}
+          </Button>
+          <ButtonLink href="/app/trener" variant="ghost">
+            {t("coachInvite.accept.successLink")}
+          </ButtonLink>
+        </div>
+      </div>
+    );
+  }
 
   const accept = async () => {
     if (!checked) return setMissing(true);

@@ -54,6 +54,7 @@ export const plCoachInvite = {
     error: "Nie udało się przyjąć zaproszenia. Link mógł wygasnąć, zostać już użyty albo cofnięty, albo jest dla innego adresu e-mail. Poproś zawodnika o nowy link.",
     signedOut: "Zaloguj się kontem z adresem, na który zawodnik wysłał zaproszenie.",
     signIn: "Zaloguj się",
+    otherAccount: "Zaloguj się innym kontem",
     loading: "Sprawdzam logowanie…",
   },
 } as const;

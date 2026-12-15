@@ -2,6 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 import { STRENGTH_COACH_ATHLETE_CONSENT, STRENGTH_COACH_TERMS } from "@wydolni/core/strength-coach-invite";
 import { createStrengthCoachInviteRepo } from "@wydolni/data/strength-coach-invite";
 import { fakeSupabase } from "@wydolni/data/testing/fake-supabase";
@@ -77,6 +79,7 @@ describe("karta „Trener” (sportowiec)", () => {
     await click(host.querySelector('input[type="checkbox"]')!);
     await click(button(host, "Utwórz link"));
     const link = host.querySelector<HTMLInputElement>("input[readonly]")!;
+    expect(document.activeElement).toBe(link);
     expect(link.value).toMatch(/^https:\/\/wydolni\.pl\/app\/zaproszenie\/[0-9a-f]{64}$/);
     expect(fake.rpcCalls).toEqual([{ fn: "create_strength_coach_invite", args: { p_email: "trener@example.pl" } }]);
     expect(host.textContent).toContain("trener@example.pl");
@@ -110,6 +113,19 @@ describe("karta „Trener” (sportowiec)", () => {
     expect(fake.rows("coach_links")[0]?.status).toBe("revoked");
     expect(host.textContent).toContain("Dostęp cofnięty");
     expect(button(host, "Cofnij dostęp")).toBeUndefined();
+    expect(document.activeElement?.textContent).toBe("Zaproszenia i trenerzy");
+  });
+
+  it("limit oczekujących: komunikat nad przyciskiem, pole e-mail nie jest oznaczone jako błędne", async () => {
+    const { repo } = setup();
+    for (let i = 0; i < 10; i++) await repo.createInvite(`t${i}@example.pl`);
+    const host = await mount(<CoachInvitePanel repo={repo} origin="https://wydolni.pl" now={NOW} />);
+    const email = host.querySelector<HTMLInputElement>('input[type="email"]')!;
+    await type(email, "kolejny@example.pl");
+    await click(host.querySelector('input[type="checkbox"]')!);
+    await click(button(host, "Utwórz link"));
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("za dużo oczekujących");
+    expect(email.getAttribute("aria-invalid")).not.toBe("true");
   });
 });
 
@@ -146,6 +162,9 @@ describe("strona przyjęcia (trener)", () => {
     await click(button(host, "Przyjmij zaproszenie"));
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("Nie udało się przyjąć zaproszenia");
     expect(host.textContent).not.toContain("Masz dostęp");
+    // nie ślepa uliczka: inne konto albo panel trenera
+    expect(button(host, "Zaloguj się innym kontem")).toBeDefined();
+    expect(host.querySelector('a[href="/app/trener"]')).not.toBeNull();
   });
 });
 
