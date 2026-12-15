@@ -6,7 +6,8 @@ import { type StrengthExerciseLog, type StrengthPrescription, doneVolume } from 
 
 export interface StrengthDay {
   day: string; // YYYY-MM-DD
-  /** distinct sessions with at least one exercise logged that day (not skipped) */
+  /** distinct main sessions with at least one exercise logged that day (not skipped); the accessory/mobility block adds
+   * volume but no session, except on a day with only the accessory block, which counts as one */
   sessions: number;
   sets: number;
   tonnageKg: number;
@@ -15,12 +16,14 @@ export interface StrengthDay {
 export interface StrengthDayInput {
   prescriptions: readonly StrengthPrescription[];
   logs: readonly StrengthExerciseLog[];
+  /** the week's accessory/mobility block: its sets count towards volume, not towards `sessions` */
+  accessory?: boolean;
 }
 
 /** One entry per local day that has at least one ticked set, oldest first. Logs with an unreadable timestamp are ignored. */
 export function strengthDays(inputs: readonly StrengthDayInput[]): StrengthDay[] {
-  const byDay = new Map<string, { sessionIds: Set<string>; rx: StrengthPrescription[]; logs: StrengthExerciseLog[] }>();
-  for (const { prescriptions, logs } of inputs) {
+  const byDay = new Map<string, { sessionIds: Set<string>; accessory: boolean; rx: StrengthPrescription[]; logs: StrengthExerciseLog[] }>();
+  for (const { prescriptions, logs, accessory = false } of inputs) {
     for (const log of logs) {
       if (log.status === "skipped") continue;
       const rx = prescriptions.find((p) => p.id === log.prescriptionId);
@@ -31,10 +34,11 @@ export function strengthDays(inputs: readonly StrengthDayInput[]): StrengthDay[]
       } catch {
         continue;
       }
-      const entry = byDay.get(day) ?? { sessionIds: new Set<string>(), rx: [], logs: [] };
+      const entry = byDay.get(day) ?? { sessionIds: new Set<string>(), accessory: false, rx: [], logs: [] };
       entry.rx.push(rx);
       entry.logs.push(log);
-      entry.sessionIds.add(rx.sessionId);
+      if (accessory) entry.accessory = true;
+      else entry.sessionIds.add(rx.sessionId);
       byDay.set(day, entry);
     }
   }
@@ -42,7 +46,8 @@ export function strengthDays(inputs: readonly StrengthDayInput[]): StrengthDay[]
   for (const [day, e] of byDay) {
     const volume = doneVolume(e.rx, e.logs);
     if (volume.sets === 0) continue;
-    days.push({ day, sessions: e.sessionIds.size, sets: volume.sets, tonnageKg: Math.round(volume.tonnageKg) });
+    const sessions = e.sessionIds.size > 0 ? e.sessionIds.size : e.accessory ? 1 : 0;
+    days.push({ day, sessions, sets: volume.sets, tonnageKg: Math.round(volume.tonnageKg) });
   }
   return days.sort((a, b) => a.day.localeCompare(b.day));
 }

@@ -22,11 +22,15 @@ async function loadStrengthDays() {
     for (const program of await repo.listPrograms()) {
       const loaded = await repo.load(program.id);
       if (!loaded) continue;
-      const items = [...loaded.sessions, ...loaded.accessory].flatMap((s) => s.items);
-      inputs.push({
-        prescriptions: items.map((i) => i.prescription),
-        logs: items.flatMap((i) => (i.log ? [i.log] : [])),
-      });
+      // Main sessions and the accessory block go in separately: accessory sets add volume, not an extra session.
+      for (const [blocks, accessory] of [[loaded.sessions, false], [loaded.accessory, true]] as const) {
+        const items = blocks.flatMap((s) => s.items);
+        inputs.push({
+          prescriptions: items.map((i) => i.prescription),
+          logs: items.flatMap((i) => (i.log ? [i.log] : [])),
+          accessory,
+        });
+      }
     }
     return strengthDays(inputs);
   } catch {

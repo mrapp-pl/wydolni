@@ -64,4 +64,15 @@ describe("dailyExportCsv with strength", () => {
     const rows = csv.replace(/^﻿/, "").split("\r\n").filter(Boolean).slice(1);
     expect(rows).toEqual(["2026-12-01;100;1,0;1,0;1,0;;;;;;;;;;;;", "2026-12-02;;;;;;;;;;;;;;1;9;2450", "2026-12-03;;;;;;;;;;;;;;1;4;"]);
   });
+
+  it("counts a session plus the accessory block on the same day as one session, with both in the volume", () => {
+    const main = { prescriptions: [rx("p1")], logs: [log("p1", "2026-12-04T10:00:00Z", [set(1), set(2)])] };
+    const acc = { prescriptions: [rx("a1", { sessionId: "acc" })], logs: [log("a1", "2026-12-04T10:40:00Z", [set(1)])], accessory: true };
+    expect(strengthDays([main, acc])).toEqual([{ day: "2026-12-04", sessions: 1, sets: 3, tonnageKg: 1200 }]);
+  });
+
+  it("counts a day with only the accessory block as one session", () => {
+    const acc = { prescriptions: [rx("a1", { sessionId: "acc" })], logs: [log("a1", "2026-12-05T10:00:00Z", [set(1)])], accessory: true };
+    expect(strengthDays([acc])).toEqual([{ day: "2026-12-05", sessions: 1, sets: 1, tonnageKg: 400 }]);
+  });
 });
