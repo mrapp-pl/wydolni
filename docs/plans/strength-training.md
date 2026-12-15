@@ -177,8 +177,8 @@ map columns, take cell comments as athlete notes. Preview before saving.
 9. `lane:ux` Screen layouts, empty states and e2e paths (editor → log sets → execution view); screenshots.
 10. `lane:coach` Import from the spreadsheet layout in §1 with preview.
 
-**Phase 2 — migration (approved and merged 12.12.2026; next: Supabase data layer and sync, issue #2047):** tables, RLS, pgTAP, `profiles.modules`, coach permissions; Supabase data
-layer and sync; modules saved to the profile.
+**Phase 2 — migration (approved and merged 12.12.2026; data layer and sync merged, #2047; applied in production 14.12.2026):** tables, RLS, pgTAP, `profiles.modules`, coach permissions; Supabase data
+layer and sync; modules saved to the profile. Next: coach stages 4–5 data layer and screens (#2083–#2085), blocked for invite UI only by owner items 6.2–6.4 in #2007.
 
 **Phase 3 — coach access (owner decision on reopening invites):** invite flow in settings, coach panel list of
 athletes, execution view and replies for a linked coach, notifications ("new notes from the athlete").
