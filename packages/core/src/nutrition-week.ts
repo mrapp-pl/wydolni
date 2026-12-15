@@ -500,3 +500,78 @@ export function runRestIntake(
     diff: { kcal: a.kcal - b.kcal, carbsG: a.carbsG - b.carbsG, proteinG: a.proteinG - b.proteinG },
   };
 }
+
+/** One finished day for `mealGapObservation`: the day's target and kcal eaten per meal type (`meal_type`). */
+export interface MealGapDay {
+  /** local date YYYY-MM-DD */
+  date: string;
+  targetKcal: number | null;
+  mealCount: number;
+  /** kcal eaten per meal type that day; types without a meal may be missing (= 0) */
+  kcalByType: Readonly<Record<string, number>>;
+}
+
+/** Thresholds for `mealGapObservation`; small or evenly spread gaps say nothing. */
+export const MEAL_GAP_RULES = {
+  /** look-back window of finished days */
+  windowDays: 14,
+  /** complete days with a target needed in the window */
+  minDays: 7,
+  /** average |eaten − target| over those days below this → no line */
+  minAvgGapKcal: 150,
+  /** a day "missed" the target when it is more than this share away from it, in the week's direction */
+  dayTolerance: 0.1,
+  /** days needed on each side (missed vs the rest) to compare */
+  minEachGroup: 3,
+  /** the leading meal type must differ by at least this many kcal on average… */
+  minMealKcal: 100,
+  /** …and hold at least this share of the summed per-meal differences */
+  minShare: 0.5,
+} as const;
+
+export interface MealGap {
+  /** under = days below target, over = days above it */
+  direction: "under" | "over";
+  /** meal type (`meal_type`) that differs most between missed days and the rest */
+  mealType: string;
+  /** average kcal difference at that meal, rounded to 10 */
+  kcal: number;
+  /** complete days the comparison used */
+  days: number;
+}
+
+/**
+ * Where in the day the gap to the target comes from, from the user's own days: over the finished, complete days with a
+ * target, the days that missed the target (in the window's direction) are compared with the rest, meal type by meal
+ * type. No assumed split of the target across meals. Null with thin data, a small average gap, or a gap spread
+ * across meals. Partly logged days (`dayCompleteness`) are left out: a forgotten dinner is not a small dinner.
+ */
+export function mealGapObservation(days: readonly MealGapDay[], rules: typeof MEAL_GAP_RULES = MEAL_GAP_RULES): MealGap | null {
+  const complete = days.filter((d): d is MealGapDay & { targetKcal: number } => {
+    if (d.mealCount <= 0 || d.targetKcal === null || d.targetKcal <= 0) return false;
+    const eaten = sumKcal(d.kcalByType);
+    return dayCompleteness({ logged: true, open: false, mealCount: d.mealCount, ratio: eaten / d.targetKcal }) !== "partial";
+  });
+  if (complete.length < rules.minDays) return null;
+  const gaps = complete.map((d) => sumKcal(d.kcalByType) - d.targetKcal);
+  const avgGap = gaps.reduce((s, g) => s + g, 0) / gaps.length;
+  if (Math.abs(avgGap) < rules.minAvgGapKcal) return null;
+  const direction = avgGap < 0 ? "under" : "over";
+  const sign = direction === "under" ? -1 : 1;
+  const missed = complete.filter((d, i) => sign * (gaps[i] ?? 0) > rules.dayTolerance * d.targetKcal);
+  const rest = complete.filter((d) => !missed.includes(d));
+  if (missed.length < rules.minEachGroup || rest.length < rules.minEachGroup) return null;
+  const types = [...new Set(complete.flatMap((d) => Object.keys(d.kcalByType)))].sort();
+  const avgAt = (list: readonly MealGapDay[], type: string) => list.reduce((s, d) => s + (d.kcalByType[type] ?? 0), 0) / list.length;
+  // Positive = this meal moves in the direction of the gap on missed days (smaller when under, bigger when over).
+  const diffs = types.map((type) => ({ type, diff: sign * (avgAt(missed, type) - avgAt(rest, type)) }));
+  const positive = diffs.filter((d) => d.diff > 0);
+  const total = positive.reduce((s, d) => s + d.diff, 0);
+  const top = positive.reduce<{ type: string; diff: number } | null>((best, d) => (best === null || d.diff > best.diff ? d : best), null);
+  if (!top || top.diff < rules.minMealKcal || top.diff / total < rules.minShare) return null;
+  return { direction, mealType: top.type, kcal: Math.round(top.diff / 10) * 10, days: complete.length };
+}
+
+function sumKcal(byType: Readonly<Record<string, number>>): number {
+  return Object.values(byType).reduce((s, v) => s + v, 0);
+}

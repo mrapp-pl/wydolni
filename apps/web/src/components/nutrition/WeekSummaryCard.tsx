@@ -8,7 +8,7 @@ import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import { formatClockMinutes } from "@wydolni/core/daylight";
-import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { useModules } from "@/lib/modules";
@@ -151,6 +151,15 @@ export function WeekSummaryFull({ s, current, own = false }: FullProps) {
             ? t("nutrition.weekSummary.water.line", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0), target: fmt(current.water.targetMl, 0), reached: current.water.daysReached })
             : t("nutrition.weekSummary.water.lineNoTarget", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0) })}
           {current.water.longRunBelowMl !== null ? ` ${t("nutrition.weekSummary.water.longRun", { avg: fmt(current.water.longRunBelowMl, 0) })}` : ""}
+        </p>
+      ) : null}
+      {current?.mealGap ? (
+        <p className="text-sm text-ink" data-testid="meal-gap-line">
+          {t(`nutrition.weekSummary.mealGap.${current.mealGap.direction}`, {
+            meal: t(`nutrition.meals.types.${current.mealGap.mealType}` as MessageKey).toLowerCase(),
+            kcal: fmt(current.mealGap.kcal, 0),
+            days: current.mealGap.days,
+          })}
         </p>
       ) : null}
       <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>

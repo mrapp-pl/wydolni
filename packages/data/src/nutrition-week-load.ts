@@ -7,7 +7,7 @@ import { isOpenDay, localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
 import { isLongOrHardSession } from "@wydolni/core/recovery-meal";
-import { type CarbsPerKgByDayType, type LoggingCoverageLine, carbsPerKgByDayType, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverageLine, summaryPending, proteinSpreadObservation, runRestIntake, type RunRestIntake, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import { type CarbsPerKgByDayType, type LoggingCoverageLine, carbsPerKgByDayType, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverageLine, MEAL_GAP_RULES, type MealGap, type MealGapDay, mealGapObservation, summaryPending, proteinSpreadObservation, runRestIntake, type RunRestIntake, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { type Observation, longRunDominance, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
 import { type WaterWeekSummary, waterWeekSummary } from "@wydolni/core/water";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
@@ -59,6 +59,8 @@ export interface WeekSummaryResult {
   carbsByDayType: CarbsPerKgByDayType | null;
   /** average first and last meal time of the week's finished days; null with fewer than 4 days with two timed meals */
   eatingWindow: EatingWindow | null;
+  /** which meal holds most of the gap to the target over the last finished days (`mealGapObservation`); null = nothing to say */
+  mealGap: MealGap | null;
 }
 
 export async function loadWeekSummary(
@@ -179,5 +181,49 @@ export async function loadWeekSummary(
     : [];
   const water = waterWeekSummary({ dates, water: waterRows, targetMl: waterTargetMl, longRunDates });
   const pending = summaryPending(days.filter((d) => d.logged).length, days.filter((d) => d.logged && d.open !== true).length);
-  return { week: from, value, observations, water, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: value === null && pending.kind === "more" ? pending.n : 0, summaryTomorrow: pending.kind === "tomorrow", coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, carbsByDayType: carbsPerKgByDayType(days, weightKg), eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };
+  const mealGap = await loadMealGap(nutrition, data, goal, to < today ? to : addDays(today, -1));
+  return { week: from, mealGap, value, observations, water, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: value === null && pending.kind === "more" ? pending.n : 0, summaryTomorrow: pending.kind === "tomorrow", coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, carbsByDayType: carbsPerKgByDayType(days, weightKg), eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };
+
+/**
+ * Days for `mealGapObservation`: the `MEAL_GAP_RULES.windowDays` finished days ending `last`, each with its own target
+ * (same resolution as the day screen and the calendar). Local reads; never throws for the card.
+ */
+async function loadMealGap(
+  nutrition: NutritionRepo,
+  data: WeekSummaryInput,
+  goal: Awaited<ReturnType<typeof activeGoalEnergy>>,
+  last: string,
+): Promise<MealGap | null> {
+  try {
+    const first = addDays(last, -(MEAL_GAP_RULES.windowDays - 1));
+    const [meals, nutritionDays, planDays, activities] = await Promise.all([
+      nutrition.mealsBetween(first, last),
+      nutrition.nutritionDaysBetween(first, last),
+      nutrition.planDaysBetween(first, last),
+      nutrition.activitiesBetween(first, last),
+    ]);
+    const days: MealGapDay[] = Array.from({ length: MEAL_GAP_RULES.windowDays }, (_, i) => {
+      const date = addDays(first, i);
+      const dayMeals = meals.filter((m) => m.day === date);
+      const kcalByType: Record<string, number> = {};
+      for (const m of dayMeals) kcalByType[m.meal_type] = (kcalByType[m.meal_type] ?? 0) + (m.kcal ?? 0);
+      const week = weekDates(date);
+      const resolved = resolveNutritionDay({
+        day: date,
+        settings: data.settings,
+        profile: data.profile,
+        nutritionDay: nutritionDays.find((d) => d.day === date) ?? null,
+        planDays,
+        activities,
+        wellness: data.wellness.filter((w) => w.day <= date),
+        goalKcalChange: goalChangeOn(goal, date),
+        goalFrom: goal?.from ?? null,
+        week: { nutritionDays: nutritionDays.filter((d) => week.includes(d.day)), planDays: planDays ? planDays.filter((p) => week.includes(p.day)) : null },
+      });
+      return { date, targetKcal: resolved.target?.kcal ?? null, mealCount: dayMeals.length, kcalByType };
+    });
+    return mealGapObservation(days);
+  } catch {
+    return null;
+  }
 }
