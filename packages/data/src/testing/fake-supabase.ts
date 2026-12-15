@@ -17,6 +17,7 @@ const STRENGTH_TABLES = ["strength_programs", "strength_sessions", "strength_pre
 const OWNER: Record<string, string> = {
   profiles: "id",
   foods: "owner_id",
+  strength_library: "owner_id",
   ...Object.fromEntries(STRENGTH_TABLES.map((t) => [t, "athlete_id"])),
 };
 const DEFAULT_UNIQUE: Record<string, string[][]> = {

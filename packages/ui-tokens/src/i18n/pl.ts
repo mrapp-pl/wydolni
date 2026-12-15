@@ -370,6 +370,9 @@ export const pl = {
   },
   common: {
     ok: "OK",
+    discardTitle: "Odrzucić zmiany?",
+    discardKeep: "Wróć do formularza",
+    discardAction: "Odrzuć",
     newTab: "(otwiera się w nowej karcie)",
     soon: "W przygotowaniu",
     optional: plFieldCommon.optional,

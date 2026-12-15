@@ -1,6 +1,6 @@
-// Trening siłowy w trybie lokalnym (faza 1 planu docs/plans/strength-training.md — bez migracji).
-// Kształt wierszy odpowiada przyszłym tabelom (plan §3), więc po migracji wymieni się tylko backend kolekcji.
-// Dane zostają w urządzeniu (DEVICE_ONLY_COLLECTIONS). Liczenie (porównania, objętość, progresja) robi @wydolni/core.
+// Trening siłowy: programy, sesje, ćwiczenia, zapisy serii i własna biblioteka ćwiczeń (plan docs/plans/strength-training.md).
+// Bez konta dane są w urządzeniu; po zalogowaniu te same kolekcje są tabelami konta (migracje 20261210080100 i
+// 20261214090000). Liczenie (porównania, objętość, progresja) robi @wydolni/core.
 
 import { ACCESSORY_LABEL, isAccessoryLabel, parseAccessoryLine } from "@wydolni/core/strength-accessory";
 import {

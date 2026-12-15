@@ -272,3 +272,27 @@ input,
     border: 1px solid CanvasText;
   }
 }
+
+/* Strength week sheet: one A4 portrait page, light colours only; long sheets break between sessions, not inside a row. */
+@media print {
+  /* Remove everything except the sheet and its ancestors from the layout, so the page count is the sheet's own
+     (the shared `.print-sheet` rule only hides the rest, which leaves blank trailing pages on a long panel screen). */
+  body:has(.strength-print) *:not(:has(.strength-print)):not(.strength-print):not(.strength-print *) {
+    display: none !important;
+  }
+  .strength-print {
+    position: static;
+  }
+  .strength-print table {
+    width: 100%;
+    table-layout: auto;
+  }
+  .strength-print h3,
+  .strength-print tr {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+  .strength-print tr {
+    break-after: auto;
+  }
+}

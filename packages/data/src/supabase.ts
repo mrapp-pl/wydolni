@@ -68,6 +68,8 @@ export const TABLE_SPECS = {
   strength_prescriptions: { owner: "athlete_id", toDb: (row) => strengthRowForDb("strength_prescriptions", row) },
   strength_exercise_logs: { owner: "athlete_id", toDb: (row) => strengthRowForDb("strength_exercise_logs", row) },
   strength_set_logs: { owner: "athlete_id", toDb: (row) => strengthRowForDb("strength_set_logs", row) },
+  // Własna biblioteka ćwiczeń (migracja 20261214090000): tylko właściciel, także bez dostępu trenera.
+  strength_library: { owner: "owner_id", toDb: (row) => strengthRowForDb("strength_library", row) },
   // Profil powstaje razem z kontem (trigger); „insert” z repozytorium = uzupełnienie istniejącego wiersza.
   profiles: { owner: "id" },
   activities: {
@@ -100,10 +102,9 @@ export type AccountTable = keyof typeof TABLE_SPECS;
  * Kolekcje świadomie tylko w urządzeniu (bez zapisu wprost do tabeli):
  * - `consents`, `legal_events` — na koncie zgody i akceptacje idą wyłącznie przez funkcje
  *   `record_consent` / `record_document_acceptance` (dowód z hashem treści, append-only); lokalny wpis to kopia w urządzeniu;
- * - `strength_library` — własna biblioteka ćwiczeń (nazwy i linki do filmów) zostaje w urządzeniu; poza migracją #2006;
  * - `fuel_products` — własne żele/izotoniki planera fuelingu; tabela dojdzie w osobnej migracji.
  */
-export const DEVICE_ONLY_COLLECTIONS: readonly string[] = ["consents", "legal_events", "fuel_products", "strength_library"];
+export const DEVICE_ONLY_COLLECTIONS: readonly string[] = ["consents", "legal_events", "fuel_products"];
 
 export function isAccountTable(name: string): name is AccountTable {
   return Object.prototype.hasOwnProperty.call(TABLE_SPECS, name);

@@ -16,7 +16,9 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
 import { strengthRepo } from "./data";
 import { AccessoryBlock } from "./AccessoryBlock";
 import { ExerciseLibrary } from "./ExerciseLibrary";
+import { LibraryPicker, type PickedExercise } from "./LibraryPicker";
 import { StrengthImport } from "./StrengthImport";
+import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
 import { StrengthRow, type ExerciseSuggestion, type RowPatch } from "./StrengthRow";
 
 interface Loaded {
@@ -149,6 +151,7 @@ function ProgramView({
   const [copying, setCopying] = useState(false);
   const [addReps, setAddReps] = useState("");
   const [addKg, setAddKg] = useState("");
+  const [picking, setPicking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
 
   useEffect(() => {
@@ -220,6 +223,15 @@ function ProgramView({
     reload();
   }
 
+  async function addPicked(sessionId: string, label: string, list: readonly PickedExercise[]) {
+    for (const e of list) {
+      await repo.addPrescription(sessionId, { exercise: e.name, catalog_key: e.catalogKey, video_url: e.videoUrl });
+    }
+    setPicking(null);
+    setNotice(t("strength.picker.added", { label, count: list.length }));
+    reload();
+  }
+
   async function move(sessionId: string, rowId: string, delta: -1 | 1) {
     const ids = (loaded.sessions.find((s) => s.session.id === sessionId)?.items ?? []).map((i) => i.prescription.id);
     const next = moveId(ids, rowId, delta);
@@ -258,6 +270,7 @@ function ProgramView({
         ))}
         <Button size="sm" variant="ghost" onClick={() => void addWeek()}>{t("strength.coach.addWeek")}</Button>
         <Button size="sm" variant="ghost" onClick={() => setCopying((v) => !v)} aria-expanded={copying}>{t("strength.coach.copyWeek")}</Button>
+        <StrengthPrintButton label={t("strength.coach.print")} />
         <ButtonLink size="sm" variant="ghost" href="/app/trener/silowy/wykonanie">{t("strength.execution.entryAction")}</ButtonLink>
       </div>
 
@@ -318,9 +331,27 @@ function ProgramView({
               />
             ))}
           </ul>
-          <Button className="mt-3" variant="secondary" size="sm" onClick={() => void run(() => repo.addPrescription(session.id, { exercise: "" }))}>
-            {t("strength.coach.addRow")}
-          </Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" onClick={() => void run(() => repo.addPrescription(session.id, { exercise: "" }))}>
+              {t("strength.coach.addRow")}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={picking === session.id}
+              onClick={() => setPicking((id) => (id === session.id ? null : session.id))}
+            >
+              {t("strength.picker.open")}
+            </Button>
+          </div>
+          {picking === session.id ? (
+            <LibraryPicker
+              label={session.label}
+              library={library}
+              onClose={() => setPicking(null)}
+              onAdd={(list) => void addPicked(session.id, session.label, list)}
+            />
+          ) : null}
         </Card>
       ))}
 
@@ -336,6 +367,8 @@ function ProgramView({
       </details>
 
       <AccessoryBlock key={`acc-${current}`} programId={programId} week={current} block={accessory} reload={reload} />
+
+      <StrengthPrintWeek title={loaded.program.title} week={current} sessions={sessions} accessory={accessory} />
 
       <ConfirmDialog
         open={removing !== null}

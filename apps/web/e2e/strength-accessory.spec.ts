@@ -35,8 +35,8 @@ test("strength accessory: coach adds lines, athlete ticks one", async ({ page })
   await field.press("Enter");
   await field.fill('deska 2x 80"');
   await field.press("Enter");
-  await expect(page.getByText("clamshells · 3 × 12 · na stronę")).toBeVisible();
-  await expect(page.getByText('deska · 2 × 80"')).toBeVisible();
+  await expect(page.getByText("clamshells · 3 × 12 · na stronę").first()).toBeVisible();
+  await expect(page.getByText('deska · 2 × 80"').first()).toBeVisible();
   await shot(page, "accessory-coach");
 
   await page.goto("/app/silownia");

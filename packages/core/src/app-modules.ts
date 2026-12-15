@@ -30,6 +30,11 @@ export function toggleModule(current: readonly AppModule[], module: AppModule, o
   return APP_MODULES.filter((m) => picked.has(m));
 }
 
+/** Czy punkt wejścia modułu (karta, link, wpis menu) ma być widoczny. Brak wyboru (`null`) = moduł siłowy i podopieczni wyłączeni. */
+export function isModuleOn(modules: readonly AppModule[] | null | undefined, module: AppModule): boolean {
+  return modules != null && modules.includes(module);
+}
+
 /** Moduły, które realnie obowiązują: wybór użytkownika albo (bez wyboru) podpowiedź z trybu konta. */
 export function effectiveModules(chosen: readonly AppModule[] | null | undefined, type: ModuleUserType | null | undefined): AppModule[] {
   return chosen ? [...chosen] : defaultModules(type);

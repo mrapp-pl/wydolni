@@ -22,6 +22,37 @@ export function awaitsReply(log: StrengthExerciseLog | null): boolean {
   return log !== null && log.athleteNote.trim() !== "" && log.coachReply.trim() === "";
 }
 
+/** Short stable fingerprint of what the athlete wrote (FNV-1a over the trimmed note, base 36). */
+export function noteFingerprint(log: Pick<StrengthExerciseLog, "athleteNote">): string {
+  const text = log.athleteNote.trim();
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${text.length.toString(36)}-${h.toString(36)}`;
+}
+
+/** What the coach has already looked at, kept locally per device: exercise log id → note fingerprint. */
+export type CoachSeenNotes = Readonly<Record<string, string>>;
+
+/** Logs with an athlete note (or skip reason, which is stored in the note) and no coach reply yet. */
+export function logsAwaitingReply(logs: readonly (StrengthExerciseLog | null)[]): StrengthExerciseLog[] {
+  return logs.filter((l): l is StrengthExerciseLog => awaitsReply(l));
+}
+
+/** Count of notes waiting for a reply; `seen` hides notes the coach opened (an edited note counts again). */
+export function countAwaitingReply(logs: readonly (StrengthExerciseLog | null)[], seen: CoachSeenNotes = {}): number {
+  return logsAwaitingReply(logs).filter((l) => seen[l.id] !== noteFingerprint(l)).length;
+}
+
+/** The seen map after the coach opened these logs (only notes still waiting for a reply are recorded). */
+export function markNotesSeen(seen: CoachSeenNotes, logs: readonly (StrengthExerciseLog | null)[]): CoachSeenNotes {
+  const next: Record<string, string> = { ...seen };
+  for (const l of logsAwaitingReply(logs)) next[l.id] = noteFingerprint(l);
+  return next;
+}
+
 function toneOf(c: PlanVsDone): ExecutionTone {
   if (c.status === "as_planned") return "ok";
   if (c.status === "changed" || c.status === "substituted") return "changed";

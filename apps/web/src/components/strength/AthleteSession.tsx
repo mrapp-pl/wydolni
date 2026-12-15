@@ -28,6 +28,7 @@ import {
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
+import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, CARD_SURFACE } from "@/components/ui/Card";
@@ -132,7 +133,10 @@ export function AthleteSession() {
         ) : (
           <p className="text-lg font-semibold text-ink">{program.title}</p>
         )}
-        <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          {chosen ? <StrengthPrintButton label={t("strength.athlete.print")} /> : null}
+          <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>
+        </div>
       </div>
 
       {sessions.length > 1 ? (
@@ -155,6 +159,14 @@ export function AthleteSession() {
       )}
       {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
       <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>
+      {chosen ? (
+        <StrengthPrintWeek
+          title={program.title}
+          week={chosen.session.week}
+          sessions={sessions.filter((s) => s.session.week === chosen.session.week)}
+          accessory={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null}
+        />
+      ) : null}
     </div>
   );
 }

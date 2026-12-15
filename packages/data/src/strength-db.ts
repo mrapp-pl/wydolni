@@ -1,4 +1,4 @@
-// Wiersze treningu siłowego z urządzenia → kolumny tabel `strength_*` (migracja 20261210080100).
+// Wiersze treningu siłowego z urządzenia → kolumny tabel `strength_*` (migracje 20261210080100 i 20261214090000).
 // Tryb lokalny nie ma ograniczeń bazy (długość pól, tylko https w linku, zakresy liczb), a jeden odrzucony wiersz
 // zatrzymałby całe przeniesienie z urządzenia na konto. Dlatego wartości przycinamy do limitów kolumn; tekstów
 // trenera nie „poprawiamy” poza tym (surowy zapis zostaje). Czysta funkcja — bez zależności od klienta bazy.
@@ -10,7 +10,8 @@ export type StrengthTable =
   | "strength_sessions"
   | "strength_prescriptions"
   | "strength_exercise_logs"
-  | "strength_set_logs";
+  | "strength_set_logs"
+  | "strength_library";
 
 /** Maksymalna długość pól tekstowych (znaki) — jak `check (char_length(...))` w migracji. */
 const TEXT_LIMITS: Readonly<Record<StrengthTable, Readonly<Record<string, number>>>> = {
@@ -21,6 +22,7 @@ const TEXT_LIMITS: Readonly<Record<StrengthTable, Readonly<Record<string, number
   },
   strength_exercise_logs: { substitute: 120, athlete_note: 2000, coach_reply: 2000 },
   strength_set_logs: {},
+  strength_library: { name: 120, group_name: 80, catalog_key: 80 },
 };
 
 /** Zakresy liczb [min, max]; poza zakresem wartość jest przycinana (`nullable`: poza zakresem → null). */
@@ -36,6 +38,7 @@ const NUMBER_RANGES: Readonly<Record<StrengthTable, Readonly<Record<string, { mi
     load_kg: { min: 0, max: 1000 },
     rir: { min: 0, max: 10 },
   },
+  strength_library: {},
 };
 
 /** Link do filmu: baza przyjmuje tylko https (do 500 znaków); `http://` podnosimy do https, resztę zostawiamy pustą. */
@@ -59,6 +62,8 @@ export function strengthRowForDb(table: StrengthTable, row: Row): Row {
     if (range.nullable && (value < range.min || value > range.max)) out[field] = null;
     else out[field] = Math.min(range.max, Math.max(range.min, value));
   }
-  if (table === "strength_prescriptions" && typeof out.video_url === "string") out.video_url = dbVideoUrl(out.video_url);
+  if ((table === "strength_prescriptions" || table === "strength_library") && typeof out.video_url === "string") {
+    out.video_url = dbVideoUrl(out.video_url);
+  }
   return out;
 }
