@@ -11,7 +11,9 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { trendsObservations } from "@wydolni/core/week-observations";
 import { isModuleOn } from "@wydolni/core/app-modules";
-import { heavyStrengthDaysIn } from "@wydolni/data/strength-calendar";
+import { strengthSessions } from "@wydolni/data/strength-calendar";
+import { heavyStrengthDays } from "@wydolni/core/strength-load";
+import { strengthMissedTwice, strengthWeekLine } from "@wydolni/core/strength-week";
 import { getStore } from "@/lib/data";
 import { useModules } from "@/lib/modules";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
@@ -68,7 +70,7 @@ export function TrendsScreen() {
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
   const strengthOn = isModuleOn(useModules(), "strength");
-  const { data: heavyDays } = useLocalData((day) => heavyStrengthDaysIn(getStore(), addDays(day, -14), day), "heavy-strength");
+  const { data: strengthData } = useLocalData(() => strengthSessions(getStore()), "strength-sessions");
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   const days = consentScopedDays(data.days, grantedFrom(states));
@@ -85,7 +87,15 @@ export function TrendsScreen() {
     data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
     today,
   );
-  const weekObs = trendsObservations({ days, runs: runDays, today, heavyStrengthDays: strengthOn ? (heavyDays ?? []) : [] });
+  const gym = strengthOn ? (strengthData ?? []) : [];
+  const weekObs = trendsObservations({
+    days,
+    runs: runDays,
+    today,
+    heavyStrengthDays: heavyStrengthDays(gym),
+    strengthMissedTwice: strengthMissedTwice(gym, today),
+  });
+  const gymWeek = strengthWeekLine(gym, startOfWeek(today));
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });
@@ -257,6 +267,12 @@ export function TrendsScreen() {
         ) : (
           <EmptyState icon="trends" text={t("goals.trends.week.none")} />
         )}
+        {gymWeek ? (
+          <p className="text-md text-ink" data-testid="week-strength">
+            {t("goals.trends.week.strength", { done: gymWeek.done, planned: gymWeek.planned, sets: gymWeek.sets })}
+            {gymWeek.skipped > 0 ? ` · ${t("goals.trends.week.strengthSkipped", { skipped: gymWeek.skipped })}` : null}
+          </p>
+        ) : null}
         <p className="text-sm text-muted">{t("goals.trends.week.note")}</p>
       </Card>
 

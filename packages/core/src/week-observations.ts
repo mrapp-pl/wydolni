@@ -69,6 +69,7 @@ export type ObservationRule =
   | "NO_REST_DAYS"
   | "LONG_RUN_DOMINATES"
   | "STRENGTH_BEFORE_KEY_RUN"
+  | "STRENGTH_MISSED"
   | "WEIGHT_LOSS_FAST"
   | "NUTRITION_UNDER"
   | "NUTRITION_OVER"
@@ -97,6 +98,7 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "NO_REST_DAYS",
   "LONG_RUN_DOMINATES",
   "STRENGTH_BEFORE_KEY_RUN",
+  "STRENGTH_MISSED",
   "WEIGHT_LOSS_FAST",
   "NUTRITION_UNDER",
   "NUTRITION_OVER",
@@ -153,6 +155,8 @@ export interface WeekObservationsInput {
   longRunDominance?: LongRunDominance | null;
   /** from `strengthBeforeKeyRun()`; 0/undefined = none */
   strengthBeforeKeyRun?: number;
+  /** from `strengthMissedTwice()` (strength-week.ts); planned strength sessions missed two finished weeks in a row */
+  strengthMissedTwice?: boolean;
   /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
   weekendPattern?: WeekendPattern | null;
   /** from `dayTypeIntake()`; null/undefined = thin data or no clear difference */
@@ -418,6 +422,8 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   const clashes = input.strengthBeforeKeyRun ?? 0;
   if (Number.isFinite(clashes) && clashes >= R.strengthBeforeKeyRunMin) found.push(obs("STRENGTH_BEFORE_KEY_RUN", { count: clashes }));
 
+  if (input.strengthMissedTwice === true) found.push(obs("STRENGTH_MISSED", { weeks: 2 }));
+
   if (input.proteinSpread) found.push(obs("PROTEIN_SPREAD", { days: input.proteinSpread.days, dominantDays: input.proteinSpread.dominantDays }));
 
   const wp = input.weekendPattern;
@@ -492,6 +498,8 @@ export interface TrendsObservationsInput {
   today: string;
   /** local days with a heavy strength-module session (`heavyStrengthDays`); omit when the module is off */
   heavyStrengthDays?: readonly string[];
+  /** from `strengthMissedTwice()`; omit when the module is off */
+  strengthMissedTwice?: boolean;
 }
 
 const hasValue = (d: TrendDay) =>
@@ -537,6 +545,7 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       input.runs.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm })),
       input.today,
     ),
+    strengthMissedTwice: input.strengthMissedTwice ?? false,
     weight: weightTrend(
       input.days.map((d) => ({ day: d.day, weight_kg: d.weightKg })),
       input.today,

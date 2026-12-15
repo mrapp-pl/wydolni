@@ -1,7 +1,7 @@
 // Strength sessions that have a date (`planned_on`) as calendar facts. Local mode: read from the strength repo.
 // Marker only — whether a session is done comes from `sessionProgress` in core (no counting here).
 
-import { heavyStrengthDays, strengthLoadActivities, type StrengthLoadSession } from "@wydolni/core/strength-load";
+import { strengthLoadActivities, type StrengthLoadSession } from "@wydolni/core/strength-load";
 import type { LoadActivity } from "@wydolni/core/training-load";
 import { sessionProgress } from "@wydolni/core/strength-session";
 import type { KeyValueStore } from "./store";
@@ -34,11 +34,11 @@ export async function strengthCalendarDays(store: KeyValueStore, from: string, t
 }
 
 /**
- * Local days within `from`…`to` (inclusive) with a heavy session of a non-archived program (`heavyStrengthDays` in
- * core: the day it was trained, else the planned day). Input of the "heavy strength before a key run" note (#2102).
+ * Every session (with its exercises and logs) of the non-archived programs — input of the strength lines in the
+ * weekly report (`heavyStrengthDays`, `strengthWeekLine`, `strengthMissedTwice` in core; #2101, #2102).
  */
-export async function heavyStrengthDaysIn(store: KeyValueStore, from: string, to: string): Promise<string[]> {
-  return heavyStrengthDays(await loadSessions(store)).filter((d) => d >= from && d <= to);
+export async function strengthSessions(store: KeyValueStore): Promise<StrengthLoadSession[]> {
+  return loadSessions(store);
 }
 
 /**

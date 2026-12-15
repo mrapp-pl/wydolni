@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { calendarTrainingFacts } from "./calendar-training";
 import { memoryStore } from "./store";
 import { createStrengthRepo } from "./strength";
-import { heavyStrengthDaysIn, strengthCalendarDays, strengthLoadIn } from "./strength-calendar";
+import { heavyStrengthDays } from "@wydolni/core/strength-load";
+import { strengthCalendarDays, strengthLoadIn, strengthSessions } from "./strength-calendar";
 
 async function seeded() {
   const store = memoryStore();
@@ -47,7 +48,7 @@ describe("strengthCalendarDays (#2024)", () => {
   });
 });
 
-describe("heavyStrengthDaysIn (#2102)", () => {
+describe("strengthSessions → heavyStrengthDays (#2102)", () => {
   async function heavyProgram(rir: number) {
     const { store, repo, program } = await seeded();
     const [a] = (await repo.load(program.id))?.sessions ?? [];
@@ -60,16 +61,15 @@ describe("heavyStrengthDaysIn (#2102)", () => {
   it("returns the training day of a session with enough sets close to failure", async () => {
     const { store } = await heavyProgram(1);
     // the repo clock logs on 1.12.2026 — the day the session was trained, not the planned 10.12
-    expect(await heavyStrengthDaysIn(store, "2026-11-25", "2026-12-14")).toEqual(["2026-12-01"]);
-    expect(await heavyStrengthDaysIn(store, "2026-12-02", "2026-12-14")).toEqual([]);
+    expect(heavyStrengthDays(await strengthSessions(store))).toEqual(["2026-12-01"]);
   });
 
   it("ignores light sessions and archived programs", async () => {
     const light = await heavyProgram(3);
-    expect(await heavyStrengthDaysIn(light.store, "2026-11-25", "2026-12-14")).toEqual([]);
+    expect(heavyStrengthDays(await strengthSessions(light.store))).toEqual([]);
     const archived = await heavyProgram(0);
     await archived.repo.updateProgram(archived.program.id, { status: "archived" });
-    expect(await heavyStrengthDaysIn(archived.store, "2026-11-25", "2026-12-14")).toEqual([]);
+    expect(await strengthSessions(archived.store)).toEqual([]);
   });
 });
 
