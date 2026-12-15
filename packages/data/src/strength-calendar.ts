@@ -4,6 +4,8 @@
 import { heavyStrengthDays, strengthLoadActivities, type StrengthLoadSession } from "@wydolni/core/strength-load";
 import type { LoadActivity } from "@wydolni/core/training-load";
 import { sessionProgress } from "@wydolni/core/strength-session";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { createModulesRepo } from "./modules";
 import type { KeyValueStore } from "./store";
 import { createStrengthRepo } from "./strength";
 
@@ -47,6 +49,17 @@ export async function heavyStrengthDaysIn(store: KeyValueStore, from: string, to
  */
 export async function strengthLoadIn(store: KeyValueStore, from: string, to: string): Promise<LoadActivity[]> {
   return strengthLoadActivities(await loadSessions(store)).filter((a) => a.date >= from && a.date <= to);
+}
+
+/**
+ * Estimated minutes of strength-module sessions per local day within `from`…`to` (#2103) — input of the daily kcal
+ * target (`resolveNutritionDay`). Empty when the strength module is off, so targets stay as before.
+ */
+export async function strengthMinutesByDay(store: KeyValueStore, from: string, to: string): Promise<Record<string, number>> {
+  if (!isModuleOn(await createModulesRepo(store).get(), "strength")) return {};
+  const out: Record<string, number> = {};
+  for (const a of await strengthLoadIn(store, from, to)) out[a.date] = (out[a.date] ?? 0) + Math.round(a.durationS / 60);
+  return out;
 }
 
 async function loadSessions(store: KeyValueStore): Promise<StrengthLoadSession[]> {

@@ -8,7 +8,7 @@ import { type CalendarRace, keyDayCarbsStatus, raceWeekCarbs, type NutritionCale
 import { dayVsUsual } from "@wydolni/core/signal-baseline";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import { calendarTrainingFacts } from "./calendar-training";
-import { strengthCalendarDays } from "./strength-calendar";
+import { strengthCalendarDays, strengthMinutesByDay } from "./strength-calendar";
 import { resolveNutritionDay } from "./nutrition-day";
 import type { NutritionRepo } from "./nutrition";
 import type { KeyValueStore } from "./store";
@@ -34,7 +34,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
     list.push({ name: r.name, distanceM: r.distance_m, status: r.status });
     racesByDay.set(r.race_date, list);
   }
-  const [meals, nutritionDays, planDays, activities, settings, profile, wellness, goal, strengthDays] = await Promise.all([
+  const [meals, nutritionDays, planDays, activities, settings, profile, wellness, goal, strengthDays, strengthMinutes] = await Promise.all([
     repos.nutrition.mealsBetween(from, to),
     repos.nutrition.nutritionDaysBetween(from, to),
     repos.nutrition.planDaysBetween(from, to),
@@ -45,6 +45,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
     health ? repos.wellness.range(addDays(from, -35), to) : Promise.resolve([]),
     health ? activeGoalEnergy(repos.store, localDay()) : Promise.resolve(null),
     strengthCalendarDays(repos.store, from, to).catch(() => []),
+    strengthMinutesByDay(repos.store, from, to).catch(() => ({})),
   ]);
 
   const eaten = new Map<string, { kcal: number; count: number }>();
@@ -72,6 +73,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
         wellness: wellness.filter((w) => w.day <= day),
         goalKcalChange: goalChangeOn(goal, day),
         goalFrom: goal?.from ?? null,
+        strengthMinutes,
         week: {
           nutritionDays: nutritionDays.filter((d) => weekDates(day).includes(d.day)),
           planDays: planDays ? planDays.filter((p) => weekDates(day).includes(p.day)) : null,

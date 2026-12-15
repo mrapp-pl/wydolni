@@ -11,6 +11,7 @@ import { type Observation, longRunDominance, nutritionWeekObservations, weeklyLo
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import type { NutritionRepo } from "./nutrition";
 import { RUN_SPORTS, type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
+import { strengthMinutesByDay } from "./strength-calendar";
 import type { KeyValueStore } from "./store";
 
 /** Fibre and sodium of a day's meals: summed over meals that know them, null when none does (never zero). */
@@ -60,13 +61,14 @@ export async function loadWeekSummary(
   const [from, to] = [dates[0] ?? data.day, dates[6] ?? data.day];
   // Weekend vs weekday needs ~4 weeks of meals: the 3 weeks before the shown one, then the shown week itself.
   const earlierDates = Array.from({ length: 21 }, (_, i) => addDays(from, i - 21));
-  const [earlierMeals, mealsByDay, activities, prevActivities, rampActivities, goal] = await Promise.all([
+  const [earlierMeals, mealsByDay, activities, prevActivities, rampActivities, goal, strengthMinutes] = await Promise.all([
     Promise.all(earlierDates.map((d) => nutrition.mealsForDay(d))),
     Promise.all(dates.map((d) => nutrition.mealsForDay(d))),
     nutrition.activitiesBetween(from, to),
     nutrition.activitiesBetween(addDays(from, -7), addDays(from, -1)),
     nutrition.activitiesBetween(addDays(from, -28), addDays(from, -1)),
     health && data.goalFrom !== null ? activeGoalEnergy(store, localDay()) : Promise.resolve(null),
+    strengthMinutesByDay(store, from, to).catch(() => ({})),
   ]);
   const today = localDay();
   // The last 7 days ending today can start in the previous week: read those meals separately (local reads only).
@@ -94,6 +96,7 @@ export async function loadWeekSummary(
       goalKcalChange: goalChangeOn(goal, date),
       goalFrom: goal?.from ?? null,
       week: data.week,
+      strengthMinutes,
     });
     if (meals.length > 0 && resolved.weightKg !== null) weightKg = resolved.weightKg;
     const eaten = mealTotals(meals);

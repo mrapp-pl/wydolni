@@ -76,6 +76,11 @@ export interface NutritionDayInput {
    * liczymy ze średniej z ostatnich dni). Ekrany Żywienia tego nie podają.
    */
   steps?: number | null;
+  /**
+   * Szacowane minuty sesji z planu siłowego na dzień (`strengthMinutesByDay`; puste, gdy moduł siłowy jest wyłączony).
+   * Liczą się tylko w dzień bez treningu siłowego w dzienniku — wtedy dziennik ma pierwszeństwo (bez podwójnego liczenia).
+   */
+  strengthMinutes?: Readonly<Record<string, number>> | null;
 }
 
 /** Przeniesienie deficytu w tygodniu (tylko przy celu wagowym „schudnąć” i tygodniu z dniami bez deficytu). */
@@ -98,6 +103,9 @@ export interface ResolvedNutritionDay {
   journalKm: number | null;
   runKm: number;
   runSource: "journal" | "manual" | "plan" | "none";
+  /** minuty treningu siłowego wliczone w zapotrzebowanie i ich źródło */
+  strengthMin: number;
+  strengthSource: "journal" | "module" | "none";
   weightKg: number | null;
   ageYears: number | null;
   settings: EffectiveNutritionSettings | null;
@@ -122,6 +130,15 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
   const manualKm = input.nutritionDay?.run_km ?? null;
   const runKm = journalKm ?? manualKm ?? planKm ?? 0;
   const runSource = journalKm !== null ? "journal" : manualKm !== null ? "manual" : planKm !== null ? "plan" : "none";
+
+  // Trening siłowy dnia: z dziennika (czas treningu), a bez wpisu w dzienniku — szacunek z planu siłowego (#2103).
+  const journalStrengthMin = (input.activities ?? [])
+    .filter((a) => a.local_date === input.day && a.sport === "strength")
+    .reduce((sum, a) => sum + Math.max(0, a.duration_s ?? 0) / 60, 0);
+  const moduleMin = input.strengthMinutes?.[input.day];
+  const moduleStrengthMin = typeof moduleMin === "number" && Number.isFinite(moduleMin) && moduleMin > 0 ? moduleMin : 0;
+  const strengthSource = journalStrengthMin > 0 ? "journal" : moduleStrengthMin > 0 ? "module" : "none";
+  const strengthMin = Math.round(strengthSource === "journal" ? journalStrengthMin : moduleStrengthMin);
 
   const manualKind = input.nutritionDay?.kind ?? null;
   const kind: DayKind = manualKind ?? planKind ?? (runKm > 0 ? "easy" : "rest");
@@ -162,6 +179,7 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
           kind,
           steps,
           runKm,
+          strengthMin,
           deficitPerDay: goalChange !== null ? (deficitShift?.perOpenDay ?? goalDeficit) : settings.deficit_per_day,
           surplusPerDay: goalChange !== null ? Math.max(0, goalChange) : 0,
         })
@@ -176,6 +194,8 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
     journalKm,
     runKm,
     runSource,
+    strengthMin,
+    strengthSource,
     weightKg,
     ageYears,
     settings,

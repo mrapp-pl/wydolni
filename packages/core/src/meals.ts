@@ -344,6 +344,8 @@ export interface DayTargetInput {
   runKm?: number;
   /** kcal biegu z zegarka (ma pierwszeństwo przed wyliczeniem) */
   runDeviceKcal?: number;
+  /** minuty treningu siłowego tego dnia (dziennik albo szacunek z planu siłowego) */
+  strengthMin?: number;
   /** zakładany deficyt dzienny (0 = utrzymanie) */
   deficitPerDay?: number;
   /** zakładana nadwyżka dzienna (cel „przytyć”); liczy się tylko, gdy nie ma deficytu */
@@ -389,6 +391,7 @@ export function dayTarget(input: DayTargetInput): DayTargetResult {
   const energy = dailyEnergy(input.body, {
     steps: nonNegative(input.steps),
     runs: runKm > 0 || nonNegative(input.runDeviceKcal) > 0 ? [{ distanceKm: runKm, deviceKcal: input.runDeviceKcal }] : [],
+    strengthMin: nonNegative(input.strengthMin),
   });
   const floorKcal = deficitFloorKcal(energy.bmr, input.body.sex);
   const week = weeklyTargets([{ date: "d", tdee: energy.tdee, bmr: energy.bmr, floorKcal, dayType, raceWeek }], {

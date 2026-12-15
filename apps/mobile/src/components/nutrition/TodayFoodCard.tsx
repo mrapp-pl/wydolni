@@ -8,6 +8,7 @@ import { createConsentsRepo } from "@wydolni/data/consents";
 import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
 import { resolveNutritionDay } from "@wydolni/data/nutrition-day";
+import { strengthMinutesByDay } from "@wydolni/data/strength-calendar";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -36,7 +37,7 @@ async function loadFoodToday(today: string): Promise<FoodToday | null> {
   // Nutrition diary is health data (art. 9 GDPR): no card without the nutrition consent.
   if (!(await consents.isGranted("nutrition_data"))) return null;
   const health = await consents.isGranted("health_data");
-  const [meals, waterMl, settings, profile, nutritionDay, planDays, activities, wellnessRows, goal, week] = await Promise.all([
+  const [meals, waterMl, settings, profile, nutritionDay, planDays, activities, wellnessRows, goal, week, strengthMinutes] = await Promise.all([
     nutrition.mealsForDay(today),
     nutrition.waterFor(today),
     nutrition.getSettings(),
@@ -47,6 +48,7 @@ async function loadFoodToday(today: string): Promise<FoodToday | null> {
     health ? wellness.range(addDays(today, -35), today) : Promise.resolve([]),
     health ? activeGoalEnergy(store, today) : Promise.resolve(null),
     nutrition.weekFor(today),
+    strengthMinutesByDay(store, today, today).catch(() => ({})),
   ]);
   // Same day model as the Food screen, so both show one number.
   const resolved = resolveNutritionDay({
@@ -60,6 +62,7 @@ async function loadFoodToday(today: string): Promise<FoodToday | null> {
     goalKcalChange: goalChangeOn(goal, today),
     goalFrom: goal?.from ?? null,
     week,
+    strengthMinutes,
   });
   const eaten = mealTotals(meals);
   const balance = resolved.target ? dayBalance(resolved.target.kcal, eaten.kcal) : null;

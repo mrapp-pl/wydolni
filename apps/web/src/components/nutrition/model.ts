@@ -24,6 +24,7 @@ import {
   type Recipe,
 } from "@wydolni/data/nutrition";
 import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
+import { strengthMinutesByDay } from "@wydolni/data/strength-calendar";
 import { fuelHintForDay } from "@wydolni/data/fuel-hint";
 import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
 import type { RecoveryMealNote } from "@wydolni/core/recovery-meal";
@@ -71,6 +72,8 @@ export interface DayData {
   goalFrom: string | null;
   /** typy dni tygodnia (ręczne i z planu) — do przenoszenia deficytu z dni akcentu na dni wolne i spokojne */
   week: NutritionWeek | null;
+  /** estimated strength-module minutes per day (empty with the module off) — part of the day's energy need */
+  strengthMinutes: Readonly<Record<string, number>>;
 }
 
 export function useRepos() {
@@ -84,7 +87,7 @@ export type Repos = ReturnType<typeof useRepos>;
 
 /** `health` — zgoda na Dane o zdrowiu; bez niej waga i regeneracja nie są czytane (cel z „Danych do wyliczeń”). */
 async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayData> {
-  const [meals, foods, recipes, templates, favorites, recent, lastMeals, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] =
+  const [meals, foods, recipes, templates, favorites, recent, lastMeals, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities, strengthMinutes] =
     await Promise.all([
       repos.nutrition.mealsForDay(day),
       repos.nutrition.ownFoods(),
@@ -107,10 +110,11 @@ async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayD
       repos.nutrition.weekFor(day),
       repos.nutrition.waterBetween(addDays(day, -6), day),
       repos.nutrition.activitiesBetween(addDays(day, -6), day),
+      strengthMinutesByDay(repos.store, day, day).catch(() => ({})),
     ]);
   const goalKcalChange = goalChangeOn(goal, day);
   const goalFrom = goal?.from ?? null;
-  const resolved = resolveNutritionDay({ day, settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week });
+  const resolved = resolveNutritionDay({ day, settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week, strengthMinutes });
   return {
     day,
     meals,
@@ -136,6 +140,7 @@ async function loadDay(repos: Repos, day: string, health: boolean): Promise<DayD
     goalKcalChange,
     goalFrom,
     week,
+    strengthMinutes,
   };
 }
 
@@ -173,6 +178,8 @@ export interface DayModel {
   kindSource: "manual" | "plan" | "default";
   runKm: number;
   runSource: "journal" | "manual" | "plan" | "none";
+  strengthMin: number;
+  strengthSource: "journal" | "module" | "none";
   weightKg: number | null;
   ageYears: number | null;
   /** ustawienia użyte do wyliczeń (rok i wzrost z profilu, jeśli są) */
@@ -213,6 +220,8 @@ export function computeDay(data: DayData): DayModel {
     kindSource: r.kindSource,
     runKm: r.runKm,
     runSource: r.runSource,
+    strengthMin: r.strengthMin,
+    strengthSource: r.strengthSource,
     weightKg: r.weightKg,
     ageYears: r.ageYears,
     settings: r.settings,

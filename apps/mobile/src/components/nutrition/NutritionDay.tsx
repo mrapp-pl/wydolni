@@ -26,6 +26,7 @@ import { fuelHintForDay } from "@wydolni/data/fuel-hint";
 import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
 import { proteinSpreadOf } from "@wydolni/data/protein-spread";
 import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
+import { strengthMinutesByDay } from "@wydolni/data/strength-calendar";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
 import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
@@ -88,6 +89,8 @@ interface Loaded {
   goalFrom: string | null;
   /** typy dni tygodnia — do przenoszenia deficytu z dni akcentu na dni wolne i spokojne */
   week: NutritionWeek | null;
+  /** estimated strength-module minutes per day (empty with the module off) */
+  strengthMinutes: Readonly<Record<string, number>>;
 }
 
 /** Wartość z profilu (tylko do odczytu) z przejściem do profilu — rok i wzrost wpisuje się w jednym miejscu. */
@@ -285,7 +288,7 @@ export function NutritionDay() {
     async (d: string): Promise<Loaded> => {
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.
       const health = await repos.consents.isGranted("health_data");
-      const [meals, foods, recent, favorites, templates, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] = await Promise.all([
+      const [meals, foods, recent, favorites, templates, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities, strengthMinutes] = await Promise.all([
         repos.nutrition.mealsForDay(d),
         repos.nutrition.ownFoods(),
         repos.nutrition.recentFoods(),
@@ -303,10 +306,11 @@ export function NutritionDay() {
         repos.nutrition.weekFor(d),
         repos.nutrition.waterBetween(addDays(d, -6), d),
         repos.nutrition.activitiesBetween(addDays(d, -6), d),
+        strengthMinutesByDay(store, d, d).catch(() => ({})),
       ]);
       const goalKcalChange = goalChangeOn(goal, d);
       const goalFrom = goal?.from ?? null;
-      return { day: d, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week };
+      return { day: d, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week, strengthMinutes };
     },
     [repos],
   );
@@ -452,7 +456,7 @@ export function NutritionDay() {
             <AppText variant="caption" tone="muted">
               {`${t("nutrition.macros.protein")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.proteinG, 0), target: fmt(target.macros.proteinG, 0) })} · ${t("nutrition.macros.carbs")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.carbsG, 0), target: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)) })} · ${t("nutrition.macros.fat")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.fatG, 0), target: fmt(target.macros.fatG, 0) })}`}
             </AppText>
-            <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg }} />
+            <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, strengthMin: resolved.strengthMin, strengthSource: resolved.strengthSource, energySource: resolved.energySource, weightKg: resolved.weightKg }} />
             {!target.reductionAllowed ? <Note text={t("nutrition.target.minor")} /> : null}
             {target.carbsReduced ? <Note text={t("nutrition.target.carbsReduced")} /> : null}
             {target.kcalFloor !== null ? <Note text={t("nutrition.target.kcalFloor", { kcal: fmt(target.kcalFloor, 0) })} /> : null}

@@ -147,6 +147,10 @@ export const plNutrition = {
       energy: "Zapotrzebowanie dnia: {tdee} kcal, z czego bieg ok. {run} kcal.",
       energyNoRun: "Zapotrzebowanie dnia: {tdee} kcal (bez biegu).",
       run: { journal: "Bieg z Twojego dziennika: {km} km.", manual: "Bieg wpisany przez Ciebie: {km} km.", plan: "Bieg z planu: {km} km." },
+      strength: {
+        journal: "Trening siłowy z Twojego dziennika: {minutes} min, ok. {kcal} kcal w zapotrzebowaniu.",
+        module: "Siłownia z Twojego planu siłowego: szacunkowo {minutes} min z zapisanych serii, ok. {kcal} kcal w zapotrzebowaniu.",
+      },
       dayKind: { manual: "Typ dnia: {kind} (wybrany przez Ciebie) — od niego zależy zakres węglowodanów.", plan: "Typ dnia: {kind} (z planu) — od niego zależy zakres węglowodanów.", default: "Typ dnia: {kind} (domyślny) — od niego zależy zakres węglowodanów." },
       deficitGoal: "Deficyt {kcal} kcal wynika z Twojego celu wagowego.",
       deficitManual: "Deficyt {kcal} kcal wynika z Twoich ustawień.",

@@ -9,6 +9,7 @@ import type { CollectionOptions } from "./collection";
 import { createGoalsRepo, directionOf } from "./goals";
 import { createNutritionRepo } from "./nutrition";
 import { type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
+import { strengthMinutesByDay } from "./strength-calendar";
 import type { KeyValueStore } from "./store";
 import { createTrendsReader } from "./trends";
 import { createWellnessRepo } from "./wellness";
@@ -70,13 +71,14 @@ export interface GoalWeek {
 export async function loadGoalWeek(store: KeyValueStore, today: string, options: CollectionOptions = {}): Promise<GoalWeek> {
   const nutrition = createNutritionRepo(store, options);
   const dates = weekDates(today);
-  const [settings, profile, week, activities, wellness] = await Promise.all([
+  const [settings, profile, week, activities, wellness, strengthMinutes] = await Promise.all([
     nutrition.getSettings(),
     nutrition.profileBody(),
     nutrition.weekFor(today),
     nutrition.activitiesBetween(dates[0]!, dates[6]!),
     // 28 dni bazowej linii + 7 dni zapasu, jak na ekranie Żywienia
     createWellnessRepo(store, options).range(addDays(dates[0]!, -35), dates[6]!),
+    strengthMinutesByDay(store, dates[0]!, dates[6]!).catch(() => ({})),
   ]);
   const usual = recentAverageSteps(wellness, addDays(today, -1));
   return {
@@ -91,6 +93,7 @@ export async function loadGoalWeek(store: KeyValueStore, today: string, options:
         activities,
         wellness,
         week,
+        strengthMinutes,
         steps: day < today ? (recorded ?? usual) : (usual ?? recorded),
       };
     }),
