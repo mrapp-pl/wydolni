@@ -28,3 +28,39 @@ for (const scheme of ["light", "dark"] as const) {
     }
   });
 }
+
+// Fitbit's own export (#2131 review): sections, dashed dates, bare Weight → the user picks kg / lb.
+const FITBIT = [
+  "Body",
+  "Date,Weight,BMI,Fat",
+  '"12-01-2026","160","22.4","0"',
+  "",
+  "Sleep",
+  "Start Time,End Time,Minutes Asleep",
+  '"12-01-2026 11:05PM","12-02-2026 2:00AM","170"',
+  '"12-02-2026 2:30AM","12-02-2026 6:50AM","250"',
+].join("\n");
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`wellness CSV: Fitbit export asks for the weight unit (${scheme}, 390 px)`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/app/polaczenia");
+    await page.getByTestId("wellness-csv-input").setInputFiles({ name: "fitbit.csv", mimeType: "text/csv", buffer: Buffer.from(FITBIT) });
+    await expect(page.getByTestId("wellness-csv-source")).toContainText("Rozpoznany plik: Fitbit.");
+    const unit = page.getByLabel("Jednostka wagi w pliku");
+    await expect(unit).toHaveValue("kg");
+    await unit.selectOption("lb");
+    await expect(page.getByText("Waga: 1 · sen: 1")).toBeVisible();
+    if (process.env.SHOTS === "1") {
+      const dir = join(process.cwd(), "test-results", "wellness");
+      mkdirSync(dir, { recursive: true });
+      await unit.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: join(dir, `fitbit-unit-${scheme}-390.png`) });
+    }
+    await page.getByRole("button", { name: /Zapisz 2 dni/ }).click();
+    const saved = await page.evaluate(() => Object.values(localStorage).join(""));
+    expect(saved).toContain("72.6");
+    expect(saved).toContain("420");
+  });
+}

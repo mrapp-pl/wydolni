@@ -185,6 +185,10 @@ export const plSettings = {
       layout: { oura: "Oura", withings: "Withings", fitbit: "Fitbit", samsung: "Samsung Health" },
       recognized: "Rozpoznany plik: {source}.",
       ignoredColumns: "Pominięte kolumny (Wydolni ich nie zapisuje): {names}",
+      weightUnit: "Jednostka wagi w pliku",
+      weightUnitHint: "Plik z Fitbit nie zapisuje jednostki — wybierz tę, której używasz w aplikacji Fitbit.",
+      weightUnitKg: "kilogramy (kg)",
+      weightUnitLb: "funty (lb)",
       rowLine: "wiersz {line}: {reason}",
       rowReason: {
         bad_day: "nie rozumiemy daty",

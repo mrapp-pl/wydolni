@@ -2,7 +2,7 @@
 // Scale apps and hand-kept spreadsheets export CSV; the result feeds the existing preview-and-confirm flow.
 // Device exports (Oura, Withings, Fitbit) are recognised by their own column names and units (issue #2105).
 
-import { warsawLocalDate } from "./activity-model";
+import { warsawDateTimeToIso, warsawLocalDate } from "./activity-model";
 import { detectDelimiter, norm, parseDay, parseNumber, splitRows } from "./csv-util";
 import { isSamsungHealthCsv, mapSamsungHealthCsv } from "./samsung-health";
 import { HEALTH_LIMITS, type HealthRecord } from "./health-import";
@@ -35,6 +35,13 @@ export interface WellnessCsvResult {
   layout: WellnessCsvLayout;
   /** header names (as in the file) that Wydolni does not store; shown in the preview as skipped */
   ignoredColumns: string[];
+  /** the weight column has no unit and the layout writes the account's unit (Fitbit): ask the user kg / lb */
+  needsWeightUnit: boolean;
+}
+
+export interface WellnessCsvOptions {
+  /** unit of a weight column whose header does not say (Fitbit writes the account's unit); default kg */
+  weightUnit?: "kg" | "lb";
 }
 
 type Field = "day" | "weight" | "sleep" | "restingHr" | "hrv";
@@ -64,15 +71,59 @@ const LAYOUTS: Array<[Exclude<WellnessCsvLayout, "generic">, (headers: readonly 
   ["withings", (h) => h.some((x) => /\b(kg|s)$/.test(x) && /^(weight|fat mass|bone mass|muscle mass|light|deep|rem|awake|duration)\b/.test(x))],
 ];
 
-/** Day cell → `YYYY-MM-DD`. A timestamp with a zone (`Z`, `+01:00`) is moved to the Warsaw day; a plain date or local time keeps its date. */
-function parseDayCell(raw: string): string | null {
+type DashOrder = "mdy" | "dmy";
+
+/** `11:05PM`, `6:50 AM`, `23:05`, `23:05:10` → `HH:MM` (24 h) or null. */
+function clock(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const m = /^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?\s*([AaPp][Mm])?$/.exec(raw.trim());
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2]);
+  if (m[3]) {
+    if (h < 1 || h > 12) return null;
+    h = (h % 12) + (/p/i.test(m[3]) ? 12 : 0);
+  }
+  return h <= 23 && min <= 59 ? `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}` : null;
+}
+
+/**
+ * Day cell → day (`YYYY-MM-DD`) and, when the cell carries a time, the instant (UTC ISO). A timestamp with a zone
+ * (`Z`, `+01:00`) goes to the Warsaw day; a local time (`2026-12-02 6:50AM`) is read as Warsaw time. Dashed dates
+ * (`12-01-2026`, Fitbit) follow `dash` (month-day-year unless the file shows a day above 12 first).
+ */
+function parseDateTimeCell(raw: string, dash: DashOrder): { day: string; iso: string | null } | null {
   const t = raw.trim().replace(/^"|"$/g, "");
   if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:Z|[+-]\d{2}:?\d{2})$/i.test(t)) {
     const iso = t.replace(" ", "T").replace(/([+-]\d{2})(\d{2})$/, "$1:$2").replace(/\s+/g, "");
-    if (Number.isFinite(Date.parse(iso))) return warsawLocalDate(iso);
+    if (Number.isFinite(Date.parse(iso))) return { day: warsawLocalDate(iso), iso: new Date(Date.parse(iso)).toISOString() };
   }
-  return parseDay(t);
+  const [datePart, ...rest] = t.split(/[ T]+/);
+  const time = rest.length > 0 ? clock(rest.join(" ")) : null;
+  if (rest.length > 0 && time === null) return null;
+  let day: string | null = null;
+  const dashed = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(datePart ?? "");
+  if (dashed) {
+    const [a, b, y] = [Number(dashed[1]), Number(dashed[2]), dashed[3]!];
+    const [mo, d] = dash === "mdy" ? [a, b] : [b, a];
+    const iso = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    day = parseDay(iso);
+  } else day = parseDay(datePart ?? "");
+  if (day === null) return null;
+  return { day, iso: time ? warsawDateTimeToIso(day, time) : null };
 }
+
+/** Dashed dates are month-first (Fitbit) unless some first number is above 12. */
+function dashOrderOf(cells: readonly string[]): DashOrder {
+  for (const c of cells) {
+    const m = /^"?(\d{1,2})-(\d{1,2})-\d{4}/.exec(c.trim());
+    if (m && Number(m[1]) > 12) return "dmy";
+  }
+  return "mdy";
+}
+
+/** A lone word on its own line (`Body`, `Sleep`) starts a section in Fitbit's own CSV export. */
+const SECTION_LINE = /^\s*"?[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż ]{1,30}"?\s*$/;
 
 /**
  * Sleep cell → minutes: "7:30", "7h 30", "7h30m", "7,5" (hours), or minutes when the header says so / the value is > 24,
@@ -100,7 +151,43 @@ function parseSleepMinutes(raw: string, header: string): number | null | "bad" {
 const inRange = (v: number, r: { min: number; max: number }) => v >= r.min && v <= r.max;
 
 /** Maps a wellness CSV to neutral health records. Bad rows are skipped and reported by line; nothing is saved. */
-export function mapWellnessCsv(text: string): WellnessCsvResult {
+export function mapWellnessCsv(text: string, options: WellnessCsvOptions = {}): WellnessCsvResult {
+  const body = text.replace(/^\uFEFF/, "");
+  const lines = body.split(/\r\n|\n|\r/);
+  const firstUsed = lines.findIndex((l) => l.trim() !== "");
+  if (firstUsed >= 0 && isSectionStart(lines, firstUsed) && !isSamsungHealthCsv(body)) return mapSections(lines, options);
+  return mapTable(body, options);
+}
+
+/** A lone word line followed by a header row with a delimiter. */
+function isSectionStart(lines: readonly string[], i: number): boolean {
+  if (!SECTION_LINE.test(lines[i] ?? "")) return false;
+  const next = lines.slice(i + 1).find((l) => l.trim() !== "");
+  return next !== undefined && /[,;\t]/.test(next);
+}
+
+/** Fitbit's own export: `Body` / `Sleep` / … sections, each with its own header. Unknown sections are ignored. */
+function mapSections(lines: readonly string[], options: WellnessCsvOptions): WellnessCsvResult {
+  const starts = lines.map((_, i) => (isSectionStart(lines, i) ? i : -1)).filter((i) => i >= 0);
+  const parts = starts.map((start, k) => ({ start, text: lines.slice(start + 1, starts[k + 1] ?? lines.length).join("\n") }));
+  const results = parts.map((p) => ({ start: p.start, r: mapTable(p.text, options) })).filter((x) => x.r.fileError === null);
+  if (results.length === 0) {
+    const first = mapTable(parts[0]?.text ?? "", options);
+    return { ...first, fileError: first.fileError ?? "no_value_columns" };
+  }
+  return {
+    records: results.flatMap((x) => x.r.records.map((rec) => ({ ...rec, id: `s${x.start}:${rec.id}` }))),
+    // line numbers in the whole file: section title line + 1 is the section's header line
+    errors: results.flatMap((x) => x.r.errors.map((e) => ({ ...e, line: e.line + x.start + 1 }))),
+    fileError: null,
+    delimiter: results[0]!.r.delimiter,
+    layout: results.find((x) => x.r.layout !== "generic")?.r.layout ?? "generic",
+    ignoredColumns: [...new Set(results.flatMap((x) => x.r.ignoredColumns))],
+    needsWeightUnit: results.some((x) => x.r.needsWeightUnit),
+  };
+}
+
+function mapTable(text: string, options: WellnessCsvOptions): WellnessCsvResult {
   const fail = (fileError: WellnessCsvFileError, delimiter: WellnessCsvResult["delimiter"] = null): WellnessCsvResult => ({
     records: [],
     errors: [],
@@ -108,6 +195,7 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
     delimiter,
     layout: "generic",
     ignoredColumns: [],
+    needsWeightUnit: false,
   });
   const body = text.replace(/^﻿/, "");
   if (body.trim() === "") return fail("empty");
@@ -121,6 +209,7 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
       delimiter: ",",
       layout: "samsung",
       ignoredColumns: samsung.ignoredColumns,
+      needsWeightUnit: false,
     };
   }
   const delimiter = detectDelimiter(body.split(/\r\n|\n|\r/, 1)[0] ?? "");
@@ -150,7 +239,12 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
   if (index.weight === undefined && index.sleep === undefined && index.restingHr === undefined && index.hrv === undefined) {
     return fail("no_value_columns", delimiter);
   }
-  const weightUnit: "kg" | "lb" = /\blbs?\b/.test(normalized[index.weight ?? -1] ?? "") ? "lb" : "kg";
+  const weightHeader = normalized[index.weight ?? -1] ?? "";
+  const headerUnit: "kg" | "lb" | null = /\blbs?\b/.test(weightHeader) ? "lb" : /\bkg\b/.test(weightHeader) ? "kg" : null;
+  // Fitbit writes a bare "Weight" in the unit set on the account — the file does not say which
+  const needsWeightUnit = layout === "fitbit" && index.weight !== undefined && headerUnit === null;
+  const weightUnit: "kg" | "lb" = headerUnit ?? options.weightUnit ?? "kg";
+  const dash = dashOrderOf(rows.slice(1).map((r) => r[index.day as number] ?? ""));
   const sleepHeader = normalized[index.sleep ?? -1] ?? "";
 
   const records: HealthRecord[] = [];
@@ -162,11 +256,12 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
     const r = rows[n] as string[];
     if (r.every((c) => c.trim() === "")) continue;
     const line = n + 1;
-    const day = parseDayCell(cell(r, "day"));
-    if (day === null) {
+    const when = parseDateTimeCell(cell(r, "day"), dash);
+    if (when === null) {
       errors.push({ line, reason: "bad_day", column: "day" });
       continue;
     }
+    const day = when.day;
     const at = `${day}T10:00:00Z`;
     const next: HealthRecord[] = [];
     const rowErrors: WellnessCsvRowError[] = [];
@@ -194,13 +289,18 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
     if (sleep === "bad") rowErrors.push({ line, reason: "bad_number", column: "sleep" });
     else if (sleep !== null) {
       if (!inRange(sleep, HEALTH_LIMITS.sleepMinutesPerSession)) rowErrors.push({ line, reason: "out_of_range", column: "sleep" });
-      else next.push({ kind: "sleep", source: SOURCE, id: `csv:${line}:sleep`, start: new Date(Date.parse(at) - sleep * 60_000).toISOString(), end: at });
+      else {
+        // A session row (Fitbit, Withings: the day column is the end time) keeps its real end, so two sessions of one
+        // night add up. A daily summary row (date only) ends at a fixed hour, so a repeated day keeps one value.
+        const end = when.iso ?? at;
+        next.push({ kind: "sleep", source: SOURCE, id: `csv:${line}:sleep`, start: new Date(Date.parse(end) - sleep * 60_000).toISOString(), end });
+      }
     }
     errors.push(...rowErrors);
     if (next.length === 0 && rowErrors.length === 0) errors.push({ line, reason: "no_values" });
     records.push(...next);
   }
-  return { records, errors, fileError: null, delimiter, layout, ignoredColumns };
+  return { records, errors, fileError: null, delimiter, layout, ignoredColumns, needsWeightUnit };
 }
 
 export interface WellnessCsvPreview {
@@ -209,17 +309,19 @@ export interface WellnessCsvPreview {
   fileError: WellnessCsvFileError | null;
   layout: WellnessCsvLayout;
   ignoredColumns: string[];
+  needsWeightUnit: boolean;
 }
 
 /** CSV text → preview with overwrites against the user's existing days. */
-export function previewWellnessCsv(text: string, existing: readonly WellnessRow[]): WellnessCsvPreview {
-  const mapped = mapWellnessCsv(text);
+export function previewWellnessCsv(text: string, existing: readonly WellnessRow[], options: WellnessCsvOptions = {}): WellnessCsvPreview {
+  const mapped = mapWellnessCsv(text, options);
   return {
     preview: buildHealthImportPreview(mapped.records, [], existing),
     errors: mapped.errors,
     fileError: mapped.fileError,
     layout: mapped.layout,
     ignoredColumns: mapped.ignoredColumns,
+    needsWeightUnit: mapped.needsWeightUnit,
   };
 }
 

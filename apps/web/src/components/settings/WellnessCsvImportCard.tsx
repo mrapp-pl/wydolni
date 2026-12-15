@@ -3,12 +3,14 @@
 import { useMemo, useRef, useState } from "react";
 import { previewWellnessCsv, type WellnessCsvLayout, type WellnessCsvRowError } from "@wydolni/core/wellness-csv";
 import type { HealthImportPreview } from "@wydolni/core/health-import-preview";
+import type { WellnessRow } from "@wydolni/core/wellness";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { Select } from "@/components/ui/Select";
 import { getStore } from "@/lib/data";
 import { ImportPreview } from "./GarminImportCard";
 
@@ -18,7 +20,17 @@ const MAX_LISTED_ERRORS = 20;
 
 type State =
   | { kind: "idle" }
-  | { kind: "preview"; preview: HealthImportPreview; errors: WellnessCsvRowError[]; layout: WellnessCsvLayout; ignoredColumns: string[] }
+  | {
+      kind: "preview";
+      preview: HealthImportPreview;
+      errors: WellnessCsvRowError[];
+      layout: WellnessCsvLayout;
+      ignoredColumns: string[];
+      needsWeightUnit: boolean;
+      unit: "kg" | "lb";
+      text: string;
+      existing: WellnessRow[];
+    }
   | { kind: "saving" }
   | { kind: "saved"; days: number }
   | { kind: "error"; message: string };
@@ -47,15 +59,30 @@ export function WellnessCsvImportCard() {
     try {
       const text = await readText(file);
       const existing = await repo.range("0000-01-01", "9999-12-31");
-      const result = previewWellnessCsv(text, existing);
-      if (result.fileError) {
-        setState({ kind: "error", message: t(`${P}.fileError.${result.fileError}` as MessageKey) });
-        return;
-      }
-      setState({ kind: "preview", preview: result.preview, errors: result.errors, layout: result.layout, ignoredColumns: result.ignoredColumns });
+      show(text, existing, "kg");
     } catch {
       setState({ kind: "error", message: t(`${P}.unreadable` as MessageKey) });
     }
+  }
+
+  /** Preview for the file; `unit` matters only when the file does not say (Fitbit). */
+  function show(text: string, existing: WellnessRow[], unit: "kg" | "lb") {
+    const result = previewWellnessCsv(text, existing, { weightUnit: unit });
+    if (result.fileError) {
+      setState({ kind: "error", message: t(`${P}.fileError.${result.fileError}` as MessageKey) });
+      return;
+    }
+    setState({
+      kind: "preview",
+      preview: result.preview,
+      errors: result.errors,
+      layout: result.layout,
+      ignoredColumns: result.ignoredColumns,
+      needsWeightUnit: result.needsWeightUnit,
+      unit,
+      text,
+      existing,
+    });
   }
 
   async function confirm(preview: HealthImportPreview) {
@@ -115,6 +142,18 @@ export function WellnessCsvImportCard() {
                     .filter((x) => x !== "")
                     .join(" ")}
                 </p>
+              ) : null}
+              {state.needsWeightUnit ? (
+                <Select
+                  className="sm:max-w-xs"
+                  label={t(`${P}.weightUnit` as MessageKey)}
+                  hint={t(`${P}.weightUnitHint` as MessageKey)}
+                  value={state.unit}
+                  onChange={(e) => show(state.text, state.existing, e.target.value === "lb" ? "lb" : "kg")}
+                >
+                  <option value="kg">{t(`${P}.weightUnitKg` as MessageKey)}</option>
+                  <option value="lb">{t(`${P}.weightUnitLb` as MessageKey)}</option>
+                </Select>
               ) : null}
               <ImportPreview
                 preview={state.preview}

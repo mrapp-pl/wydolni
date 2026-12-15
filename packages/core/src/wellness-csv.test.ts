@@ -162,3 +162,64 @@ describe("device exports (#2105)", () => {
     expect(previewWellnessCsv(text, []).preview.rows).toEqual([expect.objectContaining({ day: "2026-12-01", sleep_minutes: 480 })]);
   });
 });
+
+describe("review fixes on #2131", () => {
+  it("two sleep sessions of one night add up (session rows keep their real start and end)", () => {
+    const text = "Start Time,End Time,Minutes Asleep\n2026-12-01 23:00,2026-12-02 02:00,180\n2026-12-02 02:30,2026-12-02 06:30,240\n";
+    expect(previewWellnessCsv(text, []).preview.rows).toEqual([expect.objectContaining({ day: "2026-12-02", sleep_minutes: 420 })]);
+    // the order of the rows does not matter
+    const swapped = "Start Time,End Time,Minutes Asleep\n2026-12-02 02:30,2026-12-02 06:30,240\n2026-12-01 23:00,2026-12-02 02:00,180\n";
+    expect(previewWellnessCsv(swapped, []).preview.rows[0]?.sleep_minutes).toBe(420);
+  });
+
+  it("daily summary rows (date only) still keep one value per day, whatever the row order", () => {
+    const text = "summary_date,total_sleep_duration\n2026-12-01,28800\n2026-12-01,27000\n";
+    const rows = previewWellnessCsv(text, []).preview.rows;
+    expect(rows).toHaveLength(1);
+    expect([450, 480]).toContain(rows[0]?.sleep_minutes);
+  });
+
+  it("Fitbit bare Weight: asks for the unit and applies the user's choice", () => {
+    const body = "Date,Weight,BMI,Fat\n2026-12-01,160,22.4,18\n";
+    const asked = previewWellnessCsv(body, []);
+    expect(asked.needsWeightUnit).toBe(true);
+    expect(previewWellnessCsv(body, [], { weightUnit: "lb" }).preview.rows[0]?.weight_kg).toBe(72.6);
+    // a unit in the header wins and no question is asked
+    expect(previewWellnessCsv('Date,"Weight (kg)"\n2026-12-01,72\n', []).needsWeightUnit).toBe(false);
+    expect(previewWellnessCsv("date,weight\n2026-12-01,72\n", []).needsWeightUnit).toBe(false);
+  });
+
+  it("Fitbit's own export: Body / Sleep sections, dashed month-first dates and AM/PM times", () => {
+    const text = [
+      "Body",
+      "Date,Weight,BMI,Fat",
+      '"12-01-2026","160.2","22.4","0"',
+      '"12-02-2026","159.8","22.3","0"',
+      "",
+      "Sleep",
+      "Start Time,End Time,Minutes Asleep,Minutes Awake,Number of Awakenings,Time in Bed",
+      '"12-01-2026 11:05PM","12-02-2026 2:00AM","170","5","1","175"',
+      '"12-02-2026 2:30AM","12-02-2026 6:50AM","250","10","2","260"',
+      "",
+    ].join("\n");
+    const r = mapWellnessCsv(text, { weightUnit: "lb" });
+    expect(r.fileError).toBeNull();
+    expect(r.errors).toEqual([]);
+    expect(r.layout).toBe("fitbit");
+    expect(r.needsWeightUnit).toBe(true);
+    const rows = previewWellnessCsv(text, [], { weightUnit: "lb" }).preview.rows;
+    expect(rows.map((x) => [x.day, x.weight_kg ?? null, x.sleep_minutes ?? null])).toEqual([
+      ["2026-12-01", 72.7, null],
+      ["2026-12-02", 72.5, 420],
+    ]);
+  });
+
+  it("dashed day-first dates are recognised when a day above 12 appears", () => {
+    const text = "Date,Weight\n13-01-2026,72\n02-01-2026,71\n";
+    expect(previewWellnessCsv(text, []).preview.rows.map((x) => x.day)).toEqual(["2026-01-02", "2026-01-13"]);
+  });
+
+  it("a lone header word with no table under it is not a section", () => {
+    expect(mapWellnessCsv("weight\n70\n").fileError).toBe("no_day_column");
+  });
+});
