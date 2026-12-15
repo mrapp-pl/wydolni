@@ -60,3 +60,33 @@ export function habitStreak(doneDays: Iterable<string>, today: string): HabitStr
   const last7 = dayRange(today, 7).filter((d) => done.has(d)).length;
   return { current, best, last7, doneToday };
 }
+
+export interface StepsWeekColumn {
+  day: string;
+  steps: number | null;
+  /** wysokość słupka 0–1 względem skali (większy z celu i najwyższego dnia); null = brak zapisu */
+  fraction: number | null;
+}
+
+export interface StepsWeekView {
+  columns: StepsWeekColumn[];
+  /** średnia z dni z zapisem; null, gdy żaden dzień nie ma kroków */
+  average: number | null;
+  target: number | null;
+  /** położenie linii celu 0–1 na tej samej skali; null bez celu */
+  targetFraction: number | null;
+}
+
+/** Kroki z ostatnich 7 dni kończących się w `today` (kolumny, średnia, linia celu). Zero kroków to też zapis. */
+export function stepsWeekView(rows: readonly { day: string; steps?: number | null }[], today: string, target: number | null): StepsWeekView {
+  const byDay = new Map(rows.map((r) => [r.day, r.steps ?? null]));
+  const days = dayRange(today, 7).map((day) => ({ day, steps: byDay.get(day) ?? null }));
+  const logged = days.flatMap((d) => (d.steps === null ? [] : [d.steps]));
+  const scale = Math.max(target ?? 0, ...logged, 1);
+  return {
+    columns: days.map((d) => ({ ...d, fraction: d.steps === null ? null : Math.min(1, d.steps / scale) })),
+    average: logged.length > 0 ? logged.reduce((a, b) => a + b, 0) / logged.length : null,
+    target,
+    targetFraction: target === null ? null : Math.min(1, target / scale),
+  };
+}

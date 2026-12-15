@@ -17,7 +17,10 @@ import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/we
 import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
+import { easyRunEffort } from "@wydolni/core/easy-run-effort";
+import { getUnit } from "@wydolni/core/catalog";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
+import { weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useConsents } from "@/components/legal/useConsents";
@@ -35,6 +38,8 @@ import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
 import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
+import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
+import { SleepNightsStrip } from "./SleepNightsStrip";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
@@ -70,12 +75,17 @@ export function TrendsScreen() {
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date), runs: data.runs });
   const records = monthRecords(data.monthRuns, today);
+  const effort = easyRunEffort(
+    data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
+    today,
+  );
   const weekObs = trendsObservations({ days, runs: runDays, today });
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
+  const weekLoad = weekLoadVsIntake(days, runDays, today);
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
   const from = s.days[0]!;
@@ -371,6 +381,14 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
+      {effort ? (
+        <Card className="flex flex-col gap-1" data-testid="easy-run-effort">
+          <SectionTitle>{t("goals.trends.easyEffort.title")}</SectionTitle>
+          <p className="text-md text-ink">{t(`goals.trends.easyEffort.${effort.kind}`, { recent: fmt(effort.recentAvg, 1), baseline: fmt(effort.baselineAvg, 1) })}</p>
+          <p className="text-sm text-muted">{t("goals.trends.easyEffort.basis", { recentRuns: effort.recentRuns, baselineRuns: effort.baselineRuns })}</p>
+        </Card>
+      ) : null}
+
       {sleep ? (
         <Card className="flex flex-col gap-1" data-testid="sleep-consistency">
           <SectionTitle>{t("goals.trends.sleepConsistency.title")}</SectionTitle>
@@ -385,12 +403,14 @@ export function TrendsScreen() {
               {t("goals.trends.sleepConsistency.balance", { diff: fmtSigned(balance.balanceHours, 1), usual: fmt(balance.targetHours, 1) })}
             </p>
           ) : null}
+          {balance ? <SleepNightsStrip balance={balance} /> : null}
           <p className="text-sm text-muted">{t("goals.trends.sleepConsistency.note")}</p>
         </Card>
       ) : null}
 
       <WeightTrendCard model={weightCard} today={today} />
       {intakeWeight.show ? <IntakeWeightCard line={intakeWeight} /> : null}
+      <WeekLoadIntakeCard rows={weekLoad} />
 
       <Card className="flex flex-col gap-2" data-testid="patterns-card">
         <details className="group">

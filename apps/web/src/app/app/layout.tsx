@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AccountGate } from "@/components/auth/AccountGate";
+import { PanelJump } from "@/components/panel/PanelJump";
 import { PanelSidebar, PanelSidebarStatic, PanelTabBar, PanelTabBarStatic } from "@/components/panel/PanelNav";
 import { ScreenReportLink } from "@/components/panel/ScreenReportLink";
 import { OfflineBanner } from "@/components/pwa/ServiceWorker";
@@ -24,6 +25,7 @@ export default function PanelLayout({ children }: LayoutProps<"/app">) {
         <Link href="/app" className="inline-flex min-h-11 items-center rounded-control px-2.5">
           <Logo />
         </Link>
+        <PanelJump />
         <Suspense fallback={<PanelSidebarStatic />}>
           <PanelSidebar />
         </Suspense>
@@ -39,9 +41,12 @@ export default function PanelLayout({ children }: LayoutProps<"/app">) {
           <Link href="/app" className="inline-flex min-h-11 items-center rounded-control">
             <Logo />
           </Link>
-          <Link href="/" className="flex min-h-10 pointer-coarse:min-h-11 items-center text-sm font-medium text-muted hover:text-ink">
-            {t("nav.backToSite")}
-          </Link>
+          <div className="flex items-center gap-1">
+            <PanelJump compact />
+            <Link href="/" className="flex min-h-10 pointer-coarse:min-h-11 items-center text-sm font-medium text-muted hover:text-ink">
+              {t("nav.backToSite")}
+            </Link>
+          </div>
         </header>
         <main id="tresc" tabIndex={-1} className="mx-auto focus:outline-none flex w-full max-w-content flex-1 flex-col gap-4 px-4 pt-4 pb-24 sm:px-6 wide:px-8 wide:py-6">
           <AccountGate />

@@ -51,6 +51,8 @@ export interface WeeklyNutritionSummary {
   partialDays: number;
   /** average fibre and sodium over days that have values; null = fewer than MIN_DAYS_FOR_MICROS such days */
   micros: WeeklyMicros;
+  /** plain "kcal left this week" arithmetic; null without any day target */
+  energyLeft: WeekEnergyLeft | null;
 }
 
 export interface WeeklyMicros {
@@ -171,6 +173,33 @@ export function partlyLoggedDays(days: readonly NutritionWeekDay[]): number {
   }).length;
 }
 
+export interface WeekEnergyLeft {
+  /** sum of the day targets over the whole week (days without a target use the mean of the known ones) */
+  targetKcal: number;
+  /** kcal logged so far in the week, open day included */
+  eatenKcal: number;
+  /** targetKcal − eatenKcal, rounded; negative = more than the week's target was logged */
+  leftKcal: number;
+  /** days with at least one meal (open day included) out of the days in the input */
+  loggedDays: number;
+  totalDays: number;
+}
+
+/**
+ * Display-only arithmetic: the week's kcal target minus what was logged so far. No redistribution advice. Unlogged days
+ * contribute 0 kcal, so `loggedDays`/`totalDays` must be shown next to it as coverage. The open day (today) counts
+ * what is logged. Null for an empty input or when no day has a target.
+ */
+export function weekEnergyLeft(days: readonly NutritionWeekDay[]): WeekEnergyLeft | null {
+  if (days.length === 0) return null;
+  const known = days.map((d) => d.targetKcal).filter((v): v is number => v !== null && Number.isFinite(v) && v > 0);
+  if (known.length === 0) return null;
+  const fallback = mean(known);
+  const targetKcal = days.reduce((sum, d) => sum + (d.targetKcal !== null && Number.isFinite(d.targetKcal) && d.targetKcal > 0 ? d.targetKcal : fallback), 0);
+  const eatenKcal = days.reduce((sum, d) => sum + (d.logged ? clean(d.eatenKcal) : 0), 0);
+  return { targetKcal: Math.round(targetKcal), eatenKcal: Math.round(eatenKcal), leftKcal: Math.round(targetKcal - eatenKcal), loggedDays: days.filter((d) => d.logged).length, totalDays: days.length };
+}
+
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
@@ -193,7 +222,7 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
   const hard = logged.filter((d) => d.hard && d.carbsMinG !== null && Number.isFinite(d.carbsMinG));
   const hardDays = hard.length > 0 ? { met: hard.filter((d) => clean(d.eatenCarbsG) >= (d.carbsMinG as number)).length, total: hard.length } : null;
 
-  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), proteinDays: proteinConsistency(days), partialDays: partlyLoggedDays(days), micros: weeklyMicros(days) };
+  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), proteinDays: proteinConsistency(days), partialDays: partlyLoggedDays(days), micros: weeklyMicros(days), energyLeft: weekEnergyLeft(days) };
 }
 
 /** One logged item as the protein-spread check needs it. `slot` = the meal it belongs to (breakfast, lunch, …). */

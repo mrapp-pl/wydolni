@@ -4,7 +4,7 @@
 
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, RefreshControl, View } from "react-native";
+import { AppState, View } from "react-native";
 import { followToday } from "@wydolni/core/calendar";
 import { addDays, isDay, localDay } from "@wydolni/core/local-day";
 import { DAY_KINDS, carbsTargetLabel, dayBalance, dayExtrasTotals, mealTotals } from "@wydolni/core/meals";
@@ -42,8 +42,10 @@ import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { RefreshStatus } from "@/components/ui/RefreshStatus";
 import { useToast } from "@/components/ui/Toast";
 import { usePendingDelete } from "@/lib/usePendingDelete";
+import { useSwipeStep } from "@/lib/useSwipeStep";
 import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
@@ -54,7 +56,7 @@ import { AddMeal } from "./AddMeal";
 import { WhyTargetSheet } from "./WhyTargetSheet";
 import { ExportCard, ExtrasLine, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
-import { BackfillCard } from "./BackfillCard";
+import { CatchUpStrip } from "./CatchUpStrip";
 import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { WeekCard } from "./WeekCard";
 import { Bar, Chips, Note, dayLabel, fmt, readNumber } from "./parts";
@@ -211,6 +213,8 @@ export function NutritionDay() {
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
   const [editingSettings, setEditingSettings] = useState(false);
+  // Swipe left = next day, right = previous day (arrows stay).
+  const swipeHandlers = useSwipeStep(useCallback((dir: -1 | 1) => setDay((d) => addDays(d, dir)), []));
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   // Delete = hide at once + 5 s „Cofnij”; the server delete runs when the window ends, the app goes to background or the screen closes.
   const pendingMeals = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload);
@@ -368,8 +372,9 @@ export function NutritionDay() {
     <Screen
       scrollRef={scrollRef}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}
+      refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}
     >
+      <View {...swipeHandlers} style={{ gap: space.lg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         <Button label="‹" variant="secondary" accessibilityLabel={t("nutrition.date.prev")} onPress={() => setDay(addDays(day, -1))} />
         <AppText variant="label" style={{ flex: 1, textAlign: "center" }}>
@@ -379,7 +384,6 @@ export function NutritionDay() {
       </View>
       {updatedAt !== null ? <RefreshStatus updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
-      {day === localDay() ? <BackfillCard today={day} nutrition={repos.nutrition} onPick={setDay} /> : null}
       <QuickLogRow
         accessibilityLabel={t("nutrition.quickLog.label")}
         actions={[
@@ -387,6 +391,7 @@ export function NutritionDay() {
           { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => jumpTo("water") },
         ]}
       />
+      {day === localDay() ? <CatchUpStrip today={day} nutrition={repos.nutrition} wellness={repos.wellness} consents={repos.consents} onPick={setDay} /> : null}
 
       {!data.settings || editingSettings ? (
         <SettingsForm
@@ -478,7 +483,12 @@ export function NutritionDay() {
       <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
 
       <View onLayout={(e) => (sectionY.current.meal = e.nativeEvent.layout.y)}>
-        <AddMeal data={data} repo={repos.nutrition} onSaved={reload} />
+        <AddMeal
+          data={data}
+          repo={repos.nutrition}
+          onSaved={reload}
+          remaining={target ? { kcal: target.kcal - eaten.kcal, proteinG: target.macros.proteinG - eaten.proteinG } : null}
+        />
       </View>
 
       <QualityCard score={score} quality={quality} empty={groups.length === 0} proteinSpread={proteinSpreadOf(meals, day, localDay())} />
@@ -517,6 +527,7 @@ export function NutritionDay() {
           {storageNote}
         </AppText>
       ) : null}
+      </View>
     </Screen>
   );
 }

@@ -21,12 +21,19 @@ export function useActivities() {
   const repo = useActivitiesRepo();
   const [rows, setRows] = useState<ActivityRow[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const load = useCallback(
     async (isAlive: () => boolean) => {
       const list = await loadActivityList(repo);
       if (!isAlive()) return;
       setRows(list);
       setFailed(list === null);
+      if (list !== null) {
+        setRefreshFailed(false);
+        setUpdatedAt(Date.now());
+      }
     },
     [repo],
   );
@@ -53,7 +60,26 @@ export function useActivities() {
     setFailed(false);
     reload();
   }, [reload]);
-  return { repo, rows, failed, reload, retry };
+  /** Pull-to-refresh: przy błędzie zostawia poprzednią listę (tylko `refreshFailed`), nie zrzuca ekranu do stanu błędu. */
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const list = await loadActivityList(repo);
+      if (list === null) {
+        setRefreshFailed(true);
+      } else {
+        setRows(list);
+        setFailed(false);
+        setRefreshFailed(false);
+        setUpdatedAt(Date.now());
+      }
+    } catch {
+      setRefreshFailed(true);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [repo]);
+  return { repo, rows, failed, reload, retry, refresh, refreshing, refreshFailed, updatedAt };
 }
 
 /**

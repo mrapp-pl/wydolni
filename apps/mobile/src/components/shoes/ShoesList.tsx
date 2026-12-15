@@ -11,8 +11,10 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorText } from "@/components/ui/ErrorText";
+import { cancelWithGuard } from "@/components/ui/confirmDiscard";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { store } from "@/lib/data";
 import { Bar, Chips, Note, fmt, readNumber } from "@/components/nutrition/parts";
 
@@ -24,6 +26,20 @@ export function ShoesList() {
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const [refreshing, setRefreshing] = useState(false);
+  /** Pull-to-refresh: przy błędzie zostawia poprzednią listę, bez zrzucania ekranu do stanu błędu. */
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const overview = await loadShoeOverview(repo);
+      if (overview !== null) {
+        setItems(overview);
+        setFailed(false);
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  }, [repo]);
   const [adding, setAdding] = useState(false);
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
@@ -96,7 +112,7 @@ export function ShoesList() {
   const active = items.list.filter((s) => s.status === "active");
 
   return (
-    <Screen keyboardShouldPersistTaps="handled">
+    <Screen keyboardShouldPersistTaps="handled" refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
       <AppText tone="muted">{t("shoes.lead")}</AppText>
       {active
         .filter((s) => s.summary.wear === "soon" || s.summary.wear === "replace")
@@ -154,7 +170,16 @@ export function ShoesList() {
           />
           {saveFailed ? <ErrorText variant="body">{t("common.saveError")}</ErrorText> : null}
           <Button label={t("shoes.add.submit")} onPress={() => void add()} disabled={saving} />
-          <Button label={t("shoes.cancel")} variant="secondary" onPress={() => setAdding(false)} />
+          <Button label={t("shoes.cancel")} variant="secondary" onPress={() =>
+              cancelWithGuard({ brand: "", model: "", initial: "0" }, { brand, model, initial }, t("shoes.add.discardConfirm"), () => {
+                setAdding(false);
+                setBrand("");
+                setModel("");
+                setInitial("0");
+                setTried(false);
+              })
+            }
+          />
         </Card>
       ) : items.list.length > 0 ? (
         <Button label={t("shoes.add.open")} onPress={() => setAdding(true)} />

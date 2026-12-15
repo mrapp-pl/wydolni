@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { SHOE_COMPARE, compareShoes } from "@wydolni/core/shoe-compare";
+import { formatPace } from "@wydolni/core/time";
 import { type ShoeSummary, type ShoeWear, summarizeShoes } from "@wydolni/core/shoes";
 import { createShoesRepo, DEFAULT_SHOE_LIMIT_M, SHOE_ROLES, shoeName, type Shoe, type ShoeRole } from "@wydolni/data/shoes";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -21,7 +23,7 @@ import { Notice } from "@/components/ui/Notice";
 
 const ROLES = SHOE_ROLES;
 
-type Loaded = { shoes: (Shoe & { summary: ShoeSummary })[]; fromJournal: boolean };
+type Loaded = { shoes: (Shoe & { summary: ShoeSummary })[]; fromJournal: boolean; compare: ReturnType<typeof compareShoes> };
 
 const km = (m: number) => fmt(m / 1000, m < 100_000 ? 1 : 0);
 
@@ -45,7 +47,7 @@ function useShoes() {
     Promise.all([repo.list(), repo.activities()])
       .then(([shoes, activities]) => {
         if (cancelled) return;
-        setState((s) => ({ ...s, error: false, data: { shoes: summarizeShoes(shoes, activities ?? []), fromJournal: activities !== null } }));
+        setState((s) => ({ ...s, error: false, data: { shoes: summarizeShoes(shoes, activities ?? []), fromJournal: activities !== null, compare: compareShoes((activities ?? []).map((a) => ({ shoeId: a.shoe_id, sport: a.sport, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, avgHr: a.avg_hr, source: a.source }))) } }));
       })
       .catch(() => {
         if (!cancelled) setState((s) => ({ ...s, error: true }));
@@ -301,6 +303,50 @@ function ShoeItem({ shoe, repo, fromJournal, today, onSaved }: { shoe: Shoe & { 
   );
 }
 
+/** Per-pair comparison of comparable runs; shown only with two or more pairs that have runs. An observation, not proof. */
+function CompareShoes({ rows, names }: { rows: Loaded["compare"]; names: Map<string, string> }) {
+  const shown = rows.filter((r) => names.has(r.shoeId));
+  if (shown.length < 2) return null;
+  const none = t("shoes.compare.none");
+  return (
+    <Card className="flex flex-col gap-3" aria-labelledby="shoes-compare" data-testid="shoe-compare">
+      <SectionTitle id="shoes-compare">{t("shoes.compare.title")}</SectionTitle>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm text-ink">
+          <caption className="pb-2 text-left text-sm text-muted">{t("shoes.compare.caption")}</caption>
+          <thead>
+            <tr className="border-b border-line">
+              <th scope="col" className="py-1 pr-3 font-semibold">{t("shoes.compare.shoe")}</th>
+              <th scope="col" className="py-1 pr-3 font-semibold">{t("shoes.compare.runs")}</th>
+              <th scope="col" className="py-1 pr-3 font-semibold">{t("shoes.compare.pace")}</th>
+              <th scope="col" className="py-1 pr-3 font-semibold">{t("shoes.compare.hr")}</th>
+              <th scope="col" className="py-1 font-semibold">{t("shoes.compare.ef")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={r.shoeId} className="border-b border-line last:border-b-0">
+                <th scope="row" className="py-1 pr-3 font-normal">{names.get(r.shoeId)}</th>
+                <td className="py-1 pr-3 font-numeric">{r.runs}</td>
+                {r.enough ? (
+                  <>
+                    <td className="py-1 pr-3 font-numeric">{r.medianPaceSPerKm === null ? none : `${formatPace(r.medianPaceSPerKm)} /km`}</td>
+                    <td className="py-1 pr-3 font-numeric">{r.medianHr === null ? none : fmt(r.medianHr, 0)}</td>
+                    <td className="py-1 font-numeric">{r.efficiency === null ? none : fmt(r.efficiency, 2)}</td>
+                  </>
+                ) : (
+                  <td colSpan={3} className="py-1 text-muted">{t("shoes.compare.notEnough", { min: SHOE_COMPARE.minRuns })}</td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-muted">{t("shoes.compare.note")}</p>
+    </Card>
+  );
+}
+
 /** Ekran „Buty”: lista z przebiegiem, rolą, limitem i stanem; ostrzeżenia przy 600–700 km. */
 export function ShoesScreen() {
   const { repo, data, error, reload } = useShoes();
@@ -358,6 +404,8 @@ export function ShoesScreen() {
         )}
         <p className="text-sm text-muted">{data.fromJournal ? t("shoes.journalMode") : t("shoes.manualMode")}</p>
       </Card>
+
+      <CompareShoes rows={data.compare} names={new Map(data.shoes.map((s) => [s.id, shoeName(s)]))} />
 
       {retired.length > 0 ? (
         <Card className="flex flex-col gap-4" aria-labelledby="shoes-retired">

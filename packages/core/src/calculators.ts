@@ -52,6 +52,17 @@ export function formatDecimal(value: number, digits = 1): string {
   return clean.replace(".", ",");
 }
 
+/** Like `formatDecimal` but without trailing zeros: 5 → "5", 2.5 → "2,5", 12.349 (2 digits) → "12,35". For labels and field prefills. */
+export function formatDecimalTrim(value: number, maxDigits = 2): string {
+  const text = formatDecimal(value, maxDigits);
+  return text.includes(",") ? text.replace(/,?0+$/, "") : text;
+}
+
+/** Text that already holds a plain decimal ("1.5") → Polish comma ("1,5"). Prefer `formatDecimal` / `formatDecimalTrim` for numbers. */
+export function toPolishDecimalText(text: string): string {
+  return text.replace(".", ",");
+}
+
 /** Liczba całkowita na ekran: zawsze z grupowaniem tysięcy (twarda spacja), np. 6667 → "6 667". */
 export function formatInt(value: number): string {
   if (!Number.isFinite(value)) return "–";

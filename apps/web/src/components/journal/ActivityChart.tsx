@@ -3,7 +3,7 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { ChartPoint } from "@wydolni/core/activity-analysis";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { activityChartLabel } from "./chart-label";
+import { activityChartLabel, activityChartRows } from "./chart-label";
 import { formatDecimal, formatKm, formatPace } from "./format";
 import { nextChartIndex } from "@/lib/chart-keys";
 
@@ -193,6 +193,12 @@ export function ActivityChart({ points }: { points: ChartPoint[] }) {
           <span>{t("journal.detail.chartAxisEnd", { km: formatDecimal(maxKm, 1) })}</span>
         </div>
       </div>
+      {/* Wartości co kilometr dla czytnika ekranu — poza `role="img"`. */}
+      <ul className="sr-only" aria-label={t("journal.detail.chartData")}>
+        {activityChartRows(points, panels, (km) => t("journal.detail.chartAxisEnd", { km: String(km) })).map((row) => (
+          <li key={row}>{row}</li>
+        ))}
+      </ul>
     </div>
   );
 }

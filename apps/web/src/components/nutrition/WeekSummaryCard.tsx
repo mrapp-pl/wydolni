@@ -94,6 +94,7 @@ export function WeekSummaryFull({ s, current }: FullProps) {
       ? t("nutrition.weekSummary.avgKcal", { kcal: fmt(s.avgKcal, 0), target: fmt(s.avgTargetKcal, 0), days: s.loggedDays, total: s.totalDays })
       : t("nutrition.weekSummary.avgKcalNoTarget", { kcal: fmt(s.avgKcal, 0), days: s.loggedDays, total: s.totalDays }),
     diff === null ? null : Math.abs(diff) < 50 ? t("nutrition.weekSummary.diffOn") : diff > 0 ? t("nutrition.weekSummary.diffOver", { kcal: fmt(diff, 0) }) : t("nutrition.weekSummary.diffUnder", { kcal: fmt(-diff, 0) }),
+    s.energyLeft === null ? null : s.energyLeft.leftKcal >= 0 ? t("nutrition.weekSummary.energyLeft", { kcal: fmt(s.energyLeft.leftKcal, 0), days: s.energyLeft.loggedDays, total: s.energyLeft.totalDays }) : t("nutrition.weekSummary.energyOver", { kcal: fmt(-s.energyLeft.leftKcal, 0), days: s.energyLeft.loggedDays, total: s.energyLeft.totalDays }),
     s.inRange === null ? null : t("nutrition.weekSummary.inRange", { within: s.inRange.within, total: s.inRange.total }),
     s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
     s.proteinDays === null ? null : t("nutrition.weekSummary.proteinDays", { met: s.proteinDays.met, total: s.proteinDays.total }),

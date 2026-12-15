@@ -136,6 +136,9 @@ export interface ExecutedRun {
   distanceKm: number;
   durationS: number;
   source: string | null;
+  /** RPE 1–10 and catalog unit code of the logged run (for the easy-run effort observation) */
+  rpe?: number | null;
+  unitCode?: string | null;
 }
 
 const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
@@ -143,7 +146,7 @@ const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run
 export function createPlanRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const days = localCollection<PlanDayRow>(store, "plan_days", options);
   // Tylko odczyt: kolekcję zapisuje moduł dziennika (ten sam magazyn i prefiks).
-  const activities = localCollection<ActivityRow>(store, "activities", options);
+  const activities = localCollection<ActivityRow & { catalog_unit_code?: string | null }>(store, "activities", options);
 
   async function listRange(from: string, to: string): Promise<PlanDayRow[]> {
     return (await days.list((d) => d.user_id === LOCAL_USER_ID && d.day >= from && d.day <= to)).sort(byDay);
@@ -215,7 +218,7 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
         (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && RUN_SPORTS.has(a.sport),
       );
       return rows
-        .map((a) => ({ date: a.local_date, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, source: a.source ?? null }))
+        .map((a) => ({ date: a.local_date, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, source: a.source ?? null, rpe: a.rpe ?? null, unitCode: a.catalog_unit_code ?? null }))
         .sort((a, b) => a.date.localeCompare(b.date));
     },
 
