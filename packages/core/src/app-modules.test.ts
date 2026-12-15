@@ -30,3 +30,13 @@ describe("app modules", () => {
     expect(isModuleVisible(["running", "strength"], "strength")).toBe(true);
   });
 });
+
+describe("isModuleOn", () => {
+  it("is off without a choice and for modules not picked, on for picked ones", async () => {
+    const { isModuleOn } = await import("./app-modules");
+    expect(isModuleOn(null, "strength")).toBe(false);
+    expect(isModuleOn(undefined, "strength")).toBe(false);
+    expect(isModuleOn(["running", "nutrition"], "strength")).toBe(false);
+    expect(isModuleOn(["running", "strength"], "strength")).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@
 -- trener tylko z strength_read, trener bez zaproszenia, z nieprzyjętym zaproszeniem i odwołany, anon.
 -- Trener układa plan i odpisuje na zapis, ale nie zmienia zapisu sportowca; sportowiec nie zmienia odpowiedzi trenera.
 begin;
-select plan(49);
+select plan(56);
 
 select tests.create_user('a@test.pl');
 select tests.grant_consents('a@test.pl');
@@ -34,7 +34,15 @@ insert into public.strength_exercise_logs (prescription_id, athlete_note)
   select id, 'lekko w lewym biodrze' from public.strength_prescriptions where exercise = 'hip thrust';
 insert into public.strength_set_logs (exercise_log_id, set_no, side, reps_done, load_kg, rir, done)
   select id, 1, 'left', 8, 30, 2, true from public.strength_exercise_logs;
+insert into public.strength_library (name, video_url, group_name, catalog_key)
+  values ('SL RDL', 'https://youtu.be/a', 'Tył uda', 'single-leg-rdl');
 select is((select author_id from public.strength_programs), auth.uid(), 'autor samodzielnego programu = sportowiec');
+select throws_ok($$ insert into public.strength_library (name, video_url) values ('x', 'http://youtu.be/x') $$,
+  '23514', null, 'biblioteka: film tylko przez https');
+select throws_ok($$ insert into public.strength_library (name) values ('   ') $$,
+  '23514', null, 'biblioteka: nazwa nie może być pusta');
+select throws_ok(format($f$ insert into public.strength_library (owner_id, name) values (%L, 'cudze') $f$,
+  tests.user_id('b@test.pl')), '42501', null, 'biblioteka: nie dopiszesz do cudzej');
 select is((select count(*)::int from public.strength_set_logs), 1, 'A widzi własną serię');
 
 -- Zaproszenia: c (read + write), r (tylko read), p (nieprzyjęte), x (odwołane); n bez zaproszenia.
@@ -102,6 +110,9 @@ select is((select count(*)::int from public.strength_programs), 1, 'trener widzi
 select is((select count(*)::int from public.strength_prescriptions), 2, 'trener widzi ćwiczenia');
 select is((select count(*)::int from public.strength_exercise_logs), 1, 'trener widzi zapis ćwiczenia');
 select is((select count(*)::int from public.strength_set_logs), 1, 'trener widzi serie');
+select is((select count(*)::int from public.strength_library), 0, 'trener nie widzi biblioteki ćwiczeń sportowca');
+with u as (update public.strength_library set name = 'zmienione' returning 1)
+select is((select count(*)::int from u), 0, 'trener nie zmieni biblioteki sportowca');
 select lives_ok(format($f$ insert into public.strength_programs (athlete_id, title) values (%L, 'Program trenera') $f$,
   current_setting('tests.a')), 'trener układa program sportowcowi');
 select is((select author_id from public.strength_programs where title = 'Program trenera'), auth.uid(),
@@ -148,6 +159,7 @@ select tests.authenticate_as('a@test.pl');
 select is((select coach_reply from public.strength_exercise_logs), 'dobra robota', 'sportowiec widzi odpowiedź trenera');
 select tests.authenticate_as_anon();
 select throws_ok($$ select count(*) from public.strength_programs $$, '42501', null, 'anon nie ma dostępu do programów');
+select throws_ok($$ select count(*) from public.strength_library $$, '42501', null, 'anon nie ma dostępu do biblioteki');
 -- Trener usuwa konto: program, który ułożył sportowcowi, zostaje (bez autora), dane sportowca nie znikają.
 select tests.clear_authentication();
 delete from auth.users where email = 'c@test.pl';
@@ -157,6 +169,7 @@ select tests.authenticate_as('a@test.pl');
 with d as (delete from public.strength_programs where title = 'A program' returning id)
 select is((select count(*)::int from d), 1, 'sportowiec usuwa własny program z zapisami');
 select is((select count(*)::int from public.strength_set_logs), 0, 'usunięcie programu kasuje serie (kaskada)');
+select is((select count(*)::int from public.strength_library), 1, 'biblioteka zostaje po usunięciu programu');
 
 select * from finish();
 rollback;
