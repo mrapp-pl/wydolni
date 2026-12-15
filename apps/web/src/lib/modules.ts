@@ -2,53 +2,101 @@
 
 import { useSyncExternalStore } from "react";
 import { normalizeModules, type AppModule } from "@wydolni/core";
+import { createModulesRepo, MODULES_KEY } from "@wydolni/data/modules";
+import { getStore } from "./data";
 
-// Wybór modułów (bieganie, żywienie, siłownia, podopieczni). Do czasu migracji z `profiles.modules`
-// (zgłoszenie #2006, decyzja właściciela) trzymany lokalnie w tej przeglądarce; to preferencja menu, nie dane
-// zdrowotne. Prefiks `wydolni:` — „Usuń wszystkie dane” czyści też ten klucz. null = jeszcze nie wybrano.
+// Wybór modułów (bieganie, żywienie, siłownia, podopieczni). Po zalogowaniu źródłem prawdy jest konto
+// (`profiles.modules`, ten sam wybór widzi telefon), bez konta — ta przeglądarka (repo `@wydolni/data/modules`).
+// Wybór zrobiony przed zalogowaniem przechodzi na konto raz (wybór na koncie ma pierwszeństwo).
+// W localStorage trzymamy tylko podpowiedź (jak przy trybie konta), żeby po odświeżeniu menu nie mrugało,
+// zanim konto się wczyta. To preferencja menu, nie dane zdrowotne; prefiks `wydolni:` — „Usuń wszystkie dane”
+// czyści też ją. Wyłączony moduł tylko znika z menu — dane zostają. null = jeszcze nie wybrano.
 
-const KEY = "wydolni:modules";
+const HINT_KEY = "wydolni:modulesHint";
+
+/** undefined = jeszcze nie czytano (pierwszy subskrybent czyta podpowiedź i wczytuje wybór z repo). */
+let current: AppModule[] | null | undefined;
+let loading = false;
 const listeners = new Set<() => void>();
-let cache: { raw: string | null; value: AppModule[] | null } | null = null;
 
-function read(): AppModule[] | null {
-  let raw: string | null = null;
+function parse(raw: string | null): AppModule[] | null {
+  if (!raw) return null;
   try {
-    raw = window.localStorage.getItem(KEY);
+    return normalizeModules(JSON.parse(raw));
   } catch {
-    // tryb prywatny — traktuj jak brak wyboru
+    return null;
   }
-  if (cache && cache.raw === raw) return cache.value;
-  let value: AppModule[] | null = null;
-  try {
-    value = raw ? normalizeModules(JSON.parse(raw)) : null;
-  } catch {
-    value = null;
-  }
-  cache = { raw, value };
-  return value;
 }
 
-export function saveModules(modules: readonly AppModule[]): void {
+/** Podpowiedź z ostatniego odczytu; dla wyboru sprzed tej zmiany — dotychczasowy klucz urządzenia. */
+function readHint(): AppModule[] | null {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(modules));
+    return parse(window.localStorage.getItem(HINT_KEY)) ?? parse(window.localStorage.getItem(MODULES_KEY));
   } catch {
-    // brak miejsca — wybór obowiązuje do odświeżenia
+    return null; // tryb prywatny — traktuj jak brak wyboru
   }
-  cache = null;
+}
+
+function publish(modules: AppModule[] | null): void {
+  current = modules;
+  try {
+    if (modules === null) window.localStorage.removeItem(HINT_KEY);
+    else window.localStorage.setItem(HINT_KEY, JSON.stringify(modules));
+  } catch {
+    // brak miejsca / tryb prywatny — podpowiedź nie jest konieczna
+  }
   for (const listener of listeners) listener();
+}
+
+/** Wczytuje wybór (konto albo urządzenie); po zalogowaniu najpierw przenosi wybór z urządzenia na konto. */
+export function refreshModules(): void {
+  if (typeof window === "undefined" || loading) return;
+  loading = true;
+  const repo = createModulesRepo(getStore());
+  repo
+    .adoptDeviceChoice()
+    .catch(() => false)
+    .then(() => repo.get())
+    .then(publish, () => undefined)
+    .finally(() => {
+      loading = false;
+    });
+}
+
+/** Zapis wyboru: menu przełącza się od razu, zapis idzie na konto (po zalogowaniu) albo do przeglądarki. */
+export async function saveModules(modules: readonly AppModule[]): Promise<void> {
+  const clean = normalizeModules([...modules]) ?? [];
+  publish(clean);
+  try {
+    await createModulesRepo(getStore()).save(clean);
+  } catch (error) {
+    refreshModules(); // menu wraca do tego, co naprawdę jest zapisane
+    throw error;
+  }
+}
+
+function onStorage(event: StorageEvent) {
+  // Zmiana w innej karcie (zapis albo „Usuń wszystkie dane”).
+  if (event.key === null || event.key === HINT_KEY || event.key === MODULES_KEY) refreshModules();
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  window.addEventListener("storage", listener);
+  if (current === undefined) {
+    current = readHint();
+    refreshModules();
+  }
+  if (listeners.size === 1) window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", listener);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
   };
 }
 
+const snapshot = () => current ?? null;
+const serverSnapshot = () => null;
+
 /** Wybrane moduły albo null (bez wyboru — menu według trybu konta). Na serwerze zawsze null. */
 export function useModules(): AppModule[] | null {
-  return useSyncExternalStore(subscribe, read, () => null);
+  return useSyncExternalStore(subscribe, snapshot, serverSnapshot);
 }
