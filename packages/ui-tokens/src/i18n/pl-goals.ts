@@ -187,6 +187,15 @@ export const plGoals = {
     saved: "Zapisano.",
   },
   trends: {
+    sections: {
+      nav: "Sekcje trendów",
+      week: "Tydzień",
+      load: "Obciążenie",
+      weight: "Waga",
+      sleep: "Sen",
+      patterns: "Zależności i wzorce",
+      charts: "Wykresy",
+    },
     title: "Trendy",
     lead: "Waga, jedzenie, ruch, sen i samopoczucie w jednym miejscu.",
     range: "Zakres",
