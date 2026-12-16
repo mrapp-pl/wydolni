@@ -1026,6 +1026,8 @@ export const plNutrition = {
     lead: "Wpis z wybranego dnia. Progi tętna spoczynkowego i HRV liczymy z Twojej historii (ostatnie 28 dni).",
     weight: "Waga (kg)",
     steps: "Kroki",
+    /** Under the wellness fields (#2238): the 7 days before the viewed day, same average as the Today steps card. */
+    stepsAverage: "Kroki: średnio {value} dziennie w 7 poprzednich dniach.",
     sleep: "Sen (h)",
     rhr: "Tętno spoczynkowe",
     hrv: "HRV (ms)",
