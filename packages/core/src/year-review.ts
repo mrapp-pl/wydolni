@@ -36,6 +36,8 @@ export interface YearReview {
   monthlyKm: number[];
   /** najdłuższa seria kolejnych tygodni z co najmniej jednym biegiem */
   longestWeekStreak: number;
+  /** przewyższenie rok wcześniej (wszystkie sporty, jak `elevationM`); null = tamten rok nie ma danych o przewyższeniu (#2246) */
+  previousElevationM: number | null;
   /** km biegu rok wcześniej (porównanie); null = brak danych z poprzedniego roku */
   previousRunKm: number | null;
   /** km biegu miesiąc po miesiącu rok wcześniej; null = brak biegów w poprzednim roku */
@@ -44,6 +46,10 @@ export interface YearReview {
 
 /** Dane ze Stravy nigdy nie trafiają do podsumowań, które można pokazać innym. */
 export const shareable = (a: Pick<YearActivity, "source">) => a.source !== "strava";
+
+/** Metry w górę aktywności; brak danych albo śmieci = 0. */
+const climbOf = (a: YearActivity) => (a.elevationGainM !== null && Number.isFinite(a.elevationGainM) ? Math.max(0, a.elevationGainM) : 0);
+const totalClimb = (list: readonly YearActivity[]) => Math.round(list.reduce((s, a) => s + climbOf(a), 0));
 
 export function yearReview(activities: readonly YearActivity[], year: number): YearReview {
   const prefix = String(year);
@@ -54,9 +60,9 @@ export function yearReview(activities: readonly YearActivity[], year: number): Y
   for (const r of runs) monthlyKm[Number(r.date.slice(5, 7)) - 1]! += r.distanceKm;
   const longest = runs.reduce<YearActivity | null>((best, r) => (best === null || r.distanceKm > best.distanceKm ? r : best), null);
   const climb = runs.reduce<YearActivity | null>((best, r) => {
-    const gain = r.elevationGainM;
-    if (gain === null || !Number.isFinite(gain) || gain <= 0) return best;
-    if (best === null || gain > (best.elevationGainM ?? 0) || (gain === best.elevationGainM && r.date < best.date)) return r;
+    const gain = climbOf(r);
+    if (gain === 0) return best;
+    if (best === null || gain > climbOf(best) || (gain === climbOf(best) && r.date < best.date)) return r;
     return best;
   }, null);
   const bestIdx = monthlyKm.reduce((best, km, i) => (km > monthlyKm[best]! ? i : best), 0);
@@ -81,13 +87,14 @@ export function yearReview(activities: readonly YearActivity[], year: number): Y
     runs: runs.length,
     runKm: round1(runs.reduce((s, r) => s + r.distanceKm, 0)),
     hours: round1(inYear.reduce((s, a) => s + Math.max(0, a.durationS), 0) / 3600),
-    elevationM: Math.round(inYear.reduce((s, a) => s + (a.elevationGainM ?? 0), 0)),
+    elevationM: totalClimb(inYear),
     activeDays: new Set(inYear.map((a) => a.date)).size,
     longestRun: longest ? { km: round1(longest.distanceKm), date: longest.date, id: longest.id ?? null } : null,
-    biggestClimb: climb ? { gainM: Math.round(climb.elevationGainM ?? 0), date: climb.date, id: climb.id ?? null } : null,
+    biggestClimb: climb ? { gainM: Math.round(climbOf(climb)), date: climb.date, id: climb.id ?? null } : null,
     bestMonth: runs.length > 0 ? { month: bestIdx + 1, km: round1(monthlyKm[bestIdx]!) } : null,
     monthlyKm: monthlyKm.map(round1),
     longestWeekStreak: longestStreak,
+    previousElevationM: totalClimb(all.filter((a) => a.date.startsWith(String(year - 1)))) || null,
     previousRunKm: previous.length > 0 ? round1(previous.reduce((s, r) => s + r.distanceKm, 0)) : null,
     previousMonthlyKm: previous.length > 0 ? previousMonthly.map(round1) : null,
   };

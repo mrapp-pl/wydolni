@@ -3,6 +3,8 @@ import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { ResultHero, ResultList, ResultTable } from "@/components/calc/results";
 import { RpePicker } from "@/components/journal/RpePicker";
+import { YearStats } from "@/components/journal/YearStats";
+import { yearReview } from "@wydolni/core/year-review";
 import { CityFileBuilder } from "@/components/site/CityFileBuilder";
 import { RaceFileBuilder } from "@/components/site/RaceFileBuilder";
 import { NotFoundContent } from "@/components/site/NotFoundContent";
@@ -42,6 +44,13 @@ const CASES: [string, ReactElement][] = [
       coach={{ today: "2026-12-22", zonesShared: true, athlete: { level: "B", zones: { t10k: 270, hr: null } } as unknown as Athlete }}
       onSave={async () => "saved"}
       onCancel={() => {}}
+    />,
+  ],
+  [
+    "YearStats (year in numbers with links to runs)",
+    <YearStats
+      key="ys"
+      review={yearReview([{ id: "a", date: "2026-05-10", run: true, distanceKm: 30, durationS: 9900, elevationGainM: 175, source: "manual" }], 2026)}
     />,
   ],
   ["Button i ButtonLink", <div key="b"><Button>Policz</Button><ButtonLink href="/">Wróć</ButtonLink></div>],

@@ -282,9 +282,12 @@ export const plJournal = {
     streak: "tygodnie z rzędu",
     elevation: "m przewyższenia",
     /** The hilliest single run of the year (#2223). */
-    biggestClimb: "najwięcej w górę w jednym biegu",
+    biggestClimb: "najwięcej w górę",
+    biggestClimbHint: "w biegu {date}",
     activeDays: "aktywne dni",
     vsPrevious: "{delta} km wobec {year}",
+    /** Under the climbing tile (#2246). */
+    climbVsPrevious: "{delta}\u00a0m wobec {year}",
     months: "Kilometry miesiąc po miesiącu",
     monthsPrevious: "Kreska na słupku — ten sam miesiąc rok wcześniej ({year})",
     monthsPreviousColumn: "{year}",
