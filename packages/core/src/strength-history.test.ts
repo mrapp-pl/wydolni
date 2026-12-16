@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExerciseHistoryEntry, StrengthExerciseLog, StrengthSetLog } from "./strength";
-import { estimatedOneRepMax, exerciseHistory, formatKgChange, historyBars, loadStep, normalizeExerciseName, oneRepMaxTrend, sameExercise, suggestNextLoad } from "./strength-history";
+import { estimatedOneRepMax, exerciseHistory, formatKgChange, historyBars, loadStep, normalizeExerciseName, oneRepMaxTrend, sameExercise, suggestNextLoad, weeklyDoneSets } from "./strength-history";
 
 function set(over: Partial<StrengthSetLog> = {}): StrengthSetLog {
   return { id: "x", exerciseLogId: "l", setNo: 1, side: null, repsDone: null, distanceM: null, loadKg: null, rir: null, done: true, ...over };
@@ -166,5 +166,37 @@ describe("formatKgChange", () => {
     expect(formatKgChange(4)).toBe("+4\u00a0kg");
     expect(formatKgChange(-2.5)).toBe("−2,5\u00a0kg");
     expect(formatKgChange(0)).toBe("±0\u00a0kg");
+  });
+});
+
+describe("weeklyDoneSets (#2214)", () => {
+  const TODAY = "2026-12-16"; // Wednesday; weeks start on Monday 2026-11-09 … 2026-12-14
+  const three = [set(), set({ setNo: 2 }), set({ setNo: 3 })];
+
+  it("six Monday–Sunday weeks, newest last, empty weeks as 0", () => {
+    const w = weeklyDoneSets([entry(three, "2026-12-14T17:00:00Z"), entry([set()], "2026-11-10T17:00:00Z")], T, TODAY);
+    expect(w.map((x) => x.weekStart)).toEqual(["2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"]);
+    expect(w.map((x) => x.sets)).toEqual([1, 0, 0, 0, 0, 3]);
+  });
+
+  it("week boundaries use the Warsaw day: Sunday 23:30 Warsaw stays in the old week, Monday 00:30 Warsaw opens the new one", () => {
+    const w = weeklyDoneSets([entry([set()], "2026-12-13T22:30:00Z"), entry([set(), set({ setNo: 2 })], "2026-12-13T23:30:00Z")], T, TODAY);
+    expect(w.slice(-2).map((x) => x.sets)).toEqual([1, 2]);
+  });
+
+  it("sums sessions in a week; ignores sets not done, skipped or substituted logs and another exercise", () => {
+    const w = weeklyDoneSets([
+      entry([set(), set({ setNo: 2, done: false })], "2026-12-08T17:00:00Z"),
+      entry([set()], "2026-12-11T17:00:00Z"),
+      entry(three, "2026-12-09T17:00:00Z", {}, "skipped"),
+      entry(three, "2026-12-09T17:00:00Z", {}, "substituted"),
+      entry(three, "2026-12-09T17:00:00Z", { exercise: "Przysiad" }),
+    ], T, TODAY);
+    expect(w.at(-2)).toEqual({ weekStart: "2026-12-07", sets: 2 });
+  });
+
+  it("sets older than the window or with a broken date are left out; weeks parameter sets the length", () => {
+    const w = weeklyDoneSets([entry(three, "2026-10-01T10:00:00Z"), entry(three, "nie-data")], T, TODAY, 3);
+    expect(w).toEqual([{ weekStart: "2026-11-30", sets: 0 }, { weekStart: "2026-12-07", sets: 0 }, { weekStart: "2026-12-14", sets: 0 }]);
   });
 });

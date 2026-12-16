@@ -6,7 +6,8 @@ import {
   type StrengthPrescription,
 } from "@wydolni/core";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
-import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, type LoadSuggestion, type OneRepMaxTrend } from "@wydolni/core/strength-history";
+import { todayLocal } from "@wydolni/core/calendar";
+import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, weeklyDoneSets, type LoadSuggestion, type OneRepMaxTrend, type WeeklySets } from "@wydolni/core/strength-history";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -45,6 +46,9 @@ export function ExerciseHistory({
   const suggestion = suggestNextLoad(rx, points);
   const suggestedKg = suggestion.loadKg;
   const e1rm = oneRepMaxTrend(points);
+  // This session's own ticked sets count too: the row is about the whole week.
+  const weekly = weeklyDoneSets(history, { exercise: rx.exercise, catalogKey: rx.catalogKey }, todayLocal());
+  const anyWeekly = weekly.some((w) => w.sets > 0);
 
   return (
     <Disclosure summary={t("strength.athlete.history")}>
@@ -75,6 +79,15 @@ export function ExerciseHistory({
             </ul>
           </>
         )}
+        {anyWeekly ? (
+          <div className="flex flex-col gap-1">
+            <p className="text-md text-ink tabular-nums">
+              <span aria-hidden="true">{t("strength.athlete.weeklySets", { values: weekly.map((w) => w.sets).join(" · ") })}</span>
+              <span className="sr-only">{weeklySetsLabel(weekly)}</span>
+            </p>
+            <p className="text-sm text-muted">{t("strength.athlete.weeklySetsHelp")}</p>
+          </div>
+        ) : null}
         {e1rm ? (
           <div className="flex flex-col gap-1">
             <p className="text-md text-ink tabular-nums">{oneRepMaxText(e1rm)}</p>
@@ -104,4 +117,12 @@ function oneRepMaxText(e1rm: OneRepMaxTrend): string {
   return e1rm.changeKg !== null && e1rm.weeks !== null
     ? t("strength.athlete.e1rmTrend", { kg: formatKg(e1rm.latestKg), change: formatKgChange(e1rm.changeKg), weeks: e1rm.weeks })
     : t("strength.athlete.e1rm", { kg: formatKg(e1rm.latestKg) });
+}
+
+/** Screen-reader text of the weekly sets row: every week named by its Monday ("tydzień od 07.12: 8"). */
+export function weeklySetsLabel(weekly: readonly WeeklySets[]): string {
+  const date = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
+  return t("strength.athlete.weeklySetsLabel", {
+    weeks: weekly.map((w) => t("strength.athlete.weeklySetsWeek", { date: date(w.weekStart), sets: w.sets })).join(", "),
+  });
 }

@@ -2,6 +2,8 @@
 // Pure functions. Builds on `ExerciseHistoryEntry` / `lastTime` from strength.ts; nothing here is applied automatically.
 import { formatKg, parseReps, parseRir } from "./strength-notation";
 import type { ExerciseHistoryEntry, StrengthPrescription } from "./strength";
+import { warsawLocalDate } from "./activity-model";
+import { addDays, startOfWeek } from "./calendar";
 
 export interface HistoryTarget {
   exercise: string;
@@ -206,4 +208,35 @@ export function oneRepMaxTrend(history: readonly ExerciseHistoryPoint[]): OneRep
 /** Signed change for the trend line: "+4 kg", "−2,5 kg", "±0 kg" (non-breaking space, so "+4" and "kg" stay together). */
 export function formatKgChange(kg: number): string {
   return `${kg > 0 ? "+" : kg < 0 ? "−" : "±"}${formatKg(Math.abs(kg)).replace(" ", "\u00a0")}`;
+}
+
+export interface WeeklySets {
+  /** Monday of the week (YYYY-MM-DD, Warsaw time). */
+  weekStart: string;
+  sets: number;
+}
+
+/**
+ * Done sets of one exercise per Monday–Sunday week (#2214), the last `weeks` weeks up to the week of `today`,
+ * newest last; weeks without sets give 0. Days come from `loggedAt` in Warsaw time. Skipped and substituted
+ * logs are left out (as in `exerciseHistory`); only ticked sets count.
+ */
+export function weeklyDoneSets(entries: readonly ExerciseHistoryEntry[], target: HistoryTarget, today: string, weeks = 6): WeeklySets[] {
+  const last = startOfWeek(today);
+  const out: WeeklySets[] = Array.from({ length: Math.max(0, weeks) }, (_, i) => ({ weekStart: addDays(last, -7 * (weeks - 1 - i)), sets: 0 }));
+  const byWeek = new Map(out.map((w) => [w.weekStart, w]));
+  for (const entry of entries) {
+    if (!sameExercise(entry, target)) continue;
+    const { log } = entry;
+    if (log.status === "skipped" || log.status === "substituted") continue;
+    let day: string;
+    try {
+      day = warsawLocalDate(log.loggedAt);
+    } catch {
+      continue;
+    }
+    const week = byWeek.get(startOfWeek(day));
+    if (week) week.sets += log.sets.filter((s) => s.done).length;
+  }
+  return out;
 }

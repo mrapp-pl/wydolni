@@ -64,3 +64,31 @@ describe("ExerciseHistory", () => {
     expect(host.textContent).not.toContain("Szacowany");
   });
 });
+
+describe("ExerciseHistory: done sets per week (#2214)", () => {
+  it("shows six weeks, newest last, with every week named for screen readers", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
+    try {
+      const { host } = render([past("2026-12-08T10:00:00Z", 60, 3), past("2026-12-14T10:00:00Z", 60, 3)]);
+      expect(host.textContent).toContain("Serie/tydz.: 0 · 0 · 0 · 0 · 3 · 3");
+      const label = [...host.querySelectorAll(".sr-only")].map((n) => n.textContent).find((x) => x?.startsWith("Zrobione serie"));
+      expect(label).toBe(
+        "Zrobione serie w ostatnich tygodniach, od najstarszego: tydzień od 09.11: 0, tydzień od 16.11: 0, tydzień od 23.11: 0, tydzień od 30.11: 0, tydzień od 07.12: 3, tydzień od 14.12: 3",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("no done sets in the last six weeks → no row", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
+    try {
+      const { host } = render([past("2026-09-01T10:00:00Z", 60, 3)]);
+      expect(host.textContent).not.toContain("Serie/tydz.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

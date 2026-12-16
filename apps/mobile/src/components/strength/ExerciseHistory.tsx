@@ -2,7 +2,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { formatKg, type ExerciseHistoryEntry, type StrengthPrescription } from "@wydolni/core";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
-import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, type LoadSuggestion } from "@wydolni/core/strength-history";
+import { todayLocal } from "@wydolni/core/calendar";
+import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, weeklyDoneSets, type LoadSuggestion } from "@wydolni/core/strength-history";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
@@ -45,6 +46,9 @@ export function ExerciseHistory({
   const suggestion = suggestNextLoad(rx, points);
   const suggestedKg = suggestion.loadKg;
   const e1rm = oneRepMaxTrend(points);
+  // This session's own ticked sets count too: the row is about the whole week.
+  const weekly = weeklyDoneSets(history, { exercise: rx.exercise, catalogKey: rx.catalogKey }, todayLocal());
+  const weekDate = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
   const valueText = (b: (typeof bars)[number]) =>
     b.repsAtTop !== null ? t("strength.athlete.lastTimeLoadReps", { kg: formatKg(b.topLoadKg), reps: b.repsAtTop }) : formatKg(b.topLoadKg);
 
@@ -72,6 +76,18 @@ export function ExerciseHistory({
           </View>
         </>
       )}
+      {weekly.some((w) => w.sets > 0) ? (
+        <View style={{ gap: space.xs }}>
+          <AppText
+            accessibilityLabel={t("strength.athlete.weeklySetsLabel", {
+              weeks: weekly.map((w) => t("strength.athlete.weeklySetsWeek", { date: weekDate(w.weekStart), sets: w.sets })).join(", "),
+            })}
+          >
+            {t("strength.athlete.weeklySets", { values: weekly.map((w) => w.sets).join(" · ") })}
+          </AppText>
+          <AppText variant="caption" tone="muted">{t("strength.athlete.weeklySetsHelp")}</AppText>
+        </View>
+      ) : null}
       {e1rm ? (
         <View style={{ gap: space.xs }}>
           <AppText>
