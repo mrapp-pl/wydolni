@@ -3,12 +3,12 @@
 // name or an alias matches exactly; unknown names are kept as typed.
 //
 // Layouts recognised by their headers:
-// - Strong: Date; Workout Name; Exercise Name; Set Order; Weight; [Weight Unit]; Reps; [Distance]; [Seconds]; [RPE] …
-// - Hevy:   title, start_time, exercise_title, set_index, set_type, weight_kg | weight_lbs, reps, distance_km, rpe …
+// - Strong: Date; Workout Name; Exercise Name; Set Order; Weight; [Weight Unit]; Reps; [Distance]; [Distance Unit]; [Seconds]; [RPE] …
+// - Hevy:   title, start_time, exercise_title, set_index, set_type, weight_kg | weight_lbs, reps, distance_km | distance_miles, rpe …
 // Warm-up sets and rows that are not sets (e.g. rest timers) are skipped; identical rows are counted once.
 
 import { detectDelimiter, norm, parseNumber, splitRows } from "./csv-util";
-import { warsawDateTimeToIso } from "./activity-model";
+import { warsawDateTimeToIso, warsawLocalDate } from "./activity-model";
 import { daysBetween, isIsoDate, startOfWeek } from "./calendar";
 import { matchExercise } from "./strength-catalog";
 
@@ -58,9 +58,22 @@ const MONTHS: Record<string, string> = {
   jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06", jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12",
 };
 
-/** Day from `2023-12-28 18:05:00`, `2023-12-28T18:05:00`, `28 Dec 2023, 18:05` or `28.12.2023`; null otherwise. */
+const ZONED = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:Z|[+-]\d{2}:?\d{2})$/i;
+
+/**
+ * Day from `2023-12-28 18:05:00`, `2023-12-28T18:05:00`, `28 Dec 2023, 18:05` or `28.12.2023`; null otherwise.
+ * A timestamp with a zone (`…Z`, `…+01:00`) is a moment, so its day is the Warsaw day of that moment; without a zone
+ * the written date is already the user's local day and is taken as is.
+ */
 export function parseHistoryDay(raw: string): string | null {
   const t = raw.trim();
+  if (ZONED.test(t)) {
+    try {
+      return warsawLocalDate(t.replace(" ", "T").replace(/\s+/g, "").replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
+    } catch {
+      return null;
+    }
+  }
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
   if (iso) {
     const d = `${iso[1]}-${iso[2]}-${iso[3]}`;
@@ -86,6 +99,12 @@ const num = (raw: string | undefined): number | null => {
 };
 const toKg = (value: number | null, unit: WeightUnit): number | null =>
   value === null ? null : unit === "lbs" ? Math.round(value * LB_TO_KG * 4) / 4 : value;
+/** Metres per unit as written in exports ("km", "mi", "miles", "m", "ft", "yd"); empty or unknown → metres. */
+const METRES_PER: Record<string, number> = { km: 1000, kilometers: 1000, kilometres: 1000, mi: 1609.344, mile: 1609.344, miles: 1609.344, m: 1, meters: 1, metres: 1, ft: 0.3048, feet: 0.3048, yd: 0.9144, yards: 0.9144 };
+export function distanceToMetres(value: number | null, unit: string): number | null {
+  if (value === null || value === 0) return null;
+  return Math.round(value * (METRES_PER[unit.trim().toLowerCase()] ?? 1));
+}
 const rirFromRpe = (rpe: number | null): number | null => (rpe !== null && rpe >= 6 && rpe <= 10 ? Math.round(10 - rpe) : null);
 
 /**
@@ -115,7 +134,10 @@ interface Columns {
   weightIsLbs: boolean;
   reps: number;
   distance: number;
-  distanceIsKm: boolean;
+  /** column with the distance unit (Strong), −1 when the unit is fixed by the header */
+  distanceUnit: number;
+  /** unit fixed by the header (Hevy `distance_km` / `distance_miles`), "" when a unit column or metres apply */
+  fixedDistanceUnit: string;
   rpe: number;
 }
 
@@ -125,17 +147,19 @@ function columns(header: readonly string[]): Columns | null {
   if (at("exercise title") >= 0 && at("start time") >= 0) {
     const kg = at("weight kg");
     const lbs = at("weight lbs");
+    const km = at("distance km");
+    const miles = at("distance miles");
     return {
       format: "hevy", date: at("start time"), workout: at("title"), exercise: at("exercise title"), setOrder: at("set index"),
       setType: at("set type"), weight: kg >= 0 ? kg : lbs, weightUnit: -1, weightIsLbs: kg < 0 && lbs >= 0, reps: at("reps"),
-      distance: at("distance km"), distanceIsKm: true, rpe: at("rpe"),
+      distance: km >= 0 ? km : miles, distanceUnit: -1, fixedDistanceUnit: km >= 0 ? "km" : "mi", rpe: at("rpe"),
     };
   }
   if (at("exercise name") >= 0 && at("date") >= 0) {
     return {
       format: "strong", date: at("date"), workout: at("workout name"), exercise: at("exercise name"), setOrder: at("set order"),
       setType: -1, weight: at("weight"), weightUnit: at("weight unit"), weightIsLbs: false, reps: at("reps"),
-      distance: at("distance"), distanceIsKm: false, rpe: at("rpe"),
+      distance: at("distance"), distanceUnit: at("distance unit"), fixedDistanceUnit: "", rpe: at("rpe"),
     };
   }
   return null;
@@ -143,7 +167,8 @@ function columns(header: readonly string[]): Columns | null {
 
 /**
  * Parses a Strong or Hevy per-set export. `unit` is the weight unit when the file does not say (Strong without a
- * "Weight Unit" column); Hevy says it in the header. Distances: Hevy in km, Strong in the file's unit (taken as metres).
+ * "Weight Unit" column); Hevy says it in the header. Distances: Hevy in km or miles (by header), Strong in its
+ * "Distance Unit" column (km, mi, m, ft, yd); a Strong file without that column is taken as metres.
  */
 export function parseStrengthHistoryCsv(text: string, options: { unit?: WeightUnit } = {}): StrengthHistoryResult {
   const clean = text.replace(/^﻿/, "");
@@ -176,12 +201,11 @@ export function parseStrengthHistoryCsv(text: string, options: { unit?: WeightUn
     }
     seen.add(key);
     const unit: WeightUnit = col.weightIsLbs || /^lb/i.test(cell(col.weightUnit)) ? "lbs" : col.weightUnit >= 0 ? "kg" : (options.unit ?? "kg");
-    const rawDistance = num(cell(col.distance));
     const set: HistorySet = {
       reps: num(cell(col.reps)),
       loadKg: toKg(num(cell(col.weight)), unit),
       rir: rirFromRpe(num(cell(col.rpe))),
-      distanceM: rawDistance === null || rawDistance === 0 ? null : col.distanceIsKm ? Math.round(rawDistance * 1000) : rawDistance,
+      distanceM: distanceToMetres(num(cell(col.distance)), col.fixedDistanceUnit || cell(col.distanceUnit)),
     };
     if (set.loadKg === 0) set.loadKg = null;
     const workout = cell(col.workout) || "Trening";

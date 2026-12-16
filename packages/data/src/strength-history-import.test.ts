@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lastTime } from "@wydolni/core/strength";
 import { parseStrengthHistoryCsv } from "@wydolni/core/strength-history-csv";
-import { memoryStore } from "./store";
+import { memoryStore, type KeyValueStore } from "./store";
 import { createStrengthRepo } from "./strength";
 
 const CSV = [
@@ -56,5 +56,36 @@ describe("importHistory (#2177)", () => {
     await repo.importHistory("Historia (import)", parsed.value.sessions);
     const plan = await repo.createProgram({ title: "Siła zimą", weeks: 4, status: "active" });
     expect((await repo.listPrograms()).map((p) => p.id)).toEqual([plan.id]);
+  });
+
+  it("a second import finishes one that stopped halfway (e.g. full storage) instead of reporting it as done", async () => {
+    const inner = memoryStore();
+    let writesLeft = Number.POSITIVE_INFINITY;
+    const flaky: KeyValueStore = {
+      getItem: (k) => inner.getItem(k),
+      removeItem: (k) => inner.removeItem(k),
+      async setItem(k, v) {
+        if (writesLeft-- <= 0) throw new Error("quota");
+        await inner.setItem(k, v);
+      },
+    };
+    let n = 0;
+    const repo = createStrengthRepo(flaky, { newId: () => `id${++n}` });
+    const parsed = parseStrengthHistoryCsv(CSV);
+    if (!parsed.ok) throw new Error("fixture");
+
+    writesLeft = 4; // program, session, prescription, log — the sets of the first exercise fail
+    await expect(repo.importHistory("Historia (import)", parsed.value.sessions)).rejects.toThrow("quota");
+
+    writesLeft = Number.POSITIVE_INFINITY;
+    expect(await repo.importHistory("Historia (import)", parsed.value.sessions)).toEqual({ added: 2, skipped: 0 });
+    const [row] = await repo.programs.list();
+    const loaded = await repo.load(row!.id);
+    expect(loaded?.sessions).toHaveLength(2);
+    expect(loaded!.sessions[0]!.items[0]!.log?.sets.map((x) => [x.setNo, x.loadKg])).toEqual([[1, 100], [2, 105]]);
+    expect(loaded!.sessions[1]!.items.map((i) => i.log?.sets.length)).toEqual([1, 1]);
+
+    // Everything is there now: a third import writes nothing.
+    expect(await repo.importHistory("Historia (import)", parsed.value.sessions)).toEqual({ added: 0, skipped: 2 });
   });
 });

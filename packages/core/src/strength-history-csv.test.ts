@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchHistoryExercise, parseHistoryDay, parseStrengthHistoryCsv } from "./strength-history-csv";
+import { distanceToMetres, matchHistoryExercise, parseHistoryDay, parseStrengthHistoryCsv } from "./strength-history-csv";
 
 // Hand-written fixtures in the shape of the apps' per-set exports (not real user data).
 const STRONG = [
@@ -37,7 +37,31 @@ describe("parseHistoryDay", () => {
     expect(parseHistoryDay("28 Dec 2025, 18:05")).toBe("2025-12-28");
     expect(parseHistoryDay("28.12.2025")).toBe("2025-12-28");
     expect(parseHistoryDay("Dec 28")).toBeNull();
+    expect(parseHistoryDay("2025-12-30T23:99:00Z")).toBeNull();
     expect(parseHistoryDay("2025-02-30")).toBeNull();
+  });
+});
+
+describe("parseHistoryDay with a time zone", () => {
+  it("takes the Warsaw day of a zoned moment, the written date otherwise", () => {
+    expect(parseHistoryDay("2025-12-30T23:30:00Z")).toBe("2025-12-31"); // 00:30 in Warsaw
+    expect(parseHistoryDay("2025-12-30T22:30:00Z")).toBe("2025-12-30"); // 23:30 in Warsaw
+    expect(parseHistoryDay("2026-07-01T22:30:00Z")).toBe("2026-07-02"); // summer, UTC+2
+    expect(parseHistoryDay("2025-12-30T19:00:00-05:00")).toBe("2025-12-31"); // 01:00 in Warsaw
+    expect(parseHistoryDay("2025-12-30 23:30:00 +0000")).toBe("2025-12-31");
+    expect(parseHistoryDay("2025-12-30 23:30:00")).toBe("2025-12-30"); // no zone: already local
+  });
+});
+
+describe("distanceToMetres", () => {
+  it("converts the units used by the exports", () => {
+    expect(distanceToMetres(1.5, "km")).toBe(1500);
+    expect(distanceToMetres(1, "mi")).toBe(1609);
+    expect(distanceToMetres(30, "m")).toBe(30);
+    expect(distanceToMetres(100, "ft")).toBe(30);
+    expect(distanceToMetres(30, "")).toBe(30);
+    expect(distanceToMetres(0, "km")).toBeNull();
+    expect(distanceToMetres(null, "km")).toBeNull();
   });
 });
 
@@ -116,5 +140,25 @@ describe("mapping to plan and log rows", () => {
     expect(historyWeekNumber("2026-11-04", "2026-11-09")).toBe(2);
     expect(historyLoggedAt("2026-07-01")).toBe("2026-07-01T10:00:00.000Z"); // summer: UTC+2
     expect(historyLoggedAt("2026-12-01")).toBe("2026-12-01T11:00:00.000Z");
+  });
+
+  it("Strong reads the Distance Unit column (km and miles are not metres)", () => {
+    const csv = [
+      "Date,Workout Name,Exercise Name,Set Order,Weight,Weight Unit,Reps,RPE,Distance,Distance Unit,Seconds",
+      "2026-11-03 17:00:00,Cardio,Sled Push,1,0,kg,0,,1.5,km,0",
+      "2026-11-03 17:00:00,Cardio,Farmers Walk,1,32,kg,0,,0.1,mi,0",
+      "2026-11-03 17:00:00,Cardio,Bear Crawl,1,0,kg,0,,20,m,0",
+    ].join("\n");
+    const r = parseStrengthHistoryCsv(csv);
+    expect(r.ok && r.value.sessions[0]!.exercises.map((e) => e.sets[0]!.distanceM)).toEqual([1500, 161, 20]);
+  });
+
+  it("Hevy imperial exports read distance_miles", () => {
+    const csv = [
+      "title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_lbs,reps,distance_miles,duration_seconds,rpe",
+      "Carry,2025-12-30 08:00:00,2025-12-30 09:00:00,,Farmers Walk,,,0,normal,70,,0.05,,",
+    ].join("\n");
+    const r = parseStrengthHistoryCsv(csv);
+    expect(r.ok && r.value.sessions[0]!.exercises[0]!.sets[0]!.distanceM).toBe(80);
   });
 });

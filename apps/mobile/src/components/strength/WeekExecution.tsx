@@ -66,7 +66,13 @@ export function WeekExecutionScreen() {
   if (failed) return <Screen><LoadErrorState onRetry={reload} /></Screen>;
   if (data === null) return <Screen><LoadingState label={t("strength.execution.loading")} /></Screen>;
   if (data.program === null) {
-    return <Screen><EmptyState icon="plan" variant="page" title={t("strength.execution.emptyTitle")} text={t("strength.execution.emptyText")} /></Screen>;
+    // No active plan is the main case for bringing in past history, so the import link is here too.
+    return (
+      <Screen>
+        <EmptyState icon="plan" variant="page" title={t("strength.execution.emptyTitle")} text={t("strength.execution.emptyText")} />
+        <TextLink label={t("strength.history.title")} onPress={() => router.push("/silownia-historia")} underline />
+      </Screen>
+    );
   }
   const loaded = data.program;
   const weeks = [...new Set(loaded.sessions.map((s) => s.session.week))].sort((a, b) => a - b);
