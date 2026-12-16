@@ -15,6 +15,9 @@ export interface CsvActivity {
   duration_s: number | null;
   avg_hr: number | null;
   max_hr: number | null;
+  /** średnia kadencja (kroki/min) i moc (W), gdy znane (#2237); stare wywołania bez pól dają puste komórki */
+  avg_cadence?: number | null;
+  avg_power?: number | null;
   elevation_gain_m: number | null;
   rpe: number | null;
   notes: string | null;
@@ -32,6 +35,8 @@ export const CSV_HEADER = [
   "tempo (min/km)",
   "tętno śr.",
   "tętno maks.",
+  "kadencja (kroki/min)",
+  "moc śr. (W)",
   "przewyższenie (m)",
   "przewyższenie (m/km)",
   "RPE",
@@ -75,6 +80,8 @@ export function activitiesToCsv(rows: readonly CsvActivity[]): string {
         pace !== null ? formatPace(pace) : "",
         num(r.avg_hr, 0),
         num(r.max_hr, 0),
+        num(r.avg_cadence, 0),
+        num(r.avg_power, 0),
         num(r.elevation_gain_m, 0),
         // m/km like the run detail (#2229): climbPerKm → routeGrade; empty without gain, distance or under 1 km
         num(climbPerKm(r.elevation_gain_m, r.distance_m), 1),

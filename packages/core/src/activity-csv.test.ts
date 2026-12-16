@@ -21,7 +21,7 @@ describe("activitiesToCsv", () => {
     expect(csv.startsWith("﻿data;start (UTC);rodzaj;nazwa;")).toBe(true);
     const lines = csv.slice(1).split("\r\n");
     // 42.4 m over 10 km → 4,2 m/km (#2229)
-    expect(lines[1]).toBe("2026-11-02;2026-11-02T06:30:00.000Z;run;Rozbieganie;10,00;50:00;5:00;150;170;42;4,2;5;");
+    expect(lines[1]).toBe("2026-11-02;2026-11-02T06:30:00.000Z;run;Rozbieganie;10,00;50:00;5:00;150;170;;;42;4,2;5;");
     expect(lines[2]).toBe("");
   });
 
@@ -30,7 +30,7 @@ describe("activitiesToCsv", () => {
     const strava = { ...base, source: "strava", title: "Ze Stravy" };
     const rows = activitiesToCsv([base, strava, old]).slice(1).split("\r\n");
     expect(rows).toHaveLength(4);
-    expect(rows[1]).toBe("2026-10-01;2026-10-01T06:00:00.000Z;run;;;;;;170;;;;");
+    expect(rows[1]).toBe("2026-10-01;2026-10-01T06:00:00.000Z;run;;;;;;170;;;;;;");
     expect(rows[2]).toContain("2026-11-02");
     expect(rows.join("")).not.toContain("Stravy");
   });
@@ -42,10 +42,18 @@ describe("activitiesToCsv", () => {
 
   it("kolumna m/km (#2229): po przewyższeniu, pusta poniżej 1 km i bez danych", () => {
     expect(CSV_HEADER.indexOf("przewyższenie (m/km)")).toBe(CSV_HEADER.indexOf("przewyższenie (m)") + 1);
-    const cell = (a: Partial<CsvActivity>) => activitiesToCsv([{ ...base, ...a }]).split("\r\n")[1]!.split(";")[10];
+    const cell = (a: Partial<CsvActivity>) => activitiesToCsv([{ ...base, ...a }]).split("\r\n")[1]!.split(";")[CSV_HEADER.indexOf("przewyższenie (m/km)")];
     expect(cell({ distance_m: 9000, elevation_gain_m: 610 })).toBe("67,8");
     expect(cell({ distance_m: 800, elevation_gain_m: 30 })).toBe("");
     expect(cell({ elevation_gain_m: null })).toBe("");
+  });
+
+  it("kadencja i moc (#2237): po tętnie maks., liczby całkowite, puste bez danych", () => {
+    expect(CSV_HEADER.slice(8, 11)).toEqual(["tętno maks.", "kadencja (kroki/min)", "moc śr. (W)"]);
+    const cells = activitiesToCsv([{ ...base, avg_cadence: 171.6, avg_power: 248.2 }]).split("\r\n")[1]!.split(";");
+    expect(cells.slice(9, 11)).toEqual(["172", "248"]);
+    const empty = activitiesToCsv([{ ...base, avg_cadence: null, avg_power: Number.NaN }]).split("\r\n")[1]!.split(";");
+    expect(empty.slice(9, 11)).toEqual(["", ""]);
   });
 
   it("pusta lista = sam nagłówek", () => {
