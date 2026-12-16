@@ -30,6 +30,13 @@ describe("focusFirstInvalid", () => {
     expect(src).toContain("inputRef={dateRef}");
   });
 
+  it("own products form uses it in screen order", () => {
+    const src = readFileSync(new URL("../../../../mobile/src/components/nutrition/MyFoods.tsx", import.meta.url), "utf8");
+    expect(src).toContain('const FIELD_ORDER: readonly OwnFoodField[] = ["name", "kcal", "protein", "carbs", "fat", "serving", "piece"];');
+    expect(src).toContain("focusFirstInvalid(FIELD_ORDER, errors, inputs.current);");
+    expect(src).toContain("focusAfterErrors.current = true;");
+  });
+
   it("scroll containers do not blur the focused field on the web build (RN-web runs on-drag on every scroll)", () => {
     for (const file of ["Screen.tsx", "BottomSheet.tsx"]) {
       const src = readFileSync(new URL(`../../../../mobile/src/components/ui/${file}`, import.meta.url), "utf8");
