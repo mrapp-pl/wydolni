@@ -2,9 +2,10 @@
 // import preview (issue #2150). Pure: gets already-parsed JSON per file; no Polar API, no network.
 // The shape varies between export versions, so every field is optional and checked by hand. Polar writes local
 // times plus `timeZoneOffset` (minutes); we convert to UTC and take the day in Europe/Warsaw like every import.
+// Calories are not read: the journal has no column for them.
 // Output is the shared `ImportedWorkout`, so duplicates are found with `classifyImportedWorkouts`.
 
-import { warsawLocalDate } from "./activity-model";
+import { warsawDateTimeToIso, warsawLocalDate } from "./activity-model";
 import { HEALTH_LIMITS, type ImportedWorkout } from "./health-import";
 import { sportFromKey } from "./sport-map";
 
@@ -22,7 +23,6 @@ export interface PolarSkip {
 export interface PolarSession extends ImportedWorkout {
   title: string | null;
   maxHr: number | null;
-  kcal: number | null;
 }
 
 export interface PolarParseResult {
@@ -42,9 +42,12 @@ const num = (v: unknown): number | null => {
   return typeof n === "number" && Number.isFinite(n) ? n : null;
 };
 
-/** ISO-8601 duration `PT1H2M3.5S` (or a number of seconds / ms) → seconds. */
+/**
+ * ISO-8601 duration `PT1H2M3.5S` → seconds. Some export versions write a number instead: seconds, or milliseconds
+ * when it is longer than the longest workout we accept in seconds (`HEALTH_LIMITS.workoutSeconds.max`, 48 h).
+ */
 export function polarDurationSeconds(v: unknown): number | null {
-  if (typeof v === "number") return Number.isFinite(v) && v >= 0 ? (v > 100_000 ? v / 1000 : v) : null;
+  if (typeof v === "number") return Number.isFinite(v) && v >= 0 ? (v > HEALTH_LIMITS.workoutSeconds.max ? v / 1000 : v) : null;
   if (typeof v !== "string") return null;
   const m = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(v.trim());
   if (!m || v.trim() === "P" || v.trim() === "PT") return null;
@@ -52,7 +55,10 @@ export function polarDurationSeconds(v: unknown): number | null {
   return d! * 86_400 + h! * 3600 + mi! * 60 + s!;
 }
 
-/** Local `2026-12-01T07:00:00.000` + offset minutes → UTC ISO; a time with its own zone is taken as given. */
+/**
+ * Local `2026-12-01T07:00:00.000` + offset minutes → UTC ISO; a time with its own zone is taken as given. Without an
+ * offset the local time is read as Europe/Warsaw (the app's zone), never as UTC.
+ */
 function utcIso(local: unknown, offsetMin: number | null): string | null {
   if (typeof local !== "string") return null;
   const t = local.trim();
@@ -63,7 +69,8 @@ function utcIso(local: unknown, offsetMin: number | null): string | null {
   }
   const ms = Date.parse(`${t}Z`);
   if (!Number.isFinite(ms)) return null;
-  return new Date(ms - (offsetMin ?? 0) * 60_000).toISOString();
+  if (offsetMin === null) return warsawDateTimeToIso(t.slice(0, 10), t.slice(11, 16));
+  return new Date(ms - offsetMin * 60_000).toISOString();
 }
 
 /** Parses picked session files (name + parsed JSON, or `null` when the JSON was unreadable). */
@@ -94,12 +101,12 @@ export function parsePolarSessions(files: ReadonlyArray<{ name: string; json: un
     const distanceM = distance !== null && distance > 0 && distance <= HEALTH_LIMITS.workoutDistanceM.max ? Math.round(distance) : null;
     const avg = num(s.averageHeartRate ?? hr.avg);
     const max = num(s.maximumHeartRate ?? hr.max);
+    // HEALTH_LIMITS has one heart-rate range (30–230 bpm); it covers both the average and the maximum
     const inHr = (v: number | null) => (v !== null && v >= HEALTH_LIMITS.avgHr.min && v <= HEALTH_LIMITS.avgHr.max ? Math.round(v) : null);
     const externalId = `polar:${startIso}`;
     if (seen.has(externalId)) { skip("duplicate"); continue; }
     seen.add(externalId);
     const name = typeof s.name === "string" && s.name.trim() !== "" ? s.name.trim().slice(0, 120) : null;
-    const kcal = num(s.kiloCalories ?? first.kiloCalories);
     sessions.push({
       source: SRC,
       externalId,
@@ -111,7 +118,6 @@ export function parsePolarSessions(files: ReadonlyArray<{ name: string; json: un
       avgHr: inHr(avg),
       maxHr: inHr(max),
       title: name,
-      kcal: kcal !== null && kcal >= 0 && kcal < 20_000 ? Math.round(kcal) : null,
     });
   }
   sessions.sort((a, b) => a.startIso.localeCompare(b.startIso));

@@ -42,8 +42,8 @@ describe("parsePolarSessions (#2150)", () => {
     const r = parsePolarSessions([{ name: "training-session-b.json", json: gym }, { name: "training-session-a.json", json: run }]);
     expect(r.skipped).toEqual([]);
     expect(r.sessions).toEqual([
-      { source: "polar_export", externalId: "polar:2026-12-01T06:00:00.000Z", sport: "run", day: "2026-12-01", startIso: "2026-12-01T06:00:00.000Z", durationS: 3013, distanceM: 10012, avgHr: 151, maxHr: 172, title: "Poranny bieg", kcal: 700 },
-      { source: "polar_export", externalId: "polar:2026-12-02T17:00:00.000Z", sport: "strength", day: "2026-12-02", startIso: "2026-12-02T17:00:00.000Z", durationS: 3300, distanceM: null, avgHr: 118, maxHr: 160, title: null, kcal: null },
+      { source: "polar_export", externalId: "polar:2026-12-01T06:00:00.000Z", sport: "run", day: "2026-12-01", startIso: "2026-12-01T06:00:00.000Z", durationS: 3013, distanceM: 10012, avgHr: 151, maxHr: 172, title: "Poranny bieg" },
+      { source: "polar_export", externalId: "polar:2026-12-02T17:00:00.000Z", sport: "strength", day: "2026-12-02", startIso: "2026-12-02T17:00:00.000Z", durationS: 3300, distanceM: null, avgHr: 118, maxHr: 160, title: null },
     ]);
   });
 
@@ -71,5 +71,22 @@ describe("parsePolarSessions (#2150)", () => {
     const { sessions } = parsePolarSessions([{ name: "training-session-a.json", json: run }]);
     const c = classifyImportedWorkouts(sessions, [{ id: "r1", startedAt: "2026-12-01T06:01:00.000Z", distanceM: 10000 }]);
     expect(c.rows).toEqual([{ externalId: "polar:2026-12-01T06:00:00.000Z", status: "duplicate", matchId: "r1" }]);
+  });
+});
+
+describe("review fixes on #2150", () => {
+  it("without a time-zone offset the local time is Warsaw time (winter and summer), not UTC", () => {
+    const r = parsePolarSessions([
+      { name: "training-session-w.json", json: { sport: "RUNNING", startTime: "2026-12-01T07:00:00.000", duration: "PT30M" } },
+      { name: "training-session-s.json", json: { sport: "RUNNING", startTime: "2026-07-01T23:30:00.000", duration: "PT30M" } },
+    ]);
+    expect(r.sessions.map((s) => [s.startIso, s.day])).toEqual([
+      ["2026-07-01T21:30:00.000Z", "2026-07-01"],
+      ["2026-12-01T06:00:00.000Z", "2026-12-01"],
+    ]);
+  });
+  it("numbers as durations: seconds up to 48 h, milliseconds above", () => {
+    expect(polarDurationSeconds(150_000)).toBe(150_000);
+    expect(polarDurationSeconds(3_600_000)).toBe(3600);
   });
 });
