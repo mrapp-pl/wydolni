@@ -1,5 +1,6 @@
 // Shared CSV helpers for the import mappers (nutrition, wellness). Pure, no I/O. Not part of the public index.
 
+import { warsawLocalDate } from "./activity-model";
 import { isIsoDate } from "./calendar";
 
 /** Małe litery, bez polskich znaków i interpunkcji — porównanie nagłówków i pór posiłku. */
@@ -74,13 +75,20 @@ export function parseNumber(raw: string): number | null {
   return Number(t.replace(",", "."));
 }
 
-/** Dzień z `YYYY-MM-DD`, `DD.MM.YYYY` lub `DD/MM/YYYY` (europejska kolejność); nic poza tym. */
+/** Dzień z `YYYY-MM-DD`, `DD.MM.YYYY` lub `DD/MM/YYYY` (europejska kolejność); znacznik czasu ze strefą → dzień w Europe/Warsaw. */
 export function parseDay(raw: string): string | null {
   const t = raw.trim();
   let iso: string | null = null;
   const a = /^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/.exec(t);
   const b = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(t);
-  if (a) iso = `${a[1]}-${a[2]}-${a[3]}`;
+  // A timestamp with a zone (`…T23:30:00Z`, `+01:00`) belongs to its Warsaw day, not to the date written in it.
+  if (a && /(Z|[+-]\d{2}(:?\d{2})?)$/i.test(t) && /[T ]\d{2}:\d{2}/.test(t)) {
+    try {
+      iso = warsawLocalDate(t.replace(" ", "T"));
+    } catch {
+      return null;
+    }
+  } else if (a) iso = `${a[1]}-${a[2]}-${a[3]}`;
   else if (b) iso = `${b[3]}-${(b[2] ?? "").padStart(2, "0")}-${(b[1] ?? "").padStart(2, "0")}`;
   return iso !== null && isIsoDate(iso) ? iso : null;
 }

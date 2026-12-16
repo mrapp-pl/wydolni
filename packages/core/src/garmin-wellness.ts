@@ -57,7 +57,8 @@ function toIso(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const s = v.trim().replace(" ", "T");
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return null;
-  const withZone = /(Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s}Z`;
+  // `+01` (hours only) is a valid offset too; no zone = UTC (the *GMT fields of the export).
+  const withZone = /(Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : /[+-]\d{2}$/.test(s) ? `${s}:00` : `${s}Z`;
   const ms = Date.parse(withZone);
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
