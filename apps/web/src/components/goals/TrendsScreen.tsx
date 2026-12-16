@@ -20,7 +20,7 @@ import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { easyRunEffort } from "@wydolni/core/easy-run-effort";
 import { getUnit } from "@wydolni/core/catalog";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
-import { weekLoadVsIntake } from "@wydolni/core/week-load-intake";
+import { WEEK_LOAD_INTAKE, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useConsents } from "@/components/legal/useConsents";
@@ -39,6 +39,7 @@ import { type ChartSeries, TrendChart } from "./TrendChart";
 import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
+import { useWeeklyEasyShare } from "./useWeeklyEasyShare";
 import { SleepNightsStrip } from "./SleepNightsStrip";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
@@ -63,6 +64,11 @@ export function TrendsScreen() {
   const { data, today, error, reload } = useLocalData(load);
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
+  // Udział spokojnego biegania w 8 tygodniach tabeli (#2171) — te same poniedziałki co `weekLoadVsIntake`.
+  const easyPcts = useWeeklyEasyShare(
+    today ? Array.from({ length: WEEK_LOAD_INTAKE.weeks }, (_, i) => addDays(startOfWeek(today), -7 * (WEEK_LOAD_INTAKE.weeks - 1 - i))) : [],
+    today ?? "",
+  );
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   const days = consentScopedDays(data.days, grantedFrom(states));
@@ -410,7 +416,7 @@ export function TrendsScreen() {
 
       <WeightTrendCard model={weightCard} today={today} />
       {intakeWeight.show ? <IntakeWeightCard line={intakeWeight} /> : null}
-      <WeekLoadIntakeCard rows={weekLoad} />
+      <WeekLoadIntakeCard rows={weekLoad} easyPcts={easyPcts} />
 
       <Card className="flex flex-col gap-2" data-testid="patterns-card">
         <details className="group">

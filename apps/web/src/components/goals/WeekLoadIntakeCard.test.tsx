@@ -37,3 +37,26 @@ describe("WeekLoadIntakeCard (#1855)", () => {
     expect(html).toContain("Nie mówi, co z czego wynika");
   });
 });
+
+describe("WeekLoadIntakeCard — easy-running column (#2171)", () => {
+  const weeks = ["2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"];
+  const rows = weeks.map((w, i) => row({ weekStart: w, current: i === weeks.length - 1, partial: i === weeks.length - 1 }));
+
+  it("no column without heart-rate weeks; table unchanged", () => {
+    const html = renderToStaticMarkup(<WeekLoadIntakeCard rows={rows} easyPcts={weeks.map(() => null)} />);
+    expect(html).not.toContain("Spokojnie");
+  });
+
+  it("column with percentages and a dash for weeks without heart rate; drop sentence when clearly lower", () => {
+    const html = renderToStaticMarkup(<WeekLoadIntakeCard rows={rows} easyPcts={[85, 82, 84, null, 75, 72, 70, 40]} />);
+    expect(html).toContain("Spokojnie");
+    expect(html).toContain("85%");
+    expect(html).toContain("W ostatnich 3 pełnych tygodniach spokojne bieganie to średnio 72% czasu z tętnem, wcześniej 84%.");
+  });
+
+  it("no sentence when the share stays steady", () => {
+    const html = renderToStaticMarkup(<WeekLoadIntakeCard rows={rows} easyPcts={[80, 80, 80, 80, 78, 79, 80, 50]} />);
+    expect(html).toContain("80%");
+    expect(html).not.toContain("W ostatnich 3 pełnych tygodniach");
+  });
+});

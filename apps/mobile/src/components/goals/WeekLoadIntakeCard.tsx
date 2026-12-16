@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
+import { easyShareDrop } from "@wydolni/core/week-easy-share";
 import type { WeekLoadRow } from "@wydolni/core/week-load-intake";
 import { borderWidth, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -17,10 +18,13 @@ const signed = (v: number) =>
  * Last 8 weeks side by side (same core rows as the web table): run, average intake, weight-trend change. Collapsed by
  * default; each week is a stacked block (no columns), so nothing overflows at 360 px or large font. Own data only.
  */
-export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
+export function WeekLoadIntakeCard({ rows, easyPcts = null }: { rows: WeekLoadRow[]; easyPcts?: readonly (number | null)[] | null }) {
   const { c } = useAppTheme();
   const [open, setOpen] = useState(false);
   if (rows.length < 2) return null;
+  // Wiersz „Spokojnie” tylko wtedy, gdy któryś tydzień ma biegi z tętnem (#2171); te same liczby co w panelu.
+  const easy = easyPcts && easyPcts.length === rows.length && easyPcts.some((p) => p !== null) ? easyPcts : null;
+  const drop = easy ? easyShareDrop(easy, rows[rows.length - 1]?.current ?? true) : null;
   const dash = t("goals.trends.weekLoad.none");
   return (
     <Card testID="week-load-table">
@@ -40,7 +44,8 @@ export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
           <AppText variant="caption" tone="muted">
             {t("goals.trends.weekLoad.caption")}
           </AppText>
-          {rows.map((r) => {
+          {drop ? <AppText>{t("goals.trends.weekLoad.easyDrop", { from: drop.fromPct, to: drop.toPct })}</AppText> : null}
+          {rows.map((r, i) => {
             const weekLabel = `${t("goals.trends.weekLoad.colWeek")} ${dayMonth(r.weekStart)}`;
             return (
               <View
@@ -61,12 +66,18 @@ export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
                 <AppText>{`${t("goals.trends.weekLoad.colRun")}: ${fmt(r.runKm, 1)} km · ${r.runMinutes} min`}</AppText>
                 <AppText>{`${t("goals.trends.weekLoad.colKcal")}: ${r.avgKcal !== null ? fmt(r.avgKcal, 0) : dash}`}</AppText>
                 <AppText>{`${t("goals.trends.weekLoad.colWeight")}: ${r.weightTrendDeltaKg !== null ? signed(r.weightTrendDeltaKg) : dash}`}</AppText>
+                {easy ? <AppText>{`${t("goals.trends.weekLoad.colEasy")}: ${easy[i] !== null && easy[i] !== undefined ? `${easy[i]}%` : dash}`}</AppText> : null}
               </View>
             );
           })}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.weekLoad.legend")}
           </AppText>
+          {easy ? (
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.weekLoad.easyLegend")}
+            </AppText>
+          ) : null}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.weekLoad.note")}
           </AppText>

@@ -11,7 +11,12 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
-import { weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
+import { WEEK_LOAD_INTAKE, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
+import { weeklyEasyShare } from "@wydolni/core/week-easy-share";
+import { timeInHrBands } from "@wydolni/core/activity-analysis";
+import { isRunLike } from "@wydolni/core/activity-model";
+import { athleteZones } from "@wydolni/core/athlete";
+import { athleteInputFromZones, createProfileRepo } from "@wydolni/data/profile";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
@@ -47,6 +52,27 @@ import { TextLink } from "@/components/ui/TextLink";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
 const activitiesRepo = createActivitiesRepo(store);
+const profileRepo = createProfileRepo(store);
+
+/**
+ * Udział spokojnego biegania w tygodniach tabeli 8 tygodni (#2171): biegi bez wierszy Stravy, tętno ze strumieni,
+ * strefy z profilu; liczy core. Kolumna jest dodatkiem, więc błąd strumienia daje brak kolumny, nie pusty ekran.
+ */
+async function easyShareFor(activities: Awaited<ReturnType<typeof activitiesRepo.list>>, today: string): Promise<(number | null)[] | null> {
+  const starts = Array.from({ length: WEEK_LOAD_INTAKE.weeks }, (_, i) => addDays(startOfWeek(today), -7 * (WEEK_LOAD_INTAKE.weeks - 1 - i)));
+  const from = starts[0]!;
+  const to = addDays(starts[starts.length - 1]!, 6);
+  const runs = activities.filter((a) => a.source !== "strava" && isRunLike(a.sport) && a.local_date >= from && a.local_date <= to);
+  if (runs.length === 0) return null;
+  try {
+    const zonesRow = await profileRepo.current(today);
+    const set = athleteZones(zonesRow ? (athleteInputFromZones(zonesRow) ?? {}) : {}).hr;
+    const streams = await Promise.all(runs.map((a) => activitiesRepo.getStream(a.id)));
+    return weeklyEasyShare(starts, runs.map((a, i) => ({ date: a.local_date, zones: streams[i] ? timeInHrBands(streams[i]!.samples, set) : null })));
+  } catch {
+    return null;
+  }
+}
 
 async function load(today: string) {
   const weekStart = startOfWeek(today);
@@ -58,7 +84,8 @@ async function load(today: string) {
     activitiesRepo.list(),
     planRepos.plan.executedRuns(addDays(today, -400), today),
   ]);
-  return { ...trends, runs, planRows, activities, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  const easyPcts = await easyShareFor(activities, today);
+  return { ...trends, runs, planRows, activities, monthRuns, easyPcts, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -191,7 +218,7 @@ function TrendsScreen() {
           <AppText>{t("goals.trends.weekLoad.line", { km: fmt(loadLine.runKm, 1), minutes: loadLine.runMinutes, kcal: fmt(loadLine.avgKcal, 0), days: loadLine.kcalDays })}</AppText>
         </Card>
       ) : null}
-      <WeekLoadIntakeCard rows={loadRows} />
+      <WeekLoadIntakeCard rows={loadRows} easyPcts={data.easyPcts} />
       {deltas.length > 0 ? (
         <Card>
           <AppText variant="title">{t("goals.trends.deltas.title")}</AppText>
