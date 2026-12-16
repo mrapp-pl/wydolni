@@ -17,6 +17,24 @@ import { strengthRepo } from "./data";
 
 const EDITOR_HREF = "/app/trener/silowy";
 
+/** Where the view reads from: the own local/synced plan, or a linked athlete's plan (coach, read-only plus reply). */
+export interface ExecutionSource {
+  listPrograms(): Promise<StrengthProgram[]>;
+  load(programId: string): Promise<LoadedProgram | null>;
+  /** Saves the coach's reply for one exercise; false when the write was refused (no access). */
+  reply(prescriptionId: string, exerciseLogId: string, text: string): Promise<boolean>;
+}
+
+/** The signed-in user's own plan (self-coached). */
+export const ownExecutionSource: ExecutionSource = {
+  listPrograms: () => strengthRepo().listPrograms(),
+  load: (id) => strengthRepo().load(id),
+  reply: async (prescriptionId, _logId, text) => {
+    await strengthRepo().setCoachReply(prescriptionId, text);
+    return true;
+  },
+};
+
 const TONE_BADGE: Record<ExecutionTone, BadgeTone> = { pending: "muted", ok: "ok", changed: "warn", skipped: "neutral" };
 const TONE_BORDER: Record<ExecutionTone, string> = {
   pending: "border-line",
@@ -30,11 +48,10 @@ interface Loaded {
   program: LoadedProgram | null;
 }
 
-async function loadAll(programId: string | null): Promise<Loaded> {
-  const repo = strengthRepo();
-  const programs = await repo.listPrograms();
+async function loadAll(source: ExecutionSource, programId: string | null): Promise<Loaded> {
+  const programs = await source.listPrograms();
   const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
-  return { programs, program: id ? await repo.load(id) : null };
+  return { programs, program: id ? await source.load(id) : null };
 }
 
 const isHttpUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim());
@@ -65,10 +82,10 @@ function setLine(set: StrengthSetLog): string {
   return t("strength.execution.setLine", { n: set.setNo, side, reps, load, rir });
 }
 
-export function StrengthExecution() {
+export function StrengthExecution({ source = ownExecutionSource, editorHref = EDITOR_HREF }: { source?: ExecutionSource; editorHref?: string | null } = {}) {
   const [programId, setProgramId] = useState<string | null>(null);
   const [week, setWeek] = useState<number | null>(null);
-  const { data, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  const { data, error, reload } = useLocalData(() => loadAll(source, programId), programId ?? "");
 
   if (error) {
     return (
@@ -86,17 +103,19 @@ export function StrengthExecution() {
         variant="page"
         title={t("strength.execution.emptyTitle")}
         text={t("strength.execution.emptyText")}
-        action={<ButtonLink href={EDITOR_HREF}>{t("strength.execution.emptyAction")}</ButtonLink>}
+        action={editorHref ? <ButtonLink href={editorHref}>{t("strength.execution.emptyAction")}</ButtonLink> : undefined}
       />
     );
   }
-  return <WeekView key={data.program.program.id} loaded={data.program} programs={data.programs} week={week} setWeek={setWeek} pick={(id) => { setProgramId(id); setWeek(null); }} reload={reload} />;
+  return <WeekView key={data.program.program.id} loaded={data.program} programs={data.programs} source={source} editorHref={editorHref} week={week} setWeek={setWeek} pick={(id) => { setProgramId(id); setWeek(null); }} reload={reload} />;
 }
 
 function WeekView({
-  loaded, programs, week, setWeek, pick, reload,
+  loaded, programs, source, editorHref, week, setWeek, pick, reload,
 }: {
   loaded: LoadedProgram;
+  source: ExecutionSource;
+  editorHref: string | null;
   programs: StrengthProgram[];
   week: number | null;
   setWeek: (n: number) => void;
@@ -123,7 +142,7 @@ function WeekView({
         ) : (
           <p className="text-lg font-semibold text-ink">{loaded.program.title}</p>
         )}
-        <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.execution.editor")}</ButtonLink>
+        {editorHref ? <ButtonLink href={editorHref} variant="secondary">{t("strength.execution.editor")}</ButtonLink> : null}
       </div>
 
       <div role="group" aria-label={t("strength.execution.weeks")} className="flex flex-wrap gap-2">
@@ -152,7 +171,7 @@ function WeekView({
           <SectionTitle size="lg">{t("strength.execution.sessionLabel", { label: session.label })}</SectionTitle>
           <ul className="mt-3 flex flex-col gap-3">
             {executionRows(items).map((row) => (
-              <ExerciseRow key={row.prescription.id} row={row} onSaved={reload} />
+              <ExerciseRow key={row.prescription.id} row={row} source={source} onSaved={reload} />
             ))}
           </ul>
         </Card>
@@ -161,11 +180,12 @@ function WeekView({
   );
 }
 
-function ExerciseRow({ row, onSaved }: { row: ExecutionRow; onSaved: () => void }) {
+function ExerciseRow({ row, source, onSaved }: { row: ExecutionRow; source: ExecutionSource; onSaved: () => void }) {
   const { prescription: rx, log, comparison } = row;
   const id = useId();
   const [reply, setReply] = useState(log?.coachReply ?? "");
   const [saved, setSaved] = useState(false);
+  const [refused, setRefused] = useState(false);
   const planLine = formatPrescription({ repsText: rx.repsText, sets: rx.sets, rir: rx.rir, tempo: rx.tempo, restText: rx.restText });
   const loadLine = rx.loadText.trim() === "" ? "" : ` · ${formatLoad(rx.loadText)}`;
   const doneSets = (log?.sets ?? []).filter((s) => s.done).sort((a, b) => a.setNo - b.setNo);
@@ -173,9 +193,11 @@ function ExerciseRow({ row, onSaved }: { row: ExecutionRow; onSaved: () => void 
   const hasNote = (log?.athleteNote.trim() ?? "") !== "";
 
   async function save() {
-    await strengthRepo().setCoachReply(rx.id, reply.trim());
-    setSaved(true);
-    onSaved();
+    if (log === null) return;
+    const done = await source.reply(rx.id, log.id, reply.trim());
+    setRefused(!done);
+    setSaved(done);
+    if (done) onSaved();
   }
 
   return (
@@ -219,7 +241,7 @@ function ExerciseRow({ row, onSaved }: { row: ExecutionRow; onSaved: () => void 
           />
           <div className="flex flex-wrap items-center gap-3">
             <Button size="sm" variant="secondary" disabled={reply.trim() === (log.coachReply ?? "").trim()} onClick={() => void save()}>{t("strength.execution.replySave")}</Button>
-            <p className="min-h-5 text-sm text-muted" aria-live="polite">{saved ? t("strength.execution.replySaved") : ""}</p>
+            <p className="min-h-5 text-sm text-muted" aria-live="polite">{refused ? t("strength.execution.replyRefused") : saved ? t("strength.execution.replySaved") : ""}</p>
           </div>
         </div>
       ) : null}
