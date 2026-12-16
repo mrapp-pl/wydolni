@@ -116,6 +116,10 @@ export const plNutrition = {
     unknown: "brak danych",
     dismiss: "Ukryj na dziś",
   },
+  preSession: {
+    line: "Przed mocnym treningiem o {time}: {carbs} g węglowodanów w posiłkach zjedzonych 1–4 h wcześniej.",
+    untimed: "Posiłki bez godziny nie są wliczone: {n}.",
+  },
   target: {
     title: "Bilans dnia",
     goal: "Cel",

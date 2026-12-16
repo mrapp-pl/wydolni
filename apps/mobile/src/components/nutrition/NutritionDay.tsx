@@ -24,6 +24,8 @@ import {
 } from "@wydolni/data/nutrition";
 import { fuelHintForDay } from "@wydolni/data/fuel-hint";
 import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
+import { preSessionCarbsForDay } from "@wydolni/data/pre-session-carbs-hint";
+import { formatClockMinutes } from "@wydolni/core/daylight";
 import { proteinSpreadOf } from "@wydolni/data/protein-spread";
 import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
@@ -367,6 +369,7 @@ export function NutritionDay() {
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
   const fuelHint = fuelHintForDay(data, resolved, meals);
   const recoveryNote = recoveryMealForDay(data, resolved, meals);
+  const preSession = preSessionCarbsForDay(data, meals);
 
   return (
     <Screen
@@ -414,6 +417,12 @@ export function NutritionDay() {
             target: fmt(fuelHint.carbsTargetG, 0),
           })}
         />
+      ) : null}
+      {preSession ? (
+        <AppText variant="caption" tone="muted" testID="pre-session-carbs">
+          {t("nutrition.preSession.line", { time: formatClockMinutes(preSession.sessionStartMin), carbs: fmt(preSession.carbsG, 0) })}
+          {preSession.untimedMeals > 0 ? ` ${t("nutrition.preSession.untimed", { n: preSession.untimedMeals })}` : ""}
+        </AppText>
       ) : null}
       {recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={recoveryNote} day={day} /> : null}
 

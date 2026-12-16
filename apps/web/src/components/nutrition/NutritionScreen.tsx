@@ -16,6 +16,7 @@ import { wantsMealFocus } from "./focus-link";
 import { BackfillCard } from "./BackfillCard";
 import { DateNav } from "./DateNav";
 import { DayTargetCard, FuelHintLine } from "./DayTargetCard";
+import { PreSessionLine } from "./PreSessionLine";
 import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { ExportCard } from "./ExportCard";
 import { CsvImportCard } from "./CsvImportCard";
@@ -106,6 +107,7 @@ export function NutritionScreen() {
             {!data.settings ? <SettingsCard settings={null} profile={data.profile} day={day} repos={repos} onSaved={reload} /> : null}
             <DayTargetCard key={`target-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
             {model.fuelHint ? <FuelHintLine hint={model.fuelHint} /> : null}
+            {model.preSession ? <PreSessionLine value={model.preSession} /> : null}
             {model.recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={model.recoveryNote} day={day} /> : null}
             <MealsCard
               key={`meals-${day}`}
