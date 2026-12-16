@@ -110,7 +110,18 @@ export function YearScreen() {
                 <Metric key={s.label} label={s.label} value={s.value} />
               ))}
             </MetricList>
-            {r.longestRun ? <p className="text-sm text-muted">{dayMonth(r.longestRun.date)} — {t("journal.year.longest")}</p> : null}
+            {r.longestRun ? (
+              <p className="text-sm text-muted">
+                {r.longestRun.id ? (
+                  <Link href={`/app/dziennik/${r.longestRun.id}`} className="underline">
+                    {dayMonth(r.longestRun.date)}
+                  </Link>
+                ) : (
+                  dayMonth(r.longestRun.date)
+                )}{" "}
+                — {t("journal.year.longest")}
+              </p>
+            ) : null}
             {r.biggestClimb ? (
               <p className="text-sm text-muted">
                 {r.biggestClimb.id ? (

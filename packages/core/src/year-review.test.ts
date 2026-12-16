@@ -34,7 +34,7 @@ describe("yearReview", () => {
       hours: 6.3,
       elevationM: 40,
       activeDays: 5,
-      longestRun: { km: 21.1, date: "2026-01-19" },
+      longestRun: { km: 21.1, date: "2026-01-19", id: null },
       bestMonth: { month: 1, km: 39.1 },
       longestWeekStreak: 3,
       previousRunKm: 10,
@@ -59,6 +59,12 @@ describe("yearReview", () => {
     );
     expect(r.biggestClimb).toEqual({ gainM: 320, date: "2026-02-01", id: "b" });
     expect(yearReview([act("2026-04-01", 10, 60)], 2026).biggestClimb).toBeNull();
+  });
+
+  it("najdłuższy bieg niesie id wpisu do otwarcia (#2226), null bez id", () => {
+    const r = yearReview([act("2026-03-01", 10, 60, { id: "short" }), act("2026-03-08", 21, 120, { id: "long" })], 2026);
+    expect(r.longestRun).toEqual({ km: 21, date: "2026-03-08", id: "long" });
+    expect(yearReview([act("2026-03-08", 21, 120)], 2026).longestRun?.id).toBeNull();
   });
 
   it("pusty rok i lata do wyboru (bez lat tylko ze Stravy)", () => {

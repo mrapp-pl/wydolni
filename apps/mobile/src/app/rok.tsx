@@ -29,6 +29,7 @@ const monthName = (m: number) => t(`plan.monthName.m${m}` as MessageKey);
 /** „Twój rok” na telefonie: tylko do odczytu, prywatne, bez udostępniania. Liczby z `@wydolni/core/year-review` (bez Stravy). */
 export default function YearRoute() {
   const router = useRouter();
+  const openRun = (id: string) => () => router.push({ pathname: "/dziennik/[id]", params: { id } });
   const { rows, failed, retry, refresh, refreshing } = useActivities();
   const [picked, setPicked] = useState<number | null>(null);
   if (!rows) {
@@ -73,8 +74,26 @@ export default function YearRoute() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: space.md }}>
               <Stat grid label={t("journal.year.runs")} value={String(r.runs)} />
               <Stat grid label={t("journal.year.hours")} value={fmt(r.hours, 0)} />
-              {r.longestRun ? <Stat grid label={t("journal.year.longest")} value={formatKm(r.longestRun.km)} unit="km" hint={dayMonth(r.longestRun.date)} /> : null}
-              {r.biggestClimb ? <Stat grid label={t("journal.year.biggestClimb")} value={fmt(r.biggestClimb.gainM, 0)} unit="m" hint={dayMonth(r.biggestClimb.date)} /> : null}
+              {r.longestRun ? (
+                <Stat
+                  grid
+                  label={t("journal.year.longest")}
+                  value={formatKm(r.longestRun.km)}
+                  unit="km"
+                  hint={dayMonth(r.longestRun.date)}
+                  onPress={r.longestRun.id ? openRun(r.longestRun.id) : undefined}
+                />
+              ) : null}
+              {r.biggestClimb ? (
+                <Stat
+                  grid
+                  label={t("journal.year.biggestClimb")}
+                  value={fmt(r.biggestClimb.gainM, 0)}
+                  unit="m"
+                  hint={dayMonth(r.biggestClimb.date)}
+                  onPress={r.biggestClimb.id ? openRun(r.biggestClimb.id) : undefined}
+                />
+              ) : null}
               {r.bestMonth ? <Stat grid label={t("journal.year.bestMonth")} value={monthName(r.bestMonth.month)} /> : null}
               <Stat grid label={t("journal.year.streak")} value={String(r.longestWeekStreak)} />
               {r.elevationM > 0 ? <Stat grid label={t("journal.year.elevation")} value={fmt(r.elevationM, 0)} /> : <Stat grid label={t("journal.year.activeDays")} value={String(r.activeDays)} />}
