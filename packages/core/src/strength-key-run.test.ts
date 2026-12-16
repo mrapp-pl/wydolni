@@ -21,7 +21,7 @@ describe("isHeavyStrengthSession", () => {
     expect(isHeavyStrengthSession(sets(10, 1, false))).toBe(false);
   });
 
-  it("brak RIR = nie ciężka (nie zgadujemy)", () => {
+  it("brak RIR w serii (bez planu) = nie ciężka — RIR z planu dokłada strengthDaysFromLogs", () => {
     expect(isHeavyStrengthSession(sets(12, null))).toBe(false);
     expect(isHeavyStrengthSession([...sets(7, 2), ...sets(5, null)])).toBe(false);
   });
@@ -44,6 +44,21 @@ describe("strengthDaysFromLogs", () => {
       { date: "2026-12-10", heavy: true },
       { date: "2026-12-12", heavy: false },
     ]);
+  });
+});
+
+describe("serie odhaczone „jak w planie” (rir: null) biorą RIR z planu", () => {
+  it("przysiad 4×5 @ RIR 1 + RDL 4×6 @ RIR 2 odhaczone jak w planie = ciężka", () => {
+    const days = strengthDaysFromLogs([
+      { loggedAt: "2026-12-10T17:00:00Z", sets: sets(4, null), plannedRir: 1 },
+      { loggedAt: "2026-12-10T17:30:00Z", sets: sets(4, null), plannedRir: 2 },
+    ]);
+    expect(days).toEqual([{ date: "2026-12-10", heavy: true }]);
+  });
+
+  it("zapisany RIR wygrywa z planem; bez RIR w planie i w serii nie jest ciężka", () => {
+    expect(strengthDaysFromLogs([{ loggedAt: "2026-12-10T17:00:00Z", sets: sets(8, 4), plannedRir: 1 }])[0]?.heavy).toBe(false);
+    expect(strengthDaysFromLogs([{ loggedAt: "2026-12-10T17:00:00Z", sets: sets(8, null), plannedRir: null }])[0]?.heavy).toBe(false);
   });
 });
 

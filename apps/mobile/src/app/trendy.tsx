@@ -64,7 +64,7 @@ async function load(today: string) {
     // Zapis serii — do obserwacji „ciężka siłownia dzień przed akcentem” (#2102).
     strengthRepo.history(),
   ]);
-  const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => h.log)).filter((d) => d.date >= addDays(today, -14));
+  const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
   return { ...trends, runs, planRows, activities, monthRuns, strengthDays, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 

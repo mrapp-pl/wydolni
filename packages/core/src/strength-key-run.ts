@@ -34,6 +34,8 @@ export interface StrengthLogLike {
   /** chwila zapisu (ISO) — dzień liczony lokalnie w Europe/Warsaw */
   loggedAt: string;
   sets: readonly StrengthSetLike[];
+  /** RIR z planu: seria odhaczona „jak w planie” ma `rir: null` i znaczy właśnie ten RIR */
+  plannedRir?: number | null;
 }
 
 export interface StrengthDay {
@@ -41,14 +43,18 @@ export interface StrengthDay {
   heavy: boolean;
 }
 
-/** Dni z zapisem siłowni (lokalnie) i czy były ciężkie — serie z wszystkich ćwiczeń dnia razem. */
+/**
+ * Dni z zapisem siłowni (lokalnie) i czy były ciężkie — serie z wszystkich ćwiczeń dnia razem.
+ * Seria bez własnego RIR (odhaczona „jak w planie”) bierze RIR z planu; bez RIR w planie i w serii nie jest „ciężka”.
+ */
 export function strengthDaysFromLogs(logs: readonly StrengthLogLike[]): StrengthDay[] {
   const byDay = new Map<string, StrengthSetLike[]>();
   for (const log of logs) {
     if (!log.sets.some((s) => s.done)) continue;
     const day = warsawLocalDate(log.loggedAt);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
-    byDay.set(day, [...(byDay.get(day) ?? []), ...log.sets]);
+    const sets = log.sets.map((s) => (s.rir === null && typeof log.plannedRir === "number" ? { ...s, rir: log.plannedRir } : s));
+    byDay.set(day, [...(byDay.get(day) ?? []), ...sets]);
   }
   return [...byDay.entries()]
     .map(([date, sets]) => ({ date, heavy: isHeavyStrengthSession(sets) }))
