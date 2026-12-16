@@ -13,6 +13,8 @@ export interface YearActivity {
   durationS: number;
   elevationGainM: number | null;
   source: string;
+  /** journal row id, only for linking inside the app (never drawn on the share image) */
+  id?: string;
 }
 
 export interface YearReview {
@@ -26,6 +28,8 @@ export interface YearReview {
   elevationM: number;
   activeDays: number;
   longestRun: { km: number; date: string } | null;
+  /** the run with the most climbing that year (#2223); ties → the earlier one; null without elevation data */
+  biggestClimb: { gainM: number; date: string; id: string | null } | null;
   /** miesiąc 1–12 z największą liczbą km biegu */
   bestMonth: { month: number; km: number } | null;
   monthlyKm: number[];
@@ -48,6 +52,12 @@ export function yearReview(activities: readonly YearActivity[], year: number): Y
   const monthlyKm = Array.from({ length: 12 }, () => 0);
   for (const r of runs) monthlyKm[Number(r.date.slice(5, 7)) - 1]! += r.distanceKm;
   const longest = runs.reduce<YearActivity | null>((best, r) => (best === null || r.distanceKm > best.distanceKm ? r : best), null);
+  const climb = runs.reduce<YearActivity | null>((best, r) => {
+    const gain = r.elevationGainM;
+    if (gain === null || !Number.isFinite(gain) || gain <= 0) return best;
+    if (best === null || gain > (best.elevationGainM ?? 0) || (gain === best.elevationGainM && r.date < best.date)) return r;
+    return best;
+  }, null);
   const bestIdx = monthlyKm.reduce((best, km, i) => (km > monthlyKm[best]! ? i : best), 0);
 
   // Seria tygodni: kolejne poniedziałki z biegiem (tydzień przechodzący przez Nowy Rok liczy się, jeśli bieg był w tym roku).
@@ -73,6 +83,7 @@ export function yearReview(activities: readonly YearActivity[], year: number): Y
     elevationM: Math.round(inYear.reduce((s, a) => s + (a.elevationGainM ?? 0), 0)),
     activeDays: new Set(inYear.map((a) => a.date)).size,
     longestRun: longest ? { km: round1(longest.distanceKm), date: longest.date } : null,
+    biggestClimb: climb ? { gainM: Math.round(climb.elevationGainM ?? 0), date: climb.date, id: climb.id ?? null } : null,
     bestMonth: runs.length > 0 ? { month: bestIdx + 1, km: round1(monthlyKm[bestIdx]!) } : null,
     monthlyKm: monthlyKm.map(round1),
     longestWeekStreak: longestStreak,
