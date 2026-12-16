@@ -17,6 +17,7 @@ import {
   type StrengthSide,
 } from "@wydolni/core/strength";
 import { searchForm } from "@wydolni/core/strength-catalog";
+import { historyLoggedAt, historyPrescription, historyWeekNumber, type HistorySession } from "@wydolni/core/strength-history-csv";
 import type { LibraryEntry, LibraryEntryInput } from "@wydolni/core/strength-library";
 import { localCollection, type BaseRow, type CollectionOptions } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -203,8 +204,57 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
   return {
     programs, sessions, prescriptions, exerciseLogs, setLogs,
 
+    /**
+     * Gym history from a Strong / Hevy export (#2177) as logged sessions of one archived program titled `title`
+     * (reused on a second import). Only existing columns; dates come from the file (`logged_at` at noon in Warsaw).
+     * A session with the same day and workout name already in that program is skipped, so importing twice is safe.
+     */
+    async importHistory(title: string, history: readonly HistorySession[]): Promise<{ added: number; skipped: number }> {
+      const first = history[0]?.date;
+      if (!first) return { added: 0, skipped: 0 };
+      const existing = (await programs.list((p) => p.title === title.trim() && p.status === "archived"))[0];
+      const program =
+        existing ??
+        (await programs.insert({ athlete_id: LOCAL_USER_ID, author_id: LOCAL_USER_ID, title: title.trim(), starts_on: first, weeks: 1, status: "archived", notes: "" }));
+      const known = await sessionsOf(program.id);
+      const base = existing?.starts_on ?? first;
+      let added = 0;
+      let skipped = 0;
+      for (const h of history) {
+        const label = h.workout.trim().slice(0, 40) || "—";
+        if (known.some((s) => s.planned_on === h.date && s.label === label)) {
+          skipped++;
+          continue;
+        }
+        const week = Math.max(1, historyWeekNumber(base, h.date));
+        const position = known.filter((s) => s.week === week).length + 1;
+        const session = await sessions.insert({ program_id: program.id, week, label, position, planned_on: h.date });
+        known.push(session);
+        for (const [i, e] of h.exercises.entries()) {
+          const rx = historyPrescription(e);
+          const p = await prescriptions.insert({
+            session_id: session.id, position: i + 1, exercise: rx.exercise, catalog_key: rx.catalogKey, reps_text: rx.repsText, sets: rx.sets,
+            rir: "", tempo: "", rest_text: "", load_text: rx.loadText, coach_comment: "", video_url: "", optional: false,
+          });
+          const log = await exerciseLogs.insert({
+            prescription_id: p.id, athlete_id: LOCAL_USER_ID, status: "done", substitute: "", athlete_note: "", coach_reply: "", logged_at: historyLoggedAt(h.date),
+          });
+          for (const [n, set] of e.sets.entries()) {
+            await setLogs.insert({
+              exercise_log_id: log.id, set_no: n + 1, side: null, reps_done: set.reps, distance_m: set.distanceM, load_kg: set.loadKg, rir: set.rir, done: true,
+            });
+          }
+        }
+        added++;
+      }
+      const lastWeek = Math.max(1, ...known.map((s) => s.week));
+      if (lastWeek !== program.weeks) await programs.update(program.id, { weeks: lastWeek });
+      return { added, skipped };
+    },
+
     // ----- trener: plan -----
-    listPrograms: async () => (await programs.list()).map(toProgram),
+    /** Plans to show (editor, session, Today, calendar). Archived programs — e.g. imported history — stay out; their logs still feed `history()`. */
+    listPrograms: async () => (await programs.list((p) => p.status !== "archived")).map(toProgram),
 
     createProgram(input: ProgramInput): Promise<StrengthProgramRow> {
       return programs.insert({

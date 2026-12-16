@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { formatKg, formatLoad, formatPrescription, executionRows, weekExecutionSummary, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
@@ -13,6 +14,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Screen } from "@/components/ui/Screen";
+import { TextLink } from "@/components/ui/TextLink";
 import { useAppTheme } from "@/theme";
 import { strengthRepo } from "./data";
 
@@ -77,6 +79,7 @@ export function WeekExecutionScreen() {
   return (
     <Screen>
       <AppText tone="muted">{t("strength.mobile.weekLead")}</AppText>
+      <TextLink label={t("strength.history.title")} onPress={() => router.push("/silownia-historia")} underline />
       {data.programs.length > 1 ? (
         <Chips
           label={t("strength.athlete.programs")}
