@@ -767,6 +767,7 @@ export const plNutrition = {
     columns: {
       date: "Data",
       meal: "Posiłek",
+      mealTime: "Godzina",
       name: "Nazwa",
       amount: "Ilość",
       grams: "Gramy",
