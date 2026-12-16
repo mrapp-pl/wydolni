@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StrengthExerciseLog, StrengthPrescription, StrengthSetLog } from "./strength";
-import { awaitsReply, countAwaitingReply, executionRows, markNotesSeen, noteFingerprint, weekExecutionSummary } from "./strength-execution";
+import { awaitsReply, countAwaitingReply, executionRows, markNotesSeen, noteFingerprint, tonnageByWeek, weekExecutionSummary } from "./strength-execution";
 
 function rx(id: string, over: Partial<StrengthPrescription> = {}): StrengthPrescription {
   return {
@@ -59,6 +59,22 @@ describe("weekExecutionSummary", () => {
   });
   it("empty week", () => {
     expect(weekExecutionSummary([])).toMatchObject({ sessions: 0, sessionsDone: 0, awaitingReply: 0 });
+  });
+});
+
+describe("tonnageByWeek (#2225)", () => {
+  it("one row per program week, the same numbers as the week summary", () => {
+    const w1 = { session: { week: 1 }, items: [{ prescription: rx("a"), log: log("a", [set(1, { repsDone: 10, loadKg: 40 }), set(2, { repsDone: 10, loadKg: 40 })]) }] };
+    const w3 = { session: { week: 3 }, items: [{ prescription: rx("c", { loadText: "-" }), log: null }] };
+    const w2a = { session: { week: 2 }, items: [{ prescription: rx("b", { loadText: "50kg" }), log: log("b", [set(1, { repsDone: 8, loadKg: 50 })]) }] };
+    const w2b = { session: { week: 2 }, items: [{ prescription: rx("d"), log: null }] };
+    const rows = tonnageByWeek([w3, w2a, w1, w2b]);
+    expect(rows.map((r) => r.week)).toEqual([1, 2, 3]);
+    expect(rows[0]).toEqual({ week: 1, plannedKg: 800, doneKg: 800 });
+    expect(rows[1]).toEqual({ week: 2, plannedKg: 2 * 10 * 50 + 2 * 10 * 40, doneKg: 8 * 50 });
+    expect(rows[1]!.doneKg).toBe(weekExecutionSummary([w2a, w2b]).done.tonnageKg);
+    expect(rows[2]).toEqual({ week: 3, plannedKg: 0, doneKg: 0 });
+    expect(tonnageByWeek([])).toEqual([]);
   });
 });
 

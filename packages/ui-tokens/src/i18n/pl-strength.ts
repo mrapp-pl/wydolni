@@ -222,6 +222,9 @@ export const plStrength = {
     sessionsDone: "Zrobione treningi: {done} z {total}",
     setsDone: "Serie: {done} z {planned}",
     tonnage: "Objętość: {done} z {planned} kg",
+    /** Strip of all program weeks (#2225). */
+    tonnageWeeksTitle: "Objętość tydzień po tygodniu",
+    tonnageWeekRow: "Tydzień {n}: {done} z {planned} kg",
     awaiting: "Notatki bez odpowiedzi: {count}",
     changedCount: "Zmienione ćwiczenia: {count}",
     skippedCount: "Pominięte ćwiczenia: {count}",

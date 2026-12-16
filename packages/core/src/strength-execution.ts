@@ -97,3 +97,21 @@ export function weekExecutionSummary(sessions: ReadonlyArray<{ items: readonly S
     changed: rows.filter((r) => r.tone === "changed").length,
   };
 }
+
+export interface WeekTonnage {
+  week: number;
+  plannedKg: number;
+  doneKg: number;
+}
+
+/**
+ * Tonnage per program week (#2225): planned and done Σ reps × kg from `weekExecutionSummary`, so the strip and the week
+ * summary can never disagree. Weeks in program order; weeks without any planned or done load are kept (deload, cardio).
+ */
+export function tonnageByWeek(sessions: ReadonlyArray<{ session: { week: number }; items: readonly SessionItem[] }>): WeekTonnage[] {
+  const weeks = [...new Set(sessions.map((s) => s.session.week))].sort((a, b) => a - b);
+  return weeks.map((week) => {
+    const summary = weekExecutionSummary(sessions.filter((s) => s.session.week === week));
+    return { week, plannedKg: summary.planned.tonnageKg, doneKg: summary.done.tonnageKg };
+  });
+}

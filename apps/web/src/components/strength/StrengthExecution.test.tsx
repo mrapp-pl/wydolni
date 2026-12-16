@@ -30,6 +30,27 @@ describe("StrengthExecution (#2021)", () => {
   beforeEach(() => window.localStorage.clear());
   afterEach(() => { document.body.innerHTML = ""; });
 
+  it("objętość tydzień po tygodniu (#2225): wiersz na każdy tydzień planu, tylko gdy tygodni jest więcej niż jeden", async () => {
+    const repo = strengthRepo();
+    const program = await repo.createProgram({ title: "Blok", weeks: 2 });
+    const s1 = await repo.addSession(program.id, 1, "A");
+    const s2 = await repo.addSession(program.id, 2, "A");
+    const base = { reps_text: "10", sets: 2, rir: "rir2", load_text: "40kg" };
+    const p1 = await repo.addPrescription(s1.id, { exercise: "przysiad", ...base });
+    await repo.addPrescription(s2.id, { exercise: "przysiad", ...base, load_text: "50kg" });
+    await repo.logSet(p1.id, { set_no: 1 });
+    await repo.setExerciseStatus(p1.id, "done");
+    const text = (await render()).textContent ?? "";
+    expect(text).toContain("Objętość tydzień po tygodniu");
+    expect(text).toContain("Tydzień 1: 400 z 800 kg");
+    expect(text).toContain("Tydzień 2: 0 z 1000 kg");
+  });
+
+  it("bez paska objętości przy jednym tygodniu", async () => {
+    await seed();
+    expect((await render()).textContent).not.toContain("Objętość tydzień po tygodniu");
+  });
+
   it("pusty stan bez planu", async () => {
     const host = await render();
     expect(host.textContent).toContain("Nie ma jeszcze planu do pokazania");

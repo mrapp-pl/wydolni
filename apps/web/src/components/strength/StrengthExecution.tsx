@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatKg, formatLoad, formatPrescription, weekExecutionSummary, executionRows, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
+import { formatKg, formatLoad, formatPrescription, weekExecutionSummary, executionRows, tonnageByWeek, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
@@ -109,6 +109,9 @@ function WeekView({
   const current = week !== null && weeks.includes(week) ? week : (withLogs[withLogs.length - 1] ?? weeks[0] ?? 1);
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
   const summary = weekExecutionSummary(sessions);
+  // All program weeks side by side (#2225): the same numbers as each week's summary.
+  const tonnage = tonnageByWeek(loaded.sessions);
+  const tonnageMax = Math.max(0, ...tonnage.flatMap((w) => [w.plannedKg, w.doneKg]));
   const anyLog = sessions.some((s) => s.items.some((i) => i.log !== null));
 
   return (
@@ -146,6 +149,24 @@ function WeekView({
         </ul>
         {!anyLog ? <p className="mt-3 text-sm text-muted">{t("strength.execution.nothingLogged")}</p> : null}
       </Card>
+
+      {tonnage.length > 1 && tonnageMax > 0 ? (
+        <Card>
+          <SectionTitle>{t("strength.execution.tonnageWeeksTitle")}</SectionTitle>
+          <ul className="mt-3 flex flex-col gap-2">
+            {tonnage.map((w) => (
+              <li key={w.week} className="flex flex-col gap-1">
+                <span className={`font-numeric text-md text-ink ${w.week === current ? "font-semibold" : ""}`}>
+                  {t("strength.execution.tonnageWeekRow", { n: w.week, done: Math.round(w.doneKg), planned: Math.round(w.plannedKg) })}
+                </span>
+                <span aria-hidden="true" className="relative block h-2 rounded-pill bg-lane">
+                  <span className="absolute inset-y-0 left-0 rounded-pill bg-accent" style={{ width: `${Math.min(100, (w.doneKg / tonnageMax) * 100)}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {sessions.map(({ session, items }) => (
         <Card key={session.id}>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { formatKg, formatLoad, formatPrescription, executionRows, weekExecutionSummary, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
+import { formatKg, formatLoad, formatPrescription, executionRows, tonnageByWeek, weekExecutionSummary, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -60,6 +60,7 @@ export function WeekExecutionScreen() {
   const [programId, setProgramId] = useState<string | null>(null);
   const [week, setWeek] = useState<number | null>(null);
   const { data, failed, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  const { c } = useAppTheme();
 
   if (failed) return <Screen><LoadErrorState onRetry={reload} /></Screen>;
   if (data === null) return <Screen><LoadingState label={t("strength.execution.loading")} /></Screen>;
@@ -72,6 +73,9 @@ export function WeekExecutionScreen() {
   const current = week !== null && weeks.includes(week) ? week : (withLogs[withLogs.length - 1] ?? weeks[0] ?? 1);
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
   const summary = weekExecutionSummary(sessions);
+  // All program weeks side by side (#2225): the same numbers as each week's summary.
+  const tonnage = tonnageByWeek(loaded.sessions);
+  const tonnageMax = Math.max(0, ...tonnage.flatMap((w) => [w.plannedKg, w.doneKg]));
   const anyLog = sessions.some((s) => s.items.some((i) => i.log !== null));
 
   return (
@@ -104,6 +108,21 @@ export function WeekExecutionScreen() {
         {summary.skipped > 0 ? <AppText>{t("strength.execution.skippedCount", { count: summary.skipped })}</AppText> : null}
         {!anyLog ? <AppText variant="caption" tone="muted">{t("strength.execution.nothingLogged")}</AppText> : null}
       </Card>
+      {tonnage.length > 1 && tonnageMax > 0 ? (
+        <Card>
+          <AppText variant="title">{t("strength.execution.tonnageWeeksTitle")}</AppText>
+          {tonnage.map((w) => (
+            <View key={w.week} style={{ gap: space.xs }}>
+              <AppText variant={w.week === current ? "label" : "body"}>
+                {t("strength.execution.tonnageWeekRow", { n: w.week, done: Math.round(w.doneKg), planned: Math.round(w.plannedKg) })}
+              </AppText>
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 8, borderRadius: radius.pill, overflow: "hidden", backgroundColor: c.lane }}>
+                <View style={{ height: 8, width: `${Math.min(100, (w.doneKg / tonnageMax) * 100)}%`, backgroundColor: c.accent }} />
+              </View>
+            </View>
+          ))}
+        </Card>
+      ) : null}
       {sessions.map(({ session, items }) => (
         <Card key={session.id}>
           <AppText variant="title">{t("strength.execution.sessionLabel", { label: session.label })}</AppText>
