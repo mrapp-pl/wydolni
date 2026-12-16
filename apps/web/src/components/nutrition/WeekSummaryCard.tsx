@@ -103,7 +103,7 @@ export function WeekSummaryFull({ s, current }: FullProps) {
     s.micros.fiber === null ? null : t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
     s.micros.sodium === null ? null : t("nutrition.weekSummary.sodium", { mg: s.micros.sodium.avgMg, days: s.micros.sodium.days, total: s.totalDays, ref: s.micros.sodium.referenceMg }),
     current?.eatingWindow
-      ? tp("nutrition.weekSummary.eatingWindow", current.eatingWindow.days, { first: formatClockMinutes(current.eatingWindow.firstAvgMin), last: formatClockMinutes(current.eatingWindow.lastAvgMin) })
+      ? `${tp("nutrition.weekSummary.eatingWindow", current.eatingWindow.days, { first: formatClockMinutes(current.eatingWindow.firstAvgMin), last: formatClockMinutes(current.eatingWindow.lastAvgMin) })}${current.eatingWindow.fromSaveTime ? ` ${t("nutrition.weekSummary.eatingWindowSaved")}` : ""}`
       : null,
     s.partialDays > 0 ? t("nutrition.weekSummary.partialNote", { count: s.partialDays }) : null,
   ].filter((l): l is string => l !== null);

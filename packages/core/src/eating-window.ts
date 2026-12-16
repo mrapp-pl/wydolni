@@ -17,7 +17,8 @@ export const EATING_WINDOW_RULES = {
 export interface EatingWindowDay {
   /** the day the meals were logged for, YYYY-MM-DD */
   date: string;
-  meals: readonly { eaten_at: string | null }[];
+  /** `created_at` (when the meal was saved) is used only when no eating time was set and it falls on the meal's day */
+  meals: readonly { eaten_at: string | null; created_at?: string | null }[];
 }
 
 export interface EatingWindow {
@@ -27,6 +28,8 @@ export interface EatingWindow {
   lastAvgMin: number;
   /** days that counted */
   days: number;
+  /** true when some times are the moment the meal was saved (no eating time set) — the UI says so */
+  fromSaveTime: boolean;
 }
 
 /** Minutes after local midnight of `date` for a meal time; null when the time is missing, invalid or more than a day off. */
@@ -40,6 +43,19 @@ export function mealMinutesOnDay(date: string, eatenAt: string | null): number |
 }
 
 /**
+ * Time of one meal on its day: the eating time when set, else the save time when the meal was saved that same day
+ * (a meal back-filled on a later day has no usable time). `saved` tells which one was used.
+ */
+export function mealTimeOnDay(date: string, meal: { eaten_at: string | null; created_at?: string | null }): { minutes: number; saved: boolean } | null {
+  const eaten = mealMinutesOnDay(date, meal.eaten_at);
+  if (eaten !== null) return { minutes: eaten, saved: false };
+  const at = meal.created_at ?? null;
+  if (at === null || !Number.isFinite(Date.parse(at)) || warsawLocalDate(at) !== date) return null;
+  const minutes = mealMinutesOnDay(date, at);
+  return minutes === null ? null : { minutes, saved: true };
+}
+
+/**
  * Average first and last meal over finished days (today is still open) that have at least two timed meals; null with
  * fewer than `minDays` such days. Rounded to `roundToMin` minutes; format with `formatClockMinutes` (never "7:60").
  */
@@ -47,14 +63,17 @@ export function eatingWindow(days: readonly EatingWindowDay[], today: string): E
   const R = EATING_WINDOW_RULES;
   const firsts: number[] = [];
   const lasts: number[] = [];
+  let fromSaveTime = false;
   for (const d of days) {
     if (isOpenDay(d.date, today) || d.date > today) continue;
-    const minutes = d.meals.map((m) => mealMinutesOnDay(d.date, m.eaten_at)).filter((m): m is number => m !== null);
+    const times = d.meals.map((m) => mealTimeOnDay(d.date, m)).filter((m): m is { minutes: number; saved: boolean } => m !== null);
+    const minutes = times.map((x) => x.minutes);
+    if (minutes.length >= R.minMealsPerDay && times.some((x) => x.saved)) fromSaveTime = true;
     if (minutes.length < R.minMealsPerDay) continue;
     firsts.push(Math.min(...minutes));
     lasts.push(Math.max(...minutes));
   }
   if (firsts.length < R.minDays) return null;
   const avg = (v: number[]) => Math.round(v.reduce((s, x) => s + x, 0) / v.length / R.roundToMin) * R.roundToMin;
-  return { firstAvgMin: avg(firsts), lastAvgMin: avg(lasts), days: firsts.length };
+  return { firstAvgMin: avg(firsts), lastAvgMin: avg(lasts), days: firsts.length, fromSaveTime };
 }

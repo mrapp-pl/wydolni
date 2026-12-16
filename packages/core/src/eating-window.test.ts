@@ -23,7 +23,7 @@ describe("eatingWindow (#2145)", () => {
 
   it("averages first and last meal and formats as H:MM", () => {
     const w = eatingWindow(winterWeek, "2026-12-14")!;
-    expect(w).toEqual({ firstAvgMin: 7 * 60 + 40, lastAvgMin: 20 * 60 + 50, days: 4 });
+    expect(w).toEqual({ firstAvgMin: 7 * 60 + 40, lastAvgMin: 20 * 60 + 50, days: 4, fromSaveTime: false });
     expect(formatClockMinutes(w.firstAvgMin)).toBe("7:40");
     expect(formatClockMinutes(w.lastAvgMin)).toBe("20:50");
   });
@@ -57,11 +57,22 @@ describe("eatingWindow (#2145)", () => {
       { date: "2026-10-25", meals: [at("2026-10-25T06:30:00Z"), at("2026-10-25T18:00:00Z")] }, // after the 01:00 UTC switch
       { date: "2026-10-26", meals: [at("2026-10-26T06:30:00Z"), at("2026-10-26T18:00:00Z")] },
     ];
-    expect(eatingWindow(days, "2026-10-27")).toEqual({ firstAvgMin: 7 * 60 + 30, lastAvgMin: 19 * 60, days: 4 });
+    expect(eatingWindow(days, "2026-10-27")).toEqual({ firstAvgMin: 7 * 60 + 30, lastAvgMin: 19 * 60, days: 4, fromSaveTime: false });
   });
 
   it("rounds to 5 minutes", () => {
     const days = ["07", "08", "09", "10"].map((dd, i) => ({ date: `2026-12-${dd}`, meals: [at(`2026-12-${dd}T06:${String(40 + i).padStart(2, "0")}:00Z`), at(`2026-12-${dd}T19:50:00Z`)] }));
     expect(eatingWindow(days, "2026-12-14")?.firstAvgMin).toBe(7 * 60 + 40); // 7:41.5 → 7:40
+  });
+});
+
+describe("save time when no eating time was set (review on #2162)", () => {
+  it("uses created_at only when the meal was saved on its own day", () => {
+    const saved = (date: string, utc: string) => ({ eaten_at: null, created_at: `${date}T${utc}:00Z` });
+    const days = ["07", "08", "09", "10"].map((dd) => ({ date: `2026-12-${dd}`, meals: [saved(`2026-12-${dd}`, "06:40"), saved(`2026-12-${dd}`, "19:50")] }));
+    expect(eatingWindow(days, "2026-12-14")).toEqual({ firstAvgMin: 7 * 60 + 40, lastAvgMin: 20 * 60 + 50, days: 4, fromSaveTime: true });
+    // Back-filled the next day: no usable time → the day does not count.
+    const late = days.map((d) => ({ ...d, meals: d.meals.map((m) => ({ ...m, created_at: "2026-12-13T09:00:00Z" })) }));
+    expect(eatingWindow(late, "2026-12-14")).toBeNull();
   });
 });
