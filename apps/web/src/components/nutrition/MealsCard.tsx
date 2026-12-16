@@ -5,6 +5,7 @@ import { addDays, isDay } from "@wydolni/core/local-day";
 import { copyOverlap, copySourceDays, defaultCopySource, MAX_COPY_RANGE_DAYS, MIN_COPY_RANGE_DAYS, planRangeCopy, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
+import { mealTimeField } from "@wydolni/core/meal-time";
 import { templateTotals } from "@wydolni/core/meal-template";
 import { MEAL_TYPES, mealToItem, parseTemplateItems, type LastMeal, type Meal, type MealTemplate, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
@@ -472,10 +473,22 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
         </li>
       );
     }
+    const time = mealTimeField(m.eaten_at, m.day);
     return (
       <li key={m.id} className="flex items-center gap-1 border-b border-line py-2 last:border-b-0">
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-md text-ink">{m.name}</span>
+          <span className="truncate text-md text-ink">
+            {/* List view (#2203): the time leads the row; the timeline already groups rows by time. */}
+            {!typeLabel && time ? (
+              <>
+                <time dateTime={m.eaten_at ?? undefined} className="font-numeric text-muted">
+                  {time}
+                </time>
+                <span aria-hidden="true" className="text-muted"> · </span>
+              </>
+            ) : null}
+            {m.name}
+          </span>
           <span className="font-numeric text-sm text-muted">
             {[typeLabel, amount(m), t("nutrition.macroLine", { protein: fmt(m.protein_g ?? 0), carbs: fmt(m.carbs_g ?? 0), fat: fmt(m.fat_g ?? 0) })]
               .filter(Boolean)

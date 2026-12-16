@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { approxDuration } from "@wydolni/core/time";
-import { mealTimeField, mealTimeToIso } from "@wydolni/core/meal-time";
+import { mealRowTitle, mealTimeField, mealTimeToIso } from "@wydolni/core/meal-time";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
 import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
@@ -225,7 +225,8 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
     onSaved();
   }
 
-  function renderMeal(m: Meal) {
+  /** `withTime` in the list view (#2203): "07:30 · Owsianka"; the timeline already groups rows by time. */
+  function renderMeal(m: Meal, withTime = false) {
     return editing === m.id ? (
       <MealEdit
         key={m.id}
@@ -240,7 +241,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
     ) : (
       <Row
         key={m.id}
-        title={m.name}
+        title={withTime ? mealRowTitle(m.name, m.eaten_at, m.day) : m.name}
         detail={amountText(m)}
         value={t("nutrition.kcal", { value: fmt(m.kcal ?? 0, 0) })}
         onEdit={() => setEditing(m.id)}
@@ -327,7 +328,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
                 {reasons.map((code) => t(`nutrition.quality.reasons.${code}`)).join(" · ")}
               </AppText>
             ) : null}
-            {g.meals.map((m) => renderMeal(m))}
+            {g.meals.map((m) => renderMeal(m, true))}
             {templateFor === g.type ? (
               <View style={{ gap: space.sm }}>
                 <Field label={t("nutrition.meals.templateName")} value={templateName} placeholder={t(`nutrition.meals.types.${g.type}`)} onChangeText={setTemplateName} />

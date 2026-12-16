@@ -34,3 +34,12 @@ export function defaultMealTime(day: string, now: Date = new Date()): string {
   const iso = now.toISOString();
   return warsawLocalDate(iso) === day ? warsawLocalTime(iso) : "";
 }
+
+/**
+ * Row title in the meal list (#2203): "07:30 · Owsianka" when the meal has a time on its own day (Warsaw), otherwise
+ * just the name — untimed rows stay as they were.
+ */
+export function mealRowTitle(name: string, eatenAt: string | null | undefined, day: string): string {
+  const time = mealTimeField(eatenAt, day);
+  return time ? `${time} · ${name}` : name;
+}
