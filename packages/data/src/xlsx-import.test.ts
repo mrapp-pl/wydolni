@@ -1,7 +1,7 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { parseCoachSheet } from "@wydolni/core";
-import { cleanThreadedComment, readXlsx } from "./xlsx-import";
+import { cleanThreadedComment, readXlsx, readZipEntries } from "./xlsx-import";
 import { crc32 } from "./xlsx";
 
 // A small synthetic workbook built here (never a real person's file): deflated parts, shared strings, one comment.
@@ -113,5 +113,31 @@ describe("readXlsx", () => {
 
   it("rejects a file that is not a workbook", async () => {
     await expect(readXlsx(new Uint8Array(40))).rejects.toThrow();
+  });
+});
+
+describe("readZipEntries with a filter (Fitbit Takeout, #2106)", () => {
+  const archive = (deflate: boolean) =>
+    zip(
+      {
+        "Takeout/Fitbit/Global Export Data/sleep-2026-12-01.json": '[{"dateOfSleep":"2026-12-02","minutesAsleep":421,"mainSleep":true}]',
+        "Takeout/Fitbit/Global Export Data/heart_rate-2026-12-01.json": "[]",
+        "Takeout/Mail/All mail.mbox": "From x",
+      },
+      deflate,
+    );
+
+  it("extracts only the matching entries, stored or deflated", async () => {
+    for (const deflate of [false, true]) {
+      const out = await readZipEntries(archive(deflate), { match: (n) => /sleep-\d{4}-\d{2}-\d{2}\.json$/.test(n) });
+      expect([...out.keys()]).toEqual(["Takeout/Fitbit/Global Export Data/sleep-2026-12-01.json"]);
+      expect(out.values().next().value).toContain("minutesAsleep");
+    }
+  });
+
+  it("keeps the workbook default and enforces the size limits", async () => {
+    expect((await readZipEntries(archive(false))).size).toBe(0);
+    await expect(readZipEntries(archive(false), { match: () => true, maxFileBytes: 10 })).rejects.toThrow();
+    await expect(readZipEntries(archive(false), { match: () => true, maxTotalBytes: 20 })).rejects.toThrow();
   });
 });
