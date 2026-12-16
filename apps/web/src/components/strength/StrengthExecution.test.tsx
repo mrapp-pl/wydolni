@@ -46,6 +46,20 @@ describe("StrengthExecution (#2021)", () => {
     expect(text).toContain("Tydzień 2: 0 z 1000 kg");
   });
 
+  it("lżejszy tydzień w planie (#2228): podpis w pasku i w tytule podsumowania, nie sam kolor", async () => {
+    const repo = strengthRepo();
+    const program = await repo.createProgram({ title: "Blok", weeks: 2 });
+    const s1 = await repo.addSession(program.id, 1, "A");
+    const s2 = await repo.addSession(program.id, 2, "A");
+    await repo.addPrescription(s1.id, { exercise: "przysiad", reps_text: "10", sets: 4, rir: "rir2", load_text: "100kg" });
+    const p2 = await repo.addPrescription(s2.id, { exercise: "przysiad", reps_text: "10", sets: 2, rir: "rir2", load_text: "80kg" });
+    await repo.logSet(p2.id, { set_no: 1 }); // week 2 becomes the current week (latest with logs)
+    const text = (await render()).textContent ?? "";
+    expect(text).toContain("Tydzień 2: 800 z 1600 kg · lżejszy tydzień (−60\u00a0%\u00a0planu)");
+    expect(text).toContain("Podsumowanie tygodnia 2 · lżejszy tydzień (−60\u00a0%\u00a0planu)");
+    expect(text).not.toContain("Tydzień 1: 0 z 4000 kg · lżejszy");
+  });
+
   it("bez paska objętości przy jednym tygodniu", async () => {
     await seed();
     expect((await render()).textContent).not.toContain("Objętość tydzień po tygodniu");

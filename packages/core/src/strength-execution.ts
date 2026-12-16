@@ -115,3 +115,23 @@ export function tonnageByWeek(sessions: ReadonlyArray<{ session: { week: number 
     return { week, plannedKg: summary.planned.tonnageKg, doneKg: summary.done.tonnageKg };
   });
 }
+
+/** A week whose planned tonnage is at most this share of the previous week's reads as a planned lighter week (#2228). */
+export const LIGHTER_WEEK_MAX_RATIO = 0.7;
+
+/**
+ * Planned lighter (deload) weeks (#2228): week number → drop of planned tonnage vs the previous program week, in whole
+ * percent. A statement of the plan, never a judgement. The first week is never flagged; neither is a week after a 0-kg
+ * week, nor a week with no planned load at all (cardio, mobility).
+ */
+export function lighterWeeks(tonnage: readonly WeekTonnage[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (let i = 1; i < tonnage.length; i++) {
+    const prev = tonnage[i - 1]!.plannedKg;
+    const cur = tonnage[i]!.plannedKg;
+    if (prev <= 0 || cur <= 0) continue;
+    // Small tolerance keeps the edge exact despite floating point: 700 of 1000 kg is lighter, 701 is not.
+    if (cur <= prev * LIGHTER_WEEK_MAX_RATIO + 1e-9) out.set(tonnage[i]!.week, Math.round((1 - cur / prev) * 100));
+  }
+  return out;
+}

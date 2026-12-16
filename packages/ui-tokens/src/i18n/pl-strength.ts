@@ -225,6 +225,9 @@ export const plStrength = {
     /** Strip of all program weeks (#2225). */
     tonnageWeeksTitle: "Objętość tydzień po tygodniu",
     tonnageWeekRow: "Tydzień {n}: {done} z {planned} kg",
+    /** Planned lighter (deload) week (#2228): states the plan, not a judgement. */
+    lighterWeek: "lżejszy tydzień (−{pct}\u00a0%\u00a0planu)",
+    withLighter: "{text} · {lighter}",
     awaiting: "Notatki bez odpowiedzi: {count}",
     changedCount: "Zmienione ćwiczenia: {count}",
     skippedCount: "Pominięte ćwiczenia: {count}",

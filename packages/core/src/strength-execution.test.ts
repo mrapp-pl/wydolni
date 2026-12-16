@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StrengthExerciseLog, StrengthPrescription, StrengthSetLog } from "./strength";
-import { awaitsReply, countAwaitingReply, executionRows, markNotesSeen, noteFingerprint, tonnageByWeek, weekExecutionSummary } from "./strength-execution";
+import { awaitsReply, countAwaitingReply, executionRows, LIGHTER_WEEK_MAX_RATIO, lighterWeeks, markNotesSeen, noteFingerprint, tonnageByWeek, weekExecutionSummary } from "./strength-execution";
 
 function rx(id: string, over: Partial<StrengthPrescription> = {}): StrengthPrescription {
   return {
@@ -111,5 +111,30 @@ describe("countAwaitingReply", () => {
     const seen = Object.freeze({});
     expect(markNotesSeen(seen, [note])).not.toBe(seen);
     expect(Object.keys(seen)).toHaveLength(0);
+  });
+});
+
+describe("lighterWeeks (#2228)", () => {
+  const w = (...planned: number[]) => planned.map((plannedKg, i) => ({ week: i + 1, plannedKg, doneKg: 0 }));
+
+  it("flags a week at most 70 % of the previous one, with the drop in whole percent", () => {
+    expect(LIGHTER_WEEK_MAX_RATIO).toBe(0.7);
+    expect([...lighterWeeks(w(8000, 8200, 3000))]).toEqual([[3, 63]]);
+  });
+
+  it("threshold edge: 700 of 1000 kg is lighter (−30 %), 701 kg is not", () => {
+    expect([...lighterWeeks(w(1000, 700))]).toEqual([[2, 30]]);
+    expect([...lighterWeeks(w(1000, 701))]).toEqual([]);
+    expect([...lighterWeeks(w(3200, 2240))]).toEqual([[2, 30]]); // 70 % exactly, not lost to floating point
+  });
+
+  it("the first week is never flagged; the week after a lighter one compares with that lighter week", () => {
+    expect(lighterWeeks(w(500)).size).toBe(0);
+    expect([...lighterWeeks(w(8000, 4000, 8000, 2000))]).toEqual([[2, 50], [4, 75]]);
+  });
+
+  it("zero weeks: neither a 0-kg week nor the week after it is flagged", () => {
+    expect([...lighterWeeks(w(8000, 0, 2000, 1000))]).toEqual([[4, 50]]);
+    expect(lighterWeeks([]).size).toBe(0);
   });
 });

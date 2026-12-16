@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatKg, formatLoad, formatPrescription, weekExecutionSummary, executionRows, tonnageByWeek, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
+import { formatKg, formatLoad, formatPrescription, weekExecutionSummary, executionRows, lighterWeeks, tonnageByWeek, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
@@ -111,6 +111,7 @@ function WeekView({
   const summary = weekExecutionSummary(sessions);
   // All program weeks side by side (#2225): the same numbers as each week's summary.
   const tonnage = tonnageByWeek(loaded.sessions);
+  const lighter = lighterWeeks(tonnage);
   const tonnageMax = Math.max(0, ...tonnage.flatMap((w) => [w.plannedKg, w.doneKg]));
   const anyLog = sessions.some((s) => s.items.some((i) => i.log !== null));
 
@@ -136,7 +137,7 @@ function WeekView({
       </div>
 
       <Card>
-        <SectionTitle>{t("strength.execution.summaryTitle", { n: current })}</SectionTitle>
+        <SectionTitle>{withLighter(t("strength.execution.summaryTitle", { n: current }), lighter.get(current))}</SectionTitle>
         <ul className="mt-3 grid gap-1 text-md text-ink sm:grid-cols-2">
           <li>{t("strength.execution.sessionsDone", { done: summary.sessionsDone, total: summary.sessions })}</li>
           <li>{t("strength.execution.setsDone", { done: summary.done.sets, planned: summary.planned.sets })}</li>
@@ -157,7 +158,7 @@ function WeekView({
             {tonnage.map((w) => (
               <li key={w.week} className="flex flex-col gap-1">
                 <span className={`font-numeric text-md text-ink ${w.week === current ? "font-semibold" : ""}`}>
-                  {t("strength.execution.tonnageWeekRow", { n: w.week, done: Math.round(w.doneKg), planned: Math.round(w.plannedKg) })}
+                  {withLighter(t("strength.execution.tonnageWeekRow", { n: w.week, done: Math.round(w.doneKg), planned: Math.round(w.plannedKg) }), lighter.get(w.week))}
                 </span>
                 <span aria-hidden="true" className="relative block h-2 rounded-pill bg-lane">
                   <span className="absolute inset-y-0 left-0 rounded-pill bg-accent" style={{ width: `${Math.min(100, (w.doneKg / tonnageMax) * 100)}%` }} />
@@ -246,4 +247,9 @@ function ExerciseRow({ row, onSaved }: { row: ExecutionRow; onSaved: () => void 
       ) : null}
     </li>
   );
+}
+
+/** Appends "lżejszy tydzień (−40 % planu)" to a week's text when the plan makes it lighter (#2228); text, not colour. */
+function withLighter(text: string, dropPct: number | undefined): string {
+  return dropPct === undefined ? text : t("strength.execution.withLighter", { text, lighter: t("strength.execution.lighterWeek", { pct: dropPct }) });
 }

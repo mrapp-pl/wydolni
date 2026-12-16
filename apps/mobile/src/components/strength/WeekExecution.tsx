@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { formatKg, formatLoad, formatPrescription, executionRows, tonnageByWeek, weekExecutionSummary, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
+import { formatKg, formatLoad, formatPrescription, executionRows, lighterWeeks, tonnageByWeek, weekExecutionSummary, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -75,6 +75,7 @@ export function WeekExecutionScreen() {
   const summary = weekExecutionSummary(sessions);
   // All program weeks side by side (#2225): the same numbers as each week's summary.
   const tonnage = tonnageByWeek(loaded.sessions);
+  const lighter = lighterWeeks(tonnage);
   const tonnageMax = Math.max(0, ...tonnage.flatMap((w) => [w.plannedKg, w.doneKg]));
   const anyLog = sessions.some((s) => s.items.some((i) => i.log !== null));
 
@@ -98,7 +99,7 @@ export function WeekExecutionScreen() {
         onChange={(v) => setWeek(Number(v))}
       />
       <Card>
-        <AppText variant="title">{t("strength.execution.summaryTitle", { n: current })}</AppText>
+        <AppText variant="title">{withLighter(t("strength.execution.summaryTitle", { n: current }), lighter.get(current))}</AppText>
         <AppText>{t("strength.execution.sessionsDone", { done: summary.sessionsDone, total: summary.sessions })}</AppText>
         <AppText>{t("strength.execution.setsDone", { done: summary.done.sets, planned: summary.planned.sets })}</AppText>
         {summary.planned.tonnageKg > 0 ? (
@@ -114,7 +115,7 @@ export function WeekExecutionScreen() {
           {tonnage.map((w) => (
             <View key={w.week} style={{ gap: space.xs }}>
               <AppText variant={w.week === current ? "label" : "body"}>
-                {t("strength.execution.tonnageWeekRow", { n: w.week, done: Math.round(w.doneKg), planned: Math.round(w.plannedKg) })}
+                {withLighter(t("strength.execution.tonnageWeekRow", { n: w.week, done: Math.round(w.doneKg), planned: Math.round(w.plannedKg) }), lighter.get(w.week))}
               </AppText>
               <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 8, borderRadius: radius.pill, overflow: "hidden", backgroundColor: c.lane }}>
                 <View style={{ height: 8, width: `${Math.min(100, (w.doneKg / tonnageMax) * 100)}%`, backgroundColor: c.accent }} />
@@ -165,4 +166,9 @@ function Row({ row }: { row: ExecutionRow }) {
       {reply !== "" ? <AppText variant="caption" tone="muted">{t("strength.execution.replyLabel")}: {reply}</AppText> : null}
     </View>
   );
+}
+
+/** Appends "lżejszy tydzień (−40 % planu)" to a week's text when the plan makes it lighter (#2228); text, not colour. */
+function withLighter(text: string, dropPct: number | undefined): string {
+  return dropPct === undefined ? text : t("strength.execution.withLighter", { text, lighter: t("strength.execution.lighterWeek", { pct: dropPct }) });
 }
