@@ -24,6 +24,8 @@ import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { store } from "@/lib/data";
 import { useModules } from "@/lib/modules";
+import { useOpenTrendsSections } from "@/lib/trends-sections";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { WeekLoadIntakeCard } from "@/components/goals/WeekLoadIntakeCard";
 import { WeekBars } from "@/components/goals/WeekBars";
@@ -115,6 +117,8 @@ function TrendsScreen() {
   const [weeks, setWeeks] = useState<TrendRange>(4);
   // Saved module choice (null = none saved: everything shows). Running-only and eating-only content follows it (#2170).
   const { chosen: modules } = useModules();
+  // Folded sections (#2169): the week notes stay open; the rest opens on tap and is remembered on this phone.
+  const { open: openSections, toggle: toggleSection } = useOpenTrendsSections();
   if (!data || !today || !states) {
     return (
       <Screen>
@@ -180,261 +184,276 @@ function TrendsScreen() {
         options={TREND_RANGES.map((w) => ({ value: String(w), label: t("goals.trends.weeks", { count: w }) }))}
         onChange={(v) => setWeeks(Number(v) as TrendRange)}
       />
-      <Card>
-        <AppText variant="title">{t("goals.trends.week.title")}</AppText>
-        {weekObs.length > 0 ? (
-          weekObs.map((o) => <AppText key={o.rule}>• {t(`nutrition.weekSummary.obs.${o.rule}` as MessageKey, o.params)}</AppText>)
-        ) : (
-          <AppText tone="muted">{t("goals.trends.week.none")}</AppText>
-        )}
-        <AppText variant="caption" tone="muted">
-          {t("goals.trends.week.note")}
-        </AppText>
-      </Card>
-      {loadLine ? (
-        <Card testID="week-load-line">
-          <AppText>{t("goals.trends.weekLoad.line", { km: fmt(loadLine.runKm, 1), minutes: loadLine.runMinutes, kcal: fmt(loadLine.avgKcal, 0), days: loadLine.kcalDays })}</AppText>
-        </Card>
-      ) : null}
-      <WeekLoadIntakeCard rows={loadRows} />
-      {deltas.length > 0 ? (
+      <CollapsibleSection title={t("goals.trends.sections.week")} open locked onToggle={() => toggleSection("week")}>
         <Card>
-          <AppText variant="title">{t("goals.trends.deltas.title")}</AppText>
-          {deltas.map((d) => (
-            <AppText key={d.key}>• {t(`goals.trends.deltas.${d.key}`, weekDeltaParams(d, fmt))}</AppText>
-          ))}
+          <AppText variant="title">{t("goals.trends.week.title")}</AppText>
+          {weekObs.length > 0 ? (
+            weekObs.map((o) => <AppText key={o.rule}>• {t(`nutrition.weekSummary.obs.${o.rule}` as MessageKey, o.params)}</AppText>)
+          ) : (
+            <AppText tone="muted">{t("goals.trends.week.none")}</AppText>
+          )}
           <AppText variant="caption" tone="muted">
-            {t("goals.trends.deltas.note")}
+            {t("goals.trends.week.note")}
           </AppText>
         </Card>
-      ) : null}
-      {months.length > 0 ? (
-        <Card testID="month-deltas">
-          <AppText variant="title">{t("goals.trends.month.title")}</AppText>
-          {months.map((d) => (
-            <AppText key={d.key}>• {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}</AppText>
-          ))}
-          <AppText variant="caption" tone="muted">
-            {t("goals.trends.month.note")}
-          </AppText>
-        </Card>
-      ) : null}
-      <Card>
-        <AppText variant="title">{t("goals.trends.insights")}</AppText>
-        {insights.length > 0 ? insights.map((i) => <AppText key={i.code}>• {i.message}</AppText>) : <AppText tone="muted">{t("goals.trends.insightsNone")}</AppText>}
-        <AppText variant="caption" tone="muted">
-          {t("goals.trends.insightsNote")}
-        </AppText>
-      </Card>
-      {show("weekConsistency") ? <WeekConsistencyCard planRows={data.planRows} runs={data.runs} today={today} /> : null}
-      {records ? (
-        <Card>
-          <AppText variant="title">{t("goals.trends.records.title")}</AppText>
-          <AppText>• {t("goals.trends.records.days", { current: records.current.trainingDays, previous: records.previous.trainingDays })}</AppText>
-          <AppText>• {t("goals.trends.records.km", { current: fmt(records.current.distanceKm, 1), previous: fmt(records.previous.distanceKm, 1) })}</AppText>
-          <AppText>
-            • {t("goals.trends.records.longest", { km: fmt(records.current.longestKm, 1), date: records.current.longestDate ? dayLabel(records.current.longestDate) : "" })}
-            {records.longestIsPersonalBest ? ` ${t("goals.trends.records.best")}` : ""}
-          </AppText>
-          <AppText variant="caption" tone="muted">
-            {t("goals.trends.records.note")}
-          </AppText>
-        </Card>
-      ) : null}
-      {show("weekMissed") ? <WeekMissedCard planRows={data.planRows} runs={data.runs} today={today} /> : null}
-      <WeekEffortCard rows={data.activities} today={today} />
-      <LoadCard rows={data.activities} today={today} />
-      {sleep ? (
-        <Card>
-          <AppText variant="title">{t("goals.trends.sleepConsistency.title")}</AppText>
-          <AppText>
-            {t("goals.trends.sleepConsistency.line", { avg: fmt(sleep.averageHours, 1), nights: sleep.nights, spread: sleep.spreadMinutes })}
-          </AppText>
-          {sleep.shorterNights && sleep.usualHours !== null ? (
-            <AppText>{t("goals.trends.sleepConsistency.shorter", { count: sleep.shorterNights, usual: fmt(sleep.usualHours, 1) })}</AppText>
-          ) : null}
-          {balance ? (
-            <AppText testID="sleep-balance">
-              {t("goals.trends.sleepConsistency.balance", {
-                diff: `${balance.balanceHours > 0 ? "+" : balance.balanceHours < 0 ? "−" : ""}${fmt(Math.abs(balance.balanceHours), 1)}`,
-                usual: fmt(balance.targetHours, 1),
+        {deltas.length > 0 ? (
+          <Card>
+            <AppText variant="title">{t("goals.trends.deltas.title")}</AppText>
+            {deltas.map((d) => (
+              <AppText key={d.key}>• {t(`goals.trends.deltas.${d.key}`, weekDeltaParams(d, fmt))}</AppText>
+            ))}
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.deltas.note")}
+            </AppText>
+          </Card>
+        ) : null}
+        {months.length > 0 ? (
+          <Card testID="month-deltas">
+            <AppText variant="title">{t("goals.trends.month.title")}</AppText>
+            {months.map((d) => (
+              <AppText key={d.key}>• {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}</AppText>
+            ))}
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.month.note")}
+            </AppText>
+          </Card>
+        ) : null}
+        {show("weekConsistency") ? <WeekConsistencyCard planRows={data.planRows} runs={data.runs} today={today} /> : null}
+        {records ? (
+          <Card>
+            <AppText variant="title">{t("goals.trends.records.title")}</AppText>
+            <AppText>• {t("goals.trends.records.days", { current: records.current.trainingDays, previous: records.previous.trainingDays })}</AppText>
+            <AppText>• {t("goals.trends.records.km", { current: fmt(records.current.distanceKm, 1), previous: fmt(records.previous.distanceKm, 1) })}</AppText>
+            <AppText>
+              • {t("goals.trends.records.longest", { km: fmt(records.current.longestKm, 1), date: records.current.longestDate ? dayLabel(records.current.longestDate) : "" })}
+              {records.longestIsPersonalBest ? ` ${t("goals.trends.records.best")}` : ""}
+            </AppText>
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.records.note")}
+            </AppText>
+          </Card>
+        ) : null}
+        {show("weekMissed") ? <WeekMissedCard planRows={data.planRows} runs={data.runs} today={today} /> : null}
+        {volume ? (
+          <Card>
+            <AppText variant="title">{t("goals.trends.volume.title")}</AppText>
+            <AppText>{t(`goals.trends.volume.${volume.label}`, { pct: volume.pct, km: fmt(volume.km, 1), usual: fmt(volume.usualKm, 1) })}</AppText>
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.volume.basis", { usual: fmt(volume.usualKm, 1), count: volume.windows })}
+            </AppText>
+          </Card>
+        ) : null}
+      </CollapsibleSection>
+      <CollapsibleSection title={t("goals.trends.sections.load")} open={openSections.includes("load")} onToggle={() => toggleSection("load")}>
+        {loadLine ? (
+          <Card testID="week-load-line">
+            <AppText>{t("goals.trends.weekLoad.line", { km: fmt(loadLine.runKm, 1), minutes: loadLine.runMinutes, kcal: fmt(loadLine.avgKcal, 0), days: loadLine.kcalDays })}</AppText>
+          </Card>
+        ) : null}
+        <WeekLoadIntakeCard rows={loadRows} />
+        <WeekEffortCard rows={data.activities} today={today} />
+        <LoadCard rows={data.activities} today={today} />
+      </CollapsibleSection>
+      <CollapsibleSection title={t("goals.trends.sections.weight")} open={openSections.includes("weight")} onToggle={() => toggleSection("weight")}>
+        {intakeWeight.show && show("intakeWeight") ? (
+          <Card>
+            <AppText variant="title">{t("goals.trends.intakeWeight.title")}</AppText>
+            <AppText>
+              {`${t(`goals.trends.intakeWeight.${intakeWeight.intake}`, { gap: fmt(Math.abs(intakeWeight.gapKcal), 0) })} ${t(
+                intakeWeight.trend === "up" ? "goals.trends.intakeWeight.trendUp" : intakeWeight.trend === "down" ? "goals.trends.intakeWeight.trendDown" : "goals.trends.intakeWeight.trendFlat",
+              )} ${t(intakeWeight.consistent ? "goals.trends.intakeWeight.consistent" : "goals.trends.intakeWeight.mixed")}`}
+            </AppText>
+            {intakeWeight.partialLogging ? (
+              <AppText variant="caption" tone="muted">
+                {t("goals.trends.intakeWeight.partial", { logged: intakeWeight.loggedDays, window: intakeWeight.windowDays })}
+              </AppText>
+            ) : null}
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.intakeWeight.numbers", {
+                avg: fmt(intakeWeight.avgIntakeKcal, 0),
+                logged: intakeWeight.loggedDays,
+                window: intakeWeight.windowDays,
+                tdee: fmt(intakeWeight.tdeeKcal, 0),
+                trend: signed(intakeWeight.trendKgPerWeek, 2),
+                weighIns: intakeWeight.weighIns,
               })}
             </AppText>
-          ) : null}
-          {balance ? <SleepNightsStrip balance={balance} today={today} /> : null}
-          <AppText variant="caption" tone="muted">
-            {t("goals.trends.sleepConsistency.note")}
-          </AppText>
-        </Card>
-      ) : (
-        <Card testID="sleep-consistency-empty">
-          <AppText variant="title">{t("goals.trends.sleepConsistency.emptyTitle")}</AppText>
-          <AppText>{t("goals.trends.sleepConsistency.empty")}</AppText>
-          <TextLink label={t("goals.trends.sleepConsistency.emptyLink")} onPress={() => router.push("/kalendarz")} />
-        </Card>
-      )}
-      {volume ? (
-        <Card>
-          <AppText variant="title">{t("goals.trends.volume.title")}</AppText>
-          <AppText>{t(`goals.trends.volume.${volume.label}`, { pct: volume.pct, km: fmt(volume.km, 1), usual: fmt(volume.usualKm, 1) })}</AppText>
-          <AppText variant="caption" tone="muted">
-            {t("goals.trends.volume.basis", { usual: fmt(volume.usualKm, 1), count: volume.windows })}
-          </AppText>
-        </Card>
-      ) : null}
-      <Card>
-        <AppText variant="title">{t("goals.trends.patterns.title")}</AppText>
-        {patterns.map((p) => (
-          <View key={p.kind} style={{ gap: space.xs }}>
-            <AppText variant="label">{t(`goals.trends.patterns.${p.kind}.title`)}</AppText>
-            <AppText>
-              {p.state === "insufficient"
-                ? t("goals.trends.patterns.notEnough", { n: p.n, min: p.minPairs })
-                : p.state === "none" || p.strength === null || p.direction === "none"
-                  ? t("goals.trends.patterns.none", { n: p.n })
-                  : t(`goals.trends.patterns.${p.kind}.${p.direction}${p.strength === "strong" ? "Strong" : "Moderate"}`)}
-            </AppText>
-            {p.state === "shown" && p.shortSpan ? (
-              <AppText variant="caption" tone="muted">
-                {t("goals.trends.patterns.short")}
-              </AppText>
-            ) : null}
-          </View>
-        ))}
-        <AppText variant="caption" tone="muted">
-          {t("goals.trends.patterns.note")}
-        </AppText>
-      </Card>
-      {intakeWeight.show && show("intakeWeight") ? (
-        <Card>
-          <AppText variant="title">{t("goals.trends.intakeWeight.title")}</AppText>
-          <AppText>
-            {`${t(`goals.trends.intakeWeight.${intakeWeight.intake}`, { gap: fmt(Math.abs(intakeWeight.gapKcal), 0) })} ${t(
-              intakeWeight.trend === "up" ? "goals.trends.intakeWeight.trendUp" : intakeWeight.trend === "down" ? "goals.trends.intakeWeight.trendDown" : "goals.trends.intakeWeight.trendFlat",
-            )} ${t(intakeWeight.consistent ? "goals.trends.intakeWeight.consistent" : "goals.trends.intakeWeight.mixed")}`}
-          </AppText>
-          {intakeWeight.partialLogging ? (
             <AppText variant="caption" tone="muted">
-              {t("goals.trends.intakeWeight.partial", { logged: intakeWeight.loggedDays, window: intakeWeight.windowDays })}
+              {t("goals.trends.intakeWeight.note")}
             </AppText>
-          ) : null}
-          <AppText variant="caption" tone="muted">
-            {t("goals.trends.intakeWeight.numbers", {
-              avg: fmt(intakeWeight.avgIntakeKcal, 0),
-              logged: intakeWeight.loggedDays,
-              window: intakeWeight.windowDays,
-              tdee: fmt(intakeWeight.tdeeKcal, 0),
-              trend: signed(intakeWeight.trendKgPerWeek, 2),
-              weighIns: intakeWeight.weighIns,
-            })}
-          </AppText>
-          <AppText variant="caption" tone="muted">
-            {t("goals.trends.intakeWeight.note")}
-          </AppText>
-        </Card>
-      ) : null}
-      <Card>
-        <AppText variant="title">{t("goals.trends.weightTrend.title")}</AppText>
-        {weightCard.status === "thin" ? (
-          <AppText tone="muted">{t("goals.trends.weightTrend.thin", { items: weightItems || "—" })}</AppText>
-        ) : (
-          <>
-            {weightCard.trendKg !== null ? <AppText variant="number">{`${fmt(weightCard.trendKg, 1)} kg`}</AppText> : null}
-            {weightCard.weeklyChangeKg !== null ? <AppText>{t("goals.trends.weightTrend.weekly", { value: signed(weightCard.weeklyChangeKg, 2) })}</AppText> : null}
-            {weightCard.energy ? (
-              <AppText>
-                {t("goals.trends.weightTrend.energy", { kcal: fmt(weightCard.energy.kcal, 0), low: fmt(weightCard.energy.low, 0), high: fmt(weightCard.energy.high, 0) })}
-              </AppText>
-            ) : null}
-            {forecast ? <AppText>{forecast}</AppText> : null}
-            <AppText variant="caption" tone="muted">
-              {t("goals.trends.weightTrend.note")}
-            </AppText>
-          </>
-        )}
-      </Card>
-      {show("energyExpenditure") ? (
+          </Card>
+        ) : null}
         <Card>
-          <AppText variant="title">{t("goals.trends.tdeeCard.title")}</AppText>
-          {tdeeView.state === "estimate" ? (
+          <AppText variant="title">{t("goals.trends.weightTrend.title")}</AppText>
+          {weightCard.status === "thin" ? (
+            <AppText tone="muted">{t("goals.trends.weightTrend.thin", { items: weightItems || "—" })}</AppText>
+          ) : (
             <>
-              <AppText variant="number">{t("goals.trends.tdeeCard.value", { value: fmt(tdeeView.value as number, 0) })}</AppText>
+              {weightCard.trendKg !== null ? <AppText variant="number">{`${fmt(weightCard.trendKg, 1)} kg`}</AppText> : null}
+              {weightCard.weeklyChangeKg !== null ? <AppText>{t("goals.trends.weightTrend.weekly", { value: signed(weightCard.weeklyChangeKg, 2) })}</AppText> : null}
+              {weightCard.energy ? (
+                <AppText>
+                  {t("goals.trends.weightTrend.energy", { kcal: fmt(weightCard.energy.kcal, 0), low: fmt(weightCard.energy.low, 0), high: fmt(weightCard.energy.high, 0) })}
+                </AppText>
+              ) : null}
+              {forecast ? <AppText>{forecast}</AppText> : null}
               <AppText variant="caption" tone="muted">
-                {t(`goals.weight.source.${tdeeView.source}` as MessageKey)}
-                {tdeeView.low !== null && tdeeView.high !== null
-                  ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdeeView.low, 0), high: fmt(tdeeView.high, 0) })}`
-                  : ""}
-              </AppText>
-              <AppText variant="caption" tone="muted">
-                {t(`goals.weight.confidence.${tdeeTrust.level}` as MessageKey)}
-                {tdeeTrust.moreDays > 0 ? ` · ${tp("goals.weight.confidence.moreDays", tdeeTrust.moreDays)}` : ""}
+                {t("goals.trends.weightTrend.note")}
               </AppText>
             </>
-          ) : (
-            <AppText tone="muted">{t("goals.trends.tdeeCard.notEnough")}</AppText>
           )}
-          {(tdeeView.source === "formula" || tdeeView.source === "none") && missingItems.length > 0 ? (
+        </Card>
+        {show("energyExpenditure") ? (
+          <Card>
+            <AppText variant="title">{t("goals.trends.tdeeCard.title")}</AppText>
+            {tdeeView.state === "estimate" ? (
+              <>
+                <AppText variant="number">{t("goals.trends.tdeeCard.value", { value: fmt(tdeeView.value as number, 0) })}</AppText>
+                <AppText variant="caption" tone="muted">
+                  {t(`goals.weight.source.${tdeeView.source}` as MessageKey)}
+                  {tdeeView.low !== null && tdeeView.high !== null
+                    ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdeeView.low, 0), high: fmt(tdeeView.high, 0) })}`
+                    : ""}
+                </AppText>
+                <AppText variant="caption" tone="muted">
+                  {t(`goals.weight.confidence.${tdeeTrust.level}` as MessageKey)}
+                  {tdeeTrust.moreDays > 0 ? ` · ${tp("goals.weight.confidence.moreDays", tdeeTrust.moreDays)}` : ""}
+                </AppText>
+              </>
+            ) : (
+              <AppText tone="muted">{t("goals.trends.tdeeCard.notEnough")}</AppText>
+            )}
+            {(tdeeView.source === "formula" || tdeeView.source === "none") && missingItems.length > 0 ? (
+              <AppText variant="caption" tone="muted">
+                {t("goals.weight.missing", { items: missingItems.join(", ") })}
+              </AppText>
+            ) : null}
             <AppText variant="caption" tone="muted">
-              {t("goals.weight.missing", { items: missingItems.join(", ") })}
+              {t("goals.trends.tdeeCard.note")}
             </AppText>
-          ) : null}
+          </Card>
+        ) : null}
+      </CollapsibleSection>
+      {/* No sleep data: no empty "Sen" header. */}
+      {sleep ? (
+        <CollapsibleSection title={t("goals.trends.sections.sleep")} open={openSections.includes("sleep")} onToggle={() => toggleSection("sleep")}>
+          {sleep ? (
+            <Card>
+              <AppText variant="title">{t("goals.trends.sleepConsistency.title")}</AppText>
+              <AppText>
+                {t("goals.trends.sleepConsistency.line", { avg: fmt(sleep.averageHours, 1), nights: sleep.nights, spread: sleep.spreadMinutes })}
+              </AppText>
+              {sleep.shorterNights && sleep.usualHours !== null ? (
+                <AppText>{t("goals.trends.sleepConsistency.shorter", { count: sleep.shorterNights, usual: fmt(sleep.usualHours, 1) })}</AppText>
+              ) : null}
+              {balance ? (
+                <AppText testID="sleep-balance">
+                  {t("goals.trends.sleepConsistency.balance", {
+                    diff: `${balance.balanceHours > 0 ? "+" : balance.balanceHours < 0 ? "−" : ""}${fmt(Math.abs(balance.balanceHours), 1)}`,
+                    usual: fmt(balance.targetHours, 1),
+                  })}
+                </AppText>
+              ) : null}
+              {balance ? <SleepNightsStrip balance={balance} today={today} /> : null}
+              <AppText variant="caption" tone="muted">
+                {t("goals.trends.sleepConsistency.note")}
+              </AppText>
+            </Card>
+          ) : (
+            <Card testID="sleep-consistency-empty">
+              <AppText variant="title">{t("goals.trends.sleepConsistency.emptyTitle")}</AppText>
+              <AppText>{t("goals.trends.sleepConsistency.empty")}</AppText>
+              <TextLink label={t("goals.trends.sleepConsistency.emptyLink")} onPress={() => router.push("/kalendarz")} />
+            </Card>
+          )}
+        </CollapsibleSection>
+      ) : null}
+      <CollapsibleSection title={t("goals.trends.sections.patterns")} open={openSections.includes("patterns")} onToggle={() => toggleSection("patterns")}>
+        <Card>
+          <AppText variant="title">{t("goals.trends.insights")}</AppText>
+          {insights.length > 0 ? insights.map((i) => <AppText key={i.code}>• {i.message}</AppText>) : <AppText tone="muted">{t("goals.trends.insightsNone")}</AppText>}
           <AppText variant="caption" tone="muted">
-            {t("goals.trends.tdeeCard.note")}
+            {t("goals.trends.insightsNote")}
           </AppText>
         </Card>
-      ) : null}
-      {METRICS.filter((m) => m.key !== "intakeKcal" || show("kcalChart")).map((m) => {
-        const values = m.key === "weightAvg" ? s.weightAvg7 : s.values[m.key];
-        const summary = m.key === "weightAvg" ? s.summary.weightKg : s.summary[m.key];
-        const weekly = weeklyMeans(values);
-        const barsView = weeklyBarsView(weekly);
-        const view = periodComparisonView(comparePeriods(days, m.key === "weightAvg" ? "weightKg" : m.key, { end: today, weeks }), m.digits);
-        const comparison =
-          view === null
-            ? null
-            : view.kind === "same"
-              ? t("goals.trends.vsPreviousSame", { count: weeks })
-              : t("goals.trends.vsPrevious", { value: `${signed(view.delta, m.digits)} ${m.unit()}`.trim(), count: weeks });
-        return (
-          <Card key={m.key}>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: space.sm }}>
-              <AppText variant="label" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120 }}>
-                {m.title()}
+        <Card>
+          <AppText variant="title">{t("goals.trends.patterns.title")}</AppText>
+          {patterns.map((p) => (
+            <View key={p.kind} style={{ gap: space.xs }}>
+              <AppText variant="label">{t(`goals.trends.patterns.${p.kind}.title`)}</AppText>
+              <AppText>
+                {p.state === "insufficient"
+                  ? t("goals.trends.patterns.notEnough", { n: p.n, min: p.minPairs })
+                  : p.state === "none" || p.strength === null || p.direction === "none"
+                    ? t("goals.trends.patterns.none", { n: p.n })
+                    : t(`goals.trends.patterns.${p.kind}.${p.direction}${p.strength === "strong" ? "Strong" : "Moderate"}`)}
               </AppText>
-              {summary.average !== null ? <AppText variant="number">{t("goals.trends.average", { value: m.format(summary.average) })}</AppText> : null}
+              {p.state === "shown" && p.shortSpan ? (
+                <AppText variant="caption" tone="muted">
+                  {t("goals.trends.patterns.short")}
+                </AppText>
+              ) : null}
             </View>
-            {summary.count > 0 ? (
-              <WeekBars
-                values={weekly}
-                label={weeklyBarsLabel(weekly, {
-                  format: m.format,
-                  noData: "–",
-                  item: (n, value) => `${n}: ${value}`,
-                  whole: (weeks) => `${m.title()}: ${weeks}`,
-                })}
-              />
-            ) : (
-              <AppText tone="muted">{t("goals.trends.noData")}</AppText>
-            )}
-            {summary.count > 0 && barsView.first !== null && barsView.last !== null && barsView.change !== null ? (
-              <AppText variant="caption" tone="muted">
-                {t("goals.trends.startNow", { start: m.format(barsView.first), now: m.format(barsView.last), change: signedChange(barsView.change, m.format) })}
-                {barsView.flat ? ` · ${t("goals.trends.flatNote")}` : ""}
-              </AppText>
-            ) : null}
-            {comparison ? (
-              <AppText variant="caption" tone="muted" testID={`trend-compare-${m.key}`}>
-                {comparison}
-              </AppText>
-            ) : null}
-            {m.key === "weightAvg" && s.weightAvgChangeKg !== null ? (
-              <AppText variant="caption" tone="muted">
-                {t("goals.trends.change", { value: `${s.weightAvgChangeKg > 0 ? "+" : s.weightAvgChangeKg < 0 ? "−" : ""}${fmt(Math.abs(s.weightAvgChangeKg), 1)} kg` })}
-              </AppText>
-            ) : null}
-          </Card>
-        );
-      })}
+          ))}
+          <AppText variant="caption" tone="muted">
+            {t("goals.trends.patterns.note")}
+          </AppText>
+        </Card>
+      </CollapsibleSection>
+      <CollapsibleSection title={t("goals.trends.sections.charts")} open={openSections.includes("charts")} onToggle={() => toggleSection("charts")}>
+        {METRICS.filter((m) => m.key !== "intakeKcal" || show("kcalChart")).map((m) => {
+          const values = m.key === "weightAvg" ? s.weightAvg7 : s.values[m.key];
+          const summary = m.key === "weightAvg" ? s.summary.weightKg : s.summary[m.key];
+          const weekly = weeklyMeans(values);
+          const barsView = weeklyBarsView(weekly);
+          const view = periodComparisonView(comparePeriods(days, m.key === "weightAvg" ? "weightKg" : m.key, { end: today, weeks }), m.digits);
+          const comparison =
+            view === null
+              ? null
+              : view.kind === "same"
+                ? t("goals.trends.vsPreviousSame", { count: weeks })
+                : t("goals.trends.vsPrevious", { value: `${signed(view.delta, m.digits)} ${m.unit()}`.trim(), count: weeks });
+          return (
+            <Card key={m.key}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: space.sm }}>
+                <AppText variant="label" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120 }}>
+                  {m.title()}
+                </AppText>
+                {summary.average !== null ? <AppText variant="number">{t("goals.trends.average", { value: m.format(summary.average) })}</AppText> : null}
+              </View>
+              {summary.count > 0 ? (
+                <WeekBars
+                  values={weekly}
+                  label={weeklyBarsLabel(weekly, {
+                    format: m.format,
+                    noData: "–",
+                    item: (n, value) => `${n}: ${value}`,
+                    whole: (weeks) => `${m.title()}: ${weeks}`,
+                  })}
+                />
+              ) : (
+                <AppText tone="muted">{t("goals.trends.noData")}</AppText>
+              )}
+              {summary.count > 0 && barsView.first !== null && barsView.last !== null && barsView.change !== null ? (
+                <AppText variant="caption" tone="muted">
+                  {t("goals.trends.startNow", { start: m.format(barsView.first), now: m.format(barsView.last), change: signedChange(barsView.change, m.format) })}
+                  {barsView.flat ? ` · ${t("goals.trends.flatNote")}` : ""}
+                </AppText>
+              ) : null}
+              {comparison ? (
+                <AppText variant="caption" tone="muted" testID={`trend-compare-${m.key}`}>
+                  {comparison}
+                </AppText>
+              ) : null}
+              {m.key === "weightAvg" && s.weightAvgChangeKg !== null ? (
+                <AppText variant="caption" tone="muted">
+                  {t("goals.trends.change", { value: `${s.weightAvgChangeKg > 0 ? "+" : s.weightAvgChangeKg < 0 ? "−" : ""}${fmt(Math.abs(s.weightAvgChangeKg), 1)} kg` })}
+                </AppText>
+              ) : null}
+            </Card>
+          );
+        })}
+      </CollapsibleSection>
       <TextLink label={t("journal.year.open")} onPress={() => router.push("/rok")} />
       <AppText variant="caption" tone="muted">
         {t("goals.disclaimer")}
