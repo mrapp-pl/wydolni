@@ -457,7 +457,7 @@ export const MEAL_GAP_RULES = {
   minDays: 7,
   /** average |eaten − target| over those days below this → no line */
   minAvgGapKcal: 150,
-  /** a day "missed" the target when it is more than this share away from it, in the week's direction */
+  /** a day "missed" the target when it is more than this share away from it, in the window's direction; within it = "on target" */
   dayTolerance: 0.1,
   /** days needed on each side (missed vs the rest) to compare */
   minEachGroup: 3,
@@ -480,8 +480,8 @@ export interface MealGap {
 
 /**
  * Where in the day the gap to the target comes from, from the user's own days: over the finished, complete days with a
- * target, the days that missed the target (in the window's direction) are compared with the rest, meal type by meal
- * type. No assumed split of the target across meals. Null with thin data, a small average gap, or a gap spread
+ * target, the days that missed the target (in the window's direction) are compared with the days on target (within
+ * ±`dayTolerance`), meal type by meal type; days off target the other way are in neither group. No assumed split of the target across meals. Null with thin data, a small average gap, or a gap spread
  * across meals. Partly logged days (`dayCompleteness`) are left out: a forgotten dinner is not a small dinner.
  */
 export function mealGapObservation(days: readonly MealGapDay[], rules: typeof MEAL_GAP_RULES = MEAL_GAP_RULES): MealGap | null {
@@ -497,7 +497,9 @@ export function mealGapObservation(days: readonly MealGapDay[], rules: typeof ME
   const direction = avgGap < 0 ? "under" : "over";
   const sign = direction === "under" ? -1 : 1;
   const missed = complete.filter((d, i) => sign * (gaps[i] ?? 0) > rules.dayTolerance * d.targetKcal);
-  const rest = complete.filter((d) => !missed.includes(d));
+  // Compared with days ON target (within ±dayTolerance), not with every other day: a day off the other way is
+  // left out, so the sentence "… niż w dni na celu" is literally true.
+  const rest = complete.filter((d, i) => Math.abs(gaps[i] ?? 0) <= rules.dayTolerance * d.targetKcal);
   if (missed.length < rules.minEachGroup || rest.length < rules.minEachGroup) return null;
   const types = [...new Set(complete.flatMap((d) => Object.keys(d.kcalByType)))].sort();
   const avgAt = (list: readonly MealGapDay[], type: string) => list.reduce((s, d) => s + (d.kcalByType[type] ?? 0), 0) / list.length;
