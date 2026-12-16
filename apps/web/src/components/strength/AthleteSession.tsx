@@ -6,7 +6,11 @@ import {
   formatKg,
   formatLoad,
   formatPrescription,
+  countUnseenReplies,
+  isReplyUnseen,
   lastTime,
+  markRepliesSeen,
+  type SeenReplies,
   type ExerciseHistoryEntry,
   type PlannedSet,
   type StrengthExerciseLog,
@@ -29,6 +33,8 @@ import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
 import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
+import { StrengthCopyText } from "./StrengthCopyText";
+import { sessionAsText } from "@wydolni/core/strength-session-text";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, CARD_SURFACE } from "@/components/ui/Card";
@@ -43,6 +49,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";
 import { TextButton } from "@/components/ui/StepButton";
 import { ExerciseHistory } from "./ExerciseHistory";
+import { readSeenReplies, writeSeenReplies } from "@/lib/strength-reply-seen";
 import { strengthRepo } from "./data";
 
 const EDITOR_HREF = "/app/trener/silowy";
@@ -92,6 +99,8 @@ export function AthleteSession() {
     return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
   });
   const { data, today, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  // Coach replies the athlete has already seen (this browser only); the rule is in @wydolni/core.
+  const [seen, setSeen] = useState<SeenReplies>(() => (typeof window === "undefined" ? {} : readSeenReplies()));
 
   if (error) {
     return (
@@ -131,29 +140,41 @@ export function AthleteSession() {
             {data.programs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
           </Select>
         ) : (
-          <p className="text-lg font-semibold text-ink">{program.title}</p>
+          <p className="text-lg font-semibold text-ink sm:shrink-0">{program.title}</p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
           {chosen ? <StrengthPrintButton label={t("strength.athlete.print")} /> : null}
           <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>
+          {chosen && chosen.items.length > 0 ? (
+            <StrengthCopyText
+              text={sessionAsText(
+                t("strength.athlete.textHeading", { program: program.title, week: chosen.session.week, label: chosen.session.label }),
+                chosen.items.map((i) => i.prescription),
+              )}
+            />
+          ) : null}
         </div>
       </div>
 
       {sessions.length > 1 ? (
         <div role="group" aria-label={t("strength.athlete.sessions")} className="flex flex-wrap gap-2">
-          {sessions.map(({ session }) => (
-            <FilterChip key={session.id} pressed={session.id === chosen?.session.id} onClick={() => setSessionId(session.id)}>
-              {t("strength.athlete.sessionLabel", { week: session.week, label: session.label })}
-              {session.plannedOn === today ? ` · ${t("strength.athlete.today")}` : ""}
-            </FilterChip>
-          ))}
+          {sessions.map(({ session, items }) => {
+            const fresh = session.id === chosen?.session.id ? 0 : countUnseenReplies(items.map((i) => i.log), seen);
+            return (
+              <FilterChip key={session.id} pressed={session.id === chosen?.session.id} onClick={() => setSessionId(session.id)}>
+                {t("strength.athlete.sessionLabel", { week: session.week, label: session.label })}
+                {session.plannedOn === today ? ` · ${t("strength.athlete.today")}` : ""}
+                {fresh > 0 ? ` · ${t("strength.athlete.newReplies", { count: fresh })}` : ""}
+              </FilterChip>
+            );
+          })}
         </div>
       ) : null}
 
       {rest ? <RestTimer rest={rest} onAdd={() => setRest({ endsAt: rest.endsAt + REST_STEP_S * 1000, total: rest.total + REST_STEP_S })} onSkip={() => setRest(null)} /> : null}
 
       {chosen ? (
-        <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} />
+        <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} seen={seen} onSeen={setSeen} />
       ) : (
         <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
       )}
@@ -223,12 +244,24 @@ function SessionView({
   history,
   reload,
   startRest,
+  seen,
+  onSeen,
 }: {
   items: Item[];
   history: ExerciseHistoryEntry[];
   reload: () => void;
   startRest: (seconds: number | null) => void;
+  seen: SeenReplies;
+  onSeen: (seen: SeenReplies) => void;
 }) {
+  // Replies that were new when the session opened keep their marker while it is open; then they count as seen.
+  const [freshIds] = useState(() => new Set(items.filter((i) => isReplyUnseen(i.log, seen)).map((i) => i.prescription.id)));
+  useEffect(() => {
+    const next = markRepliesSeen(items.map((i) => i.log), seen);
+    if (next === seen) return;
+    writeSeenReplies(next);
+    onSeen(next);
+  }, [items, seen, onSeen]);
   if (items.length === 0) return <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />;
   const progress = sessionProgress(items);
   return (
@@ -241,7 +274,7 @@ function SessionView({
       <ol className="flex flex-col gap-3">
         {items.map((item) => (
           <li key={item.prescription.id}>
-            <ExerciseCard item={item} history={history} reload={reload} startRest={startRest} />
+            <ExerciseCard item={item} history={history} reload={reload} startRest={startRest} replyIsNew={freshIds.has(item.prescription.id)} />
           </li>
         ))}
       </ol>
@@ -277,11 +310,13 @@ function ExerciseCard({
   history,
   reload,
   startRest,
+  replyIsNew,
 }: {
   item: Item;
   history: ExerciseHistoryEntry[];
   reload: () => void;
   startRest: (seconds: number | null) => void;
+  replyIsNew: boolean;
 }) {
   const { prescription: rx, log } = item;
   const [skipping, setSkipping] = useState(false);
@@ -362,7 +397,10 @@ function ExerciseCard({
       <NoteField key={`${rx.id}:${log?.athleteNote ?? ""}`} rx={rx} log={log} />
       {log && log.coachReply.trim() !== "" ? (
         <div className="rounded-control bg-zebra px-3 py-2">
-          <p className="text-sm font-medium text-muted">{t("strength.athlete.coachReply")}</p>
+          <p className="flex items-center gap-2 text-sm font-medium text-muted">
+            {t("strength.athlete.coachReply")}
+            {replyIsNew ? <Badge tone="accent" size="xs">{t("strength.athlete.newReply")}</Badge> : null}
+          </p>
           <p className="text-md text-ink whitespace-pre-line">{log.coachReply}</p>
         </div>
       ) : null}

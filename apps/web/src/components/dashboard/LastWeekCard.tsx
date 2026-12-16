@@ -113,18 +113,22 @@ export function LastWeekCard({ view }: { view: LastWeekView }) {
         </p>
       ) : null}
       {card ? (
-        <div className="flex flex-col gap-2">
-          <p className="max-w-prose text-sm text-muted">{t("dashboard.lastWeek.shareHint")}</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button size="sm" onClick={() => void share(false)}>{t("dashboard.lastWeek.share")}</Button>
-            <Button size="sm" variant="secondary" onClick={() => void share(true)}>{t("dashboard.lastWeek.download")}</Button>
-            {status ? (
-              <p className={["text-sm", status.tone === "ok" ? "text-ok" : "text-bad"].join(" ")} role={status.tone === "ok" ? "status" : "alert"}>
-                {status.text}
-              </p>
-            ) : null}
+        // Below-the-fold look-back: sharing is one tap away, not an accent button competing with today's session.
+        <details className="text-sm text-ink">
+          <summary className="min-h-11 cursor-pointer py-3 font-medium">{t("dashboard.lastWeek.shareOpen")}</summary>
+          <div className="flex flex-col gap-2">
+            <p className="max-w-prose text-sm text-muted">{t("dashboard.lastWeek.shareHint")}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="sm" variant="secondary" onClick={() => void share(false)}>{t("dashboard.lastWeek.share")}</Button>
+              <Button size="sm" variant="secondary" onClick={() => void share(true)}>{t("dashboard.lastWeek.download")}</Button>
+              {status ? (
+                <p className={["text-sm", status.tone === "ok" ? "text-ok" : "text-bad"].join(" ")} role={status.tone === "ok" ? "status" : "alert"}>
+                  {status.text}
+                </p>
+              ) : null}
+            </div>
           </div>
-        </div>
+        </details>
       ) : null}
       {hint ? (
         <p className="flex items-start gap-2 text-sm text-ink">

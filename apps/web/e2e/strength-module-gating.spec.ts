@@ -99,12 +99,22 @@ test("strength module off hides every entry point, on shows them, data stays", a
   await expect(page.getByRole("link", { name: /ustawieni/i }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hip thrust" })).toBeVisible();
   await shot(page, "module-off-direct-url");
+  // The plan editor and the plan-vs-done view say the same, and still open the plan.
+  await page.goto("/app/trener/silowy");
+  await expect(page.getByText(/Moduł „Siłownia” jest wyłączony/)).toBeVisible();
+  await expect(page.locator('input[data-field="exercise"]').first()).toHaveValue("Hip thrust");
+  await shot(page, "module-off-editor");
+  await page.goto("/app/trener/silowy/wykonanie");
+  await expect(page.getByText(/Moduł „Siłownia” jest wyłączony/)).toBeVisible();
 
   // On again: links are back and the plan is intact.
   await setModules(page, ["running", "nutrition", "strength"]);
   await page.goto("/app/silownia");
   await expect(page.getByText(/Moduł „Siłownia” jest wyłączony/)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Hip thrust" })).toBeVisible();
+  await page.goto("/app/trener/silowy");
+  await expect(page.locator('input[data-field="exercise"]').first()).toHaveValue("Hip thrust");
+  await expect(page.getByText(/Moduł „Siłownia” jest wyłączony/)).toHaveCount(0);
   await page.goto("/app");
   await expect(strengthLinks(page).first()).toBeAttached();
 });
