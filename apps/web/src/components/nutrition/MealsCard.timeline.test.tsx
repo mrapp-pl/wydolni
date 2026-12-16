@@ -45,11 +45,11 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-async function mount() {
+async function mount(m: DayModel = model) {
   const host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root!.render(<MealsCard data={data} model={model} repos={repos} onSaved={() => {}} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />));
+  await act(async () => root!.render(<MealsCard data={data} model={m} repos={repos} onSaved={() => {}} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />));
   return host;
 }
 
@@ -67,5 +67,18 @@ describe("MealsCard timeline view", () => {
     ]);
     expect(host.textContent).toContain(t("nutrition.meals.timeline.gap", { duration: "11 h 30 min" }));
     expect(host.textContent).toContain("Jabłko");
+    // two timed meals: no "longest gap" line (#2213 needs at least 3)
+    expect(host.querySelector('[data-testid="longest-meal-gap"]')).toBeNull();
+  });
+
+  it("shows the longest gap between meals once 3 meals have a time (#2213)", async () => {
+    const lunch = meal("m4", "Zupa", "lunch", "2026-12-08T11:10:00Z", 400); // 12:10
+    const withLunch = { ...model, groups: [...(model as unknown as { groups: unknown[] }).groups, group("lunch", [lunch], 400)] } as unknown as DayModel;
+    const host = await mount(withLunch);
+    const radio = [...host.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find((r) => r.value === "timeline")!;
+    await act(async () => void radio.click());
+    expect(host.querySelector('[data-testid="longest-meal-gap"]')?.textContent).toBe(
+      t("nutrition.meals.timeline.longestGap", { duration: "6 h 20 min", from: "12:10", to: "18:30" }),
+    );
   });
 });

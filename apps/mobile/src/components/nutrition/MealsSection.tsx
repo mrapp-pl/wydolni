@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { approxDuration } from "@wydolni/core/time";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
+import { longestMealGap } from "@wydolni/core/meal-gap";
+import { formatClockMinutes, formatDayLength } from "@wydolni/core/daylight";
 import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { type AmountUnit, amountUnits, rescaleMealValues } from "@wydolni/core/meals";
@@ -239,6 +241,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
 
   // Timeline: every meal of the day in type order (so untimed ones keep it), grouped by the time eaten. Kept in memory only.
   const timeline = useMemo(() => mealTimeline(groups.flatMap((g) => g.meals)), [groups]);
+  const longestGap = useMemo(() => longestMealGap(groups.flatMap((g) => g.meals), day), [groups, day]);
 
   return (
     <Card>
@@ -286,6 +289,11 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
               </View>
             );
           })}
+          {longestGap ? (
+            <AppText variant="caption" tone="muted" testID="longest-meal-gap">
+              {t("nutrition.meals.timeline.longestGap", { duration: formatDayLength(longestGap.minutes), from: formatClockMinutes(longestGap.fromMin), to: formatClockMinutes(longestGap.toMin) })}
+            </AppText>
+          ) : null}
           {timeline.untimed.length > 0 ? (
             <View style={{ gap: space.xs }}>
               <AppText variant="label" accessibilityRole="header">

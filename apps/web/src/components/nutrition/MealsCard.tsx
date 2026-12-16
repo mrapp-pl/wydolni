@@ -5,6 +5,8 @@ import { addDays, isDay } from "@wydolni/core/local-day";
 import { copyOverlap, copySourceDays, defaultCopySource, MAX_COPY_RANGE_DAYS, MIN_COPY_RANGE_DAYS, planRangeCopy, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
+import { longestMealGap } from "@wydolni/core/meal-gap";
+import { formatClockMinutes, formatDayLength } from "@wydolni/core/daylight";
 import { templateTotals } from "@wydolni/core/meal-template";
 import { MEAL_TYPES, mealToItem, parseTemplateItems, type LastMeal, type Meal, type MealTemplate, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
@@ -495,6 +497,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
 
   // Timeline: every meal of the day in type order (so untimed ones keep it), then grouped by time eaten.
   const timeline = useMemo(() => mealTimeline(model.groups.flatMap((g) => g.meals)), [model.groups]);
+  const longestGap = useMemo(() => longestMealGap(model.groups.flatMap((g) => g.meals), data.day), [model.groups, data.day]);
   const typeLabelOf = (m: Meal) => t(`nutrition.meals.types.${m.meal_type}`);
 
   return (
@@ -590,6 +593,11 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
               <ul className="flex flex-col">{b.meals.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
             </section>
           ))}
+          {longestGap ? (
+            <p className="text-sm text-muted" data-testid="longest-meal-gap">
+              {t("nutrition.meals.timeline.longestGap", { duration: formatDayLength(longestGap.minutes), from: formatClockMinutes(longestGap.fromMin), to: formatClockMinutes(longestGap.toMin) })}
+            </p>
+          ) : null}
           {timeline.untimed.length > 0 ? (
             <section aria-label={t("nutrition.meals.timeline.untimed")} className="flex flex-col">
               <h3 className="border-b border-line pb-1 text-md font-semibold text-ink">{t("nutrition.meals.timeline.untimed")}</h3>

@@ -206,6 +206,8 @@ export const plNutrition = {
       blockLabel: "Posiłki około {time}",
       gap: "Przerwa: {duration}",
       untimed: "Bez godziny",
+      /** #2213: a fact, shown with at least 3 meals that have an eating time */
+      longestGap: "Najdłuższa przerwa między posiłkami: {duration} ({from}–{to}).",
     },
     copyFromYesterday: "Kopiuj z wczoraj",
     copyToTomorrow: "Kopiuj na jutro",
