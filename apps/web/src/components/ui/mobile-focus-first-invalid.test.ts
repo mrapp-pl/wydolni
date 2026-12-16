@@ -37,6 +37,17 @@ describe("focusFirstInvalid", () => {
     expect(src).toContain("focusAfterErrors.current = true;");
   });
 
+  it("race and profile forms focus their first invalid field after a failed save", () => {
+    const race = readFileSync(new URL("../../../../mobile/src/app/(tabs)/starty.tsx", import.meta.url), "utf8");
+    expect(race).toContain('focusFirstInvalid(["name", "date"] as const, { name: name.trim() === "", date: parseRaceDate(date) === null }, { name: nameRef, date: dateRef });');
+    expect(race).toContain("inputRef={nameRef}");
+    expect(race).toContain("inputRef={dateRef}");
+    const profile = readFileSync(new URL("../../../../mobile/src/app/(tabs)/wiecej/profil.tsx", import.meta.url), "utf8");
+    expect(profile).toContain('focusFirstInvalid(["year", "height"] as const, { year: !yearOk, height: !heightOk }, { year: yearRef, height: heightRef });');
+    expect(profile).toContain("inputRef={yearRef}");
+    expect(profile).toContain("inputRef={heightRef}");
+  });
+
   it("scroll containers do not blur the focused field on the web build (RN-web runs on-drag on every scroll)", () => {
     for (const file of ["Screen.tsx", "BottomSheet.tsx"]) {
       const src = readFileSync(new URL(`../../../../mobile/src/components/ui/${file}`, import.meta.url), "utf8");

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { type TextInput, View } from "react-native";
 import { athleteZones, isAllowedBirthYear, isAllowedHeightCm, zoneSourceOf, type AthleteInput } from "@wydolni/core/athlete";
 import type { Level } from "@wydolni/core/catalog";
 import { PACE_ZONES, type T10kSource } from "@wydolni/core/paces";
@@ -10,6 +10,7 @@ import { readPaceZones, type ProfileRow, type ZonesRow } from "@wydolni/data/pro
 import { space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { loadAthlete, repos, useLocalData } from "@/components/plan/data";
+import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { dayMonth, parseDecimal, parseIntOrNull, parseTime } from "@/components/plan/format";
 import { Badge } from "@/components/ui/Badge";
 import { Row } from "@/components/ui/Row";
@@ -41,9 +42,21 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
   // Wzrost nieobowiązkowy: puste pole = brak (żywienie bierze wtedy wartość z „Dane do wyliczeń”).
   const heightCm = parseIntOrNull(height);
   const heightOk = height.trim() === "" || (heightCm !== null && isAllowedHeightCm(heightCm));
+  // #2244: after a failed save the first invalid field takes focus (after the render that shows the errors).
+  const yearRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const heightRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [failedTries, setFailedTries] = useState(0);
+  useEffect(() => {
+    if (failedTries === 0) return;
+    focusFirstInvalid(["year", "height"] as const, { year: !yearOk, height: !heightOk }, { year: yearRef, height: heightRef });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only after a failed save, not while typing
+  }, [failedTries]);
   async function save() {
     setSubmitted(true);
-    if (!yearOk || !confirmed || !heightOk) return;
+    if (!yearOk || !confirmed || !heightOk) {
+      setFailedTries((n) => n + 1);
+      return;
+    }
     const result = await attempt(() =>
       repos.profile.save({ birthYear: by, level, heightCm: height.trim() === "" ? null : heightCm, ageConfirmed: true }),
     );
@@ -64,6 +77,7 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
         numeric
         value={year}
         onChangeText={setYear}
+        inputRef={yearRef}
         error={submitted && !yearOk ? t("plan.profile.birthYearError") : undefined}
       />
       <Field
@@ -73,6 +87,7 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
         numeric
         value={height}
         onChangeText={setHeight}
+        inputRef={heightRef}
         error={(submitted || height.trim().length >= 3) && !heightOk ? t("plan.profile.heightError") : undefined}
       />
       <SwitchRow label={t("plan.profile.ageConfirm")} value={confirmed} onChange={setConfirmed} />
