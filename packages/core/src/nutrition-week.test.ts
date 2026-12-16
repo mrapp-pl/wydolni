@@ -247,7 +247,8 @@ describe("weeklyMicros", () => {
   });
   it("averages days that have values and reports how many", () => {
     const r = weeklyMicros([mk(20, 2000), mk(30, 2500), mk(25, null), mk(15, 1500), mk(null, null), mk(10, 3000)]);
-    expect(r.fiber).toEqual({ avgG: 20, days: 5, referenceG: 25 });
+    // 100 g of fibre over 5 × 2000 kcal → 10 g per 1000 kcal
+    expect(r.fiber).toEqual({ avgG: 20, days: 5, referenceG: 25, per1000Kcal: 10 });
     expect(r.sodium).toEqual({ avgMg: 2250, days: 4, referenceMg: 2300 });
   });
   it("is null per nutrient with fewer than 4 days of values, never zero-filled", () => {
@@ -258,6 +259,13 @@ describe("weeklyMicros", () => {
   it("ignores unlogged and open days", () => {
     const r = weeklyMicros([mk(20, 2000), mk(20, 2000), mk(20, 2000), mk(20, 2000, { logged: false }), mk(20, 2000, { open: true })]);
     expect(r.fiber).toBeNull();
+  });
+  it("fibre per 1000 kcal weights days by intake and skips days without fibre or kcal (#2212)", () => {
+    // (30 + 20 + 10 + 15) g over (3000 + 2000 + 1500 + 1500) kcal = 9.375 → 9.4; the fibre-less 4000 kcal day is ignored
+    const r = weeklyMicros([mk(30, null, { eatenKcal: 3000 }), mk(20, null), mk(10, null, { eatenKcal: 1500 }), mk(15, null, { eatenKcal: 1500 }), mk(null, null, { eatenKcal: 4000 })]);
+    expect(r.fiber?.per1000Kcal).toBe(9.4);
+    const zeroKcal = weeklyMicros([mk(20, null, { eatenKcal: 0 }), mk(20, null, { eatenKcal: 0 }), mk(20, null, { eatenKcal: 0 }), mk(20, null, { eatenKcal: 0 })]);
+    expect(zeroKcal.fiber).toMatchObject({ avgG: 20, per1000Kcal: null });
   });
 });
 

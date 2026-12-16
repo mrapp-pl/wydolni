@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/Card";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { dayLabel, dayShort, fmt } from "./parts";
+import { formatDecimal } from "@wydolni/core/calculators";
 
 interface Props {
   /** the day shown on the screen; the card starts on its week (parent passes key={day} to reset) */
@@ -94,7 +95,15 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
         s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
         s.proteinDays === null ? null : t("nutrition.weekSummary.proteinDays", { met: s.proteinDays.met, total: s.proteinDays.total }),
         s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
-        s.micros.fiber === null ? null : t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
+        s.micros.fiber === null
+      ? null
+      : t(s.micros.fiber.per1000Kcal === null ? "nutrition.weekSummary.fiber" : "nutrition.weekSummary.fiberDensity", {
+          g: s.micros.fiber.avgG,
+          density: s.micros.fiber.per1000Kcal === null ? "" : formatDecimal(s.micros.fiber.per1000Kcal, 1),
+          days: s.micros.fiber.days,
+          total: s.totalDays,
+          ref: s.micros.fiber.referenceG,
+        }),
         s.micros.sodium === null ? null : t("nutrition.weekSummary.sodium", { mg: s.micros.sodium.avgMg, days: s.micros.sodium.days, total: s.totalDays, ref: s.micros.sodium.referenceMg }),
         current?.eatingWindow
           ? `${tp("nutrition.weekSummary.eatingWindow", current.eatingWindow.days, { first: formatClockMinutes(current.eatingWindow.firstAvgMin), last: formatClockMinutes(current.eatingWindow.lastAvgMin) })}${current.eatingWindow.fromSaveTime ? ` ${t("nutrition.weekSummary.eatingWindowSaved")}` : ""}`

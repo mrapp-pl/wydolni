@@ -3,6 +3,7 @@
 import { isoWeekday } from "./calendar";
 import { addDays } from "./local-day";
 import { dayCompleteness } from "./nutrition-calendar";
+import { round1 } from "./round";
 
 /** One day of a week as the summary needs it. `logged` = at least one meal was entered that day. */
 export interface NutritionWeekDay {
@@ -56,7 +57,11 @@ export interface WeeklyNutritionSummary {
 }
 
 export interface WeeklyMicros {
-  fiber: { avgG: number; days: number; referenceG: number } | null;
+  /**
+   * `per1000Kcal`: total fibre ÷ total kcal × 1000 over the same days (intake-independent, #2212), 1 decimal; null when
+   * those days have no kcal.
+   */
+  fiber: { avgG: number; days: number; referenceG: number; per1000Kcal: number | null } | null;
   sodium: { avgMg: number; days: number; referenceMg: number } | null;
 }
 
@@ -79,9 +84,22 @@ export function weeklyMicros(days: readonly NutritionWeekDay[]): WeeklyMicros {
   const f = avg((d) => d.fiberG);
   const n = avg((d) => d.sodiumMg);
   return {
-    fiber: f ? { avgG: Math.round(f.avg), days: f.days, referenceG: FIBER_REFERENCE_G } : null,
+    fiber: f ? { avgG: Math.round(f.avg), days: f.days, referenceG: FIBER_REFERENCE_G, per1000Kcal: fiberPer1000Kcal(finished) } : null,
     sodium: n ? { avgMg: Math.round(n.avg / 10) * 10, days: n.days, referenceMg: SODIUM_REFERENCE_MG } : null,
   };
+}
+
+/** Fibre density over days that have both a fibre value and eaten kcal; null when there is no such kcal. */
+function fiberPer1000Kcal(days: readonly NutritionWeekDay[]): number | null {
+  let fiber = 0;
+  let kcal = 0;
+  for (const d of days) {
+    const f = d.fiberG;
+    if (typeof f !== "number" || !Number.isFinite(f) || f < 0 || !Number.isFinite(d.eatenKcal) || d.eatenKcal <= 0) continue;
+    fiber += f;
+    kcal += d.eatenKcal;
+  }
+  return kcal > 0 ? round1((fiber / kcal) * 1000) : null;
 }
 
 /** Below this many logged days the summary would be misleading, so it is not shown. */
