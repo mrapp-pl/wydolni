@@ -584,6 +584,13 @@ export const plNutrition = {
     title: "Ten tydzień",
     logged: "{logged} z {total} dni zapisanych",
     coverage7: "Zapisane dni w ostatnich 7: {logged} z {total}",
+    eatingWindow: {
+      one: "Pierwszy posiłek średnio {first}, ostatni {last} ({count} dzień)",
+      few: "Pierwszy posiłek średnio {first}, ostatni {last} ({count} dni)",
+      many: "Pierwszy posiłek średnio {first}, ostatni {last} ({count} dni)",
+      other: "Pierwszy posiłek średnio {first}, ostatni {last} ({count} dnia)",
+    },
+    eatingWindowSaved: "Godziny z chwili zapisu posiłku (wpisy dodane tego samego dnia).",
     runRest: {
       title: "Dni z bieganiem i bez",
       basis: "Średnio na dzień, ostatnie 4 tygodnie: {runDays} dni z bieganiem i {restDays} bez (tylko dni z wpisami)",
