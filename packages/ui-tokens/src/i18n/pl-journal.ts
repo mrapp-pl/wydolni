@@ -395,6 +395,7 @@ export const plJournal = {
     comeback: "Wracasz po {value} dniach — dobrze, że jesteś!",
     week_count: "{value}. trening w tym tygodniu.",
     streak_milestone: "{value}. tydzień z rzędu — świetna regularność!",
+    climb_record: "Najwięcej w górę od 12 tygodni — {value}\u00a0m!",
   },
   raceReview: {
     title: "Po starcie",

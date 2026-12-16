@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecordActivity } from "./records";
-import { detectWins, topWinFor } from "./small-wins";
+import { CLIMB_WIN, detectWins, topWinFor } from "./small-wins";
 
 let n = 0;
 const act = (date: string, km: number, min: number, extra: Partial<RecordActivity> = {}): RecordActivity => ({
@@ -108,5 +108,27 @@ describe("topWinFor", () => {
   it("returns null for an unknown id and for Strava rows", () => {
     expect(topWinFor([mk("a", "2026-11-01", 5)], "zzz")).toBeNull();
     expect(topWinFor([{ ...mk("a", "2026-11-01", 5), source: "strava" }], "a")).toBeNull();
+  });
+});
+
+describe("climb_record (#2231)", () => {
+  const hill = (date: string, gain: number | null, extra: Partial<RecordActivity> = {}) => act(date, 10, 60, { elevation_gain_m: gain, ...extra });
+  const base = [hill("2026-11-02", 120), hill("2026-11-09", 300), hill("2026-11-16", 200), hill("2026-11-20", null)];
+
+  it("most climbing among the runs of the last 12 weeks with elevation data", () => {
+    const win = detectWins(base, hill("2026-12-01", 340.4)).find((w) => w.kind === "climb_record");
+    expect(win).toMatchObject({ value: 340, message: "Najwięcej w górę od 12 tygodni — 340 m!" });
+  });
+
+  it("no win when tied or lower, under 100 m, with too few runs, or for a non-run", () => {
+    expect(kinds(base, hill("2026-12-01", 300))).not.toContain("climb_record");
+    expect(kinds([hill("2026-11-02", 20), hill("2026-11-09", 30), hill("2026-11-16", 40)], hill("2026-12-01", CLIMB_WIN.minGainM - 1))).not.toContain("climb_record");
+    expect(kinds(base.slice(0, 2), hill("2026-12-01", 900))).not.toContain("climb_record");
+    expect(kinds(base, hill("2026-12-01", 900, { sport: "ride" }))).not.toContain("climb_record");
+  });
+
+  it("ignores runs older than 12 weeks and Strava rows", () => {
+    const withOld = [...base, hill("2026-08-01", 2000), hill("2026-11-25", 5000, { source: "strava" })];
+    expect(kinds(withOld, hill("2026-12-01", 340))).toContain("climb_record");
   });
 });
