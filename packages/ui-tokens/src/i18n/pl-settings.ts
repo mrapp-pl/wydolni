@@ -104,7 +104,7 @@ export const plSettings = {
       title: "Co już zaimportowano",
       empty: "Nic jeszcze nie zaimportowano. Gdy wczytasz plik z zegarka, zobaczysz tu, skąd pochodzą dane i kiedy je dodano.",
       emptyAction: "Przejdź do wczytywania plików",
-      source: { garmin: "Garmin (eksport)", health: "Apple Health / Health Connect", fit: "Pliki FIT", gpx: "Pliki GPX" },
+      source: { garmin: "Garmin (eksport)", health: "Apple Health / Health Connect", polar: "Polar Flow (eksport)", fit: "Pliki FIT", gpx: "Pliki GPX" },
       last: "Ostatni import: {date}",
       stale: "Ostatni import ze źródła „{source}” był {days} dni temu. Wczytaj nowszy plik, jeśli chcesz mieć aktualne dane.",
       staleAction: "Przejdź do importu",
@@ -185,6 +185,7 @@ export const plSettings = {
       cancel: "Odrzuć podgląd",
       saved: "Zapisano treningi: {count}. Znajdziesz je w Dzienniku.",
       saveError: "Nie udało się zapisać treningów. Spróbuj ponownie.",
+      saveErrorPartial: "Zapis przerwał się po części treningów (zapisane: {count}). Wczytaj plik jeszcze raz — zapisane się nie powtórzą.",
     },
     wellnessCsvImport: {
       title: "Import CSV: waga, sen, tętno spoczynkowe, HRV",

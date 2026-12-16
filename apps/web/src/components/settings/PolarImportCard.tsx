@@ -95,9 +95,9 @@ export function PolarImportCard() {
 
   async function confirm(sessions: PolarSession[], classification: ImportClassification) {
     setState({ kind: "saving" });
+    let count = 0;
     try {
       const wanted = new Set(importableExternalIds(classification));
-      let count = 0;
       for (const s of sessions) {
         if (!wanted.has(s.externalId)) continue;
         await repo.addSummary(s);
@@ -105,7 +105,8 @@ export function PolarImportCard() {
       }
       setState({ kind: "saved", count });
     } catch {
-      setState({ kind: "error", message: t(`${P}.saveError`) });
+      // rows already saved have their external_id, so importing the same file again only adds the rest
+      setState({ kind: "error", message: count > 0 ? t(`${P}.saveErrorPartial`, { count }) : t(`${P}.saveError`) });
     }
   }
 

@@ -48,3 +48,18 @@ describe("importFreshness", () => {
     expect(importFreshness([], now)).toEqual([]);
   });
 });
+
+describe("Polar imports get their own line (#2150 review)", () => {
+  it("activities with external_id polar:… count as Polar, not Apple Health / Health Connect", () => {
+    const rows = summarizeImportSources(
+      [{ source: "health", created_at: "2026-12-10T10:00:00Z", sleep_minutes: 420 }],
+      [
+        { source: "health", created_at: "2026-12-12T10:00:00Z", external_id: "polar:2026-12-01T06:00:00.000Z" },
+        { source: "health", created_at: "2026-12-12T10:00:00Z", external_id: "polar:2026-12-02T17:00:00.000Z" },
+        { source: "fit", created_at: "2026-12-11T10:00:00Z", external_id: null },
+      ],
+    );
+    expect(rows.map((r) => [r.source, r.workouts, r.sleepNights])).toEqual([["health", 0, 1], ["polar", 2, 0], ["fit", 1, 0]]);
+    expect(importFreshness(rows, "2026-12-30T10:00:00Z").find((f) => f.source === "polar")?.status).toBe("stale");
+  });
+});

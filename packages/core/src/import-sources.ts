@@ -2,7 +2,8 @@
 // Czysta logika, tylko własne dane użytkownika; źródło Strava jest pomijane (nie pokazujemy go jako importu).
 import { warsawLocalDate } from "./activity-model";
 
-export type ImportSourceKey = "fit" | "gpx" | "garmin" | "health";
+// `polar` is derived, not stored: Polar Flow summaries are saved with the `health` source and `external_id` `polar:…`.
+export type ImportSourceKey = "fit" | "gpx" | "garmin" | "health" | "polar";
 
 export interface ImportSourceCounts {
   workouts: number;
@@ -30,13 +31,17 @@ export interface WellnessSourceRow {
 export interface ActivitySourceRow {
   source: string;
   created_at: string;
+  external_id?: string | null;
 }
 
-const KEYS: readonly ImportSourceKey[] = ["garmin", "health", "fit", "gpx"];
+const KEYS: readonly ImportSourceKey[] = ["garmin", "health", "polar", "fit", "gpx"];
+
+/** Summary key of an activity row: Polar imports (`external_id` `polar:…`) get their own line. */
+const activityKey = (a: ActivitySourceRow): string => (a.external_id?.startsWith("polar:") ? "polar" : a.source);
 const isKey = (s: string): s is ImportSourceKey => (KEYS as readonly string[]).includes(s);
 const has = (v: number | null | undefined) => v !== null && v !== undefined && Number.isFinite(v);
 
-/** Jedna pozycja na źródło, które ma jakiekolwiek wiersze; kolejność: Garmin, Zdrowie, FIT, GPX. Brak danych → []. */
+/** Jedna pozycja na źródło, które ma jakiekolwiek wiersze; kolejność: Garmin, Zdrowie, Polar, FIT, GPX. Brak danych → []. */
 export function summarizeImportSources(wellness: readonly WellnessSourceRow[], activities: readonly ActivitySourceRow[]): ImportSourceSummary[] {
   const map = new Map<ImportSourceKey, ImportSourceSummary>();
   const entry = (source: ImportSourceKey, at: string) => {
@@ -49,8 +54,9 @@ export function summarizeImportSources(wellness: readonly WellnessSourceRow[], a
     return e;
   };
   for (const a of activities) {
-    if (!isKey(a.source)) continue;
-    entry(a.source, a.created_at).workouts += 1;
+    const key = activityKey(a);
+    if (!isKey(key)) continue;
+    entry(key, a.created_at).workouts += 1;
   }
   for (const w of wellness) {
     if (!isKey(w.source)) continue;
