@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { OPEN_JUMP_EVENT } from "./shortcuts";
 import { useRouter } from "next/navigation";
 import { matchJumpTargets, parseJumpDate, type JumpTarget } from "@wydolni/core/panel-jump";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -61,8 +62,16 @@ export function PanelJump({ compact = false }: { compact?: boolean }) {
         show();
       }
     };
+    // "/" from the panel shortcuts (#2175) opens the same dialog; only the visible trigger answers.
+    const onOpen = () => {
+      if (buttonRef.current?.offsetParent) show();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_JUMP_EVENT, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_JUMP_EVENT, onOpen);
+    };
   }, []);
 
   useEffect(() => {
