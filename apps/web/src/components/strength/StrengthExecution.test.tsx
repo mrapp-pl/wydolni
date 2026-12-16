@@ -108,7 +108,7 @@ describe("StrengthExecution (#2021)", () => {
       await repo.setAthleteNote(b.id, "Bolało kolano");
       const first = await render({ trackSeen: true });
       expect(marker(first)).toBe(1);
-      expect(window.localStorage.getItem("wydolni.strength.coachSeenNotes")).not.toBeNull();
+      expect(window.localStorage.getItem("wydolni:strengthCoachSeenNotes")).not.toBeNull();
       document.body.innerHTML = "";
 
       const second = await render({ trackSeen: true });
@@ -157,7 +157,7 @@ describe("StrengthExecution (#2021)", () => {
       await repo.setAthleteNote(b.id, "Bolało kolano");
       const host = await render();
       expect(marker(host)).toBe(0);
-      expect(window.localStorage.getItem("wydolni.strength.coachSeenNotes")).toBeNull();
+      expect(window.localStorage.getItem("wydolni:strengthCoachSeenNotes")).toBeNull();
     });
   });
 });

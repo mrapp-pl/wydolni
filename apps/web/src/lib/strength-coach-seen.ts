@@ -2,7 +2,8 @@
 // The rule itself lives in @wydolni/core (strength-execution.ts); this file only reads and writes localStorage.
 import { parseCoachSeenNotes, type CoachSeenNotes } from "@wydolni/core";
 
-const KEY = "wydolni.strength.coachSeenNotes";
+// `wydolni:` prefix: "Usuń wszystkie dane" removes it (account.ts wipes that prefix).
+const KEY = "wydolni:strengthCoachSeenNotes";
 
 export function readCoachSeenNotes(): CoachSeenNotes {
   try {
