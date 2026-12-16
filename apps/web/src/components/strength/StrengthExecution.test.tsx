@@ -2,15 +2,15 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { StrengthExecution } from "./StrengthExecution";
+import { StrengthExecution, ownExecutionSource, type ExecutionSource } from "./StrengthExecution";
 import { strengthRepo } from "./data";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-async function render(): Promise<HTMLElement> {
+async function render(props: Parameters<typeof StrengthExecution>[0] = {}): Promise<HTMLElement> {
   const host = document.createElement("div");
   document.body.append(host);
-  await act(async () => createRoot(host).render(<StrengthExecution />));
+  await act(async () => createRoot(host).render(<StrengthExecution {...props} />));
   await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
   return host;
 }
@@ -72,5 +72,29 @@ describe("StrengthExecution (#2021)", () => {
     await act(async () => { save.click(); await new Promise((r) => setTimeout(r, 20)); });
     const log = (await repo.history()).find((h) => h.log.prescriptionId === b.id)?.log;
     expect(log?.coachReply).toBe("Zmniejsz ciężar o 5 kg");
+  });
+  it("źródło trenera (#2084): wysyła id dziennika, pokazuje odmowę i nie ma linku do edytora", async () => {
+    const { b } = await seed();
+    const repo = strengthRepo();
+    await repo.logSet(b.id, { set_no: 1 });
+    await repo.setAthleteNote(b.id, "Bolało kolano");
+    const calls: [string, string, string][] = [];
+    const source: ExecutionSource = {
+      ...ownExecutionSource,
+      reply: async (rx, logId, text) => { calls.push([rx, logId, text]); return false; },
+    };
+    const host = await render({ source, editorHref: null });
+    expect(host.querySelector('a[href="/app/trener/silowy"]')).toBeNull();
+    const area = host.querySelector("textarea") as HTMLTextAreaElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(area, "Odpuść dziś");
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const save = [...host.querySelectorAll("button")].find((x) => x.textContent === "Zapisz odpowiedź") as HTMLButtonElement;
+    await act(async () => { save.click(); await new Promise((r) => setTimeout(r, 20)); });
+    const logId = (await repo.history()).find((h) => h.log.prescriptionId === b.id)?.log.id;
+    expect(calls).toEqual([[b.id, logId, "Odpuść dziś"]]);
+    expect(host.textContent).toContain("sportowiec mógł cofnąć dostęp");
+    expect(host.textContent).not.toContain("Odpowiedź zapisana.");
   });
 });

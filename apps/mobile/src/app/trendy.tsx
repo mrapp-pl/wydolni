@@ -10,11 +10,13 @@ import { monthRecords } from "@wydolni/core/month-records";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
-import { trendsObservations } from "@wydolni/core/week-observations";
+import { observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
 import { WEEK_LOAD_INTAKE, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { isModuleOn } from "@wydolni/core/app-modules";
+import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
 import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
 import { strengthDatedSessions } from "@wydolni/data/strength-calendar";
+import { strengthRepo } from "@/components/strength/data";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
@@ -54,7 +56,7 @@ const activitiesRepo = createActivitiesRepo(store);
 
 async function load(today: string, strengthOn: boolean) {
   const weekStart = startOfWeek(today);
-  const [trends, goal, runs, planRows, activities, monthRuns, strength] = await Promise.all([
+  const [trends, goal, runs, planRows, activities, monthRuns, strength, strengthHistory] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
@@ -65,8 +67,11 @@ async function load(today: string, strengthOn: boolean) {
     strengthOn
       ? strengthDatedSessions(store, addDays(weekStart, -7 * (WEEK_LOAD_INTAKE.weeks - 1)), addDays(weekStart, 6)).catch(() => null)
       : Promise.resolve(null),
+    // Zapis serii — do obserwacji „ciężka siłownia dzień przed akcentem” (#2102).
+    strengthRepo.history(),
   ]);
-  return { ...trends, runs, planRows, activities, monthRuns, strength, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
+  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -154,7 +159,14 @@ function TrendsScreen() {
   const insights = trendInsights(days.filter((d) => d.day >= s.days[0]!));
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
-  const weekObs = trendsObservations({ days, runs: runDays, today });
+  const weekObs = trendsObservations({
+    days,
+    runs: runDays,
+    today,
+    ...(strengthOn
+      ? { strengthDays: data.strengthDays, keyRuns: data.monthRuns.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm, rpe: r.rpe })) }
+      : {}),
+  });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
@@ -189,7 +201,7 @@ function TrendsScreen() {
       <Card>
         <AppText variant="title">{t("goals.trends.week.title")}</AppText>
         {weekObs.length > 0 ? (
-          weekObs.map((o) => <AppText key={o.rule}>• {t(`nutrition.weekSummary.obs.${o.rule}` as MessageKey, o.params)}</AppText>)
+          weekObs.map((o) => <AppText key={o.rule}>• {t(`nutrition.weekSummary.obs.${o.rule}` as MessageKey, observationTextParams(o.params))}</AppText>)
         ) : (
           <AppText tone="muted">{t("goals.trends.week.none")}</AppText>
         )}
