@@ -48,6 +48,8 @@ export const plJournal = {
   dateShort: "{weekday} {day} {month}",
   dateLong: "{weekday} {day} {month} {year}, {time}",
   workouts: { one: "{count} trening", few: "{count} treningi", many: "{count} treningów", other: "{count} treningu" },
+  /** Week header (#2234): distinct days with any activity. */
+  activeDays: { one: "{count} dzień aktywny", few: "{count} dni aktywne", many: "{count} dni aktywnych", other: "{count} dnia aktywnego" },
   shoe: {
     label: "Buty",
     none: "Bez przypisanej pary",

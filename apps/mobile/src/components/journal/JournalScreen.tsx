@@ -239,6 +239,7 @@ export function JournalScreen() {
               <AppText variant="caption" tone="muted">
                 {t("journal.week.total", { km: kmText(week.distanceM) ?? "0", time: durationText(week.durationS) ?? "0:00" })} ·{" "}
                 {tp("journal.workouts", week.count)}
+                {week.activeDays < week.count ? ` · ${tp("journal.activeDays", week.activeDays)}` : null}
                 {week.elevationGainM !== null && week.elevationGainM > 0 ? ` · ${t("journal.week.elevation", { m: formatDecimal(week.elevationGainM, 0) })}` : null}
               </AppText>
             </View>

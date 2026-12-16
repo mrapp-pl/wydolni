@@ -222,6 +222,7 @@ export function JournalScreen() {
                 </span>
                 {" · "}
                 {tp("journal.workouts", week.count)}
+                {week.activeDays < week.count ? ` · ${tp("journal.activeDays", week.activeDays)}` : null}
                 {week.elevationGainM !== null && week.elevationGainM > 0 ? ` · ${t("journal.week.elevation", { m: formatDecimal(week.elevationGainM, 0) })}` : null}
               </p>
             </header>

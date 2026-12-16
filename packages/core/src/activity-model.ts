@@ -444,6 +444,8 @@ export interface WeekSummary<T> {
   /** Suma przewyższeń (m) z aktywności, które je mają; null, gdy żadna nie ma (#2211). */
   elevationGainM: number | null;
   count: number;
+  /** Liczba różnych dni z treningiem w tygodniu (#2234): dwa treningi jednego dnia = jeden dzień. */
+  activeDays: number;
   items: T[];
 }
 
@@ -456,7 +458,7 @@ export function groupByWeek<T extends { local_date: string; started_at: string; 
     const start = weekStartOf(a.local_date);
     let week = weeks.get(start);
     if (!week) {
-      week = { weekStart: start, weekEnd: addDays(start, 6), distanceM: 0, durationS: 0, elevationGainM: null, count: 0, items: [] };
+      week = { weekStart: start, weekEnd: addDays(start, 6), distanceM: 0, durationS: 0, elevationGainM: null, count: 0, activeDays: 0, items: [] };
       weeks.set(start, week);
     }
     week.distanceM += a.distance_m ?? 0;
@@ -469,7 +471,7 @@ export function groupByWeek<T extends { local_date: string; started_at: string; 
   const byStartDesc = (x: T, y: T) => (x.started_at < y.started_at ? 1 : x.started_at > y.started_at ? -1 : 0);
   return [...weeks.values()]
     .sort((a, b) => (a.weekStart < b.weekStart ? 1 : -1))
-    .map((w) => ({ ...w, items: w.items.sort(byStartDesc) }));
+    .map((w) => ({ ...w, activeDays: new Set(w.items.map((i) => i.local_date)).size, items: w.items.sort(byStartDesc) }));
 }
 
 /** Pierwsze `visible` tygodni (od najnowszego) i informacja, czy są starsze — do przycisku „Pokaż wcześniejsze”. */

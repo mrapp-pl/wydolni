@@ -147,6 +147,13 @@ describe("groupByWeek", () => {
     ]);
     expect(weeks[0]!.items.map((i) => i.local_date)).toEqual(["2026-11-03", "2026-11-02"]);
     expect(weeks[0]!.elevationGainM).toBeNull();
+    expect(weeks.map((w) => w.activeDays)).toEqual([2, 2]);
+  });
+
+  it("dni aktywne: dwa treningi jednego dnia liczą się raz (#2234)", () => {
+    const a = (local_date: string, hour: string) => ({ local_date, started_at: `${local_date}T${hour}:00:00.000Z`, distance_m: 5000, duration_s: 1500 });
+    const [week] = groupByWeek([a("2026-11-03", "06"), a("2026-11-03", "17"), a("2026-11-05", "06")]);
+    expect(week).toMatchObject({ count: 3, activeDays: 2 });
   });
 
   it("sumuje przewyższenie tylko z aktywności, które je mają (#2211)", () => {
