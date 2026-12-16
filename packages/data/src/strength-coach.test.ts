@@ -173,4 +173,38 @@ describe("coach strength repo", () => {
     expect(await repo.updateProgram("px", { title: "Przejęty" })).toEqual({ ok: false, reason: "no_access" });
     expect(rows("strength_programs").find((p) => p.id === "px")).toMatchObject({ title: "Cudzy" });
   });
+
+  it("copies a week with progression computed in core, without the athlete's logs", async () => {
+    const { client, rows } = fakeCoachClient(seed());
+    const repo = createCoachStrengthRepo(client, ATHLETE, COACH);
+    const res = await repo.copyWeek("p1", 1, 2, { addReps: 1, addKg: 2.5 });
+    expect(res.ok && res.data.map((s) => [s.week, s.label])).toEqual([[2, "A"], [2, "AKC"]]);
+    const copy = rows("strength_prescriptions").find((r) => r.session_id !== "s1")!;
+    expect(copy).toMatchObject({ athlete_id: ATHLETE, exercise: "hip thrust", reps_text: "9+9", load_text: "42,5kg", tempo: "2011", rest_text: "(30s)150s" });
+    expect(rows("strength_exercise_logs")).toHaveLength(1);
+  });
+
+  it("copies a session in the same week and reorders exercises (position only)", async () => {
+    const { client, calls, rows } = fakeCoachClient(seed());
+    const repo = createCoachStrengthRepo(client, ATHLETE, COACH);
+    const copy = await repo.copySession("s1", "B");
+    expect(copy).toMatchObject({ ok: true, data: { week: 1, label: "B", athlete_id: ATHLETE } });
+    const sessionId = copy.ok ? copy.data.id : "";
+    await repo.addPrescription(sessionId, { exercise: "pallof press" });
+    const ids = rows("strength_prescriptions").filter((r) => r.session_id === sessionId).map((r) => r.id as string);
+    expect(await repo.reorder(sessionId, [...ids].reverse())).toEqual({ ok: true, data: true });
+    expect(rows("strength_prescriptions").filter((r) => r.session_id === sessionId).map((r) => [r.exercise, r.position])).toEqual([["hip thrust", 2], ["pallof press", 1]]);
+    for (const c of calls.filter((c) => c.op === "update")) expect(Object.keys(c.values!)).toEqual(["position"]);
+  });
+
+  it("adds an accessory line to the week block and returns no_access without a link", async () => {
+    const { client, rows } = fakeCoachClient(seed());
+    const repo = createCoachStrengthRepo(client, ATHLETE, COACH);
+    const res = await repo.addAccessory("p1", 1, "clamshells 3x12 na stronę");
+    expect(res).toMatchObject({ ok: true, data: { session_id: "s2", sets: 3 } });
+    expect(rows("strength_sessions")).toHaveLength(2);
+    const denied = createCoachStrengthRepo(fakeCoachClient(seed(), { linked: false }).client, ATHLETE, COACH);
+    expect(await denied.copyWeek("p1", 1, 2)).toEqual({ ok: true, data: [] }); // RLS hides the rows: nothing to copy, nothing written
+    expect(await denied.copySession("s1", "B")).toEqual({ ok: false, reason: "no_access" });
+  });
 });
