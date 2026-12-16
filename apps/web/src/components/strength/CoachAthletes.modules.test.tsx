@@ -11,11 +11,13 @@ vi.mock("./coachAccess", async (orig) => ({
     return { kind: "ok", athletes: [] };
   },
 }));
-import { CoachAthletes } from "./CoachAthletes";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 async function render(): Promise<HTMLElement> {
+  // Fresh modules: the module-choice store is a module-level singleton, so each case starts from its own storage.
+  vi.resetModules();
+  const { CoachAthletes } = await import("./CoachAthletes");
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () => createRoot(host).render(<CoachAthletes />));
