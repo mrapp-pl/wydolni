@@ -321,6 +321,12 @@ export const plDashboard = {
     none: "Zapisz dziś sen, tętno spoczynkowe albo HRV, a pokażemy gotowość na dziś.",
     note: "To wskazówka treningowa na podstawie Twoich danych, nie diagnoza.",
   },
+  tilePrefs: {
+    title: "Kafle na Dziś",
+    lead: "Odznacz liczby, których nie śledzisz. Kafle tygodnia biegowego i najbliższego startu zostają zawsze.",
+    device: "Ustawienie dotyczy tylko tego urządzenia.",
+    reset: "Pokaż wszystkie",
+  },
   mode: {
     title: "Tryb aplikacji",
     lead: "Od trybu zależy pulpit i menu. Zmienisz go w każdej chwili.",
