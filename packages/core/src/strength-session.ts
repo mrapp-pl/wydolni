@@ -97,6 +97,15 @@ export function sessionProgress(items: readonly SessionItem[]): SessionProgress 
   return { touched, finished, total, complete: total > 0 && finished === total };
 }
 
+/** Where the athlete is with a session: nothing logged yet, some exercises logged, or every counted exercise finished. */
+export type SessionTodayState = "planned" | "inProgress" | "done";
+
+/** State of a session for the Today card (one action per state: start, continue, see the summary). */
+export function sessionTodayState(progress: SessionProgress): SessionTodayState {
+  if (progress.complete) return "done";
+  return progress.touched > 0 ? "inProgress" : "planned";
+}
+
 export interface SessionChoice {
   session: StrengthSession;
   items: readonly SessionItem[];

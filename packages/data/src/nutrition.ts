@@ -7,6 +7,7 @@
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import { normalizeBarcode } from "@wydolni/core/own-food";
 import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
+import { FREQUENT_FOOD, foodUsageCounts } from "@wydolni/core/food-search-rank";
 import type { AmountUnit } from "@wydolni/core/meals";
 import type { MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { scaleTemplateItems, uniqueTemplateName } from "@wydolni/core/meal-template";
@@ -428,6 +429,12 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       const wanted = normalizeBarcode(code);
       if (wanted === null) return null;
       return (await foods.list((f) => f.owner_id === LOCAL_USER_ID && normalizeBarcode(f.barcode) === wanted))[0] ?? null;
+    },
+
+    /** How often each food was logged in the last `FREQUENT_FOOD.days` days up to `day` (food id → count), for search ranking. */
+    async foodUsage(day: string): Promise<Map<string, number>> {
+      const from = addDays(day, -FREQUENT_FOOD.days);
+      return foodUsageCounts(await meals.list((r) => mine(r) && r.day >= from && r.day <= day), from, day);
     },
 
     /** Ostatnio jedzone własne produkty (najnowsze najpierw, bez powtórzeń, tylko istniejące). */

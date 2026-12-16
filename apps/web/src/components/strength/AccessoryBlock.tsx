@@ -8,19 +8,29 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { SectionTitle } from "@/components/ui/SectionTitle";
-import { strengthRepo } from "./data";
+import type { EditorSource } from "./editorSource";
 
 /** Coach side: the loose accessory/mobility list of one week (add as one typed line, reorder, remove). */
-export function AccessoryBlock({ programId, week, block, reload }: { programId: string; week: number; block: LoadedSession | null; reload: () => void }) {
-  const repo = strengthRepo();
+export function AccessoryBlock({ repo, programId, week, block, reload }: { repo: EditorSource; programId: string; week: number; block: LoadedSession | null; reload: () => void }) {
   const [line, setLine] = useState("");
+  const [denied, setDenied] = useState(false);
   const items = block?.items ?? [];
+
+  /** A refused write (read-only or revoked link) shows a message instead of throwing. */
+  async function go(action: () => Promise<unknown>) {
+    try {
+      await action();
+      setDenied(false);
+    } catch {
+      setDenied(true);
+    }
+    reload();
+  }
 
   async function add() {
     if (line.trim() === "") return;
-    await repo.addAccessory(programId, week, line);
+    await go(() => repo.addAccessory(programId, week, line));
     setLine("");
-    reload();
   }
   async function move(id: string, delta: -1 | 1) {
     if (block === null) return;
@@ -29,17 +39,16 @@ export function AccessoryBlock({ programId, week, block, reload }: { programId: 
     const to = at + delta;
     if (at < 0 || to < 0 || to >= ids.length) return;
     [ids[at], ids[to]] = [ids[to]!, ids[at]!];
-    await repo.reorder(block.session.id, ids);
-    reload();
+    await go(() => repo.reorder(block.session.id, ids));
   }
   async function remove(id: string) {
-    await repo.removePrescription(id);
-    reload();
+    await go(() => repo.removePrescription(id));
   }
 
   return (
     <Card>
       <SectionTitle note={t("strength.coach.accessoryHint")}>{t("strength.coach.accessoryTitle")}</SectionTitle>
+      {denied ? <p role="alert" className="mt-2 text-sm text-bad">{t("strength.coach.saveDenied")}</p> : null}
       {items.length === 0 ? <p className="mt-2 text-sm text-muted">{t("strength.coach.accessoryEmpty")}</p> : null}
       <ul className="mt-2 flex flex-col gap-2">
         {items.map(({ prescription: rx }, i) => {
