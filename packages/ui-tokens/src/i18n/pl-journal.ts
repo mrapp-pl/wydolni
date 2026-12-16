@@ -406,6 +406,9 @@ export const plJournal = {
     finish: "meta",
   },
   detail: {
+    // #2207: fakt, nie ocena — tylko z godziną posiłku (eaten_at) w 8 h przed startem.
+    lastMeal: "Ostatni posiłek {time} przed startem ({meal}, {kcal} kcal).",
+    lastMealNoKcal: "Ostatni posiłek {time} przed startem ({meal}).",
     back: "Dziennik",
     removedNotice: "Usunięto trening.",
     removedUndo: "Cofnij",

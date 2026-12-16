@@ -31,6 +31,8 @@ import { RpePicker } from "./RpePicker";
 import { RecordShareCard } from "./RecordShareCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { BestEffortsCard } from "./BestEffortsCard";
+import { LastMealLine } from "./LastMealLine";
+import { isRunLike } from "@wydolni/core/activity-model";
 import { CompareCard } from "./CompareCard";
 import { TrimCard } from "./TrimCard";
 import { ActivityChart } from "./ActivityChart";
@@ -278,6 +280,7 @@ export function ActivityDetail({ id }: { id: string }) {
             <Metric label={t("journal.stat.elapsed")} value={durationText(a.elapsed_s)} />
           ) : null}
         </MetricList>
+        {isRunLike(a.sport) ? <LastMealLine startedAt={a.started_at} /> : null}
         {motifs}
       </Section>
 

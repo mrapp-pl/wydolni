@@ -36,6 +36,16 @@ export function formatDurationWords(totalSeconds: number): string {
   return s === 0 ? `${m} min` : `${m} min ${s} s`;
 }
 
+/** minuty → "2 h 10 min" / "45 min" / "3 h"; zaokrągla do pełnych minut przed rozbiciem (nigdy "1 h 60 min"). Niepoprawne → "--". */
+export function formatHoursMinutes(totalMinutes: number): string {
+  if (!Number.isFinite(totalMinutes)) return "--";
+  const total = Math.max(0, Math.round(totalMinutes));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
 /** Różnica czasu ze znakiem: "+0:45" / "−1:10". Najpierw zaokrągla; po zaokrągleniu do zera bez znaku ("0:00"); NaN → "--:--". */
 export function formatSignedDuration(seconds: number): string {
   if (!Number.isFinite(seconds)) return "--:--";

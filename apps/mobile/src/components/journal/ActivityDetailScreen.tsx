@@ -24,6 +24,8 @@ import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { BestEffortsCard } from "./BestEffortsCard";
+import { LastMealLine } from "./LastMealLine";
+import { isRunLike } from "@wydolni/core/activity-model";
 import { CompareRunCard } from "./CompareRunCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { HrBandsCard } from "./HrBandsCard";
@@ -281,6 +283,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           <Stat label={t("journal.stat.cadence")} value={num(a.avg_cadence)} suffix={t("journal.unitSuffix.spm")} />
           <Stat label={t("journal.stat.power")} value={num(a.avg_power)} suffix={t("journal.unitSuffix.watt")} />
         </View>
+        {isRunLike(a.sport) ? <LastMealLine startedAt={a.started_at} /> : null}
       </Section>
 
       {rhythmPaces.length >= 3 ? (

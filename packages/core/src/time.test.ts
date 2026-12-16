@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, formatDurationWords, formatPace, formatSignedDuration, paceFrom, parseDuration, approxDuration } from "./time";
+import { formatDuration, formatDurationWords, formatPace, formatSignedDuration, paceFrom, parseDuration, approxDuration, formatHoursMinutes } from "./time";
 
 describe("parseDuration validation", () => {
   it("rejects minutes or seconds of 60 and above after the leading part", () => {
@@ -107,5 +107,16 @@ describe("formatDurationWords", () => {
   it("clamps negatives and handles non-finite input", () => {
     expect(formatDurationWords(-3)).toBe("0 min");
     expect(formatDurationWords(Number.NaN)).toBe("--");
+  });
+});
+
+describe("formatHoursMinutes", () => {
+  it("splits whole minutes once, never 60 min", () => {
+    expect(formatHoursMinutes(130)).toBe("2 h 10 min");
+    expect(formatHoursMinutes(45)).toBe("45 min");
+    expect(formatHoursMinutes(180)).toBe("3 h");
+    expect(formatHoursMinutes(119.6)).toBe("2 h");
+    expect(formatHoursMinutes(0)).toBe("0 min");
+    expect(formatHoursMinutes(Number.NaN)).toBe("--");
   });
 });
