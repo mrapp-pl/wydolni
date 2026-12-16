@@ -6,6 +6,7 @@ import { addDays } from "./calendar";
 import { dayRange } from "./local-day";
 import { isLongOrHardSession } from "./recovery-meal";
 import { type DayTypeIntake, type WeekendPattern } from "./nutrition-week";
+import { formatDecimalTrim } from "./calculators";
 import { round1 } from "./round";
 import { type LoadActivity, loadSeries, loadStatus, sessionLoad } from "./training-load";
 import type { TrendDay } from "./trends";
@@ -118,7 +119,8 @@ export interface Observation {
   rule: ObservationRule;
   /** translation key, `weekObs.<rule>` */
   messageKey: string;
-  params: Record<string, number>;
+  /** numbers for t(); decimals already as Polish text ("12,5"), see `dec` */
+  params: Record<string, number | string>;
 }
 
 export interface WeekObservationsInput {
@@ -172,7 +174,8 @@ export function longRunDominance(runKm: readonly number[], weekOver: boolean): L
   const total = km.reduce((sum, k) => sum + k, 0);
   const longest = Math.max(...km);
   if (longest / total <= OBSERVATION_RULES.longRunShare) return null;
-  return { sharePct: Math.round((longest / total) * 100), longestKm: round1(longest), totalKm: round1(total) };
+  // The rule fires strictly above 50 % and other runs exist, so the shown share stays within 51–99 (#2209).
+  return { sharePct: Math.min(99, Math.max(51, Math.round((longest / total) * 100))), longestKm: round1(longest), totalKm: round1(total) };
 }
 
 export interface SleepShort {
@@ -258,7 +261,10 @@ export function sleepChangeVsPrev(
   return { avgHours: round1(avg(cur)), prevHours: round1(avg(prev)), diffMin };
 }
 
-const obs = (rule: ObservationRule, params: Record<string, number> = {}): Observation => ({
+/** A decimal for the observation text: Polish comma, at most one digit ("12,5", "9"). */
+const dec = (v: number): string => formatDecimalTrim(v, 1);
+
+const obs = (rule: ObservationRule, params: Record<string, number | string> = {}): Observation => ({
   rule,
   messageKey: `weekObs.${rule}`,
   params,
@@ -338,14 +344,14 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   if (volume && volume.prevKm !== null && volume.prevKm >= R.minPrevKm && volume.km >= 0) {
     const change = (volume.km - volume.prevKm) / volume.prevKm;
     const pct = Math.round(Math.abs(change) * 100);
-    if (change >= R.volumeChange) found.push(obs("VOLUME_UP", { pct, km: round1(volume.km), prevKm: round1(volume.prevKm) }));
-    else if (change <= -R.volumeChange) found.push(obs("VOLUME_DOWN", { pct, km: round1(volume.km), prevKm: round1(volume.prevKm) }));
+    if (change >= R.volumeChange) found.push(obs("VOLUME_UP", { pct, km: dec(volume.km), prevKm: dec(volume.prevKm) }));
+    else if (change <= -R.volumeChange) found.push(obs("VOLUME_DOWN", { pct, km: dec(volume.km), prevKm: dec(volume.prevKm) }));
   }
 
   const ac = input.acuteChronic;
   if (ac !== null && ac !== undefined && Number.isFinite(ac)) {
-    if (ac > R.loadSpike) found.push(obs("LOAD_SPIKE", { ratio: round1(ac) }));
-    else if (ac >= R.loadSteady.min && ac <= R.loadSteady.max) found.push(obs("LOAD_STEADY", { ratio: round1(ac) }));
+    if (ac > R.loadSpike) found.push(obs("LOAD_SPIKE", { ratio: dec(ac) }));
+    else if (ac >= R.loadSteady.min && ac <= R.loadSteady.max) found.push(obs("LOAD_STEADY", { ratio: dec(ac) }));
   }
 
   const rise = loadRampPct(input.weeklyLoads);
@@ -364,12 +370,12 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
 
   const w = input.weight;
   if (w && w.changeKg !== null) {
-    if (w.lossTooFast) found.push(obs("WEIGHT_LOSS_FAST", { changeKg: w.changeKg }));
-    else if (Math.abs(w.changeKg) >= R.weightChangeKg) found.push(obs("WEIGHT_CHANGE", { changeKg: w.changeKg }));
+    if (w.lossTooFast) found.push(obs("WEIGHT_LOSS_FAST", { changeKg: dec(Math.abs(w.changeKg)) }));
+    else if (Math.abs(w.changeKg) >= R.weightChangeKg) found.push(obs("WEIGHT_CHANGE", { changeKg: dec(w.changeKg) }));
   }
 
   if (input.sleepShort) {
-    found.push(obs("SLEEP_SHORT", { avgHours: input.sleepShort.avgHours, usualHours: input.sleepShort.usualHours, diffMin: input.sleepShort.diffMin }));
+    found.push(obs("SLEEP_SHORT", { avgHours: dec(input.sleepShort.avgHours), usualHours: dec(input.sleepShort.usualHours), diffMin: input.sleepShort.diffMin }));
   }
 
   const lc = input.loadChange;
@@ -380,7 +386,7 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   const sc = input.sleepChange;
   // the "shorter than usual" note already says it; do not repeat the same fact as a week-on-week line
   if (sc && sc.diffMin !== 0 && !(sc.diffMin < 0 && input.sleepShort)) {
-    found.push(obs(sc.diffMin > 0 ? "SLEEP_UP" : "SLEEP_DOWN", { avgHours: sc.avgHours, prevHours: sc.prevHours, diffMin: Math.abs(sc.diffMin) }));
+    found.push(obs(sc.diffMin > 0 ? "SLEEP_UP" : "SLEEP_DOWN", { avgHours: dec(sc.avgHours), prevHours: dec(sc.prevHours), diffMin: Math.abs(sc.diffMin) }));
   }
 
   if ((input.hardDayPairs ?? 0) >= 1) found.push(obs("HARD_DAYS_BACK_TO_BACK", { pairs: input.hardDayPairs as number }));
@@ -388,7 +394,7 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   if ((input.trainingStreak ?? 0) >= R.noRestStreakDays) found.push(obs("NO_REST_DAYS", { days: input.trainingStreak as number }));
 
   const lr = input.longRunDominance;
-  if (lr) found.push(obs("LONG_RUN_DOMINATES", { pct: lr.sharePct, longestKm: lr.longestKm, totalKm: lr.totalKm }));
+  if (lr) found.push(obs("LONG_RUN_DOMINATES", { pct: lr.sharePct, longestKm: dec(lr.longestKm), totalKm: dec(lr.totalKm) }));
 
   if (input.proteinSpread) found.push(obs("PROTEIN_SPREAD", { days: input.proteinSpread.days, dominantDays: input.proteinSpread.dominantDays }));
 

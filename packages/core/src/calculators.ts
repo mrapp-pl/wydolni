@@ -47,7 +47,10 @@ export function parseClock(input: string, maxSeconds = MAX_DURATION_S): number |
 /** Liczba do wyświetlenia po polsku: przecinek dziesiętny, bez „-0,0”. */
 export function formatDecimal(value: number, digits = 1): string {
   if (!Number.isFinite(value)) return "–";
-  const fixed = value.toFixed(digits);
+  // Round the scaled value half away from zero before toFixed, which rounds the binary value: otherwise 0.95 shows
+  // "0,9" while round1 gives 1 (#2209). Halves of negatives go away from zero (-3.25 → "-3,3"), as before.
+  const scale = 10 ** digits;
+  const fixed = ((Math.sign(value) * Math.round(Math.abs(value) * scale)) / scale).toFixed(digits);
   const clean = Number(fixed) === 0 ? (0).toFixed(digits) : fixed;
   return clean.replace(".", ",");
 }
