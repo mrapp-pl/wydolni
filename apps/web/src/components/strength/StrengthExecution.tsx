@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatKg, formatLoad, formatPrescription, weekExecutionSummary, executionRows, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
+import { formatKg, formatLoad, formatPrescription, weekExecutionSummary, executionRows, tonnageByWeek, weekStripUnit, lighterWeeks, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
@@ -129,6 +129,10 @@ function WeekView({
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
   const summary = weekExecutionSummary(sessions);
   const anyLog = sessions.some((s) => s.items.some((i) => i.log !== null));
+  const volumes = tonnageByWeek(weeks.map((n) => ({ week: n, sessions: loaded.sessions.filter((s) => s.session.week === n) })));
+  const unit = weekStripUnit(volumes);
+  const lighter = lighterWeeks(volumes);
+  const currentLighter = lighter[volumes.findIndex((v) => v.week === current)] ?? null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -151,8 +155,27 @@ function WeekView({
         ))}
       </div>
 
+      {volumes.length > 1 ? (
+        <Card>
+          <SectionTitle>{t("strength.execution.stripTitle")}</SectionTitle>
+          <ul className="mt-3 flex flex-col gap-1 text-md text-ink">
+            {volumes.map((v, i) => {
+              const pct = lighter[i];
+              const text = unit === "kg"
+                ? t("strength.execution.stripKg", { n: v.week, done: Math.round(v.done.tonnageKg), planned: Math.round(v.planned.tonnageKg) })
+                : t("strength.execution.stripSets", { n: v.week, done: v.done.sets, planned: v.planned.sets });
+              return (
+                <li key={v.week} className={v.week === current ? "font-semibold" : undefined}>
+                  {text}{pct !== null && pct !== undefined ? ` · ${t("strength.execution.lighter", { pct })}` : ""}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ) : null}
+
       <Card>
-        <SectionTitle>{t("strength.execution.summaryTitle", { n: current })}</SectionTitle>
+        <SectionTitle>{t("strength.execution.summaryTitle", { n: current })}{currentLighter !== null ? ` — ${t("strength.execution.lighter", { pct: currentLighter })}` : ""}</SectionTitle>
         <ul className="mt-3 grid gap-1 text-md text-ink sm:grid-cols-2">
           <li>{t("strength.execution.sessionsDone", { done: summary.sessionsDone, total: summary.sessions })}</li>
           <li>{t("strength.execution.setsDone", { done: summary.done.sets, planned: summary.planned.sets })}</li>
