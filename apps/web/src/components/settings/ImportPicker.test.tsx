@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { IMPORT_DEVICES, IMPORT_TARGETS, ImportPicker } from "./ImportPicker";
+import { IMPORT_DEVICES, ImportPicker, importTargets } from "./ImportPicker";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -30,8 +30,8 @@ describe("ImportPicker (#2190)", () => {
     const page = readFileSync(join(__dirname, "../../app/app/polaczenia/page.tsx"), "utf8");
     const cards = ["GarminImportCard", "AppleHealthImportCard", "WellnessCsvImportCard"].map((c) => readFileSync(join(__dirname, `${c}.tsx`), "utf8")).join("\n");
     for (const d of IMPORT_DEVICES) {
-      expect(IMPORT_TARGETS[d].length, d).toBeGreaterThan(0);
-      for (const target of IMPORT_TARGETS[d]) {
+      expect(importTargets(d).length, d).toBeGreaterThan(0);
+      for (const target of importTargets(d)) {
         if ("card" in target) expect(cards, `${d} → #${target.card}`).toContain(`id="${target.card}"`);
         else expect(["/app/dziennik", "/app/zywienie"]).toContain(target.href);
       }

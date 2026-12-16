@@ -52,6 +52,8 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
               key={o.value}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
+              // react-native-web maps only the aria-* form to the DOM; native reads both.
+              aria-checked={selected}
               onPress={() => onChange(o.value)}
               style={{
                 minHeight: layout.touch,

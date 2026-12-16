@@ -117,6 +117,12 @@ export const plSettings = {
         scale: "Pomiary wagi wczytasz z pliku CSV (data i waga) w karcie niżej.",
         foodApp: "Dziennik jedzenia z pliku CSV wczytasz na ekranie Jedzenie (sekcja importu).",
       },
+      hintsPhone: {
+        apple: "Na telefonie nie ma jeszcze importu z Apple Health. Eksport z aplikacji Zdrowie (ZIP) wczytasz w panelu Wydolni w przeglądarce, w Połączeniach.",
+        foodApp: "Dziennik jedzenia z pliku CSV wczytasz w karcie niżej.",
+      },
+      chipsLabel: "Wybierz źródło danych",
+      showCardPhone: "Przejdź do karty",
       openJournal: "Otwórz import w Dzienniku",
       openFood: "Otwórz Jedzenie",
       showCard: "Pokaż kartę importu",

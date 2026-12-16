@@ -2,36 +2,40 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { DEVICE_SOURCES, IMPORT_DEVICES, isImportDevice, type ImportDevice, type ImportSource } from "@wydolni/core/import-picker";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { PILL_LINK } from "@/components/ui/pill-link";
 
 /**
- * "Czym mierzysz?" on Połączenia (#2190): one tap shows where your data comes in. Cards on this page are reached by
- * their heading id (scroll + focus + short highlight); imports on other screens are links. Extend the table when a new
- * importer lands (Fitbit, Polar, Samsung… — then their own entries replace "otherWatch" for them).
+ * "Czym mierzysz?" on Połączenia (#2190): one tap shows where your data comes in. The device → source table is in core
+ * (shared with the phone); here each source maps to a card on this page (heading id: scroll + focus + short highlight)
+ * or to the import on another screen.
  */
-export const IMPORT_DEVICES = ["garmin", "apple", "otherWatch", "scale", "foodApp"] as const;
-export type ImportDevice = (typeof IMPORT_DEVICES)[number];
+export { IMPORT_DEVICES, type ImportDevice };
 
 type Target = { card: string } | { href: string; label: "openJournal" | "openFood" };
 
-/** Device → where its import lives. `card` = heading id of a card on this page. */
-export const IMPORT_TARGETS: Readonly<Record<ImportDevice, readonly Target[]>> = {
-  garmin: [{ card: "garmin-import-title" }, { href: "/app/dziennik", label: "openJournal" }],
-  apple: [{ card: "apple-import-title" }],
-  otherWatch: [{ href: "/app/dziennik", label: "openJournal" }, { card: "wellness-csv-title" }],
-  scale: [{ card: "wellness-csv-title" }],
-  foodApp: [{ href: "/app/zywienie", label: "openFood" }],
+const SOURCE_TARGET: Readonly<Record<ImportSource, Target>> = {
+  garminExport: { card: "garmin-import-title" },
+  appleExport: { card: "apple-import-title" },
+  activityFiles: { href: "/app/dziennik", label: "openJournal" },
+  bodyCsv: { card: "wellness-csv-title" },
+  foodCsv: { href: "/app/zywienie", label: "openFood" },
 };
+
+/** Device → where its import lives on the web panel. */
+export function importTargets(device: ImportDevice): Target[] {
+  return DEVICE_SOURCES[device].map((source) => SOURCE_TARGET[source]);
+}
 
 const KEY = "wydolni:connectionsDevice";
 
 function readSaved(): ImportDevice | null {
   try {
     const raw = window.localStorage.getItem(KEY);
-    return (IMPORT_DEVICES as readonly string[]).includes(raw ?? "") ? (raw as ImportDevice) : null;
+    return isImportDevice(raw) ? raw : null;
   } catch {
     return null;
   }
@@ -65,7 +69,7 @@ export function ImportPicker() {
     } catch {
       /* private mode: the choice lasts until reload */
     }
-    const first = IMPORT_TARGETS[d].find((x): x is { card: string } => "card" in x);
+    const first = importTargets(d).find((x): x is { card: string } => "card" in x);
     if (first) showCard(first.card);
   };
   return (
@@ -75,7 +79,7 @@ export function ImportPicker() {
       </SectionTitle>
       <ul className="flex flex-wrap gap-2">
         {IMPORT_DEVICES.map((d) => {
-          const card = IMPORT_TARGETS[d].find((x): x is { card: string } => "card" in x);
+          const card = importTargets(d).find((x): x is { card: string } => "card" in x);
           return (
             <li key={d}>
               <button
@@ -96,7 +100,7 @@ export function ImportPicker() {
           <>
             <p className="max-w-prose text-md text-ink">{t(`settings.connections.picker.hints.${device}`)}</p>
             <div className="flex flex-wrap gap-2">
-              {IMPORT_TARGETS[device].map((target) =>
+              {importTargets(device).map((target) =>
                 "href" in target ? (
                   <Link key={target.href} href={target.href} className={PILL_LINK}>
                     {t(`settings.connections.picker.${target.label}`)}
