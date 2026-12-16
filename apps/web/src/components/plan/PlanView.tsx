@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePinnedFlag } from "./usePinnedFlag";
 import { addDays, addMonths, monthGrid, startOfWeek, weekDates } from "@wydolni/core/calendar";
 import { getUnit } from "@wydolni/core/catalog";
 import { plannedMoveChange, plannedMoveOptions } from "@wydolni/core/week-missed";
@@ -42,6 +43,8 @@ interface PlanData {
   executed: ExecutedDay[];
   from: string;
   to: string;
+  /** Any plan day at all, not only in the loaded range (#1207 review). */
+  hasAnyPlan: boolean;
 }
 
 export function toStored(row: PlanDayRow): StoredPlanDay {
@@ -72,16 +75,19 @@ export function PlanView() {
     const from = dates[0]!;
     const to = dates.at(-1)!;
     const r = repos();
-    const [athlete, races, days, executed] = await Promise.all([
+    const [athlete, races, days, executed, all] = await Promise.all([
       loadAthlete(day),
       r.races.list(),
       r.plan.listRange(addDays(from, -7), to),
       r.plan.executed(from, to),
+      r.plan.all(),
     ]);
-    return { athlete, races, days, executed, from, to };
+    return { athlete, races, days, executed, from, to, hasAnyPlan: all.length > 0 };
   }, `${view}:${anchor ?? ""}`);
 
   const [exportNote, setExportNote] = useState<string | null>(null);
+  // Tools first only for someone without any plan; decided once per visit so the panels never jump (#1207 review).
+  const toolsFirst = usePinnedFlag(data ? !data.hasAnyPlan : null);
   if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   async function exportPlan() {
@@ -94,8 +100,7 @@ export function PlanView() {
   const move = (dir: -1 | 1) => setAnchor(view === "week" ? addDays(startOfWeek(current), dir * 7) : addMonths(current, dir));
 
   // Plan-building tools (new block, start over) and the whole-plan calendar export. With a plan they sit under the week,
-  // which is what this screen is opened for (#1207); without a plan they come first.
-  const hasPlan = data.days.length > 0;
+  // which is what this screen is opened for (#1207); without any plan they come first (`toolsFirst`, pinned per visit).
   const planTools = (
     <div className="flex flex-col gap-3">
       <GeneratorPanel
@@ -131,7 +136,7 @@ export function PlanView() {
 
   return (
     <>
-      {hasPlan ? null : planTools}
+      {toolsFirst ? planTools : null}
       <div className="flex flex-col gap-3">
         <Disclosure summary={t("plan.adapt.menu")}>
           <div className="flex flex-col gap-3">
@@ -217,7 +222,7 @@ export function PlanView() {
         />
       )}
 
-      {hasPlan ? planTools : null}
+      {toolsFirst ? null : planTools}
     </>
   );
 }
