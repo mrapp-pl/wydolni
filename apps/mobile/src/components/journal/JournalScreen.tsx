@@ -2,8 +2,8 @@ import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
-import { groupByWeek, sliceWeeks, weekStartOf } from "@wydolni/core/activity-model";
-import { filterActivities, journalQuery } from "@wydolni/core/activity-filter";
+import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
+import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
@@ -13,10 +13,12 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterChip } from "@/components/ui/FilterChip";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
+import { Segmented } from "@/components/ui/Segmented";
 import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { TextLink } from "@/components/ui/TextLink";
@@ -117,8 +119,20 @@ export function JournalScreen() {
   const visibleRows = useMemo(() => rows?.filter((r) => !pendingRemoval.state.pending.includes(r.id)) ?? null, [rows, pendingRemoval.state.pending]);
   // Text search over title and note (same core matcher as the web journal); kept in memory only.
   const [query, setQuery] = useState("");
-  const searching = journalQuery(query) !== null;
-  const matching = useMemo(() => (visibleRows ? filterActivities(visibleRows, { query }) : null), [visibleRows, query]);
+  const [sport, setSport] = useState<ActivitySport | null>(null);
+  const [period, setPeriod] = useState<JournalPeriod>("all");
+  const filterActive = sport !== null || period !== "all" || journalQuery(query) !== null;
+  const matching = useMemo(
+    () => (visibleRows ? filterActivities(visibleRows, { sports: sport ? [sport] : [], query, ...periodRange(period, todayLocal()) }) : null),
+    [visibleRows, query, sport, period],
+  );
+  const sports = useMemo(() => sportsInRows(visibleRows ?? []), [visibleRows]);
+  const clearFilter = () => {
+    setSport(null);
+    setPeriod("all");
+    setQuery("");
+    setVisibleWeeks(WEEKS_PER_PAGE);
+  };
   const { shown: weeks, hasMore } = sliceWeeks(matching ? groupByWeek(matching) : [], visibleWeeks);
   const removeDuplicate = (drop: ActivityRow) => {
     pendingRemoval.schedule(drop.id);
@@ -204,18 +218,50 @@ export function JournalScreen() {
             returnKeyType="search"
             clearButtonMode="while-editing"
           />
-          {searching ? (
+          {sports.length > 1 ? (
+            <View accessibilityRole="toolbar" accessibilityLabel={t("journal.filter.sports")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+              <FilterChip
+                label={t("journal.filter.all")}
+                selected={sport === null}
+                onPress={() => {
+                  setSport(null);
+                  setVisibleWeeks(WEEKS_PER_PAGE);
+                }}
+              />
+              {sports.map((s) => (
+                <FilterChip
+                  key={s}
+                  label={t(`journal.sport.${s}`)}
+                  selected={sport === s}
+                  onPress={() => {
+                    setSport(sport === s ? null : s);
+                    setVisibleWeeks(WEEKS_PER_PAGE);
+                  }}
+                />
+              ))}
+            </View>
+          ) : null}
+          <Segmented
+            label={t("journal.filter.period")}
+            value={period}
+            options={JOURNAL_PERIODS.map((p) => ({ value: p, label: t(`journal.filter.periods.${p}`) }))}
+            onChange={(v) => {
+              setPeriod(v);
+              setVisibleWeeks(WEEKS_PER_PAGE);
+            }}
+          />
+          {filterActive ? (
             <View accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
               <AppText variant="caption" tone="muted">
                 {tp("journal.filter.shown", matching?.length ?? 0)}
               </AppText>
-              <Button label={t("journal.filter.searchClear")} variant="secondary" onPress={() => setQuery("")} />
+              {matching?.length ? <Button label={t("journal.filter.clear")} variant="secondary" onPress={clearFilter} /> : null}
             </View>
           ) : null}
         </View>
-        {searching && matching?.length === 0 ? (
+        {filterActive && matching?.length === 0 ? (
           <Card>
-            <EmptyState variant="page" title={t("journal.filter.emptyTitle")} icon="journal" text={t("journal.filter.empty")} />
+            <EmptyState variant="page" title={t("journal.filter.emptyTitle")} icon="journal" text={t("journal.filter.empty")} action={<Button label={t("journal.filter.clear")} variant="secondary" onPress={clearFilter} />} />
           </Card>
         ) : null}
         {weeks.map((week) => (

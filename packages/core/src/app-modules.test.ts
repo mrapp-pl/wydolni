@@ -29,6 +29,14 @@ describe("app modules", () => {
     expect(isModuleVisible(["running"], "strength")).toBe(false);
     expect(isModuleVisible(["running", "strength"], "strength")).toBe(true);
   });
+  it("keeps strength entry points hidden until the module is chosen, for every account type", () => {
+    for (const type of ["runner", "lifestyle", "both", null] as const) {
+      expect(isModuleVisible(effectiveModules(null, type), "strength")).toBe(false);
+      expect(isModuleVisible(effectiveModules(["strength"], type), "strength")).toBe(true);
+    }
+    // switching off only hides: the same list without the module hides it again
+    expect(isModuleVisible(toggleModule(["strength"], "strength", false), "strength")).toBe(false);
+  });
 });
 
 describe("isModuleOn", () => {

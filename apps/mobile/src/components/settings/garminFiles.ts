@@ -1,10 +1,23 @@
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
+import { planPickedFiles, type PickLimits } from "@wydolni/core/picked-files";
 
 export interface PickedText {
   name: string;
   text: string;
   failed: boolean;
+  /** why the file was not read: too big for the phone, or an archive the phone does not open */
+  skipped?: "too_big" | "zip";
+}
+
+/** Removes the picker's cache copy of a file we did not read. */
+function dropCopy(asset: DocumentPicker.DocumentPickerAsset): void {
+  if (asset.file) return;
+  try {
+    new File(asset.uri).delete();
+  } catch {
+    // nothing to clean up
+  }
 }
 
 async function readText(asset: DocumentPicker.DocumentPickerAsset): Promise<string> {
@@ -24,11 +37,19 @@ async function readText(asset: DocumentPicker.DocumentPickerAsset): Promise<stri
 }
 
 /** Wybór wielu plików JSON z eksportu Garmin. Typ MIME „*\/*”, bo telefony różnie opisują .json; rozpoznaje je core. Anulowanie = null. */
-export async function pickGarminTexts(): Promise<PickedText[] | null> {
+export async function pickGarminTexts(limits: PickLimits = {}): Promise<PickedText[] | null> {
   const picked = await DocumentPicker.getDocumentAsync({ type: "*/*", multiple: true, copyToCacheDirectory: true });
   if (picked.canceled) return null;
   const out: PickedText[] = [];
-  for (const asset of picked.assets) {
+  // The size is checked before reading: the whole file would otherwise be held in memory as text.
+  const plan = planPickedFiles(picked.assets.map((a) => ({ name: a.name, size: a.size ?? null })), limits);
+  for (const [i, asset] of picked.assets.entries()) {
+    const decision = plan[i] ?? "read";
+    if (decision !== "read") {
+      dropCopy(asset);
+      out.push({ name: asset.name, text: "", failed: true, skipped: decision });
+      continue;
+    }
     try {
       out.push({ name: asset.name, text: await readText(asset), failed: false });
     } catch {

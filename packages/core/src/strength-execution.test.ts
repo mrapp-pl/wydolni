@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { StrengthExerciseLog, StrengthPrescription, StrengthSetLog } from "./strength";
-import { awaitsReply, countAwaitingReply, executionRows, markNotesSeen, noteFingerprint, weekExecutionSummary } from "./strength-execution";
+import {
+  awaitsReply, countAwaitingReply, executionRows, lighterWeeks, markNotesSeen, noteFingerprint, tonnageByWeek, weekExecutionSummary, weekStripUnit,
+  type ProgramWeekInput, type ProgramWeekVolume,
+} from "./strength-execution";
 
 function rx(id: string, over: Partial<StrengthPrescription> = {}): StrengthPrescription {
   return {
@@ -95,5 +98,34 @@ describe("countAwaitingReply", () => {
     const seen = Object.freeze({});
     expect(markNotesSeen(seen, [note])).not.toBe(seen);
     expect(Object.keys(seen)).toHaveLength(0);
+  });
+});
+
+describe("tonnageByWeek, weekStripUnit, lighterWeeks", () => {
+  const week = (n: number, load: string, doneSets: number): ProgramWeekInput => {
+    const p = rx(`p${n}`, { repsText: "10", sets: 2, loadText: load });
+    const sets = Array.from({ length: doneSets }, (_, i) => set(i + 1));
+    return { week: n, sessions: [{ items: [{ prescription: p, log: doneSets > 0 ? log(`p${n}`, sets) : null }] }] };
+  };
+  it("returns planned and done per week, sorted, from the week summary", () => {
+    const r = tonnageByWeek([week(2, "50kg", 0), week(1, "40kg", 2)]);
+    expect(r.map((w) => w.week)).toEqual([1, 2]);
+    expect(r[0]!.planned).toMatchObject({ sets: 2, tonnageKg: 800 });
+    expect(r[0]!.done).toMatchObject({ sets: 2, tonnageKg: 800 });
+    expect(r[1]!.done.sets).toBe(0);
+  });
+  it("a bodyweight program shows sets, a loaded one kg", () => {
+    expect(weekStripUnit(tonnageByWeek([week(1, "-", 1), week(2, "", 0)]))).toBe("sets");
+    expect(tonnageByWeek([week(1, "-", 1)])[0]!.planned.sets).toBe(2);
+    expect(weekStripUnit(tonnageByWeek([week(1, "-", 1), week(2, "20kg", 0)]))).toBe("kg");
+    expect(weekStripUnit([])).toBe("sets");
+  });
+  it("flags weeks planned at most 70% of the previous one", () => {
+    const vol = (kg: number): ProgramWeekVolume => ({ week: 1, planned: { sets: 1, reps: 1, distanceM: 0, tonnageKg: kg }, done: { sets: 0, reps: 0, distanceM: 0, tonnageKg: 0 } });
+    expect(lighterWeeks([vol(1000), vol(700), vol(701), vol(400)])).toEqual([null, 30, null, 43]);
+    expect(lighterWeeks([vol(100)])).toEqual([null]); // first week
+    expect(lighterWeeks([vol(0), vol(10), vol(2)])).toEqual([null, null, 80]); // after a 0 kg week
+    expect(lighterWeeks([vol(1000), vol(0)])).toEqual([null, 100]);
+    expect(lighterWeeks([])).toEqual([]);
   });
 });
