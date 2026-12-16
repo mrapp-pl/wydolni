@@ -366,6 +366,7 @@ export const plNutrition = {
     eatAgain: "Jedz znowu",
     eatAgainHint: "Najczęściej jadane o tej porze — dotknij, aby wybrać",
     ownResults: "Moje produkty",
+    frequent: "Często",
     noOwnResults: "Brak pasujących własnych produktów.",
     emptyStart: "Zacznij od wpisania nazwy produktu, zeskanuj kod kreskowy albo wybierz „Szybkie kcal”. Tu pojawią się twoje ostatnie i ulubione produkty.",
     searchOff: "Szukaj w Open Food Facts",
