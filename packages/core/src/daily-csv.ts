@@ -1,4 +1,4 @@
-// One combined daily CSV: nutrition, water, weight, sleep, resting HR, HRV, steps and training joined by local day.
+// One combined daily CSV: nutrition, water, weight, sleep, resting HR, HRV, steps, training and strength sessions joined by local day.
 // Pure, no I/O. The caller passes the signed-in user's own rows; a day without data in a column is an empty cell, never 0.
 // Polish Excel: ";" separator, decimal comma, UTF-8 BOM (same conventions as activity-csv and wellness-csv).
 
@@ -6,6 +6,7 @@ import { addDays, isIsoDate } from "./calendar";
 import { type CsvActivity } from "./activity-csv";
 import { type MealValues, mealTotals } from "./meals";
 import { round1 } from "./round";
+import { type StrengthDay } from "./strength-daily";
 import { formatDuration } from "./time";
 import { type WellnessRow } from "./wellness";
 
@@ -24,6 +25,9 @@ export const DAILY_CSV_HEADER = [
   "treningi (liczba)",
   "dystans (km)",
   "czas treningu",
+  "siłownia: sesje",
+  "siłownia: serie",
+  "siłownia: tonaż (kg)",
 ] as const;
 
 /** Safety cap so a bad range cannot produce millions of rows (about 27 years). */
@@ -41,6 +45,8 @@ export interface DailyCsvInput {
   water?: readonly { day: string; ml: number }[];
   wellness?: readonly WellnessRow[];
   activities?: readonly CsvActivity[];
+  /** the user's own strength log per day (`strengthDays`); new columns are appended, earlier ones keep their order */
+  strength?: readonly StrengthDay[];
 }
 
 const finite = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
@@ -88,6 +94,8 @@ export function dailyExportCsv(input: DailyCsvInput): string {
   const wellness = groupBy(input.wellness ?? [], (w) => w.day);
   const activities = groupBy((input.activities ?? []).filter((a) => a.source !== "strava"), (a) => a.local_date);
 
+  const strength = groupBy(input.strength ?? [], (d) => d.day);
+
   const lines: string[] = [DAILY_CSV_HEADER.join(";")];
   for (const day of days) {
     const dayMeals = (meals.get(day) ?? []).filter((m) => [m.kcal, m.protein_g, m.carbs_g, m.fat_g].some(finite));
@@ -98,6 +106,11 @@ export function dailyExportCsv(input: DailyCsvInput): string {
     const acts = activities.get(day) ?? [];
     const meters = acts.reduce((sum, a) => sum + (finite(a.distance_m) && a.distance_m > 0 ? a.distance_m : 0), 0);
     const seconds = acts.reduce((sum, a) => sum + (finite(a.duration_s) && a.duration_s > 0 ? a.duration_s : 0), 0);
+
+    const gym = strength.get(day) ?? [];
+    const gymSets = gym.reduce((sum, d) => sum + d.sets, 0);
+    const gymSessions = gym.reduce((sum, d) => sum + d.sessions, 0);
+    const gymKg = gym.reduce((sum, d) => sum + d.tonnageKg, 0);
 
     const cells = [
       totals ? decimal(Math.round(totals.kcal), 0) : "",
@@ -113,6 +126,9 @@ export function dailyExportCsv(input: DailyCsvInput): string {
       acts.length > 0 ? String(acts.length) : "",
       meters > 0 ? decimal(meters / 1000, 2) : "",
       seconds > 0 ? formatDuration(seconds) : "",
+      gymSets > 0 ? String(gymSessions) : "",
+      gymSets > 0 ? String(gymSets) : "",
+      gymSets > 0 && gymKg > 0 ? decimal(gymKg, 0) : "",
     ];
     if (cells.every((c) => c === "")) continue;
     lines.push([day, ...cells].join(";"));
