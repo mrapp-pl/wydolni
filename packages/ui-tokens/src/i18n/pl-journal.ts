@@ -176,6 +176,8 @@ export const plJournal = {
     avgHr: "Tętno śr.",
     maxHr: "Tętno maks.",
     elevation: "Przewyższenie",
+    /** Under the elevation gain on the run detail (#2218). */
+    climbPerKm: "{m}\u00a0m w górę na km",
     cadence: "Kadencja",
     power: "Moc",
     elapsed: "Czas całkowity",

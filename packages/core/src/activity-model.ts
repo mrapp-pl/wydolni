@@ -468,6 +468,16 @@ export function groupByWeek<T extends { local_date: string; started_at: string; 
     .map((w) => ({ ...w, items: w.items.sort(byStartDesc) }));
 }
 
+/**
+ * Metry w górę na kilometr (#2218): jak pagórkowaty był bieg względem długości, liczba całkowita.
+ * null bez przewyższenia, bez dystansu albo dla odcinków krótszych niż 1 km (liczba byłaby przypadkowa).
+ */
+export function climbPerKm(gainM: number | null | undefined, distanceM: number | null | undefined): number | null {
+  if (typeof gainM !== "number" || !Number.isFinite(gainM) || gainM < 0) return null;
+  if (typeof distanceM !== "number" || !Number.isFinite(distanceM) || distanceM < 1000) return null;
+  return Math.round(gainM / (distanceM / 1000));
+}
+
 /** Pierwsze `visible` tygodni (od najnowszego) i informacja, czy są starsze — do przycisku „Pokaż wcześniejsze”. */
 export function sliceWeeks<T>(weeks: readonly T[], visible: number): { shown: T[]; hasMore: boolean } {
   const n = Math.max(0, Math.floor(visible));

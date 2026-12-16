@@ -3,6 +3,7 @@ import { syntheticSamples } from "./activity-fixtures";
 import {
   downsampleSamples,
   elevationChange,
+  climbPerKm,
   groupByWeek,
   haversineM,
   hideRouteNear,
@@ -146,6 +147,24 @@ describe("groupByWeek", () => {
       ["2026-10-26", "2026-11-01", 15_000, 2],
     ]);
     expect(weeks[0]!.items.map((i) => i.local_date)).toEqual(["2026-11-03", "2026-11-02"]);
+  });
+});
+
+describe("climbPerKm (#2218)", () => {
+  it("metry w górę na km, zaokrąglone", () => {
+    expect(climbPerKm(300, 5000)).toBe(60);
+    expect(climbPerKm(300, 30_000)).toBe(10);
+    expect(climbPerKm(125, 10_000)).toBe(13);
+    expect(climbPerKm(0, 8000)).toBe(0);
+  });
+  it("null bez danych albo dla biegu krótszego niż 1 km", () => {
+    expect(climbPerKm(null, 5000)).toBeNull();
+    expect(climbPerKm(undefined, 5000)).toBeNull();
+    expect(climbPerKm(50, null)).toBeNull();
+    expect(climbPerKm(50, 0)).toBeNull();
+    expect(climbPerKm(50, 999)).toBeNull();
+    expect(climbPerKm(Number.NaN, 5000)).toBeNull();
+    expect(climbPerKm(-5, 5000)).toBeNull();
   });
 });
 
