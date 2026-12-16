@@ -163,9 +163,11 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
             </AppText>
           ) : null}
           <AppText>
-            {current.logged > 0
-            ? t("nutrition.weekSummary.notEnoughMore", { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })
-            : t("nutrition.weekSummary.logMore", { n: MIN_LOGGED_DAYS_FOR_SUMMARY })}
+            {current.logged === 0
+            ? t("nutrition.weekSummary.logMore", { n: MIN_LOGGED_DAYS_FOR_SUMMARY })
+            : current.missing > 0
+              ? t("nutrition.weekSummary.notEnoughMore", { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })
+              : t("nutrition.weekSummary.notEnoughToday", { logged: current.logged, total: current.total })}
           </AppText>
         </>
       )}
