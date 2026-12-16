@@ -6,7 +6,7 @@ import {
   type StrengthPrescription,
 } from "@wydolni/core";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
-import { exerciseHistory, historyBars, suggestNextLoad, type LoadSuggestion } from "@wydolni/core/strength-history";
+import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, type LoadSuggestion, type OneRepMaxTrend } from "@wydolni/core/strength-history";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -44,6 +44,7 @@ export function ExerciseHistory({
   const bars = historyBars(points, 6);
   const suggestion = suggestNextLoad(rx, points);
   const suggestedKg = suggestion.loadKg;
+  const e1rm = oneRepMaxTrend(points);
 
   return (
     <Disclosure summary={t("strength.athlete.history")}>
@@ -74,6 +75,12 @@ export function ExerciseHistory({
             </ul>
           </>
         )}
+        {e1rm ? (
+          <div className="flex flex-col gap-1">
+            <p className="text-md text-ink tabular-nums">{oneRepMaxText(e1rm)}</p>
+            <p className="text-sm text-muted">{t("strength.athlete.e1rmHelp")}</p>
+          </div>
+        ) : null}
         {suggestedKg !== null && suggestion.reason !== "no_history" ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-md text-ink tabular-nums">{t(SUGGESTION_KEY[suggestion.reason], { kg: formatKg(suggestedKg) })}</p>
@@ -90,4 +97,11 @@ export function ExerciseHistory({
       </div>
     </Disclosure>
   );
+}
+
+/** "Szacowany ciężar maksymalny: 99 kg (+5,5 kg w 6 tyg.)" — every number from core. */
+function oneRepMaxText(e1rm: OneRepMaxTrend): string {
+  return e1rm.changeKg !== null && e1rm.weeks !== null
+    ? t("strength.athlete.e1rmTrend", { kg: formatKg(e1rm.latestKg), change: formatKgChange(e1rm.changeKg), weeks: e1rm.weeks })
+    : t("strength.athlete.e1rm", { kg: formatKg(e1rm.latestKg) });
 }

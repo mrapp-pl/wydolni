@@ -47,4 +47,50 @@ describe("ReadinessCard (#1139)", () => {
     expect(html).toContain(t("dashboard.readiness.breakdown.rule", { easyAt: 2, restAt: 3, signals: 2 }));
     expect(html).not.toContain(t("dashboard.readiness.breakdown.ruleIllness"));
   });
+
+  describe("long-run hint (#1894)", () => {
+    const long = { kind: "run", unit: "D1" } as const;
+    const fine = [...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }];
+    const bad = [...baseline, { day: TODAY, rhr: 70, hrv: 40, sleepHours: 8 }];
+
+    it("is hidden when today is not a long-run day", () => {
+      expect(renderToStaticMarkup(<ReadinessCard days={bad} today={TODAY} plannedToday={{ kind: "run", unit: "E4" }} />)).not.toContain("long-run-hint");
+      expect(renderToStaticMarkup(<ReadinessCard days={bad} today={TODAY} />)).not.toContain("long-run-hint");
+    });
+
+    it("says go as planned on a long-run day with fine signals", () => {
+      const html = renderToStaticMarkup(<ReadinessCard days={fine} today={TODAY} plannedToday={long} />);
+      expect(html).toContain("long-run-hint");
+      expect(html).toContain(t("dashboard.readiness.longRun.asPlanned"));
+    });
+
+    it("suggests shortening with reasons when two signals deviate", () => {
+      const html = renderToStaticMarkup(<ReadinessCard days={bad} today={TODAY} plannedToday={long} />);
+      expect(html).toContain(t("dashboard.readiness.longRun.considerShortening"));
+      expect(html).toContain(t("dashboard.readiness.reasons.RHR_HIGH", { value: 70, baseline: 50 }));
+    });
+
+    it("is hidden with too little data", () => {
+      expect(renderToStaticMarkup(<ReadinessCard days={[{ day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]} today={TODAY} plannedToday={long} />)).not.toContain("long-run-hint");
+    });
+  });
+});
+
+describe("ReadinessCard — HRV 7-day trend line (#2109)", () => {
+  const day = (offset: number) => dayOffset(-offset);
+  // 60 days of 54/66 ms (range 57–63) before the 7-day window, then a week of low HRV.
+  const rows = [
+    ...Array.from({ length: 60 }, (_, i) => ({ day: day(-66 + i), rhr: 50, hrv: i % 2 === 0 ? 54 : 66, sleepHours: 7.5 })),
+    ...Array.from({ length: 7 }, (_, i) => ({ day: day(-6 + i), rhr: 50, hrv: i === 0 ? 60 : 50, sleepHours: 7.5 })),
+  ];
+
+  it("shows the 7-day mean against the normal range with the streak", () => {
+    const html = renderToStaticMarkup(<ReadinessCard days={rows} today={TODAY} />);
+    expect(html).toContain("HRV (śr. 7 dni): 51 ms — poniżej Twojego zwykłego zakresu (57–63 ms) od 3 dni");
+  });
+
+  it("no line without enough history", () => {
+    const html = renderToStaticMarkup(<ReadinessCard days={rows.slice(-10)} today={TODAY} />);
+    expect(html).not.toContain("śr. 7 dni");
+  });
 });

@@ -4,6 +4,7 @@ export const plDashboard = {
   title: "Dziś",
   greeting: { morning: "Dzień dobry", day: "Cześć", evening: "Dobry wieczór" },
   quick: { meal: "Posiłek", workout: "Trening", weight: "Pomiar" },
+  todayStatus: { label: "Stan dzisiejszego dnia" },
   goals: {
     title: "Cele",
     manage: "Zarządzaj",
@@ -130,6 +131,7 @@ export const plDashboard = {
   },
   week: {
     title: "Tydzień",
+    stripTitle: "Tydzień w skrócie",
     summary: "{done} z {planned} km",
     summaryNoPlan: "{done} km",
     print: "Drukuj / zapisz jako PDF",
@@ -250,6 +252,7 @@ export const plDashboard = {
     },
     marksLegend: "✓ zgodnie z planem · ≈ blisko · ✕ daleko od planu albo opuszczony · + poza planem",
     planLink: "Plan tygodnia",
+    shareOpen: "Karta tygodnia do udostępnienia",
     share: "Udostępnij kartę tygodnia",
     download: "Pobierz obraz",
     shareHint: "Obraz powstaje na Twoim urządzeniu i zawiera tylko kilometry, liczbę treningów i serię — bez tętna, wagi i trasy.",
@@ -273,12 +276,26 @@ export const plDashboard = {
       rest: "Wiele sygnałów odbiega od Twojej normy — rozważ dziś odpoczynek albo bardzo lekki ruch.",
     },
     lowConfidence: "Mało danych do porównania z Twoją normą — traktuj to jako luźną wskazówkę.",
+    hrvTrend: {
+      within: "HRV (śr. 7 dni): {mean} ms — w Twoim zwykłym zakresie ({low}–{high} ms)",
+      above: "HRV (śr. 7 dni): {mean} ms — powyżej Twojego zwykłego zakresu ({low}–{high} ms)",
+      below: {
+        one: "HRV (śr. 7 dni): {mean} ms — poniżej Twojego zwykłego zakresu ({low}–{high} ms) od {count} dnia",
+        few: "HRV (śr. 7 dni): {mean} ms — poniżej Twojego zwykłego zakresu ({low}–{high} ms) od {count} dni",
+        many: "HRV (śr. 7 dni): {mean} ms — poniżej Twojego zwykłego zakresu ({low}–{high} ms) od {count} dni",
+        other: "HRV (śr. 7 dni): {mean} ms — poniżej Twojego zwykłego zakresu ({low}–{high} ms) od {count} dnia",
+      },
+    },
     inputsHint: {
       sleep: "Brakuje świeżego snu — dodaj sen z ostatniej nocy, a wskazówka będzie dokładniejsza.",
       rhr: "Brakuje świeżego tętna spoczynkowego — dodaj je, a wskazówka będzie dokładniejsza.",
       hrv: "Brakuje świeżego HRV — dodaj je, a wskazówka będzie dokładniejsza.",
       none: "Na razie opieram się tylko na treningu — dodaj sen z ostatniej nocy, żeby to doprecyzować.",
       link: "Dodaj wpis",
+    },
+    longRun: {
+      asPlanned: "Dziś długie wybieganie — sygnały w normie, biegnij według planu.",
+      considerShortening: "Dziś długie wybieganie, ale kilka sygnałów odbiega od normy — rozważ krótszy lub wolniejszy bieg.",
     },
     why: "Dlaczego?",
     noReasons: "Brak sygnałów odbiegających od Twojej normy.",
@@ -298,7 +315,7 @@ export const plDashboard = {
       rule: "Zasada: spokojniej od {easyAt} sygnałów odbiegających od Twojej normy, odpoczynek od {restAt}. Dziś takich sygnałów: {signals}.",
       ruleIllness: "Zapisana infekcja liczy się osobno i sama wystarcza, żeby zasugerować odpoczynek.",
       rhr: { vsBaseline: "Tętno spoczynkowe: {value} dziś, Twoja norma {baseline}", today: "Tętno spoczynkowe: {value} dziś (za mało danych na Twoją normę)", noData: "Tętno spoczynkowe: brak danych" },
-      hrv: { vsBaseline: "HRV: {value} dziś, Twoja norma {baseline}", today: "HRV: {value} dziś (za mało danych na Twoją normę)", noData: "HRV: brak danych" },
+      hrv: { avg7: "HRV (śr. 7 dni): {value}, Twoja norma {baseline}", vsBaseline: "HRV: {value} dziś, Twoja norma {baseline}", today: "HRV: {value} dziś (za mało danych na Twoją normę)", noData: "HRV: brak danych" },
       sleep: { vsBaseline: "Sen: {value} h", today: "Sen: {value} h", noData: "Sen: brak danych" },
       load: { vsBaseline: "Obciążenie treningowe", today: "Obciążenie treningowe", noData: "Obciążenie treningowe: nie uwzględniono" },
     },
@@ -310,6 +327,12 @@ export const plDashboard = {
     },
     none: "Zapisz dziś sen, tętno spoczynkowe albo HRV, a pokażemy gotowość na dziś.",
     note: "To wskazówka treningowa na podstawie Twoich danych, nie diagnoza.",
+  },
+  tilePrefs: {
+    title: "Kafle na Dziś",
+    lead: "Odznacz liczby, których nie śledzisz. Kafle tygodnia biegowego i najbliższego startu zostają zawsze.",
+    device: "Ustawienie dotyczy tylko tego urządzenia.",
+    reset: "Pokaż wszystkie",
   },
   mode: {
     title: "Tryb aplikacji",

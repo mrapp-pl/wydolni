@@ -1,7 +1,8 @@
 // Today's resting HR, HRV and sleep next to the user's own usual (median of the previous 28 days). Display only:
-// states the difference, never interprets it; the readiness verdict is computed elsewhere and is unchanged.
+// states the difference, never interprets it. `hrvTrend` (7-day mean vs the normal range) feeds the readiness HRV signal.
 
 import { addDays } from "./calendar";
+import { mean, sampleSd } from "./stats";
 import type { WellnessRow } from "./wellness";
 
 export type BaselineSignalKey = "rhr" | "hrv" | "sleep";
@@ -80,4 +81,59 @@ export function signalVsBaseline(rows: readonly WellnessRow[], day: string): Sig
  */
 export function dayVsUsual(rows: readonly WellnessRow[], day: string): DaySignalVsUsual[] {
   return compare(rows, day, ["sleep", "weight", "rhr", "hrv"], DAY_USUAL_MIN_DAYS).filter((r) => r.state === "ok");
+}
+
+/**
+ * HRV as a 7-day rolling mean against the user's own normal range (#2109): a single noisy morning does not move it.
+ * Normal range = mean ± `bandSd` × SD of the `bandDays` days before the 7-day window. Thin data -> `insufficient`.
+ */
+export const HRV_TREND = {
+  days: 7,
+  minDays: 4,
+  bandDays: 60,
+  minBandDays: 21,
+  bandSd: 0.5,
+  /** the range is at least ± this part of the usual value — equal or rounded entries (SD 0) must not flag a 1 ms dip */
+  minHalfFraction: 0.05,
+  maxStreak: 60,
+} as const;
+
+export type HrvTrendState = "below" | "within" | "above" | "insufficient";
+
+export interface HrvTrend {
+  state: HrvTrendState;
+  /** 7-day rolling mean ending on `day` (whole ms); absent when `insufficient` */
+  mean7?: number;
+  /** normal range (whole ms) and its centre, the user's 60-day mean; absent when `insufficient` */
+  low?: number;
+  high?: number;
+  usual?: number;
+  /** consecutive days, ending on `day`, whose own 7-day mean was below their range (0 unless `below`) */
+  daysBelow: number;
+}
+
+function hrvState(rows: readonly WellnessRow[], day: string): Omit<HrvTrend, "daysBelow"> {
+  const T = HRV_TREND;
+  const pick = (r: WellnessRow) => (has(r.hrv_ms) && r.hrv_ms > 0 ? r.hrv_ms : null);
+  const weekFrom = addDays(day, -(T.days - 1));
+  const week = rows.filter((r) => r.day >= weekFrom && r.day <= day).map(pick).filter((v): v is number => v !== null);
+  // The range comes from the 60 days before the 7-day window, so a sustained drop does not pull its own range down.
+  const bandFrom = addDays(weekFrom, -T.bandDays);
+  const band = rows.filter((r) => r.day >= bandFrom && r.day < weekFrom).map(pick).filter((v): v is number => v !== null);
+  if (week.length < T.minDays || band.length < T.minBandDays) return { state: "insufficient" };
+  const usual = mean(band);
+  const half = Math.max(T.bandSd * sampleSd(band), T.minHalfFraction * usual);
+  const low = Math.round(usual - half);
+  const high = Math.round(usual + half);
+  const mean7 = Math.round(mean(week));
+  return { state: mean7 < low ? "below" : mean7 > high ? "above" : "within", mean7, low, high, usual: Math.round(usual) };
+}
+
+/** 7-day HRV mean vs the normal range on `day`, plus how many days in a row it has been below. */
+export function hrvTrend(rows: readonly WellnessRow[], day: string): HrvTrend {
+  const now = hrvState(rows, day);
+  if (now.state !== "below") return { ...now, daysBelow: 0 };
+  let daysBelow = 1;
+  while (daysBelow < HRV_TREND.maxStreak && hrvState(rows, addDays(day, -daysBelow)).state === "below") daysBelow++;
+  return { ...now, daysBelow };
 }

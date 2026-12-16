@@ -26,7 +26,8 @@ export function Metric({
       <dd>
         <BigNumber value={value} unit={unit} size="tile" />
       </dd>
-      {hint ? <dd className="truncate text-sm text-muted">{hint}</dd> : null}
+      {/* The hint wraps instead of truncating: at 320 px "średnia z 6 tygodni" read "średnia z …" (#926). */}
+      {hint ? <dd className="text-sm break-words text-muted">{hint}</dd> : null}
     </div>
   );
 }
