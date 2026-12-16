@@ -411,7 +411,7 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     async mealTimeSamples(day: string): Promise<MealTimeSample<Meal["meal_type"]>[]> {
       const from = addDays(day, -30);
       const rows = await meals.list((r) => mine(r) && r.day >= from && r.day <= day);
-      return rows.map((r) => ({ meal_type: r.meal_type, at: r.eaten_at ?? r.created_at }));
+      return rows.map((r) => ({ meal_type: r.meal_type, at: r.eaten_at ?? r.created_at, exact: r.eaten_at != null, day: r.day }));
     },
 
     /** Ostatnio zapisane pory posiłków (z 14 dni przed `day`) — podpowiedź „jak ostatnio”. */

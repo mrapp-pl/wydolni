@@ -292,6 +292,8 @@ export const plNutrition = {
     timePlaceholder: "7:30",
     timeHint: "Opcjonalnie. Pomaga, gdy wpisujesz posiłek później — okno jedzenia liczy się wtedy z tej godziny.",
     timeInvalid: "Wpisz godzinę w formacie GG:MM, np. 18:00.",
+    /** #2206: the field was pre-filled with the user's usual time for this meal type (another day than today). */
+    timeUsual: "Typowa pora tego posiłku z Twoich wpisów z ostatnich 30 dni. Zmień, jeśli było inaczej.",
     source: "Skąd",
     sources: {
       ai: "Opis lub zdjęcie",

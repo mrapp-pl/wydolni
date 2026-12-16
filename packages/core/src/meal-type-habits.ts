@@ -8,6 +8,10 @@ export interface MealTimeSample<T extends string = HabitMealType> {
   meal_type: T;
   /** ISO timestamp of the meal (`eaten_at`, else `created_at`). */
   at: string;
+  /** true when `at` is the stored eating time (`eaten_at`), false when it is only when the meal was logged (#2206). */
+  exact?: boolean;
+  /** the meal's local day YYYY-MM-DD (#2206: tells a back-filled entry from one logged on the day) */
+  day?: string;
 }
 
 /** Fewer meals than this and the user's own pattern is too thin — use the clock rule. */

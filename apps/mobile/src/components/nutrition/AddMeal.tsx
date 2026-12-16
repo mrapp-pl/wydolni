@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { fitsOwnFoods, type FoodLogEntry } from "@wydolni/core/food-log";
-import { defaultMealTime, mealTimeToIso } from "@wydolni/core/meal-time";
+import { defaultMealTime, mealTimeToIso, usualMealTime } from "@wydolni/core/meal-time";
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { type AmountUnit, amountUnits, scaleFood } from "@wydolni/core/meals";
 import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
@@ -67,7 +67,13 @@ export function AddMeal({
   const [templateScale, setTemplateScale] = useState("1");
   // Optional eating time (#2199): now when logging for today, empty for another day; stored as `eaten_at`.
   const [timeText, setTimeText] = useState(() => defaultMealTime(data.day));
-  const eatenAt = mealTimeToIso(data.day, timeText);
+  // #2206: for another day the field starts with the user's usual time for the chosen type and follows type changes
+  // until the field is edited; today keeps "now".
+  const [timeTouched, setTimeTouched] = useState(false);
+  const [samples, setSamples] = useState<readonly MealTimeSample<MealType>[]>([]);
+  const usualTime = timeTouched || timeText !== "" ? "" : usualMealTime(samples, mealType, data.day);
+  const timeValue = usualTime || timeText;
+  const eatenAt = mealTimeToIso(data.day, timeValue);
   const timeBad = eatenAt === undefined;
   const [source, setSource] = useState<Source>("search");
   const [query, setQuery] = useState("");
@@ -83,7 +89,11 @@ export function AddMeal({
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
     let active = true;
-    void repo.mealTimeSamples(data.day).then((samples) => active && !typeTouched.current && setMealType(defaultMealType(samples)));
+    void repo.mealTimeSamples(data.day).then((loaded) => {
+      if (!active) return;
+      setSamples(loaded);
+      if (!typeTouched.current) setMealType(defaultMealType(loaded));
+    });
     return () => {
       active = false;
     };
@@ -303,9 +313,12 @@ export function AddMeal({
         numeric
         keyboardType="numbers-and-punctuation"
         placeholder={t("nutrition.add.timePlaceholder")}
-        value={timeText}
-        onChangeText={setTimeText}
-        hint={t("nutrition.add.timeHint")}
+        value={timeValue}
+        onChangeText={(v) => {
+          setTimeTouched(true);
+          setTimeText(v);
+        }}
+        hint={usualTime ? t("nutrition.add.timeUsual") : t("nutrition.add.timeHint")}
         error={tried && timeBad ? t("nutrition.add.timeInvalid") : undefined}
       />
       <Chips

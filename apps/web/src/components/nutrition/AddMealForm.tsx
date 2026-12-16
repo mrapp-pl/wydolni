@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
-import { defaultMealTime, mealTimeToIso } from "@wydolni/core/meal-time";
+import { defaultMealTime, mealTimeToIso, usualMealTime } from "@wydolni/core/meal-time";
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
@@ -48,7 +48,13 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   const [typeTouched, setTypeTouched] = useState(false);
   // Optional eating time (#2199): now when logging for today, empty for another day; stored as `eaten_at`.
   const [timeText, setTimeText] = useState(() => defaultMealTime(data.day));
-  const eatenAt = mealTimeToIso(data.day, timeText);
+  // #2206: for another day the field starts with the user's usual time for the chosen type and follows type changes
+  // until the field is edited; today keeps "now".
+  const [timeTouched, setTimeTouched] = useState(false);
+  const [samples, setSamples] = useState<readonly MealTimeSample<MealType>[]>([]);
+  const usualTime = timeTouched || timeText !== "" ? "" : usualMealTime(samples, mealType, data.day);
+  const timeValue = usualTime || timeText;
+  const eatenAt = mealTimeToIso(data.day, timeValue);
   const timeError = eatenAt === undefined ? t("nutrition.add.timeInvalid") : undefined;
   const [templateScale, setTemplateScale] = useState(1);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -75,7 +81,11 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   // Default type learned from the user's own last 30 days; never overrides a choice made in the form.
   useEffect(() => {
     let active = true;
-    void repos.nutrition.mealTimeSamples(data.day).then((samples) => active && !typeTouched && setMealType(defaultMealType(samples)));
+    void repos.nutrition.mealTimeSamples(data.day).then((loaded) => {
+      if (!active) return;
+      setSamples(loaded);
+      if (!typeTouched) setMealType(defaultMealType(loaded));
+    });
     return () => {
       active = false;
     };
@@ -238,9 +248,12 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
           label={t("nutrition.add.time")}
           type="time"
           numeric
-          value={timeText}
-          onChange={(e) => setTimeText(e.target.value)}
-          hint={t("nutrition.add.timeHint")}
+          value={timeValue}
+          onChange={(e) => {
+            setTimeTouched(true);
+            setTimeText(e.target.value);
+          }}
+          hint={usualTime ? t("nutrition.add.timeUsual") : t("nutrition.add.timeHint")}
           error={timeError}
           className="w-full max-w-xs"
         />
