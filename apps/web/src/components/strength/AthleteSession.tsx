@@ -391,16 +391,19 @@ function SlotRow({
   // page. Move it to this set's own control instead: "Zmień" once done, "Zgodnie z planem" once open again (#2005).
   const doneRef = useRef<HTMLButtonElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
-  const [focusAfter, setFocusAfter] = useState<"done" | "open" | null>(null);
+  const focusAfter = useRef<"done" | "open" | null>(null);
+  const setFocusAfter = (target: "done" | "open") => {
+    focusAfter.current = target;
+  };
   useEffect(() => {
-    if (focusAfter === "done" && done && !editing) {
+    if (focusAfter.current === "done" && done && !editing) {
       doneRef.current?.focus();
-      setFocusAfter(null);
-    } else if (focusAfter === "open" && !done && !editing) {
+      focusAfter.current = null;
+    } else if (focusAfter.current === "open" && !done && !editing) {
       openRef.current?.focus();
-      setFocusAfter(null);
+      focusAfter.current = null;
     }
-  }, [focusAfter, done, editing]);
+  }, [done, editing]);
 
   async function save(values: { reps: number | null; distance: number | null; load: number | null; rir: number | null }) {
     await strengthRepo().logSet(rx.id, {
