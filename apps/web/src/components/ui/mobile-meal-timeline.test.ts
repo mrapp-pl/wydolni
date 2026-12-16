@@ -20,12 +20,12 @@ describe("phone meals section: By meal / By time toggle (#1936)", () => {
   });
 
   it("both views render a meal through one function, so edit and delete-with-undo work in each", () => {
-    expect(text).toContain("function renderMeal(m: Meal)");
+    expect(text).toMatch(/function renderMeal\(m: Meal[,)]/); // extra flags (#2203 withTime, #2216 untimed); still one function for both views
     expect(text).toContain("onRemove={() => onRemove(m)}");
-    expect(text.match(/renderMeal\(m\)/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(text.match(/renderMeal\(m[,)]/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
   it("untimed meals are listed in a separate block in meal-type order", () => {
-    expect(text).toContain("timeline.untimed.map((m) => renderMeal(m))");
+    expect(text).toMatch(/timeline\.untimed\.map\(\(m\) => renderMeal\(m(, true)?\)\)/); // #2216 marks these rows untimed
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { addDays, isDay } from "@wydolni/core/local-day";
 import { copyOverlap, copySourceDays, defaultCopySource, MAX_COPY_RANGE_DAYS, MIN_COPY_RANGE_DAYS, planRangeCopy, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
@@ -18,6 +18,7 @@ import { useSave } from "@/components/ui/useSave";
 import { AddMealForm } from "./AddMealForm";
 import { fmt } from "./format";
 import { MealEditForm } from "./MealEditForm";
+import { MealTimeQuickForm } from "./MealTimeQuickForm";
 import type { DayData, DayModel, Repos } from "./model";
 import { EditIcon, Kcal, RemoveIcon, SectionTitle, Segmented, Select, SmallButton } from "./ui";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -413,6 +414,10 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
   const [status, setStatus] = useState<string | null>(null);
   const [undoIds, setUndoIds] = useState<string[]>([]);
   const [view, setView] = useState<"list" | "timeline">("list");
+  // #2216: the untimed meal whose inline time field is open; focus goes back to that meal's row when it closes.
+  const [timing, setTiming] = useState<string | null>(null);
+  // `moved`: wait until the reload has moved the meal out of "Bez godziny" (its row remounts there; focusing earlier is lost).
+  const focusAfter = useRef<{ id: string; mealId: string; moved: boolean } | null>(null);
 
   // One write at a time (double taps are ignored); a failed write shows an error and refreshes nothing.
   const { busy, error: saveFailed, run } = useSave();
@@ -456,7 +461,29 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
   }
 
   /** One meal line (edit form while editing); `typeLabel` is shown on the timeline, where meals are not grouped by type. */
-  function mealRow(m: Meal, typeLabel?: string) {
+  function mealRow(m: Meal, typeLabel?: string, untimed = false) {
+    if (untimed && timing === m.id) {
+      return (
+        <li key={m.id} className="flex flex-col gap-2 border-b border-line py-2 last:border-b-0">
+          <span className="truncate text-md text-ink">{m.name}</span>
+          <MealTimeQuickForm
+            meal={m}
+            repos={repos}
+            onCancel={() => {
+              focusAfter.current = { id: `meal-addtime-${m.id}`, mealId: m.id, moved: false };
+              setTiming(null);
+            }}
+            onSaved={(time) => {
+              focusAfter.current = { id: `meal-edit-${m.id}`, mealId: m.id, moved: true };
+              setTiming(null);
+              setUndoIds([]);
+              setStatus(t("nutrition.meals.timeline.timeAdded", { name: m.name, time }));
+              onSaved();
+            }}
+          />
+        </li>
+      );
+    }
     if (editing === m.id) {
       return (
         <li key={m.id} className="py-2">
@@ -481,9 +508,20 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
               .filter(Boolean)
               .join(" · ")}
           </span>
+          {untimed ? (
+            <button
+              type="button"
+              id={`meal-addtime-${m.id}`}
+              onClick={() => setTiming(m.id)}
+              aria-label={t("nutrition.meals.timeline.addTimeFor", { name: m.name })}
+              className="inline-flex min-h-10 min-w-11 items-center self-start text-sm font-semibold text-accent underline-offset-2 hover:underline pointer-coarse:min-h-11"
+            >
+              {t("nutrition.meals.timeline.addTime")}
+            </button>
+          ) : null}
         </div>
         <Kcal value={fmt(m.kcal ?? 0, 0)} className="px-1 text-md font-semibold text-ink" />
-        <SmallButton onClick={() => setEditing(m.id)} aria-label={t("nutrition.meals.edit", { name: m.name })}>
+        <SmallButton id={`meal-edit-${m.id}`} onClick={() => setEditing(m.id)} aria-label={t("nutrition.meals.edit", { name: m.name })}>
           <EditIcon />
         </SmallButton>
         <SmallButton disabled={busy} onClick={() => onRemove(m.id)} aria-label={t("nutrition.removeItem", { name: m.name })}>
@@ -496,6 +534,17 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
   // Timeline: every meal of the day in type order (so untimed ones keep it), then grouped by time eaten.
   const timeline = useMemo(() => mealTimeline(model.groups.flatMap((g) => g.meals)), [model.groups]);
   const typeLabelOf = (m: Meal) => t(`nutrition.meals.types.${m.meal_type}`);
+  // After the inline time field closes (or the saved meal re-renders on the timeline), focus its row's button.
+  useEffect(() => {
+    const target = focusAfter.current;
+    if (!target) return;
+    if (target.moved && timeline.untimed.some((m) => m.id === target.mealId)) return;
+    const el = document.getElementById(target.id);
+    if (el) {
+      el.focus();
+      focusAfter.current = null;
+    }
+  }, [timing, timeline]);
 
   return (
     <Card id="meals" className="scroll-mt-20 flex flex-col gap-4" aria-labelledby="meals-title">
@@ -593,7 +642,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
           {timeline.untimed.length > 0 ? (
             <section aria-label={t("nutrition.meals.timeline.untimed")} className="flex flex-col">
               <h3 className="border-b border-line pb-1 text-md font-semibold text-ink">{t("nutrition.meals.timeline.untimed")}</h3>
-              <ul className="flex flex-col">{timeline.untimed.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
+              <ul className="flex flex-col">{timeline.untimed.map((m) => mealRow(m, typeLabelOf(m), true))}</ul>
             </section>
           ) : null}
         </div>

@@ -206,6 +206,12 @@ export const plNutrition = {
       blockLabel: "Posiłki około {time}",
       gap: "Przerwa: {duration}",
       untimed: "Bez godziny",
+      /** #2216: inline time for a meal in "Bez godziny". */
+      addTime: "Dodaj godzinę",
+      addTimeFor: "Dodaj godzinę: {name}",
+      timeFor: "Godzina: {name}",
+      saveTime: "Zapisz godzinę",
+      timeAdded: "{name}: {time}. Posiłek jest teraz na osi czasu.",
     },
     copyFromYesterday: "Kopiuj z wczoraj",
     copyToTomorrow: "Kopiuj na jutro",

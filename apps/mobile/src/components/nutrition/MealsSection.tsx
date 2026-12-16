@@ -1,7 +1,7 @@
 // Posiłki dnia na telefonie: pory z oceną 1–10, edycja i usuwanie wpisów, kopiowanie z wczoraj, zapis pory jako szablonu.
 
-import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, View } from "react-native";
 import { approxDuration } from "@wydolni/core/time";
 import { mealTimeField, mealTimeToIso } from "@wydolni/core/meal-time";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
@@ -14,7 +14,7 @@ import { space } from "@wydolni/ui-tokens";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { attempt } from "@wydolni/data/attempt";
-import { Button } from "@/components/ui/Button";
+import { Button, type ButtonHost } from "@/components/ui/Button";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -22,6 +22,7 @@ import { useFieldChain } from "@/components/ui/keyboard";
 import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 import { CopyFromDay } from "./CopyFromDay";
+import { MealTimeQuick } from "./MealTimeQuick";
 import { Chips, Row, fmt, readNumber } from "./parts";
 
 const UNITS: readonly string[] = ["g", "serving", "piece"];
@@ -184,6 +185,17 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
   const [templateName, setTemplateName] = useState("");
   const [view, setView] = useState<"list" | "timeline">("list");
   const [status, setStatus] = useState<string | null>(null);
+  // #2216: the untimed meal whose time field is open; on Cancel the screen reader goes back to its "Dodaj godzinę".
+  const [timing, setTiming] = useState<string | null>(null);
+  const addTimeRefs = useRef(new Map<string, ButtonHost>());
+  const focusAfter = useRef<string | null>(null);
+  useEffect(() => {
+    const id = focusAfter.current;
+    const host = id ? addTimeRefs.current.get(id) : undefined;
+    if (!host) return;
+    focusAfter.current = null;
+    AccessibilityInfo.sendAccessibilityEvent(host, "focus");
+  }, [timing]);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
 
@@ -225,7 +237,49 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
     onSaved();
   }
 
-  function renderMeal(m: Meal) {
+  function renderMeal(m: Meal, untimed = false) {
+    if (untimed && editing !== m.id) {
+      return (
+        <View key={m.id}>
+          <Row
+            title={m.name}
+            detail={amountText(m)}
+            value={t("nutrition.kcal", { value: fmt(m.kcal ?? 0, 0) })}
+            onEdit={() => setEditing(m.id)}
+            editLabel={t("nutrition.meals.edit", { name: m.name })}
+            removeLabel={t("nutrition.removeItem", { name: m.name })}
+            onRemove={() => onRemove(m)}
+          />
+          {timing === m.id ? (
+            <MealTimeQuick
+              meal={m}
+              repo={repo}
+              onCancel={() => {
+                focusAfter.current = m.id;
+                setTiming(null);
+              }}
+              onSaved={(time) => {
+                setTiming(null);
+                setStatus(t("nutrition.meals.timeline.timeAdded", { name: m.name, time }));
+                onSaved();
+              }}
+            />
+          ) : (
+            <Button
+              ref={(node: ButtonHost | null) => {
+                if (node) addTimeRefs.current.set(m.id, node);
+                else addTimeRefs.current.delete(m.id);
+              }}
+              label={t("nutrition.meals.timeline.addTime")}
+              accessibilityLabel={t("nutrition.meals.timeline.addTimeFor", { name: m.name })}
+              variant="ghost"
+              onPress={() => setTiming(m.id)}
+              style={{ alignSelf: "flex-start" }}
+            />
+          )}
+        </View>
+      );
+    }
     return editing === m.id ? (
       <MealEdit
         key={m.id}
@@ -305,7 +359,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
               <AppText variant="label" accessibilityRole="header">
                 {t("nutrition.meals.timeline.untimed")}
               </AppText>
-              {timeline.untimed.map((m) => renderMeal(m))}
+              {timeline.untimed.map((m) => renderMeal(m, true))}
             </View>
           ) : null}
         </View>
