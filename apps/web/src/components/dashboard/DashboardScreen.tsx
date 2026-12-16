@@ -46,6 +46,7 @@ import {
   stepsWeek,
 } from "./model";
 import { TodayCard } from "./TodayCard";
+import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
 import { H1_CLASS } from "@/components/ui/layout";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
@@ -281,6 +282,7 @@ export function DashboardScreen() {
               raceName={raceName}
               weekHasPlan={data.days.length > 0}
               showWorkout={showRun}
+              tomorrow={loadedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(loadedAt))) : null}
               food={food}
               onAddWater={async (ml) => {
                 await nutritionRepos.nutrition.addWater(today, ml);
