@@ -428,7 +428,8 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
 
   async function addLast(item: LastMeal, when: string) {
     await run(async () => {
-      await repos.nutrition.copyMeals(item.fromDay, data.day, { fromType: item.type });
+      const ids = await repos.nutrition.copyMealsTracked(item.fromDay, data.day, { fromType: item.type });
+      setUndoIds(ids);
       setStatus(t("nutrition.meals.lastAdded", { meal: t(`nutrition.meals.types.${item.type}`), when }));
       onSaved();
     });
@@ -449,8 +450,9 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
 
   async function copyYesterday() {
     await run(async () => {
-      const count = await repos.nutrition.copyMeals(addDays(data.day, -1), data.day);
-      setStatus(count > 0 ? tp("nutrition.meals.copied", count) : t("nutrition.meals.copyNothing"));
+      const ids = await repos.nutrition.copyMealsTracked(addDays(data.day, -1), data.day);
+      setUndoIds(ids);
+      setStatus(ids.length > 0 ? tp("nutrition.meals.copied", ids.length) : t("nutrition.meals.copyNothing"));
       onSaved();
     });
   }
@@ -622,6 +624,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
                       setTemplateFor(null);
                       if (message) {
                         setStatus(message);
+                        setUndoIds([]); // a template save is not undone here; never offer a stale copy undo
                         onSaved();
                       }
                     }}

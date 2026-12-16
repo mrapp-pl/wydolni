@@ -73,25 +73,51 @@ describe("MealsCard copy yesterday guard", () => {
   const find = (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes(label))!;
 
   it("copies once on two rapid clicks", async () => {
-    let finish: (n: number) => void = () => {};
-    const copyMeals = vi.fn(() => new Promise<number>((r) => (finish = r)));
+    let finish: (ids: string[]) => void = () => {};
+    const copyMealsTracked = vi.fn(() => new Promise<string[]>((r) => (finish = r)));
     const onSaved = vi.fn();
-    const host = await mountNode(<MealsCard data={data} model={model} repos={repoWith({ copyMeals })} onSaved={onSaved} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />);
+    const host = await mountNode(<MealsCard data={data} model={model} repos={repoWith({ copyMealsTracked })} onSaved={onSaved} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />);
     await act(async () => void find(host).click());
     await act(async () => void find(host).click());
-    expect(copyMeals).toHaveBeenCalledTimes(1);
+    expect(copyMealsTracked).toHaveBeenCalledTimes(1);
     expect(find(host).disabled).toBe(true);
-    await act(async () => finish(2));
+    await act(async () => finish(["a", "b"]));
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
   it("shows an error instead of 'nothing to copy' when the copy fails", async () => {
-    const copyMeals = vi.fn().mockRejectedValue(new Error("offline"));
+    const copyMealsTracked = vi.fn().mockRejectedValue(new Error("offline"));
     const onSaved = vi.fn();
-    const host = await mountNode(<MealsCard data={data} model={model} repos={repoWith({ copyMeals })} onSaved={onSaved} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />);
+    const host = await mountNode(<MealsCard data={data} model={model} repos={repoWith({ copyMealsTracked })} onSaved={onSaved} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />);
     await act(async () => void find(host).click());
     expect(onSaved).not.toHaveBeenCalled();
     expect(host.textContent).toContain(t("common.saveError"));
     expect(host.textContent).not.toContain(t("nutrition.meals.copyNothing"));
+  });
+});
+
+describe("MealsCard copy yesterday undo (#2192)", () => {
+  const copyLabel = t("nutrition.meals.copyFromYesterday");
+  const button = (host: HTMLElement, label: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes(label));
+
+  it("offers undo after copying and removes exactly the copied entries", async () => {
+    const copyMealsTracked = vi.fn(async () => ["c1", "c2"]);
+    const removeMeals = vi.fn(async () => undefined);
+    const onSaved = vi.fn();
+    const host = await mountNode(<MealsCard data={data} model={model} repos={repoWith({ copyMealsTracked, removeMeals })} onSaved={onSaved} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />);
+    await act(async () => void button(host, copyLabel)!.click());
+    const undo = button(host, t("nutrition.meals.undo"));
+    expect(undo).toBeDefined();
+    await act(async () => void undo!.click());
+    expect(removeMeals).toHaveBeenCalledWith(["c1", "c2"]);
+    expect(button(host, t("nutrition.meals.undo"))).toBeUndefined();
+  });
+
+  it("no undo when there was nothing to copy", async () => {
+    const copyMealsTracked = vi.fn(async () => []);
+    const host = await mountNode(<MealsCard data={data} model={model} repos={repoWith({ copyMealsTracked })} onSaved={() => {}} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />);
+    await act(async () => void button(host, copyLabel)!.click());
+    expect(host.textContent).toContain(t("nutrition.meals.copyNothing"));
+    expect(button(host, t("nutrition.meals.undo"))).toBeUndefined();
   });
 });
