@@ -57,8 +57,9 @@ export function sleepBalance(days: readonly SleepDay[], today: string, targetHou
     totalHours: round1(total),
     targetHours: round1(target),
     fromTarget: explicit,
-    balanceHours: round1(total - win.length * target),
-    perNight: win.map((n) => ({ day: n.day, diffHours: round1(n.h - target) })),
+    // From the target as shown (rounded), so the balance agrees with the per-night gaps next to it (#2209).
+    balanceHours: round1(total - win.length * round1(target)),
+    perNight: win.map((n) => ({ day: n.day, diffHours: round1(n.h - round1(target)) })),
   };
 }
 
