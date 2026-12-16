@@ -75,3 +75,22 @@ describe("ReadinessCard (#1139)", () => {
     });
   });
 });
+
+describe("ReadinessCard — HRV 7-day trend line (#2109)", () => {
+  const day = (offset: number) => dayOffset(-offset);
+  // 60 days of 54/66 ms (range 57–63) before the 7-day window, then a week of low HRV.
+  const rows = [
+    ...Array.from({ length: 60 }, (_, i) => ({ day: day(-66 + i), rhr: 50, hrv: i % 2 === 0 ? 54 : 66, sleepHours: 7.5 })),
+    ...Array.from({ length: 7 }, (_, i) => ({ day: day(-6 + i), rhr: 50, hrv: i === 0 ? 60 : 50, sleepHours: 7.5 })),
+  ];
+
+  it("shows the 7-day mean against the normal range with the streak", () => {
+    const html = renderToStaticMarkup(<ReadinessCard days={rows} today={TODAY} />);
+    expect(html).toContain("HRV (śr. 7 dni): 51 ms — poniżej Twojego zwykłego zakresu (57–63 ms) od 3 dni");
+  });
+
+  it("no line without enough history", () => {
+    const html = renderToStaticMarkup(<ReadinessCard days={rows.slice(-10)} today={TODAY} />);
+    expect(html).not.toContain("śr. 7 dni");
+  });
+});

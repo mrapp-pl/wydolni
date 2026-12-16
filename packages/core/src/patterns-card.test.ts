@@ -49,7 +49,7 @@ describe("patternsCard", () => {
   });
 
   it("returns neutral items for no data at all", () => {
-    expect(patternsCard([], []).map((p) => p.state)).toEqual(["insufficient", "insufficient"]);
+    expect(patternsCard([], []).map((p) => p.state)).toEqual(["insufficient", "insufficient", "insufficient"]);
   });
 });
 

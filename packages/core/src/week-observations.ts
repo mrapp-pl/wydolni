@@ -2,6 +2,7 @@
 // Each observation is a rule id + a message key + numeric params; Polish texts live in translation files.
 // Neutral tone, no medical wording and no injury-risk claims. Thin data -> no observations.
 
+import { formatInt } from "./calculators";
 import { addDays } from "./calendar";
 import { dayRange } from "./local-day";
 import { isLongOrHardSession } from "./recovery-meal";
@@ -58,6 +59,12 @@ export const OBSERVATION_RULES = {
   sleepChangeMinNights: 4,
   /** average sleep change vs the previous 7 days (minutes) worth a note, inclusive */
   sleepChangeMin: 30,
+  /** days with logged steps needed in the 7-day window */
+  stepsMinDays: 5,
+  /** days with logged steps needed in the baseline (the 28 days before the 7-day window) */
+  stepsBaselineMinDays: 14,
+  /** 7-day average steps vs the usual: this fraction (or more) away -> note */
+  stepsChange: 0.25,
 } as const;
 
 export type ObservationRule =
@@ -77,6 +84,8 @@ export type ObservationRule =
   | "LOAD_DOWN"
   | "SLEEP_UP"
   | "SLEEP_DOWN"
+  | "STEPS_DOWN"
+  | "STEPS_UP"
   | "WEEKEND_HIGHER"
   | "WEEKEND_LOWER"
   | "HARD_DAYS_MORE"
@@ -98,6 +107,8 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "NUTRITION_OVER",
   "VOLUME_UP",
   "VOLUME_DOWN",
+  "STEPS_DOWN",
+  "STEPS_UP",
   "WEIGHT_CHANGE",
   "SLEEP_SHORT",
   "LOAD_UP",
@@ -141,6 +152,8 @@ export interface WeekObservationsInput {
   loadChange?: LoadChange | null;
   /** from `sleepChangeVsPrev()`; null/undefined = thin data or no noticeable change */
   sleepChange?: SleepChange | null;
+  /** from `stepsVsUsual()`; null/undefined = thin data or no clear change */
+  steps?: StepsVsUsual | null;
   /** from `hardDayPairs()`; 0/undefined = none */
   hardDayPairs?: number;
   /** from `trainingStreakDays()`; 0/undefined = none */
@@ -205,6 +218,46 @@ export function sleepBelowBaseline(
   const diffMin = Math.round((avg(inBase) - avg(inWeek)) * 60);
   if (diffMin < R.sleepShortMin) return null;
   return { avgHours: round1(avg(inWeek)), usualHours: round1(avg(inBase)), diffMin };
+}
+
+export interface StepsVsUsual {
+  /** average daily steps over the last 7 days (days with steps only), rounded */
+  avg: number;
+  /** the user's usual: average over the 28 days before that window (days with steps only), rounded */
+  usual: number;
+  /** signed change vs the usual, whole percent (negative = fewer) */
+  pct: number;
+}
+
+/**
+ * The 7 finished days' (ending yesterday) average daily steps against the user's own average over the 28 days before
+ * that window. Only days
+ * with steps count (a missing day is not zero). Needs `stepsMinDays` in the week and `stepsBaselineMinDays` in the
+ * baseline; fires at `stepsChange` or more either way. States the fact only — no target, no advice. Null otherwise.
+ */
+export function stepsVsUsual(days: readonly { day: string; steps?: number | null }[], today: string): StepsVsUsual | null {
+  const R = OBSERVATION_RULES;
+  // Today's count is still growing (a morning value would pull the week down): the window ends yesterday.
+  const end = addDays(today, -1);
+  const week = new Set(dayRange(end, 7));
+  const base = new Set(dayRange(addDays(end, -7), 28));
+  const valid = (d: { steps?: number | null }): d is { steps: number } => typeof d.steps === "number" && Number.isFinite(d.steps) && d.steps >= 0;
+  const inWeek = days.filter((d) => week.has(d.day) && valid(d)).map((d) => d.steps as number);
+  const inBase = days.filter((d) => base.has(d.day) && valid(d)).map((d) => d.steps as number);
+  if (inWeek.length < R.stepsMinDays || inBase.length < R.stepsBaselineMinDays) return null;
+  const avg = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
+  const usual = avg(inBase);
+  if (usual <= 0) return null;
+  const change = (avg(inWeek) - usual) / usual;
+  if (Math.abs(change) < R.stepsChange) return null;
+  return { avg: Math.round(avg(inWeek)), usual: Math.round(usual), pct: Math.round(change * 100) };
+}
+
+/** Observation params ready for the translation: whole numbers from 1000 up get the app's thousands spacing. */
+export function observationTextParams(params: Readonly<Record<string, number>>): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(params)) out[k] = Number.isInteger(v) && Math.abs(v) >= 1000 ? formatInt(v) : v;
+  return out;
 }
 
 export interface LoadChange {
@@ -383,6 +436,9 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
     found.push(obs(sc.diffMin > 0 ? "SLEEP_UP" : "SLEEP_DOWN", { avgHours: sc.avgHours, prevHours: sc.prevHours, diffMin: Math.abs(sc.diffMin) }));
   }
 
+  const st = input.steps;
+  if (st && st.pct !== 0) found.push(obs(st.pct < 0 ? "STEPS_DOWN" : "STEPS_UP", { avg: st.avg, usual: st.usual, pct: Math.abs(st.pct) }));
+
   if ((input.hardDayPairs ?? 0) >= 1) found.push(obs("HARD_DAYS_BACK_TO_BACK", { pairs: input.hardDayPairs as number }));
 
   if ((input.trainingStreak ?? 0) >= R.noRestStreakDays) found.push(obs("NO_REST_DAYS", { days: input.trainingStreak as number }));
@@ -508,5 +564,6 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       7,
     ),
     sleepShort: sleepBelowBaseline(input.days, input.today),
+    steps: stepsVsUsual(input.days, input.today),
   });
 }

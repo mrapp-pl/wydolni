@@ -1,8 +1,9 @@
 "use client";
 
+import type { HrvTrend } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TrendDay } from "@wydolni/core/trends";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -10,6 +11,13 @@ import { ButtonLink } from "@/components/ui/Button";
 import type { LongRunPlannedSession } from "@wydolni/core/long-run-day-hint";
 import { longRunHint, readinessInputsHint, readinessRule, readinessSignals, readinessView, usualSignals } from "./readiness-model";
 import { formatDecimalTrim } from "@wydolni/core/calculators";
+
+/** One line: the 7-day HRV mean against the user's normal range (state and numbers from core). */
+export function hrvTrendLine(trend: HrvTrend): string {
+  const params = { mean: trend.mean7 ?? "", low: trend.low ?? "", high: trend.high ?? "" };
+  if (trend.state === "below") return tp("dashboard.readiness.hrvTrend.below", trend.daysBelow, params);
+  return t(`dashboard.readiness.hrvTrend.${trend.state === "above" ? "above" : "within"}`, params);
+}
 
 /**
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: rendered only on the
@@ -57,6 +65,11 @@ export function ReadinessCard({ days, today, recentLoad, plannedToday }: { days:
             </div>
           ) : null}
           {view.confidence === "low" ? <p className="text-sm text-muted">{t("dashboard.readiness.lowConfidence")}</p> : null}
+          {view.hrvTrend ? (
+            <p className="text-sm text-muted" data-testid="readiness-hrv-trend">
+              {hrvTrendLine(view.hrvTrend)}
+            </p>
+          ) : null}
           <details className="text-sm text-ink">
             <summary className="min-h-11 cursor-pointer py-3 font-medium">{t("dashboard.readiness.why")}</summary>
             {view.reasons.length === 0 ? (
@@ -74,7 +87,7 @@ export function ReadinessCard({ days, today, recentLoad, plannedToday }: { days:
             <ul className="flex flex-col gap-1">
               {signals.map((s) => (
                 <li key={s.key}>
-                  {t(`dashboard.readiness.breakdown.${s.key}.${s.state === "noData" ? "noData" : s.baseline === undefined ? "today" : "vsBaseline"}`, {
+                  {t(s.basis === "avg7" ? "dashboard.readiness.breakdown.hrv.avg7" : `dashboard.readiness.breakdown.${s.key}.${s.state === "noData" ? "noData" : s.baseline === undefined ? "today" : "vsBaseline"}`, {
                     value: s.value ?? "",
                     baseline: s.baseline ?? "",
                   })}

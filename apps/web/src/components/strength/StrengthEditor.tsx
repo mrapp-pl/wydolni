@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { strengthRepo } from "./data";
+import type { EditorScope, EditorSource } from "./editorSource";
 import { AccessoryBlock } from "./AccessoryBlock";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { LibraryPicker, type PickedExercise } from "./LibraryPicker";
@@ -58,23 +59,25 @@ function enrich(exercise: string, currentVideo: string, library: readonly Librar
   return currentVideo.trim() === "" && entry && entry.videoUrl !== "" ? { catalog_key, video_url: entry.videoUrl } : { catalog_key };
 }
 
-async function loadAll(programId: string | null): Promise<Loaded> {
-  const repo = strengthRepo();
+async function loadAll(repo: EditorSource, programId: string | null): Promise<Loaded> {
   const programs = await repo.listPrograms();
   const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
   const program = id ? await repo.load(id) : null;
   const names = new Set<string>();
   for (const e of await repo.history()) names.add(e.exercise);
   for (const s of program?.sessions ?? []) for (const i of s.items) names.add(i.prescription.exercise);
-  const library = await repo.library();
+  const library = await strengthRepo().library();
   return { programs, program, names: [...names].filter(Boolean).sort((a, b) => a.localeCompare(b, "pl")), library };
 }
 
-export function StrengthEditor() {
+/** Plan editor. Without `scope` it edits the own plan; with one it edits a linked athlete's plan (coach, `strength_write`). */
+export function StrengthEditor({ scope }: { scope?: EditorScope } = {}) {
+  const repo: EditorSource = scope?.source ?? strengthRepo();
+  const scoped = scope !== undefined;
   const [programId, setProgramId] = useState<string | null>(null);
   const [week, setWeek] = useState(1);
   const [imported, setImported] = useState("");
-  const { data, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  const { data, error, reload } = useLocalData(() => loadAll(repo, programId), programId ?? "");
   if (error) {
     return (
       <Card>
@@ -84,10 +87,12 @@ export function StrengthEditor() {
     );
   }
   if (data === null) return <p className="text-md text-muted">{t("strength.coach.loading")}</p>;
-  if (data.program === null) return <CreateProgram onCreated={(id) => { setProgramId(id); reload(); }} />;
+  if (data.program === null) return <CreateProgram repo={repo} scoped={scoped} onCreated={(id) => { setProgramId(id); reload(); }} />;
   return (
     <ProgramView
       key={data.program.program.id}
+      repo={repo}
+      scoped={scoped}
       loaded={data.program}
       programs={data.programs}
       names={data.names}
@@ -101,14 +106,19 @@ export function StrengthEditor() {
   );
 }
 
-function CreateProgram({ onCreated }: { onCreated: (id: string) => void }) {
+function CreateProgram({ repo, scoped, onCreated }: { repo: EditorSource; scoped: boolean; onCreated: (id: string) => void }) {
   const [title, setTitle] = useState("");
+  const [denied, setDenied] = useState(false);
   async function create() {
     const name = title.trim();
     if (name === "") return;
-    const row = await strengthRepo().createProgram({ title: name, weeks: 1 });
-    await strengthRepo().addSession(row.id, 1, "A");
-    onCreated(row.id);
+    try {
+      const row = await repo.createProgram({ title: name, weeks: 1 });
+      await repo.addSession(row.id, 1, "A");
+      onCreated(row.id);
+    } catch {
+      setDenied(true);
+    }
   }
   return (
     <div className="flex flex-col gap-4">
@@ -122,14 +132,17 @@ function CreateProgram({ onCreated }: { onCreated: (id: string) => void }) {
           <Button type="submit" disabled={title.trim() === ""}>{t("strength.coach.programCreate")}</Button>
         </form>
       </Card>
-      <StrengthImport onImported={onCreated} />
+      {denied ? <p role="alert" className="text-md text-bad">{t("strength.coach.saveDenied")}</p> : null}
+      {scoped ? null : <StrengthImport onImported={onCreated} />}
     </div>
   );
 }
 
 function ProgramView({
-  loaded, programs, names, library, week, setWeek, pick, imported, reload,
+  repo, scoped, loaded, programs, names, library, week, setWeek, pick, imported, reload,
 }: {
+  repo: EditorSource;
+  scoped: boolean;
   loaded: LoadedProgram;
   programs: StrengthProgram[];
   names: string[];
@@ -140,8 +153,8 @@ function ProgramView({
   imported: string;
   reload: () => void;
 }) {
-  const repo = strengthRepo();
   const programId = loaded.program.id;
+  const executionHref = scoped ? `/app/trener/podopieczni/${loaded.program.athleteId}` : "/app/trener/silowy/wykonanie";
   const maxWeek = Math.max(loaded.program.weeks, ...loaded.sessions.map((s) => s.session.week), ...loaded.accessory.map((s) => s.session.week));
   const current = Math.min(week, maxWeek);
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
@@ -164,33 +177,40 @@ function ProgramView({
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  /** Runs a write; a refusal (revoked link, read-only link) becomes a message, never an exception. Always reloads. */
   async function run(action: () => Promise<unknown>) {
-    await action();
+    try {
+      await action();
+    } catch {
+      setNotice(t("strength.coach.saveDenied"));
+    }
     reload();
   }
 
   async function addWeek() {
     const next = maxWeek + 1;
-    await repo.updateProgram(programId, { weeks: next });
-    await repo.addSession(programId, next, "A");
-    setWeek(next);
-    reload();
+    await run(async () => {
+      await repo.updateProgram(programId, { weeks: next });
+      await repo.addSession(programId, next, "A");
+      setWeek(next);
+    });
   }
 
   async function copyWeek() {
     const next = maxWeek + 1;
     const reps = Number(addReps.replace(",", "."));
     const kg = Number(addKg.replace(",", "."));
-    await repo.updateProgram(programId, { weeks: next });
-    await repo.copyWeek(programId, current, next, {
-      addReps: Number.isFinite(reps) && reps !== 0 ? reps : undefined,
-      addKg: Number.isFinite(kg) && kg !== 0 ? kg : undefined,
+    await run(async () => {
+      await repo.updateProgram(programId, { weeks: next });
+      await repo.copyWeek(programId, current, next, {
+        addReps: Number.isFinite(reps) && reps !== 0 ? reps : undefined,
+        addKg: Number.isFinite(kg) && kg !== 0 ? kg : undefined,
+      });
+      setCopying(false);
+      setAddReps("");
+      setAddKg("");
+      setWeek(next);
     });
-    setCopying(false);
-    setAddReps("");
-    setAddKg("");
-    setWeek(next);
-    reload();
   }
 
   function onPatch(id: string, patch: RowPatch) {
@@ -210,6 +230,7 @@ function ProgramView({
     const items = loaded.sessions.find((s) => s.session.id === sessionId)?.items ?? [];
     const target = items.find((i) => i.prescription.id === rowId)?.prescription;
     const fillTarget = target !== undefined && target.exercise.trim() === "";
+    await run(async () => {
     for (const [i, r] of rows.entries()) {
       const input = {
         exercise: r.exercise, reps_text: r.repsText, sets: setsToNumber(r.sets), rir: r.rir, tempo: r.tempo,
@@ -220,16 +241,17 @@ function ProgramView({
       else await repo.addPrescription(sessionId, input);
     }
     setNotice(t("strength.coach.pasted", { count: rows.length }));
-    reload();
+    });
   }
 
   async function addPicked(sessionId: string, label: string, list: readonly PickedExercise[]) {
-    for (const e of list) {
-      await repo.addPrescription(sessionId, { exercise: e.name, catalog_key: e.catalogKey, video_url: e.videoUrl });
-    }
-    setPicking(null);
-    setNotice(t("strength.picker.added", { label, count: list.length }));
-    reload();
+    await run(async () => {
+      for (const e of list) {
+        await repo.addPrescription(sessionId, { exercise: e.name, catalog_key: e.catalogKey, video_url: e.videoUrl });
+      }
+      setPicking(null);
+      setNotice(t("strength.picker.added", { label, count: list.length }));
+    });
   }
 
   async function move(sessionId: string, rowId: string, delta: -1 | 1) {
@@ -259,7 +281,7 @@ function ProgramView({
       {imported !== "" ? (
         <p ref={importedRef} tabIndex={-1} role="status" className="text-md font-medium text-ink">{t("strength.import.saved", { title: imported })}</p>
       ) : null}
-      <p className="text-sm text-muted">{t("strength.coach.selfCoached")}</p>
+      <p className="text-sm text-muted">{scoped ? t("strength.coach.athleteScoped") : t("strength.coach.selfCoached")}</p>
       <ExerciseLibrary entries={library} onChanged={reload} />
 
       <div role="group" aria-label={t("strength.coach.weeks")} className="flex flex-wrap items-center gap-2">
@@ -271,7 +293,7 @@ function ProgramView({
         <Button size="sm" variant="ghost" onClick={() => void addWeek()}>{t("strength.coach.addWeek")}</Button>
         <Button size="sm" variant="ghost" onClick={() => setCopying((v) => !v)} aria-expanded={copying}>{t("strength.coach.copyWeek")}</Button>
         <StrengthPrintButton label={t("strength.coach.print")} />
-        <ButtonLink size="sm" variant="ghost" href="/app/trener/silowy/wykonanie">{t("strength.execution.entryAction")}</ButtonLink>
+        <ButtonLink size="sm" variant="ghost" href={executionHref}>{t("strength.execution.entryAction")}</ButtonLink>
       </div>
 
       {copying ? (
@@ -359,14 +381,16 @@ function ProgramView({
         <Button variant="secondary" onClick={() => void run(() => repo.addSession(programId, current, nextLabel()))}>{t("strength.coach.addSession")}</Button>
       </div>
 
-      <details className="rounded-lg border border-line p-3">
-        <summary className="min-h-11 cursor-pointer py-2 text-md font-medium text-ink">{t("strength.import.open")}</summary>
-        <div className="mt-2">
-          <StrengthImport onImported={pick} />
-        </div>
-      </details>
+      {scoped ? null : (
+        <details className="rounded-lg border border-line p-3">
+          <summary className="min-h-11 cursor-pointer py-2 text-md font-medium text-ink">{t("strength.import.open")}</summary>
+          <div className="mt-2">
+            <StrengthImport onImported={pick} />
+          </div>
+        </details>
+      )}
 
-      <AccessoryBlock key={`acc-${current}`} programId={programId} week={current} block={accessory} reload={reload} />
+      <AccessoryBlock key={`acc-${current}`} repo={repo} programId={programId} week={current} block={accessory} reload={reload} />
 
       <StrengthPrintWeek title={loaded.program.title} week={current} sessions={sessions} accessory={accessory} />
 
