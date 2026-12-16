@@ -13,6 +13,7 @@ import { trendsObservations } from "@wydolni/core/week-observations";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
+import { predictionTrend } from "@wydolni/core/form-predictions";
 import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/week-missed";
 import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
@@ -36,6 +37,7 @@ import { Icon } from "@/components/ui/Icon";
 import { goalRepos, HISTORY_DAYS } from "./model";
 import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
+import { PredictionTrendCard } from "./PredictionTrendCard";
 import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
@@ -75,6 +77,7 @@ export function TrendsScreen() {
   const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date), runs: data.runs });
   const records = monthRecords(data.monthRuns, today);
+  const prediction = predictionTrend(data.monthRuns, today);
   const effort = easyRunEffort(
     data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
     today,
@@ -348,6 +351,7 @@ export function TrendsScreen() {
           <EmptyState icon="star" text={t("goals.trends.records.empty")} />
         )}
       </Card>
+      <PredictionTrendCard trend={prediction} />
       {missed.length > 0 ? (
         <Card className="flex flex-col gap-2" data-testid="week-missed">
           <SectionTitle>{t("goals.trends.missed.title")}</SectionTitle>

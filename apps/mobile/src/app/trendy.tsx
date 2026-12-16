@@ -7,6 +7,7 @@ import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
+import { predictionTrend } from "@wydolni/core/form-predictions";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
@@ -28,6 +29,7 @@ import { WeekBars } from "@/components/goals/WeekBars";
 import { LoadCard } from "@/components/journal/LoadCard";
 import { WeekEffortCard } from "@/components/journal/WeekEffortCard";
 import { WeekConsistencyCard } from "@/components/goals/WeekConsistencyCard";
+import { PredictionTrendCard } from "@/components/goals/PredictionTrendCard";
 import { WeekMissedCard } from "@/components/goals/WeekMissedCard";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
@@ -149,6 +151,7 @@ function TrendsScreen() {
   const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
   const records = monthRecords(data.monthRuns, today);
+  const prediction = predictionTrend(data.monthRuns, today);
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
   const loadRows = weekLoadVsIntake(days, runDays, today);
@@ -236,6 +239,7 @@ function TrendsScreen() {
           </AppText>
         </Card>
       ) : null}
+      <PredictionTrendCard trend={prediction} />
       <WeekMissedCard planRows={data.planRows} runs={data.runs} today={today} />
       <WeekEffortCard rows={data.activities} today={today} />
       <LoadCard rows={data.activities} today={today} />

@@ -252,6 +252,18 @@ export const plGoals = {
       note: "Opis zapisów z Twojego planu i dziennika, nie ocena.",
       openPlan: "Otwórz plan",
     },
+    /** #2188: predicted 5 / 10 km over 12 weeks, from the user's own runs (same rule as "Co możesz pobiec teraz"). */
+    predictionTrend: {
+      title: "Przewidywany czas: ostatnie 12 tygodni",
+      lead: "Co 2 tygodnie: przewidywanie z Twoich biegów z 8 tygodni przed danym dniem.",
+      change: "Przewidywany czas na {distance}: {from} → {to}",
+      distance5k: "5 km",
+      distance10k: "10 km",
+      chartTitle: "Przewidywany czas na {distance}, co 2 tygodnie",
+      point: "{date}: {time}",
+      noValue: "brak biegów",
+      note: "To szacunek z treningów, nie wynik zawodów.",
+    },
     records: {
       title: "Ten miesiąc na tle poprzedniego",
       days: "Dni z biegiem: {current} (poprzedni miesiąc: {previous})",

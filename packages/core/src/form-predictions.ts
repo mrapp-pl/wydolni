@@ -1,6 +1,6 @@
 // "What could I run now?" — predicted time ranges from the user's own recent runs (pure, no AI).
 // Strava-sourced activities are never used (data rules).
-import { daysBetween } from "./calendar";
+import { addDays, daysBetween } from "./calendar";
 import { predictRace, type TimeRange } from "./predict";
 import { type RecordActivity } from "./records";
 import { isRunLike } from "./activity-model";
@@ -70,4 +70,72 @@ export function formPredictions(activities: readonly RecordActivity[], today: st
     if (best) out.push(best.p);
   }
   return out;
+}
+
+/** One run as the trend needs it (journal rows already filtered to running sports). */
+export interface TrendRun {
+  date: string;
+  distanceKm: number;
+  durationS: number;
+  /** `strava` = never used */
+  source?: string | null;
+}
+
+export const PREDICTION_TREND = {
+  /** points, two weeks apart, ending today: 7 points span 12 weeks */
+  points: 7,
+  stepDays: 14,
+  /** fewer points with a prediction than this → no chart */
+  minPoints: 4,
+  targets: ["5k", "10k"] as const,
+} as const;
+
+export type TrendTargetId = (typeof PREDICTION_TREND.targets)[number];
+
+export interface PredictionTrendPoint {
+  date: string;
+  /** midpoint of the predicted range in whole seconds per target; null when that point had no run to base it on */
+  seconds: Record<TrendTargetId, number | null>;
+}
+
+export interface PredictionTrend {
+  points: PredictionTrendPoint[];
+  /** per target: first and last known value (for the sentence); null when fewer than `minPoints` points have a value */
+  change: Record<TrendTargetId, { from: number; to: number; points: number } | null>;
+}
+
+/**
+ * Predicted 5 km / 10 km time over the last 12 weeks: at every point (two weeks apart, ending today) the same
+ * prediction as "What could I run now?" (`formPredictions`), computed only from runs up to that point within its
+ * own 8-week window — a later run never changes an earlier point. Null when no target has `minPoints` values.
+ */
+export function predictionTrend(runs: readonly TrendRun[], today: string, rules: typeof PREDICTION_TREND = PREDICTION_TREND): PredictionTrend | null {
+  const activities: RecordActivity[] = runs.map((r, i) => ({
+    id: `r${i}`,
+    local_date: r.date,
+    started_at: `${r.date}T12:00:00Z`,
+    sport: "run",
+    distance_m: Number.isFinite(r.distanceKm) ? r.distanceKm * 1000 : null,
+    duration_s: Number.isFinite(r.durationS) ? r.durationS : null,
+    source: r.source ?? null,
+  }));
+  const points: PredictionTrendPoint[] = [];
+  for (let k = rules.points - 1; k >= 0; k--) {
+    const date = addDays(today, -k * rules.stepDays);
+    const preds = formPredictions(activities, date);
+    const seconds = {} as Record<TrendTargetId, number | null>;
+    for (const target of rules.targets) {
+      const p = preds.find((x) => x.target === target);
+      seconds[target] = p ? Math.round((p.range.fast + p.range.slow) / 2) : null;
+    }
+    points.push({ date, seconds });
+  }
+  const change = {} as PredictionTrend["change"];
+  for (const target of rules.targets) {
+    const known = points.map((p) => p.seconds[target]).filter((s): s is number => s !== null);
+    const first = known[0];
+    const last = known[known.length - 1];
+    change[target] = known.length >= rules.minPoints && first !== undefined && last !== undefined ? { from: first, to: last, points: known.length } : null;
+  }
+  return rules.targets.some((t) => change[t] !== null) ? { points, change } : null;
 }
