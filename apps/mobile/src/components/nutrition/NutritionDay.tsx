@@ -60,6 +60,7 @@ import { CatchUpStrip } from "./CatchUpStrip";
 import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { WeekCard } from "./WeekCard";
 import { Bar, Chips, Note, dayLabel, fmt, readNumber } from "./parts";
+import { gramsPerKg } from "@wydolni/core/meals";
 
 // Bramka zgody żywieniowej (art. 9) jest na ekranie `(tabs)/zywienie`. TODO(F2-2): stopka → HealthDisclaimer kind="nutrition".
 
@@ -452,6 +453,15 @@ export function NutritionDay() {
             <AppText variant="caption" tone="muted">
               {`${t("nutrition.macros.protein")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.proteinG, 0), target: fmt(target.macros.proteinG, 0) })} · ${t("nutrition.macros.carbs")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.carbsG, 0), target: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)) })} · ${t("nutrition.macros.fat")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.fatG, 0), target: fmt(target.macros.fatG, 0) })}`}
             </AppText>
+            {gramsPerKg(eaten.proteinG, target.macros.referenceWeightKg) !== null ? (
+              <AppText variant="caption" tone="muted">
+                {t("nutrition.macros.perKgLine", {
+                  protein: fmt(gramsPerKg(eaten.proteinG, target.macros.referenceWeightKg) ?? 0, 1),
+                  carbs: fmt(gramsPerKg(eaten.carbsG, target.macros.referenceWeightKg) ?? 0, 1),
+                  kg: fmt(target.macros.referenceWeightKg, 1),
+                })}
+              </AppText>
+            ) : null}
             <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg }} />
             {!target.reductionAllowed ? <Note text={t("nutrition.target.minor")} /> : null}
             {target.carbsReduced ? <Note text={t("nutrition.target.carbsReduced")} /> : null}

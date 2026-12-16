@@ -483,3 +483,13 @@ export function rescaleMealValues<T extends MealValues>(values: T, fromServings:
   const scale = (v: number | null) => (v === null ? null : round1(v * f));
   return { ...values, kcal: scale(values.kcal), protein_g: scale(values.protein_g), carbs_g: scale(values.carbs_g), fat_g: scale(values.fat_g) };
 }
+
+/**
+ * Grams per kilogram of body weight (#2236), one decimal ("1,6 g/kg"). The caller passes the same weight the day's
+ * macro targets use. Null without a valid weight or amount.
+ */
+export function gramsPerKg(grams: number | null | undefined, weightKg: number | null | undefined): number | null {
+  if (typeof grams !== "number" || !Number.isFinite(grams) || grams < 0) return null;
+  if (typeof weightKg !== "number" || !Number.isFinite(weightKg) || weightKg <= 0) return null;
+  return Math.round((grams / weightKg) * 10) / 10;
+}

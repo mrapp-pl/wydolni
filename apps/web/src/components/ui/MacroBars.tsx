@@ -12,6 +12,8 @@ export interface MacroBar {
   /** Replaces the formatted target in the text (e.g. a range "250–300"); `target` still drives the bar. */
   targetText?: string;
   unit: string;
+  /** Small extra after the value, e.g. "1,6 g/kg" (#2236). */
+  note?: string;
 }
 
 /**
@@ -43,6 +45,7 @@ export function MacroBars({
               <span className="text-sm font-medium text-ink">{bar.label}</span>
               <span className="text-sm text-muted tabular-nums">
                 {text}
+                {bar.note ? <span className="ml-1.5">· {bar.note}</span> : null}
                 {p.state === "over" ? <span className="ml-1.5 font-semibold text-ink">· {overLabel}</span> : null}
               </span>
             </div>

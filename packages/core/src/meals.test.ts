@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MIN_DAILY_KCAL, REST_DAY_MIN_CARBS_G } from "./nutrition";
 import {
+  gramsPerKg,
   ageFromBirthYear,
   amountToGrams,
   amountUnits,
@@ -400,3 +401,15 @@ describe("extrasDisplayRows", () => {
     expect(extrasDisplayRows(dayExtrasTotals([{}, {}]))).toEqual([]);
   });
 });
+
+describe("gramsPerKg (#2236)", () => {
+  it("one decimal, null without a weight or amount", () => {
+    expect(gramsPerKg(250, 62)).toBe(4);
+    expect(gramsPerKg(112, 70)).toBe(1.6);
+    expect(gramsPerKg(0, 70)).toBe(0);
+    expect(gramsPerKg(100, null)).toBeNull();
+    expect(gramsPerKg(100, 0)).toBeNull();
+    expect(gramsPerKg(Number.NaN, 70)).toBeNull();
+  });
+});
+

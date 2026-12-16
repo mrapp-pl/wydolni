@@ -174,6 +174,9 @@ export const plNutrition = {
     progress: "{eaten} z {target} g",
     groupLabel: "Makroskładniki",
     referenceNote: "Białko, tłuszcz i węglowodany liczymy od masy {kg} kg (BMI 25), nie od całej masy ciała.",
+    /** Eaten so far per kg of the weight the targets use (#2236). */
+    perKg: "{value}\u00a0g/kg",
+    perKgLine: "Białko {protein}\u00a0g/kg · węglowodany {carbs}\u00a0g/kg (na kg masy {kg}\u00a0kg)",
   },
   extras: {
     title: "Błonnik, cukry i sód",

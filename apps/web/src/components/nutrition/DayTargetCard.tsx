@@ -16,6 +16,7 @@ import { Kcal, SectionTitle, Segmented } from "./ui";
 import { Notice } from "@/components/ui/Notice";
 import { Caption } from "@/components/ui/Caption";
 import { WhyTargetSheet } from "./WhyTargetSheet";
+import { gramsPerKg } from "@wydolni/core/meals";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -98,6 +99,11 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
   }
 
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
+  // Eaten so far per kg of the weight the macro targets use (#2236).
+  const perKgNote = (grams: number) => {
+    const v = gramsPerKg(grams, target?.macros.referenceWeightKg);
+    return v === null ? undefined : t("nutrition.macros.perKg", { value: fmt(v, 1) });
+  };
   const energyNote = target
     ? target.surplus > 0.5
       ? t("nutrition.target.surplus", { value: fmt(target.surplus, 0) })
@@ -164,7 +170,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
             ariaLabel={t("nutrition.macros.groupLabel")}
             overLabel={t("nutrition.target.over")}
             bars={[
-              { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g" },
+              { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g", note: perKgNote(eaten.proteinG) },
               {
                 key: "carbs",
                 label: t("nutrition.macros.carbs"),
@@ -172,6 +178,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
                 target: target.macros.carbsRangeG.min,
                 targetText: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)),
                 unit: "g",
+                note: perKgNote(eaten.carbsG),
               },
               { key: "fat", label: t("nutrition.macros.fat"), value: eaten.fatG, target: target.macros.fatG, unit: "g" },
             ]}
