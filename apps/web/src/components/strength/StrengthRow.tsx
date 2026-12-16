@@ -301,7 +301,7 @@ export function StrengthRow({
         <Button variant="ghost" size="sm" onClick={() => onRemove(rx.id)}>{t("strength.coach.removeRow")}</Button>
       </div>
       {bad.length > 0 ? (
-        <p role="status" className="w-full text-sm text-warn">{t("strength.coach.unreadable", { fields: badNames })}</p>
+        <p role="status" className="col-span-12 w-full text-sm text-warn">{t("strength.coach.unreadable", { fields: badNames })}</p>
       ) : null}
     </li>
   );

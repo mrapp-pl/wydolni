@@ -51,4 +51,16 @@ describe("ExerciseHistory", () => {
     act(() => button?.click());
     expect(onUse).toHaveBeenCalledWith(null);
   });
+
+  it("shows the estimated max with its change and a help text (#2149)", () => {
+    const { host } = render([past("2026-11-03T10:00:00Z", 55, 1), past("2026-12-08T10:00:00Z", 60, 1)]);
+    // 10 reps + 1 RIR: 55 kg → 75 kg, 60 kg → 82 kg (Epley, core)
+    expect(host.textContent).toContain("Szacowany ciężar maksymalny: 82 kg (+7\u00a0kg w 5\u00a0tyg.)");
+    expect(host.textContent).toContain("To nie jest wynik próby maksymalnej");
+  });
+
+  it("hides the estimate when reps-to-failure are above 12", () => {
+    const { host } = render([past("2026-12-08T10:00:00Z", 60, 3)]);
+    expect(host.textContent).not.toContain("Szacowany");
+  });
 });
