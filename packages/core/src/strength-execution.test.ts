@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StrengthExerciseLog, StrengthPrescription, StrengthSetLog } from "./strength";
-import { awaitsReply, executionRows, weekExecutionSummary } from "./strength-execution";
+import { awaitsReply, countAwaitingReply, executionRows, markNotesSeen, noteFingerprint, weekExecutionSummary } from "./strength-execution";
 
 function rx(id: string, over: Partial<StrengthPrescription> = {}): StrengthPrescription {
   return {
@@ -59,5 +59,41 @@ describe("weekExecutionSummary", () => {
   });
   it("empty week", () => {
     expect(weekExecutionSummary([])).toMatchObject({ sessions: 0, sessionsDone: 0, awaitingReply: 0 });
+  });
+});
+
+describe("countAwaitingReply", () => {
+  const done = log("a", [set(1)]);
+  const note = log("b", [set(1)], { athleteNote: "bolało kolano" });
+  const skipped = log("c", [], { status: "skipped", athleteNote: "Pominięto: ból" });
+  const replied = log("d", [set(1)], { athleteNote: "za ciężko", coachReply: "zmniejsz o 5 kg" });
+  const blank = log("e", [set(1)], { athleteNote: "   " });
+
+  it("counts notes and skip reasons without a reply, ignores done, replied and blank", () => {
+    expect(countAwaitingReply([done, note, skipped, replied, blank, null])).toBe(2);
+    expect(countAwaitingReply([])).toBe(0);
+  });
+
+  it("a reply removes the item from the count", () => {
+    expect(countAwaitingReply([note])).toBe(1);
+    expect(countAwaitingReply([{ ...note, coachReply: "ok" }])).toBe(0);
+  });
+
+  it("seen notes are hidden until the athlete edits the note", () => {
+    const seen = markNotesSeen({}, [note, skipped, done, replied]);
+    expect(Object.keys(seen).sort()).toEqual([note.id, skipped.id].sort());
+    expect(countAwaitingReply([note, skipped], seen)).toBe(0);
+    expect(countAwaitingReply([{ ...note, athleteNote: "bolało kolano i biodro" }, skipped], seen)).toBe(1);
+  });
+
+  it("fingerprint ignores surrounding whitespace but not content", () => {
+    expect(noteFingerprint({ athleteNote: " abc " })).toBe(noteFingerprint({ athleteNote: "abc" }));
+    expect(noteFingerprint({ athleteNote: "abc" })).not.toBe(noteFingerprint({ athleteNote: "abd" }));
+  });
+
+  it("markNotesSeen does not mutate its input", () => {
+    const seen = Object.freeze({});
+    expect(markNotesSeen(seen, [note])).not.toBe(seen);
+    expect(Object.keys(seen)).toHaveLength(0);
   });
 });
