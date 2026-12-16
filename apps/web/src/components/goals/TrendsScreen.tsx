@@ -10,6 +10,11 @@ import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
+import { createStrengthRepo } from "@wydolni/data/strength";
+import { getStore } from "@/lib/data";
+import { useModules } from "@/lib/modules";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
@@ -46,14 +51,17 @@ import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
 async function load(today: string) {
   const r = goalRepos();
-  const [trends, goal, runs, planRows, monthRuns] = await Promise.all([
+  const [trends, goal, runs, planRows, monthRuns, strengthHistory] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     r.goals.activeOf("weight"),
     planRepos().plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos().plan.listRange(startOfWeek(today), addDays(startOfWeek(today), 6)),
     planRepos().plan.executedRuns(addDays(today, -400), today),
+    // Zapis serii (lokalnie / konto) — do obserwacji „ciężka siłownia dzień przed akcentem” (#2102).
+    createStrengthRepo(getStore()).history(),
   ]);
-  return { ...trends, runs, planRows, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
+  return { ...trends, runs, planRows, monthRuns, strengthDays, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 
@@ -64,6 +72,7 @@ export function TrendsScreen() {
   const { data, today, error, reload } = useLocalData(load);
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
+  const strengthOn = isModuleOn(useModules(), "strength");
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   const days = consentScopedDays(data.days, grantedFrom(states));
@@ -80,7 +89,14 @@ export function TrendsScreen() {
     data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
     today,
   );
-  const weekObs = trendsObservations({ days, runs: runDays, today });
+  const weekObs = trendsObservations({
+    days,
+    runs: runDays,
+    today,
+    ...(strengthOn
+      ? { strengthDays: data.strengthDays, keyRuns: data.monthRuns.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm, rpe: r.rpe })) }
+      : {}),
+  });
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });

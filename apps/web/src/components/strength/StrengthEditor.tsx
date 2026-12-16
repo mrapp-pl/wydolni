@@ -18,6 +18,7 @@ import type { EditorScope, EditorSource } from "./editorSource";
 import { AccessoryBlock } from "./AccessoryBlock";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { LibraryPicker, type PickedExercise } from "./LibraryPicker";
+import { StrengthExportButton } from "./StrengthExportButton";
 import { StrengthImport } from "./StrengthImport";
 import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
 import { StrengthRow, type ExerciseSuggestion, type RowPatch } from "./StrengthRow";
@@ -294,6 +295,7 @@ function ProgramView({
         <Button size="sm" variant="ghost" onClick={() => setCopying((v) => !v)} aria-expanded={copying}>{t("strength.coach.copyWeek")}</Button>
         <StrengthPrintButton label={t("strength.coach.print")} />
         <ButtonLink size="sm" variant="ghost" href={executionHref}>{t("strength.execution.entryAction")}</ButtonLink>
+        <StrengthExportButton loaded={loaded} />
       </div>
 
       {copying ? (

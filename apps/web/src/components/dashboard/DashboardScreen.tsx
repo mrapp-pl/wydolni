@@ -46,9 +46,12 @@ import {
   runs,
   scopedGoals,
   stepsWeek,
+  plannedSessionToday,
 } from "./model";
 import { TodayCard } from "./TodayCard";
+import { TodayStatusStrip } from "./TodayStatusStrip";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
+import { WeekStrip } from "./WeekStrip";
 import { H1_CLASS } from "@/components/ui/layout";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
@@ -253,6 +256,7 @@ export function DashboardScreen() {
               days={goals.data.days}
               today={today}
               recentLoad={runLoadStatus(data.loadDays, today)}
+              plannedToday={plannedSessionToday(data.days, today)}
             />
           ) : null}
 
@@ -274,6 +278,8 @@ export function DashboardScreen() {
           ) : null}
 
           {showRun && !data.hasUpcomingPlan ? <FirstPlanCard /> : null}
+
+          {wantFood ? <TodayStatusStrip key={loadedAt ?? 0} repos={nutritionRepos} today={today} health={Boolean(granted.health_data)} /> : null}
 
           {wantFood ? <YesterdayNudgeCard repos={nutritionRepos} today={today} /> : null}
 
@@ -309,6 +315,8 @@ export function DashboardScreen() {
 
           {/* "Nie chce mi się" belongs to today's session: directly under it (decision 108). */}
           {showRun ? <ReluctanceCard /> : null}
+
+          {showRun ? <WeekStrip /> : null}
 
           <div
             className={showMood ? "grid gap-4 wide:grid-cols-2" : "grid gap-4"}
