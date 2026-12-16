@@ -115,6 +115,9 @@ export const plNutrition = {
     hintProtein: "białka",
     unknown: "brak danych",
     dismiss: "Ukryj na dziś",
+    /** Viewed on a later day (times typed in the meal form, #2202): facts only, nothing left to add. */
+    lowPast: "Po dłuższym lub mocnym treningu zapisano {carbs} g węglowodanów i {protein} g białka w 4 h po nim. Orientacyjnie to ok. {carbsTarget} g i {proteinTarget} g.",
+    dismissPast: "Ukryj",
   },
   target: {
     title: "Bilans dnia",
