@@ -152,9 +152,10 @@ export function HrZonesCalc() {
                 { label: t("calc.calculators.hrZones.source") },
               ]}
               rows={set.zones.map((zone) => [
-                <span key="z" className="whitespace-nowrap">
-                  <span className="font-numeric font-semibold">{zone.code}</span>
-                  <span className="ml-2 text-muted">{t(`calc.zones.${zone.code}.name`)}</span>
+                // The zone name wraps under its code on a 320 px phone, so the value column stays in view (#926).
+                <span key="z" className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-numeric font-semibold whitespace-nowrap">{zone.code}</span>
+                  <span className="text-muted">{t(`calc.zones.${zone.code}.name`)}</span>
                 </span>,
                 <span key="r" className="font-semibold">
                   {formatHrRange(zone)}

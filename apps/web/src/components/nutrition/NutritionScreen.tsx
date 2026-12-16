@@ -10,6 +10,7 @@ import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { Loading } from "@/components/plan/ui";
 import { Icon } from "@/components/ui/Icon";
+import { WeekStrip } from "@/components/dashboard/WeekStrip";
 import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { wantsMealFocus } from "./focus-link";
@@ -100,10 +101,11 @@ export function NutritionScreen() {
         <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
       ) : null}
 
+      <WeekStrip />
+
       <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" {...swipe}>
         <div className="flex min-w-0 flex-col gap-4">
           <ConsentGate purpose="nutrition_data">
-            {!data.settings ? <SettingsCard settings={null} profile={data.profile} day={day} repos={repos} onSaved={reload} /> : null}
             <DayTargetCard key={`target-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
             {model.fuelHint ? <FuelHintLine hint={model.fuelHint} /> : null}
             {model.recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={model.recoveryNote} day={day} /> : null}
@@ -117,6 +119,8 @@ export function NutritionScreen() {
               removed={lastRemoved ? { id: lastRemoved.id, name: lastRemoved.name } : null}
               onUndoRemove={pending.undo}
             />
+            {/* First run: the day comes first; the profile form follows (the balance card already says what is missing). */}
+            {!data.settings ? <SettingsCard settings={null} profile={data.profile} day={day} repos={repos} onSaved={reload} /> : null}
           </ConsentGate>
         </div>
         <div className="flex min-w-0 flex-col gap-4">

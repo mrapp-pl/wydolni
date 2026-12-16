@@ -116,8 +116,28 @@ export function ClearableCalc({ id }: { id: CalcId }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (instance === 0) return;
-    host.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus();
+    if (instance === 0 || !host.current) return;
+    const root = host.current;
+    const first = () => root.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea");
+    const now = first();
+    if (now) {
+      now.focus();
+      return;
+    }
+    // The calculator is loaded lazily: on a slow phone its fields can appear after this effect. Focus the first one
+    // as soon as it mounts (once), so keyboard and screen-reader users still land in the form after "Wyczyść pola".
+    const observer = new MutationObserver(() => {
+      const el = first();
+      if (!el) return;
+      observer.disconnect();
+      el.focus();
+    });
+    observer.observe(root, { childList: true, subtree: true });
+    const stop = window.setTimeout(() => observer.disconnect(), 5000);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(stop);
+    };
   }, [instance]);
 
   const clear = () => {

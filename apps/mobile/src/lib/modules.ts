@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { effectiveModules, normalizeModules, type AppModule } from "@wydolni/core/app-modules";
+import { effectiveModules, isModuleVisible, normalizeModules, type AppModule } from "@wydolni/core/app-modules";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { store } from "./data";
 
@@ -49,4 +49,10 @@ export function useModules(): { chosen: AppModule[] | null; modules: AppModule[]
     };
   }, []);
   return { chosen: state.chosen, modules: effectiveModules(state.chosen, state.type), ready: state.ready };
+}
+
+/** Czy moduł jest włączony. Do czasu odczytu wyboru `false`, żeby karty modułu nie mignęły i nie zniknęły. */
+export function useModuleOn(module: AppModule): { on: boolean; ready: boolean } {
+  const { modules, ready } = useModules();
+  return { on: ready && isModuleVisible(modules, module), ready };
 }

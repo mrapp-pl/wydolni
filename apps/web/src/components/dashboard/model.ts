@@ -13,7 +13,8 @@ import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week
 import { formatDuration } from "@wydolni/core/time";
 import { isRecapWindow, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, userTypeFrom } from "@wydolni/data/goals";
-import { planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import type { LongRunPlannedSession } from "@wydolni/core/long-run-day-hint";
 import type { UserType } from "@wydolni/data/profile";
 import type { Domain } from "@wydolni/ui-tokens";
 import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
@@ -408,4 +409,10 @@ export function stepsWeek(goals: GoalsData, today: string): { days: { day: strin
     days: dayRange(today, 7).map((day) => ({ day, steps: byDay.get(day) ?? null })),
     target: stepsRow?.target_value ?? HABIT_DEFAULTS.steps ?? null,
   };
+}
+
+/** Today's still-planned run from the week's plan rows (race days and finished or skipped days are not a long run to judge). */
+export function plannedSessionToday(rows: readonly PlanDayRow[], today: string): LongRunPlannedSession | null {
+  const row = rows.find((r) => r.day === today && r.status === "planned" && r.catalog_unit_id !== null);
+  return row ? { kind: "run", unit: catalogCodeFromId(row.catalog_unit_id) } : null;
 }
