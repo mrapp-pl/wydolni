@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityDistanceByShoe, defaultShoeId, shoeReplacementForecast, shoeSummary, shoeWear, summarizeShoes } from "./shoes";
+import { activityDistanceByShoe, climbPerKmByShoe, defaultShoeId, SHOE_CLIMB_MIN_RUNS, shoeReplacementForecast, shoeSummary, shoeWear, summarizeShoes } from "./shoes";
 
 const shoe = { id: "s1", initial_distance_m: 100_000, limit_distance_m: 650_000, status: "active" as const };
 
@@ -46,6 +46,7 @@ describe("przebieg", () => {
       remainingM: 30_000,
       progress: 620 / 650,
       wear: "soon",
+      climbPerKm: null,
     });
     expect(shoeSummary({ ...shoe, limit_distance_m: 0 }).remainingM).toBe(550_000);
   });
@@ -54,6 +55,18 @@ describe("przebieg", () => {
     const [s] = summarizeShoes([shoe], [{ shoe_id: "s1", distance_m: 10_000 }]);
     expect(s?.summary.distanceM).toBe(110_000);
     expect(s?.summary.wear).toBe("ok");
+  });
+
+  it("climb per km per pair (#2220): total climb / total km, at least 3 runs with elevation", () => {
+    const run = (shoe_id: string, km: number, gain: number | null) => ({ shoe_id, distance_m: km * 1000, elevation_gain_m: gain });
+    const trail = [run("trail", 10, 300), run("trail", 8, 200), run("trail", 12, 400), run("trail", 5, null)];
+    const road = [run("road", 10, 40), run("road", 10, 60)];
+    const byShoe = climbPerKmByShoe([...trail, ...road]);
+    expect(byShoe.get("trail")).toBe(30); // 900 m / 30 km
+    expect(byShoe.has("road")).toBe(false); // only 2 runs with elevation
+    const [s] = summarizeShoes([{ ...shoe, id: "trail" }], trail);
+    expect(s?.summary.climbPerKm).toBe(30);
+    expect(SHOE_CLIMB_MIN_RUNS).toBe(3);
   });
 });
 

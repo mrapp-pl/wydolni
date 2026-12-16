@@ -1,6 +1,7 @@
 // Buty: przebieg = przebieg początkowy + suma aktywności z przypisanym butem; stan zużycia względem limitu.
 // Odległości w metrach (jak w bazie), progi w km. Buty zwykle wymienia się po 600–700 km.
 
+import { climbPerKm } from "./activity-model";
 import { addDays, isIsoDate } from "./calendar";
 import { getUnit } from "./catalog";
 
@@ -23,7 +24,12 @@ export interface ShoeLike {
 export interface ShoeActivity {
   shoe_id: string | null;
   distance_m: number | null;
+  /** przewyższenie (m), gdy znane — do średniej m/km pary (#2220) */
+  elevation_gain_m?: number | null;
 }
+
+/** Średnie m w górę na km pary liczymy od tylu treningów z przewyższeniem (#2220). */
+export const SHOE_CLIMB_MIN_RUNS = 3;
 
 export type ShoeWear = "ok" | "soon" | "replace" | "retired";
 
@@ -54,6 +60,8 @@ export interface ShoeSummary {
   /** przebieg / limit (0…, może przekroczyć 1) */
   progress: number;
   wear: ShoeWear;
+  /** średnio m w górę na km z treningów w tej parze, które mają przewyższenie (#2220); null przy zbyt małej liczbie */
+  climbPerKm: number | null;
 }
 
 export function shoeSummary(shoe: ShoeLike, activityDistanceM = 0): ShoeSummary {
@@ -67,13 +75,31 @@ export function shoeSummary(shoe: ShoeLike, activityDistanceM = 0): ShoeSummary 
     remainingM: Math.max(0, limit - distanceM),
     progress: distanceM / limit,
     wear: shoeWear(distanceM, limit, shoe.status),
+    climbPerKm: null,
   };
+}
+
+/** Średnia m/km na parę: suma przewyższeń / suma km treningów z obiema wartościami (przez `climbPerKm` → `routeGrade`). */
+export function climbPerKmByShoe(activities: readonly ShoeActivity[]): Map<string, number> {
+  const sums = new Map<string, { gain: number; distM: number; runs: number }>();
+  for (const a of activities) {
+    if (!a.shoe_id || climbPerKm(a.elevation_gain_m, a.distance_m) === null) continue;
+    const s = sums.get(a.shoe_id) ?? { gain: 0, distM: 0, runs: 0 };
+    sums.set(a.shoe_id, { gain: s.gain + (a.elevation_gain_m as number), distM: s.distM + (a.distance_m as number), runs: s.runs + 1 });
+  }
+  const out = new Map<string, number>();
+  for (const [id, s] of sums) {
+    const perKm = s.runs >= SHOE_CLIMB_MIN_RUNS ? climbPerKm(s.gain, s.distM) : null;
+    if (perKm !== null) out.set(id, perKm);
+  }
+  return out;
 }
 
 /** Podsumowanie wszystkich butów naraz (jedno przejście po aktywnościach). */
 export function summarizeShoes<T extends ShoeLike>(shoes: T[], activities: ShoeActivity[] = []): (T & { summary: ShoeSummary })[] {
   const byShoe = activityDistanceByShoe(activities);
-  return shoes.map((s) => ({ ...s, summary: shoeSummary(s, byShoe.get(s.id) ?? 0) }));
+  const climb = climbPerKmByShoe(activities);
+  return shoes.map((s) => ({ ...s, summary: { ...shoeSummary(s, byShoe.get(s.id) ?? 0), climbPerKm: climb.get(s.id) ?? null } }));
 }
 
 /** Aktywność z dziennika potrzebna do podpowiedzi butów. */

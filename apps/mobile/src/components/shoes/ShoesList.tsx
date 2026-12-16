@@ -150,6 +150,11 @@ export function ShoesList() {
               {t("shoes.fromJournal", { value: km(s.summary.activityDistanceM) })}
             </AppText>
           ) : null}
+          {s.summary.climbPerKm !== null ? (
+            <AppText variant="caption" tone="muted">
+              {t("shoes.climbPerKm", { value: fmt(s.summary.climbPerKm, 0) })}
+            </AppText>
+          ) : null}
         </Card>
       ))}
 
