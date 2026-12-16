@@ -1,6 +1,8 @@
 // Strength: per-exercise history series and next-load suggestion (plan: docs/plans/strength-training.md §7 phase 4).
 // Pure functions. Builds on `ExerciseHistoryEntry` / `lastTime` from strength.ts; nothing here is applied automatically.
 import { formatKg, parseReps, parseRir } from "./strength-notation";
+import { warsawLocalDate } from "./activity-model";
+import { addDays, startOfWeek } from "./calendar";
 import type { ExerciseHistoryEntry, StrengthPrescription } from "./strength";
 
 export interface HistoryTarget {
@@ -206,4 +208,34 @@ export function oneRepMaxTrend(history: readonly ExerciseHistoryPoint[]): OneRep
 /** Signed change for the trend line: "+4 kg", "−2,5 kg", "±0 kg" (non-breaking space, so "+4" and "kg" stay together). */
 export function formatKgChange(kg: number): string {
   return `${kg > 0 ? "+" : kg < 0 ? "−" : "±"}${formatKg(Math.abs(kg)).replace(" ", "\u00a0")}`;
+}
+
+/**
+ * Done sets of one exercise per Monday–Sunday week (Europe/Warsaw), oldest first, newest (current) week last (#2214).
+ * A set done on both sides ("8+8") is one set. Skipped and substituted logs and sets not ticked count nothing;
+ * weeks without sets are 0. `today` is the local `YYYY-MM-DD`; later logs are ignored.
+ */
+export function weeklyDoneSets(
+  entries: readonly ExerciseHistoryEntry[],
+  target: HistoryTarget,
+  today: string,
+  weeks = 6,
+): number[] {
+  const count = Math.max(1, Math.floor(weeks));
+  const lastMonday = startOfWeek(today);
+  const firstMonday = addDays(lastMonday, -(count - 1) * 7);
+  const totals = new Array<number>(count).fill(0);
+  for (const entry of entries) {
+    if (!sameExercise(entry, target)) continue;
+    const { log } = entry;
+    if (log.status === "skipped" || log.status === "substituted") continue;
+    const day = warsawLocalDate(log.loggedAt);
+    if (day > today) continue;
+    const monday = startOfWeek(day);
+    if (monday < firstMonday) continue;
+    const index = Math.round((Date.parse(`${monday}T00:00:00Z`) - Date.parse(`${firstMonday}T00:00:00Z`)) / (7 * 86_400_000));
+    if (index < 0 || index >= count) continue;
+    totals[index]! += new Set(log.sets.filter((s) => s.done).map((s) => s.setNo)).size;
+  }
+  return totals;
 }
