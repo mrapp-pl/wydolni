@@ -230,14 +230,17 @@ export interface StepsVsUsual {
 }
 
 /**
- * The last 7 days' average daily steps against the user's own average over the 28 days before that window. Only days
+ * The 7 finished days' (ending yesterday) average daily steps against the user's own average over the 28 days before
+ * that window. Only days
  * with steps count (a missing day is not zero). Needs `stepsMinDays` in the week and `stepsBaselineMinDays` in the
  * baseline; fires at `stepsChange` or more either way. States the fact only — no target, no advice. Null otherwise.
  */
 export function stepsVsUsual(days: readonly { day: string; steps?: number | null }[], today: string): StepsVsUsual | null {
   const R = OBSERVATION_RULES;
-  const week = new Set(dayRange(today, 7));
-  const base = new Set(dayRange(addDays(today, -7), 28));
+  // Today's count is still growing (a morning value would pull the week down): the window ends yesterday.
+  const end = addDays(today, -1);
+  const week = new Set(dayRange(end, 7));
+  const base = new Set(dayRange(addDays(end, -7), 28));
   const valid = (d: { steps?: number | null }): d is { steps: number } => typeof d.steps === "number" && Number.isFinite(d.steps) && d.steps >= 0;
   const inWeek = days.filter((d) => week.has(d.day) && valid(d)).map((d) => d.steps as number);
   const inBase = days.filter((d) => base.has(d.day) && valid(d)).map((d) => d.steps as number);
