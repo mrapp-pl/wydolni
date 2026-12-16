@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
 import { formPredictions } from "@wydolni/core/form-predictions";
@@ -110,6 +111,18 @@ export function YearScreen() {
               ))}
             </MetricList>
             {r.longestRun ? <p className="text-sm text-muted">{dayMonth(r.longestRun.date)} — {t("journal.year.longest")}</p> : null}
+            {r.biggestClimb ? (
+              <p className="text-sm text-muted">
+                {r.biggestClimb.id ? (
+                  <Link href={`/app/dziennik/${r.biggestClimb.id}`} className="underline">
+                    {dayMonth(r.biggestClimb.date)}
+                  </Link>
+                ) : (
+                  dayMonth(r.biggestClimb.date)
+                )}{" "}
+                — {t("journal.year.biggestClimb")}: {fmt(r.biggestClimb.gainM, 0)}&nbsp;m
+              </p>
+            ) : null}
           </Card>
 
           <Card className="flex flex-col gap-3">

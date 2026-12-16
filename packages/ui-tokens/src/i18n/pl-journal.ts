@@ -281,6 +281,8 @@ export const plJournal = {
     bestMonth: "najlepszy miesiąc",
     streak: "tygodnie z rzędu",
     elevation: "m przewyższenia",
+    /** The hilliest single run of the year (#2223). */
+    biggestClimb: "najwięcej w górę w jednym biegu",
     activeDays: "aktywne dni",
     vsPrevious: "{delta} km wobec {year}",
     months: "Kilometry miesiąc po miesiącu",

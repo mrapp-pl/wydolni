@@ -12,5 +12,6 @@ export function toYearActivity(a: ActivityRow): YearActivity {
     durationS: a.duration_s ?? 0,
     elevationGainM: a.elevation_gain_m ?? null,
     source: a.source,
+    id: a.id,
   };
 }
