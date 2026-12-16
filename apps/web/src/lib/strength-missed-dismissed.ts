@@ -2,7 +2,8 @@
 // Keyed by session id and the original date, so a session missed again later is proposed again.
 import { z } from "zod";
 
-const KEY = "wydolni.strength.missedDismissed";
+// `wydolni:` prefix: "Usuń wszystkie dane" removes it (account.ts wipes that prefix).
+const KEY = "wydolni:strengthMissedDismissed";
 const MAX = 50;
 const Stored = z.array(z.string()).catch([]);
 

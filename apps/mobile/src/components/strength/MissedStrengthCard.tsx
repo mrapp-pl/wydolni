@@ -17,7 +17,7 @@ import { useModules } from "@/lib/modules";
 import { strengthRepo } from "./data";
 
 // Missed sessions the user chose not to move — kept on this phone only (same key as in the browser).
-const DISMISSED_KEY = "wydolni.strength.missedDismissed";
+const DISMISSED_KEY = "wydolni:strengthMissedDismissed"; // `wydolni:` prefix: wiped by "Usuń wszystkie dane"
 const MAX_DISMISSED = 50;
 const dismissKey = (p: StrengthMoveProposal) => `${p.sessionId}:${p.fromDate}`;
 
