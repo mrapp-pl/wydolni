@@ -6,6 +6,7 @@ import { memoryStore } from "./store";
 import type { Tables } from "@wydolni/db";
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { createActivitiesRepo } from "./activities";
+import { createRacesRepo } from "./races";
 
 describe("loadCsvExport", () => {
   it("returns null for empty data (no empty files)", async () => {
@@ -52,5 +53,27 @@ describe("loadCsvExport", () => {
     });
     const out = await loadCsvExport(store, "training", "2026-12-07");
     expect(out?.text).toBe(activitiesToCsv(await repo.list()));
+  });
+});
+
+describe("loadCsvExport — races (#2191)", () => {
+  it("null without races; otherwise one row per race with its result", async () => {
+    const store = memoryStore();
+    expect(await loadCsvExport(store, "races", "2026-12-16")).toBeNull();
+    const races = createRacesRepo(store);
+    const r = await races.add({ name: "Dycha", raceDate: "2026-10-18", distanceKm: 10, priority: "B" });
+    await races.setResult(r.id, { officialTimeS: 2400 });
+    await races.add({ name: "Półmaraton", raceDate: "2027-03-29", distanceKm: 21.0975, priority: "A" });
+    const out = await loadCsvExport(store, "races", "2026-12-16");
+    expect(out?.name).toBe("wydolni-starty-2026-12-16.csv");
+    const rows = out!.text.replace(/^﻿/, "").trimEnd().split("\r\n");
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toContain("2026-10-18;Dycha;");
+    expect(rows[1]).toContain(";40:00;4:00;");
+    expect(rows[2]).toContain("2027-03-29;Półmaraton;;21,098;A;zaplanowany");
+  });
+
+  it("file names stay in the phone cleanup pattern", () => {
+    expect(csvExportName("races", "2026-12-16")).toBe("wydolni-starty-2026-12-16.csv");
   });
 });

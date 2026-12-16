@@ -42,12 +42,12 @@ export function DataSettings() {
     else setMessage({ tone: "bad", text: t("settings.data.export.error") });
   }
 
-  async function exportCsv(kind: "training" | "body") {
+  async function exportCsv(kind: "training" | "body" | "races") {
     setBusy(true);
     const result = await shareCsv(kind);
     setBusy(false);
     if (result.kind === "shared") setMessage({ tone: "ok", text: t("settings.data.export.done", { file: result.file }) });
-    else if (result.kind === "empty") setMessage({ tone: "bad", text: t(kind === "training" ? "settings.data.export.more.csvEmpty" : "settings.data.export.more.bodyEmpty") });
+    else if (result.kind === "empty") setMessage({ tone: "bad", text: t(kind === "training" ? "settings.data.export.more.csvEmpty" : kind === "races" ? "settings.data.export.more.racesEmpty" : "settings.data.export.more.bodyEmpty") });
     else if (result.kind === "unavailable") setMessage({ tone: "bad", text: t("settings.data.export.shareUnavailable") });
     else setMessage({ tone: "bad", text: t("settings.data.export.error") });
   }
@@ -115,6 +115,9 @@ export function DataSettings() {
       <AppText tone="muted">{t("settings.data.export.more.bodyLead")}</AppText>
       {counts && counts.wellness_days === 0 ? <AppText tone="muted">{t("settings.data.export.more.bodyEmpty")}</AppText> : null}
       <Button variant="secondary" label={t("settings.data.export.more.bodyAction")} onPress={() => exportCsv("body")} disabled={busy || !counts || counts.wellness_days === 0} />
+      <AppText variant="label">{t("settings.data.export.more.racesTitle")}</AppText>
+      <AppText tone="muted">{t("settings.data.export.more.racesLead")}</AppText>
+      <Button variant="secondary" label={t("races.exportCsv")} onPress={() => exportCsv("races")} disabled={busy} />
       <AppText variant="caption" tone="muted">
         {t("settings.data.export.more.phoneHint")}
       </AppText>

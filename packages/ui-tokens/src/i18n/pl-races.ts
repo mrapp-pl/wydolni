@@ -345,6 +345,7 @@ export const plRaces = {
       start: "Start",
     },
   },
+  exportCsv: "Pobierz wyniki (CSV)",
   ical: {
     export: "Eksport do kalendarza (.ics)",
     single: "Dodaj do kalendarza",

@@ -7,6 +7,8 @@ import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
 import { splits } from "@wydolni/core/activity-analysis";
 import { pacingPlan, proposeZonesFromRace, resultVsPrediction, type RacePredictionResult } from "@wydolni/core/race-plan";
 import { formatDuration, formatPace } from "@wydolni/core/time";
+import { raceResultsCsv } from "@wydolni/core/race-results-csv";
+import { downloadBlob } from "@/lib/download";
 import { createActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
 import { readPaceZones } from "@wydolni/data/profile";
 import { raceKm, readPacing, type RacePriority, type RaceResultRow, type RaceRow } from "@wydolni/data/races";
@@ -95,6 +97,12 @@ export function RacesView() {
                 setWithPlan(e.target.checked);
                 setExported(null);
               }} />
+            <Button
+              variant="secondary"
+              onClick={() => downloadBlob(new Blob([raceResultsCsv(data.races, data.results)], { type: "text/csv;charset=utf-8" }), `wydolni-starty-${todayLocal()}.csv`)}
+            >
+              {t("races.exportCsv")}
+            </Button>
           </>
         ) : null}
       </div>
