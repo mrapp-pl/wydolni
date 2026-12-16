@@ -90,7 +90,7 @@ function clock(raw: string | undefined): string | null {
 /**
  * Day cell → day (`YYYY-MM-DD`) and, when the cell carries a time, the instant (UTC ISO). A timestamp with a zone
  * (`Z`, `+01:00`) goes to the Warsaw day; a local time (`2026-12-02 6:50AM`) is read as Warsaw time. Dashed dates
- * (`12-01-2026`, Fitbit) follow `dash` (month-day-year unless the file shows a day above 12 first).
+ * follow `dash` (day-first by default, month-first in Fitbit's export; see `dashOrderOf`).
  */
 function parseDateTimeCell(raw: string, dash: DashOrder): { day: string; iso: string | null } | null {
   const t = raw.trim().replace(/^"|"$/g, "");
@@ -99,8 +99,17 @@ function parseDateTimeCell(raw: string, dash: DashOrder): { day: string; iso: st
     if (Number.isFinite(Date.parse(iso))) return { day: warsawLocalDate(iso), iso: new Date(Date.parse(iso)).toISOString() };
   }
   const [datePart, ...rest] = t.split(/[ T]+/);
-  const time = rest.length > 0 ? clock(rest.join(" ")) : null;
-  if (rest.length > 0 && time === null) return null;
+  const tail = rest.join(" ");
+  let time = rest.length > 0 ? clock(tail) : null;
+  let utc = false;
+  if (rest.length > 0 && time === null) {
+    // `2026-12-02 00:00:00 UTC`: a time with a zone word; anything else after an ISO date is ignored as before
+    const zoned = /^(\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\s*(?:UTC|GMT)$/i.exec(tail);
+    if (zoned) {
+      time = clock(zoned[1]);
+      utc = time !== null;
+    } else if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart ?? "")) return null;
+  }
   let day: string | null = null;
   const dashed = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(datePart ?? "");
   if (dashed) {
@@ -110,16 +119,24 @@ function parseDateTimeCell(raw: string, dash: DashOrder): { day: string; iso: st
     day = parseDay(iso);
   } else day = parseDay(datePart ?? "");
   if (day === null) return null;
+  if (time && utc) {
+    const iso = new Date(`${day}T${time}:00Z`).toISOString();
+    return { day, iso };
+  }
   return { day, iso: time ? warsawDateTimeToIso(day, time) : null };
 }
 
-/** Dashed dates are month-first (Fitbit) unless some first number is above 12. */
-function dashOrderOf(cells: readonly string[]): DashOrder {
+/**
+ * Dashed dates (`05-12-2026`) are day-first, as in Polish sheets — except in Fitbit's export, which writes them
+ * month-first. The file itself overrides that when a number above 12 shows which position is the day.
+ */
+function dashOrderOf(cells: readonly string[], layout: WellnessCsvLayout): DashOrder {
   for (const c of cells) {
     const m = /^"?(\d{1,2})-(\d{1,2})-\d{4}/.exec(c.trim());
     if (m && Number(m[1]) > 12) return "dmy";
+    if (m && Number(m[2]) > 12) return "mdy";
   }
-  return "mdy";
+  return layout === "fitbit" ? "mdy" : "dmy";
 }
 
 /** A lone word on its own line (`Body`, `Sleep`) starts a section in Fitbit's own CSV export. */
@@ -244,7 +261,7 @@ function mapTable(text: string, options: WellnessCsvOptions): WellnessCsvResult 
   // Fitbit writes a bare "Weight" in the unit set on the account — the file does not say which
   const needsWeightUnit = layout === "fitbit" && index.weight !== undefined && headerUnit === null;
   const weightUnit: "kg" | "lb" = headerUnit ?? options.weightUnit ?? "kg";
-  const dash = dashOrderOf(rows.slice(1).map((r) => r[index.day as number] ?? ""));
+  const dash = dashOrderOf(rows.slice(1).map((r) => r[index.day as number] ?? ""), layout);
   const sleepHeader = normalized[index.sleep ?? -1] ?? "";
 
   const records: HealthRecord[] = [];

@@ -223,3 +223,23 @@ describe("review fixes on #2131", () => {
     expect(mapWellnessCsv("weight\n70\n").fileError).toBe("no_day_column");
   });
 });
+
+describe("review round 3 on #2131", () => {
+  it("dashed dates are day-first in a generic sheet, even when every day is 12 or less", () => {
+    const text = "Data;Waga\n05-12-2026;72,4\n06-12-2026;72,1\n";
+    expect(previewWellnessCsv(text, []).preview.rows.map((x) => x.day)).toEqual(["2026-12-05", "2026-12-06"]);
+  });
+  it("a number above 12 in the second position shows month-first even in a generic sheet", () => {
+    const text = "Date,Weight\n12-25-2026,72\n";
+    expect(previewWellnessCsv(text, []).preview.rows.map((x) => x.day)).toEqual(["2026-12-25"]);
+  });
+  it("Fitbit's export stays month-first with small numbers", () => {
+    const text = "Date,Weight,BMI,Fat\n12-05-2026,72,22,0\n";
+    expect(previewWellnessCsv(text, [], { weightUnit: "kg" }).preview.rows.map((x) => x.day)).toEqual(["2026-12-05"]);
+  });
+  it("a date with a time and a zone word parses again", () => {
+    const r = mapWellnessCsv("date,weight\n2026-12-02 00:00:00 UTC,72\n2026-12-03 anything,71\n");
+    expect(r.errors).toEqual([]);
+    expect(previewWellnessCsv("date,weight\n2026-12-02 00:00:00 UTC,72\n", []).preview.rows[0]?.day).toBe("2026-12-02");
+  });
+});
