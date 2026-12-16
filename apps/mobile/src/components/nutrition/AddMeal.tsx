@@ -308,6 +308,13 @@ export function AddMeal({
         hint={t("nutrition.add.timeHint")}
         error={tried && timeBad ? t("nutrition.add.timeInvalid") : undefined}
       />
+      {/* One-tap shortcuts (#2217): "now" only when logging for today; "no time" always. */}
+      <Chips
+        label={t("nutrition.add.timeShortcuts")}
+        options={[...(defaultMealTime(data.day) ? [{ value: "now" as const, label: t("nutrition.add.timeNow") }] : []), { value: "none" as const, label: t("nutrition.add.timeNone") }]}
+        value={timeText === "" ? "none" : timeText === defaultMealTime(data.day) ? "now" : null}
+        onChange={(v) => setTimeText(v === "now" ? defaultMealTime(data.day) : "")}
+      />
       <Chips
         label={t("nutrition.add.source")}
         options={(["search", "line", "plate", "templates", "quick", "foods"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}

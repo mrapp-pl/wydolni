@@ -75,4 +75,27 @@ describe("AddMealForm meal time", () => {
     expect(timeInput(host).value).toMatch(/^\d{2}:\d{2}$/);
     expect([defaultMealTime(today, new Date(Date.now() - 60_000)), defaultMealTime(today)]).toContain(timeInput(host).value);
   });
+
+  it("shortcuts (#2217): 'Bez godziny' clears the time; 'Teraz' only for today and refills it", async () => {
+    const button = (host: HTMLElement, label: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === label);
+    const addMeal = vi.fn(async () => ({ id: "m1" }));
+    const past = await mount("2026-12-08", addMeal);
+    expect(button(past, t("nutrition.add.timeNow"))).toBeUndefined();
+    typeTime(timeInput(past), "07:30");
+    act(() => button(past, t("nutrition.add.timeNone"))!.click());
+    expect(timeInput(past).value).toBe("");
+    await pickRiceAndSave(past);
+    expect(addMeal).toHaveBeenCalledWith(expect.objectContaining({ eaten_at: null }));
+    act(() => root?.unmount());
+    root = null;
+    document.body.innerHTML = "";
+
+    const today = warsawLocalDate(new Date().toISOString());
+    const host = await mount(today, vi.fn());
+    act(() => button(host, t("nutrition.add.timeNone"))!.click());
+    expect(timeInput(host).value).toBe("");
+    act(() => button(host, t("nutrition.add.timeNow"))!.click());
+    expect(timeInput(host).value).toMatch(/^\d{2}:\d{2}$/);
+  });
 });
+

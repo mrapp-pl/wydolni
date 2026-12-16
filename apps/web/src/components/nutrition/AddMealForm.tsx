@@ -49,6 +49,8 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   // Optional eating time (#2199): now when logging for today, empty for another day; stored as `eaten_at`.
   const [timeText, setTimeText] = useState(() => defaultMealTime(data.day));
   const eatenAt = mealTimeToIso(data.day, timeText);
+  /** Current Warsaw time when the form is for today, otherwise "" (no "Teraz" shortcut). */
+  const nowTime = defaultMealTime(data.day);
   const timeError = eatenAt === undefined ? t("nutrition.add.timeInvalid") : undefined;
   const [templateScale, setTemplateScale] = useState(1);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -234,16 +236,28 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
             </option>
           ))}
         </Select>
-        <Field
-          label={t("nutrition.add.time")}
-          type="time"
-          numeric
-          value={timeText}
-          onChange={(e) => setTimeText(e.target.value)}
-          hint={t("nutrition.add.timeHint")}
-          error={timeError}
-          className="w-full max-w-xs"
-        />
+        <div className="flex w-full max-w-xs flex-col gap-2">
+          <Field
+            label={t("nutrition.add.time")}
+            type="time"
+            numeric
+            value={timeText}
+            onChange={(e) => setTimeText(e.target.value)}
+            hint={t("nutrition.add.timeHint")}
+            error={timeError}
+          />
+          {/* One-tap shortcuts (#2217): "now" only when logging for today; "no time" always. */}
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t("nutrition.add.timeShortcuts")}>
+            {nowTime ? (
+              <Button variant="secondary" size="sm" onClick={() => setTimeText(defaultMealTime(data.day))} aria-pressed={timeText === nowTime}>
+                {t("nutrition.add.timeNow")}
+              </Button>
+            ) : null}
+            <Button variant="secondary" size="sm" onClick={() => setTimeText("")} aria-pressed={timeText === ""}>
+              {t("nutrition.add.timeNone")}
+            </Button>
+          </div>
+        </div>
       </div>
 
       <Segmented

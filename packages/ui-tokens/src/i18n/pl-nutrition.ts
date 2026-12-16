@@ -290,6 +290,10 @@ export const plNutrition = {
     mealType: "Posiłek",
     time: "Godzina",
     timePlaceholder: "7:30",
+    /** One-tap shortcuts next to the time field (#2217). */
+    timeShortcuts: "Skróty godziny",
+    timeNow: "Teraz",
+    timeNone: "Bez godziny",
     timeHint: "Opcjonalnie. Pomaga, gdy wpisujesz posiłek później — okno jedzenia liczy się wtedy z tej godziny.",
     timeInvalid: "Wpisz godzinę w formacie GG:MM, np. 18:00.",
     source: "Skąd",
