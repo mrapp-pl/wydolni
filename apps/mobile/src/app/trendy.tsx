@@ -57,7 +57,7 @@ async function load(today: string) {
     planRepos.plan.listRange(weekStart, addDays(weekStart, 6)),
     activitiesRepo.list(),
     planRepos.plan.executedRuns(addDays(today, -400), today),
-    planRepos.races.list().catch(() => []),
+    planRepos.races.list(),
   ]);
   return { ...trends, runs, planRows, activities, monthRuns, raceDates: races.map((race) => race.race_date), weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
