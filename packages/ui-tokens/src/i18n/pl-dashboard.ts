@@ -4,6 +4,7 @@ export const plDashboard = {
   title: "Dziś",
   greeting: { morning: "Dzień dobry", day: "Cześć", evening: "Dobry wieczór" },
   quick: { meal: "Posiłek", workout: "Trening", weight: "Pomiar" },
+  todayStatus: { label: "Stan dzisiejszego dnia" },
   goals: {
     title: "Cele",
     manage: "Zarządzaj",
@@ -130,6 +131,7 @@ export const plDashboard = {
   },
   week: {
     title: "Tydzień",
+    stripTitle: "Tydzień w skrócie",
     summary: "{done} z {planned} km",
     summaryNoPlan: "{done} km",
     print: "Drukuj / zapisz jako PDF",
@@ -290,6 +292,10 @@ export const plDashboard = {
       hrv: "Brakuje świeżego HRV — dodaj je, a wskazówka będzie dokładniejsza.",
       none: "Na razie opieram się tylko na treningu — dodaj sen z ostatniej nocy, żeby to doprecyzować.",
       link: "Dodaj wpis",
+    },
+    longRun: {
+      asPlanned: "Dziś długie wybieganie — sygnały w normie, biegnij według planu.",
+      considerShortening: "Dziś długie wybieganie, ale kilka sygnałów odbiega od normy — rozważ krótszy lub wolniejszy bieg.",
     },
     why: "Dlaczego?",
     noReasons: "Brak sygnałów odbiegających od Twojej normy.",
