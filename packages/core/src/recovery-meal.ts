@@ -61,12 +61,22 @@ export interface RecoveryMealNote {
 
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
-export function isLongOrHardSession(s: RecoverySession): boolean {
+/** Long by duration or distance (`RECOVERY_MEAL.longMin` / `longKm`). Also used for the day type from the journal (#2242). */
+export function isLongSession(s: Pick<RecoverySession, "durationMin" | "distanceKm">): boolean {
   const C = RECOVERY_MEAL;
   if (!finite(s.durationMin) || s.durationMin <= 0) return false;
-  if (s.durationMin >= C.longMin) return true;
-  if (finite(s.distanceKm) && s.distanceKm >= C.longKm) return true;
+  return s.durationMin >= C.longMin || (finite(s.distanceKm) && s.distanceKm >= C.longKm);
+}
+
+/** Hard by perceived effort: RPE ≥ `hardRpe` for at least `hardMinMin` minutes. */
+export function isHardSession(s: Pick<RecoverySession, "durationMin" | "rpe">): boolean {
+  const C = RECOVERY_MEAL;
+  if (!finite(s.durationMin) || s.durationMin <= 0) return false;
   return finite(s.rpe) && s.rpe >= C.hardRpe && s.durationMin >= C.hardMinMin;
+}
+
+export function isLongOrHardSession(s: RecoverySession): boolean {
+  return isLongSession(s) || isHardSession(s);
 }
 
 function nutrient(values: Array<number | null>, targetG: number): RecoveryNutrient {

@@ -195,6 +195,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
           value={model.kind}
           onChange={(k) => void saveKind(k)}
         />
+        {model.kindSource === "journal" ? <p className="text-sm text-muted">{t("nutrition.dayKind.fromJournal", { kind: kindLabel(model.kind) })}</p> : null}
         {data.planKind ? (
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
             <span>{t("nutrition.dayKind.fromPlan", { kind: kindLabel(data.planKind) })}</span>

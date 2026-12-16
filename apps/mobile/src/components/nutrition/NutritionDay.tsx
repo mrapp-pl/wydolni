@@ -473,6 +473,11 @@ export function NutritionDay() {
           value={kind}
           onChange={(k) => void repos.nutrition.saveDay(day, { kind: k }).then(reload)}
         />
+        {resolved.kindSource === "journal" ? (
+          <AppText variant="caption" tone="muted">
+            {t("nutrition.dayKind.fromJournal", { kind: t(`nutrition.dayKind.${kind}`) })}
+          </AppText>
+        ) : null}
         {planKind ? (
           <AppText variant="caption" tone="muted">
             {t("nutrition.dayKind.fromPlan", { kind: t(`nutrition.dayKind.${planKind}`) })}

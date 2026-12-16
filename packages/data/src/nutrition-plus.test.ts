@@ -322,6 +322,22 @@ describe("resolveNutritionDay", () => {
     const capped = resolveNutritionDay({ ...base, nutritionDay: dayOf("easy", 10), goalKcalChange: -900 });
     expect(capped.target!.deficit).toBeCloseTo(600);
   });
+
+  it("day type from the journal without a plan (#2242): long and hard runs are not 'easy'", () => {
+    const s = { id: "s", created_at: "", user_id: LOCAL_USER_ID, sex: "male" as const, birth_year: 1990, height_cm: 180, weight_kg: 74, deficit_per_day: 300 };
+    const run = (over: Record<string, unknown>) =>
+      ({ id: "a", user_id: LOCAL_USER_ID, local_date: "2026-11-02", sport: "run", source: "manual", distance_m: 10000, duration_s: 3000, rpe: null, catalog_unit_id: null, ...over }) as never;
+    const base = { day: "2026-11-02", settings: s, profile: null, nutritionDay: null, planDays: [], wellness: [] };
+    const long = resolveNutritionDay({ ...base, activities: [run({ distance_m: 20000, duration_s: 6600 })] });
+    expect(long).toMatchObject({ kind: "long", kindSource: "journal" });
+    expect(resolveNutritionDay({ ...base, activities: [run({ rpe: 8 })] })).toMatchObject({ kind: "quality", kindSource: "journal" });
+    expect(resolveNutritionDay({ ...base, activities: [run({ rpe: 4 })] })).toMatchObject({ kind: "easy", kindSource: "default" });
+    // a long day has no deficit (same rule as a planned long run), an easy day keeps it
+    expect(long.target?.deficit ?? 0).toBe(0);
+    expect(resolveNutritionDay({ ...base, activities: [run({})] }).target?.deficit).toBeGreaterThan(0);
+    // a manual choice still wins
+    expect(resolveNutritionDay({ ...base, nutritionDay: { kind: "easy" } as never, activities: [run({ distance_m: 20000, duration_s: 6600 })] })).toMatchObject({ kind: "easy", kindSource: "manual" });
+  });
 });
 
 describe("przenoszenie deficytu z celu na dni wolne i spokojne", () => {

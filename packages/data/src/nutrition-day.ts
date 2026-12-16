@@ -44,7 +44,8 @@ import {
   rankFoods,
   settingsWithProfile,
 } from "./nutrition";
-import { planDayEntry } from "./plan";
+import { catalogCodeFromId, planDayEntry } from "./plan";
+import { dayKindFromRuns } from "@wydolni/core/day-kind-journal";
 
 export const RUN_SPORTS: ReadonlySet<string> = new Set(["run", "trail_run", "treadmill"]);
 
@@ -90,7 +91,7 @@ export interface DeficitShift {
 
 export interface ResolvedNutritionDay {
   kind: DayKind;
-  kindSource: "manual" | "plan" | "default";
+  kindSource: "manual" | "plan" | "journal" | "default";
   /** typ dnia z planu (null = plan nie rozstrzyga) */
   planKind: DayKind | null;
   planKm: number | null;
@@ -124,8 +125,14 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
   const runSource = journalKm !== null ? "journal" : manualKm !== null ? "manual" : planKm !== null ? "plan" : "none";
 
   const manualKind = input.nutritionDay?.kind ?? null;
-  const kind: DayKind = manualKind ?? planKind ?? (runKm > 0 ? "easy" : "rest");
-  const kindSource = manualKind ? "manual" : planKind ? "plan" : "default";
+  // Without a manual choice or a plan entry, the journal decides (#2242): a long or hard run is not an "easy" day.
+  // Only "long" / "quality" count as a journal decision; an easy run keeps the previous default ("easy", source default).
+  const fromRuns = dayKindFromRuns(
+    runs.map((a) => ({ distanceKm: (a.distance_m ?? 0) / 1000, durationMin: a.duration_s ? a.duration_s / 60 : null, rpe: a.rpe, unitCode: catalogCodeFromId(a.catalog_unit_id) })),
+  );
+  const journalKind = fromRuns === "long" || fromRuns === "quality" ? fromRuns : null;
+  const kind: DayKind = manualKind ?? planKind ?? journalKind ?? (runKm > 0 ? "easy" : "rest");
+  const kindSource = manualKind ? "manual" : planKind ? "plan" : journalKind ? "journal" : "default";
 
   const weightKg = latestWeight(input.wellness, input.day) ?? input.settings?.weight_kg ?? null;
   const settings = settingsWithProfile(input.settings, input.profile);

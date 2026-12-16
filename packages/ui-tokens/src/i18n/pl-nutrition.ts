@@ -96,6 +96,8 @@ export const plNutrition = {
     label: "Typ dnia",
     summary: "Typ dnia: {kind}",
     fromPlan: "Z planu: {kind}",
+    /** No plan entry: the journal decided (#2242). */
+    fromJournal: "Z dziennika: {kind} (długi albo mocny trening). Możesz go zmienić powyżej.",
     resetToPlan: "Wróć do planu",
     rest: "Wolne",
     easy: "Easy",
@@ -147,7 +149,7 @@ export const plNutrition = {
       energy: "Zapotrzebowanie dnia: {tdee} kcal, z czego bieg ok. {run} kcal.",
       energyNoRun: "Zapotrzebowanie dnia: {tdee} kcal (bez biegu).",
       run: { journal: "Bieg z Twojego dziennika: {km} km.", manual: "Bieg wpisany przez Ciebie: {km} km.", plan: "Bieg z planu: {km} km." },
-      dayKind: { manual: "Typ dnia: {kind} (wybrany przez Ciebie) — od niego zależy zakres węglowodanów.", plan: "Typ dnia: {kind} (z planu) — od niego zależy zakres węglowodanów.", default: "Typ dnia: {kind} (domyślny) — od niego zależy zakres węglowodanów." },
+      dayKind: { manual: "Typ dnia: {kind} (wybrany przez Ciebie) — od niego zależy zakres węglowodanów.", plan: "Typ dnia: {kind} (z planu) — od niego zależy zakres węglowodanów.", journal: "Typ dnia: {kind} (z dziennika: długi albo mocny trening) — od niego zależy zakres węglowodanów.", default: "Typ dnia: {kind} (domyślny) — od niego zależy zakres węglowodanów." },
       deficitGoal: "Deficyt {kcal} kcal wynika z Twojego celu wagowego.",
       deficitManual: "Deficyt {kcal} kcal wynika z Twoich ustawień.",
       surplusGoal: "Nadwyżka {kcal} kcal wynika z Twojego celu wagowego.",

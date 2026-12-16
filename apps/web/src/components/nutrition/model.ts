@@ -170,7 +170,7 @@ export function useDayData(repos: Repos, day: string | null, health: boolean | n
 
 export interface DayModel {
   kind: DayKind;
-  kindSource: "manual" | "plan" | "default";
+  kindSource: "manual" | "plan" | "journal" | "default";
   runKm: number;
   runSource: "journal" | "manual" | "plan" | "none";
   weightKg: number | null;
