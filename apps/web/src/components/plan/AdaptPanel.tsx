@@ -335,7 +335,7 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
     let alive = true;
     const plan = repos().plan;
     // Logged runs of the reviewed week count for unticked plan days, as on the last-week card (#2130).
-    void Promise.all([plan.listRange(addDays(weekStart, -7), addDays(weekStart, 6)), plan.executed(addDays(weekStart, -7), addDays(weekStart, -1))])
+    void Promise.all([plan.listRange(addDays(weekStart, -7), addDays(weekStart, 6)), plan.executed(addDays(weekStart, -7), addDays(weekStart, -1)).catch(() => [])])
       .then(([rows, runs]) => {
         if (!alive) return;
         setData({ rows, runs });

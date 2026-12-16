@@ -66,7 +66,9 @@ const isFinished = (s: AdaptStatus) => s === "done" || s === "changed";
 export function weeklyAdherence(days: readonly AdaptDay[], input: WeeklyAdherenceInput): WeeklyAdherence {
   const weekStart = startOfWeek(input.weekOf);
   const weekEnd = addDays(weekStart, 6);
-  const week = (input.runs ? withLoggedRuns(days, input.runs) : days).filter((d) => d.date >= weekStart && d.date <= weekEnd);
+  // A run far from the plan ("off" in the recap) is not counted as done here, so the proposal agrees with the
+  // recap's compliance (#2130 review).
+  const week = (input.runs ? withLoggedRuns(days, input.runs, { offAs: "planned" }) : days).filter((d) => d.date >= weekStart && d.date <= weekEnd);
   const counts: Record<AdaptStatus, number> = { planned: 0, done: 0, changed: 0, skipped: 0 };
   let plannedKm = 0;
   let doneKm = 0;

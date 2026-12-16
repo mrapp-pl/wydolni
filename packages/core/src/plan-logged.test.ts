@@ -52,6 +52,21 @@ describe("withLoggedRuns (#2130)", () => {
     expect(statusOf(out, "t")).toBe("done");
   });
 
+  it("two entries on one date are compared with the day's total plan (review on #2155)", () => {
+    const am = day("am", "2026-12-08", "planned", { distanceKm: 6 });
+    const pm = day("pm", "2026-12-08", "planned", { distanceKm: 6 });
+    // One 4 km run for a 12 km day (33 %): off → not both done (before the fix each 6 km entry matched it).
+    expect(withLoggedRuns([am, pm], [{ date: "2026-12-08", distanceKm: 4 }]).map((d) => d.status)).toEqual(["changed", "changed"]);
+    expect(withLoggedRuns([am, pm], [{ date: "2026-12-08", distanceKm: 4 }], { offAs: "planned" }).map((d) => d.status)).toEqual(["planned", "planned"]);
+    // 6 + 6 km logged for 6 + 6 km planned: both done.
+    expect(withLoggedRuns([am, pm], [{ date: "2026-12-08", distanceKm: 6 }, { date: "2026-12-08", distanceKm: 6 }]).map((d) => d.status)).toEqual(["done", "done"]);
+  });
+
+  it("offAs 'planned': a far-off run is not counted as done", () => {
+    const out = withLoggedRuns(plan, [{ date: "2026-12-07", distanceKm: 1.5 }, { date: "2026-12-09", distanceKm: 8 }], { offAs: "planned" });
+    expect(out.map((d) => d.status)).toEqual(["planned", "done", "planned", "planned"]);
+  });
+
   it("does not mutate the input", () => {
     const copy = structuredClone(plan);
     withLoggedRuns(plan, [{ date: "2026-12-07", distanceKm: 8 }]);
@@ -75,6 +90,15 @@ describe("the three cards agree (#2130 scenario)", () => {
     expect(recap.doneSessions).toBe(3);
     expect(recap.plannedSessions).toBe(4);
     expect(recap.compliancePct).toBe(75);
+  });
+
+  it("short jogs on every planned day: recap 0 %, and the proposal agrees (review on #2155)", () => {
+    const jogs = plan.map((d) => ({ date: d.date, distanceKm: 1.5, durationS: 600 }));
+    const recap = weekRecap(plan.map((d) => ({ date: d.date, planned: { distanceKm: 8, durationS: 0 }, done: jogs.find((r) => r.date === d.date) ?? null })), "2026-12-14");
+    expect(recap.compliancePct).toBe(0);
+    const w = weeklyAdherence(plan, { weekOf: "2026-12-09", runs: jogs });
+    expect(w.completion).toBe(0);
+    expect(w.next.code).toBe("REDUCE_LOAD");
   });
 
   it("weekly adherence counts the same three and does not propose shorter runs", () => {
