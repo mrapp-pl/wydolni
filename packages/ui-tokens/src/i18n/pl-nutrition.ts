@@ -13,6 +13,21 @@ export const plNutrition = {
   grams: "{value} g",
   macroLine: "B {protein} g · W {carbs} g · T {fat} g",
   quickLog: { label: "Szybkie dodawanie", meal: "Posiłek", water: "Woda", weight: "Waga", feeling: "Samopoczucie", calendar: "Kalendarz" },
+  /** Phone: the row under the day summary that opens the right add step in one tap. */
+  addRow: {
+    label: "Dodaj do dnia",
+    search: "Szukaj",
+    scan: "Kod kreskowy",
+    quick: "Szybkie kcal",
+    templates: "Szablony",
+    line: "Wpisz linijkę",
+    copyYesterday: "Kopiuj wczoraj",
+    water: "Woda",
+  },
+  /** Phone: the folded section at the bottom of the day. */
+  moreTitle: "Więcej",
+  moreHint: "Moje produkty, dane do wyliczeń, eksport",
+  waterMore: "Tydzień i cel wody",
   calendar: {
     title: "Kalendarz żywienia",
     catchUp: {
@@ -208,6 +223,7 @@ export const plNutrition = {
       untimed: "Bez godziny",
     },
     copyFromYesterday: "Kopiuj z wczoraj",
+    copyMore: "Kopiuj posiłki (z wczoraj, na jutro, z innego dnia)",
     copyToTomorrow: "Kopiuj na jutro",
     lastTitle: "Jak ostatnio",
     quickTemplatesTitle: "Twoje szablony",
