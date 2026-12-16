@@ -2,6 +2,7 @@
 // Polski Excel: separator „;”, przecinek dziesiętny, BOM UTF-8 (inaczej psuje polskie znaki).
 // Pola tekstowe chronimy przed wstrzyknięciem formuły (=, +, -, @) — notatki to dane od użytkownika.
 
+import { climbPerKm } from "./activity-model";
 import { formatDuration, formatPace, paceFrom } from "./time";
 
 /** Minimum potrzebne do eksportu (ActivityRow z warstwy danych ma te pola). */
@@ -32,6 +33,7 @@ export const CSV_HEADER = [
   "tętno śr.",
   "tętno maks.",
   "przewyższenie (m)",
+  "przewyższenie (m/km)",
   "RPE",
   "notatki",
 ] as const;
@@ -74,6 +76,8 @@ export function activitiesToCsv(rows: readonly CsvActivity[]): string {
         num(r.avg_hr, 0),
         num(r.max_hr, 0),
         num(r.elevation_gain_m, 0),
+        // m/km like the run detail (#2229): climbPerKm → routeGrade; empty without gain, distance or under 1 km
+        num(climbPerKm(r.elevation_gain_m, r.distance_m), 1),
         num(r.rpe, 0),
         csvText(r.notes),
       ].join(SEPARATOR),
