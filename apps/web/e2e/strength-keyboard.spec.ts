@@ -65,3 +65,21 @@ test("athlete screen: tick and undo sets from the keyboard without losing focus"
   expect(f.tag, `focus after cancel: ${JSON.stringify(f)}`).not.toBe("BODY");
   expect(f.name).toMatch(/Seria 2/);
 });
+
+test("athlete screen: ticking the last set keeps focus when the exercise card re-renders as done", async ({ page }) => {
+  await writePlan(page);
+  await page.goto("/app/silownia");
+  await expect(page.getByRole("heading", { name: "Hip thrust" })).toBeVisible();
+  const asPlanned = page.getByRole("button", { name: /^Seria \d+: zgodnie z planem$/ });
+  // Set 1 by keyboard, then the last set: the exercise becomes done and its card switches to the finished layout.
+  await asPlanned.first().focus();
+  await page.keyboard.press("Enter");
+  await expect(asPlanned).toHaveCount(1);
+  await asPlanned.first().focus();
+  await page.keyboard.press("Enter");
+  await expect(asPlanned).toHaveCount(0);
+  await expect(page.getByText("Zrobione ćwiczenia: 1 z 1").first()).toBeVisible();
+  const f = await focused(page);
+  expect(f.tag, `focus after the last set: ${JSON.stringify(f)}`).not.toBe("BODY");
+  expect(f.name).toMatch(/Seria 2/);
+});

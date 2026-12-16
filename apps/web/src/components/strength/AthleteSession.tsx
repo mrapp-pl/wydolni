@@ -370,6 +370,9 @@ function ExerciseCard({
   );
 }
 
+/** Set rows waiting to receive focus after a tick/undo/cancel (see `SlotRow`); one entry per set at most. */
+const pendingFocus = new Map<string, "done" | "open">();
+
 function SlotRow({
   rx,
   slot,
@@ -391,19 +394,21 @@ function SlotRow({
   // page. Move it to this set's own control instead: "Zmień" once done, "Zgodnie z planem" once open again (#2005).
   const doneRef = useRef<HTMLButtonElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
-  const focusAfter = useRef<"done" | "open" | null>(null);
+  // Kept outside the component (keyed by set) so it survives a remount, e.g. when the exercise card switches layout.
+  const focusKey = `${rx.id}:${slot.setNo}:${slot.side ?? ""}`;
   const setFocusAfter = (target: "done" | "open") => {
-    focusAfter.current = target;
+    pendingFocus.set(focusKey, target);
   };
   useEffect(() => {
-    if (focusAfter.current === "done" && done && !editing) {
+    const target = pendingFocus.get(focusKey);
+    if (target === "done" && done && !editing) {
       doneRef.current?.focus();
-      focusAfter.current = null;
-    } else if (focusAfter.current === "open" && !done && !editing) {
+      pendingFocus.delete(focusKey);
+    } else if (target === "open" && !done && !editing) {
       openRef.current?.focus();
-      focusAfter.current = null;
+      pendingFocus.delete(focusKey);
     }
-  }, [done, editing]);
+  }, [focusKey, done, editing]);
 
   async function save(values: { reps: number | null; distance: number | null; load: number | null; rir: number | null }) {
     await strengthRepo().logSet(rx.id, {
