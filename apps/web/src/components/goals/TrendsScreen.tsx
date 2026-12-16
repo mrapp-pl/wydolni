@@ -25,7 +25,6 @@ import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { easyRunEffort } from "@wydolni/core/easy-run-effort";
 import { getUnit } from "@wydolni/core/catalog";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
 import { WEEK_LOAD_INTAKE, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { strengthDatedSessions } from "@wydolni/data/strength-calendar";
@@ -41,8 +40,6 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
-import { getStore } from "@/lib/data";
-import { useModules } from "@/lib/modules";
 import { goalRepos, HISTORY_DAYS } from "./model";
 import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
@@ -86,7 +83,6 @@ export function TrendsScreen() {
   const { data, today, error, reload } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
-  const strengthOn = isModuleOn(useModules(), "strength");
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   const days = consentScopedDays(data.days, grantedFrom(states));
