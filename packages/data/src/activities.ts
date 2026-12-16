@@ -9,8 +9,24 @@ import { localCollection, type CollectionOptions } from "./collection";
 import type { KeyValueStore } from "./store";
 import { LOCAL_USER_ID } from "./index";
 
-/** Źródła, które dziennik zapisuje w trybie lokalnym (Garmin/Strava/Health dojdą z integracjami). */
-export type JournalSource = "fit" | "gpx" | "manual";
+/**
+ * Źródła, które dziennik zapisuje w trybie lokalnym. `health` = podsumowanie treningu z pliku użytkownika bez
+ * strumienia (np. eksport Polar Flow, #2150) — istniejąca wartość enumu `data_source`, bez migracji.
+ */
+export type JournalSource = "fit" | "gpx" | "manual" | "health";
+
+/** Trening z eksportu konta (bez strumienia): wynik mappera w core, np. `parsePolarSessions`. */
+export interface SummaryActivityInput {
+  externalId: string;
+  sport: ActivitySport;
+  startIso: string;
+  day: string;
+  durationS: number;
+  distanceM: number | null;
+  avgHr: number | null;
+  maxHr?: number | null;
+  title?: string | null;
+}
 
 /**
  * Wiersz `activities` w trybie lokalnym. Różnice względem bazy:
@@ -151,6 +167,23 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
         notes: input.notes ?? null,
         catalog_unit_code: input.catalog_unit_code ?? null,
         shoe_id: input.shoe_id ?? null,
+      });
+    },
+
+    /** Podsumowanie treningu z eksportu konta (źródło `health`, bez strumienia; `external_id` chroni przed podwójnym zapisem). */
+    async addSummary(input: SummaryActivityInput): Promise<ActivityRow> {
+      const existing = (await activities.list((a) => a.external_id === input.externalId))[0];
+      if (existing) return existing;
+      return activities.insert({
+        ...baseRow("health", input.startIso, input.day),
+        external_id: input.externalId,
+        sport: input.sport,
+        title: input.title ?? null,
+        duration_s: input.durationS,
+        elapsed_s: input.durationS,
+        distance_m: input.distanceM,
+        avg_hr: input.avgHr,
+        max_hr: input.maxHr ?? null,
       });
     },
 

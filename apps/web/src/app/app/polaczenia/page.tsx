@@ -5,6 +5,7 @@ import { ImportedDataSummary } from "@/components/settings/ImportedDataSummary";
 import { GarminImportCard } from "@/components/settings/GarminImportCard";
 import { AppleHealthImportCard } from "@/components/settings/AppleHealthImportCard";
 import { FitbitImportCard } from "@/components/settings/FitbitImportCard";
+import { PolarImportCard } from "@/components/settings/PolarImportCard";
 import { WellnessCsvImportCard } from "@/components/settings/WellnessCsvImportCard";
 import { PanelPage } from "@/components/panel/PanelPage";
 
@@ -18,6 +19,7 @@ export default function ConnectionsPage() {
       <GarminImportCard />
       <AppleHealthImportCard />
       <FitbitImportCard />
+      <PolarImportCard />
       <WellnessCsvImportCard />
     </PanelPage>
   );
