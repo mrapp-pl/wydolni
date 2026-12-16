@@ -1,9 +1,9 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
 import { groupByWeek, sliceWeeks, weekStartOf } from "@wydolni/core/activity-model";
-import { filterActivities, HILLY_MIN_CLIMB_PER_KM, journalQuery } from "@wydolni/core/activity-filter";
+import { filterActivities, HILLY_MIN_CLIMB_PER_KM, HILLY_URL_PARAM, hillyFromSearch, journalQuery } from "@wydolni/core/activity-filter";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
@@ -119,7 +119,15 @@ export function JournalScreen() {
   // Text search over title and note (same core matcher as the web journal); kept in memory only.
   const [query, setQuery] = useState("");
   // „Pagórkowate” (#2221): climb per km ≥ HILLY_MIN_CLIMB_PER_KM, threshold and rule in core.
-  const [hilly, setHilly] = useState(false);
+  // A link with `teren=pagorkowate` (the race page, #2230) turns the filter on, also when the tab is already open.
+  const linkParams = useLocalSearchParams<Record<string, string | string[]>>();
+  const linkedHilly = hillyFromSearch(linkParams[HILLY_URL_PARAM]);
+  const [hilly, setHilly] = useState(linkedHilly);
+  const [seenLinkedHilly, setSeenLinkedHilly] = useState(linkedHilly);
+  if (linkedHilly !== seenLinkedHilly) {
+    setSeenLinkedHilly(linkedHilly);
+    if (linkedHilly) setHilly(true);
+  }
   const searching = journalQuery(query) !== null || hilly;
   const matching = useMemo(() => (visibleRows ? filterActivities(visibleRows, { query, hilly }) : null), [visibleRows, query, hilly]);
   const { shown: weeks, hasMore } = sliceWeeks(matching ? groupByWeek(matching) : [], visibleWeeks);

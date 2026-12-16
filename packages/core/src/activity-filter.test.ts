@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActivitySport } from "./activity-model";
-import { filterActivities, HILLY_MIN_CLIMB_PER_KM, isHilly, journalQuery, periodRange, sportsInRows } from "./activity-filter";
+import { filterActivities, HILLY_MIN_CLIMB_PER_KM, HILLY_URL_PARAM, HILLY_URL_VALUE, hillyFromSearch, isHilly, journalQuery, periodRange, searchWithHilly, sportsInRows } from "./activity-filter";
 
 const row = (local_date: string, sport?: ActivitySport) => ({ local_date, sport });
 const rows = [row("2026-12-07", "run"), row("2026-11-20", "ride"), row("2026-11-10", "run"), row("2026-01-02", "strength"), row("2025-12-31", "run"), row("2026-02-02")];
@@ -96,5 +96,25 @@ describe("hilly filter (#2221)", () => {
   it("combines with the period and leaves everything when off", () => {
     expect(filterActivities(rows, { hilly: true, ...periodRange("4weeks", "2026-12-16") }).map((r) => r.id)).toEqual(["edge", "hill"]);
     expect(filterActivities(rows, { hilly: false })).toHaveLength(rows.length);
+  });
+});
+
+describe("hilly filter in links (#2221, #2230)", () => {
+  it("reads ?teren=pagorkowate from a query string or a route param", () => {
+    expect(hillyFromSearch("?teren=pagorkowate")).toBe(true);
+    expect(hillyFromSearch("a=1&teren=pagorkowate")).toBe(true);
+    expect(hillyFromSearch("pagorkowate")).toBe(true);
+    expect(hillyFromSearch(["x", "pagorkowate"])).toBe(true);
+    expect(hillyFromSearch("?teren=plaskie")).toBe(false);
+    expect(hillyFromSearch("")).toBe(false);
+    expect(hillyFromSearch(undefined)).toBe(false);
+  });
+
+  it("sets and removes the param, keeping the others", () => {
+    expect(searchWithHilly("", true)).toBe("?teren=pagorkowate");
+    expect(searchWithHilly("?a=1", true)).toBe("?a=1&teren=pagorkowate");
+    expect(searchWithHilly("?a=1&teren=pagorkowate", false)).toBe("?a=1");
+    expect(searchWithHilly("?teren=pagorkowate", false)).toBe("");
+    expect(`/app/dziennik${searchWithHilly("", true)}`).toBe(`/app/dziennik?${HILLY_URL_PARAM}=${HILLY_URL_VALUE}`);
   });
 });
