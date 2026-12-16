@@ -43,6 +43,26 @@ describe("importHistory (#2177)", () => {
     expect(await repo.programs.list()).toHaveLength(1);
   });
 
+  it("an earlier export imported second moves the start back and keeps the weeks in date order", async () => {
+    const repo = createStrengthRepo(memoryStore());
+    const later = parseStrengthHistoryCsv(CSV);
+    const earlier = parseStrengthHistoryCsv(
+      ["Date;Workout Name;Exercise Name;Set Order;Weight;Reps;RPE", "2026-10-20 18:00:00;Nogi;Squat (Barbell);1;95;5;8"].join("\n"),
+    );
+    if (!later.ok || !earlier.ok) throw new Error("fixture");
+    await repo.importHistory("Historia (import)", later.value.sessions);
+    expect(await repo.importHistory("Historia (import)", earlier.value.sessions)).toEqual({ added: 1, skipped: 0 });
+
+    const [row] = await repo.programs.list();
+    expect(row).toMatchObject({ starts_on: "2026-10-20", weeks: 4 });
+    const loaded = await repo.load(row!.id);
+    expect(loaded?.sessions.map((s) => [s.session.week, s.session.plannedOn])).toEqual([
+      [1, "2026-10-20"],
+      [3, "2026-11-02"],
+      [4, "2026-11-09"],
+    ]);
+  });
+
   it("empty history → nothing written", async () => {
     const repo = createStrengthRepo(memoryStore());
     expect(await repo.importHistory("Historia (import)", [])).toEqual({ added: 0, skipped: 0 });

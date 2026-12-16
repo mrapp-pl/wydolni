@@ -217,9 +217,22 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
       const existing = (await programs.list((p) => p.title === title.trim() && p.status === "archived"))[0];
       const program =
         existing ??
-        (await programs.insert({ athlete_id: LOCAL_USER_ID, author_id: LOCAL_USER_ID, title: title.trim(), starts_on: first, weeks: 1, status: "archived", notes: "" }));
+        (await programs.insert({ athlete_id: LOCAL_USER_ID, author_id: LOCAL_USER_ID, title: title.trim(), starts_on: history.reduce((min, h) => (h.date < min ? h.date : min), first), weeks: 1, status: "archived", notes: "" }));
       const known = await sessionsOf(program.id);
-      const base = existing?.starts_on ?? first;
+      const earliest = history.reduce((min, h) => (h.date < min ? h.date : min), first);
+      let base = existing?.starts_on ?? earliest;
+      if (existing && earliest < base) {
+        // An earlier export than the saved history: move the start back and shift saved weeks so the order stays true.
+        const shift = historyWeekNumber(earliest, base) - 1;
+        if (shift > 0) {
+          for (const s of known) {
+            await sessions.update(s.id, { week: s.week + shift });
+            s.week += shift;
+          }
+        }
+        await programs.update(program.id, { starts_on: earliest });
+        base = earliest;
+      }
       let added = 0;
       let skipped = 0;
       for (const h of history) {
