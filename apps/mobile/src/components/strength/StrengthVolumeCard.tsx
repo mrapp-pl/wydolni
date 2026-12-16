@@ -6,6 +6,7 @@ import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { WeekBars } from "@/components/goals/WeekBars";
 import { useLocalData } from "@/components/plan/data";
+import { dayLabel } from "@/components/plan/format";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { strengthRepo } from "./data";
@@ -32,7 +33,8 @@ export function StrengthVolumeCard() {
     changeLine(t("strength.volume.tonnageWord"), data.tonnageChangePct),
   ].filter((l): l is string => l !== null);
   const summary = data.weeks
-    .map((w) => (w.sets !== null ? t("strength.volume.weekTip", { date: w.weekStart, sets: w.sets, tonnage: formatInt(w.tonnageKg ?? 0) }) : t("strength.volume.weekNone", { date: w.weekStart })))
+    // Readable week date for the screen reader ("pon 26 paź"), same as the web card — never the raw ISO date.
+    .map((w) => (w.sets !== null ? t("strength.volume.weekTip", { date: dayLabel(w.weekStart), sets: w.sets, tonnage: formatInt(w.tonnageKg ?? 0) }) : t("strength.volume.weekNone", { date: dayLabel(w.weekStart) })))
     .join(". ");
   return (
     <Card>
