@@ -126,7 +126,7 @@ describe("i18n", () => {
     expect(tp("races.ical.done", 2)).toBe("Pobrano plik kalendarza: 2 wydarzenia.");
     expect(tp("races.ical.done", 5)).toBe("Pobrano plik kalendarza: 5 wydarzeń.");
     expect(tp("units.workouts", 22)).toBe("22 treningi");
-    expect(tp("units.workouts", 1.5)).toBe("1.5 treningu");
+    expect(tp("units.workouts", 1.5)).toBe("1,5 treningu"); // decimal comma in Polish (#926)
   });
 
   it("falls back to the key when a message is missing", () => {

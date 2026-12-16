@@ -15,12 +15,23 @@ export function planDayEvent(day: PlanDayRow): ICalEvent | null {
   return { uid: `plan-${day.id}`, summary: text, date: day.day, description: day.description };
 }
 
-/** Plan days between `from` and `to` (inclusive, YYYY-MM-DD) as a calendar file; `null` when nothing is planned. */
-export function planRangeToIcs(days: readonly PlanDayRow[], range: { from: string; to: string }, calendarName: string, now: Date): { ics: string; eventCount: number } | null {
+/**
+ * Plan days between `from` and `to` (inclusive, YYYY-MM-DD) as a calendar file; `null` when nothing is planned.
+ * `extra` = other events of the same range (e.g. dated strength sessions, `strengthIcsEvents`), added after the plan days.
+ */
+export function planRangeToIcs(
+  days: readonly PlanDayRow[],
+  range: { from: string; to: string },
+  calendarName: string,
+  now: Date,
+  extra: readonly ICalEvent[] = [],
+): { ics: string; eventCount: number } | null {
   const events = days
     .filter((d) => d.day >= range.from && d.day <= range.to)
     .map(planDayEvent)
-    .filter((e): e is ICalEvent => e !== null);
+    .filter((e): e is ICalEvent => e !== null)
+    .concat(extra.filter((e) => e.date >= range.from && e.date <= range.to))
+    .sort((a, b) => a.date.localeCompare(b.date));
   if (events.length === 0) return null;
   return { ics: buildICalendar(events, { now, name: calendarName }), eventCount: events.length };
 }

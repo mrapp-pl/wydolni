@@ -150,3 +150,45 @@ describe("previewGarminTexts / wellnessValuesFromRow", () => {
     expect(wellnessValuesFromRow(r.preview.rows[0]!)).toEqual({ resting_hr: 50 });
   });
 });
+
+describe("Garmin biometrics: weight (#2189)", () => {
+  it("classifies *_userBioMetrics.json", () => {
+    expect(classifyGarminFile("DI_CONNECT/DI-Connect-Wellness/123_userBioMetrics.json")).toBe("biometrics");
+    expect(groupGarminFiles([{ name: "a_userBioMetrics.json", json: [{ weight: 80000 }] }]).grouped.biometrics).toEqual([{ weight: 80000 }]);
+  });
+
+  it("weight days appear in the preview: grams, kg, nested shape; entries without weight are not errors", () => {
+    const biometrics = [
+      { weight: 81500, calendarDate: "2026-12-01" },
+      { weight: { weight: 81200, timestampGMT: "2026-12-02T06:30:00.0" } },
+      { weightKg: 80.9, metaData: { calendarDate: "2026-12-03T00:00:00.0" } },
+      { height: 180, calendarDate: "2026-12-03" },
+    ];
+    const p = previewGarminWellness({ biometrics }, []);
+    expect(p.fieldCounts.weight_kg).toBe(3);
+    expect(p.rows.map((r) => [r.day, r.weight_kg])).toEqual([
+      ["2026-12-01", 81.5],
+      ["2026-12-02", 81.2],
+      ["2026-12-03", 80.9],
+    ]);
+    expect(p.skippedTotal).toBe(0);
+  });
+
+  it("duplicates, missing date and implausible weight are skipped with reasons", () => {
+    const biometrics = [
+      { weight: 81500, calendarDate: "2026-12-01" },
+      { weight: 81500, calendarDate: "2026-12-01" },
+      { weight: 81500 },
+      { weight: 9000, calendarDate: "2026-12-02" },
+    ];
+    const p = previewGarminWellness({ biometrics }, []);
+    expect(p.days).toBe(1);
+    expect(p.skipped).toMatchObject({ duplicate: 1, missing_date: 1, out_of_range: 1 });
+  });
+
+  it("existing Garmin files are read as before", () => {
+    const p = previewGarminWellness({ summaries, hrv }, []);
+    expect(p.fieldCounts.weight_kg).toBe(0);
+    expect(p.fieldCounts).toMatchObject({ resting_hr: 2, hrv_ms: 1 });
+  });
+});

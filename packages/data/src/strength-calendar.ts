@@ -3,6 +3,8 @@
 
 import { strengthLoadActivities, type StrengthLoadSession } from "@wydolni/core/strength-load";
 import type { LoadActivity } from "@wydolni/core/training-load";
+import type { ICalEvent } from "@wydolni/core/ical";
+import { strengthRangeEvents, type StrengthIcsLabels } from "@wydolni/core/strength-ics";
 import { sessionProgress } from "@wydolni/core/strength-session";
 import type { KeyValueStore } from "./store";
 import { createStrengthRepo } from "./strength";
@@ -50,4 +52,24 @@ async function loadSessions(store: KeyValueStore): Promise<StrengthLoadSession[]
     for (const s of loaded?.sessions ?? []) sessions.push(s);
   }
   return sessions;
+}
+
+/** Dated sessions of non-archived programs within `from`…`to` as calendar events (plan week .ics, issue #2097). */
+export async function strengthIcsEvents(store: KeyValueStore, range: { from: string; to: string }, labels: StrengthIcsLabels): Promise<ICalEvent[]> {
+  const repo = createStrengthRepo(store);
+  const sessions = [];
+  for (const program of await repo.listPrograms()) {
+    if (program.status === "archived") continue;
+    const loaded = await repo.load(program.id);
+    for (const { session, items } of loaded?.sessions ?? []) {
+      sessions.push({
+        sessionId: session.id,
+        day: session.plannedOn,
+        label: session.label,
+        programTitle: program.title,
+        prescriptions: items.map((i) => i.prescription),
+      });
+    }
+  }
+  return strengthRangeEvents(sessions, range, labels);
 }

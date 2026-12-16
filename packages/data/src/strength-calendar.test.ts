@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { calendarTrainingFacts } from "./calendar-training";
 import { memoryStore } from "./store";
 import { createStrengthRepo } from "./strength";
-import { strengthCalendarDays, strengthLoadIn } from "./strength-calendar";
+import { planRangeToIcs } from "./plan-ics";
+import type { PlanDayRow } from "./plan";
+import { strengthCalendarDays, strengthIcsEvents, strengthLoadIn } from "./strength-calendar";
 
 async function seeded() {
   const store = memoryStore();
@@ -62,5 +64,33 @@ describe("strengthLoadIn (#2100)", () => {
   it("is empty when nothing was logged", async () => {
     const { store } = await seeded();
     expect(await strengthLoadIn(store, "2026-11-01", "2027-01-31")).toEqual([]);
+  });
+});
+
+describe("strengthIcsEvents (#2097)", () => {
+  const labels = { summary: (label: string, n: number) => `Siłownia: Trening ${label} · ${n}` };
+
+  it("dated sessions with exercises become events; empty, undated and archived ones do not", async () => {
+    const { store, repo, program } = await seeded();
+    const events = await strengthIcsEvents(store, { from: "2026-12-07", to: "2026-12-13" }, labels);
+    expect(events).toEqual([expect.objectContaining({ uid: "strength-id2", date: "2026-12-10", summary: "Siłownia: Trening A · 1" })]);
+    expect(events[0]?.description).toContain("hip thrust — 2 × 8");
+    // session B (2027-01-20) has no exercises → no event
+    expect(await strengthIcsEvents(store, { from: "2027-01-01", to: "2027-01-31" }, labels)).toEqual([]);
+    await repo.updateProgram(program.id, { status: "archived" });
+    expect(await strengthIcsEvents(store, { from: "2026-12-07", to: "2026-12-13" }, labels)).toEqual([]);
+  });
+
+  it("merges into the plan week file next to plan days", async () => {
+    const { store } = await seeded();
+    const extra = await strengthIcsEvents(store, { from: "2026-12-07", to: "2026-12-13" }, labels);
+    const day = { id: "d1", day: "2026-12-12", race_id: null, status: "planned", title: "Długie 14 km", description: null, catalog_unit_id: null } as unknown as PlanDayRow;
+    const built = planRangeToIcs([day], { from: "2026-12-07", to: "2026-12-13" }, "Plan", new Date("2026-12-05T10:00:00Z"), extra);
+    expect(built?.eventCount).toBe(2);
+    expect(built!.ics.indexOf("strength-id2")).toBeLessThan(built!.ics.indexOf("plan-d1"));
+    // only strength sessions in an otherwise empty week still give a file
+    expect(planRangeToIcs([], { from: "2026-12-07", to: "2026-12-13" }, "Plan", new Date(), extra)?.eventCount).toBe(1);
+    // extra events outside the range are dropped
+    expect(planRangeToIcs([], { from: "2026-12-14", to: "2026-12-20" }, "Plan", new Date(), extra)).toBeNull();
   });
 });
