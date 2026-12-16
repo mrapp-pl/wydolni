@@ -45,14 +45,15 @@ import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
 async function load(today: string) {
   const r = goalRepos();
-  const [trends, goal, runs, planRows, monthRuns] = await Promise.all([
+  const [trends, goal, runs, planRows, monthRuns, races] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     r.goals.activeOf("weight"),
     planRepos().plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos().plan.listRange(startOfWeek(today), addDays(startOfWeek(today), 6)),
     planRepos().plan.executedRuns(addDays(today, -400), today),
+    planRepos().races.list().catch(() => []),
   ]);
-  return { ...trends, runs, planRows, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, monthRuns, raceDates: races.map((race) => race.race_date), weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 
@@ -79,7 +80,7 @@ export function TrendsScreen() {
     data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
     today,
   );
-  const weekObs = trendsObservations({ days, runs: runDays, today });
+  const weekObs = trendsObservations({ days, runs: runDays, today, raceDates: data.raceDates });
   const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });
