@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseGarminWellnessExport } from "./garmin-wellness";
 import { mapHealthRecords } from "./health-import";
+import { classifyGarminFile, previewGarminWellness } from "./health-import-preview";
 
 const night = (over: Record<string, unknown> = {}) => ({
   calendarDate: "2026-12-02",
@@ -107,5 +108,40 @@ describe("parseGarminWellnessExport", () => {
     const rec = r.records[0]!;
     expect(mapHealthRecords([{ ...rec, source: "garmin_api" }]).rejected[0]?.reason).toBe("unknown_source");
     expect(mapHealthRecords([{ ...rec, source: "strava_garmin_export" }]).rejected[0]?.reason).toBe("strava_not_allowed");
+  });
+});
+
+describe("biometrics: weight (#2189)", () => {
+  const bio = [
+    { metaData: { calendarDate: "2026-12-01T00:00:00.0" }, weight: 72400.0, height: 180 },
+    { metaData: { calendarDate: "2026-12-01T00:00:00.0" }, weight: 72100.0 }, // later weigh-in the same day wins
+    { calendarDate: "2026-12-02", weightKg: 71.9 },
+    { metaData: { timestampGMT: "2026-12-03T23:30:00.0" }, weight: 71500 }, // 00:30 on 4 Dec in Warsaw
+    { metaData: { calendarDate: "2026-12-05" }, height: 180 }, // no weight: not an error
+    { weight: 70000 }, // no date
+    "x",
+  ];
+
+  it("reads grams or kg, the Warsaw day from a timestamp, last weigh-in of a day wins", () => {
+    const r = parseGarminWellnessExport({ biometrics: bio });
+    const weights = r.records.filter((x) => x.kind === "weight").map((x) => (x.kind === "weight" ? [x.id, x.value, x.unit] : null));
+    expect(weights).toEqual([
+      ["weight:2026-12-01", 72100, "g"],
+      ["weight:2026-12-02", 71.9, "kg"],
+      ["weight:2026-12-04", 71500, "g"],
+    ]);
+    expect(r.skipped.map((s) => `${s.file}:${s.reason}`)).toEqual(["biometrics:duplicate", "biometrics:missing_date", "biometrics:not_an_object"]);
+  });
+
+  it("goes through the preview with the weight field and the file is recognised by name", () => {
+    expect(classifyGarminFile("DI_CONNECT/DI-Connect-Wellness/123_userBioMetrics.json")).toBe("biometrics");
+    const p = previewGarminWellness({ biometrics: bio }, [{ day: "2026-12-02", weight_kg: 72.5 }]);
+    expect(p.rows.map((x) => [x.day, x.weight_kg])).toEqual([["2026-12-01", 72.1], ["2026-12-02", 71.9], ["2026-12-04", 71.5]]);
+    expect(p.fieldCounts.weight_kg).toBe(3);
+    expect(p.overwrites).toEqual([{ day: "2026-12-02", fields: ["weight_kg"] }]);
+  });
+
+  it("existing files are unaffected when there is no biometrics file", () => {
+    expect(parseGarminWellnessExport({}).records).toEqual([]);
   });
 });

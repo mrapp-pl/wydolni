@@ -3,6 +3,7 @@
 // Kształt plików bywa różny między wersjami eksportu, więc wszystkie pola są opcjonalne i sprawdzane ręcznie.
 // Dane ze Stravy tu nie występują; wynik przechodzi przez `mapHealthRecords` (źródło `garmin_export`).
 
+import { warsawLocalDate } from "./activity-model";
 import { HEALTH_LIMITS, type HealthRecord } from "./health-import";
 
 const SRC = "garmin_export";
@@ -14,12 +15,14 @@ export interface GarminWellnessFiles {
   summaries?: unknown;
   /** Zawartość plików statusu zdrowia / HRV (`*_healthStatusData.json`). */
   hrv?: unknown;
+  /** Zawartość plików pomiarów ciała (`*_userBioMetrics.json`): waga z wagi Garmin Index albo wpisana ręcznie (#2189). */
+  biometrics?: unknown;
 }
 
 export type GarminSkipReason = "not_an_object" | "missing_date" | "missing_time" | "bad_range" | "out_of_range" | "duplicate";
 
 export interface GarminSkip {
-  file: "sleep" | "summaries" | "hrv";
+  file: "sleep" | "summaries" | "hrv" | "biometrics";
   reason: GarminSkipReason;
 }
 
@@ -136,6 +139,28 @@ export function parseGarminWellnessExport(files: GarminWellnessFiles): GarminWel
     const id = `hrv:${day}`;
     if (claim(id, "hrv")) records.push({ kind: "hrv", source: SRC, id, at: noonOf(day), ms });
   }
+
+  // Waga: pole `weight` w gramach (eksport Garmin), albo jawnie `weightInGrams` / `weightKg`. Kilka pomiarów jednego
+  // dnia — wygrywa ostatni w pliku (jak w imporcie CSV); zakres sprawdza `mapHealthRecords`.
+  const weights = new Map<string, { value: number; unit: "g" | "kg" }>();
+  for (const e of entries(files.biometrics)) {
+    if (!isObj(e)) { skip("biometrics", "not_an_object"); continue; }
+    const grams = numOf(e.weightInGrams);
+    const kg = numOf(e.weightKg ?? e.weightInKg);
+    const raw = numOf(e.weight);
+    const w = grams !== null ? { value: grams, unit: "g" as const }
+      : kg !== null ? { value: kg, unit: "kg" as const }
+      : raw !== null ? (raw > 1000 ? { value: raw, unit: "g" as const } : { value: raw, unit: "kg" as const })
+      : null;
+    if (w === null || w.value <= 0) continue; // wpis bez wagi (np. sam wzrost) to nie błąd
+    const meta = isObj(e.metaData) ? e.metaData : {};
+    const stamp = toIso(meta.timestampGMT ?? e.timestampGMT ?? e.timestamp ?? e.samplePk);
+    const day = calendarDate(meta.calendarDate ?? e.calendarDate) ?? (stamp ? warsawLocalDate(stamp) : null);
+    if (!day) { skip("biometrics", "missing_date"); continue; }
+    if (weights.has(day)) skip("biometrics", "duplicate");
+    weights.set(day, w);
+  }
+  for (const [day, w] of weights) records.push({ kind: "weight", source: SRC, id: `weight:${day}`, at: noonOf(day), value: w.value, unit: w.unit });
 
   return { records, skipped };
 }

@@ -90,7 +90,7 @@ function Preview({ preview, names, unrecognized, onConfirm, onCancel }: { previe
       ) : (
         <>
           <AppText>{t(`${P}.summary` as MessageKey, { days: preview.days, from: preview.from ?? "", to: preview.to ?? "", newDays: preview.newDays })}</AppText>
-          <AppText tone="muted">{t(`${P}.fields` as MessageKey, { sleep: preview.fieldCounts.sleep_minutes, rhr: preview.fieldCounts.resting_hr, hrv: preview.fieldCounts.hrv_ms })}</AppText>
+          <AppText tone="muted">{t(`${P}.fields` as MessageKey, { sleep: preview.fieldCounts.sleep_minutes, rhr: preview.fieldCounts.resting_hr, hrv: preview.fieldCounts.hrv_ms, weight: preview.fieldCounts.weight_kg })}</AppText>
         </>
       )}
       {preview.overwrites.length > 0 ? (

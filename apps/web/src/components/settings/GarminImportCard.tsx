@@ -102,7 +102,7 @@ export function GarminImportCard() {
           {state.kind === "error" ? <Notice tone="bad">{state.message}</Notice> : null}
           {state.kind === "saved" ? <Notice tone="ok">{t("settings.connections.garminImport.saved", { days: state.days })}</Notice> : null}
           {state.kind === "preview" ? <ImportPreview preview={state.preview} unrecognized={state.unrecognized}
-              fieldsLine={t("settings.connections.garminImport.fields", { sleep: state.preview.fieldCounts.sleep_minutes, rhr: state.preview.fieldCounts.resting_hr, hrv: state.preview.fieldCounts.hrv_ms })} onConfirm={() => void confirm(state.preview)} onCancel={() => setState({ kind: "idle" })} /> : null}
+              fieldsLine={t("settings.connections.garminImport.fields", { sleep: state.preview.fieldCounts.sleep_minutes, rhr: state.preview.fieldCounts.resting_hr, hrv: state.preview.fieldCounts.hrv_ms, weight: state.preview.fieldCounts.weight_kg })} onConfirm={() => void confirm(state.preview)} onCancel={() => setState({ kind: "idle" })} /> : null}
         </div>
       </div>
     </Card>
