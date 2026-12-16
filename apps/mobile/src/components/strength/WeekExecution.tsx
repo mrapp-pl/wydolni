@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { formatKg, formatLoad, formatPrescription, executionRows, tonnageByWeek, weekExecutionSummary, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
+import { formatKg, formatLoad, formatPrescription, executionRows, tonnageByWeek, weekExecutionSummary, weekStripMode, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -75,7 +75,11 @@ export function WeekExecutionScreen() {
   const summary = weekExecutionSummary(sessions);
   // All program weeks side by side (#2225): the same numbers as each week's summary.
   const tonnage = tonnageByWeek(loaded.sessions);
-  const tonnageMax = Math.max(0, ...tonnage.flatMap((w) => [w.plannedKg, w.doneKg]));
+  // kg when any week has a planned load, otherwise sets (bodyweight / band programs, #2232).
+  const strip = weekStripMode(tonnage);
+  const stripPlanned = (w: (typeof tonnage)[number]) => (strip === "sets" ? w.plannedSets : w.plannedKg);
+  const stripDone = (w: (typeof tonnage)[number]) => (strip === "sets" ? w.doneSets : w.doneKg);
+  const stripMax = Math.max(0, ...tonnage.flatMap((w) => [stripPlanned(w), stripDone(w)]));
   const anyLog = sessions.some((s) => s.items.some((i) => i.log !== null));
 
   return (
@@ -108,16 +112,20 @@ export function WeekExecutionScreen() {
         {summary.skipped > 0 ? <AppText>{t("strength.execution.skippedCount", { count: summary.skipped })}</AppText> : null}
         {!anyLog ? <AppText variant="caption" tone="muted">{t("strength.execution.nothingLogged")}</AppText> : null}
       </Card>
-      {tonnage.length > 1 && tonnageMax > 0 ? (
+      {strip !== null && stripMax > 0 ? (
         <Card>
-          <AppText variant="title">{t("strength.execution.tonnageWeeksTitle")}</AppText>
+          <AppText variant="title">{t(strip === "sets" ? "strength.execution.setsWeeksTitle" : "strength.execution.tonnageWeeksTitle")}</AppText>
           {tonnage.map((w) => (
             <View key={w.week} style={{ gap: space.xs }}>
               <AppText variant={w.week === current ? "label" : "body"}>
-                {t("strength.execution.tonnageWeekRow", { n: w.week, done: Math.round(w.doneKg), planned: Math.round(w.plannedKg) })}
+                {t(strip === "sets" ? "strength.execution.setsWeekRow" : "strength.execution.tonnageWeekRow", {
+                  n: w.week,
+                  done: Math.round(stripDone(w)),
+                  planned: Math.round(stripPlanned(w)),
+                })}
               </AppText>
               <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 8, borderRadius: radius.pill, overflow: "hidden", backgroundColor: c.lane }}>
-                <View style={{ height: 8, width: `${Math.min(100, (w.doneKg / tonnageMax) * 100)}%`, backgroundColor: c.accent }} />
+                <View style={{ height: 8, width: `${Math.min(100, (stripDone(w) / stripMax) * 100)}%`, backgroundColor: c.accent }} />
               </View>
             </View>
           ))}

@@ -225,6 +225,9 @@ export const plStrength = {
     /** Strip of all program weeks (#2225). */
     tonnageWeeksTitle: "Objętość tydzień po tygodniu",
     tonnageWeekRow: "Tydzień {n}: {done} z {planned} kg",
+    /** Programs without loads (#2232): the same strip in sets. */
+    setsWeeksTitle: "Serie tydzień po tygodniu",
+    setsWeekRow: "Tydzień {n}: {done} z {planned} serii",
     awaiting: "Notatki bez odpowiedzi: {count}",
     changedCount: "Zmienione ćwiczenia: {count}",
     skippedCount: "Pominięte ćwiczenia: {count}",

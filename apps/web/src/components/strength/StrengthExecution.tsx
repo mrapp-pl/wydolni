@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatKg, formatLoad, formatPrescription, weekExecutionSummary, executionRows, tonnageByWeek, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
+import { formatKg, formatLoad, formatPrescription, weekExecutionSummary, executionRows, tonnageByWeek, weekStripMode, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
@@ -111,7 +111,11 @@ function WeekView({
   const summary = weekExecutionSummary(sessions);
   // All program weeks side by side (#2225): the same numbers as each week's summary.
   const tonnage = tonnageByWeek(loaded.sessions);
-  const tonnageMax = Math.max(0, ...tonnage.flatMap((w) => [w.plannedKg, w.doneKg]));
+  // kg when any week has a planned load, otherwise sets (bodyweight / band programs, #2232).
+  const strip = weekStripMode(tonnage);
+  const stripPlanned = (w: (typeof tonnage)[number]) => (strip === "sets" ? w.plannedSets : w.plannedKg);
+  const stripDone = (w: (typeof tonnage)[number]) => (strip === "sets" ? w.doneSets : w.doneKg);
+  const stripMax = Math.max(0, ...tonnage.flatMap((w) => [stripPlanned(w), stripDone(w)]));
   const anyLog = sessions.some((s) => s.items.some((i) => i.log !== null));
 
   return (
@@ -150,17 +154,21 @@ function WeekView({
         {!anyLog ? <p className="mt-3 text-sm text-muted">{t("strength.execution.nothingLogged")}</p> : null}
       </Card>
 
-      {tonnage.length > 1 && tonnageMax > 0 ? (
-        <Card>
-          <SectionTitle>{t("strength.execution.tonnageWeeksTitle")}</SectionTitle>
+      {strip !== null && stripMax > 0 ? (
+        <Card data-testid="week-strip">
+          <SectionTitle>{t(strip === "sets" ? "strength.execution.setsWeeksTitle" : "strength.execution.tonnageWeeksTitle")}</SectionTitle>
           <ul className="mt-3 flex flex-col gap-2">
             {tonnage.map((w) => (
               <li key={w.week} className="flex flex-col gap-1">
                 <span className={`font-numeric text-md text-ink ${w.week === current ? "font-semibold" : ""}`}>
-                  {t("strength.execution.tonnageWeekRow", { n: w.week, done: Math.round(w.doneKg), planned: Math.round(w.plannedKg) })}
+                  {t(strip === "sets" ? "strength.execution.setsWeekRow" : "strength.execution.tonnageWeekRow", {
+                    n: w.week,
+                    done: Math.round(stripDone(w)),
+                    planned: Math.round(stripPlanned(w)),
+                  })}
                 </span>
                 <span aria-hidden="true" className="relative block h-2 rounded-pill bg-lane">
-                  <span className="absolute inset-y-0 left-0 rounded-pill bg-accent" style={{ width: `${Math.min(100, (w.doneKg / tonnageMax) * 100)}%` }} />
+                  <span className="absolute inset-y-0 left-0 rounded-pill bg-accent" style={{ width: `${Math.min(100, (stripDone(w) / stripMax) * 100)}%` }} />
                 </span>
               </li>
             ))}

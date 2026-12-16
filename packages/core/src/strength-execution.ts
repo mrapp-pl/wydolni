@@ -102,6 +102,9 @@ export interface WeekTonnage {
   week: number;
   plannedKg: number;
   doneKg: number;
+  /** Planned and done sets from the same summary (#2232) — the strip shows these for programs without loads. */
+  plannedSets: number;
+  doneSets: number;
 }
 
 /**
@@ -112,6 +115,22 @@ export function tonnageByWeek(sessions: ReadonlyArray<{ session: { week: number 
   const weeks = [...new Set(sessions.map((s) => s.session.week))].sort((a, b) => a - b);
   return weeks.map((week) => {
     const summary = weekExecutionSummary(sessions.filter((s) => s.session.week === week));
-    return { week, plannedKg: summary.planned.tonnageKg, doneKg: summary.done.tonnageKg };
+    return {
+      week,
+      plannedKg: summary.planned.tonnageKg,
+      doneKg: summary.done.tonnageKg,
+      plannedSets: summary.planned.sets,
+      doneSets: summary.done.sets,
+    };
   });
+}
+
+/**
+ * What the week strip shows (#2232): kg when any week has a planned load, otherwise sets (bodyweight or band programs
+ * have no tonnage). `null` when there is nothing to show (one week, or no planned or done volume at all).
+ */
+export function weekStripMode(rows: readonly WeekTonnage[]): "kg" | "sets" | null {
+  if (rows.length < 2) return null;
+  if (rows.some((r) => r.plannedKg > 0)) return "kg";
+  return rows.some((r) => r.plannedSets > 0 || r.doneSets > 0) ? "sets" : null;
 }

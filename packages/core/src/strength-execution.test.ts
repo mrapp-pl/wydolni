@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StrengthExerciseLog, StrengthPrescription, StrengthSetLog } from "./strength";
-import { awaitsReply, countAwaitingReply, executionRows, markNotesSeen, noteFingerprint, tonnageByWeek, weekExecutionSummary } from "./strength-execution";
+import { awaitsReply, countAwaitingReply, executionRows, markNotesSeen, noteFingerprint, tonnageByWeek, weekExecutionSummary, weekStripMode } from "./strength-execution";
 
 function rx(id: string, over: Partial<StrengthPrescription> = {}): StrengthPrescription {
   return {
@@ -70,11 +70,31 @@ describe("tonnageByWeek (#2225)", () => {
     const w2b = { session: { week: 2 }, items: [{ prescription: rx("d"), log: null }] };
     const rows = tonnageByWeek([w3, w2a, w1, w2b]);
     expect(rows.map((r) => r.week)).toEqual([1, 2, 3]);
-    expect(rows[0]).toEqual({ week: 1, plannedKg: 800, doneKg: 800 });
-    expect(rows[1]).toEqual({ week: 2, plannedKg: 2 * 10 * 50 + 2 * 10 * 40, doneKg: 8 * 50 });
+    expect(rows[0]).toMatchObject({ week: 1, plannedKg: 800, doneKg: 800 });
+    expect(rows[1]).toMatchObject({ week: 2, plannedKg: 2 * 10 * 50 + 2 * 10 * 40, doneKg: 8 * 50 });
     expect(rows[1]!.doneKg).toBe(weekExecutionSummary([w2a, w2b]).done.tonnageKg);
-    expect(rows[2]).toEqual({ week: 3, plannedKg: 0, doneKg: 0 });
+    expect(rows[2]).toMatchObject({ week: 3, plannedKg: 0, doneKg: 0 });
     expect(tonnageByWeek([])).toEqual([]);
+  });
+});
+
+describe("sets per week and strip mode (#2232)", () => {
+  const bw = (id: string) => rx(id, { loadText: "", sets: 3 });
+  it("a bodyweight program shows sets, from the same week summary", () => {
+    const w1 = { session: { week: 1 }, items: [{ prescription: bw("a"), log: log("a", [set(1, { repsDone: 10, loadKg: null }), set(2, { repsDone: 10, loadKg: null })]) }] };
+    const w2 = { session: { week: 2 }, items: [{ prescription: bw("b"), log: null }] };
+    const rows = tonnageByWeek([w1, w2]);
+    expect(rows.map((r) => [r.week, r.doneSets, r.plannedSets, r.plannedKg])).toEqual([[1, 2, 3, 0], [2, 0, 3, 0]]);
+    expect(rows[0]!.doneSets).toBe(weekExecutionSummary([w1]).done.sets);
+    expect(weekStripMode(rows)).toBe("sets");
+  });
+
+  it("a loaded program keeps kg; one week or nothing planned shows no strip", () => {
+    const w1 = { session: { week: 1 }, items: [{ prescription: rx("a"), log: null }] };
+    const w2 = { session: { week: 2 }, items: [{ prescription: bw("b"), log: null }] };
+    expect(weekStripMode(tonnageByWeek([w1, w2]))).toBe("kg");
+    expect(weekStripMode(tonnageByWeek([w1]))).toBeNull();
+    expect(weekStripMode([{ week: 1, plannedKg: 0, doneKg: 0, plannedSets: 0, doneSets: 0 }, { week: 2, plannedKg: 0, doneKg: 0, plannedSets: 0, doneSets: 0 }])).toBeNull();
   });
 });
 

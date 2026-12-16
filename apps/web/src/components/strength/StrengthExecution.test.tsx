@@ -46,6 +46,23 @@ describe("StrengthExecution (#2021)", () => {
     expect(text).toContain("Tydzień 2: 0 z 1000 kg");
   });
 
+  it("program bez ciężarów (#2232): ten sam pasek w seriach zamiast kg", async () => {
+    const repo = strengthRepo();
+    const program = await repo.createProgram({ title: "Masa ciała", weeks: 2 });
+    const s1 = await repo.addSession(program.id, 1, "A");
+    const s2 = await repo.addSession(program.id, 2, "A");
+    const base = { reps_text: "12", sets: 3, rir: "rir2", load_text: "" };
+    const p1 = await repo.addPrescription(s1.id, { exercise: "pompki", ...base });
+    await repo.addPrescription(s2.id, { exercise: "pompki", ...base, sets: 4 });
+    await repo.logSet(p1.id, { set_no: 1 });
+    await repo.logSet(p1.id, { set_no: 2 });
+    const text = (await render()).textContent ?? "";
+    expect(text).toContain("Serie tydzień po tygodniu");
+    expect(text).toContain("Tydzień 1: 2 z 3 serii");
+    expect(text).toContain("Tydzień 2: 0 z 4 serii");
+    expect(text).not.toContain("Objętość tydzień po tygodniu");
+  });
+
   it("bez paska objętości przy jednym tygodniu", async () => {
     await seed();
     expect((await render()).textContent).not.toContain("Objętość tydzień po tygodniu");
