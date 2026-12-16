@@ -98,6 +98,7 @@ function Preview({ preview, errors, onConfirm, onCancel }: { preview: HealthImpo
               rhr: preview.fieldCounts.resting_hr,
               hrv: preview.fieldCounts.hrv_ms,
               steps: preview.fieldCounts.steps,
+              readiness: preview.fieldCounts.readiness,
             })}
           </AppText>
         </>

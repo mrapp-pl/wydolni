@@ -115,6 +115,7 @@ export function WellnessCsvImportCard() {
                   rhr: state.preview.fieldCounts.resting_hr,
                   hrv: state.preview.fieldCounts.hrv_ms,
                   steps: state.preview.fieldCounts.steps,
+                  readiness: state.preview.fieldCounts.readiness,
                 })}
                 onConfirm={() => void confirm(state.preview)}
                 onCancel={() => setState({ kind: "idle" })}

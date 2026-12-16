@@ -76,18 +76,30 @@ describe("steps column (#2233)", () => {
   });
 });
 
+describe("readiness column (#2235)", () => {
+  it("reads 'Gotowość (1–10)' / 'readiness', checks the 1–10 range and lists overwrites", () => {
+    const r = mapWellnessCsv("Data;Gotowość (1–10)\n2026-12-01;8\n2026-12-02;11\n");
+    expect(r.records).toEqual([{ kind: "readiness", source: "csv_import", id: "csv:2:readiness", at: "2026-12-01T10:00:00Z", value: 8 }]);
+    expect(r.errors).toEqual([{ line: 3, reason: "out_of_range", column: "readiness" }]);
+    expect(mapWellnessCsv("date,readiness\n2026-12-01,5\n").records).toHaveLength(1);
+    const p = previewWellnessCsv("data;gotowość\n2026-12-01;6\n", [{ day: "2026-12-01", readiness: 4 }]);
+    expect(p.preview.overwrites).toEqual([{ day: "2026-12-01", fields: ["readiness"] }]);
+  });
+});
+
 describe("wellnessToCsv", () => {
   const rows = [
     { day: "2026-12-02", weight_kg: 72.1, sleep_minutes: 405, resting_hr: 51, hrv_ms: 66 },
     { day: "2026-12-01", weight_kg: 72.4, sleep_minutes: null, resting_hr: null, hrv_ms: null },
     { day: "2026-12-03", weight_kg: null, sleep_minutes: null, resting_hr: null, hrv_ms: null, steps: 9000 },
+    { day: "2026-12-05", weight_kg: null, sleep_minutes: null, resting_hr: null, hrv_ms: null, steps: null, readiness: 7 },
   ];
 
   it("writes a BOM, the import header, decimal commas and sorted days, skipping empty days", () => {
     const csv = wellnessToCsv([...rows, { day: "2026-12-04", weight_kg: null, sleep_minutes: null, resting_hr: null, hrv_ms: null, steps: null }]);
-    expect(csv.startsWith("﻿data;waga kg;sen h;tętno spoczynkowe bpm;HRV ms;kroki")).toBe(true);
-    // #2233: a steps-only day is exported too
-    expect(csv.trim().split("\r\n").slice(1)).toEqual(["2026-12-01;72,4;;;;", "2026-12-02;72,1;6:45;51;66;", "2026-12-03;;;;;9000"]);
+    expect(csv.startsWith("﻿data;waga kg;sen h;tętno spoczynkowe bpm;HRV ms;kroki;gotowość 1–10")).toBe(true);
+    // #2233: a steps-only day is exported too; #2235: so is a readiness-only day
+    expect(csv.trim().split("\r\n").slice(1)).toEqual(["2026-12-01;72,4;;;;;", "2026-12-02;72,1;6:45;51;66;;", "2026-12-03;;;;;9000;", "2026-12-05;;;;;;7"]);
   });
 
   it("round-trips: re-import has no errors and changes nothing", () => {
@@ -97,12 +109,14 @@ describe("wellnessToCsv", () => {
     expect(result.errors).toEqual([]);
     const p = previewWellnessCsv(csv, rows);
     expect(p.errors).toEqual([]);
-    expect(p.preview.days).toBe(3);
+    expect(p.preview.days).toBe(4);
     expect(p.preview.overwrites).toEqual([]);
+    expect(p.preview.rows.find((r) => r.day === "2026-12-05")?.readiness).toBe(7);
+    expect(p.preview.fieldCounts.readiness).toBe(1);
     expect(p.preview.rows.find((r) => r.day === "2026-12-03")?.steps).toBe(9000);
   });
 
   it("returns only the header for an empty log", () => {
-    expect(wellnessToCsv([])).toBe("\uFEFFdata;waga kg;sen h;tętno spoczynkowe bpm;HRV ms;kroki\r\n");
+    expect(wellnessToCsv([])).toBe("\uFEFFdata;waga kg;sen h;tętno spoczynkowe bpm;HRV ms;kroki;gotowość 1–10\r\n");
   });
 });

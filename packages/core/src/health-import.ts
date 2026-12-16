@@ -15,7 +15,9 @@ export type HealthRecord =
   | { kind: "sleep"; source: string; id: string; start: string; end: string }
   | { kind: "resting_hr"; source: string; id: string; at: string; bpm: number }
   | { kind: "hrv"; source: string; id: string; at: string; ms: number }
-  | { kind: "weight"; source: string; id: string; at: string; value: number; unit: "kg" | "lb" | "g" };
+  | { kind: "weight"; source: string; id: string; at: string; value: number; unit: "kg" | "lb" | "g" }
+  /** self-rated readiness 1–10 (the wellness form's scale), e.g. from the app's own wellness CSV (#2235) */
+  | { kind: "readiness"; source: string; id: string; at: string; value: number };
 
 export type RejectReason =
   | "unknown_source"
@@ -58,6 +60,8 @@ export const HEALTH_LIMITS = {
   restingHr: { min: 25, max: 130 },
   hrvMs: { min: 5, max: 300 },
   avgHr: { min: 30, max: 230 },
+  /** gotowość 1–10, jak w formularzu regeneracji i w bazie */
+  readiness: { min: 1, max: 10 },
   stepsPerRecord: { min: 0, max: 100_000 },
   sleepMinutesPerSession: { min: 20, max: 20 * 60 },
   workoutSeconds: { min: 60, max: 48 * 3600 },
@@ -124,7 +128,7 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
     return e;
   };
   /** Pole „ostatni pomiar dnia wygrywa”. */
-  const setLatest = (day: string, source: HealthSource, key: "weight_kg" | "resting_hr" | "hrv_ms", value: number, ms: number) => {
+  const setLatest = (day: string, source: HealthSource, key: "weight_kg" | "resting_hr" | "hrv_ms" | "readiness", value: number, ms: number) => {
     const e = dayEntry(day, source);
     if ((e.stamp[key] ?? -Infinity) <= ms) {
       e.row[key] = value;
@@ -192,6 +196,13 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
         if (t === null) { reject(r, "bad_time"); continue; }
         if (!within(r.ms, HEALTH_LIMITS.hrvMs)) { reject(r, "out_of_range"); continue; }
         setLatest(warsawLocalDate(r.at), src, "hrv_ms", Math.round(r.ms), t);
+        break;
+      }
+      case "readiness": {
+        const t = isoMs(r.at);
+        if (t === null) { reject(r, "bad_time"); continue; }
+        if (!within(r.value, HEALTH_LIMITS.readiness)) { reject(r, "out_of_range"); continue; }
+        setLatest(warsawLocalDate(r.at), src, "readiness", Math.round(r.value), t);
         break;
       }
       case "weight": {

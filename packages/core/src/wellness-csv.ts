@@ -28,7 +28,7 @@ export interface WellnessCsvResult {
   delimiter: ";" | "," | "\t" | null;
 }
 
-type Field = "day" | "weight" | "sleep" | "restingHr" | "hrv" | "steps";
+type Field = "day" | "weight" | "sleep" | "restingHr" | "hrv" | "steps" | "readiness";
 
 const ALIASES: Record<Field, readonly string[]> = {
   day: ["data", "dzien", "date", "day"],
@@ -37,6 +37,8 @@ const ALIASES: Record<Field, readonly string[]> = {
   restingHr: ["tetno spoczynkowe", "tetno spoczynkowe bpm", "spoczynkowe tetno", "resting hr", "resting heart rate", "rhr", "resting hr bpm"],
   hrv: ["hrv", "hrv ms", "zmiennosc rytmu serca"],
   steps: ["kroki", "liczba krokow", "steps", "step count", "daily steps"],
+  // header names are compared after `norm` (no diacritics, punctuation → spaces): "Gotowość (1–10)" → "gotowosc 1 10"
+  readiness: ["gotowosc", "gotowosc 1 10", "readiness", "readiness 1 10"],
 };
 
 /** Sleep cell → minutes: "7:30", "7h 30", "7h30m", "7,5" (hours), or minutes when the header says so / the value is > 24. */
@@ -82,7 +84,7 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
     if (i >= 0) index[field] = i;
   }
   if (index.day === undefined) return fail("no_day_column", delimiter);
-  if (index.weight === undefined && index.sleep === undefined && index.restingHr === undefined && index.hrv === undefined && index.steps === undefined) {
+  if (index.weight === undefined && index.sleep === undefined && index.restingHr === undefined && index.hrv === undefined && index.steps === undefined && index.readiness === undefined) {
     return fail("no_value_columns", delimiter);
   }
   const weightUnit: "kg" | "lb" = /\blbs?\b/.test(normalized[index.weight ?? -1] ?? "") ? "lb" : "kg";
@@ -105,7 +107,7 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
     const at = `${day}T10:00:00Z`;
     const next: HealthRecord[] = [];
     const rowErrors: WellnessCsvRowError[] = [];
-    const numeric = (field: "weight" | "restingHr" | "hrv" | "steps", range: { min: number; max: number }, toKg = 1): number | null => {
+    const numeric = (field: "weight" | "restingHr" | "hrv" | "steps" | "readiness", range: { min: number; max: number }, toKg = 1): number | null => {
       const v = cleanNumber(cell(r, field));
       if (v === null) return null;
       if (!Number.isFinite(v)) {
@@ -128,6 +130,9 @@ export function mapWellnessCsv(text: string): WellnessCsvResult {
     // Daily step total (#2233): one record per day, the same limits as the other importers.
     const steps = numeric("steps", HEALTH_LIMITS.stepsPerRecord);
     if (steps !== null) next.push({ kind: "steps", source: SOURCE, id: `csv:${line}:steps`, start: at, end: at, count: steps });
+    // Self-rated readiness 1–10 (#2235): the wellness form's own scale.
+    const readiness = numeric("readiness", HEALTH_LIMITS.readiness);
+    if (readiness !== null) next.push({ kind: "readiness", source: SOURCE, id: `csv:${line}:readiness`, at, value: readiness });
     const sleep = parseSleepMinutes(cell(r, "sleep"), sleepHeader);
     if (sleep === "bad") rowErrors.push({ line, reason: "bad_number", column: "sleep" });
     else if (sleep !== null) {
@@ -153,7 +158,7 @@ export function previewWellnessCsv(text: string, existing: readonly WellnessRow[
   return { preview: buildHealthImportPreview(mapped.records, [], existing), errors: mapped.errors, fileError: mapped.fileError };
 }
 
-export const WELLNESS_CSV_HEADER = ["data", "waga kg", "sen h", "tętno spoczynkowe bpm", "HRV ms", "kroki"] as const;
+export const WELLNESS_CSV_HEADER = ["data", "waga kg", "sen h", "tętno spoczynkowe bpm", "HRV ms", "kroki", "gotowość 1–10"] as const;
 
 const has = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
 const decimal = (v: number | null | undefined, digits: number): string =>
@@ -169,7 +174,7 @@ export function wellnessToCsv(rows: readonly WellnessRow[]): string {
   const lines = [WELLNESS_CSV_HEADER.join(";")];
   const sorted = rows.slice().sort((a, b) => a.day.localeCompare(b.day));
   for (const r of sorted) {
-    const cells = [decimal(r.weight_kg, 2), sleepHm(r.sleep_minutes), decimal(r.resting_hr, 0), decimal(r.hrv_ms, 0), decimal(r.steps, 0)];
+    const cells = [decimal(r.weight_kg, 2), sleepHm(r.sleep_minutes), decimal(r.resting_hr, 0), decimal(r.hrv_ms, 0), decimal(r.steps, 0), decimal(r.readiness, 0)];
     if (cells.every((c) => c === "")) continue;
     lines.push([r.day, ...cells].join(";"));
   }
