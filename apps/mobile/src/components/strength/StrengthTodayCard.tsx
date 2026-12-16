@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { View } from "react-native";
-import { pickSession, sessionProgress } from "@wydolni/core/strength-session";
+import { pickSession, sessionProgress, sessionTodayState, type SessionTodayState } from "@wydolni/core/strength-session";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
@@ -9,6 +9,12 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
 import { strengthRepo } from "./data";
+
+const ACTION: Record<SessionTodayState, "strength.today.start" | "strength.today.continue" | "strength.today.summary"> = {
+  planned: "strength.today.start",
+  inProgress: "strength.today.continue",
+  done: "strength.today.summary",
+};
 
 async function load(today: string) {
   const program = (await strengthRepo.listPrograms())[0];
@@ -19,13 +25,17 @@ async function load(today: string) {
   return { session: chosen.session, progress: sessionProgress(chosen.items), today };
 }
 
-/** Ekran Dziś: najbliższy trening siłowy. Bez planu karty nie ma (edytor jest w przeglądarce). */
+/**
+ * Ekran Dziś: najbliższy trening siłowy i jedna akcja zależnie od stanu (zacznij / kontynuuj / podsumowanie).
+ * Bez planu karty nie ma (edytor jest w przeglądarce).
+ */
 export function StrengthTodayCard() {
   const { data } = useLocalData(load);
   if (!data) return null;
   const { session, progress, today } = data;
   const label = t("strength.athlete.sessionLabel", { week: session.week, label: session.label });
   const progressText = t("strength.athlete.progress", { done: progress.finished, total: progress.total });
+  const state = sessionTodayState(progress);
   return (
     <Card>
       <View style={{ gap: space.sm }}>
@@ -39,7 +49,7 @@ export function StrengthTodayCard() {
             </ProgressMeter>
           </View>
         ) : null}
-        <Button label={t("strength.today.open")} variant="secondary" onPress={() => router.navigate("/silownia")} />
+        <Button label={t(ACTION[state])} variant="secondary" onPress={() => router.navigate("/silownia")} />
       </View>
     </Card>
   );

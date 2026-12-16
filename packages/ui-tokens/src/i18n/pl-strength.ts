@@ -273,6 +273,10 @@ export const plStrength = {
     title: "Najbliższy trening siłowy",
     titleToday: "Dziś trening siłowy",
     open: "Otwórz trening",
+    // Telefon: jedna akcja zależnie od stanu treningu (sessionTodayState z core).
+    start: "Zacznij trening",
+    continue: "Kontynuuj trening",
+    summary: "Zobacz podsumowanie",
   },
   import: {
     title: "Import z arkusza",
