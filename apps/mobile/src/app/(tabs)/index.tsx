@@ -24,6 +24,7 @@ import { BreakReturnCard } from "@/components/plan/BreakReturnCard";
 import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
 import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
+import { readinessView } from "@wydolni/core/readiness";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { MoodCard } from "@/components/plan/MoodCard";
@@ -173,6 +174,9 @@ export default function TodayScreen() {
 
   const firstRun = firstRunSkipped === false && isFirstRun(data, data.kcalToday);
   const mode = data.athlete.profile?.user_type ?? "both";
+  // Werdykt gotowości (tylko ze zgodą na dane o zdrowiu) — karta siłowni dodaje podpowiedź przy ciężkiej sesji (#2115).
+  const readinessToday = data.wellnessRows ? readinessView(data.wellnessRows, today, runLoadStatus(data.loadDays, today)) : null;
+  const readinessVerdict = readinessToday?.kind === "ready" ? readinessToday.verdict : null;
 
   return (
     <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
@@ -190,7 +194,7 @@ export default function TodayScreen() {
           { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=water") },
         ]}
       />
-      <StrengthTodayCard />
+      <StrengthTodayCard readiness={readinessVerdict} />
       <TodayFoodCard today={today} />
       <YesterdayNudgeCard today={today} />
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}

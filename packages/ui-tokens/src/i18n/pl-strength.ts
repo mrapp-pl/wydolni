@@ -262,6 +262,7 @@ export const plStrength = {
     title: "Najbliższy trening siłowy",
     titleToday: "Dziś trening siłowy",
     open: "Otwórz trening",
+    readinessHint: "Gorsza gotowość dziś — rozważ RIR +1 albo mniej serii.",
   },
   import: {
     title: "Import z arkusza",

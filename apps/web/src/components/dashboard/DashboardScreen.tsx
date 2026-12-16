@@ -32,6 +32,7 @@ import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "./ReadinessCard";
+import { readinessView } from "./readiness-model";
 import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
@@ -169,6 +170,9 @@ export function DashboardScreen() {
   const granted = grantedFrom(states);
   const type = data.userType;
   const goals = scopedGoals(data.goals, granted);
+  // Werdykt gotowości (tylko ze zgodą na dane o zdrowiu) — karta siłowni dodaje podpowiedź przy ciężkiej sesji (#2115).
+  const readinessToday = granted.health_data ? readinessView(goals.data.days, today, runLoadStatus(data.loadDays, today)) : null;
+  const readinessVerdict = readinessToday?.kind === "ready" ? readinessToday.verdict : null;
   const food = dayState.data
     ? foodToday(dayState.data, computeDay(dayState.data))
     : null;
@@ -239,7 +243,7 @@ export function DashboardScreen() {
         />
       ) : null}
 
-      <StrengthTodayCard />
+      <StrengthTodayCard readiness={readinessVerdict} />
 
       {firstRun ? null : (
         <>
