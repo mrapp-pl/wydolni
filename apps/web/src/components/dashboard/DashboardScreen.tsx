@@ -48,6 +48,7 @@ import {
   stepsWeek,
 } from "./model";
 import { TodayCard } from "./TodayCard";
+import { TodayStatusStrip } from "./TodayStatusStrip";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
 import { H1_CLASS } from "@/components/ui/layout";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
@@ -274,6 +275,8 @@ export function DashboardScreen() {
           ) : null}
 
           {showRun && !data.hasUpcomingPlan ? <FirstPlanCard /> : null}
+
+          {wantFood ? <TodayStatusStrip key={loadedAt ?? 0} repos={nutritionRepos} today={today} health={Boolean(granted.health_data)} /> : null}
 
           {wantFood ? <YesterdayNudgeCard repos={nutritionRepos} today={today} /> : null}
 
