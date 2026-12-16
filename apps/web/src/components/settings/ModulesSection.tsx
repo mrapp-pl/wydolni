@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { APP_MODULES, toggleModule, type AppModule } from "@wydolni/core";
+import { APP_MODULES, type AppModule } from "@wydolni/core";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
 import { useAccount } from "@/lib/account";
-import { saveModules, useModules } from "@/lib/modules";
+import { toggleModuleChoice, useModules } from "@/lib/modules";
 import { useUserType } from "@/lib/user-type";
 
 const LABELS: Record<AppModule, { label: Parameters<typeof t>[0]; hint: Parameters<typeof t>[0] }> = {
@@ -29,7 +29,7 @@ export function ModulesSection() {
   const [failed, setFailed] = useState(false);
   const toggle = (module: AppModule, on: boolean) => {
     setFailed(false);
-    saveModules(toggleModule(current, module, on)).catch(() => setFailed(true));
+    toggleModuleChoice(module, on, current).catch(() => setFailed(true));
   };
   return (
     <Card aria-labelledby="settings-modules" className="flex flex-col gap-3">
