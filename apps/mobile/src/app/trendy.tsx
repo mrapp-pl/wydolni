@@ -5,7 +5,9 @@ import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
-import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
+import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { strengthLoadIn } from "@wydolni/data/strength-calendar";
 import { monthRecords } from "@wydolni/core/month-records";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
@@ -22,6 +24,7 @@ import { space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { store } from "@/lib/data";
+import { useModules } from "@/lib/modules";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { WeekLoadIntakeCard } from "@/components/goals/WeekLoadIntakeCard";
 import { WeekBars } from "@/components/goals/WeekBars";
@@ -48,17 +51,29 @@ import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
 const activitiesRepo = createActivitiesRepo(store);
 
-async function load(today: string) {
+async function load(today: string, strengthOn: boolean) {
   const weekStart = startOfWeek(today);
-  const [trends, goal, runs, planRows, activities, monthRuns] = await Promise.all([
+  const monthFrom = monthWindows(today).previous.start;
+  const [trends, goal, runs, planRows, activities, monthRuns, strengthModule] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos.plan.listRange(weekStart, addDays(weekStart, 6)),
     activitiesRepo.list(),
     planRepos.plan.executedRuns(addDays(today, -400), today),
+    // Strength line of the month card, only with the module on.
+    strengthOn ? strengthLoadIn(store, monthFrom, today) : Promise.resolve(null),
   ]);
-  return { ...trends, runs, planRows, activities, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  const monthLift = strengthModule
+    ? monthStrength({
+        today,
+        module: strengthModule,
+        journal: activities
+          .filter((a) => a.local_date >= monthFrom && a.local_date <= today)
+          .map((a) => ({ date: a.local_date, durationS: a.duration_s ?? 0, sport: a.sport })),
+      })
+    : null;
+  return { ...trends, runs, planRows, activities, monthRuns, monthLift, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -107,7 +122,9 @@ export default function TrendsRoute() {
 
 /** Trendy (uproszczone): średnie tygodni każdego wskaźnika i zależności z danych. Kcal tylko ze zgodą żywieniową. */
 function TrendsScreen() {
-  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
+  const { modules: activeModules, ready: modulesReady } = useModules();
+  const strengthOn = modulesReady && isModuleOn(activeModules, "strength");
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
@@ -203,12 +220,25 @@ function TrendsScreen() {
           </AppText>
         </Card>
       ) : null}
-      {months.length > 0 ? (
+      {months.length > 0 || data.monthLift ? (
         <Card testID="month-deltas">
           <AppText variant="title">{t("goals.trends.month.title")}</AppText>
           {months.map((d) => (
             <AppText key={d.key}>• {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}</AppText>
           ))}
+          {data.monthLift ? (
+            <AppText>
+              •{" "}
+              {t("goals.trends.month.strength", {
+                sessions: data.monthLift.sessions,
+                prev: data.monthLift.prevSessions,
+                time:
+                  data.monthLift.trainingMinutes >= 60
+                    ? t("goals.trends.month.timeHm", { hours: Math.floor(data.monthLift.trainingMinutes / 60), minutes: data.monthLift.trainingMinutes % 60 })
+                    : t("goals.trends.month.timeM", { minutes: data.monthLift.trainingMinutes }),
+              })}
+            </AppText>
+          ) : null}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.month.note")}
           </AppText>

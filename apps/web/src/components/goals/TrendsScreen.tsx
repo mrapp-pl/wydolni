@@ -11,7 +11,10 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { trendsObservations } from "@wydolni/core/week-observations";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
-import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
+import { createActivitiesRepo } from "@wydolni/data/activities";
+import { strengthLoadIn } from "@wydolni/data/strength-calendar";
 import { monthRecords } from "@wydolni/core/month-records";
 import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/week-missed";
 import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
@@ -33,6 +36,8 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
+import { getStore } from "@/lib/data";
+import { useModules } from "@/lib/modules";
 import { goalRepos, HISTORY_DAYS } from "./model";
 import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
@@ -43,24 +48,44 @@ import { SleepNightsStrip } from "./SleepNightsStrip";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
-async function load(today: string) {
+/** Strength line of the month card: module sessions and journal activities of this and last month (module on only). */
+async function loadMonthStrength(today: string, on: boolean) {
+  if (!on) return null;
+  const from = monthWindows(today).previous.start;
+  const [module, journal] = await Promise.all([strengthLoadIn(getStore(), from, today), createActivitiesRepo(getStore()).list()]);
+  return monthStrength({
+    today,
+    module,
+    journal: journal.filter((a) => a.local_date >= from && a.local_date <= today).map((a) => ({ date: a.local_date, durationS: a.duration_s ?? 0, sport: a.sport })),
+  });
+}
+
+async function load(today: string, strengthOn: boolean) {
   const r = goalRepos();
-  const [trends, goal, runs, planRows, monthRuns] = await Promise.all([
+  const [trends, goal, runs, planRows, monthRuns, monthLift] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     r.goals.activeOf("weight"),
     planRepos().plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos().plan.listRange(startOfWeek(today), addDays(startOfWeek(today), 6)),
     planRepos().plan.executedRuns(addDays(today, -400), today),
+    loadMonthStrength(today, strengthOn),
   ]);
-  return { ...trends, runs, planRows, monthRuns, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, monthRuns, monthLift, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
+
+/** "19 h 20 min" / "45 min" — whole minutes split once (never "1 h 60 min"). */
+const trainingTime = (minutes: number) => {
+  const h = Math.floor(minutes / 60);
+  return h > 0 ? t("goals.trends.month.timeHm", { hours: h, minutes: minutes % 60 }) : t("goals.trends.month.timeM", { minutes });
+};
 
 const unit = (key: "kg" | "kcal" | "steps" | "h" | "bpm" | "ms" | "pts") => t(`goals.trends.unit.${key}`);
 
 /** Trendy (ekran za bramką `health_data` na stronie). Kcal z posiłków tylko ze zgodą `nutrition_data`. */
 export function TrendsScreen() {
-  const { data, today, error, reload } = useLocalData(load);
+  const strengthOn = isModuleOn(useModules(), "strength");
+  const { data, today, error, reload } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
@@ -270,18 +295,29 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
-      {months.length > 0 ? (
+      {months.length > 0 || data.monthLift ? (
         <Card className="flex flex-col gap-2" data-testid="month-deltas">
           <SectionTitle>{t("goals.trends.month.title")}</SectionTitle>
-          <ul className="flex flex-wrap gap-2">
-            {months.map((d) => (
-              <li key={d.key}>
-                <Badge tone="neutral" className="whitespace-normal font-medium">
-                  {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+          {months.length > 0 ? (
+            <ul className="flex flex-wrap gap-2">
+              {months.map((d) => (
+                <li key={d.key}>
+                  <Badge tone="neutral" className="whitespace-normal font-medium">
+                    {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {data.monthLift ? (
+            <p className="text-md text-ink" data-testid="month-strength">
+              {t("goals.trends.month.strength", {
+                sessions: data.monthLift.sessions,
+                prev: data.monthLift.prevSessions,
+                time: trainingTime(data.monthLift.trainingMinutes),
+              })}
+            </p>
+          ) : null}
           <p className="text-sm text-muted">{t("goals.trends.month.note")}</p>
         </Card>
       ) : null}
