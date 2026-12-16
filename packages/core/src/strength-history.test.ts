@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExerciseHistoryEntry, StrengthExerciseLog, StrengthSetLog } from "./strength";
-import { exerciseHistory, historyBars, loadStep, normalizeExerciseName, sameExercise, suggestNextLoad } from "./strength-history";
+import { estimatedOneRepMax, exerciseHistory, formatKgChange, historyBars, loadStep, normalizeExerciseName, oneRepMaxTrend, sameExercise, suggestNextLoad } from "./strength-history";
 
 function set(over: Partial<StrengthSetLog> = {}): StrengthSetLog {
   return { id: "x", exerciseLogId: "l", setNo: 1, side: null, repsDone: null, distanceM: null, loadKg: null, rir: null, done: true, ...over };
@@ -20,7 +20,7 @@ describe("exerciseHistory", () => {
       entry([set({ repsDone: 10, loadKg: 45, rir: 3 })], "2026-12-01T10:00:00Z"),
     ], T);
     expect(h.map((p) => p.loggedAt)).toEqual(["2026-12-01T10:00:00Z", "2026-12-08T10:00:00Z"]);
-    expect(h[1]).toMatchObject({ topLoadKg: 55, repsAtTop: 8, totalReps: 18, tonnageKg: 940, sets: 2, avgRir: 1.5 });
+    expect(h[1]).toMatchObject({ topLoadKg: 55, repsAtTop: 8, rirAtTop: 1, totalReps: 18, tonnageKg: 940, sets: 2, avgRir: 1.5 });
   });
   it("handles unilateral 8+8 (total load) and distance 20m+20m without load", () => {
     const uni = exerciseHistory([entry([set({ side: "left", repsDone: 8, loadKg: 16 }), set({ side: "right", repsDone: 8, loadKg: 16 })], "2026-12-01T10:00:00Z", { exercise: "Split squat" })], { exercise: "split squat", catalogKey: null });
@@ -47,7 +47,7 @@ describe("names", () => {
 });
 
 describe("suggestNextLoad", () => {
-  const point = (over: Partial<ReturnType<typeof exerciseHistory>[number]>) => ({ loggedAt: "2026-12-08T10:00:00Z", topLoadKg: 40, repsAtTop: 10, totalReps: 30, tonnageKg: 1200, sets: 3, avgRir: 2, ...over });
+  const point = (over: Partial<ReturnType<typeof exerciseHistory>[number]>) => ({ loggedAt: "2026-12-08T10:00:00Z", topLoadKg: 40, repsAtTop: 10, rirAtTop: null, totalReps: 30, tonnageKg: 1200, sets: 3, avgRir: 2, ...over });
   it("has no suggestion without a load in history", () => {
     expect(suggestNextLoad({ repsText: "10", rir: "rir2" }, [])).toEqual({ reason: "no_history", loadKg: null, basedOnKg: null });
     expect(suggestNextLoad({ repsText: "10", rir: "rir2" }, [point({ topLoadKg: null })]).reason).toBe("no_history");
@@ -74,7 +74,7 @@ describe("suggestNextLoad", () => {
 });
 
 describe("historyBars", () => {
-  const p = (loggedAt: string, topLoadKg: number | null, repsAtTop: number | null = 10) => ({ loggedAt, topLoadKg, repsAtTop, totalReps: 30, tonnageKg: 0, sets: 3, avgRir: 2 });
+  const p = (loggedAt: string, topLoadKg: number | null, repsAtTop: number | null = 10) => ({ loggedAt, topLoadKg, repsAtTop, rirAtTop: null, totalReps: 30, tonnageKg: 0, sets: 3, avgRir: 2 });
   it("is empty without history or loads", () => {
     expect(historyBars([])).toEqual([]);
     expect(historyBars([p("2026-12-01T10:00:00Z", null)])).toEqual([]);
@@ -91,5 +91,80 @@ describe("historyBars", () => {
     expect(bars[0]?.topLoadKg).toBe(22);
     expect(bars[5]?.topLoadKg).toBe(27);
     expect(historyBars(pts.slice(0, 2).map((x) => ({ ...x, topLoadKg: 20 }))).map((b) => b.heightPct)).toEqual([100, 100]);
+  });
+});
+
+describe("estimatedOneRepMax (#2149)", () => {
+  it("one rep is the load itself", () => {
+    expect(estimatedOneRepMax(100, 1)).toBe(100);
+    expect(estimatedOneRepMax(100, 1, 0)).toBe(100);
+  });
+  it("Epley: load × (1 + reps/30), rounded to 0.5 kg", () => {
+    expect(estimatedOneRepMax(100, 5)).toBe(116.5); // 116.67
+    expect(estimatedOneRepMax(80, 8)).toBe(101.5); // 101.33
+    expect(estimatedOneRepMax(60, 10)).toBe(80);
+  });
+  it("RIR adds the reps that were left in the tank", () => {
+    expect(estimatedOneRepMax(80, 5, 3)).toBe(estimatedOneRepMax(80, 8));
+    expect(estimatedOneRepMax(100, 1, 2)).toBe(110);
+  });
+  it("more than 12 reps-to-failure → null (too loose)", () => {
+    expect(estimatedOneRepMax(50, 12)).toBe(70);
+    expect(estimatedOneRepMax(50, 13)).toBeNull();
+    expect(estimatedOneRepMax(50, 10, 3)).toBeNull();
+  });
+  it("bodyweight (no load), distance sets (no reps) and nonsense → null", () => {
+    expect(estimatedOneRepMax(null, 10)).toBeNull();
+    expect(estimatedOneRepMax(0, 10)).toBeNull();
+    expect(estimatedOneRepMax(60, null)).toBeNull();
+    expect(estimatedOneRepMax(60, 0)).toBeNull();
+    expect(estimatedOneRepMax(Number.NaN, 5)).toBeNull();
+  });
+});
+
+describe("oneRepMaxTrend (#2149)", () => {
+  const p = (loggedAt: string, topLoadKg: number | null, repsAtTop: number | null, rirAtTop: number | null = null) =>
+    ({ loggedAt, topLoadKg, repsAtTop, rirAtTop, totalReps: 0, tonnageKg: 0, sets: 3, avgRir: null });
+
+  it("change over 6 weeks from the heaviest set of each session, even when reps change", () => {
+    const trend = oneRepMaxTrend([
+      p("2026-11-03T10:00:00Z", 80, 5), // 93.5 — exactly 42 days back, still in the window
+      p("2026-11-10T10:00:00Z", 70, 8), // 88.5 (lighter but more reps)
+      p("2026-12-08T10:00:00Z", 80, 6, 1), // 98.5 (6 reps + 1 RIR = 7 to failure)
+      p("2026-12-15T10:00:00Z", 85, 5), // 99
+    ]);
+    expect(trend).toEqual({ latestKg: 99, latestAt: "2026-12-15T10:00:00Z", changeKg: 5.5, weeks: 6 });
+    // One day later the 3 Nov point drops out and 10 Nov becomes the baseline.
+    expect(oneRepMaxTrend([p("2026-11-03T10:00:00Z", 80, 5), p("2026-11-10T10:00:00Z", 70, 8), p("2026-12-16T10:00:00Z", 85, 5)])).toMatchObject({ changeKg: 10.5, weeks: 5 });
+  });
+
+  it("only points inside the last 6 weeks set the baseline", () => {
+    const trend = oneRepMaxTrend([p("2026-09-01T10:00:00Z", 60, 5), p("2026-11-17T10:00:00Z", 80, 5), p("2026-12-15T10:00:00Z", 80, 5)]);
+    expect(trend).toMatchObject({ changeKg: 0, weeks: 4 });
+  });
+
+  it("one point or a span under two weeks: the estimate without a change", () => {
+    expect(oneRepMaxTrend([p("2026-12-15T10:00:00Z", 100, 3)])).toEqual({ latestKg: 110, latestAt: "2026-12-15T10:00:00Z", changeKg: null, weeks: null });
+    expect(oneRepMaxTrend([p("2026-12-08T10:00:00Z", 100, 3), p("2026-12-15T10:00:00Z", 100, 3)])?.changeKg).toBeNull();
+  });
+
+  it("bodyweight, light per-side accessories and high-rep sets → null", () => {
+    expect(oneRepMaxTrend([])).toBeNull();
+    expect(oneRepMaxTrend([p("2026-12-15T10:00:00Z", null, 12)])).toBeNull();
+    expect(oneRepMaxTrend([p("2026-12-15T10:00:00Z", 12, 10)])).toBeNull();
+    expect(oneRepMaxTrend([p("2026-12-15T10:00:00Z", 40, 15)])).toBeNull();
+  });
+
+  it("reads the RIR of the top set from exerciseHistory", () => {
+    const h = exerciseHistory([entry([set({ repsDone: 5, loadKg: 80, rir: 3 }), set({ setNo: 2, repsDone: 8, loadKg: 70, rir: 0 })], "2026-12-15T10:00:00Z")], T);
+    expect(oneRepMaxTrend(h)?.latestKg).toBe(estimatedOneRepMax(80, 8));
+  });
+});
+
+describe("formatKgChange", () => {
+  it("signs the change with a real minus and a Polish decimal comma", () => {
+    expect(formatKgChange(4)).toBe("+4\u00a0kg");
+    expect(formatKgChange(-2.5)).toBe("−2,5\u00a0kg");
+    expect(formatKgChange(0)).toBe("±0\u00a0kg");
   });
 });
