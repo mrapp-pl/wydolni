@@ -46,6 +46,7 @@ import {
   runs,
   scopedGoals,
   stepsWeek,
+  plannedSessionToday,
 } from "./model";
 import { TodayCard } from "./TodayCard";
 import { TodayStatusStrip } from "./TodayStatusStrip";
@@ -255,6 +256,7 @@ export function DashboardScreen() {
               days={goals.data.days}
               today={today}
               recentLoad={runLoadStatus(data.loadDays, today)}
+              plannedToday={plannedSessionToday(data.days, today)}
             />
           ) : null}
 

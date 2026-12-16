@@ -293,6 +293,10 @@ export const plDashboard = {
       none: "Na razie opieram się tylko na treningu — dodaj sen z ostatniej nocy, żeby to doprecyzować.",
       link: "Dodaj wpis",
     },
+    longRun: {
+      asPlanned: "Dziś długie wybieganie — sygnały w normie, biegnij według planu.",
+      considerShortening: "Dziś długie wybieganie, ale kilka sygnałów odbiega od normy — rozważ krótszy lub wolniejszy bieg.",
+    },
     why: "Dlaczego?",
     noReasons: "Brak sygnałów odbiegających od Twojej normy.",
     reasons: {
