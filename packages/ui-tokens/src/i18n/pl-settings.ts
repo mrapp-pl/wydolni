@@ -100,6 +100,27 @@ export const plSettings = {
     statusSoon: "Wkrótce",
     statusOff: "Niedostępne",
     sync: "Bez synchronizacji — ręcznie",
+    picker: {
+      title: "Czym mierzysz?",
+      lead: "Wybierz, skąd masz dane, a pokażemy właściwy import.",
+      devices: {
+        garmin: "Garmin",
+        apple: "Apple Watch / iPhone",
+        otherWatch: "Inny zegarek lub telefon",
+        scale: "Waga łazienkowa",
+        foodApp: "Aplikacja do jedzenia",
+      },
+      hints: {
+        garmin: "Cały eksport konta Garmin wczytasz w karcie „Import z Garmin” niżej; pojedyncze treningi (.fit) także w Dzienniku.",
+        apple: "Eksport z aplikacji Zdrowie (ZIP albo export.xml) wczytasz w karcie Apple Health niżej: kroki, sen, tętno spoczynkowe, HRV i waga.",
+        otherWatch: "Treningi wczytasz w Dzienniku z pliku .fit, .gpx albo .tcx. Wagę, sen i tętno spoczynkowe — z pliku CSV w karcie niżej.",
+        scale: "Pomiary wagi wczytasz z pliku CSV (data i waga) w karcie niżej.",
+        foodApp: "Dziennik jedzenia z pliku CSV wczytasz na ekranie Jedzenie (sekcja importu).",
+      },
+      openJournal: "Otwórz import w Dzienniku",
+      openFood: "Otwórz Jedzenie",
+      showCard: "Pokaż kartę importu",
+    },
     imported: {
       title: "Co już zaimportowano",
       empty: "Nic jeszcze nie zaimportowano. Gdy wczytasz plik z zegarka, zobaczysz tu, skąd pochodzą dane i kiedy je dodano.",
