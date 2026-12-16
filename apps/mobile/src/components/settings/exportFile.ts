@@ -7,7 +7,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { store } from "@/lib/data";
 
 // Eksport wszystkich danych (JSON) i arkusz miesięczny żywienia (XLSX, `nutrition/exportXlsx.ts`).
-const EXPORT_FILE = /^wydolni-(dane-\d{4}-\d{2}-\d{2}\.json|\d{4}-\d{2}\.xlsx|(treningi|dane-ciala)-\d{4}-\d{2}-\d{2}\.csv|\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.gpx)$/;
+const EXPORT_FILE = /^wydolni-(dane-\d{4}-\d{2}-\d{2}\.json|\d{4}-\d{2}\.xlsx|(treningi|dane-ciala|silownia)-\d{4}-\d{2}-\d{2}\.csv|\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.gpx)$/;
 
 export type ExportResult = { kind: "shared"; file: string } | { kind: "unavailable" } | { kind: "error" };
 
@@ -35,7 +35,7 @@ export async function shareExport(source: "device" | "active" = "device"): Promi
   }
 }
 
-/** CSV treningów albo danych ciała (te same pliki co w wersji web); `empty` gdy nie ma czego eksportować. */
+/** CSV treningów, danych ciała albo dziennika siłowego (te same pliki co w wersji web); `empty` gdy nie ma czego eksportować. */
 export async function shareCsv(kind: CsvExportKind): Promise<ExportResult | { kind: "empty" }> {
   if (!(await Sharing.isAvailableAsync())) return { kind: "unavailable" };
   try {
