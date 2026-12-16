@@ -154,10 +154,14 @@ describe("saveModules", () => {
     hook.subscribe?.(() => undefined); // start first load (pending)
     await flush();
 
-    await saveModules(["running", "strength"]);
-    resolveGet(["running"]); // the old value arrives late
+    const saving = saveModules(["running", "strength"]);
+    expect(hook.snapshot?.()).toEqual(["running", "strength"]); // shown at once
+    expect(save).not.toHaveBeenCalled(); // the write waits for the first read (device→account move)
+    resolveGet(["running"]); // the old value arrives late — dropped
+    await saving;
     await flush();
 
+    expect(save).toHaveBeenCalledWith(["running", "strength"]);
     expect(hook.snapshot?.()).toEqual(["running", "strength"]);
   });
 
