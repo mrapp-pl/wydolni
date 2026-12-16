@@ -382,6 +382,19 @@ describe("przenoszenie deficytu z celu na dni wolne i spokojne", () => {
     expect(capped.target!.kcal).toBe(withManual("2026-11-02", 600).target!.kcal);
   });
 
+  it("bez planu długi bieg z dziennika też jest dniem bez deficytu — w każdym dniu tygodnia tak samo (#2245)", () => {
+    const run = (day: string, km: number, min: number) =>
+      ({ id: `a-${day}`, user_id: "u", local_date: day, sport: "run", source: "manual", distance_m: km * 1000, duration_s: min * 60, rpe: null, catalog_unit_id: null }) as never;
+    const journalWeek = { nutritionDays: [], planDays: null, activities: [run("2026-11-08", 22, 130), run("2026-11-03", 8, 45)] };
+    const monday = resolveNutritionDay({ ...on("2026-11-02"), goalKcalChange: -300, week: journalWeek });
+    const wednesday = resolveNutritionDay({ ...on("2026-11-04"), goalKcalChange: -300, week: journalWeek });
+    // 300 × 7 / 6 = 350 — Sunday's long run is exempt, the easy run on Tuesday is not
+    expect(monday.deficitShift).toEqual({ averagePerDay: 300, perOpenDay: 350, exemptDays: 1 });
+    expect(wednesday.deficitShift).toEqual(monday.deficitShift);
+    // without the journal the week has no exempt day
+    expect(resolveNutritionDay({ ...on("2026-11-02"), goalKcalChange: -300, week: { nutritionDays: [], planDays: null } }).deficitShift).toBeNull();
+  });
+
   it("ręczny typ dnia ma pierwszeństwo przed planem, pominięty trening się nie liczy", () => {
     // środa ręcznie ustawiona jako wolna → zostaje 1 dzień bez deficytu: 300 × 7 / 6 = 350
     const manual = resolveNutritionDay({ ...on("2026-11-02"), goalKcalChange: -300, week: { nutritionDays: [manualDay("2026-11-04", "rest")], planDays } });
@@ -414,7 +427,7 @@ describe("przenoszenie deficytu z celu na dni wolne i spokojne", () => {
 
   it("repozytorium zwraca ręczne typy dni i plan tylko z tygodnia danego dnia", async () => {
     const { store, repo } = setup();
-    expect(await repo.weekFor("2026-11-04")).toEqual({ nutritionDays: [], planDays: null });
+    expect(await repo.weekFor("2026-11-04")).toEqual({ nutritionDays: [], planDays: null, activities: null });
     await repo.saveDay("2026-11-02", { kind: "rest" });
     await repo.saveDay("2026-11-08", { kind: "long" });
     await repo.saveDay("2026-11-09", { kind: "quality" });
@@ -425,6 +438,12 @@ describe("przenoszenie deficytu z celu na dni wolne i spokojne", () => {
     const found = await repo.weekFor("2026-11-04");
     expect(found.nutritionDays.map((d) => d.day).sort()).toEqual(["2026-11-02", "2026-11-08"]);
     expect(found.planDays?.map((p) => p.day)).toEqual(["2026-11-04"]);
+    // #2245: the week's own journal rows, only this user's
+    const journal = localCollection<{ id: string; created_at: string; user_id: string; local_date: string }>(store, "activities");
+    await journal.insert({ user_id: LOCAL_USER_ID, local_date: "2026-11-08" });
+    await journal.insert({ user_id: LOCAL_USER_ID, local_date: "2026-11-09" });
+    await journal.insert({ user_id: "ktoś-inny", local_date: "2026-11-03" });
+    expect((await repo.weekFor("2026-11-04")).activities?.map((a) => a.local_date)).toEqual(["2026-11-08"]);
   });
 });
 

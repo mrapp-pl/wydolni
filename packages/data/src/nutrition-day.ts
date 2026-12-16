@@ -112,9 +112,25 @@ export interface ResolvedNutritionDay {
   waterMlPerKg: number;
 }
 
+/** Runs of one day from the journal (run sports with a distance), as the nutrition day counts them. */
+function runsOn(activities: readonly Tables<"activities">[] | null | undefined, day: string): Tables<"activities">[] {
+  return (activities ?? []).filter((a) => a.local_date === day && RUN_SPORTS.has(a.sport) && (a.distance_m ?? 0) > 0);
+}
+
+/**
+ * Day type decided by the journal (#2242): "long" or "quality" from the day's runs, otherwise null (an easy run does
+ * not override the default). Shared by the viewed day and the weekly deficit shift (#2245).
+ */
+function journalKindOf(runs: readonly Tables<"activities">[]): "long" | "quality" | null {
+  const fromRuns = dayKindFromRuns(
+    runs.map((a) => ({ distanceKm: (a.distance_m ?? 0) / 1000, durationMin: a.duration_s ? a.duration_s / 60 : null, rpe: a.rpe, unitCode: catalogCodeFromId(a.catalog_unit_id) })),
+  );
+  return fromRuns === "long" || fromRuns === "quality" ? fromRuns : null;
+}
+
 export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutritionDay {
   const plan = input.planDays ?? [];
-  const runs = (input.activities ?? []).filter((a) => a.local_date === input.day && RUN_SPORTS.has(a.sport) && (a.distance_m ?? 0) > 0);
+  const runs = runsOn(input.activities, input.day);
   const planM = plan.filter((p) => p.day === input.day && p.status !== "skipped").reduce((sum, p) => sum + (p.planned_distance_m ?? 0), 0);
   const planKm = planM > 0 ? planM / 1000 : null;
   const journalKm = runs.length > 0 ? runs.reduce((sum, a) => sum + (a.distance_m ?? 0), 0) / 1000 : null;
@@ -126,11 +142,7 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
 
   const manualKind = input.nutritionDay?.kind ?? null;
   // Without a manual choice or a plan entry, the journal decides (#2242): a long or hard run is not an "easy" day.
-  // Only "long" / "quality" count as a journal decision; an easy run keeps the previous default ("easy", source default).
-  const fromRuns = dayKindFromRuns(
-    runs.map((a) => ({ distanceKm: (a.distance_m ?? 0) / 1000, durationMin: a.duration_s ? a.duration_s / 60 : null, rpe: a.rpe, unitCode: catalogCodeFromId(a.catalog_unit_id) })),
-  );
-  const journalKind = fromRuns === "long" || fromRuns === "quality" ? fromRuns : null;
+  const journalKind = journalKindOf(runs);
   const kind: DayKind = manualKind ?? planKind ?? journalKind ?? (runKm > 0 ? "easy" : "rest");
   const kindSource = manualKind ? "manual" : planKind ? "plan" : journalKind ? "journal" : "default";
 
@@ -152,7 +164,8 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
     const kindOf = (date: string): DayKind => {
       if (date === input.day) return kind;
       const manual = week.nutritionDays.find((d) => d.day === date)?.kind ?? null;
-      return manual ?? dayKindFromPlan((week.planDays ?? []).filter((p) => p.day === date).map(planDayEntry)) ?? "rest";
+      // Same order as the viewed day (#2245): manual, plan, then a long/hard run from the journal.
+      return manual ?? dayKindFromPlan((week.planDays ?? []).filter((p) => p.day === date).map(planDayEntry)) ?? journalKindOf(runsOn(week.activities, date)) ?? "rest";
     };
     const exempt = weekDates(input.day)
       .filter((date) => !input.goalFrom || date >= input.goalFrom)

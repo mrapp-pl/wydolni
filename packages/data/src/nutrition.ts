@@ -63,6 +63,8 @@ export interface NutritionWeek {
   nutritionDays: NutritionDay[];
   /** wpisy planu; null = brak modułu planu */
   planDays: Tables<"plan_days">[] | null;
+  /** aktywności z dziennika z tego tygodnia (długie / mocne biegi bez planu, #2245); null/brak = brak dziennika */
+  activities?: Tables<"activities">[] | null;
 }
 
 export interface MealInput {
@@ -642,9 +644,11 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     async weekFor(day: string): Promise<NutritionWeek> {
       const dates = new Set(weekDates(day));
       const plan = await optionalCollection<Tables<"plan_days">>(store, "plan_days", options);
+      const journal = await optionalCollection<Tables<"activities">>(store, "activities", options);
       return {
         nutritionDays: await days.list((d) => mine(d) && dates.has(d.day)),
         planDays: plan ? await plan.list((p) => mine(p) && dates.has(p.day)) : null,
+        activities: journal ? await journal.list((a) => mine(a) && dates.has(a.local_date)) : null,
       };
     },
 
