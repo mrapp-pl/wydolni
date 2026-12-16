@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { router } from "expo-router";
 import { useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { formatDuration, formatKg, formatLoad, formatPrescription, lastTime, type ExerciseHistoryEntry, type PlannedSet, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
+import { formatDuration, formatKg, formatLoad, countUnseenReplies, formatPrescription, isReplyUnseen, lastTime, markRepliesSeen, type ExerciseHistoryEntry, type PlannedSet, type SeenReplies, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import { parseDecimalInRange } from "@wydolni/core/calculators";
 import { formatClockMinutes } from "@wydolni/core/daylight";
 import { parsePastedRows, setsToNumber } from "@wydolni/core/strength-paste";
@@ -30,6 +30,7 @@ import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { useToast } from "@/components/ui/Toast";
 import { openExternal } from "@/lib/openExternal";
+import { readSeenReplies, writeSeenReplies } from "@/lib/strengthReplySeen";
 import { useAppTheme } from "@/theme";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { strengthRepo } from "./data";
@@ -79,6 +80,11 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<Rest | null>(null);
   const [picking, setPicking] = useState(false);
+  // null until read from the device; the marker is not shown or cleared before that.
+  const [seen, setSeen] = useState<SeenReplies | null>(null);
+  // What was seen when the screen opened: replies new then keep their marker until the screen is left.
+  const [seenAtOpen, setSeenAtOpen] = useState<SeenReplies | null>(null);
+  useEffect(() => { void readSeenReplies().then((s) => { setSeenAtOpen(s); setSeen(s); }); }, []);
   const toast = useToast();
   const { data, today, failed, reload } = useLocalData(() => loadAll(programId), programId ?? "");
   const { height: windowHeight } = useWindowDimensions();
@@ -136,16 +142,19 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         {sessions.length > 1 ? (
           <Chips
             label={t("strength.athlete.sessions")}
-            options={sessions.map(({ session }) => ({
-              value: session.id,
-              label: `${t("strength.athlete.sessionLabel", { week: session.week, label: session.label })}${session.plannedOn === today ? ` · ${t("strength.athlete.today")}` : ""}`,
-            }))}
+            options={sessions.map(({ session, items }) => {
+              const fresh = seen === null || session.id === chosen?.session.id ? 0 : countUnseenReplies(items.map((i) => i.log), seen);
+              return {
+                value: session.id,
+                label: `${t("strength.athlete.sessionLabel", { week: session.week, label: session.label })}${session.plannedOn === today ? ` · ${t("strength.athlete.today")}` : ""}${fresh > 0 ? ` · ${t("strength.athlete.newReplies", { count: fresh })}` : ""}`,
+              };
+            })}
             value={chosen?.session.id ?? null}
             onChange={setSessionId}
           />
         ) : null}
         {chosen ? (
-          <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} nextNode={nextNode} />
+          <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} nextNode={nextNode} seen={seen} seenAtOpen={seenAtOpen} onSeen={setSeen} />
         ) : (
           <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
         )}
@@ -263,7 +272,19 @@ function PastePlan({ onCreated }: { onCreated: (id: string, pick: boolean) => vo
   );
 }
 
-function SessionView({ items, history, reload, startRest, nextNode }: { items: Item[]; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; nextNode: RefObject<ViewNode | null> }) {
+function SessionView({ items, history, reload, startRest, nextNode, seen, seenAtOpen, onSeen }: { items: Item[]; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; nextNode: RefObject<ViewNode | null>; seen: SeenReplies | null; seenAtOpen: SeenReplies | null; onSeen: (seen: SeenReplies) => void }) {
+  // Replies that were new when the session opened keep their marker while it is open; then they count as seen.
+  const freshIds = useMemo(
+    () => (seenAtOpen === null ? null : new Set(items.filter((i) => isReplyUnseen(i.log, seenAtOpen)).map((i) => i.prescription.id))),
+    [items, seenAtOpen],
+  );
+  useEffect(() => {
+    if (seen === null) return;
+    const next = markRepliesSeen(items.map((i) => i.log), seen);
+    if (next === seen) return;
+    void writeSeenReplies(next);
+    onSeen(next);
+  }, [items, seen, onSeen]);
   if (items.length === 0) return <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />;
   const progress = sessionProgress(items);
   const label = t("strength.athlete.progress", { done: progress.finished, total: progress.total });
@@ -280,7 +301,7 @@ function SessionView({ items, history, reload, startRest, nextNode }: { items: I
       </ProgressMeter>
       {progress.complete ? <Notice><AppText>{t("strength.athlete.complete")}</AppText></Notice> : null}
       {items.map((item) => (
-        <ExerciseCard key={item.prescription.id} item={item} history={history} reload={reload} startRest={startRest} />
+        <ExerciseCard key={item.prescription.id} item={item} history={history} reload={reload} startRest={startRest} replyIsNew={freshIds?.has(item.prescription.id) ?? false} />
       ))}
     </NextSetContext.Provider>
   );
@@ -310,7 +331,7 @@ function Aside({ title, text }: { title: string; text: string }) {
   );
 }
 
-function ExerciseCard({ item, history, reload, startRest }: { item: Item; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void }) {
+function ExerciseCard({ item, history, reload, startRest, replyIsNew }: { item: Item; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; replyIsNew: boolean }) {
   const { prescription: rx, log } = item;
   const [skipping, setSkipping] = useState(false);
   const [usedKg, setUsedKg] = useState<number | null>(null);
@@ -375,7 +396,7 @@ function ExerciseCard({ item, history, reload, startRest }: { item: Item; histor
         </>
       )}
       <NoteField key={`${rx.id}:${log?.athleteNote ?? ""}`} rx={rx} log={log} />
-      {log && log.coachReply.trim() !== "" ? <Aside title={t("strength.athlete.coachReply")} text={log.coachReply} /> : null}
+      {log && log.coachReply.trim() !== "" ? <Aside title={replyIsNew ? `${t("strength.athlete.coachReply")} · ${t("strength.athlete.newReply")}` : t("strength.athlete.coachReply")} text={log.coachReply} /> : null}
     </Card>
   );
 }
