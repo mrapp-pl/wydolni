@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
+import { useRouter } from "expo-router";
 import { File } from "expo-file-system";
 import { splits } from "@wydolni/core/activity-analysis";
 import { decodeUtf8 } from "@wydolni/core/activity-import";
@@ -31,6 +32,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
+import { TextLink } from "@/components/ui/TextLink";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -43,6 +45,7 @@ import { RaceMorningCard } from "./RaceMorningCard";
 import { TaperCard } from "./TaperCard";
 import { formatDecimal } from "@wydolni/core/calculators";
 import { COURSE_VS_TRAINING, courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
+import { HILLY_URL_PARAM, HILLY_URL_VALUE } from "@wydolni/core/activity-filter";
 
 const races = createRacesRepo(store);
 const fuelRepo = createFuelRepo(store);
@@ -84,6 +87,7 @@ function dayItemText(item: RaceDayItem): string {
 /** „Mój start” na telefonie: te same liczby co web (core `raceStrategy`), w formie listy. */
 export function RaceHubScreen({ id }: { id: string }) {
   const { data, today, failed, reload } = useLocalData((d) => load(id, d), id);
+  const router = useRouter();
   const [time, setTime] = useState<string | null>(null);
   const [carbs, setCarbs] = useState<string | null>(null);
   const [coffee, setCoffee] = useState<string | null>(null);
@@ -355,6 +359,13 @@ export function RaceHubScreen({ id }: { id: string }) {
               runs: vsTraining.runs,
             })}
           </AppText>
+        ) : null}
+        {vsTraining ? (
+          <TextLink
+            label={t("races.course.hillyRuns")}
+            underline
+            onPress={() => router.push({ pathname: "/(tabs)/dziennik", params: { [HILLY_URL_PARAM]: HILLY_URL_VALUE } })}
+          />
         ) : null}
         <Button label={pacing.course ? t("races.course.replace") : t("races.course.upload")} variant="secondary" onPress={pickCourse} />
         {pacing.course ? (

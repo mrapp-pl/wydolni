@@ -216,6 +216,8 @@ export const plRaces = {
     parsing: "Czytam trasę…",
     loaded: "Trasa wczytana: profil wysokości jest widoczny powyżej.",
     /** Course climb next to the user's recent runs (#2222); facts only. */
+    /** #2230: opens the journal with the hilly filter on; names the destination. */
+    hillyRuns: "Pokaż pagórkowate biegi w dzienniku",
     vsTraining: "Trasa: {course}\u00a0m w górę na km. Twoje biegi z ostatnich {weeks} tygodni: średnio {avg}\u00a0m/km, najwięcej {max}\u00a0m/km (biegi z danymi o przewyższeniu: {runs}).",
     error: {
       EMPTY: "Plik nie ma punktów trasy.",
