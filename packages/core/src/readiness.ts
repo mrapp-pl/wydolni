@@ -136,6 +136,8 @@ export interface ReadinessSignalRow {
   value?: number;
   /** the user's own baseline for the same unit; absent while the baseline is too thin */
   baseline?: number;
+  /** `avg7`: HRV row shows the 7-day mean vs the 60-day usual (the same numbers the verdict used) */
+  basis?: "today" | "avg7";
 }
 
 /**
@@ -155,6 +157,11 @@ export function readinessBreakdown(rows: WellnessRow[], day: string, recentLoad?
     if (baseline !== undefined) out.baseline = baseline;
     return out;
   };
+  const trend = hrvTrend(rows, day);
+  const hrvRow =
+    trend.state === "insufficient"
+      ? row("hrv", has(todayRow.hrv_ms) ? todayRow.hrv_ms : undefined, thresholds.hrvBaseline, result.reasons.includes("HRV_LOW"))
+      : { ...row("hrv", trend.mean7, trend.usual, result.reasons.includes("HRV_LOW")), basis: "avg7" as const };
   const sleepHours = has(todayRow.sleep_minutes) ? Math.round((todayRow.sleep_minutes / 60) * 10) / 10 : undefined;
   const loadRow: ReadinessSignalRow = {
     key: "load",
@@ -162,7 +169,7 @@ export function readinessBreakdown(rows: WellnessRow[], day: string, recentLoad?
   };
   return [
     row("rhr", has(todayRow.resting_hr) ? todayRow.resting_hr : undefined, thresholds.rhrBaseline, result.reasons.includes("RHR_HIGH")),
-    row("hrv", has(todayRow.hrv_ms) ? todayRow.hrv_ms : undefined, thresholds.hrvBaseline, result.reasons.includes("HRV_LOW")),
+    hrvRow,
     row("sleep", sleepHours, undefined, result.reasons.includes("SLEEP_SHORT")),
     loadRow,
   ];

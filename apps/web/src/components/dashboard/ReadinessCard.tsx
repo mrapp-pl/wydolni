@@ -72,7 +72,7 @@ export function ReadinessCard({ days, today, recentLoad }: { days: readonly Tren
             <ul className="flex flex-col gap-1">
               {signals.map((s) => (
                 <li key={s.key}>
-                  {t(`dashboard.readiness.breakdown.${s.key}.${s.state === "noData" ? "noData" : s.baseline === undefined ? "today" : "vsBaseline"}`, {
+                  {t(s.basis === "avg7" ? "dashboard.readiness.breakdown.hrv.avg7" : `dashboard.readiness.breakdown.${s.key}.${s.state === "noData" ? "noData" : s.baseline === undefined ? "today" : "vsBaseline"}`, {
                     value: s.value ?? "",
                     baseline: s.baseline ?? "",
                   })}

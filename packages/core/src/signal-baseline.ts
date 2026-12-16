@@ -87,7 +87,16 @@ export function dayVsUsual(rows: readonly WellnessRow[], day: string): DaySignal
  * HRV as a 7-day rolling mean against the user's own normal range (#2109): a single noisy morning does not move it.
  * Normal range = mean ± `bandSd` × SD of the `bandDays` days before the 7-day window. Thin data -> `insufficient`.
  */
-export const HRV_TREND = { days: 7, minDays: 4, bandDays: 60, minBandDays: 21, bandSd: 0.5, maxStreak: 60 } as const;
+export const HRV_TREND = {
+  days: 7,
+  minDays: 4,
+  bandDays: 60,
+  minBandDays: 21,
+  bandSd: 0.5,
+  /** the range is at least ± this part of the usual value — equal or rounded entries (SD 0) must not flag a 1 ms dip */
+  minHalfFraction: 0.05,
+  maxStreak: 60,
+} as const;
 
 export type HrvTrendState = "below" | "within" | "above" | "insufficient";
 
@@ -113,7 +122,7 @@ function hrvState(rows: readonly WellnessRow[], day: string): Omit<HrvTrend, "da
   const band = rows.filter((r) => r.day >= bandFrom && r.day < weekFrom).map(pick).filter((v): v is number => v !== null);
   if (week.length < T.minDays || band.length < T.minBandDays) return { state: "insufficient" };
   const usual = mean(band);
-  const half = T.bandSd * sampleSd(band);
+  const half = Math.max(T.bandSd * sampleSd(band), T.minHalfFraction * usual);
   const low = Math.round(usual - half);
   const high = Math.round(usual + half);
   const mean7 = Math.round(mean(week));

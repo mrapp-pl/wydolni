@@ -59,7 +59,7 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
           {showAll
             ? signals.map((sig) => (
                 <AppText key={sig.key}>
-                  • {t(`dashboard.readiness.breakdown.${sig.key}.${sig.state === "noData" ? "noData" : sig.baseline === undefined ? "today" : "vsBaseline"}`, {
+                  • {t(sig.basis === "avg7" ? "dashboard.readiness.breakdown.hrv.avg7" : `dashboard.readiness.breakdown.${sig.key}.${sig.state === "noData" ? "noData" : sig.baseline === undefined ? "today" : "vsBaseline"}`, {
                     value: sig.value ?? "",
                     baseline: sig.baseline ?? "",
                   })}

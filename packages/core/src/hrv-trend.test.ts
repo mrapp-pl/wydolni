@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
-import { readiness, readinessView } from "./readiness";
+import { readiness, readinessBreakdown, readinessRuleView, readinessView } from "./readiness";
 import { HRV_TREND, hrvTrend } from "./signal-baseline";
 import { sampleSd } from "./stats";
 import type { WellnessRow } from "./wellness";
@@ -94,5 +94,38 @@ describe("readiness z trendem HRV", () => {
     const view = readinessView(rows, DAY);
     expect(view.kind === "ready" && view.reasons.map((r) => r.code)).toEqual(["HRV_LOW"]);
     expect(view.kind === "ready" && view.hrvTrend).toBe(undefined);
+  });
+});
+
+describe("„Jak to policzono” zgodne z werdyktem (review #2137)", () => {
+  it("A: dziś niski poranek, średnia w zakresie → wiersz HRV ze średnią 7 dni, nie oznaczony", () => {
+    const rows = history([60, 61, 60, 61, 60, 61, 40]);
+    const hrv = readinessBreakdown(rows, DAY)?.find((r) => r.key === "hrv");
+    expect(hrv).toMatchObject({ basis: "avg7", value: 58, baseline: 60, state: "ok" });
+    expect(readinessRuleView(rows, DAY)?.signals).toBe(0);
+  });
+
+  it("B: dziś w normie, średnia 7 dni niska → wiersz oznaczony, ta sama „zwykła” wartość co w powodzie", () => {
+    const rows = history([60, 52, 50, 50, 50, 50, 60]);
+    const hrv = readinessBreakdown(rows, DAY)?.find((r) => r.key === "hrv");
+    expect(hrv).toMatchObject({ basis: "avg7", value: 53, baseline: 60, state: "flagged" });
+    const view = readinessView(rows, DAY);
+    expect(view.kind === "ready" && view.reasons[0]?.values.baseline).toBe(hrv?.baseline);
+    expect(readinessRuleView(rows, DAY)?.signals).toBe(1);
+  });
+
+  it("bez historii wiersz HRV zostaje dzisiejszy", () => {
+    const rows: WellnessRow[] = [{ day: addDays(DAY, -1), hrv_ms: 60 }, { day: DAY, hrv_ms: 55 }];
+    expect(readinessBreakdown(rows, DAY)?.find((r) => r.key === "hrv")?.basis).toBeUndefined();
+  });
+});
+
+describe("minimalna szerokość zakresu (SD = 0)", () => {
+  it("równe wpisy: spadek o 1 ms nie jest „poniżej”, wyraźny spadek jest", () => {
+    const flat: WellnessRow[] = [];
+    for (let i = 66; i >= 7; i--) flat.push({ day: addDays(DAY, -i), hrv_ms: 60 });
+    const week = (v: number) => Array.from({ length: 7 }, (_, k) => ({ day: addDays(DAY, k - 6), hrv_ms: v }));
+    expect(hrvTrend([...flat, ...week(59)], DAY)).toMatchObject({ state: "within", low: 57, high: 63 });
+    expect(hrvTrend([...flat, ...week(55)], DAY).state).toBe("below");
   });
 });
