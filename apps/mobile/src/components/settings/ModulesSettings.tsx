@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { APP_MODULES, toggleModule, type AppModule } from "@wydolni/core/app-modules";
+import { APP_MODULES, type AppModule } from "@wydolni/core/app-modules";
 import { space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { SwitchRow } from "@/components/ui/SwitchRow";
 import { useAccount } from "@/lib/account";
-import { saveModules, useModules } from "@/lib/modules";
+import { toggleModuleChoice, useModules } from "@/lib/modules";
 
 const LABELS: Record<AppModule, { label: MessageKey; hint: MessageKey }> = {
   running: { label: "settings.modulesChoice.running", hint: "settings.modulesChoice.runningHint" },
@@ -24,7 +24,8 @@ export function ModulesSettings() {
   if (!ready) return null;
   const toggle = (module: AppModule, on: boolean) => {
     setFailed(false);
-    saveModules(toggleModule(modules, module, on)).catch(() => setFailed(true));
+    // Optimistic: the switch moves at once; the next toggle builds on it (shared state, tested in packages/data).
+    toggleModuleChoice(module, on, modules).catch(() => setFailed(true));
   };
   return (
     <Card>

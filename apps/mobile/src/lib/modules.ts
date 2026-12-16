@@ -1,57 +1,49 @@
-import { useEffect, useState } from "react";
-import { effectiveModules, normalizeModules, type AppModule } from "@wydolni/core/app-modules";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { effectiveModules, type AppModule } from "@wydolni/core/app-modules";
 import { createModulesRepo } from "@wydolni/data/modules";
+import { createModulesState } from "@wydolni/data/modules-state";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { store } from "./data";
 
 // Wybór modułów (bieganie, żywienie, siłownia, podopieczni). Po zalogowaniu na koncie (`profiles.modules` —
 // ten sam wybór co w przeglądarce), bez konta w telefonie (klucz `wydolni:modules`, jak dotąd); repo
-// `@wydolni/data/modules`. Wybór sprzed zalogowania przechodzi na konto raz. To preferencja menu, nie dane
-// zdrowotne. Wyłączony moduł tylko znika z menu — dane zostają.
-const listeners = new Set<() => void>();
+// `@wydolni/data/modules`. Wybór sprzed zalogowania przechodzi na konto raz. Kolejność zapisów i odczytów
+// (przełącznik od razu, zapisy po kolei, zapis nie ściga się z pierwszym odczytem) pilnuje `createModulesState`
+// z testami w packages/data. To preferencja menu, nie dane zdrowotne. Wyłączony moduł tylko znika z menu.
+const state = createModulesState(createModulesRepo(store));
 
-export async function loadModules(): Promise<AppModule[] | null> {
-  const repo = createModulesRepo(store);
-  await repo.adoptDeviceChoice().catch(() => false);
-  try {
-    return normalizeModules(await repo.get());
-  } catch {
-    return null;
-  }
+/** Zapis całego wyboru (np. z ekranu powitalnego): na ekranie od razu; błąd zapisu idzie do wołającego. */
+export function saveModules(modules: readonly AppModule[]): Promise<void> {
+  return state.save(modules);
 }
 
-/** Zapis na konto (po zalogowaniu) albo w telefonie. Błąd zapisu idzie do wołającego; ekran i tak czyta to, co zapisane. */
-export async function saveModules(modules: readonly AppModule[]): Promise<void> {
-  try {
-    await createModulesRepo(store).save(modules);
-  } finally {
-    for (const listener of listeners) listener();
-  }
+/** Przełącza jeden moduł od bieżącego wyboru (albo od `fallback`, gdy nic nie wybrano) — bez czekania na zapis. */
+export function toggleModuleChoice(module: AppModule, on: boolean, fallback: readonly AppModule[]): Promise<void> {
+  return state.toggle(module, on, fallback);
 }
+
+const subscribe = (listener: () => void) => {
+  const off = state.subscribe(listener);
+  if (state.current() === undefined) void state.refresh();
+  return off;
+};
 
 /** Wybrane moduły (null = jeszcze nie wybrano) i obowiązujące moduły (z podpowiedzią z trybu konta); `ready` po odczycie. */
 export function useModules(): { chosen: AppModule[] | null; modules: AppModule[]; ready: boolean } {
-  const [state, setState] = useState<{ chosen: AppModule[] | null; type: Parameters<typeof effectiveModules>[1]; ready: boolean }>({
-    chosen: null,
-    type: null,
-    ready: false,
-  });
+  const current = useSyncExternalStore(subscribe, state.current, state.current);
+  const [type, setType] = useState<Parameters<typeof effectiveModules>[1] | undefined>(undefined);
   useEffect(() => {
     let alive = true;
-    // Only the newest read may set state: a slow first read must not undo a choice saved after it started.
-    let latest = 0;
-    const load = () => {
-      const id = ++latest;
-      return Promise.all([loadModules(), createProfileRepo(store).get().catch(() => null)]).then(([chosen, profile]) => {
-        if (alive && id === latest) setState({ chosen, type: profile?.user_type ?? null, ready: true });
-      });
-    };
-    void load();
-    listeners.add(load);
+    createProfileRepo(store)
+      .get()
+      .then(
+        (profile) => alive && setType(profile?.user_type ?? null),
+        () => alive && setType(null),
+      );
     return () => {
       alive = false;
-      listeners.delete(load);
     };
   }, []);
-  return { chosen: state.chosen, modules: effectiveModules(state.chosen, state.type), ready: state.ready };
+  const chosen = current ?? null;
+  return { chosen, modules: effectiveModules(chosen, type ?? null), ready: current !== undefined && type !== undefined };
 }
