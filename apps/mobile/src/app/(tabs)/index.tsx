@@ -7,6 +7,7 @@ import { createConsentsRepo } from "@wydolni/data/consents";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { store } from "@/lib/data";
+import { HRV_TREND } from "@wydolni/core/signal-baseline";
 import { addDays, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
 import { formatPace } from "@wydolni/core/time";
@@ -19,6 +20,7 @@ import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { LastWeekCard } from "@/components/plan/LastWeekCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
+import { useModules } from "@/lib/modules";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { BreakReturnCard } from "@/components/plan/BreakReturnCard";
 import { MissedStrengthCard } from "@/components/strength/MissedStrengthCard";
@@ -71,7 +73,8 @@ async function load(today: string) {
     repos.plan.listRange(today, addDays(today, 120)),
     nutrition.mealsForDay(today),
     // 45 days: the last-week recap compares with a 28-day baseline before that week (up to 13 days back).
-    health ? wellness.range(addDays(today, -45), today) : Promise.resolve(null),
+    // 67 dni: zakres HRV (60 dni przed oknem 7 dni, #2109) — wcześniej 45.
+    health ? wellness.range(addDays(today, -(HRV_TREND.bandDays + HRV_TREND.days)), today) : Promise.resolve(null),
     repos.plan.listRange(lastStart, addDays(lastStart, 6)),
   ]);
   return {
@@ -97,6 +100,7 @@ export default function TodayScreen() {
   const [streakHelpOpen, setStreakHelpOpen] = useState(false);
   const [breakShown, setBreakShown] = useState(false);
   const [icsNote, setIcsNote] = useState<string | null>(null);
+  const { modules } = useModules();
   useEffect(() => {
     readFirstRunDismissed().then(setFirstRunSkipped, () => setFirstRunSkipped(false));
   }, []);
@@ -232,7 +236,7 @@ export default function TodayScreen() {
             label={t("plan.today.icsShare")}
             variant="secondary"
             onPress={async () => {
-              const result = await sharePlanWeekIcs(icsCandidates, { from: today, to: today });
+              const result = await sharePlanWeekIcs(icsCandidates, { from: today, to: today }, { strength: modules.includes("strength") });
               setIcsNote(
                 result.kind === "empty"
                   ? t("plan.today.icsEmpty")

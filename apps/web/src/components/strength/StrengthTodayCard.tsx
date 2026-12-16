@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isModuleOn } from "@wydolni/core";
 import { addDays } from "@wydolni/core/calendar";
 import type { AdaptDay } from "@wydolni/core/plan-adapt";
 import { proposeStrengthMove, STRENGTH_MOVE_WINDOW_DAYS, type StrengthMoveProposal, type StrengthSessionWithItems } from "@wydolni/core/strength-adapt";
@@ -39,8 +40,7 @@ async function load(today: string) {
 
 /** Pulpit: najbliższy trening siłowy (tylko z włączonym modułem siłowym). Bez planu — skrót do edytora. */
 export function StrengthTodayCard() {
-  const modules = useModules();
-  const on = modules?.includes("strength") ?? false;
+  const on = isModuleOn(useModules(), "strength");
   const { data, reload } = useLocalData(load, on ? "on" : "off");
   if (!on || data === null) return null;
   if (data.empty) {

@@ -22,15 +22,20 @@ export function awaitsReply(log: StrengthExerciseLog | null): boolean {
   return log !== null && log.athleteNote.trim() !== "" && log.coachReply.trim() === "";
 }
 
-/** Short stable fingerprint of what the athlete wrote (FNV-1a over the trimmed note, base 36). */
-export function noteFingerprint(log: Pick<StrengthExerciseLog, "athleteNote">): string {
-  const text = log.athleteNote.trim();
+/** Short, stable fingerprint of a trimmed text (FNV-1a + length), so "seen" maps never store the text itself. */
+export function textFingerprint(value: string): string {
+  const text = value.trim();
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
   return `${text.length.toString(36)}-${h.toString(36)}`;
+}
+
+/** Short stable fingerprint of what the athlete wrote (FNV-1a over the trimmed note, base 36). */
+export function noteFingerprint(log: Pick<StrengthExerciseLog, "athleteNote">): string {
+  return textFingerprint(log.athleteNote);
 }
 
 /** What the coach has already looked at, kept locally per device: exercise log id → note fingerprint. */
