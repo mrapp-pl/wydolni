@@ -83,6 +83,8 @@ export interface MealInput {
   fiber_g?: number | null;
   sodium_mg?: number | null;
   note?: string | null;
+  /** kiedy zjedzono (UTC ISO); brak = bez godziny */
+  eaten_at?: string | null;
 }
 
 /** Pozycja szablonu posiłku = posiłek bez dnia i pory (migawka wartości z chwili zapisu szablonu). */
@@ -212,7 +214,7 @@ function mealRow(input: MealInput): Omit<Meal, keyof BaseRow> {
     day: input.day,
     meal_type: input.meal_type,
     name: input.name.trim(),
-    eaten_at: null,
+    eaten_at: input.eaten_at ?? null,
     food_id: input.food_id ?? null,
     recipe_id: input.recipe_id ?? null,
     grams: input.grams ?? null,
