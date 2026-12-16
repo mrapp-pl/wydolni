@@ -273,7 +273,7 @@ export function ActivityDetail({ id }: { id: string }) {
           <Metric label={t("journal.stat.pace")} value={paceText(a.duration_s, a.distance_m)} unit={t("journal.unitSuffix.pace")} />
           <Metric label={t("journal.stat.avgHr")} value={num(a.avg_hr)} unit={t("journal.unitSuffix.bpm")} />
           <Metric label={t("journal.stat.maxHr")} value={num(a.max_hr)} unit={t("journal.unitSuffix.bpm")} />
-          <Metric label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} unit={t("journal.unitSuffix.meter")} hint={climb === null ? undefined : t("journal.stat.climbPerKm", { m: climb })} />
+          <Metric label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} unit={t("journal.unitSuffix.meter")} hint={climb === null ? undefined : t("journal.stat.climbPerKm", { m: formatDecimal(climb, 0) })} />
           <Metric label={t("journal.stat.cadence")} value={num(a.avg_cadence)} unit={t("journal.unitSuffix.spm")} />
           <Metric label={t("journal.stat.power")} value={num(a.avg_power)} unit={t("journal.unitSuffix.watt")} />
           {a.elapsed_s !== null && a.duration_s !== null && a.elapsed_s - a.duration_s >= 60 ? (

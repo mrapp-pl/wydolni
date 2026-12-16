@@ -151,10 +151,11 @@ describe("groupByWeek", () => {
 });
 
 describe("climbPerKm (#2218)", () => {
-  it("metry w górę na km, zaokrąglone", () => {
+  it("metry w górę na km (wzór routeGrade, 0,1)", () => {
     expect(climbPerKm(300, 5000)).toBe(60);
     expect(climbPerKm(300, 30_000)).toBe(10);
-    expect(climbPerKm(125, 10_000)).toBe(13);
+    expect(climbPerKm(125, 10_000)).toBe(12.5);
+    expect(climbPerKm(610, 9000)).toBe(67.8);
     expect(climbPerKm(0, 8000)).toBe(0);
   });
   it("null bez danych albo dla biegu krótszego niż 1 km", () => {

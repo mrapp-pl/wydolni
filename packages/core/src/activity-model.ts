@@ -3,6 +3,7 @@
 // w interwałach ma prawdziwą długość nawet wtedy, gdy auto-pauza zatrzymała zapis.
 // „Czas ruchu” liczymy osobno: odcinek między próbkami jest ruchem, gdy prędkość ≥ MOVING_SPEED_MIN.
 import { addDays, startOfWeek as weekStartOf } from "./calendar";
+import { routeGrade } from "./route-grade";
 
 export type ActivitySport = "run" | "trail_run" | "treadmill" | "walk" | "hike" | "ride" | "swim" | "strength" | "other";
 export type ActivityFormat = "fit" | "gpx" | "tcx";
@@ -469,13 +470,13 @@ export function groupByWeek<T extends { local_date: string; started_at: string; 
 }
 
 /**
- * Metry w górę na kilometr (#2218): jak pagórkowaty był bieg względem długości, liczba całkowita.
- * null bez przewyższenia, bez dystansu albo dla odcinków krótszych niż 1 km (liczba byłaby przypadkowa).
+ * Metry w górę na kilometr dla zapisanej aktywności (#2218), z tego samego wzoru co kalkulator nachylenia
+ * (`routeGrade`, dokładność 0,1). null bez przewyższenia, bez dystansu albo dla odcinków krótszych niż 1 km
+ * (liczba byłaby przypadkowa). Wyświetlanie zaokrągla aplikacja (formatDecimal).
  */
 export function climbPerKm(gainM: number | null | undefined, distanceM: number | null | undefined): number | null {
-  if (typeof gainM !== "number" || !Number.isFinite(gainM) || gainM < 0) return null;
-  if (typeof distanceM !== "number" || !Number.isFinite(distanceM) || distanceM < 1000) return null;
-  return Math.round(gainM / (distanceM / 1000));
+  if (typeof gainM !== "number" || typeof distanceM !== "number" || !Number.isFinite(distanceM) || distanceM < 1000) return null;
+  return routeGrade(distanceM / 1000, gainM)?.climbPerKm ?? null;
 }
 
 /** Pierwsze `visible` tygodni (od najnowszego) i informacja, czy są starsze — do przycisku „Pokaż wcześniejsze”. */
