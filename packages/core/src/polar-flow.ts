@@ -7,6 +7,7 @@
 
 import { warsawDateTimeToIso, warsawLocalDate } from "./activity-model";
 import { HEALTH_LIMITS, type ImportedWorkout } from "./health-import";
+import { classifyImportedWorkouts, summarizeImportClassification, type ImportClassification } from "./import-classify";
 import { sportFromKey } from "./sport-map";
 
 const SRC = "polar_export";
@@ -122,4 +123,29 @@ export function parsePolarSessions(files: ReadonlyArray<{ name: string; json: un
   }
   sessions.sort((a, b) => a.startIso.localeCompare(b.startIso));
   return { sessions, skipped };
+}
+
+/** A journal row as far as the duplicate check needs it. */
+export interface JournalRowForPolar {
+  id: string;
+  started_at: string;
+  distance_m: number | null;
+  external_id: string | null;
+}
+
+/**
+ * New / duplicate / to-check for the preview. A session already saved from Polar (same `external_id`) is a duplicate
+ * even without a distance; the rest goes through the shared start-time/distance check against the journal.
+ */
+export function classifyPolarSessions(sessions: readonly PolarSession[], journal: readonly JournalRowForPolar[]): ImportClassification {
+  const saved = new Map(journal.filter((a) => a.external_id).map((a) => [a.external_id as string, a.id]));
+  const rest = classifyImportedWorkouts(
+    sessions.filter((s) => !saved.has(s.externalId)),
+    journal.map((a) => ({ id: a.id, startedAt: a.started_at, distanceM: a.distance_m })),
+  );
+  const again = sessions
+    .filter((s) => saved.has(s.externalId))
+    .map((s) => ({ externalId: s.externalId, status: "duplicate" as const, matchId: saved.get(s.externalId) as string }));
+  const counts = { ...rest.counts, duplicate: rest.counts.duplicate + again.length };
+  return { rows: [...rest.rows, ...again], counts, summary: summarizeImportClassification(counts) };
 }
