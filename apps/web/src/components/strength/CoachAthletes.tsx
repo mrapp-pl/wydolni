@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { countAwaitingReply } from "@wydolni/core";
+import { countAwaitingReply, isModuleOn } from "@wydolni/core";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { readCoachSeenNotes } from "@/lib/strength-coach-seen";
-import { useModules } from "@/lib/modules";
+import { useModules, useModulesReady } from "@/lib/modules";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -20,7 +20,7 @@ export const ATHLETES_HREF = "/app/trener/podopieczni";
 /** Hook for the coach panel: does the coach have at least one active strength link? Null until known. */
 export function useHasStrengthAthletes(): boolean | null {
   const modules = useModules();
-  const enabled = modules?.includes("coach") ?? false;
+  const enabled = isModuleOn(modules, "coach");
   const [state, setState] = useState<boolean | null>(null);
   useEffect(() => {
     if (!enabled) return;
@@ -34,7 +34,8 @@ export function useHasStrengthAthletes(): boolean | null {
 /** List of linked athletes (coach module on). */
 export function CoachAthletes() {
   const modules = useModules();
-  const enabled = modules?.includes("coach") ?? false;
+  const ready = useModulesReady();
+  const enabled = isModuleOn(modules, "coach");
   const [state, setState] = useState<CoachAthletesState | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -44,7 +45,7 @@ export function CoachAthletes() {
     return () => { alive = false; };
   }, [enabled, tick]);
 
-  if (modules !== null && !enabled) return <Notice>{t("strength.athletes.moduleOff")}</Notice>;
+  if (ready && !enabled) return <Notice>{t("strength.athletes.moduleOff")}</Notice>;
   if (!enabled || state === null) return <p className="text-md text-muted">{t("strength.athletes.loading")}</p>;
   if (state.kind === "error") {
     return (
@@ -96,7 +97,8 @@ function NewNotesBadge({ athleteId }: { athleteId: string }) {
 /** Execution view of one linked athlete: plan versus done, notes, and the coach's reply field. */
 export function CoachAthleteExecution({ athleteId }: { athleteId: string }) {
   const modules = useModules();
-  const enabled = modules?.includes("coach") ?? false;
+  const ready = useModulesReady();
+  const enabled = isModuleOn(modules, "coach");
   const [source, setSource] = useState<ExecutionSource | null | undefined>(undefined);
   const [canEdit, setCanEdit] = useState(false);
   useEffect(() => {
@@ -107,7 +109,7 @@ export function CoachAthleteExecution({ athleteId }: { athleteId: string }) {
     return () => { alive = false; };
   }, [enabled, athleteId]);
 
-  if (modules !== null && !enabled) return <Notice>{t("strength.athletes.moduleOff")}</Notice>;
+  if (ready && !enabled) return <Notice>{t("strength.athletes.moduleOff")}</Notice>;
   if (!enabled || source === undefined) return <p className="text-md text-muted">{t("strength.athletes.loading")}</p>;
   if (source === null) return <Notice>{t("strength.athletes.noAccess")}</Notice>;
   return <StrengthExecution source={source} editorHref={canEdit ? `${ATHLETES_HREF}/${athleteId}/plan` : null} trackSeen />;
@@ -116,7 +118,8 @@ export function CoachAthleteExecution({ athleteId }: { athleteId: string }) {
 /** Plan editor of one linked athlete. Only with `strength_write`; a read-only link gets a hint and no editor. */
 export function CoachAthleteEditor({ athleteId }: { athleteId: string }) {
   const modules = useModules();
-  const enabled = modules?.includes("coach") ?? false;
+  const ready = useModulesReady();
+  const enabled = isModuleOn(modules, "coach");
   const [state, setState] = useState<{ kind: "read-only" } | { kind: "no-access" } | { kind: "ok"; scope: EditorScope } | null>(null);
   useEffect(() => {
     if (!enabled) return;
@@ -138,7 +141,7 @@ export function CoachAthleteEditor({ athleteId }: { athleteId: string }) {
     return () => { alive = false; };
   }, [enabled, athleteId]);
 
-  if (modules !== null && !enabled) return <Notice>{t("strength.athletes.moduleOff")}</Notice>;
+  if (ready && !enabled) return <Notice>{t("strength.athletes.moduleOff")}</Notice>;
   if (!enabled || state === null) return <p className="text-md text-muted">{t("strength.athletes.loading")}</p>;
   if (state.kind === "no-access") return <Notice>{t("strength.athletes.noAccess")}</Notice>;
   if (state.kind === "read-only") {
