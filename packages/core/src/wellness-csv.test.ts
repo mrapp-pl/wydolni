@@ -64,6 +64,18 @@ describe("mapWellnessCsv", () => {
   });
 });
 
+describe("steps column (#2233)", () => {
+  it("reads PL and EN headers, keeps old files working and checks the range", () => {
+    const pl = mapWellnessCsv("Data;Kroki\n2026-12-01;10500\n2026-12-02;250000\n");
+    expect(pl.records).toEqual([{ kind: "steps", source: "csv_import", id: "csv:2:steps", start: "2026-12-01T10:00:00Z", end: "2026-12-01T10:00:00Z", count: 10500 }]);
+    expect(pl.errors).toEqual([{ line: 3, reason: "out_of_range", column: "steps" }]);
+    expect(mapWellnessCsv("date,steps\n2026-12-01,8000\n").records).toHaveLength(1);
+    const old = mapWellnessCsv("data;waga kg\n2026-12-01;72,4\n");
+    expect(old.fileError).toBeNull();
+    expect(old.records.map((r) => r.kind)).toEqual(["weight"]);
+  });
+});
+
 describe("wellnessToCsv", () => {
   const rows = [
     { day: "2026-12-02", weight_kg: 72.1, sleep_minutes: 405, resting_hr: 51, hrv_ms: 66 },
@@ -72,9 +84,10 @@ describe("wellnessToCsv", () => {
   ];
 
   it("writes a BOM, the import header, decimal commas and sorted days, skipping empty days", () => {
-    const csv = wellnessToCsv(rows);
-    expect(csv.startsWith("﻿data;waga kg;sen h;tętno spoczynkowe bpm;HRV ms")).toBe(true);
-    expect(csv.trim().split("\r\n").slice(1)).toEqual(["2026-12-01;72,4;;;", "2026-12-02;72,1;6:45;51;66"]);
+    const csv = wellnessToCsv([...rows, { day: "2026-12-04", weight_kg: null, sleep_minutes: null, resting_hr: null, hrv_ms: null, steps: null }]);
+    expect(csv.startsWith("﻿data;waga kg;sen h;tętno spoczynkowe bpm;HRV ms;kroki")).toBe(true);
+    // #2233: a steps-only day is exported too
+    expect(csv.trim().split("\r\n").slice(1)).toEqual(["2026-12-01;72,4;;;;", "2026-12-02;72,1;6:45;51;66;", "2026-12-03;;;;;9000"]);
   });
 
   it("round-trips: re-import has no errors and changes nothing", () => {
@@ -84,11 +97,12 @@ describe("wellnessToCsv", () => {
     expect(result.errors).toEqual([]);
     const p = previewWellnessCsv(csv, rows);
     expect(p.errors).toEqual([]);
-    expect(p.preview.days).toBe(2);
+    expect(p.preview.days).toBe(3);
     expect(p.preview.overwrites).toEqual([]);
+    expect(p.preview.rows.find((r) => r.day === "2026-12-03")?.steps).toBe(9000);
   });
 
   it("returns only the header for an empty log", () => {
-    expect(wellnessToCsv([])).toBe("\uFEFFdata;waga kg;sen h;tętno spoczynkowe bpm;HRV ms\r\n");
+    expect(wellnessToCsv([])).toBe("\uFEFFdata;waga kg;sen h;tętno spoczynkowe bpm;HRV ms;kroki\r\n");
   });
 });
