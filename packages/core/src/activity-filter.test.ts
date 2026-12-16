@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActivitySport } from "./activity-model";
-import { filterActivities, journalQuery, periodRange, sportsInRows } from "./activity-filter";
+import { filterActivities, HILLY_MIN_CLIMB_PER_KM, journalQuery, periodRange, sportsInRows } from "./activity-filter";
 
 const row = (local_date: string, sport?: ActivitySport) => ({ local_date, sport });
 const rows = [row("2026-12-07", "run"), row("2026-11-20", "ride"), row("2026-11-10", "run"), row("2026-01-02", "strength"), row("2025-12-31", "run"), row("2026-02-02")];
@@ -69,3 +69,17 @@ describe("filterActivities text query", () => {
     expect(journalQuery("a")).toBeNull();
   });
 });
+
+describe("hilly filter (#2221)", () => {
+  const row = (id: string, km: number, gain: number | null) => ({ id, sport: "run" as const, local_date: "2026-12-10", distance_m: km * 1000, elevation_gain_m: gain });
+  const rows = [row("flat", 10, 40), row("edge", 10, 150), row("hill", 8, 400), row("noData", 10, null), row("short", 0.5, 100)];
+  it("keeps runs with at least 15 m per km; rows without elevation or under 1 km drop out", () => {
+    expect(filterActivities(rows, { hilly: true }).map((r) => r.id)).toEqual(["edge", "hill"]);
+    expect(HILLY_MIN_CLIMB_PER_KM).toBe(15);
+  });
+  it("off by default and combines with the other filters", () => {
+    expect(filterActivities(rows, {})).toHaveLength(5);
+    expect(filterActivities(rows, { hilly: true, from: "2026-12-11" })).toEqual([]);
+  });
+});
+

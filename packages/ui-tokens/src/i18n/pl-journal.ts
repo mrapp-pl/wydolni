@@ -12,6 +12,10 @@ export const plJournal = {
     period: "Okres",
     all: "Wszystkie",
     periods: { "4weeks": "4 tygodnie", year: "Ten rok", all: "Cały czas" },
+    /** Hilly runs only (#2221). */
+    terrain: "Teren",
+    hilly: "Pagórkowate",
+    hillyHint: "Pagórkowate: co najmniej {m}\u00a0m w górę na km; liczą się tylko treningi z zapisanym przewyższeniem.",
     emptyTitle: "Brak treningów dla tego filtra",
     clear: "Wyczyść filtr",
     search: "Szukaj w tytułach i notatkach",

@@ -1,6 +1,6 @@
 // Journal filter: by sport and by period. Pure, in-memory; the UI keeps the choice in component state.
 
-import type { ActivitySport } from "./activity-model";
+import { climbPerKm, type ActivitySport } from "./activity-model";
 import { addDays, isIsoDate } from "./calendar";
 import { normalizeSearchText } from "./search-text";
 
@@ -24,7 +24,12 @@ export interface ActivityFilter {
   to?: string | null;
   /** Free text matched against title and note (case- and diacritics-insensitive); under 2 characters it is ignored. */
   query?: string | null;
+  /** Only runs with at least `HILLY_MIN_CLIMB_PER_KM` m of climb per km (#2221); rows without elevation data drop out. */
+  hilly?: boolean;
 }
+
+/** "Pagórkowate" in the journal filter: metres climbed per km (via `climbPerKm` / `routeGrade`). */
+export const HILLY_MIN_CLIMB_PER_KM = 15;
 
 /** Local-date range of a period ending on `today`: last 28 days, the calendar year of `today`, or everything. */
 export function periodRange(period: JournalPeriod, today: string): { from: string | null; to: string | null } {
@@ -34,7 +39,9 @@ export function periodRange(period: JournalPeriod, today: string): { from: strin
 }
 
 /** Rows matching the sports, the inclusive date range and the text query; order is kept. */
-export function filterActivities<T extends { sport?: ActivitySport; local_date: string; title?: string | null; notes?: string | null }>(rows: readonly T[], filter: ActivityFilter): T[] {
+export function filterActivities<
+  T extends { sport?: ActivitySport; local_date: string; title?: string | null; notes?: string | null; distance_m?: number | null; elevation_gain_m?: number | null },
+>(rows: readonly T[], filter: ActivityFilter): T[] {
   const sports = filter.sports && filter.sports.length > 0 ? new Set<ActivitySport>(filter.sports) : null;
   const { from, to } = filter;
   const query = journalQuery(filter.query);
@@ -43,6 +50,7 @@ export function filterActivities<T extends { sport?: ActivitySport; local_date: 
     if (from && r.local_date < from) return false;
     if (to && r.local_date > to) return false;
     if (query && !normalizeSearchText(`${r.title ?? ""} ${r.notes ?? ""}`).includes(query)) return false;
+    if (filter.hilly && (climbPerKm(r.elevation_gain_m, r.distance_m) ?? -1) < HILLY_MIN_CLIMB_PER_KM) return false;
     return true;
   });
 }

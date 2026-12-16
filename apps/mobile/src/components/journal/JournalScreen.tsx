@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
 import { groupByWeek, sliceWeeks, weekStartOf } from "@wydolni/core/activity-model";
-import { filterActivities, journalQuery } from "@wydolni/core/activity-filter";
+import { filterActivities, HILLY_MIN_CLIMB_PER_KM, journalQuery } from "@wydolni/core/activity-filter";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
@@ -29,6 +29,7 @@ import { pickAndImport, type ConfirmMerge, type ImportResult } from "./importFil
 import { DuplicatesCard } from "./DuplicatesCard";
 import { ManualForm } from "./ManualForm";
 import { useActivities } from "./useJournal";
+import { Chips } from "@/components/nutrition/parts";
 
 const WEEKS_PER_PAGE = 8;
 
@@ -117,8 +118,10 @@ export function JournalScreen() {
   const visibleRows = useMemo(() => rows?.filter((r) => !pendingRemoval.state.pending.includes(r.id)) ?? null, [rows, pendingRemoval.state.pending]);
   // Text search over title and note (same core matcher as the web journal); kept in memory only.
   const [query, setQuery] = useState("");
-  const searching = journalQuery(query) !== null;
-  const matching = useMemo(() => (visibleRows ? filterActivities(visibleRows, { query }) : null), [visibleRows, query]);
+  // "Pagórkowate" (#2221): same core filter and threshold as the web journal.
+  const [hilly, setHilly] = useState(false);
+  const searching = journalQuery(query) !== null || hilly;
+  const matching = useMemo(() => (visibleRows ? filterActivities(visibleRows, { query, hilly }) : null), [visibleRows, query, hilly]);
   const { shown: weeks, hasMore } = sliceWeeks(matching ? groupByWeek(matching) : [], visibleWeeks);
   const removeDuplicate = (drop: ActivityRow) => {
     pendingRemoval.schedule(drop.id);
@@ -204,12 +207,29 @@ export function JournalScreen() {
             returnKeyType="search"
             clearButtonMode="while-editing"
           />
+          <Chips
+            label={t("journal.filter.terrain")}
+            options={[{ value: "hilly" as const, label: t("journal.filter.hilly") }]}
+            value={hilly ? "hilly" : null}
+            onChange={() => {
+              setHilly((h) => !h);
+              setVisibleWeeks(WEEKS_PER_PAGE);
+            }}
+          />
+          {hilly ? <AppText variant="caption" tone="muted">{t("journal.filter.hillyHint", { m: HILLY_MIN_CLIMB_PER_KM })}</AppText> : null}
           {searching ? (
             <View accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
               <AppText variant="caption" tone="muted">
                 {tp("journal.filter.shown", matching?.length ?? 0)}
               </AppText>
-              <Button label={t("journal.filter.searchClear")} variant="secondary" onPress={() => setQuery("")} />
+              <Button
+                label={t(hilly ? "journal.filter.clear" : "journal.filter.searchClear")}
+                variant="secondary"
+                onPress={() => {
+                  setQuery("");
+                  setHilly(false);
+                }}
+              />
             </View>
           ) : null}
         </View>

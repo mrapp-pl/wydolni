@@ -30,3 +30,16 @@ describe("JournalFilter", () => {
     expect(without).not.toContain('type="search"');
   });
 });
+
+describe("JournalFilter — Pagórkowate (#2221)", () => {
+  const noop = () => {};
+  it("shows the chip only with onHilly, pressed state and the threshold hint when on", () => {
+    expect(renderToStaticMarkup(<JournalFilter sports={["run"]} sport={null} period="all" shown={5} onSport={noop} onPeriod={noop} />)).not.toContain("Pagórkowate");
+    const off = renderToStaticMarkup(<JournalFilter sports={["run"]} sport={null} period="all" shown={5} onSport={noop} onPeriod={noop} hilly={false} onHilly={noop} />);
+    expect(off).toContain("Pagórkowate");
+    expect(off).not.toContain("w górę na km");
+    const on = renderToStaticMarkup(<JournalFilter sports={["run"]} sport={null} period="all" shown={2} onSport={noop} onPeriod={noop} hilly onHilly={noop} />);
+    expect(on).toMatch(/aria-pressed="true"[^>]*>Pagórkowate/);
+    expect(on).toContain("co najmniej 15");
+  });
+});
