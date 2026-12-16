@@ -247,6 +247,10 @@ export const plSettings = {
     },
     polarImport: {
       title: "Import z Polar Flow: treningi",
+      leadPhone: "Rozpakuj eksport konta Polar Flow i wybierz pliki training-session-….json zapisane w telefonie. Pliki są czytane w telefonie i nigdzie nie wysyłane, a kopia robocza jest od razu usuwana. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia. Zapisujemy podsumowanie treningu (czas, dystans, tętno), bez trasy.",
+      choosePhone: "Wybierz pliki",
+      phoneZip: "Na telefonie nie otwieramy archiwów ZIP ({names}). Rozpakuj eksport i wybierz pliki training-session-….json.",
+      phoneTooBig: "Pominęliśmy zbyt duże pliki ({names}) — limit na telefonie to 20 MB na plik i 50 MB łącznie.",
       lead: "Wybierz archiwum ZIP z eksportu konta Polar Flow albo pliki training-session-….json. Plik jest czytany w tej przeglądarce i nigdzie nie wysyłany. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia. Zapisujemy podsumowanie treningu (czas, dystans, tętno), bez trasy.",
       choose: "Wybierz plik",
       tooBig: "Archiwum jest za duże (limit: 200 MB).",

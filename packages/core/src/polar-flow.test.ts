@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyImportedWorkouts } from "./import-classify";
-import { isPolarSessionFile, parsePolarSessions, polarDurationSeconds } from "./polar-flow";
+import { classifyPolarSessions, isPolarSessionFile, parsePolarSessions, polarDurationSeconds } from "./polar-flow";
 
 // Hand-written fixtures in the shape of Polar Flow's account export (never a real person's data).
 const run = {
@@ -88,5 +88,15 @@ describe("review fixes on #2150", () => {
   it("numbers as durations: seconds up to 48 h, milliseconds above", () => {
     expect(polarDurationSeconds(150_000)).toBe(150_000);
     expect(polarDurationSeconds(3_600_000)).toBe(3600);
+  });
+});
+
+describe("classifyPolarSessions", () => {
+  it("a session already saved from Polar is a duplicate even without a distance; others go through the shared check", () => {
+    const { sessions } = parsePolarSessions([{ name: "training-session-a.json", json: run }, { name: "training-session-b.json", json: gym }]);
+    const c = classifyPolarSessions(sessions, [{ id: "g1", started_at: "2026-12-02T17:00:00.000Z", distance_m: null, external_id: "polar:2026-12-02T17:00:00.000Z" }]);
+    expect(c.counts).toEqual({ new: 1, duplicate: 1, conflict: 0 });
+    expect(c.rows.find((r) => r.externalId.includes("12-02"))).toMatchObject({ status: "duplicate", matchId: "g1" });
+    expect(c.summary).toContain("1 nowy");
   });
 });

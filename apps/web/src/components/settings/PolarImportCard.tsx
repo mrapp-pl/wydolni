@@ -2,8 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import { extractZipEntry, listZipEntries } from "@wydolni/core/activity-zip";
-import { classifyImportedWorkouts, importableExternalIds, summarizeImportClassification, type ImportClassification } from "@wydolni/core/import-classify";
-import { isPolarSessionFile, parsePolarSessions, POLAR_MAX_FILE_BYTES, type PolarSession } from "@wydolni/core/polar-flow";
+import { importableExternalIds, type ImportClassification } from "@wydolni/core/import-classify";
+import { classifyPolarSessions, isPolarSessionFile, parsePolarSessions, POLAR_MAX_FILE_BYTES, type PolarSession } from "@wydolni/core/polar-flow";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { browserInflateRaw } from "@/components/journal/batch-import";
@@ -56,21 +56,6 @@ async function sessionFiles(files: File[]): Promise<Array<{ name: string; json: 
   return out;
 }
 
-/**
- * A session already saved from Polar (same `external_id`) is a duplicate even without a distance; the rest goes
- * through the shared start-time/distance check against the journal.
- */
-function classify(sessions: PolarSession[], journal: ReadonlyArray<{ id: string; started_at: string; distance_m: number | null; external_id: string | null }>): ImportClassification {
-  const saved = new Map(journal.filter((a) => a.external_id).map((a) => [a.external_id!, a.id]));
-  const rest = classifyImportedWorkouts(
-    sessions.filter((s) => !saved.has(s.externalId)),
-    journal.map((a) => ({ id: a.id, startedAt: a.started_at, distanceM: a.distance_m })),
-  );
-  const again = sessions.filter((s) => saved.has(s.externalId)).map((s) => ({ externalId: s.externalId, status: "duplicate" as const, matchId: saved.get(s.externalId)! }));
-  const counts = { ...rest.counts, duplicate: rest.counts.duplicate + again.length };
-  return { rows: [...rest.rows, ...again], counts, summary: summarizeImportClassification(counts) };
-}
-
 /** Polar Flow account export → preview (new / duplicate / to check) → save the new ones as summaries (#2150). */
 export function PolarImportCard() {
   const repo = useMemo(() => createActivitiesRepo(getStore()), []);
@@ -87,7 +72,7 @@ export function PolarImportCard() {
         return;
       }
       const journal = await repo.list();
-      setState({ kind: "preview", sessions, classification: classify(sessions, journal), skipped: skipped.length });
+      setState({ kind: "preview", sessions, classification: classifyPolarSessions(sessions, journal), skipped: skipped.length });
     } catch (error) {
       setState({ kind: "error", message: t(error instanceof Error && error.message === "too_big" ? `${P}.tooBig` : `${P}.unreadable`) });
     }
