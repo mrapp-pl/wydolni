@@ -15,7 +15,7 @@ import type { DayData, Repos } from "./model";
 import { foodLabel } from "./model";
 import { Select } from "./ui";
 
-type Props = { data: DayData; repos: Repos; mealType: MealType; onSaved: () => void };
+type Props = { data: DayData; repos: Repos; mealType: MealType; /** Time from the parent form (#2199); null = none. */ eatenAt?: string | null; onSaved: () => void };
 type Item = { key: string; kind: "food"; food: Food; share: PlateShare } | { key: string; kind: "off"; food: OffFood; share: PlateShare };
 
 export const PLATE_MAX_ITEMS = 4;
@@ -25,7 +25,7 @@ export const PLATE_MAX_ITEMS = 4;
  * there is (less / usual / more). `splitPlate` from `@wydolni/core` turns that into whole grams; each can be corrected.
  * Nothing is saved until the user confirms. Not a nested form: buttons are `type="button"`.
  */
-export function PlateMealPanel({ data, repos, mealType, onSaved }: Props) {
+export function PlateMealPanel({ data, repos, mealType, eatenAt = null, onSaved }: Props) {
   const [items, setItems] = useState<Item[]>([]);
   const [plateText, setPlateText] = useState("");
   const [tareText, setTareText] = useState("");
@@ -75,7 +75,7 @@ export function PlateMealPanel({ data, repos, mealType, onSaved }: Props) {
         const food = item.kind === "food" ? item.food : await repos.nutrition.addFood(offToFoodInput(item.food));
         const entry = foodEntry(food, grams, "g");
         if (!entry) continue;
-        await repos.nutrition.addMeal({ day: data.day, meal_type: mealType, name: food.name, ...entry });
+        await repos.nutrition.addMeal({ day: data.day, meal_type: mealType, eaten_at: eatenAt, name: food.name, ...entry });
         count += 1;
       }
       setStatus(tp("nutrition.add.plateMode.added", count));

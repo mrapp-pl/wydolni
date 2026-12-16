@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { approxDuration } from "@wydolni/core/time";
+import { mealTimeField, mealTimeToIso } from "@wydolni/core/meal-time";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
 import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
@@ -50,8 +51,11 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const [fat, setFat] = useState(meal.fat_g === null ? "" : fmt(meal.fat_g).replace(/\s/g, ""));
   const [servingsText, setServingsText] = useState(fmt(meal.servings ?? 1).replace(/\s/g, ""));
   const [dayText, setDayText] = useState(meal.day);
+  const [timeText, setTimeText] = useState(() => mealTimeField(meal.eaten_at, meal.day));
   const [tried, setTried] = useState(false);
   const day = parseMealDay(dayText);
+  // Time follows the chosen day (#2199); empty = no time, unreadable = error.
+  const eatenAt = mealTimeToIso(day ?? meal.day, timeText);
   const isRecipe = !food && meal.recipe_id !== null;
   const sv = readNumber(servingsText, 0.1, 50);
   const p = readNumber(protein, 0, 1000);
@@ -65,8 +69,8 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
 
   async function save() {
     setTried(true);
-    if (!day) return;
-    const base = { ...mealToItem(meal), day, meal_type: mealType };
+    if (!day || eatenAt === undefined) return;
+    const base = { ...mealToItem(meal), day, meal_type: mealType, eaten_at: eatenAt };
     let write: () => Promise<unknown>;
     if (food) {
       if (!entry) return;
@@ -104,6 +108,16 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
         onChangeText={setDayText}
         autoCapitalize="none"
         error={tried && !day ? t("nutrition.meals.dayInvalid") : undefined}
+      />
+      <Field
+        label={t("nutrition.add.time")}
+        marker="optional"
+        numeric
+        keyboardType="numbers-and-punctuation"
+        placeholder={t("nutrition.add.timePlaceholder")}
+        value={timeText}
+        onChangeText={setTimeText}
+        error={tried && eatenAt === undefined ? t("nutrition.add.timeInvalid") : undefined}
       />
       {food ? (
         <>

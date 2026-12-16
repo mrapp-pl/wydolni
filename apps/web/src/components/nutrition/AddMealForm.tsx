@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
+import { defaultMealTime, mealTimeToIso } from "@wydolni/core/meal-time";
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
@@ -45,6 +46,10 @@ type Picked = { kind: "food"; food: Food } | { kind: "off"; food: OffFood } | nu
 export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }: Props) {
   const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
   const [typeTouched, setTypeTouched] = useState(false);
+  // Optional eating time (#2199): now when logging for today, empty for another day; stored as `eaten_at`.
+  const [timeText, setTimeText] = useState(() => defaultMealTime(data.day));
+  const eatenAt = mealTimeToIso(data.day, timeText);
+  const timeError = eatenAt === undefined ? t("nutrition.add.timeInvalid") : undefined;
   const [templateScale, setTemplateScale] = useState(1);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -135,17 +140,19 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
     const day = data.day;
     // Panel „Opis lub zdjęcie” zapisuje sam (po zatwierdzeniu listy); Enter w jego polach nie dodaje posiłku.
     if (source === "ai" || source === "line" || source === "plate") return;
+    if (eatenAt === undefined) return;
+    const eaten_at = eatenAt;
     if (source === "search") {
       if (picked?.kind === "food") {
         if (!amount.entry) return;
-        await repos.nutrition.addMeal({ day, meal_type: mealType, name: picked.food.name, ...amount.entry });
+        await repos.nutrition.addMeal({ day, meal_type: mealType, eaten_at, name: picked.food.name, ...amount.entry });
         done(picked.food.name, amount.entry.kcal);
       } else if (picked?.kind === "off") {
         if (offGrams.value === null) return;
         const saved = await repos.nutrition.addFood(offToFoodInput(picked.food));
         const entry = foodEntry(saved, offGrams.value, "g");
         if (!entry) return;
-        await repos.nutrition.addMeal({ day, meal_type: mealType, name: saved.name, ...entry });
+        await repos.nutrition.addMeal({ day, meal_type: mealType, eaten_at, name: saved.name, ...entry });
         done(saved.name, entry.kcal);
       }
     } else if (source === "recipe") {
@@ -153,6 +160,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       await repos.nutrition.addMeal({
         day,
         meal_type: mealType,
+        eaten_at,
         name: recipe.name,
         recipe_id: recipe.id,
         servings: servings.value,
@@ -167,6 +175,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       await repos.nutrition.addMeal({
         day,
         meal_type: mealType,
+        eaten_at,
         name,
         kcal: quickChecks.kcal.value ?? 0,
         protein_g: quickChecks.protein.value,
@@ -209,21 +218,33 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
 
   return (
     <form onSubmit={(e) => void submit(e)} onKeyDown={onFormKeyDown} className="flex flex-col gap-4 rounded-control border border-line p-4" aria-label={t("nutrition.add.title")} noValidate>
-      <Select
-        label={t("nutrition.add.mealType")}
-        value={mealType}
-        onChange={(e) => {
-          setTypeTouched(true);
-          setMealType(e.target.value as MealType);
-        }}
-        className="max-w-xs"
-      >
-        {MEAL_TYPES.map((type) => (
-          <option key={type} value={type}>
-            {t(`nutrition.meals.types.${type}`)}
-          </option>
-        ))}
-      </Select>
+      <div className="flex flex-wrap items-start gap-4">
+        <Select
+          label={t("nutrition.add.mealType")}
+          value={mealType}
+          onChange={(e) => {
+            setTypeTouched(true);
+            setMealType(e.target.value as MealType);
+          }}
+          className="w-full max-w-xs"
+        >
+          {MEAL_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {t(`nutrition.meals.types.${type}`)}
+            </option>
+          ))}
+        </Select>
+        <Field
+          label={t("nutrition.add.time")}
+          type="time"
+          numeric
+          value={timeText}
+          onChange={(e) => setTimeText(e.target.value)}
+          hint={t("nutrition.add.timeHint")}
+          error={timeError}
+          className="w-full max-w-xs"
+        />
+      </div>
 
       <Segmented
         label={t("nutrition.add.source")}
@@ -238,13 +259,13 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
 
       {source === "ai" && aiEnabled ? (
         <ConsentGate purpose="ai_features">
-          <AiMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} />
+          <AiMealPanel data={data} repos={repos} mealType={mealType} eatenAt={eatenAt ?? null} onSaved={onSaved} />
         </ConsentGate>
       ) : null}
 
-      {source === "line" ? <LineMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} /> : null}
+      {source === "line" ? <LineMealPanel data={data} repos={repos} mealType={mealType} eatenAt={eatenAt ?? null} onSaved={onSaved} /> : null}
 
-      {source === "plate" ? <PlateMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} /> : null}
+      {source === "plate" ? <PlateMealPanel data={data} repos={repos} mealType={mealType} eatenAt={eatenAt ?? null} onSaved={onSaved} /> : null}
 
       {source === "search" ? (
         picked ? (

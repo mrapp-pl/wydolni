@@ -4,6 +4,7 @@
 // Dodatkowo dwie kolekcje tylko lokalne (bez tabeli w bazie — do decyzji przy podłączaniu Supabase):
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
+import { warsawLocalDate } from "@wydolni/core/activity-model";
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import type { AmountUnit } from "@wydolni/core/meals";
@@ -83,6 +84,11 @@ export interface MealInput {
   fiber_g?: number | null;
   sodium_mg?: number | null;
   note?: string | null;
+  /**
+   * When the meal was eaten (ISO instant, from the form's „Godzina", #2199). Stored only when it falls on `day` in
+   * Warsaw time (a copy to another day never carries a wrong time). `undefined` in `updateMeal` keeps the stored time.
+   */
+  eaten_at?: string | null;
 }
 
 /** Pozycja szablonu posiłku = posiłek bez dnia i pory (migawka wartości z chwili zapisu szablonu). */
@@ -206,13 +212,20 @@ export function rankFoods<T extends { name: string; brand?: string | null; alias
     .map((s) => s.food);
 }
 
+/** The meal's time if it is a real instant on the meal's own Warsaw day, otherwise null. */
+function eatenAtOnDay(input: Pick<MealInput, "day" | "eaten_at">): string | null {
+  const at = input.eaten_at;
+  if (!at || !Number.isFinite(Date.parse(at))) return null;
+  return warsawLocalDate(at) === input.day ? new Date(at).toISOString() : null;
+}
+
 function mealRow(input: MealInput): Omit<Meal, keyof BaseRow> {
   return {
     user_id: LOCAL_USER_ID,
     day: input.day,
     meal_type: input.meal_type,
     name: input.name.trim(),
-    eaten_at: null,
+    eaten_at: eatenAtOnDay(input),
     food_id: input.food_id ?? null,
     recipe_id: input.recipe_id ?? null,
     grams: input.grams ?? null,
@@ -350,8 +363,9 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
 
     /** Edycja wpisu: nowe wartości (np. inna ilość albo pora) zastępują migawkę. */
     updateMeal(id: string, input: MealInput) {
-      const { user_id: _owner, ...row } = mealRow(input);
-      return meals.update(id, row);
+      const { user_id: _owner, eaten_at, ...row } = mealRow(input);
+      // a form that does not send a time keeps the stored one (#2199)
+      return meals.update(id, input.eaten_at === undefined ? row : { ...row, eaten_at });
     },
 
     removeMeal(id: string) {
