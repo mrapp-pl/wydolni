@@ -27,7 +27,8 @@ export interface YearReview {
   hours: number;
   elevationM: number;
   activeDays: number;
-  longestRun: { km: number; date: string } | null;
+  /** `id` (#2226) only for opening the run inside the app; null when the source row has no id */
+  longestRun: { km: number; date: string; id: string | null } | null;
   /** the run with the most climbing that year (#2223); ties → the earlier one; null without elevation data */
   biggestClimb: { gainM: number; date: string; id: string | null } | null;
   /** miesiąc 1–12 z największą liczbą km biegu */
@@ -82,7 +83,7 @@ export function yearReview(activities: readonly YearActivity[], year: number): Y
     hours: round1(inYear.reduce((s, a) => s + Math.max(0, a.durationS), 0) / 3600),
     elevationM: Math.round(inYear.reduce((s, a) => s + (a.elevationGainM ?? 0), 0)),
     activeDays: new Set(inYear.map((a) => a.date)).size,
-    longestRun: longest ? { km: round1(longest.distanceKm), date: longest.date } : null,
+    longestRun: longest ? { km: round1(longest.distanceKm), date: longest.date, id: longest.id ?? null } : null,
     biggestClimb: climb ? { gainM: Math.round(climb.elevationGainM ?? 0), date: climb.date, id: climb.id ?? null } : null,
     bestMonth: runs.length > 0 ? { month: bestIdx + 1, km: round1(monthlyKm[bestIdx]!) } : null,
     monthlyKm: monthlyKm.map(round1),
