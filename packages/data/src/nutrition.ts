@@ -5,6 +5,7 @@
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
+import { normalizeBarcode } from "@wydolni/core/own-food";
 import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import type { AmountUnit } from "@wydolni/core/meals";
 import type { MealTimeSample } from "@wydolni/core/meal-type-habits";
@@ -420,6 +421,13 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       );
       const all = ranked.flatMap((r) => (r.foodId ? [byId.get(r.foodId)!] : []));
       return all.length >= EAT_AGAIN_MIN ? all.slice(0, limit) : [];
+    },
+
+    /** Own product with this barcode (EAN/UPC compared in canonical form), so a known code needs no network. */
+    async foodByBarcode(code: string): Promise<Food | null> {
+      const wanted = normalizeBarcode(code);
+      if (wanted === null) return null;
+      return (await foods.list((f) => f.owner_id === LOCAL_USER_ID && normalizeBarcode(f.barcode) === wanted))[0] ?? null;
     },
 
     /** Ostatnio jedzone własne produkty (najnowsze najpierw, bez powtórzeń, tylko istniejące). */

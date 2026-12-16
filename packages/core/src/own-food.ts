@@ -86,3 +86,77 @@ export function ownFoodFromForm(form: OwnFoodForm): OwnFoodResult {
     },
   };
 }
+
+// ---------- product from a package label (#2163) ----------
+
+/**
+ * A scanned or typed barcode in one canonical form: digits only, valid GTIN check digit, UPC-A (12 digits) as EAN-13
+ * with a leading zero, GTIN-14 with a leading zero as EAN-13. EAN-8 stays 8 digits. Anything else → null.
+ */
+export function normalizeBarcode(raw: string | null | undefined): string | null {
+  const digits = (raw ?? "").replace(/\s|-/g, "");
+  if (!/^\d+$/.test(digits)) return null;
+  let code = digits;
+  if (code.length === 12) code = `0${code}`;
+  if (code.length === 14 && code.startsWith("0")) code = code.slice(1);
+  if (code.length !== 8 && code.length !== 13 && code.length !== 14) return null;
+  // GTIN check digit: from the right (without the check digit), weights 3,1,3,1…
+  const body = code.slice(0, -1);
+  let sum = 0;
+  for (let i = 0; i < body.length; i++) sum += Number(body[body.length - 1 - i]) * (i % 2 === 0 ? 3 : 1);
+  return (10 - (sum % 10)) % 10 === Number(code[code.length - 1]) ? code : null;
+}
+
+export type LabelBasis = "100g" | "portion";
+export interface LabelForm extends OwnFoodForm {
+  /** whether the label numbers are per 100 g or per portion */
+  basis: LabelBasis;
+  /** portion weight in grams (required with `basis: "portion"`) */
+  portion?: string;
+  barcode?: string;
+}
+export type LabelField = OwnFoodField | "portion" | "barcode";
+export type LabelResult =
+  | { ok: true; values: OwnFoodValues & { barcode: string | null } }
+  | { ok: false; errors: Partial<Record<LabelField, OwnFoodError>> };
+
+const toPer100 = (text: string | undefined, factor: number): string => {
+  const s = (text ?? "").trim().replace(/\s/g, "").replace(",", ".");
+  if (s === "" || !/^\d+(\.\d+)?$/.test(s)) return text ?? "";
+  return String(Math.round(Number(s) * factor * 10) / 10);
+};
+
+/**
+ * Own food from a package label: values per 100 g, or per portion with the portion weight (converted to 100 g, the
+ * portion kept as `serving_g`). Same ranges as the own-food form, checked after the conversion; the barcode must be
+ * a valid EAN/UPC when given. Empty optional fields stay empty (never zero).
+ */
+export function ownFoodFromLabel(form: LabelForm): LabelResult {
+  const errors: Partial<Record<LabelField, OwnFoodError>> = {};
+  let factor = 1;
+  let portion: string | undefined = form.serving;
+  if (form.basis === "portion") {
+    const p = (form.portion ?? "").trim().replace(/\s/g, "").replace(",", ".");
+    if (p === "") errors.portion = "required";
+    else if (!/^\d+(\.\d+)?$/.test(p)) errors.portion = "number";
+    else if (Number(p) < OWN_FOOD_RANGES.serving.min || Number(p) > OWN_FOOD_RANGES.serving.max) errors.portion = "range";
+    else {
+      factor = 100 / Number(p);
+      portion = p;
+    }
+  }
+  const barcodeText = (form.barcode ?? "").trim();
+  const barcode = barcodeText === "" ? null : normalizeBarcode(barcodeText);
+  if (barcodeText !== "" && barcode === null) errors.barcode = "number";
+  const r = ownFoodFromForm({
+    ...form,
+    kcal: errors.portion ? form.kcal : toPer100(form.kcal, factor),
+    protein: errors.portion ? form.protein : toPer100(form.protein, factor),
+    carbs: errors.portion ? form.carbs : toPer100(form.carbs, factor),
+    fat: errors.portion ? form.fat : toPer100(form.fat, factor),
+    serving: portion,
+  });
+  if (!r.ok) Object.assign(errors, r.errors);
+  if (Object.keys(errors).length > 0 || !r.ok) return { ok: false, errors };
+  return { ok: true, values: { ...r.values, barcode } };
+}
