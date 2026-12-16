@@ -36,7 +36,7 @@ export interface FuelDayInput {
   /** zapisane na ten dzień; null / brak posiłków = nie logowano */
   logged: FuelLogged | null;
   target: FuelTarget;
-  /** a strength session that day (strength module on): protein is judged even on an easy or rest day */
+  /** a COMPLETED strength session that day (strength module on): protein is judged even on an easy or rest day */
   strength?: boolean;
 }
 
@@ -66,8 +66,6 @@ export interface FuelWeek {
   /** dni ciężkie, w których węglowodany albo białko są `low` */
   lowDays: number;
   unknownDays: number;
-  /** assessed days with a strength session (`strength` or `both`), counted apart from hard runs */
-  strengthDays: number;
 }
 
 export function fuelTargetFromMacros(macros: { carbsRangeG: { min: number }; proteinG: number }): FuelTarget {
@@ -121,7 +119,6 @@ export function fuelCheck(days: readonly FuelDayInput[]): FuelWeek {
     assessed: results.length - unknownDays,
     lowDays: results.filter((r) => r.carbs.status === "low" || r.protein.status === "low").length,
     unknownDays,
-    strengthDays: results.filter((r) => r.focus !== "hardRun" && r.carbs.status !== "unknown").length,
   };
 }
 

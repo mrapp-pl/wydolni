@@ -611,9 +611,9 @@ export const plNutrition = {
     fuel: {
       title: "Paliwo na ważne dni",
       line: "{day} ({kind}): węglowodany {carbs}, białko {protein}",
-      /** strength session only (#2104): protein is what is checked; carbs are not judged */
-      lineStrength: "{day} (siłownia): białko {protein}",
-      lineBoth: "{day} ({kind} + siłownia): węglowodany {carbs}, białko {protein}",
+      /** completed strength session only (#2104): protein is what is checked; carbs are not judged. Planned or unfinished sessions are not counted. */
+      lineStrength: "{day} (ukończony trening siłowy): białko {protein}",
+      lineBoth: "{day} ({kind} + ukończony trening siłowy): węglowodany {carbs}, białko {protein}",
       amount: "{logged} z {target} g",
       none: "brak zapisu",
       ok: "w normie",
@@ -624,6 +624,11 @@ export const plNutrition = {
       allOk: "Zapisane jedzenie na ważne dni treningowe pokrywa cel.",
     },
     observations: "Obserwacje z tego tygodnia",
+    /** `mealGapObservation`: the user's own days that missed the target vs the rest, per meal; never a verdict. */
+    mealGap: {
+      under: "Najwięcej brakuje w posiłku „{meal}”: średnio {kcal} kcal mniej niż w dni na celu (z {days} dni).",
+      over: "Najwięcej ponad cel w posiłku „{meal}”: średnio {kcal} kcal więcej niż w dni na celu (z {days} dni).",
+    },
     obs: {
       VOLUME_UP: "Biegowych km o {pct}% więcej niż tydzień wcześniej ({km} km wobec {prevKm} km)",
       VOLUME_DOWN: "Biegowych km o {pct}% mniej niż tydzień wcześniej ({km} km wobec {prevKm} km)",

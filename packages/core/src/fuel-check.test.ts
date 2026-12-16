@@ -131,7 +131,7 @@ describe("fuelCheck on strength days (#2104)", () => {
   it("judges only protein on a strength-only day; carbs stay neutral", () => {
     const w = fuelCheck([day({ kind: "easy", strength: true, logged: { kcal: 1900, carbsG: 120, proteinG: 80 } })]);
     expect(w.days[0]).toMatchObject({ focus: "strength", carbs: { status: "skip", gapG: 0 }, protein: { status: "low", gapG: 40 }, reasons: ["protein-low"] });
-    expect(w).toMatchObject({ assessed: 1, lowDays: 1, strengthDays: 1 });
+    expect(w).toMatchObject({ assessed: 1, lowDays: 1 });
     const rows = fuelRows(w);
     expect(rows[0]).toMatchObject({ focus: "strength", status: "low", hints: ["protein"], carbs: { judged: false } });
     expect(fuelHintKey(rows)).toBe("hintProtein");
@@ -143,12 +143,11 @@ describe("fuelCheck on strength days (#2104)", () => {
   it("a hard run and a strength session on the same day judge both nutrients", () => {
     const w = fuelCheck([day({ kind: "quality", strength: true, logged: { kcal: 2400, carbsG: 250, proteinG: 130 } })]);
     expect(w.days[0]).toMatchObject({ focus: "both", carbs: { status: "low" }, protein: { status: "ok" }, reasons: ["carbs-low"] });
-    expect(w.strengthDays).toBe(1);
   });
   it("no logged food on a strength day: no verdict", () => {
     const w = fuelCheck([day({ kind: "easy", strength: true, logged: null })]);
     expect(w.days[0]).toMatchObject({ focus: "strength", reasons: ["not-logged"], protein: { status: "unknown" } });
-    expect(w).toMatchObject({ assessed: 0, unknownDays: 1, strengthDays: 0 });
+    expect(w).toMatchObject({ assessed: 0, unknownDays: 1 });
     expect(fuelRows(w)).toEqual([]);
   });
   it("an easy day without a strength session is still skipped", () => {
