@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
-import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
+import { filterActivities, HILLY_MIN_CLIMB_PER_KM, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
@@ -81,8 +81,9 @@ export function JournalScreen() {
   const [sport, setSport] = useState<ActivitySport | null>(null);
   const [period, setPeriod] = useState<JournalPeriod>("all");
   const [query, setQuery] = useState("");
-  const filtered = rows ? filterActivities(rows, { sports: sport ? [sport] : [], query, ...periodRange(period, todayLocal()) }) : [];
-  const filterActive = sport !== null || period !== "all" || journalQuery(query) !== null;
+  const [hilly, setHilly] = useState(false);
+  const filtered = rows ? filterActivities(rows, { sports: sport ? [sport] : [], query, hilly, ...periodRange(period, todayLocal()) }) : [];
+  const filterActive = sport !== null || period !== "all" || hilly || journalQuery(query) !== null;
   const allWeeks = rows ? groupByWeek(filtered) : [];
   const [visibleWeeks, setVisibleWeeks] = useState(WEEKS_PER_PAGE);
   const [revealed, setRevealed] = useState(0);
@@ -185,13 +186,13 @@ export function JournalScreen() {
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
         <WeekEffortCard repo={repo} profile={profileRepo} rows={rows} today={todayLocal()} />
-        <JournalFilter sports={sportsInRows(rows)} sport={sport} period={period} shown={filtered.length} query={query} onQuery={(v) => { setQuery(v); resetPaging(); }} onSport={(v) => { setSport(v); resetPaging(); }} onPeriod={(v) => { setPeriod(v); resetPaging(); }} />
+        <JournalFilter sports={sportsInRows(rows)} sport={sport} period={period} shown={filtered.length} query={query} onQuery={(v) => { setQuery(v); resetPaging(); }} onSport={(v) => { setSport(v); resetPaging(); }} onPeriod={(v) => { setPeriod(v); resetPaging(); }} hilly={hilly} onHilly={(v) => { setHilly(v); resetPaging(); }} />
         {filtered.length === 0 && filterActive ? (
           <Card>
             <EmptyState
               title={t("journal.filter.emptyTitle")}
               icon="journal"
-              text={t("journal.filter.empty")}
+              text={hilly ? t("journal.filter.emptyHilly", { min: HILLY_MIN_CLIMB_PER_KM }) : t("journal.filter.empty")}
               action={
                 <Button
                   size="sm"
@@ -200,6 +201,7 @@ export function JournalScreen() {
                     setSport(null);
                     setPeriod("all");
                     setQuery("");
+                    setHilly(false);
                     resetPaging();
                   }}
                 >
@@ -253,6 +255,8 @@ export function JournalFilter({
   onQuery,
   onSport,
   onPeriod,
+  hilly,
+  onHilly,
 }: {
   sports: readonly ActivitySport[];
   sport: ActivitySport | null;
@@ -263,6 +267,9 @@ export function JournalFilter({
   onQuery?: (q: string) => void;
   onSport: (s: ActivitySport | null) => void;
   onPeriod: (p: JournalPeriod) => void;
+  /** "Pagórkowate" toggle (#2221); omit `onHilly` to hide it. */
+  hilly?: boolean;
+  onHilly?: (on: boolean) => void;
 }) {
   const showSports = sports.length > 1;
   return (
@@ -303,6 +310,16 @@ export function JournalFilter({
           </FilterChip>
         ))}
       </div>
+      {onHilly ? (
+        <div role="group" aria-label={t("journal.filter.terrain")} className="flex flex-wrap items-center gap-2">
+          <FilterChip pressed={hilly === true} onClick={() => onHilly(!hilly)} aria-describedby="journal-hilly-hint">
+            {t("journal.filter.hilly")}
+          </FilterChip>
+          <span id="journal-hilly-hint" className="text-sm text-muted">
+            {t("journal.filter.hillyHint", { min: HILLY_MIN_CLIMB_PER_KM })}
+          </span>
+        </div>
+      ) : null}
       <p role="status" className="sr-only">
         {tp("journal.filter.shown", shown)}
       </p>

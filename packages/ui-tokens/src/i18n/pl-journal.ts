@@ -18,6 +18,10 @@ export const plJournal = {
     searchPlaceholder: "np. zawody, kontuzja, trasa",
     searchClear: "Wyczyść wyszukiwanie",
     empty: "Zmień sport, okres albo szukaną frazę, żeby zobaczyć treningi.",
+    terrain: "Teren",
+    hilly: "Pagórkowate",
+    hillyHint: "Co najmniej {min} m w górę na kilometr.",
+    emptyHilly: "Pagórkowate są treningi z co najmniej {min} m w górę na kilometr. Liczą się tylko te z zapisanym przewyższeniem i dystansem (np. z pliku FIT lub GPX).",
     shown: { one: "Pokazano {count} trening.", few: "Pokazano {count} treningi.", many: "Pokazano {count} treningów.", other: "Pokazano {count} treningu." },
   },
   week: {
