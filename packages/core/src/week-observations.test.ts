@@ -514,10 +514,22 @@ describe("longRunJump (#2186)", () => {
     expect(R.longRunJumpPct).toBe(0.25);
   });
 
-  it("trendsObservations passes race dates through", () => {
+  it("trendsObservations uses single runs (not day totals) and passes race dates through", () => {
     const run = (date: string, distanceKm: number) => ({ date, distanceKm, durationS: distanceKm * 360 });
     const runs = [...history.map((h) => run(h.date, h.distanceKm)), run("2026-12-10", 8), run("2026-12-12", 8), run("2026-12-14", 24)];
-    expect(trendsObservations({ days: [], runs, today }).map((o) => o.rule)).toContain("LONG_RUN_JUMP");
-    expect(trendsObservations({ days: [], runs, today, raceDates: ["2026-12-14"] }).map((o) => o.rule)).not.toContain("LONG_RUN_JUMP");
+    const singleRuns = runs.map(({ date, distanceKm }) => ({ date, distanceKm }));
+    expect(trendsObservations({ days: [], runs, today, singleRuns }).map((o) => o.rule)).toContain("LONG_RUN_JUMP");
+    expect(trendsObservations({ days: [], runs, today, singleRuns, raceDates: ["2026-12-14"] }).map((o) => o.rule)).not.toContain("LONG_RUN_JUMP");
+    // without per-run data the note stays silent (day totals could merge two runs)
+    expect(trendsObservations({ days: [], runs, today }).map((o) => o.rule)).not.toContain("LONG_RUN_JUMP");
+  });
+
+  it("two runs on one day are not one long run (review on #2186)", () => {
+    const run = (date: string, distanceKm: number) => ({ date, distanceKm, durationS: distanceKm * 360 });
+    // day total 24 km on 14 Dec, but it was 12 km in the morning + 12 km in the evening
+    const dayTotals = [...history.map((h) => run(h.date, h.distanceKm)), run("2026-12-10", 8), run("2026-12-12", 8), run("2026-12-14", 24)];
+    const singleRuns = [...history, r("2026-12-10", 8), r("2026-12-12", 8), r("2026-12-14", 12), r("2026-12-14", 12)];
+    expect(trendsObservations({ days: [], runs: dayTotals, today, singleRuns }).map((o) => o.rule)).not.toContain("LONG_RUN_JUMP");
+    expect(longRunJump(singleRuns, today)).toBeNull();
   });
 });

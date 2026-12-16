@@ -11,6 +11,7 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { trendsObservations } from "@wydolni/core/week-observations";
+import { deltasForModules, observationsForModules, trendsCardVisible, type TrendsCard } from "@wydolni/core/trends-modules";
 import { weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
@@ -22,6 +23,7 @@ import { space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { store } from "@/lib/data";
+import { useModules } from "@/lib/modules";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { WeekLoadIntakeCard } from "@/components/goals/WeekLoadIntakeCard";
 import { WeekBars } from "@/components/goals/WeekBars";
@@ -112,6 +114,8 @@ function TrendsScreen() {
   const router = useRouter();
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
+  // Saved module choice (null = none saved: everything shows). Running-only and eating-only content follows it (#2170).
+  const { chosen: modules } = useModules();
   if (!data || !today || !states) {
     return (
       <Screen>
@@ -144,15 +148,16 @@ function TrendsScreen() {
   }
   const insights = trendInsights(days.filter((d) => d.day >= s.days[0]!));
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
-  const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
-  const weekObs = trendsObservations({ days, runs: runDays, today, raceDates: data.raceDates });
-  const deltas = trendsWeekDeltas({ days, runs: runDays, today });
-  const months = monthDeltas({ days, runs: runDays, today });
+  const show = (card: TrendsCard) => trendsCardVisible(card, modules);
+  const volume = show("volumeVsUsual") ? volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today) : null;
+  const weekObs = observationsForModules(trendsObservations({ days, runs: runDays, today, raceDates: data.raceDates, singleRuns: data.monthRuns }), modules);
+  const deltas = deltasForModules(trendsWeekDeltas({ days, runs: runDays, today }), modules);
+  const months = deltasForModules(monthDeltas({ days, runs: runDays, today }), modules);
   const patterns = patternsCard(days, runDays);
-  const records = monthRecords(data.monthRuns, today);
+  const records = show("monthRecords") ? monthRecords(data.monthRuns, today) : null;
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
-  const loadRows = weekLoadVsIntake(days, runDays, today);
+  const loadRows = show("weekLoadIntake") ? weekLoadVsIntake(days, runDays, today) : [];
   const loadLine = weekLoadIntakeLine(loadRows);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
@@ -222,7 +227,7 @@ function TrendsScreen() {
           {t("goals.trends.insightsNote")}
         </AppText>
       </Card>
-      <WeekConsistencyCard planRows={data.planRows} runs={data.runs} today={today} />
+      {show("weekConsistency") ? <WeekConsistencyCard planRows={data.planRows} runs={data.runs} today={today} /> : null}
       {records ? (
         <Card>
           <AppText variant="title">{t("goals.trends.records.title")}</AppText>
@@ -237,7 +242,7 @@ function TrendsScreen() {
           </AppText>
         </Card>
       ) : null}
-      <WeekMissedCard planRows={data.planRows} runs={data.runs} today={today} />
+      {show("weekMissed") ? <WeekMissedCard planRows={data.planRows} runs={data.runs} today={today} /> : null}
       <WeekEffortCard rows={data.activities} today={today} />
       <LoadCard rows={data.activities} today={today} />
       {sleep ? (
@@ -301,7 +306,7 @@ function TrendsScreen() {
           {t("goals.trends.patterns.note")}
         </AppText>
       </Card>
-      {intakeWeight.show ? (
+      {intakeWeight.show && show("intakeWeight") ? (
         <Card>
           <AppText variant="title">{t("goals.trends.intakeWeight.title")}</AppText>
           <AppText>
@@ -349,35 +354,37 @@ function TrendsScreen() {
           </>
         )}
       </Card>
-      <Card>
-        <AppText variant="title">{t("goals.trends.tdeeCard.title")}</AppText>
-        {tdeeView.state === "estimate" ? (
-          <>
-            <AppText variant="number">{t("goals.trends.tdeeCard.value", { value: fmt(tdeeView.value as number, 0) })}</AppText>
+      {show("energyExpenditure") ? (
+        <Card>
+          <AppText variant="title">{t("goals.trends.tdeeCard.title")}</AppText>
+          {tdeeView.state === "estimate" ? (
+            <>
+              <AppText variant="number">{t("goals.trends.tdeeCard.value", { value: fmt(tdeeView.value as number, 0) })}</AppText>
+              <AppText variant="caption" tone="muted">
+                {t(`goals.weight.source.${tdeeView.source}` as MessageKey)}
+                {tdeeView.low !== null && tdeeView.high !== null
+                  ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdeeView.low, 0), high: fmt(tdeeView.high, 0) })}`
+                  : ""}
+              </AppText>
+              <AppText variant="caption" tone="muted">
+                {t(`goals.weight.confidence.${tdeeTrust.level}` as MessageKey)}
+                {tdeeTrust.moreDays > 0 ? ` · ${tp("goals.weight.confidence.moreDays", tdeeTrust.moreDays)}` : ""}
+              </AppText>
+            </>
+          ) : (
+            <AppText tone="muted">{t("goals.trends.tdeeCard.notEnough")}</AppText>
+          )}
+          {(tdeeView.source === "formula" || tdeeView.source === "none") && missingItems.length > 0 ? (
             <AppText variant="caption" tone="muted">
-              {t(`goals.weight.source.${tdeeView.source}` as MessageKey)}
-              {tdeeView.low !== null && tdeeView.high !== null
-                ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdeeView.low, 0), high: fmt(tdeeView.high, 0) })}`
-                : ""}
+              {t("goals.weight.missing", { items: missingItems.join(", ") })}
             </AppText>
-            <AppText variant="caption" tone="muted">
-              {t(`goals.weight.confidence.${tdeeTrust.level}` as MessageKey)}
-              {tdeeTrust.moreDays > 0 ? ` · ${tp("goals.weight.confidence.moreDays", tdeeTrust.moreDays)}` : ""}
-            </AppText>
-          </>
-        ) : (
-          <AppText tone="muted">{t("goals.trends.tdeeCard.notEnough")}</AppText>
-        )}
-        {(tdeeView.source === "formula" || tdeeView.source === "none") && missingItems.length > 0 ? (
+          ) : null}
           <AppText variant="caption" tone="muted">
-            {t("goals.weight.missing", { items: missingItems.join(", ") })}
+            {t("goals.trends.tdeeCard.note")}
           </AppText>
-        ) : null}
-        <AppText variant="caption" tone="muted">
-          {t("goals.trends.tdeeCard.note")}
-        </AppText>
-      </Card>
-      {METRICS.map((m) => {
+        </Card>
+      ) : null}
+      {METRICS.filter((m) => m.key !== "intakeKcal" || show("kcalChart")).map((m) => {
         const values = m.key === "weightAvg" ? s.weightAvg7 : s.values[m.key];
         const summary = m.key === "weightAvg" ? s.summary.weightKg : s.summary[m.key];
         const weekly = weeklyMeans(values);

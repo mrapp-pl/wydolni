@@ -40,6 +40,9 @@ import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
 import { SleepNightsStrip } from "./SleepNightsStrip";
+import { TRENDS_SECTIONS, TrendsSectionChips, trendsSectionId } from "./TrendsSections";
+import { deltasForModules, observationsForModules, trendsCardVisible, type TrendsCard } from "@wydolni/core/trends-modules";
+import { useModules } from "@/lib/modules";
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
@@ -64,6 +67,9 @@ export function TrendsScreen() {
   const { data, today, error, reload } = useLocalData(load);
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
+  // Saved module choice (null = none saved: everything shows, as before modules). Running-only and eating-only
+  // content follows it (#2170); the mapping lives in core.
+  const modules = useModules();
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   const days = consentScopedDays(data.days, grantedFrom(states));
@@ -73,20 +79,21 @@ export function TrendsScreen() {
   const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
-  const volume = volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today);
+  const show = (card: TrendsCard) => trendsCardVisible(card, modules);
+  const volume = show("volumeVsUsual") ? volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today) : null;
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date), runs: data.runs });
   const records = monthRecords(data.monthRuns, today);
-  const effort = easyRunEffort(
+  const effort = !show("easyRunEffort") ? null : easyRunEffort(
     data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
     today,
   );
-  const weekObs = trendsObservations({ days, runs: runDays, today, raceDates: data.raceDates });
-  const missed = weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) });
-  const deltas = trendsWeekDeltas({ days, runs: runDays, today });
-  const months = monthDeltas({ days, runs: runDays, today });
+  const weekObs = observationsForModules(trendsObservations({ days, runs: runDays, today, raceDates: data.raceDates, singleRuns: data.monthRuns }), modules);
+  const missed = show("weekMissed") ? weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) }) : [];
+  const deltas = deltasForModules(trendsWeekDeltas({ days, runs: runDays, today }), modules);
+  const months = deltasForModules(monthDeltas({ days, runs: runDays, today }), modules);
   const patterns = patternsCard(days, runDays);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
-  const weekLoad = weekLoadVsIntake(days, runDays, today);
+  const weekLoad = show("weekLoadIntake") ? weekLoadVsIntake(days, runDays, today) : [];
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
   const from = s.days[0]!;
@@ -227,6 +234,11 @@ export function TrendsScreen() {
     );
   }
 
+  // Sections shown on this screen (#2168): a section without any card gets neither a heading nor a chip.
+  const sections = TRENDS_SECTIONS.filter((section) =>
+    section === "load" ? Boolean(effort) || weekLoad.length > 0 : section === "sleep" ? Boolean(sleep) : true,
+  );
+
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -241,6 +253,11 @@ export function TrendsScreen() {
         </ButtonLink>
       </div>
 
+      <TrendsSectionChips sections={sections} />
+
+      <SectionTitle id={trendsSectionId("week")} size="lg" focusable>
+        {t("goals.trends.sections.week")}
+      </SectionTitle>
       <Card className="flex flex-col gap-2" data-testid="week-observations">
         <SectionTitle>{t("goals.trends.week.title")}</SectionTitle>
         {weekObs.length > 0 ? (
@@ -271,84 +288,35 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
-      {months.length > 0 ? (
-        <Card className="flex flex-col gap-2" data-testid="month-deltas">
-          <SectionTitle>{t("goals.trends.month.title")}</SectionTitle>
-          <ul className="flex flex-wrap gap-2">
-            {months.map((d) => (
-              <li key={d.key}>
-                <Badge tone="neutral" className="whitespace-normal font-medium">
-                  {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-muted">{t("goals.trends.month.note")}</p>
+      {show("weekConsistency") ? (
+        <Card className="flex flex-col gap-2" data-testid="week-consistency">
+          <SectionTitle>{t("goals.trends.consistency.title")}</SectionTitle>
+          {consistency ? (
+            <>
+              <p className="text-md text-ink">
+                {t(`goals.trends.consistency.${weekSentenceKind(consistency)}`, { planned: consistency.planned, done: consistency.finished })}
+              </p>
+              <ul className="flex flex-wrap gap-2" aria-label={t("goals.trends.consistency.listLabel")}>
+                {consistency.sessions.map((s) => (
+                  <li key={s.id} className="rounded-md border border-line px-2 py-1 text-sm text-ink">
+                    <span className="capitalize">{weekdayShort(s.date)}</span> · {t(`goals.trends.consistency.${s.state}`)}
+                  </li>
+                ))}
+              </ul>
+              {consistency.kmVsPlan ? (
+                <p className="text-sm text-ink">
+                  {t(`goals.trends.consistency.km.${kmDiffKind(consistency.kmVsPlan)}`, { logged: fmt(consistency.kmVsPlan.loggedKm, 1), planned: fmt(consistency.kmVsPlan.plannedKm, 1), diff: fmt(Math.abs(consistency.kmVsPlan.diffKm), 1) })}
+                </p>
+              ) : null}
+              {consistency.extraRuns > 0 ? <p className="text-sm text-muted">{t("goals.trends.consistency.extra", { count: consistency.extraRuns })}</p> : null}
+              <p className="text-sm text-muted">{t("goals.trends.consistency.note")}</p>
+            </>
+          ) : (
+            <EmptyState icon="trends" text={t("goals.trends.consistency.empty")} />
+          )}
         </Card>
       ) : null}
 
-      <Card className="flex flex-col gap-3">
-        <SectionTitle>{t("goals.trends.insights")}</SectionTitle>
-        {insights.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {insights.map((i) => (
-              <li key={i.code} className="flex gap-2 text-md text-ink">
-                <Icon name="info" size={20} className="mt-0.5 shrink-0 text-muted" />
-                <span>{i.message}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-md text-muted">{t("goals.trends.insightsNone")}</p>
-        )}
-        <p className="text-sm text-muted">{t("goals.trends.insightsNote")}</p>
-      </Card>
-
-      <Card className="flex flex-col gap-2" data-testid="week-consistency">
-        <SectionTitle>{t("goals.trends.consistency.title")}</SectionTitle>
-        {consistency ? (
-          <>
-            <p className="text-md text-ink">
-              {t(`goals.trends.consistency.${weekSentenceKind(consistency)}`, { planned: consistency.planned, done: consistency.finished })}
-            </p>
-            <ul className="flex flex-wrap gap-2" aria-label={t("goals.trends.consistency.listLabel")}>
-              {consistency.sessions.map((s) => (
-                <li key={s.id} className="rounded-md border border-line px-2 py-1 text-sm text-ink">
-                  <span className="capitalize">{weekdayShort(s.date)}</span> · {t(`goals.trends.consistency.${s.state}`)}
-                </li>
-              ))}
-            </ul>
-            {consistency.kmVsPlan ? (
-              <p className="text-sm text-ink">
-                {t(`goals.trends.consistency.km.${kmDiffKind(consistency.kmVsPlan)}`, { logged: fmt(consistency.kmVsPlan.loggedKm, 1), planned: fmt(consistency.kmVsPlan.plannedKm, 1), diff: fmt(Math.abs(consistency.kmVsPlan.diffKm), 1) })}
-              </p>
-            ) : null}
-            {consistency.extraRuns > 0 ? <p className="text-sm text-muted">{t("goals.trends.consistency.extra", { count: consistency.extraRuns })}</p> : null}
-            <p className="text-sm text-muted">{t("goals.trends.consistency.note")}</p>
-          </>
-        ) : (
-          <EmptyState icon="trends" text={t("goals.trends.consistency.empty")} />
-        )}
-      </Card>
-
-      <Card className="flex flex-col gap-2" data-testid="month-records">
-        <SectionTitle>{t("goals.trends.records.title")}</SectionTitle>
-        {records ? (
-          <>
-            <ul className="flex flex-col gap-1 text-md text-ink" aria-label={t("goals.trends.records.listLabel")}>
-              <li>{t("goals.trends.records.days", { current: records.current.trainingDays, previous: records.previous.trainingDays })}</li>
-              <li>{t("goals.trends.records.km", { current: fmt(records.current.distanceKm, 1), previous: fmt(records.previous.distanceKm, 1) })}</li>
-              <li>
-                {t("goals.trends.records.longest", { km: fmt(records.current.longestKm, 1), date: records.current.longestDate ? dayLabel(records.current.longestDate) : "" })}
-                {records.longestIsPersonalBest ? ` ${t("goals.trends.records.best")}` : ""}
-              </li>
-            </ul>
-            <p className="text-sm text-muted">{t("goals.trends.records.note")}</p>
-          </>
-        ) : (
-          <EmptyState icon="star" text={t("goals.trends.records.empty")} />
-        )}
-      </Card>
       {missed.length > 0 ? (
         <Card className="flex flex-col gap-2" data-testid="week-missed">
           <SectionTitle>{t("goals.trends.missed.title")}</SectionTitle>
@@ -382,6 +350,48 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
+      {months.length > 0 ? (
+        <Card className="flex flex-col gap-2" data-testid="month-deltas">
+          <SectionTitle>{t("goals.trends.month.title")}</SectionTitle>
+          <ul className="flex flex-wrap gap-2">
+            {months.map((d) => (
+              <li key={d.key}>
+                <Badge tone="neutral" className="whitespace-normal font-medium">
+                  {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted">{t("goals.trends.month.note")}</p>
+        </Card>
+      ) : null}
+
+      {show("monthRecords") ? (
+        <Card className="flex flex-col gap-2" data-testid="month-records">
+          <SectionTitle>{t("goals.trends.records.title")}</SectionTitle>
+          {records ? (
+            <>
+              <ul className="flex flex-col gap-1 text-md text-ink" aria-label={t("goals.trends.records.listLabel")}>
+                <li>{t("goals.trends.records.days", { current: records.current.trainingDays, previous: records.previous.trainingDays })}</li>
+                <li>{t("goals.trends.records.km", { current: fmt(records.current.distanceKm, 1), previous: fmt(records.previous.distanceKm, 1) })}</li>
+                <li>
+                  {t("goals.trends.records.longest", { km: fmt(records.current.longestKm, 1), date: records.current.longestDate ? dayLabel(records.current.longestDate) : "" })}
+                  {records.longestIsPersonalBest ? ` ${t("goals.trends.records.best")}` : ""}
+                </li>
+              </ul>
+              <p className="text-sm text-muted">{t("goals.trends.records.note")}</p>
+            </>
+          ) : (
+            <EmptyState icon="star" text={t("goals.trends.records.empty")} />
+          )}
+        </Card>
+      ) : null}
+
+      {sections.includes("load") ? (
+        <SectionTitle id={trendsSectionId("load")} size="lg" focusable>
+          {t("goals.trends.sections.load")}
+        </SectionTitle>
+      ) : null}
       {effort ? (
         <Card className="flex flex-col gap-1" data-testid="easy-run-effort">
           <SectionTitle>{t("goals.trends.easyEffort.title")}</SectionTitle>
@@ -390,6 +400,42 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
+      <WeekLoadIntakeCard rows={weekLoad} />
+
+      <SectionTitle id={trendsSectionId("weight")} size="lg" focusable>
+        {t("goals.trends.sections.weight")}
+      </SectionTitle>
+      <WeightTrendCard model={weightCard} today={today} />
+      {intakeWeight.show && show("intakeWeight") ? <IntakeWeightCard line={intakeWeight} /> : null}
+
+      {show("energyExpenditure") ? (
+        <Card className="flex flex-col gap-2">
+          <SectionTitle>{t("goals.trends.tdeeCard.title")}</SectionTitle>
+          {tdeeView.state === "estimate" ? (
+            <>
+              <p className="font-numeric text-xl text-ink">{t("goals.trends.tdeeCard.value", { value: fmt(tdeeView.value as number, 0) })}</p>
+              <p className="font-numeric text-sm text-muted">
+                {t(`goals.weight.source.${tdeeView.source}` as MessageKey)}
+                {tdeeView.low !== null && tdeeView.high !== null
+                  ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdeeView.low, 0), high: fmt(tdeeView.high, 0) })}`
+                  : ""}
+              </p>
+            </>
+          ) : (
+            <p className="text-md text-muted">{t("goals.trends.tdeeCard.notEnough")}</p>
+          )}
+          {tdeeView.source === "formula" || tdeeView.source === "none" ? (
+            <p className="text-sm text-muted">{missingText(tdeePicture)}</p>
+          ) : null}
+          <p className="text-sm text-muted">{t("goals.trends.tdeeCard.note")}</p>
+        </Card>
+      ) : null}
+
+      {sleep ? (
+        <SectionTitle id={trendsSectionId("sleep")} size="lg" focusable>
+          {t("goals.trends.sections.sleep")}
+        </SectionTitle>
+      ) : null}
       {sleep ? (
         <Card className="flex flex-col gap-1" data-testid="sleep-consistency">
           <SectionTitle>{t("goals.trends.sleepConsistency.title")}</SectionTitle>
@@ -409,9 +455,25 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
-      <WeightTrendCard model={weightCard} today={today} />
-      {intakeWeight.show ? <IntakeWeightCard line={intakeWeight} /> : null}
-      <WeekLoadIntakeCard rows={weekLoad} />
+      <SectionTitle id={trendsSectionId("patterns")} size="lg" focusable>
+        {t("goals.trends.sections.patterns")}
+      </SectionTitle>
+      <Card className="flex flex-col gap-3">
+        <SectionTitle>{t("goals.trends.insights")}</SectionTitle>
+        {insights.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {insights.map((i) => (
+              <li key={i.code} className="flex gap-2 text-md text-ink">
+                <Icon name="info" size={20} className="mt-0.5 shrink-0 text-muted" />
+                <span>{i.message}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-md text-muted">{t("goals.trends.insightsNone")}</p>
+        )}
+        <p className="text-sm text-muted">{t("goals.trends.insightsNote")}</p>
+      </Card>
 
       <Card className="flex flex-col gap-2" data-testid="patterns-card">
         <details className="group">
@@ -438,29 +500,11 @@ export function TrendsScreen() {
         </details>
       </Card>
 
-      <Card className="flex flex-col gap-2">
-        <SectionTitle>{t("goals.trends.tdeeCard.title")}</SectionTitle>
-        {tdeeView.state === "estimate" ? (
-          <>
-            <p className="font-numeric text-xl text-ink">{t("goals.trends.tdeeCard.value", { value: fmt(tdeeView.value as number, 0) })}</p>
-            <p className="font-numeric text-sm text-muted">
-              {t(`goals.weight.source.${tdeeView.source}` as MessageKey)}
-              {tdeeView.low !== null && tdeeView.high !== null
-                ? ` · ${t("goals.weight.tdeeRange", { low: fmt(tdeeView.low, 0), high: fmt(tdeeView.high, 0) })}`
-                : ""}
-            </p>
-          </>
-        ) : (
-          <p className="text-md text-muted">{t("goals.trends.tdeeCard.notEnough")}</p>
-        )}
-        {tdeeView.source === "formula" || tdeeView.source === "none" ? (
-          <p className="text-sm text-muted">{missingText(tdeePicture)}</p>
-        ) : null}
-        <p className="text-sm text-muted">{t("goals.trends.tdeeCard.note")}</p>
-      </Card>
-
+      <SectionTitle id={trendsSectionId("charts")} size="lg" focusable>
+        {t("goals.trends.sections.charts")}
+      </SectionTitle>
       <div className="grid gap-4 wide:grid-cols-2">
-        {charts.map((c) => (
+        {charts.filter((c) => c.metric !== "intakeKcal" || show("kcalChart")).map((c) => (
           <Card key={c.title} className="flex flex-col gap-2">
             <TrendChart title={c.title} days={s.days} series={c.series} format={c.format} zeroBased={c.zero} domain={c.domain} hue={c.hue} />
             {longestRange > weeks && !hasValues(c.series) ? <TryLongerRange weeks={longestRange} onPick={() => setWeeks(longestRange)} /> : null}

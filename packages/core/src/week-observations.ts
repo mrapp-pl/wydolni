@@ -511,6 +511,11 @@ export interface TrendsObservationsInput {
   today: string;
   /** days of the user's races (local `YYYY-MM-DD`); runs on them are not counted as a long-run jump */
   raceDates?: readonly string[];
+  /**
+   * One row per run (not per day) for the long-run jump: `runs` above are day totals, and two runs on one day are not
+   * one long run. Without it the long-run jump stays silent.
+   */
+  singleRuns?: readonly { date: string; distanceKm: number }[];
 }
 
 const hasValue = (d: TrendDay) =>
@@ -557,6 +562,6 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       7,
     ),
     sleepShort: sleepBelowBaseline(input.days, input.today),
-    longRunJump: longRunJump(input.runs, input.today, input.raceDates),
+    longRunJump: input.singleRuns ? longRunJump(input.singleRuns, input.today, input.raceDates) : null,
   });
 }
