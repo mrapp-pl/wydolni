@@ -93,18 +93,40 @@ export function ownFoodFromForm(form: OwnFoodForm): OwnFoodResult {
  * A scanned or typed barcode in one canonical form: digits only, valid GTIN check digit, UPC-A (12 digits) as EAN-13
  * with a leading zero, GTIN-14 with a leading zero as EAN-13. EAN-8 stays 8 digits. Anything else → null.
  */
+/** UPC-E (8 digits: number system 0/1, six data digits, check digit) expanded to its 12-digit UPC-A form. */
+export function expandUpcE(code: string): string | null {
+  const m = /^([01])(\d)(\d)(\d)(\d)(\d)(\d)(\d)$/.exec(code);
+  if (!m) return null;
+  const [, ns, x1, x2, x3, x4, x5, x6, check] = m as unknown as string[];
+  const body =
+    x6 === "0" || x6 === "1" || x6 === "2" ? `${x1}${x2}${x6}0000${x3}${x4}${x5}`
+      : x6 === "3" ? `${x1}${x2}${x3}00000${x4}${x5}`
+        : x6 === "4" ? `${x1}${x2}${x3}${x4}00000${x5}`
+          : `${x1}${x2}${x3}${x4}${x5}0000${x6}`;
+  return `${ns}${body}${check}`;
+}
+
+const gtinValid = (code: string): boolean => {
+  const body = code.slice(0, -1);
+  let sum = 0;
+  for (let i = 0; i < body.length; i++) sum += Number(body[body.length - 1 - i]) * (i % 2 === 0 ? 3 : 1);
+  return (10 - (sum % 10)) % 10 === Number(code[code.length - 1]);
+};
+
 export function normalizeBarcode(raw: string | null | undefined): string | null {
   const digits = (raw ?? "").replace(/\s|-/g, "");
   if (!/^\d+$/.test(digits)) return null;
+  // 8 digits: EAN-8 when its check digit holds, otherwise a UPC-E code (scanners report both as 8 digits).
+  if (digits.length === 8 && !gtinValid(digits)) {
+    const upcA = expandUpcE(digits);
+    return upcA && gtinValid(upcA) ? `0${upcA}` : null;
+  }
   let code = digits;
   if (code.length === 12) code = `0${code}`;
   if (code.length === 14 && code.startsWith("0")) code = code.slice(1);
   if (code.length !== 8 && code.length !== 13 && code.length !== 14) return null;
   // GTIN check digit: from the right (without the check digit), weights 3,1,3,1…
-  const body = code.slice(0, -1);
-  let sum = 0;
-  for (let i = 0; i < body.length; i++) sum += Number(body[body.length - 1 - i]) * (i % 2 === 0 ? 3 : 1);
-  return (10 - (sum % 10)) % 10 === Number(code[code.length - 1]) ? code : null;
+  return gtinValid(code) ? code : null;
 }
 
 export type LabelBasis = "100g" | "portion";

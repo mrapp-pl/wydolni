@@ -48,3 +48,17 @@ describe("ownFoodFromLabel (#2163)", () => {
     expect(ownFoodFromLabel({ ...base, name: " ", kcal: "" })).toEqual({ ok: false, errors: { name: "required", kcal: "required" } });
   });
 });
+
+describe("UPC-E (review on #2185)", () => {
+  it("a scanned UPC-E code is valid and maps to the same canonical code as its UPC-A form", () => {
+    expect(normalizeBarcode("04252614")).toBe("0042100005264");
+    expect(normalizeBarcode("042100005264")).toBe("0042100005264");
+    expect(normalizeBarcode("04252615")).toBeNull(); // wrong check digit
+    expect(normalizeBarcode("96385074")).toBe("96385074"); // a valid EAN-8 stays EAN-8
+  });
+
+  it("the label form saves a product scanned as UPC-E", () => {
+    const r = ownFoodFromLabel({ name: "Guma do żucia", basis: "100g", kcal: "200", barcode: "04252614" });
+    expect(r.ok && r.values.barcode).toBe("0042100005264");
+  });
+});

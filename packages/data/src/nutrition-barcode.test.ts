@@ -16,4 +16,13 @@ describe("foodByBarcode (#2163)", () => {
     expect(await repo.foodByBarcode("5901234123457")).toBeNull();
     expect(await repo.foodByBarcode("not a code")).toBeNull();
   });
+
+  it("a product saved from a UPC-E scan is found when the next scan reads UPC-E or UPC-A (review on #2185)", async () => {
+    const repo = createNutritionRepo(memoryStore());
+    const label = ownFoodFromLabel({ name: "Guma do żucia", basis: "100g", kcal: "200", barcode: "04252614" });
+    if (!label.ok) throw new Error("label refused");
+    const saved = await repo.addFood(label.values);
+    expect((await repo.foodByBarcode("04252614"))?.id).toBe(saved.id);
+    expect((await repo.foodByBarcode("042100005264"))?.id).toBe(saved.id);
+  });
 });
