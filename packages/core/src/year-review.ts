@@ -35,6 +35,8 @@ export interface YearReview {
   monthlyKm: number[];
   /** najdłuższa seria kolejnych tygodni z co najmniej jednym biegiem */
   longestWeekStreak: number;
+  /** przewyższenie rok wcześniej (wszystkie sporty, jak `elevationM`); null = żadna aktywność z tamtego roku go nie ma (#2246) */
+  previousElevationM: number | null;
   /** km biegu rok wcześniej (porównanie); null = brak danych z poprzedniego roku */
   previousRunKm: number | null;
   /** km biegu miesiąc po miesiącu rok wcześniej; null = brak biegów w poprzednim roku */
@@ -72,6 +74,7 @@ export function yearReview(activities: readonly YearActivity[], year: number): Y
   }
 
   const previous = all.filter((a) => a.date.startsWith(String(year - 1)) && a.run);
+  const previousClimbs = all.filter((a) => a.date.startsWith(String(year - 1)) && a.elevationGainM !== null && Number.isFinite(a.elevationGainM));
   const previousMonthly = Array.from({ length: 12 }, () => 0);
   for (const r of previous) previousMonthly[Number(r.date.slice(5, 7)) - 1]! += Math.max(0, r.distanceKm);
   return {
@@ -87,6 +90,7 @@ export function yearReview(activities: readonly YearActivity[], year: number): Y
     bestMonth: runs.length > 0 ? { month: bestIdx + 1, km: round1(monthlyKm[bestIdx]!) } : null,
     monthlyKm: monthlyKm.map(round1),
     longestWeekStreak: longestStreak,
+    previousElevationM: previousClimbs.length > 0 ? Math.round(previousClimbs.reduce((s, a) => s + (a.elevationGainM ?? 0), 0)) : null,
     previousRunKm: previous.length > 0 ? round1(previous.reduce((s, r) => s + r.distanceKm, 0)) : null,
     previousMonthlyKm: previous.length > 0 ? previousMonthly.map(round1) : null,
   };

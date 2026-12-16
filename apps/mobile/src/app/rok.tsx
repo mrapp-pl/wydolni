@@ -77,7 +77,21 @@ export default function YearRoute() {
               {r.biggestClimb ? <Stat grid label={t("journal.year.biggestClimb")} value={fmt(r.biggestClimb.gainM, 0)} unit="m" hint={dayMonth(r.biggestClimb.date)} /> : null}
               {r.bestMonth ? <Stat grid label={t("journal.year.bestMonth")} value={monthName(r.bestMonth.month)} /> : null}
               <Stat grid label={t("journal.year.streak")} value={String(r.longestWeekStreak)} />
-              {r.elevationM > 0 ? <Stat grid label={t("journal.year.elevation")} value={fmt(r.elevationM, 0)} /> : <Stat grid label={t("journal.year.activeDays")} value={String(r.activeDays)} />}
+              {r.elevationM > 0 ? (
+                <Stat
+                  grid
+                  label={t("journal.year.elevation")}
+                  value={fmt(r.elevationM, 0)}
+                  hint={
+                    r.previousElevationM !== null
+                      ? t("journal.year.climbVsPrevious", {
+                          delta: `${r.elevationM - r.previousElevationM > 0 ? "+" : r.elevationM - r.previousElevationM < 0 ? "−" : ""}${fmt(Math.abs(r.elevationM - r.previousElevationM), 0)}`,
+                          year: year - 1,
+                        })
+                      : undefined
+                  }
+                />
+              ) : <Stat grid label={t("journal.year.activeDays")} value={String(r.activeDays)} />}
             </View>
           </Card>
 

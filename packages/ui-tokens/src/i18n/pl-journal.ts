@@ -253,6 +253,8 @@ export const plJournal = {
     biggestClimb: "najwięcej w górę w jednym biegu",
     activeDays: "aktywne dni",
     vsPrevious: "{delta} km wobec {year}",
+    /** Under the climbing tile (#2246). */
+    climbVsPrevious: "{delta}\u00a0m wobec {year}",
     months: "Kilometry miesiąc po miesiącu",
     monthsPrevious: "Kreska na słupku — ten sam miesiąc rok wcześniej ({year})",
     monthsPreviousColumn: "{year}",

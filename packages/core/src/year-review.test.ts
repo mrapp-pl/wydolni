@@ -44,6 +44,7 @@ describe("yearReview", () => {
     expect(r.monthlyKm[2]).toBe(18);
     expect(r.monthlyKm[4]).toBe(0);
     expect(r.biggestClimb).toEqual({ gainM: 40, date: "2026-01-05", id: null });
+    expect(r.previousElevationM).toBeNull(); // 2025 has no elevation data
   });
 
   it("najbardziej pagórkowaty bieg roku (#2223): największe przewyższenie, remis = wcześniejszy, bez Stravy i nie-biegów", () => {
@@ -61,8 +62,23 @@ describe("yearReview", () => {
     expect(yearReview([act("2026-04-01", 10, 60)], 2026).biggestClimb).toBeNull();
   });
 
+  it("przewyższenie rok wcześniej (#2246): wszystkie sporty z danymi, bez Stravy", () => {
+    const r = yearReview(
+      [
+        act("2025-03-01", 10, 60, { elevationGainM: 250.4 }),
+        act("2025-07-01", 0, 120, { run: false, elevationGainM: 900 }),
+        act("2025-08-01", 10, 60, { elevationGainM: 5000, source: "strava" }),
+        act("2025-09-01", 10, 60),
+        act("2026-02-01", 10, 60, { elevationGainM: 2000 }),
+      ],
+      2026,
+    );
+    expect(r.previousElevationM).toBe(1150);
+    expect(r.elevationM).toBe(2000);
+  });
+
   it("pusty rok i lata do wyboru (bez lat tylko ze Stravy)", () => {
-    expect(yearReview(data, 2024)).toMatchObject({ sessions: 0, runKm: 0, longestRun: null, biggestClimb: null, bestMonth: null, longestWeekStreak: 0, previousRunKm: null, previousMonthlyKm: null });
+    expect(yearReview(data, 2024)).toMatchObject({ sessions: 0, runKm: 0, longestRun: null, biggestClimb: null, previousElevationM: null, bestMonth: null, longestWeekStreak: 0, previousRunKm: null, previousMonthlyKm: null });
     expect(reviewYears([...data, act("2023-02-02", 5, 30, { source: "strava" })])).toEqual([2026, 2025]);
   });
 

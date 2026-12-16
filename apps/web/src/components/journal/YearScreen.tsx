@@ -42,13 +42,21 @@ export function YearScreen() {
   const r = yearReview(activities, year);
   const max = Math.max(...r.monthlyKm, 1);
 
-  const stats: { value: string; label: string }[] = [
+  const stats: { value: string; label: string; hint?: string }[] = [
     { value: String(r.runs), label: t("journal.year.runs") },
     { value: fmt(r.hours, 0), label: t("journal.year.hours") },
     ...(r.longestRun ? [{ value: `${formatKm(r.longestRun.km)} km`, label: t("journal.year.longest") }] : []),
     ...(r.bestMonth ? [{ value: monthName(r.bestMonth.month), label: t("journal.year.bestMonth") }] : []),
     { value: String(r.longestWeekStreak), label: t("journal.year.streak") },
-    ...(r.elevationM > 0 ? [{ value: fmt(r.elevationM, 0), label: t("journal.year.elevation") }] : [{ value: String(r.activeDays), label: t("journal.year.activeDays") }]),
+    ...(r.elevationM > 0
+      ? [
+          {
+            value: fmt(r.elevationM, 0),
+            label: t("journal.year.elevation"),
+            hint: r.previousElevationM !== null ? t("journal.year.climbVsPrevious", { delta: fmtSigned(r.elevationM - r.previousElevationM, 0), year: year - 1 }) : undefined,
+          },
+        ]
+      : [{ value: String(r.activeDays), label: t("journal.year.activeDays") }]),
   ];
 
   async function share(download: boolean) {
@@ -107,7 +115,7 @@ export function YearScreen() {
             </div>
             <MetricList>
               {stats.map((s) => (
-                <Metric key={s.label} label={s.label} value={s.value} />
+                <Metric key={s.label} label={s.label} value={s.value} hint={s.hint} />
               ))}
             </MetricList>
             {r.longestRun ? <p className="text-sm text-muted">{dayMonth(r.longestRun.date)} — {t("journal.year.longest")}</p> : null}
