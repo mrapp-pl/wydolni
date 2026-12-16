@@ -95,3 +95,44 @@ export function weekLoadIntakeLine(rows: readonly WeekLoadRow[]): WeekLoadLine |
   if (!last || last.avgKcal === null || last.runMinutes <= 0) return null;
   return { weekStart: last.weekStart, runKm: last.runKm, runMinutes: last.runMinutes, avgKcal: last.avgKcal, kcalDays: last.kcalDays };
 }
+
+// ---------- CSV (issue #2178) ----------
+
+export const WEEK_TABLE_CSV_HEADER = [
+  "tydzień od",
+  "bieganie (km)",
+  "bieganie (min)",
+  "śr. kcal",
+  "dni z zapisanym jedzeniem",
+  "trend wagi (kg)",
+  "tydzień niepełny",
+] as const;
+
+const decimal = (v: number | null, digits: number): string => (num(v) ? v.toFixed(digits).replace(".", ",") : "");
+const signedDecimal = (v: number | null): string => (num(v) ? `${v > 0 ? "+" : ""}${v.toFixed(1).replace(".", ",")}` : "");
+
+/**
+ * The 8-week table as CSV for a spreadsheet: same rows and numbers as on Trends, oldest first. Polish Excel
+ * conventions (";" separator, decimal comma, UTF-8 BOM). Missing values are empty cells, never 0; a partial week
+ * (thin intake logging or the current week) says "tak".
+ */
+export function weekTableCsv(rows: readonly WeekLoadRow[]): string {
+  const lines: string[] = [WEEK_TABLE_CSV_HEADER.join(";")];
+  for (const r of [...rows].sort((a, b) => a.weekStart.localeCompare(b.weekStart))) {
+    lines.push(
+      [
+        r.weekStart,
+        decimal(r.runKm, 1),
+        num(r.runMinutes) ? String(Math.round(r.runMinutes)) : "",
+        decimal(r.avgKcal, 0),
+        String(r.kcalDays),
+        signedDecimal(r.weightTrendDeltaKg),
+        r.partial ? "tak" : "",
+      ].join(";"),
+    );
+  }
+  return `﻿${lines.join("\r\n")}\r\n`;
+}
+
+/** File name: `wydolni-8-tygodni-<today>.csv`. */
+export const weekTableCsvName = (today: string): string => `wydolni-8-tygodni-${today}.csv`;

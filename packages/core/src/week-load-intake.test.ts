@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
 import { weekLoadIntakeLine, weekLoadVsIntake } from "./week-load-intake";
+import { weekTableCsv, weekTableCsvName, type WeekLoadRow } from "./week-load-intake";
 
 const TODAY = "2026-12-09"; // Wednesday; week starts 2026-12-07
 
@@ -87,5 +88,32 @@ describe("weekLoadIntakeLine (#1893)", () => {
     const cur = [0, 1, 2].map((i) => day(addDays("2026-12-07", i), 2000));
     const r = { date: "2026-12-08", distanceKm: 5, durationS: 1800 };
     expect(weekLoadIntakeLine(weekLoadVsIntake(cur, [r], TODAY))).toBeNull();
+  });
+});
+
+describe("weekTableCsv (#2178)", () => {
+  const row = (over: Partial<WeekLoadRow>): WeekLoadRow => ({
+    weekStart: "2026-11-30", runKm: 32.46, runMinutes: 181, avgKcal: 2412.6, kcalDays: 6, weightTrendDeltaKg: -0.3, partial: false, current: false, ...over,
+  });
+  const lines = (csv: string) => csv.replace(/^﻿/, "").split("\r\n").filter(Boolean);
+
+  it("header, decimal commas, signed trend, empty cells for missing values, partial marker, oldest first", () => {
+    const csv = weekTableCsv([
+      row({ weekStart: "2026-12-07", runKm: 0, runMinutes: 0, avgKcal: null, kcalDays: 2, weightTrendDeltaKg: null, partial: true, current: true }),
+      row({}),
+      row({ weekStart: "2026-11-23", weightTrendDeltaKg: 0.25 }),
+    ]);
+    expect(csv.startsWith("﻿")).toBe(true);
+    expect(lines(csv)).toEqual([
+      "tydzień od;bieganie (km);bieganie (min);śr. kcal;dni z zapisanym jedzeniem;trend wagi (kg);tydzień niepełny",
+      "2026-11-23;32,5;181;2413;6;+0,3;",
+      "2026-11-30;32,5;181;2413;6;-0,3;",
+      "2026-12-07;0,0;0;;2;;tak",
+    ]);
+  });
+
+  it("only the header for no rows; file name", () => {
+    expect(lines(weekTableCsv([]))).toHaveLength(1);
+    expect(weekTableCsvName("2026-12-16")).toBe("wydolni-8-tygodni-2026-12-16.csv");
   });
 });

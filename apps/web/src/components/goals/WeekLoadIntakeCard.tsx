@@ -1,12 +1,15 @@
 "use client";
 
-import type { WeekLoadRow } from "@wydolni/core/week-load-intake";
+import { todayLocal } from "@wydolni/core/calendar";
+import { weekTableCsv, weekTableCsvName, type WeekLoadRow } from "@wydolni/core/week-load-intake";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
 import { shortDate } from "@/components/plan/format";
 import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
 import { DataTable } from "@/components/ui/DataTable";
+import { Button } from "@/components/ui/Button";
+import { downloadBlob } from "@/lib/download";
 
 /** 8 tygodni obok siebie: bieganie, średnie spożycie, zmiana trendu wagi. Liczby z core (`weekLoadVsIntake`), tu tylko tekst. */
 export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
@@ -46,6 +49,14 @@ export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
       />
       <p className="text-sm text-muted">{t("goals.trends.weekLoad.legend")}</p>
       <p className="text-sm text-muted">{t("goals.trends.weekLoad.note")}</p>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="self-start print:hidden"
+        onClick={() => downloadBlob(new Blob([weekTableCsv(rows)], { type: "text/csv;charset=utf-8" }), weekTableCsvName(todayLocal()))}
+      >
+        {t("goals.trends.weekLoad.download")}
+      </Button>
     </Card>
   );
 }

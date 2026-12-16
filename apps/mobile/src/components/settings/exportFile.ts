@@ -7,7 +7,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { store } from "@/lib/data";
 
 // Eksport wszystkich danych (JSON) i arkusz miesięczny żywienia (XLSX, `nutrition/exportXlsx.ts`).
-const EXPORT_FILE = /^wydolni-(dane-\d{4}-\d{2}-\d{2}\.json|\d{4}-\d{2}\.xlsx|(treningi|dane-ciala)-\d{4}-\d{2}-\d{2}\.csv|\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.gpx)$/;
+const EXPORT_FILE = /^wydolni-(dane-\d{4}-\d{2}-\d{2}\.json|\d{4}-\d{2}\.xlsx|(treningi|dane-ciala|8-tygodni)-\d{4}-\d{2}-\d{2}\.csv|\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.gpx)$/;
 
 export type ExportResult = { kind: "shared"; file: string } | { kind: "unavailable" } | { kind: "error" };
 
@@ -50,6 +50,20 @@ export async function shareCsv(kind: CsvExportKind): Promise<ExportResult | { ki
       dialogTitle: t("settings.data.export.shareTitle"),
     });
     return { kind: "shared", file: out.name };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
+/** A ready CSV text (e.g. the 8-week table, #2178) as a file in the cache and the system share sheet. */
+export async function shareCsvText(name: string, text: string): Promise<ExportResult> {
+  if (!(await Sharing.isAvailableAsync())) return { kind: "unavailable" };
+  try {
+    const file = new File(Paths.cache, name);
+    file.create({ overwrite: true });
+    await file.write(text);
+    await Sharing.shareAsync(file.uri, { mimeType: "text/csv", UTI: "public.comma-separated-values-text", dialogTitle: t("settings.data.export.shareTitle") });
+    return { kind: "shared", file: name };
   } catch {
     return { kind: "error" };
   }

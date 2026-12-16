@@ -37,3 +37,10 @@ describe("WeekLoadIntakeCard (#1855)", () => {
     expect(html).toContain("Nie mówi, co z czego wynika");
   });
 });
+
+describe("WeekLoadIntakeCard download (#2178)", () => {
+  it("offers the table as CSV", () => {
+    const html = renderToStaticMarkup(<WeekLoadIntakeCard rows={[row({})]} />);
+    expect(html).toContain("Pobierz tabelę (CSV)");
+  });
+});

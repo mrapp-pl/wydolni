@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
-import type { WeekLoadRow } from "@wydolni/core/week-load-intake";
+import { todayLocal } from "@wydolni/core/calendar";
+import { weekTableCsv, weekTableCsvName, type WeekLoadRow } from "@wydolni/core/week-load-intake";
 import { borderWidth, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
@@ -8,6 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { fmt } from "@/components/nutrition/parts";
 import { dayMonth } from "@/components/plan/format";
+import { shareCsvText } from "@/components/settings/exportFile";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { useAppTheme } from "@/theme";
 
 const signed = (v: number) =>
@@ -20,6 +23,7 @@ const signed = (v: number) =>
 export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
   const { c } = useAppTheme();
   const [open, setOpen] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
   if (rows.length < 2) return null;
   const dash = t("goals.trends.weekLoad.none");
   return (
@@ -70,6 +74,15 @@ export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
           <AppText variant="caption" tone="muted">
             {t("goals.trends.weekLoad.note")}
           </AppText>
+          <Button
+            label={t("goals.trends.weekLoad.share")}
+            variant="secondary"
+            onPress={async () => {
+              const result = await shareCsvText(weekTableCsvName(todayLocal()), weekTableCsv(rows));
+              setShareFailed(result.kind === "error" || result.kind === "unavailable");
+            }}
+          />
+          {shareFailed ? <ErrorText>{t("goals.trends.weekLoad.shareError")}</ErrorText> : null}
         </View>
       ) : null}
     </Card>
