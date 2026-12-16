@@ -464,6 +464,14 @@ export function AddMeal({
           onSaved();
           pickFood(saved);
         }}
+        findLocal={(code) => repo.foodByBarcode(code)}
+        onPickLocal={pickFood}
+        onCreate={async (values) => {
+          const saved = await repo.addFood(values);
+          setStatus(t("nutrition.barcode.saved", { name: saved.name }));
+          onSaved();
+          pickFood(saved);
+        }}
       />
     </Card>
   );
