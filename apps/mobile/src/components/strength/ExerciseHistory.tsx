@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { formatKg, type ExerciseHistoryEntry, type StrengthPrescription } from "@wydolni/core";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
-import { exerciseHistory, historyBars, suggestNextLoad, type LoadSuggestion } from "@wydolni/core/strength-history";
+import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, type LoadSuggestion } from "@wydolni/core/strength-history";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
@@ -44,6 +44,7 @@ export function ExerciseHistory({
   const bars = historyBars(points, 6);
   const suggestion = suggestNextLoad(rx, points);
   const suggestedKg = suggestion.loadKg;
+  const e1rm = oneRepMaxTrend(points);
   const valueText = (b: (typeof bars)[number]) =>
     b.repsAtTop !== null ? t("strength.athlete.lastTimeLoadReps", { kg: formatKg(b.topLoadKg), reps: b.repsAtTop }) : formatKg(b.topLoadKg);
 
@@ -71,6 +72,16 @@ export function ExerciseHistory({
           </View>
         </>
       )}
+      {e1rm ? (
+        <View style={{ gap: space.xs }}>
+          <AppText>
+            {e1rm.changeKg !== null && e1rm.weeks !== null
+              ? t("strength.athlete.e1rmTrend", { kg: formatKg(e1rm.latestKg), change: formatKgChange(e1rm.changeKg), weeks: e1rm.weeks })
+              : t("strength.athlete.e1rm", { kg: formatKg(e1rm.latestKg) })}
+          </AppText>
+          <AppText variant="caption" tone="muted">{t("strength.athlete.e1rmHelp")}</AppText>
+        </View>
+      ) : null}
       {suggestedKg !== null && suggestion.reason !== "no_history" ? (
         <View style={{ gap: space.sm }}>
           <AppText>{t(SUGGESTION_KEY[suggestion.reason], { kg: formatKg(suggestedKg) })}</AppText>

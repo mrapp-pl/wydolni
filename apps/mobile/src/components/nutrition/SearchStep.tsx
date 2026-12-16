@@ -29,7 +29,7 @@ function dishLine(code: string): string {
 }
 
 /** Product row: whole row picks, a star toggles the favourite. */
-function FoodRow({ food, favorite, onPick, onToggle }: { food: Food; favorite: boolean; onPick: () => void; onToggle: () => void }) {
+function FoodRow({ food, favorite, frequent = false, onPick, onToggle }: { food: Food; favorite: boolean; frequent?: boolean; onPick: () => void; onToggle: () => void }) {
   const { c } = useAppTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", borderTopWidth: borderWidth.hairline, borderTopColor: c.line }}>
@@ -42,6 +42,7 @@ function FoodRow({ food, favorite, onPick, onToggle }: { food: Food; favorite: b
         <AppText numberOfLines={2}>{label(food)}</AppText>
         <AppText variant="caption" tone="muted">
           {t("nutrition.off.per100", { kcal: fmt(food.kcal_per_100g, 0) })}
+          {frequent ? ` · ${t("nutrition.add.frequent")}` : ""}
         </AppText>
       </Pressable>
       <Pressable
@@ -70,6 +71,8 @@ export interface SearchStepProps {
   recent: Food[];
   favoriteIds: Set<string>;
   own: Food[];
+  /** own results the user logs often (shown with "Często") */
+  frequentIds?: ReadonlySet<string>;
   generic: GenericFood[];
   onQuery: (text: string) => void;
   onSearchOff: () => void;
@@ -82,7 +85,7 @@ export interface SearchStepProps {
 
 export function SearchStep(props: SearchStepProps) {
   const { c } = useAppTheme();
-  const { query, off, eatAgain, fits, onPickFit, favorites, recent, favoriteIds, own, generic, onQuery, onSearchOff, onScan, onPick, onToggle, onPickGeneric, onPickOff } = props;
+  const { query, off, eatAgain, fits, onPickFit, favorites, recent, favoriteIds, own, frequentIds, generic, onQuery, onSearchOff, onScan, onPick, onToggle, onPickGeneric, onPickOff } = props;
   const q = query.trim();
   return (
       <View style={{ gap: space.sm }}>
@@ -204,7 +207,7 @@ export function SearchStep(props: SearchStepProps) {
             {own.length === 0 ? (
               <AppText tone="muted">{t("nutrition.add.noOwnResults")}</AppText>
             ) : (
-              own.map((f) => <FoodRow key={f.id} food={f} favorite={favoriteIds.has(f.id)} onPick={() => onPick(f)} onToggle={() => onToggle(f)} />)
+              own.map((f) => <FoodRow key={f.id} food={f} favorite={favoriteIds.has(f.id)} frequent={frequentIds?.has(f.id) ?? false} onPick={() => onPick(f)} onToggle={() => onToggle(f)} />)
             )}
           </View>
         )}

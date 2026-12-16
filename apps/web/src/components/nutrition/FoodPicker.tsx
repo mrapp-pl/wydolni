@@ -2,11 +2,13 @@
 
 import { useEffect, useState, type Ref } from "react";
 import { dishDetails } from "@wydolni/core/polish-dishes";
+import { isFrequentFood, rankFoodResults } from "@wydolni/core/food-search-rank";
 import { GENERIC_FOODS_SOURCE, type GenericFood } from "@wydolni/core/generic-foods";
 import { isBarcode, type OffFood } from "@wydolni/core/off";
 import { filterFoods, type Food, type MealType } from "@wydolni/data/nutrition";
 import { genericToFoodInput, isDishFood, searchGenericFoods } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { Field } from "@/components/ui/Field";
@@ -70,7 +72,7 @@ function DishInfo({ food }: { food: GenericFood }) {
 }
 
 /** Lista własnych produktów: wybór całym wierszem + gwiazdka ulubionych. */
-function FoodList({ foods, favorites, onPick, onToggle }: { foods: Food[]; favorites: Set<string>; onPick: (f: Food) => void; onToggle: (f: Food) => void }) {
+function FoodList({ foods, favorites, onPick, onToggle, frequent }: { foods: Food[]; favorites: Set<string>; onPick: (f: Food) => void; onToggle: (f: Food) => void; frequent?: (f: Food) => boolean }) {
   return (
     <ul className="flex flex-col">
       {foods.map((f) => {
@@ -84,7 +86,10 @@ function FoodList({ foods, favorites, onPick, onToggle }: { foods: Food[]; favor
               className="flex min-h-10 pointer-coarse:min-h-11 min-w-0 flex-1 flex-col items-start rounded-control px-1 py-2 text-left hover:bg-lane"
             >
               <span className="w-full truncate text-md text-ink">{foodLabel(f)}</span>
-              <span className="font-numeric text-sm text-muted">{t("nutrition.off.per100", { kcal: fmt(f.kcal_per_100g, 0) })}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-numeric text-sm text-muted">{t("nutrition.off.per100", { kcal: fmt(f.kcal_per_100g, 0) })}</span>
+                {frequent?.(f) ? <Badge tone="outline" size="xs">{t("nutrition.add.frequent")}</Badge> : null}
+              </span>
             </button>
             <button
               type="button"
@@ -110,7 +115,17 @@ export function FoodPicker({ data, repos, mealType, searchRef, onPickFood, onPic
   const [query, setQuery] = useState("");
   const off = useOffSearch();
   const [eatAgain, setEatAgain] = useState<Food[]>([]);
+  const [usage, setUsage] = useState<ReadonlyMap<string, number>>(() => new Map());
   const { day } = data;
+  useEffect(() => {
+    let live = true;
+    void repos.nutrition.foodUsage(day).then((u) => {
+      if (live) setUsage(u);
+    });
+    return () => {
+      live = false;
+    };
+  }, [repos, day, data.recent]);
   useEffect(() => {
     let live = true;
     void repos.nutrition.eatAgain(day, mealType).then((foods) => {
@@ -121,7 +136,8 @@ export function FoodPicker({ data, repos, mealType, searchRef, onPickFood, onPic
     };
   }, [repos, day, mealType, data.recent]);
   const q = query.trim();
-  const own = q ? filterFoods(data.foods, q).slice(0, MAX_OWN) : [];
+  // Equally good text matches: the foods the user logs often first (rule in @wydolni/core/food-search-rank).
+  const own = q ? rankFoodResults(filterFoods(data.foods, q), usage, q).slice(0, MAX_OWN) : [];
   // Produkt podstawowy, który użytkownik już ma jako własny (ta sama nazwa), pokazujemy tylko raz — jako własny.
   const ownNames = new Set(data.foods.map((f) => f.name));
   const generic = q.length >= 2 && !isBarcode(q) ? searchGenericFoods(q, ownNames) : [];
@@ -208,7 +224,7 @@ export function FoodPicker({ data, repos, mealType, searchRef, onPickFood, onPic
         <section aria-label={t("nutrition.add.ownResults")} className="flex flex-col gap-1">
           <h3 className="text-sm font-semibold text-muted">{t("nutrition.add.ownResults")}</h3>
           {own.length > 0 ? (
-            <FoodList foods={own} favorites={data.favorites} onPick={onPickFood} onToggle={(f) => void toggle(f)} />
+            <FoodList foods={own} favorites={data.favorites} onPick={onPickFood} onToggle={(f) => void toggle(f)} frequent={(f) => isFrequentFood(f.id, usage)} />
           ) : (
             <EmptyState icon="search" text={t("nutrition.add.noOwnResults")} />
           )}

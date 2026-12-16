@@ -1,21 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { formatKm } from "@wydolni/core/plan-week";
-import { weekView, type WeekViewDay } from "@wydolni/core/week-view";
-import { planDayKm } from "@wydolni/data/plan";
+import type { WeekViewDay } from "@wydolni/core/week-view";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { useLocalData } from "@/components/plan/data";
 import { dayMonth, weekdayLong, weekdayShort } from "@/components/plan/format";
-import { useConsents } from "@/components/legal/useConsents";
-import { useRepos } from "@/components/nutrition/model";
 import { Loading } from "@/components/plan/ui";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PrintButton } from "@/components/ui/PrintButton";
-import { loadDashboard } from "./model";
+import { useWeekViewModel } from "./weekViewModel";
 
 const kmText = (key: "dashboard.week.legendPlanned" | "dashboard.week.legendDone", km: number) => `${t(key)} ${formatKm(km)} km`;
 
@@ -68,32 +63,8 @@ function DayRow({ day }: { day: WeekViewDay }) {
 
 /** Week screen: seven days, planned vs done per day (list on a phone, seven columns from 768 px). */
 export function WeekView() {
-  const { data, today, error, reload } = useLocalData(loadDashboard);
-  const { states } = useConsents();
-  const repos = useRepos();
-  // Logged-meal marks come from the user's own meals and only with the nutrition consent; otherwise no marks.
-  const [loggedDates, setLoggedDates] = useState<string[]>([]);
-  const wantMeals = Boolean(today && states?.nutrition_data.granted);
-  useEffect(() => {
-    if (!wantMeals || !today) return;
-    let active = true;
-    repos.nutrition
-      .copyLog(today)
-      .then((entries) => active && setLoggedDates(entries.map((e) => e.day)))
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [wantMeals, today, repos]);
-  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="calendar" />;
-
-  const view = weekView({
-    date: today,
-    today,
-    planned: data.days.filter((d) => d.status !== "skipped").map((d) => ({ date: d.day, km: planDayKm(d) })),
-    done: data.executed.map((e) => ({ date: e.date, km: e.distanceKm })),
-    loggedDates: wantMeals ? loggedDates : [],
-  });
+  const { view, today, error, reload } = useWeekViewModel();
+  if (!view || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="calendar" />;
 
   if (view.empty) {
     return (

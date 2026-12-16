@@ -40,6 +40,10 @@ describe("ClearableCalc", () => {
     expect(window.location.search).toBe("");
     expect(clearButton(host)).toBeUndefined();
     expect(host.querySelector('[role="status"]')?.textContent).toBe("Pola wyczyszczone");
+    // The calculator is loaded lazily, so under load its first field can mount after the click: focus follows it.
+    for (let i = 0; i < 40 && document.activeElement?.tagName !== "INPUT"; i++) {
+      await act(async () => new Promise((r) => setTimeout(r, 50)));
+    }
     expect(document.activeElement?.tagName).toBe("INPUT");
   });
 });
