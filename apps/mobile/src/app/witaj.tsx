@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 import { router } from "expo-router";
+import { APP_MODULES, defaultModules, toggleModule, type AppModule } from "@wydolni/core/app-modules";
 import { isAllowedBirthYear } from "@wydolni/core/athlete";
 import { todayLocal } from "@wydolni/core/calendar";
 import { RECORDED_DOCUMENTS, type LegalDocument } from "@wydolni/core/legal-documents";
@@ -25,6 +26,7 @@ import { Notice } from "@/components/ui/Notice";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { useAccount } from "@/lib/account";
+import { saveModules } from "@/lib/modules";
 import { store } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 
@@ -38,10 +40,17 @@ const consentText = (purpose: (typeof PURPOSES)[number]): ConsentText => ({
   text: t(purpose === "health_data" ? "auth.onboarding.consents.health.text" : "auth.onboarding.consents.nutrition.text"),
 });
 
+const MODULE_LABELS: Record<AppModule, { label: MessageKey; hint: MessageKey }> = {
+  running: { label: "settings.modulesChoice.running", hint: "settings.modulesChoice.runningHint" },
+  nutrition: { label: "settings.modulesChoice.nutrition", hint: "settings.modulesChoice.nutritionHint" },
+  strength: { label: "settings.modulesChoice.strength", hint: "settings.modulesChoice.strengthHint" },
+  coach: { label: "settings.modulesChoice.coach", hint: "settings.modulesChoice.coachHint" },
+};
+
 type Errors = Partial<Record<"birthYear" | "age" | "type" | "documents", string>>;
 
 /**
- * Onboarding po rejestracji: wiek 16+ (warunek RLS), typ użytkownika, cel, osobne zgody z art. 9 i akceptacja
+ * Onboarding po rejestracji: wiek 16+ (warunek RLS), typ użytkownika, moduły, cel, osobne zgody z art. 9 i akceptacja
  * Dokumentów (puste pole; zapis wersji i hasha). Tu wraca też konto po zmianie wersji Dokumentów.
  */
 export default function WelcomeScreen() {
@@ -50,6 +59,9 @@ export default function WelcomeScreen() {
   const [birthYear, setBirthYear] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [userType, setUserType] = useState<UserType | null>(null);
+  // null = jeszcze bez własnego wyboru: podpowiedź z typu konta (siłownia i podopieczni wyłączone).
+  const [pickedModules, setPickedModules] = useState<AppModule[] | null>(null);
+  const shownModules = pickedModules ?? defaultModules(userType);
   const [goal, setGoal] = useState<StartGoal | null>(null);
   const [consents, setConsents] = useState({ health_data: false, nutrition_data: false });
   const [pendingDocs, setPendingDocs] = useState<readonly LegalDocument[]>(RECORDED_DOCUMENTS);
@@ -106,6 +118,7 @@ export default function WelcomeScreen() {
       for (const purpose of PURPOSES) {
         if (consents[purpose]) await recordConsent(supabase, consentText(purpose), true, Platform.OS === "ios" ? "ios" : "android");
       }
+      await saveModules(shownModules);
       router.replace("/");
     } catch {
       setFailed(true);
@@ -167,6 +180,22 @@ export default function WelcomeScreen() {
           {errors.type ? (
             <ErrorText>{errors.type}</ErrorText>
           ) : null}
+        </Section>
+      </Card>
+      <Card>
+        <Section title={t("auth.onboarding.modules.title")} lead={t("auth.onboarding.modules.lead")}>
+          {APP_MODULES.map((module) => (
+            <View key={module} style={{ gap: space.xs }}>
+              <SwitchRow
+                label={t(MODULE_LABELS[module].label)}
+                value={shownModules.includes(module)}
+                onChange={(on) => setPickedModules(toggleModule(shownModules, module, on))}
+              />
+              <AppText variant="caption" tone="muted">
+                {t(MODULE_LABELS[module].hint)}
+              </AppText>
+            </View>
+          ))}
         </Section>
       </Card>
       <Card>
