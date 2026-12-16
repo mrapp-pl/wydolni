@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
+import { formatDecimal } from "@wydolni/core/calculators";
 import { groupByWeek, sliceWeeks, weekStartOf } from "@wydolni/core/activity-model";
 import { filterActivities, journalQuery } from "@wydolni/core/activity-filter";
 import { todayLocal } from "@wydolni/core/calendar";
@@ -238,6 +239,7 @@ export function JournalScreen() {
               <AppText variant="caption" tone="muted">
                 {t("journal.week.total", { km: kmText(week.distanceM) ?? "0", time: durationText(week.durationS) ?? "0:00" })} ·{" "}
                 {tp("journal.workouts", week.count)}
+                {week.elevationGainM !== null && week.elevationGainM > 0 ? ` · ${t("journal.week.elevation", { m: formatDecimal(week.elevationGainM, 0) })}` : null}
               </AppText>
             </View>
             {week.items.map((a, i) => (

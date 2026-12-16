@@ -441,12 +441,14 @@ export interface WeekSummary<T> {
   weekEnd: string;
   distanceM: number;
   durationS: number;
+  /** Suma przewyższeń (m) z aktywności, które je mają; null, gdy żadna nie ma (#2211). */
+  elevationGainM: number | null;
   count: number;
   items: T[];
 }
 
 /** Grupuje aktywności po tygodniach (pon–nd), od najnowszego; w tygodniu od najnowszej aktywności. */
-export function groupByWeek<T extends { local_date: string; started_at: string; distance_m: number | null; duration_s: number | null }>(
+export function groupByWeek<T extends { local_date: string; started_at: string; distance_m: number | null; duration_s: number | null; elevation_gain_m?: number | null }>(
   activities: readonly T[],
 ): WeekSummary<T>[] {
   const weeks = new Map<string, WeekSummary<T>>();
@@ -454,11 +456,13 @@ export function groupByWeek<T extends { local_date: string; started_at: string; 
     const start = weekStartOf(a.local_date);
     let week = weeks.get(start);
     if (!week) {
-      week = { weekStart: start, weekEnd: addDays(start, 6), distanceM: 0, durationS: 0, count: 0, items: [] };
+      week = { weekStart: start, weekEnd: addDays(start, 6), distanceM: 0, durationS: 0, elevationGainM: null, count: 0, items: [] };
       weeks.set(start, week);
     }
     week.distanceM += a.distance_m ?? 0;
     week.durationS += a.duration_s ?? 0;
+    const gain = a.elevation_gain_m;
+    if (typeof gain === "number" && Number.isFinite(gain) && gain >= 0) week.elevationGainM = (week.elevationGainM ?? 0) + gain;
     week.count += 1;
     week.items.push(a);
   }

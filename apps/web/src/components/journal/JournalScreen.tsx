@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
+import { formatDecimal } from "@wydolni/core/calculators";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { ActivityRow } from "@wydolni/data/activities";
@@ -221,6 +222,7 @@ export function JournalScreen() {
                 </span>
                 {" · "}
                 {tp("journal.workouts", week.count)}
+                {week.elevationGainM !== null && week.elevationGainM > 0 ? ` · ${t("journal.week.elevation", { m: formatDecimal(week.elevationGainM, 0) })}` : null}
               </p>
             </header>
             <ul className="flex flex-col divide-y divide-line">

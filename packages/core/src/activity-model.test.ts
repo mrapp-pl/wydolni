@@ -146,6 +146,19 @@ describe("groupByWeek", () => {
       ["2026-10-26", "2026-11-01", 15_000, 2],
     ]);
     expect(weeks[0]!.items.map((i) => i.local_date)).toEqual(["2026-11-03", "2026-11-02"]);
+    expect(weeks[0]!.elevationGainM).toBeNull();
+  });
+
+  it("sumuje przewyższenie tylko z aktywności, które je mają (#2211)", () => {
+    const a = (local_date: string, gain: number | null | undefined) => ({
+      local_date,
+      started_at: `${local_date}T06:00:00.000Z`,
+      distance_m: 10_000,
+      duration_s: 3000,
+      elevation_gain_m: gain,
+    });
+    const weeks = groupByWeek([a("2026-11-03", 240), a("2026-11-04", null), a("2026-11-05", 400.5), a("2026-10-28", null), a("2026-10-29", Number.NaN), a("2026-10-20", 0)]);
+    expect(weeks.map((w) => w.elevationGainM)).toEqual([640.5, null, 0]);
   });
 });
 

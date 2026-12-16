@@ -23,6 +23,8 @@ export const plJournal = {
   week: {
     label: "{from} – {to}",
     total: "{km} km · {time}",
+    /** Weekly climbing in the week header (#2211). */
+    elevation: "{m}\u00a0m przewyższenia",
     current: "Ten tydzień",
     showEarlier: "Pokaż wcześniejsze tygodnie",
     revealed: { one: "Pokazano jeszcze {count} wcześniejszy tydzień.", few: "Pokazano jeszcze {count} wcześniejsze tygodnie.", many: "Pokazano jeszcze {count} wcześniejszych tygodni.", other: "Pokazano jeszcze {count} wcześniejszego tygodnia." },
