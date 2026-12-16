@@ -657,6 +657,8 @@ export const plNutrition = {
       LOAD_DOWN: "Obciążenie treningowe z ostatnich 7 dni jest o {pct}% niższe niż tydzień wcześniej",
       SLEEP_UP: "Sen z ostatnich 7 dni to średnio {avgHours} h, o {diffMin} min więcej niż tydzień wcześniej ({prevHours} h)",
       SLEEP_DOWN: "Sen z ostatnich 7 dni to średnio {avgHours} h, o {diffMin} min mniej niż tydzień wcześniej ({prevHours} h)",
+      STEPS_DOWN: "Kroki z ostatnich 7 dni: średnio {avg} dziennie, o {pct}% mniej niż zwykle ({usual})",
+      STEPS_UP: "Kroki z ostatnich 7 dni: średnio {avg} dziennie, o {pct}% więcej niż zwykle ({usual})",
       PROTEIN_SPREAD: "W {dominantDays} z {days} dni najwięcej białka trafia do jednego posiłku — można je rozłożyć na kilka",
       WEEKEND_HIGHER: "W weekendy jesz średnio o {pct}% więcej niż w dni robocze ({weekendKcal} wobec {weekdayKcal} kcal; liczone tylko dni z wpisami)",
       WEEKEND_LOWER: "W weekendy jesz średnio o {pct}% mniej niż w dni robocze ({weekendKcal} wobec {weekdayKcal} kcal; liczone tylko dni z wpisami)",

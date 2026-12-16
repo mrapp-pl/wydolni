@@ -9,7 +9,7 @@ import { weightTrendCard } from "@wydolni/core/weight-trend-card";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
-import { trendsObservations } from "@wydolni/core/week-observations";
+import { observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
@@ -245,7 +245,7 @@ export function TrendsScreen() {
         {weekObs.length > 0 ? (
           <ul className="flex list-disc flex-col gap-1 pl-5 text-md text-ink">
             {weekObs.map((o) => (
-              <li key={o.rule}>{t(`nutrition.weekSummary.obs.${o.rule}` as MessageKey, o.params)}</li>
+              <li key={o.rule}>{t(`nutrition.weekSummary.obs.${o.rule}` as MessageKey, observationTextParams(o.params))}</li>
             ))}
           </ul>
         ) : (
