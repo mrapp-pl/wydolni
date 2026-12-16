@@ -284,8 +284,8 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
     },
 
     // ----- trener: plan -----
-    /** Plans to show (editor, session, Today, calendar). Archived programs — e.g. imported history — stay out; their logs still feed `history()`. */
-    listPrograms: async () => (await programs.list((p) => p.status !== "archived")).map(toProgram),
+    /** Plans to show (editor, session, Today, calendar). Archived programs — e.g. imported history — stay out unless `includeArchived` (CSV export); their logs still feed `history()`. */
+    listPrograms: async (opts: { includeArchived?: boolean } = {}) => (await programs.list(opts.includeArchived ? undefined : (p) => p.status !== "archived")).map(toProgram),
 
     createProgram(input: ProgramInput): Promise<StrengthProgramRow> {
       return programs.insert({
