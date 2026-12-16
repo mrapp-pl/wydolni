@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDayLabel } from "@wydolni/core/calendar";
+import type { LastHardSession } from "@wydolni/core/last-hard-session";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TrendDay } from "@wydolni/core/trends";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -14,7 +16,18 @@ import { formatDecimalTrim } from "@wydolni/core/calculators";
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: rendered only on the
  * private panel and only when the caller has checked the health consent. The verdict is always spelled out in words.
  */
-export function ReadinessCard({ days, today, recentLoad }: { days: readonly TrendDay[]; today: string; recentLoad?: LoadStatus | null }) {
+export function ReadinessCard({
+  days,
+  today,
+  recentLoad,
+  lastHard = null,
+}: {
+  days: readonly TrendDay[];
+  today: string;
+  recentLoad?: LoadStatus | null;
+  /** from core `lastHardSession` — a plain fact, shown as one muted line */
+  lastHard?: LastHardSession | null;
+}) {
   const view = readinessView(days, today, recentLoad);
   const signals = readinessSignals(days, today, recentLoad);
   const usual = usualSignals(days, today);
@@ -32,6 +45,15 @@ export function ReadinessCard({ days, today, recentLoad }: { days: readonly Tren
             {t("dashboard.readiness.inputsHint.link")}
           </ButtonLink>
         </div>
+      ) : null}
+      {lastHard ? (
+        <p className="text-sm text-muted tabular-nums" data-testid="readiness-last-hard">
+          {t("dashboard.readiness.lastHard", {
+            day: formatDayLabel(lastHard.day, { weekday: "long" }),
+            hours: lastHard.hoursAgo,
+            minutes: lastHard.durationMin,
+          })}
+        </p>
       ) : null}
       {view.kind === "none" ? (
         <p className="text-sm text-muted">{t("dashboard.readiness.none")}</p>

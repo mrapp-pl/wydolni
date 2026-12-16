@@ -266,6 +266,8 @@ export const plDashboard = {
   mood: { title: "Samopoczucie" },
   readiness: {
     title: "Gotowość na dziś",
+    // Fakt, nie ocena: ostatni długi albo mocny trening w ciągu 4 dni (core lastHardSession).
+    lastHard: "Ostatni mocny trening: {day}, {hours} h temu ({minutes} min)",
     verdict: { easy: "Spokojniej", normal: "Jak zwykle", rest: "Odpoczynek" },
     sentence: {
       easy: "Kilka sygnałów jednocześnie odbiega od Twojej normy — rozważ dziś łatwiejszy trening.",

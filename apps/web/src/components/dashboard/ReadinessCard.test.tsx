@@ -48,3 +48,11 @@ describe("ReadinessCard (#1139)", () => {
     expect(html).not.toContain(t("dashboard.readiness.breakdown.ruleIllness"));
   });
 });
+
+describe("ReadinessCard last hard session (#2187)", () => {
+  it("one muted line with the Warsaw weekday, hours and minutes; nothing without a session", () => {
+    const html = renderToStaticMarkup(<ReadinessCard days={baseline} today={TODAY} lastHard={{ hoursAgo: 36, day: "2026-12-01", durationMin: 60 }} />);
+    expect(html).toContain("Ostatni mocny trening: wtorek, 36 h temu (60 min)");
+    expect(renderToStaticMarkup(<ReadinessCard days={baseline} today={TODAY} />)).not.toContain("readiness-last-hard");
+  });
+});

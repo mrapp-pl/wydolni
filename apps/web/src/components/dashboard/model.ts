@@ -10,8 +10,10 @@ import { dailyGoalProgress, raceGoalGap, weeklyKmProgress } from "@wydolni/core/
 import { HABIT_DEFAULTS } from "@wydolni/core/habits";
 import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
+import { lastHardSession, type LastHardSession } from "@wydolni/core/last-hard-session";
 import { formatDuration } from "@wydolni/core/time";
 import { isRecapWindow, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
+import { createActivitiesRepo } from "@wydolni/data/activities";
 import { GOAL_KIND_DB, userTypeFrom } from "@wydolni/data/goals";
 import { planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import type { UserType } from "@wydolni/data/profile";
@@ -21,6 +23,7 @@ import { loadGoals, weightGoalView, type GoalsData } from "@/components/goals/mo
 import { dateLong } from "@/components/goals/ui";
 import { fmt } from "@/components/nutrition/format";
 import { loadAthlete, repos, type Athlete } from "@/components/plan/data";
+import { getStore } from "@/lib/data";
 import { toStored } from "@/components/plan/PlanView";
 import { daysTo } from "@/components/plan/race-logic";
 import type { DayData, DayModel } from "@/components/nutrition/model";
@@ -46,13 +49,15 @@ export interface DashboardData {
   loadDays: { date: string; durationS: number }[];
   /** czy jest jakikolwiek plan od dziś na 4 tygodnie (bez niego pulpit proponuje pierwszy plan) */
   hasUpcomingPlan: boolean;
+  /** latest long/hard session of the last 4 days (any sport), as of loading — for the readiness card */
+  lastHard: LastHardSession | null;
 }
 
 export async function loadDashboard(today: string): Promise<DashboardData> {
   const r = repos();
   const week = weekDates(today);
   const lastStart = addDays(week[0]!, -7);
-  const [goals, athlete, days, executed, lastDays, history, upcoming] = await Promise.all([
+  const [goals, athlete, days, executed, lastDays, history, upcoming, activities] = await Promise.all([
     loadGoals(today),
     loadAthlete(today),
     r.plan.listRange(week[0]!, week[6]!),
@@ -60,6 +65,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     r.plan.listRange(lastStart, addDays(lastStart, 6)),
     r.plan.executed(addDays(week[0]!, -26 * 7), addDays(lastStart, 6)),
     r.plan.listRange(today, addDays(today, 27)),
+    createActivitiesRepo(getStore()).list(),
   ]);
   const lastExecuted = history.filter((e) => e.date >= lastStart);
   const weekBeforeKm = history.filter((e) => e.date >= addDays(lastStart, -7) && e.date < lastStart).reduce((s, e) => s + e.distanceKm, 0);
@@ -75,6 +81,12 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     activeDates: [...history, ...executed].map((e) => e.date),
     loadDays: [...history, ...executed].map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: upcoming.length > 0,
+    lastHard: lastHardSession(
+      activities
+        .filter((a) => a.local_date >= addDays(today, -5))
+        .map((a) => ({ startedAt: a.started_at, durationS: a.duration_s, distanceKm: a.distance_m === null ? null : a.distance_m / 1000, rpe: a.rpe })),
+      new Date(),
+    ),
   };
 }
 

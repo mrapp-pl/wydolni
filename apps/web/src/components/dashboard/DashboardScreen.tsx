@@ -245,7 +245,7 @@ export function DashboardScreen() {
         <>
           <GoalTiles tiles={tiles} missing={missing} />
 
-          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
+          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} recentLoad={runLoadStatus(data.loadDays, today)} lastHard={data.lastHard} /> : null}
 
           {showRun ? <ReluctanceCard /> : null}
 

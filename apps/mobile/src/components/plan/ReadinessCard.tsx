@@ -2,6 +2,8 @@ import { useState } from "react";
 import { readinessBreakdown, readinessRuleView, readinessView } from "@wydolni/core/readiness";
 import { readinessInputsCheck } from "@wydolni/core/readiness-inputs";
 import { signalVsBaseline } from "@wydolni/core/signal-baseline";
+import { formatDayLabel } from "@wydolni/core/calendar";
+import type { LastHardSession } from "@wydolni/core/last-hard-session";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { WellnessRow } from "@wydolni/core/wellness";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -15,7 +17,18 @@ import { formatDecimalTrim } from "@wydolni/core/calculators";
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: the caller renders it
  * only with the health consent. The verdict is always spelled out in words, never colour only.
  */
-export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]; today: string; recentLoad?: LoadStatus | null }) {
+export function ReadinessCard({
+  rows,
+  today,
+  recentLoad,
+  lastHard = null,
+}: {
+  rows: WellnessRow[];
+  today: string;
+  recentLoad?: LoadStatus | null;
+  /** from core `lastHardSession` — a plain fact, shown as one muted line */
+  lastHard?: LastHardSession | null;
+}) {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const view = readinessView(rows, today, recentLoad);
@@ -28,6 +41,15 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
     <Card>
       <AppText variant="title">{t("dashboard.readiness.title")}</AppText>
       {hint ? <AppText tone="muted">{t(`dashboard.readiness.inputsHint.${hint}`)}</AppText> : null}
+      {lastHard ? (
+        <AppText tone="muted">
+          {t("dashboard.readiness.lastHard", {
+            day: formatDayLabel(lastHard.day, { weekday: "long" }),
+            hours: lastHard.hoursAgo,
+            minutes: lastHard.durationMin,
+          })}
+        </AppText>
+      ) : null}
       {view.kind === "none" ? (
         <AppText tone="muted">{t("dashboard.readiness.none")}</AppText>
       ) : (

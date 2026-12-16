@@ -6,6 +6,8 @@ import { isFirstRun } from "@wydolni/core/first-run";
 import { createConsentsRepo } from "@wydolni/data/consents";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
 import { createWellnessRepo } from "@wydolni/data/wellness";
+import { createActivitiesRepo } from "@wydolni/data/activities";
+import { lastHardSession } from "@wydolni/core/last-hard-session";
 import { store } from "@/lib/data";
 import { addDays, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/core/plan-week";
@@ -53,13 +55,14 @@ import { useAppTheme } from "@/theme";
 const nutrition = createNutritionRepo(store);
 const wellness = createWellnessRepo(store);
 const consents = createConsentsRepo(store);
+const activities = createActivitiesRepo(store);
 
 async function load(today: string) {
   const week = weekDates(today);
   // Readiness uses sleep / resting HR / HRV: health data, shown only with the health consent.
   const health = await consents.isGranted("health_data");
   const lastStart = lastWeekStart(today);
-  const [athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday, wellnessRows, lastDays] = await Promise.all([
+  const [athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday, wellnessRows, lastDays, allActivities] = await Promise.all([
     loadAthlete(today),
     repos.plan.listRange(week[0]!, week[6]!),
     repos.plan.executed(week[0]!, week[6]!),
@@ -72,6 +75,7 @@ async function load(today: string) {
     // 45 days: the last-week recap compares with a 28-day baseline before that week (up to 13 days back).
     health ? wellness.range(addDays(today, -45), today) : Promise.resolve(null),
     repos.plan.listRange(lastStart, addDays(lastStart, 6)),
+    activities.list(),
   ]);
   return {
     athlete,
@@ -86,6 +90,13 @@ async function load(today: string) {
     wellnessRows,
     lastDays,
     kcalToday: mealsToday.reduce((sum, m) => sum + (m.kcal ?? 0), 0),
+    // Latest long/hard session of the last 4 days (any sport), as of loading — one line on the readiness card.
+    lastHard: lastHardSession(
+      allActivities
+        .filter((a) => a.local_date >= addDays(today, -5))
+        .map((a) => ({ startedAt: a.started_at, durationS: a.duration_s, distanceKm: a.distance_m === null ? null : a.distance_m / 1000, rpe: a.rpe })),
+      new Date(),
+    ),
   };
 }
 
@@ -193,7 +204,7 @@ export default function TodayScreen() {
       <StrengthTodayCard />
       <TodayFoodCard today={today} />
       <YesterdayNudgeCard today={today} />
-      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
+      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} lastHard={data.lastHard} /> : null}
       {data.wellnessRows ? <MoodCard today={today} /> : null}
       {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
       {data.wellnessRows ? <StepsWeekCard today={today} /> : null}
