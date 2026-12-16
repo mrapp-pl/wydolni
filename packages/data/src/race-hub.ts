@@ -109,7 +109,7 @@ export async function loadRaceHub(store: KeyValueStore, raceId: string, today: s
     latestWeightKg: latest?.weight_kg ?? null,
     recentRuns: allActivities.flatMap((a) =>
       a.distance_m && a.duration_s
-        ? [{ date: a.local_date, distanceKm: a.distance_m / 1000, durationS: a.duration_s, elapsedS: a.elapsed_s, sport: a.sport, source: a.source }]
+        ? [{ date: a.local_date, distanceKm: a.distance_m / 1000, durationS: a.duration_s, elapsedS: a.elapsed_s, sport: a.sport, source: a.source, elevationGainM: a.elevation_gain_m }]
         : [],
     ),
     lessons,

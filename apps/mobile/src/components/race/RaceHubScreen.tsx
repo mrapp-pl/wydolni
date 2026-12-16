@@ -41,6 +41,8 @@ import { shareRaceIcs } from "./exportRaceIcs";
 import { GoalCheckCard, ReadinessCard } from "./GoalCards";
 import { RaceMorningCard } from "./RaceMorningCard";
 import { TaperCard } from "./TaperCard";
+import { formatDecimal } from "@wydolni/core/calculators";
+import { COURSE_VS_TRAINING, courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
 
 const races = createRacesRepo(store);
 const fuelRepo = createFuelRepo(store);
@@ -112,6 +114,8 @@ export function RaceHubScreen({ id }: { id: string }) {
   const km = raceKm(race);
   const finished = race.status === "finished";
   const days = daysBetween(today, race.race_date);
+  // Course climb vs the user's recent runs (#2222); not after the race.
+  const vsTraining = finished ? null : courseVsTrainingClimb({ distanceKm: km, gainM: pacing.elevationGainM }, hub.recentRuns, today);
   const fuel = pacing.fuel;
   const s = raceStrategy({
     distanceKm: km,
@@ -341,6 +345,17 @@ export function RaceHubScreen({ id }: { id: string }) {
         ) : (
           <AppText tone="muted">{t("races.course.lead")}</AppText>
         )}
+        {vsTraining ? (
+          <AppText>
+            {t("races.course.vsTraining", {
+              course: formatDecimal(vsTraining.coursePerKm, 0),
+              weeks: COURSE_VS_TRAINING.weeks,
+              avg: formatDecimal(vsTraining.avgPerKm, 0),
+              max: formatDecimal(vsTraining.maxPerKm, 0),
+              runs: vsTraining.runs,
+            })}
+          </AppText>
+        ) : null}
         <Button label={pacing.course ? t("races.course.replace") : t("races.course.upload")} variant="secondary" onPress={pickCourse} />
         {pacing.course ? (
           <Button
