@@ -14,7 +14,7 @@ export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
   const mark = t("goals.trends.weekLoad.partialMark");
   const dash = t("goals.trends.weekLoad.none");
   return (
-    <Card className="flex flex-col gap-2" data-testid="week-load-intake">
+    <Card className="trends-print-keep flex flex-col gap-2" data-testid="week-load-intake">
       <SectionTitle>{t("goals.trends.weekLoad.title")}</SectionTitle>
       <DataTable
         className="!p-0 !border-0 !shadow-none"

@@ -368,6 +368,10 @@ export const plGoals = {
       weightKg: "Waga (średnia): {value} kg ({delta} kg{pct})",
       note: "Ostatnie 7 dni wobec 7 dni wcześniej, tylko tam, gdzie w obu tygodniach jest dość zapisów.",
     },
+    print: {
+      action: "Drukuj / zapisz jako PDF",
+      title: "Trendy — {date}",
+    },
     month: {
       title: "Ten miesiąc na tle poprzedniego",
       runKm: "Bieganie: {value} km ({delta} km{pct})",

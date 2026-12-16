@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { addDays, startOfWeek, weekdayShort } from "@wydolni/core/calendar";
+import { addDays, formatDayLabel, startOfWeek, weekdayShort } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
@@ -32,6 +32,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PrintButton } from "@/components/ui/PrintButton";
 import { Icon } from "@/components/ui/Icon";
 import { goalRepos, HISTORY_DAYS } from "./model";
 import type { Domain } from "@wydolni/ui-tokens";
@@ -235,12 +236,21 @@ export function TrendsScreen() {
           options={TREND_RANGES.map((w) => ({ value: String(w), label: t("goals.trends.weeks", { count: w }) }))}
           onChange={(v) => setWeeks(Number(v) as TrendRange)}
         />
-        <ButtonLink href="/app/cele" variant="secondary">
-          {t("goals.openGoals")}
-        </ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          <PrintButton label={t("goals.trends.print.action")} />
+          <ButtonLink href="/app/cele" variant="secondary">
+            {t("goals.openGoals")}
+          </ButtonLink>
+        </div>
       </div>
 
-      <Card className="flex flex-col gap-2" data-testid="week-observations">
+      {/* Print (#2197): `trends-print` turns Ctrl+P / the button into a clean A4 page with only the cards marked
+          `trends-print-keep` (week notes, week-on-week, 8-week table, sleep) — see globals.css. Screen view unchanged. */}
+      <div className="trends-print trends-print-keep hidden print:block">
+        <h2 className="text-xl font-semibold">{t("goals.trends.print.title", { date: formatDayLabel(today, "dateLong") })}</h2>
+      </div>
+
+      <Card className="trends-print-keep flex flex-col gap-2" data-testid="week-observations">
         <SectionTitle>{t("goals.trends.week.title")}</SectionTitle>
         {weekObs.length > 0 ? (
           <ul className="flex list-disc flex-col gap-1 pl-5 text-md text-ink">
@@ -255,7 +265,7 @@ export function TrendsScreen() {
       </Card>
 
       {deltas.length > 0 ? (
-        <Card className="flex flex-col gap-2" data-testid="week-deltas">
+        <Card className="trends-print-keep flex flex-col gap-2" data-testid="week-deltas">
           <SectionTitle>{t("goals.trends.deltas.title")}</SectionTitle>
           <ul className="flex flex-wrap gap-2">
             {deltas.map((d) => (
@@ -390,7 +400,7 @@ export function TrendsScreen() {
       ) : null}
 
       {sleep ? (
-        <Card className="flex flex-col gap-1" data-testid="sleep-consistency">
+        <Card className="trends-print-keep flex flex-col gap-1" data-testid="sleep-consistency">
           <SectionTitle>{t("goals.trends.sleepConsistency.title")}</SectionTitle>
           <p className="text-md text-ink">
             {t("goals.trends.sleepConsistency.line", { avg: fmt(sleep.averageHours, 1), nights: sleep.nights, spread: sleep.spreadMinutes })}
