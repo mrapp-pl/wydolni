@@ -8,6 +8,7 @@ import { dayRange } from "./local-day";
 import { isLongOrHardSession } from "./recovery-meal";
 import { type DayTypeIntake, type WeekendPattern } from "./nutrition-week";
 import { round1 } from "./round";
+import { type KeyRunCandidate, STRENGTH_KEY_RUN_RULES, strengthBeforeKeyRun, type StrengthDay } from "./strength-key-run";
 import { type LoadActivity, loadSeries, loadStatus, sessionLoad } from "./training-load";
 import type { TrendDay } from "./trends";
 import { type WeightTrend, weightTrend } from "./wellness";
@@ -74,6 +75,7 @@ export type ObservationRule =
   | "NO_REST_DAYS"
   | "LONG_RUN_DOMINATES"
   | "WEIGHT_LOSS_FAST"
+  | "STRENGTH_BEFORE_KEY_RUN"
   | "NUTRITION_UNDER"
   | "NUTRITION_OVER"
   | "VOLUME_UP"
@@ -103,6 +105,7 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "NO_REST_DAYS",
   "LONG_RUN_DOMINATES",
   "WEIGHT_LOSS_FAST",
+  "STRENGTH_BEFORE_KEY_RUN",
   "NUTRITION_UNDER",
   "NUTRITION_OVER",
   "VOLUME_UP",
@@ -158,6 +161,8 @@ export interface WeekObservationsInput {
   hardDayPairs?: number;
   /** from `trainingStreakDays()`; 0/undefined = none */
   trainingStreak?: number;
+  /** from `strengthBeforeKeyRun()` (strength module on); below `STRENGTH_KEY_RUN_RULES.minClashes` = none */
+  strengthBeforeKeyRun?: number;
   /** from `longRunDominance()`; null/undefined = not applicable or the week is not over */
   longRunDominance?: LongRunDominance | null;
   /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
@@ -441,6 +446,9 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
 
   if ((input.hardDayPairs ?? 0) >= 1) found.push(obs("HARD_DAYS_BACK_TO_BACK", { pairs: input.hardDayPairs as number }));
 
+  const clashes = input.strengthBeforeKeyRun ?? 0;
+  if (clashes >= STRENGTH_KEY_RUN_RULES.minClashes) found.push(obs("STRENGTH_BEFORE_KEY_RUN", { count: clashes, days: STRENGTH_KEY_RUN_RULES.windowDays }));
+
   if ((input.trainingStreak ?? 0) >= R.noRestStreakDays) found.push(obs("NO_REST_DAYS", { days: input.trainingStreak as number }));
 
   const lr = input.longRunDominance;
@@ -515,9 +523,13 @@ export interface TrendsObservationsInput {
   /** daily rows (any metric may be null) */
   days: readonly TrendDay[];
   /** executed runs; enough history before the week makes the load ratio available */
-  runs: readonly { date: string; distanceKm: number; durationS: number }[];
+  runs: readonly { date: string; distanceKm: number; durationS: number; rpe?: number | null }[];
   /** last day of the 7-day window (local `YYYY-MM-DD`) */
   today: string;
+  /** strength days from `strengthDaysFromLogs()`; pass only when the strength module is on (omitted = no strength note) */
+  strengthDays?: readonly StrengthDay[];
+  /** single runs with RPE for the key-run check (intervals are short but hard); omitted = the daily `runs` without RPE */
+  keyRuns?: readonly KeyRunCandidate[];
 }
 
 const hasValue = (d: TrendDay) =>
@@ -558,6 +570,13 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       input.runs.map((r) => r.date),
       input.today,
     ),
+    strengthBeforeKeyRun: input.strengthDays
+      ? strengthBeforeKeyRun(
+          input.strengthDays,
+          input.keyRuns ?? input.runs.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm, rpe: r.rpe })),
+          input.today,
+        )
+      : 0,
     weight: weightTrend(
       input.days.map((d) => ({ day: d.day, weight_kg: d.weightKg })),
       input.today,

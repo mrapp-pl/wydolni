@@ -50,7 +50,7 @@ const strengthHrefs = (el: HTMLElement) =>
   [...el.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "").filter((h) => h.startsWith("/app/silownia") || h.startsWith("/app/trener/silowy"));
 
 const daySessions = [{ week: 1, label: "A", done: false }];
-const todayData = { title: "Siła zimą", session: { week: 1, label: "A", plannedOn: "2026-12-16" }, progress: null, today: "2026-12-16", empty: false };
+const todayData = { title: "Siła zimą", session: { week: 1, label: "A", plannedOn: "2026-12-16" }, progress: null, today: "2026-12-16", empty: false, sessions: [], runPlan: [] };
 
 describe("calendar day sheet links (StrengthDayLinks)", () => {
   it("module on: one link per session of that day", () => {
@@ -77,7 +77,7 @@ describe("Today card (StrengthTodayCard)", () => {
 
   it("module on without a plan: the empty state with a way to the editor, not an error", () => {
     state.modules = ["strength"];
-    state.data = { title: "", session: null, progress: null, today: "2026-12-16", empty: true };
+    state.data = { title: "", session: null, progress: null, today: "2026-12-16", empty: true, sessions: [], runPlan: [] };
     const el = render(<StrengthTodayCard />);
     expect(strengthHrefs(el)).toEqual(["/app/trener/silowy"]);
     expect(el.textContent).toContain("Napisz plan");

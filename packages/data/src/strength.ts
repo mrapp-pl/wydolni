@@ -4,6 +4,7 @@
 
 import { ACCESSORY_LABEL, isAccessoryLabel, parseAccessoryLine } from "@wydolni/core/strength-accessory";
 import {
+  plannedSets,
   progressPrescription,
   type ExerciseHistoryEntry,
   type ProgressionOptions,
@@ -463,7 +464,9 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
       const byId = new Map((await prescriptions.list()).map((p) => [p.id, p]));
       return (await exerciseLogs.list()).flatMap((l) => {
         const p = byId.get(l.prescription_id);
-        return p ? [{ exercise: p.exercise, catalogKey: p.catalog_key, log: toExerciseLog(l, allSets) }] : [];
+        if (!p) return [];
+        const plannedRir = plannedSets(toPrescription(p))[0]?.rir ?? null;
+        return [{ exercise: p.exercise, catalogKey: p.catalog_key, log: toExerciseLog(l, allSets), plannedRir }];
       });
     },
   };
