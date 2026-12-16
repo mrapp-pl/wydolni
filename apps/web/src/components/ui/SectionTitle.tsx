@@ -10,6 +10,9 @@ type SectionTitleProps = {
   note?: ReactNode;
   /** `md` — heading of a card in a stack (default); `lg` — heading of a page block or a card that opens a screen section. */
   size?: "md" | "lg";
+  /** The heading can take focus from script (`tabIndex={-1}`): target of an in-page jump link, so keyboard and
+   * screen-reader users land on it, not only the scroll position. */
+  focusable?: boolean;
 };
 
 const SIZES = { md: "text-md font-semibold text-ink", lg: "text-lg font-semibold text-ink" } as const;
@@ -18,9 +21,9 @@ const SIZES = { md: "text-md font-semibold text-ink", lg: "text-lg font-semibold
  * The one heading of a card or page block (an `h2`; the screen header owns the `h1`). Replaces the page-local copies
  * and hand-written `<h2 className="text-lg font-semibold text-ink">` — the guard in `card-surface-guard.test.ts` keeps it that way.
  */
-export function SectionTitle({ children, id, action, note, size = "md" }: SectionTitleProps) {
+export function SectionTitle({ children, id, action, note, size = "md", focusable = false }: SectionTitleProps) {
   const heading = (
-    <h2 id={id} className={SIZES[size]}>
+    <h2 id={id} tabIndex={focusable ? -1 : undefined} className={`${SIZES[size]}${focusable ? " scroll-mt-4" : ""}`}>
       {children}
     </h2>
   );

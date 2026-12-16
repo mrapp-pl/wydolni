@@ -36,15 +36,30 @@ async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
   return out;
 }
 
-/** Wpisy ZIP (kompresja 0 lub 8) jako tekst UTF-8: ścieżka → treść. */
-export async function readZipEntries(bytes: Uint8Array): Promise<Map<string, string>> {
-  if (bytes.length > MAX_FILE_BYTES) throw new Error("Plik jest zbyt duży");
+export interface ZipReadOptions {
+  /** Which entries to extract (default: the XML parts of a workbook). */
+  match?: (name: string) => boolean;
+  /** Archive size limit (default 10 MB, enough for a workbook). */
+  maxFileBytes?: number;
+  /** Limit on the sum of extracted entries (default: no extra limit beyond the per-entry one). */
+  maxTotalBytes?: number;
+}
+
+const XLSX_PART = (name: string) => /\.(xml|rels)$/i.test(name);
+
+/** Wpisy ZIP (kompresja 0 lub 8) jako tekst UTF-8: ścieżka → treść. Tylko wpisy spełniające `match`. */
+export async function readZipEntries(bytes: Uint8Array, options: ZipReadOptions = {}): Promise<Map<string, string>> {
+  const match = options.match ?? XLSX_PART;
+  if (bytes.length > (options.maxFileBytes ?? MAX_FILE_BYTES)) throw new Error("Plik jest zbyt duży");
+  let total = 0;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let end = bytes.length - 22;
   while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
   if (end < 0) throw new Error("To nie jest plik .xlsx");
   const count = view.getUint16(end + 10, true);
   let pos = view.getUint32(end + 16, true);
+  // ZIP64 (very large archives) is not supported: the caller asks the user to unzip and pick the files.
+  if (count === 0xffff || pos === 0xffffffff) throw new Error("Archiwum ZIP64 nie jest obsługiwane");
   const decoder = new TextDecoder();
   const out = new Map<string, string>();
   for (let i = 0; i < count; i++) {
@@ -57,13 +72,16 @@ export async function readZipEntries(bytes: Uint8Array): Promise<Map<string, str
     const local = view.getUint32(pos + 42, true);
     const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
     pos += 46 + nameLen + extraLen + commentLen;
-    if (!/\.(xml|rels)$/i.test(name)) continue;
+    if (!match(name)) continue;
     if (local + 30 > bytes.length) throw new Error("Uszkodzone archiwum");
     const dataStart = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
     const raw = bytes.subarray(dataStart, dataStart + compSize);
-    if (method === 0) out.set(name, decoder.decode(raw));
-    else if (method === 8) out.set(name, decoder.decode(await inflateRaw(raw)));
-    else throw new Error("Nieobsługiwana kompresja");
+    if (method === 0 && raw.length > MAX_ENTRY_BYTES) throw new Error("Plik w archiwum jest zbyt duży");
+    const data = method === 0 ? raw : method === 8 ? await inflateRaw(raw) : null;
+    if (data === null) throw new Error("Nieobsługiwana kompresja");
+    total += data.length;
+    if (options.maxTotalBytes !== undefined && total > options.maxTotalBytes) throw new Error("Archiwum jest zbyt duże");
+    out.set(name, decoder.decode(data));
   }
   return out;
 }
