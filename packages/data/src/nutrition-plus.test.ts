@@ -115,6 +115,20 @@ describe("Żywienie+ w repozytorium", () => {
     expect(await repo.mealsForDay("2026-03-28")).toHaveLength(1);
   });
 
+  it("kopia zachowuje godzinę posiłku (czas warszawski) na dniu docelowym, także przy zmianie czasu (#2208)", async () => {
+    const { repo } = setup();
+    const b = await repo.addMeal({ day: "2026-03-28", meal_type: "breakfast", name: "Owsianka", kcal: 400 });
+    await repo.meals.update(b.id, { eaten_at: "2026-03-28T06:30:00.000Z" }); // 07:30 CET
+    await repo.addMeal({ day: "2026-03-28", meal_type: "snack", name: "Jabłko", kcal: 80 }); // no time
+    const ids = await repo.copyMealsTracked("2026-03-28", "2026-03-29");
+    const copies = (await repo.mealsForDay("2026-03-29")).filter((m) => ids.includes(m.id));
+    // 07:30 CEST on 29 March (summer time started that night)
+    expect(copies.find((m) => m.name === "Owsianka")?.eaten_at).toBe("2026-03-29T05:30:00.000Z");
+    expect(copies.find((m) => m.name === "Jabłko")?.eaten_at ?? null).toBeNull();
+    await repo.removeMeals(ids);
+    expect(await repo.mealsForDay("2026-03-29")).toHaveLength(0);
+  });
+
   it("ostatnie produkty: najnowsze najpierw, bez powtórzeń i usuniętych", async () => {
     const { repo } = setup();
     const a = await repo.addFood({ name: "A", kcal_per_100g: 100 });

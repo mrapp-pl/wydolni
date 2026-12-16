@@ -236,6 +236,7 @@ export const plNutrition = {
     copyEntries: { one: "{count} wpis", few: "{count} wpisy", many: "{count} wpisów", other: "{count} wpisów" },
     copyFromOther: "Kopiuj z innego dnia…",
     copyPreview: "Skopiujesz: {entries}, razem {kcal} kcal.",
+    copyKeepsTime: "Godzina posiłku przechodzi bez zmian (śniadanie o 7:30 zostaje o 7:30), także gdy kopiujesz na dziś.",
     copyNothingPicked: "Ta pora nie została zapisana tego dnia — wybierz inną albo cały dzień.",
     copyNoSources: "Nie ma wcześniejszego dnia z zapisanymi posiłkami — nie ma czego kopiować.",
     copyLoading: "Wczytuję dni z zapisami…",

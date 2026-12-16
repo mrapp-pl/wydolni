@@ -194,6 +194,7 @@ export function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; o
           </label>
         ))}
       </fieldset>
+      <p className="text-sm text-muted">{t("nutrition.meals.copyKeepsTime")}</p>
       {present.length > 0 && chosen.length === 0 ? (
         <p role="status" className="text-sm text-muted">
           {t("nutrition.meals.copyPickMeal")}

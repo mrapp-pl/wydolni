@@ -4,6 +4,7 @@
 // Dodatkowo dwie kolekcje tylko lokalne (bez tabeli w bazie — do decyzji przy podłączaniu Supabase):
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
+import { mealTimeOnDay } from "@wydolni/core/meal-time-copy";
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import type { AmountUnit } from "@wydolni/core/meals";
@@ -371,7 +372,11 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       const source = await meals.list((m) => mine(m) && m.day === fromDay && (!options.fromType || m.meal_type === options.fromType));
       const ids: string[] = [];
       for (const m of source) {
-        const row = await meals.insert(mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type }));
+        // #2208: the copy keeps the source's Warsaw clock time on the target day; a meal without a time stays without one.
+        const row = await meals.insert({
+          ...mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type }),
+          eaten_at: mealTimeOnDay(m.eaten_at, toDay),
+        });
         ids.push(row.id);
       }
       return ids;
