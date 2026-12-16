@@ -86,6 +86,16 @@ export function weeklyMicros(days: readonly NutritionWeekDay[]): WeeklyMicros {
 
 /** Below this many logged days the summary would be misleading, so it is not shown. */
 export const MIN_LOGGED_DAYS_FOR_SUMMARY = 3;
+
+/**
+ * True when the weekly summary is missing only because today's log does not count yet (#2243): today is logged but still
+ * open, and closing it will reach `MIN_LOGGED_DAYS_FOR_SUMMARY`. The card then says "tomorrow" instead of "log 0 more days".
+ */
+export function summaryWaitsForToday(days: readonly { logged: boolean; open?: boolean }[]): boolean {
+  const closed = days.filter((d) => d.logged && d.open !== true).length;
+  const openLogged = days.some((d) => d.logged && d.open === true);
+  return openLogged && closed < MIN_LOGGED_DAYS_FOR_SUMMARY && closed + 1 >= MIN_LOGGED_DAYS_FOR_SUMMARY;
+}
 /** Protein per kg is an average over the week, so it needs a little more data than the rest of the summary. */
 export const MIN_LOGGED_DAYS_FOR_PROTEIN = 4;
 

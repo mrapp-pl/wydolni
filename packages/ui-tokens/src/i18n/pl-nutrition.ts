@@ -652,6 +652,8 @@ export const plNutrition = {
     print: "Drukuj / zapisz jako PDF",
     notEnoughMore: "Zapisano {logged} z {total} dni tygodnia. Zapisz jeszcze {n} {days}, żeby zobaczyć podsumowanie.",
     logMore: "Zapisz posiłki z co najmniej {n} dni tygodnia, żeby zobaczyć podsumowanie.",
+    /** #2243: enough days once today closes. */
+    tomorrow: "Zapisano {logged} z {total} dni tygodnia. Podsumowanie pojawi się jutro — dzisiejszy dzień liczy się po jego zakończeniu.",
   },
   water: {
     title: "Woda",

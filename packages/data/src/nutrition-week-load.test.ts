@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createNutritionRepo } from "./nutrition";
 import { loadWeekSummary } from "./nutrition-week-load";
 import { memoryStore } from "./store";
@@ -34,5 +34,26 @@ describe("loadWeekSummary", () => {
     await repo.addMeal({ day: "2026-11-03", meal_type: "lunch", name: "Obiad", kcal: 700 });
     const r = await loadWeekSummary(repo, store, input("2026-11-05"), false);
     expect(r.fuel).toEqual([]);
+  });
+});
+
+describe("loadWeekSummary: today's open day (#2243)", () => {
+  afterEach(() => void vi.useRealTimers());
+  it("says the summary waits for today when two closed days plus today's log reach the minimum", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z"), toFake: ["Date"] }); // Wednesday in Warsaw
+    const store = memoryStore();
+    const repo = createNutritionRepo(store);
+    for (const day of ["2026-12-14", "2026-12-15", "2026-12-16"]) await repo.addMeal({ day, meal_type: "lunch", name: "Obiad", kcal: 700 });
+    const r = await loadWeekSummary(repo, store, input("2026-12-16"), false);
+    expect(r).toMatchObject({ value: null, logged: 3, missing: 0, waitsForToday: true });
+  });
+
+  it("does not wait for today when more days are still needed", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z"), toFake: ["Date"] });
+    const store = memoryStore();
+    const repo = createNutritionRepo(store);
+    for (const day of ["2026-12-15", "2026-12-16"]) await repo.addMeal({ day, meal_type: "lunch", name: "Obiad", kcal: 700 });
+    const r = await loadWeekSummary(repo, store, input("2026-12-16"), false);
+    expect(r).toMatchObject({ value: null, logged: 2, missing: 1, waitsForToday: false });
   });
 });

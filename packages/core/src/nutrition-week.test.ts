@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, weeklyNutritionSummary, weekEnergyLeft, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, weeklyNutritionSummary, weekEnergyLeft, proteinConsistency, PROTEIN_MET_RATIO, summaryWaitsForToday } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -420,5 +420,18 @@ describe("weekEnergyLeft", () => {
   it("is attached to the weekly summary only when the summary itself is shown", () => {
     expect(weeklyNutritionSummary(week())?.energyLeft?.totalDays).toBe(7);
     expect(weeklyNutritionSummary(week((n) => (n > 2 ? { logged: false } : {})))).toBeNull();
+  });
+});
+
+describe("summaryWaitsForToday (#2243)", () => {
+  const day = (logged: boolean, open = false) => ({ logged, open });
+  it("true when two closed days plus today's open log will reach the minimum", () => {
+    expect(summaryWaitsForToday([day(true), day(true), day(true, true), day(false)])).toBe(true);
+  });
+  it("false when more days are needed, when the summary already shows, or when today is not logged", () => {
+    expect(summaryWaitsForToday([day(true), day(true, true)])).toBe(false);
+    expect(summaryWaitsForToday([day(true), day(true), day(true), day(true, true)])).toBe(false);
+    expect(summaryWaitsForToday([day(true), day(true), day(false, true)])).toBe(false);
+    expect(summaryWaitsForToday([])).toBe(false);
   });
 });
