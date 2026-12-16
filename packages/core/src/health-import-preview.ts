@@ -6,7 +6,7 @@ import { type GarminSkip, type GarminSkipReason, type GarminWellnessFiles, parse
 import { type HealthRecord, type ImportedWellnessRow, type RejectReason, mapHealthRecords } from "./health-import";
 import { type WellnessRow } from "./wellness";
 
-export type GarminFileKind = "sleep" | "summaries" | "hrv";
+export type GarminFileKind = "sleep" | "summaries" | "hrv" | "biometrics";
 
 /** Rodzaj pliku wellness z eksportu Garmin po nazwie (ścieżka w archiwum też działa). Nieznany = null. */
 export function classifyGarminFile(name: string): GarminFileKind | null {
@@ -15,12 +15,13 @@ export function classifyGarminFile(name: string): GarminFileKind | null {
   if (base.includes("sleepdata")) return "sleep";
   if (base.includes("healthstatusdata")) return "hrv";
   if (base.startsWith("udsfile")) return "summaries";
+  if (base.includes("biometrics")) return "biometrics";
   return null;
 }
 
 /** Zawartości plików (już sparsowany JSON) pogrupowane wg rodzaju. */
 export function groupGarminFiles(files: ReadonlyArray<{ name: string; json: unknown }>): { grouped: GarminWellnessFiles; unrecognized: string[] } {
-  const buckets: Record<GarminFileKind, unknown[]> = { sleep: [], summaries: [], hrv: [] };
+  const buckets: Record<GarminFileKind, unknown[]> = { sleep: [], summaries: [], hrv: [], biometrics: [] };
   const unrecognized: string[] = [];
   for (const f of files) {
     const kind = classifyGarminFile(f.name);
@@ -28,7 +29,7 @@ export function groupGarminFiles(files: ReadonlyArray<{ name: string; json: unkn
     buckets[kind].push(f.json);
   }
   const grouped: GarminWellnessFiles = {};
-  for (const kind of ["sleep", "summaries", "hrv"] as const) if (buckets[kind].length > 0) grouped[kind] = buckets[kind].flat();
+  for (const kind of ["sleep", "summaries", "hrv", "biometrics"] as const) if (buckets[kind].length > 0) grouped[kind] = buckets[kind].flat();
   return { grouped, unrecognized };
 }
 
@@ -65,7 +66,7 @@ const KIND_FIELD: Partial<Record<HealthRecord["kind"], PreviewField>> = {
   steps: "steps",
 };
 /** Plik Garmin → pomiar, którego wartość sprawdzamy zakresem (w `summaries` tylko tętno spoczynkowe). */
-const GARMIN_FILE_FIELD: Record<GarminSkip["file"], PreviewField> = { sleep: "sleep_minutes", hrv: "hrv_ms", summaries: "resting_hr" };
+const GARMIN_FILE_FIELD: Record<GarminSkip["file"], PreviewField> = { sleep: "sleep_minutes", hrv: "hrv_ms", summaries: "resting_hr", biometrics: "weight_kg" };
 
 const has = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
 
