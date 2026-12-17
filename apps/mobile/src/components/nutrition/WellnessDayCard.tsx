@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { View } from "react-native";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 import { WELLNESS_DAY_RANGES, parseWellnessDayInput, type WellnessDayField } from "@wydolni/core/wellness";
 import type { WellnessRepo, WellnessDay } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
@@ -20,7 +21,7 @@ const FIELDS: { key: WellnessDayField; label: string; row: keyof WellnessDay; de
   { key: "steps", label: "nutrition.wellness.steps", row: "steps" },
 ];
 
-const toText = (v: unknown) => (typeof v === "number" ? String(v).replace(".", ",") : "");
+const toText = (v: unknown) => (typeof v === "number" ? formatDecimalTrim(v, 1) : "");
 
 type Props = { day: string; row: WellnessDay | null; repo: WellnessRepo; onSaved: () => void };
 
