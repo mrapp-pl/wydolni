@@ -118,6 +118,19 @@ export function loggingCoverage(loggedDays: Iterable<string>, today: string): Lo
   return { last7, last14: count(14), missingForSummary: Math.max(0, MIN_LOGGED_DAYS_FOR_SUMMARY - last7) };
 }
 
+/**
+ * What to tell the user while the weekly summary is still hidden. `loggedDays` counts every day with a meal
+ * (today included), `finishedLogged` only closed days (the summary leaves today out). When today completes the count
+ * but the summary still waits for today to close, the answer is "tomorrow", never "0 more days".
+ */
+export type SummaryPending = { kind: "more"; n: number } | { kind: "tomorrow" };
+
+export function summaryPending(loggedDays: number, finishedLogged: number): SummaryPending {
+  const n = Math.max(0, MIN_LOGGED_DAYS_FOR_SUMMARY - loggedDays);
+  if (n === 0 && finishedLogged < MIN_LOGGED_DAYS_FOR_SUMMARY) return { kind: "tomorrow" };
+  return { kind: "more", n: Math.max(1, n) };
+}
+
 export type LoggingCoverageLine = { logged: number; total: number };
 
 /**
