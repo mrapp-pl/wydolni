@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, weeklyNutritionSummary, weekEnergyLeft, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, summaryPending, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, weeklyNutritionSummary, weekEnergyLeft, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -420,5 +420,19 @@ describe("weekEnergyLeft", () => {
   it("is attached to the weekly summary only when the summary itself is shown", () => {
     expect(weeklyNutritionSummary(week())?.energyLeft?.totalDays).toBe(7);
     expect(weeklyNutritionSummary(week((n) => (n > 2 ? { logged: false } : {})))).toBeNull();
+  });
+});
+
+describe("summaryPending", () => {
+  it("asks for the remaining days while the count is short", () => {
+    expect(summaryPending(1, 1)).toEqual({ kind: "more", n: 2 });
+    expect(summaryPending(2, 1)).toEqual({ kind: "more", n: 1 });
+  });
+  it("says tomorrow when today completes the count and the summary waits for it to close", () => {
+    expect(summaryPending(3, 2)).toEqual({ kind: "tomorrow" });
+    expect(summaryPending(4, 2)).toEqual({ kind: "tomorrow" });
+  });
+  it("never reports zero more days", () => {
+    expect(summaryPending(3, 3)).toEqual({ kind: "more", n: 1 });
   });
 });
