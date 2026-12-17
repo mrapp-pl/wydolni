@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayRange } from "./local-day";
-import { latestWeight, personalThresholds, recoveryForDay, toDailyReadings, weightTrend, type WellnessRow } from "./wellness";
+import { QUICK_WELLNESS_RANGE, latestWeight, personalThresholds, quickWellnessValues, recoveryForDay, toDailyReadings, weightTrend, type WellnessRow } from "./wellness";
 
 const history = (end: string, n: number, row: Omit<WellnessRow, "day">): WellnessRow[] => dayRange(end, n).map((day) => ({ day, ...row }));
 
@@ -72,5 +72,22 @@ describe("weightTrend", () => {
     const rows = [{ day: "2026-10-30", weight_kg: 72 }, { day: "2026-11-05", weight_kg: 70 }, { day: "2026-11-01", weight_kg: null }];
     expect(latestWeight(rows, "2026-11-02")).toBe(72);
     expect(latestWeight(rows, "2026-10-01")).toBeNull();
+  });
+});
+
+describe("quickWellnessValues", () => {
+  it("sen w godzinach → minuty, waga do 0,1 kg", () => {
+    expect(quickWellnessValues({ weightKg: 71.26, sleepHours: 7.5 })).toEqual({ weight_kg: 71.3, sleep_minutes: 450 });
+    expect(quickWellnessValues({ weightKg: 70, sleepHours: 6.333 })).toEqual({ weight_kg: 70, sleep_minutes: 380 });
+  });
+
+  it("null czyści pole, zero godzin snu to wartość", () => {
+    expect(quickWellnessValues({ weightKg: null, sleepHours: null })).toEqual({ weight_kg: null, sleep_minutes: null });
+    expect(quickWellnessValues({ weightKg: null, sleepHours: 0 })).toEqual({ weight_kg: null, sleep_minutes: 0 });
+  });
+
+  it("zakresy zgodne z ograniczeniami tabeli", () => {
+    expect(QUICK_WELLNESS_RANGE.weightKg).toEqual({ min: 25, max: 300 });
+    expect(QUICK_WELLNESS_RANGE.sleepHours).toEqual({ min: 0, max: 24 });
   });
 });

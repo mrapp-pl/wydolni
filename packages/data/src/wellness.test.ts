@@ -13,6 +13,13 @@ describe("createWellnessRepo", () => {
     expect(rows[0]).toMatchObject({ user_id: LOCAL_USER_ID, source: "manual", weight_kg: 71.4, resting_hr: 46, sleep_minutes: 420, hrv_ms: null });
   });
 
+  it("zapis z kalendarza: null czyści wagę i sen, reszta dnia zostaje", async () => {
+    const repo = createWellnessRepo(memoryStore());
+    await repo.saveDay("2026-11-02", { weight_kg: 71.4, sleep_minutes: 450, resting_hr: 46 });
+    await repo.saveDay("2026-11-02", { weight_kg: null, sleep_minutes: null });
+    expect(await repo.getDay("2026-11-02")).toMatchObject({ weight_kg: null, sleep_minutes: null, resting_hr: 46 });
+  });
+
   it("zakres dni posortowany po dniu", async () => {
     const repo = createWellnessRepo(memoryStore());
     await repo.saveDay("2026-11-02", { weight_kg: 71 });
