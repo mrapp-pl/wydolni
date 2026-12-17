@@ -18,6 +18,7 @@ import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
+import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { useSave } from "@/components/ui/useSave";
 import { GoalTiles } from "./GoalTiles";
 import {
@@ -50,6 +51,7 @@ import {
   plannedSessionToday,
 } from "./model";
 import { TodayCard } from "./TodayCard";
+import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { TodayStatusStrip } from "./TodayStatusStrip";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
 import { WeekStrip } from "./WeekStrip";
@@ -144,6 +146,11 @@ function useGreeting(): string {
  * i tydzień, potem nawyki i samopoczucie. Zawartość zależy od trybu z profilu: kto biega, widzi plan, start
  * i kilometry; „lifestyle” — kalorie, wagę, sen i kroki; „oba” — wszystko. Dane o zdrowiu tylko po zgodzie.
  */
+const QUICK_LOG: readonly QuickLogAction[] = [
+  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: "/app/zywienie#meals" },
+  { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="plus" size={18} />, href: "/app/zywienie#water" },
+];
+
 export function DashboardScreen() {
   const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
   const strengthLoad = useStrengthLoad(28);
@@ -212,7 +219,7 @@ export function DashboardScreen() {
           <h1 className={H1_CLASS}>{greeting}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          {showLife ? (
+          {showLife && !wantFood ? (
             <ButtonLink href={MEAL_FOCUS_HREF} variant="secondary" size="sm">
               <Icon name="plus" size={16} />
               {t("dashboard.quick.meal")}
@@ -246,6 +253,9 @@ export function DashboardScreen() {
           onDismiss={() => setFirstRunSkipped(true)}
         />
       ) : null}
+
+      {/* Same two chips as on the phone Today; they only show where the nutrition day is open to the user. */}
+      {wantFood ? <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={QUICK_LOG} /> : null}
 
       {firstRun ? <StrengthTodayCard /> : null}
 
@@ -294,6 +304,7 @@ export function DashboardScreen() {
               raceName={raceName}
               weekHasPlan={data.days.length > 0}
               showWorkout={showRun}
+              tomorrow={loadedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(loadedAt))) : null}
               food={food}
               onAddWater={async (ml) => {
                 await nutritionRepos.nutrition.addWater(today, ml);

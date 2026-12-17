@@ -35,6 +35,8 @@ export interface DashboardData {
   week: string[];
   /** dni planu w bieżącym tygodniu */
   days: PlanDayRow[];
+  /** plan days from today for 4 weeks (the evening "Jutro" line, #2196) */
+  upcomingDays: PlanDayRow[];
   /** km i czas z aktywności dzień po dniu */
   executed: { date: string; distanceKm: number; durationS: number }[];
   /** poprzedni tydzień: plan i wykonanie (do karty „Ostatni tydzień”) */
@@ -76,6 +78,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     activeDates: [...history, ...executed].map((e) => e.date),
     loadDays: [...history, ...executed].map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: upcoming.length > 0,
+    upcomingDays: upcoming,
   };
 }
 

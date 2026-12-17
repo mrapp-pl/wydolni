@@ -64,3 +64,4 @@ export * from "./strength-execution";
 export * from "./strength-reply";
 export * from "./strength-import";
 export * from "./strength-export";
+export * from "./strength-week";

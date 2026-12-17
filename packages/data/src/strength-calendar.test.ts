@@ -4,7 +4,8 @@ import { memoryStore } from "./store";
 import { createStrengthRepo } from "./strength";
 import { planRangeToIcs } from "./plan-ics";
 import type { PlanDayRow } from "./plan";
-import { strengthCalendarDays, strengthIcsEvents, strengthLoadIn } from "./strength-calendar";
+import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
+import { strengthCalendarDays, strengthDatedSessions, strengthIcsEvents, strengthLoadIn } from "./strength-calendar";
 
 async function seeded() {
   const store = memoryStore();
@@ -92,5 +93,23 @@ describe("strengthIcsEvents (#2097)", () => {
     expect(planRangeToIcs([], { from: "2026-12-07", to: "2026-12-13" }, "Plan", new Date(), extra)?.eventCount).toBe(1);
     // extra events outside the range are dropped
     expect(planRangeToIcs([], { from: "2026-12-14", to: "2026-12-20" }, "Plan", new Date(), extra)).toBeNull();
+  });
+});
+
+describe("strengthDatedSessions (#2111)", () => {
+  it("returns dated sessions in range with their items, skipping archived programs", async () => {
+    const { store, repo, program, hip } = await seeded();
+    const inDecember = await strengthDatedSessions(store, "2026-12-01", "2026-12-31");
+    expect(inDecember.map((s) => s.plannedOn)).toEqual(["2026-12-10"]);
+    expect(inDecember[0]?.items.map((i) => i.prescription.id)).toEqual([hip.id]);
+    expect(strengthWeeksTable(inDecember, "2026-12-07", 2)).toEqual([{ planned: 1, done: 0 }, null]);
+
+    await repo.logSet(hip.id, { set_no: 1 });
+    await repo.logSet(hip.id, { set_no: 2 });
+    await repo.setExerciseStatus(hip.id, "done");
+    expect(strengthWeeksTable(await strengthDatedSessions(store, "2026-12-01", "2026-12-31"), "2026-12-07", 1)).toEqual([{ planned: 1, done: 1 }]);
+
+    await repo.updateProgram(program.id, { status: "archived" });
+    expect(await strengthDatedSessions(store, "2026-12-01", "2026-12-31")).toEqual([]);
   });
 });
