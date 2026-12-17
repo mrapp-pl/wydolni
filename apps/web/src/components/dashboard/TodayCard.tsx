@@ -6,7 +6,8 @@ import { minimumSession } from "@wydolni/core/plan-adapt";
 import { dayHrLimit, estimateDayDurationS, formatKm, parseWorkKm } from "@wydolni/core/plan-week";
 import { approxDuration } from "@wydolni/core/time";
 import { WATER, waterProgress } from "@wydolni/core/water";
-import { catalogCodeFromId, planDayHeadline, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import type { TomorrowPreview } from "@wydolni/core/plan-tomorrow";
+import { catalogCodeFromId, planDayHeadline, planDayKm, planDayLine, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { fmt } from "@/components/nutrition/format";
 import type { Athlete } from "@/components/plan/data";
@@ -144,6 +145,33 @@ function Workout({
   );
 }
 
+/** „Jutro: 10 km spokojnie (E 5:40–6:00/km)” / „Jutro: dzień wolny” — wieczorem, gdy dziś już zrobione (#2196). */
+export function TomorrowLine({ preview, athlete, raceName }: { preview: TomorrowPreview<PlanDayRow>; athlete: Athlete; raceName: (id: string | null) => string | undefined }) {
+  const text =
+    preview.kind === "rest"
+      ? t("plan.today.tomorrowRest")
+      : t("plan.today.tomorrow", {
+          what: preview.sessions
+            .map((row) => {
+              const what = planDayLine(row, raceName(row.race_id));
+              const pace = isRaceDay(row) ? null : unitPaceText(catalogCodeFromId(row.catalog_unit_id), athlete.zones.t10k);
+              return pace ? t("plan.today.tomorrowPace", { what, pace }) : what;
+            })
+            .join(" + "),
+        });
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-3 text-sm">
+      <span className="flex items-center gap-2 text-ink">
+        <Icon name={preview.kind === "rest" ? "moon" : "plan"} size={16} className="shrink-0 text-muted" />
+        {text}
+      </span>
+      <Link href="/app/plan" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2 sm:min-h-0">
+        {t("plan.today.tomorrowOpen")}
+      </Link>
+    </p>
+  );
+}
+
 /**
  * Jedzenie na dziś: zjedzone / cel z paskiem, makroskładniki, dzisiejsze posiłki i woda z szybkim dodaniem.
  * Liczby z modelu dnia żywienia — te same co na ekranie „Żywienie”.
@@ -247,6 +275,7 @@ export function TodayCard({
   raceName,
   weekHasPlan,
   showWorkout,
+  tomorrow = null,
   food,
   onAddWater,
   onChanged,
@@ -257,6 +286,8 @@ export function TodayCard({
   raceName: (id: string | null) => string | undefined;
   weekHasPlan: boolean;
   showWorkout: boolean;
+  /** wieczorna linijka „Jutro: …” (core `tomorrowPreview`); null = nie pokazuj */
+  tomorrow?: TomorrowPreview<PlanDayRow> | null;
   /** null = bez sekcji jedzenia (tryb biegacza, brak zgody albo dzień jeszcze się wczytuje) */
   food: FoodTodayData | null;
   onAddWater: (ml: number) => void | Promise<void>;
@@ -309,6 +340,8 @@ export function TodayCard({
           </div>
         )
       ) : null}
+
+      {showWorkout && tomorrow ? <TomorrowLine preview={tomorrow} athlete={athlete} raceName={raceName} /> : null}
 
       {showWorkout && athlete.zones.t10k === null && rows.length > 0 ? (
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">

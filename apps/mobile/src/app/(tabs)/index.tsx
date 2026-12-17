@@ -14,6 +14,9 @@ import { formatPace } from "@wydolni/core/time";
 import { lastWeekRecapView, lastWeekStart, streakExplainer, streakShieldNote, streakSummary, weekRecap, type RecapDay } from "@wydolni/core/week-recap";
 import { raceCountdownShareText, weekShareCard, weekShareText } from "@wydolni/core/week-share";
 import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
+import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
+import { warsawHour } from "@wydolni/core/activity-model";
+import { TomorrowLine } from "@/components/plan/TomorrowLine";
 import { raceKm } from "@wydolni/data/races";
 import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
@@ -87,6 +90,7 @@ async function load(today: string) {
     pastExecuted: recent,
     loadDays: recent.map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: futurePlan.length > 0,
+    upcomingDays: futurePlan,
     wellnessRows,
     lastDays,
     kcalToday: mealsToday.reduce((sum, m) => sum + (m.kcal ?? 0), 0),
@@ -113,6 +117,7 @@ export default function TodayScreen() {
   }
   const todays = data.days.filter((d) => d.day === today);
   const doneToday = data.executed.find((e) => e.date === today);
+  const tomorrow = updatedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(updatedAt))) : null;
   const icsCandidates = todays.filter((d) => !isRaceDay(d) && !doneToday);
   const next = data.upcoming[0];
   const prediction = next ? predictionFor(next, athleteBasis(data.athlete.zonesRow), data.history) : null;
@@ -231,6 +236,7 @@ export default function TodayScreen() {
             action={<Button label={t("plan.today.openPlan")} variant="secondary" onPress={() => router.navigate("/plan")} />}
           />
         )}
+        {tomorrow ? <TomorrowLine preview={tomorrow} t10k={data.athlete.zones.t10k} raceName={(id) => data.upcoming.find((r) => r.id === id)?.name} /> : null}
         {icsCandidates.length > 0 ? (
           <Button
             label={t("plan.today.icsShare")}
