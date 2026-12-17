@@ -246,7 +246,7 @@ export const plStrength = {
     stripTitle: "Tygodnie programu",
     stripKg: "Tydzień {n}: {done} z {planned} kg",
     stripSets: "Tydzień {n}: {done} z {planned} serii",
-    lighter: "lżejszy tydzień (−{pct} % planu)",
+    lighter: "lżejszy tydzień (−{pct}\u00a0% planu)",
     awaiting: "Notatki bez odpowiedzi: {count}",
     changedCount: "Zmienione ćwiczenia: {count}",
     skippedCount: "Pominięte ćwiczenia: {count}",

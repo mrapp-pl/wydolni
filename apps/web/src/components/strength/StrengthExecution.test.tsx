@@ -108,7 +108,7 @@ describe("StrengthExecution (#2021)", () => {
     const text = (await render()).textContent ?? "";
     expect(text).toContain("Tydzień 1: 0 z 2000 kg");
     expect(text).toContain("Tydzień 2: 0 z 1000 kg");
-    expect(text).toContain("lżejszy tydzień (−50 % planu)");
+    expect(text).toContain("lżejszy tydzień (−50\u00a0% planu)");
   });
 
   it("pasek tygodni: serie, gdy plan bez ciężarów (#2232)", async () => {
