@@ -52,6 +52,14 @@ describe("ExerciseHistory", () => {
     expect(onUse).toHaveBeenCalledWith(null);
   });
 
+  it("shows done sets per week, newest last, with an accessible name (#2214)", () => {
+    const now = new Date().toISOString();
+    const { host } = render([past(now, 60, 2)]);
+    const row = Array.from(host.querySelectorAll("p")).find((p) => p.textContent?.startsWith("Serie/tydz."));
+    expect(row?.textContent).toBe("Serie/tydz.: 0 · 0 · 0 · 0 · 0 · 3");
+    expect(row?.getAttribute("aria-label")).toContain("od najstarszego: 0, 0, 0, 0, 0, 3");
+  });
+
   it("shows the estimated max with its change and a help text (#2149)", () => {
     const { host } = render([past("2026-11-03T10:00:00Z", 55, 1), past("2026-12-08T10:00:00Z", 60, 1)]);
     // 10 reps + 1 RIR: 55 kg → 75 kg, 60 kg → 82 kg (Epley, core)
