@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { moveId, parsePastedRows, setsToNumber, type StrengthProgram } from "@wydolni/core";
+import { moveId, parsePastedRows, removeWeek, setsToNumber, type StrengthProgram, type WeekRemovalSession } from "@wydolni/core";
 import { matchExercise, suggestExercises } from "@wydolni/core/strength-catalog";
 import { findLibraryEntry, suggestFromLibrary, type LibraryEntry } from "@wydolni/core/strength-library";
 import type { LoadedProgram } from "@wydolni/data/strength";
@@ -167,6 +167,20 @@ function ProgramView({
   const [addKg, setAddKg] = useState("");
   const [picking, setPicking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
+  const [removingWeek, setRemovingWeek] = useState(false);
+  const removal = removeWeek(
+    loaded.program.weeks,
+    [...loaded.sessions.map((s) => ({ s, accessory: false })), ...loaded.accessory.map((s) => ({ s, accessory: true }))].map(
+      ({ s, accessory }): WeekRemovalSession => ({
+        id: s.session.id,
+        week: s.session.week,
+        exerciseCount: s.items.length,
+        hasLogs: s.items.some((i) => i.log !== null),
+        accessory,
+      }),
+    ),
+    current,
+  );
 
   useEffect(() => {
     if (imported !== "") importedRef.current?.focus();
@@ -194,6 +208,15 @@ function ProgramView({
       await repo.updateProgram(programId, { weeks: next });
       await repo.addSession(programId, next, "A");
       setWeek(next);
+    });
+  }
+
+  async function deleteWeek() {
+    await run(async () => {
+      for (const id of removal.removeSessionIds) await repo.removeSession(id);
+      for (const r of removal.renumber) await repo.updateSession(r.id, { week: r.week });
+      await repo.updateProgram(programId, { weeks: removal.weeks });
+      setWeek(Math.min(current, removal.weeks));
     });
   }
 
@@ -293,10 +316,15 @@ function ProgramView({
         ))}
         <Button size="sm" variant="ghost" onClick={() => void addWeek()}>{t("strength.coach.addWeek")}</Button>
         <Button size="sm" variant="ghost" onClick={() => setCopying((v) => !v)} aria-expanded={copying}>{t("strength.coach.copyWeek")}</Button>
+        <Button size="sm" variant="ghost" disabled={removal.blocked} aria-describedby={removal.hasLogs ? "remove-week-blocked" : undefined} onClick={() => setRemovingWeek(true)}>
+          {t("strength.coach.removeWeek")}
+        </Button>
         <StrengthPrintButton label={t("strength.coach.print")} />
         <ButtonLink size="sm" variant="ghost" href={executionHref}>{t("strength.execution.entryAction")}</ButtonLink>
         <StrengthExportButton loaded={loaded} />
       </div>
+
+      {removal.hasLogs ? <p id="remove-week-blocked" className="text-sm text-muted">{t("strength.coach.removeWeekBlocked", { n: current })}</p> : null}
 
       {copying ? (
         <Card>
@@ -396,6 +424,16 @@ function ProgramView({
 
       <StrengthPrintWeek title={loaded.program.title} week={current} sessions={sessions} accessory={accessory} />
 
+      <ConfirmDialog
+        open={removingWeek}
+        message={t("strength.coach.removeWeekConfirm", { n: current, sessions: removal.sessionCount, exercises: removal.exerciseCount })}
+        confirmLabel={t("strength.coach.removeConfirmYes")}
+        onCancel={() => setRemovingWeek(false)}
+        onConfirm={() => {
+          setRemovingWeek(false);
+          if (!removal.blocked) void deleteWeek();
+        }}
+      />
       <ConfirmDialog
         open={removing !== null}
         message={t("strength.coach.removeSessionConfirm", { label: removing?.label ?? "" })}
