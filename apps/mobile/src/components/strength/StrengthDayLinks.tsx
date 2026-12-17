@@ -6,11 +6,13 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
 import { Button } from "@/components/ui/Button";
 import { store } from "@/lib/data";
+import { useModuleOn } from "@/lib/modules";
 
 /** Arkusz dnia w kalendarzu: duży przycisk do każdego treningu siłowego zaplanowanego na ten dzień (otwiera ekran sportowca). */
 export function StrengthDayLinks({ day, onOpen }: { day: string; onOpen: () => void }) {
   const { data } = useLocalData(() => strengthCalendarDays(store, day, day), day);
-  if (!data || data.length === 0) return null;
+  const { on } = useModuleOn("strength");
+  if (!on || !data || data.length === 0) return null;
   return (
     <View style={{ gap: space.sm }}>
       {data.map((s) => (

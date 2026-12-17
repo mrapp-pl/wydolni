@@ -220,6 +220,8 @@ export interface ExerciseHistoryEntry {
   exercise: string;
   catalogKey: string | null;
   log: StrengthExerciseLog;
+  /** RIR from the prescription (`plannedSets`); a set ticked "as planned" stores `rir: null` and means this one */
+  plannedRir?: number | null;
 }
 
 function exerciseKey(e: { exercise: string; catalogKey: string | null }): string {

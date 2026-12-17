@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { carbsTarget, type FuelKind, type FuelPlan, type FuelProduct } from "@wydolni/core/fueling";
 import { formatKm } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
@@ -195,7 +196,7 @@ export function FuelCard({
             </table>
           </div>
         ) : plan.warnings.includes("noProducts") || plan.warnings.includes("onlyCaffeinated") ? null : (
-          <p className="text-md text-muted">{t("races.fuel.empty")}</p>
+          <EmptyState icon="nutrition" text={t("races.fuel.empty")} />
         )
       ) : null}
 
@@ -299,7 +300,7 @@ export function OwnProducts({ products, onChanged }: { products: readonly FuelPr
   return (
     <details className="flex flex-col gap-3 border-t border-line pt-3">
       <summary className="flex min-h-10 cursor-pointer items-center pointer-coarse:min-h-11 text-md font-semibold text-ink">{t("races.fuel.own.title")}</summary>
-      {products.length === 0 ? <p className="text-md text-muted">{t("races.fuel.own.empty")}</p> : null}
+      {products.length === 0 ? <EmptyState icon="nutrition" text={t("races.fuel.own.empty")} /> : null}
       <ul className="flex flex-col gap-1">
         {products.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center gap-2">

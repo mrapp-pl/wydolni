@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { adaptNextWeek, weeklyAdherence } from "@wydolni/core/plan-adherence";
-import type { PlanDayRow } from "@wydolni/data/plan";
+import type { ExecutedDay, PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -21,6 +21,7 @@ const DISMISS_KEY = "wydolni.adherence.dismissed";
 export function AdherenceCard({ today, onApplied }: { today: string; onApplied: () => void }) {
   const weekStart = startOfWeek(today);
   const [rows, setRows] = useState<PlanDayRow[] | null>(null);
+  const [runs, setRuns] = useState<ExecutedDay[]>([]);
   const [hidden, setHidden] = useState(true);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState(false);
@@ -29,11 +30,14 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
     let alive = true;
     (async () => {
       try {
-        const [loaded, dismissed] = await Promise.all([
+        const [loaded, logged, dismissed] = await Promise.all([
           repos.plan.listRange(addDays(weekStart, -7), addDays(weekStart, 6)),
+          // Logged runs of the reviewed week count for unticked plan days, as on the last-week card (#2130).
+          repos.plan.executed(addDays(weekStart, -7), addDays(weekStart, -1)).catch(() => []),
           AsyncStorage.getItem(DISMISS_KEY).catch(() => null),
         ]);
         if (!alive) return;
+        setRuns(logged);
         setRows(loaded);
         setHidden(dismissed === weekStart);
       } catch {
@@ -47,7 +51,7 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
 
   if (!rows || hidden) return null;
   const days = rows.map(toAdaptDay);
-  const { next } = weeklyAdherence(days, { weekOf: addDays(weekStart, -7) });
+  const { next } = weeklyAdherence(days, { weekOf: addDays(weekStart, -7), runs });
   const changes = adaptNextWeek(days, { proposal: next, from: today });
   const info = next.code === "REPEAT_WEEK";
   if (changes.length === 0 && !info) return null;

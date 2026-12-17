@@ -90,6 +90,14 @@ describe("strength repo (local)", () => {
     expect(last).toMatchObject({ loadKg: 42.5, reps: 8 });
   });
 
+  it("history carries the planned RIR for sets ticked as planned (rir: null)", async () => {
+    const { repo, hip } = await seeded();
+    await repo.logSet(hip.id, { set_no: 1 });
+    const [entry] = await repo.history();
+    expect(entry?.plannedRir).toBe(2);
+    expect(entry?.log.sets[0]?.rir).toBeNull();
+  });
+
   it("is part of 'my data': export and delete include the collections", async () => {
     const { store, hip, repo } = await seeded();
     await repo.logSet(hip.id, { set_no: 1 });

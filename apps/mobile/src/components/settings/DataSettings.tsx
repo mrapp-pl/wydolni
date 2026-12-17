@@ -11,12 +11,19 @@ import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAccount } from "@/lib/account";
+import { useModules } from "@/lib/modules";
 import { store } from "@/lib/data";
 import { removeExportFiles, shareCsv, shareExport } from "./exportFile";
 
 const MODULE_ORDER: DataModule[] = ["journal", "plan", "races", "profile", "nutrition", "shoes", "wellness", "goals", "assistant"];
 
 type Message = { tone: "ok" | "bad"; text: string } | null;
+
+const EMPTY_KEY = {
+  training: "settings.data.export.more.csvEmpty",
+  body: "settings.data.export.more.bodyEmpty",
+  strength: "settings.data.export.more.strengthEmpty",
+} as const;
 
 /** „Twoje dane” w trybie lokalnym: podsumowanie, eksport (udostępnienie pliku) i usunięcie z potwierdzeniem. */
 export function DataSettings() {
@@ -25,6 +32,7 @@ export function DataSettings() {
   const signedIn = useAccount().status === "signedIn";
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
+  const strengthOn = useModules().modules.includes("strength");
 
   const modules = counts
     ? MODULE_ORDER.map((module) => ({
@@ -42,12 +50,12 @@ export function DataSettings() {
     else setMessage({ tone: "bad", text: t("settings.data.export.error") });
   }
 
-  async function exportCsv(kind: "training" | "body") {
+  async function exportCsv(kind: "training" | "body" | "strength") {
     setBusy(true);
     const result = await shareCsv(kind);
     setBusy(false);
     if (result.kind === "shared") setMessage({ tone: "ok", text: t("settings.data.export.done", { file: result.file }) });
-    else if (result.kind === "empty") setMessage({ tone: "bad", text: t(kind === "training" ? "settings.data.export.more.csvEmpty" : "settings.data.export.more.bodyEmpty") });
+    else if (result.kind === "empty") setMessage({ tone: "bad", text: t(EMPTY_KEY[kind]) });
     else if (result.kind === "unavailable") setMessage({ tone: "bad", text: t("settings.data.export.shareUnavailable") });
     else setMessage({ tone: "bad", text: t("settings.data.export.error") });
   }
@@ -115,6 +123,13 @@ export function DataSettings() {
       <AppText tone="muted">{t("settings.data.export.more.bodyLead")}</AppText>
       {counts && counts.wellness_days === 0 ? <AppText tone="muted">{t("settings.data.export.more.bodyEmpty")}</AppText> : null}
       <Button variant="secondary" label={t("settings.data.export.more.bodyAction")} onPress={() => exportCsv("body")} disabled={busy || !counts || counts.wellness_days === 0} />
+      {strengthOn ? (
+        <>
+          <AppText variant="label">{t("settings.data.export.more.strengthTitle")}</AppText>
+          <AppText tone="muted">{t("settings.data.export.more.strengthLead")}</AppText>
+          <Button variant="secondary" label={t("settings.data.export.more.strengthAction")} onPress={() => exportCsv("strength")} disabled={busy} />
+        </>
+      ) : null}
       <AppText variant="caption" tone="muted">
         {t("settings.data.export.more.phoneHint")}
       </AppText>

@@ -33,6 +33,8 @@ import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
 import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
+import { StrengthCopyText } from "./StrengthCopyText";
+import { sessionAsText } from "@wydolni/core/strength-session-text";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, CARD_SURFACE } from "@/components/ui/Card";
@@ -138,11 +140,19 @@ export function AthleteSession() {
             {data.programs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
           </Select>
         ) : (
-          <p className="text-lg font-semibold text-ink">{program.title}</p>
+          <p className="text-lg font-semibold text-ink sm:shrink-0">{program.title}</p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
           {chosen ? <StrengthPrintButton label={t("strength.athlete.print")} /> : null}
           <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>
+          {chosen && chosen.items.length > 0 ? (
+            <StrengthCopyText
+              text={sessionAsText(
+                t("strength.athlete.textHeading", { program: program.title, week: chosen.session.week, label: chosen.session.label }),
+                chosen.items.map((i) => i.prescription),
+              )}
+            />
+          ) : null}
         </div>
       </div>
 

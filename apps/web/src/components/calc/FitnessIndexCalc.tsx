@@ -55,9 +55,10 @@ export function FitnessIndexCalc() {
               caption={t(`${base}.zonesCaption`)}
               columns={[{ label: t("calc.common.zone") }, { label: `${t("calc.common.pace")} ${paceUnit}`, numeric: true }]}
               rows={PACE_ZONES.map((zone) => [
-                <span key="z" className="whitespace-nowrap">
-                  <span className="font-numeric font-semibold">{zone}</span>
-                  <span className="ml-2 text-muted">{t(`calc.zones.${zone}.name`)}</span>
+                // The zone name wraps under its code on a 320 px phone, so the value column stays in view (#926).
+                <span key="z" className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-numeric font-semibold whitespace-nowrap">{zone}</span>
+                  <span className="text-muted">{t(`calc.zones.${zone}.name`)}</span>
                 </span>,
                 <span key="p" className="font-semibold">
                   {formatPaceRange(paces[zone], unit)}

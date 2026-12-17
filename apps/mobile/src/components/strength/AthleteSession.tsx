@@ -8,6 +8,7 @@ import { formatClockMinutes } from "@wydolni/core/daylight";
 import { parsePastedRows, setsToNumber } from "@wydolni/core/strength-paste";
 import { isAsPlanned, pickSession, restAfterSlot, sessionProgress, setSlots, slotLog, statusFromSets, type SetSlot } from "@wydolni/core/strength-session";
 import type { LibraryEntry } from "@wydolni/core/strength-library";
+import { sessionAsText } from "@wydolni/core/strength-session-text";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -22,6 +23,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { ShareTextButton } from "@/components/plan/ShareTextButton";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
@@ -156,6 +158,15 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         ) : (
           <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
         )}
+        {chosen && chosen.items.length > 0 ? (
+          <ShareTextButton
+            label={t("strength.athlete.share")}
+            text={sessionAsText(
+              t("strength.athlete.textHeading", { program: program.title, week: chosen.session.week, label: chosen.session.label }),
+              chosen.items.map((i) => i.prescription),
+            )}
+          />
+        ) : null}
         {chosen ? <Button variant="secondary" label={t("strength.picker.open")} onPress={() => setPicking(true)} /> : null}
         {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
         <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>
