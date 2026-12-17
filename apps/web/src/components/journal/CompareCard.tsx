@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { splits as computeSplits } from "@wydolni/core/activity-analysis";
-import { compareActivities, sortBySimilarity, type CompareResult } from "@wydolni/core/activity-compare";
+import { compareHeadline, compareSamples, sortBySimilarity, type CompareError, type CompareResult } from "@wydolni/core/activity-compare";
+import { formatKm } from "@wydolni/core/plan-week";
 import { isRunLike, type ActivitySport } from "@wydolni/core/activity-model";
 import type { ActivitiesRepo, ActivityRow } from "@wydolni/data/activities";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { SectionTitle } from "@/components/plan/ui";
@@ -14,7 +14,20 @@ import { activityTitle, formatDuration, formatPace, longDate } from "./format";
 
 const signedSeconds = (s: number) => (s === 0 ? "0:00" : `${s < 0 ? "−" : "+"}${formatDuration(Math.abs(s))}`);
 
+const COMPARE_ERROR_KEYS = {
+  same: "journal.compare.errSame",
+  "no-splits": "journal.compare.errNoSplits",
+  "no-common-distance": "journal.compare.errNoCommon",
+} as const satisfies Record<CompareError, MessageKey>;
+
 type Loaded = { id: string; result: CompareResult } | { id: string; error: true };
+
+/** Option text of the picker: date · title, plus the distance (shared km format, translated unit) when known. */
+export function compareOptionLabel(c: { local_date: string; started_at: string; title: string | null; sport: string; distance_m: number | null }): string {
+  const date = longDate(c.local_date, c.started_at);
+  const title = activityTitle(c);
+  return c.distance_m ? t("journal.compare.optionWithKm", { date, title, km: formatKm(c.distance_m / 1000) }) : t("journal.compare.option", { date, title });
+}
 
 /**
  * "Compare with…" on the activity detail: pick another own run (closest distance first) and see the common full
@@ -49,8 +62,7 @@ export function CompareCard({ repo, activity, samplesPresent }: { repo: Pick<Act
       ([sa, sb]) => {
         if (!alive) return;
         if (!sa?.samples.length || !sb?.samples.length) return setLoaded({ id: otherId, result: { ok: false, error: "no-splits" } });
-        const side = (id: string, samples: typeof sa.samples) => ({ id, distanceM: null, durationS: null, avgHr: null, splits: computeSplits(samples) });
-        setLoaded({ id: otherId, result: compareActivities(side(activity.id, sa.samples), side(otherId, sb.samples)) });
+        setLoaded({ id: otherId, result: compareSamples({ id: activity.id, samples: sa.samples }, { id: otherId, samples: sb.samples }) });
       },
       () => alive && setLoaded({ id: otherId, error: true }),
     );
@@ -64,12 +76,17 @@ export function CompareCard({ repo, activity, samplesPresent }: { repo: Pick<Act
   const result = current && "result" in current ? current.result : null;
   const cmp = result?.ok ? result.comparison : null;
 
-  const summary = cmp
+  const headline = cmp ? compareHeadline(cmp) : null;
+  const summary = headline
     ? [
-        cmp.paceDiffSPerKm === 0
+        headline.pace.kind === "same"
           ? t("journal.compare.summarySame")
-          : t(cmp.paceDiffSPerKm < 0 ? "journal.compare.summaryFaster" : "journal.compare.summarySlower", { diff: formatDuration(Math.abs(cmp.paceDiffSPerKm)) }),
-        cmp.hrDiff === null ? null : cmp.hrDiff === 0 ? t("journal.compare.summaryHrSame") : t(cmp.hrDiff < 0 ? "journal.compare.summaryHrLower" : "journal.compare.summaryHrHigher", { n: String(Math.abs(cmp.hrDiff)) }),
+          : t(headline.pace.kind === "faster" ? "journal.compare.summaryFaster" : "journal.compare.summarySlower", { diff: formatDuration(headline.pace.seconds) }),
+        headline.hr === null
+          ? null
+          : headline.hr.kind === "same"
+            ? t("journal.compare.summaryHrSame")
+            : t(headline.hr.kind === "lower" ? "journal.compare.summaryHrLower" : "journal.compare.summaryHrHigher", { n: String(headline.hr.bpm) }),
       ]
         .filter(Boolean)
         .join(", ")
@@ -85,13 +102,13 @@ export function CompareCard({ repo, activity, samplesPresent }: { repo: Pick<Act
         <option value="">{t("journal.compare.none")}</option>
         {candidates.map((c) => (
           <option key={c.id} value={c.id}>
-            {`${longDate(c.local_date, c.started_at)} · ${activityTitle(c)}${c.distance_m ? ` · ${(c.distance_m / 1000).toFixed(1).replace(".", ",")} km` : ""}`}
+            {compareOptionLabel(c)}
           </option>
         ))}
       </SelectField>
       <div aria-live="polite" className="flex flex-col gap-3">
         {current && "error" in current ? <p className="text-sm text-muted">{t("journal.compare.errLoad")}</p> : null}
-        {result && !result.ok ? <p className="text-sm text-muted">{t("journal.compare.errNoSplits")}</p> : null}
+        {result && !result.ok ? <p className="text-sm text-muted">{t(COMPARE_ERROR_KEYS[result.error])}</p> : null}
         {cmp && summary ? (
           <>
             <p className="text-md text-ink">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_WEEKS_BETWEEN_A, seasonLoad, seasonWarnings, type SeasonRace } from "./season";
+import { MIN_WEEKS_BETWEEN_A, seasonCardData, seasonLoad, seasonWarnings, type SeasonRace } from "./season";
 
 // 2027-04-04 to niedziela; tydzień startu zaczyna się w poniedziałek 2027-03-29
 const race = (id: string, date: string, priority: SeasonRace["priority"]): SeasonRace => ({ id, date, priority });
@@ -49,5 +49,26 @@ describe("seasonWarnings", () => {
   });
   it("B i C nie wywołują ostrzeżenia", () => {
     expect(seasonWarnings([race("a", "2027-04-04", "A"), race("b", "2027-04-11", "B"), race("c", "2027-04-18", "C")])).toEqual([]);
+  });
+});
+
+describe("seasonCardData", () => {
+  const two = [race("a1", "2027-04-04", "A"), race("a2", "2027-05-23", "A")];
+  it("ukryta przy mniej niż dwóch startach", () => {
+    expect(seasonCardData([], "2027-03-01")).toBeNull();
+    expect(seasonCardData([race("a", "2027-04-04", "A")], "2027-03-01")).toBeNull();
+  });
+  it("dwa starty z konfliktem: tygodnie od bieżącego poniedziałku i ostrzeżenie", () => {
+    const data = seasonCardData(two, "2027-03-31"); // środa; poniedziałek 2027-03-29
+    expect(data?.warnings).toEqual([{ code: "closeA", raceIds: ["a1", "a2"] }]);
+    expect(data?.weeks[0]?.weekStart).toBe("2027-03-29");
+    expect(data?.weeks.every((w) => w.weekStart >= "2027-03-29")).toBe(true);
+  });
+  it("pomija tygodnie sprzed bieżącego", () => {
+    const data = seasonCardData(two, "2027-04-20");
+    expect(data?.weeks.every((w) => w.weekStart >= "2027-04-19")).toBe(true);
+  });
+  it("ukryta, gdy nie ma już nic do pokazania", () => {
+    expect(seasonCardData([race("c1", "2027-04-04", "C"), race("c2", "2027-04-11", "C")], "2027-06-01")).toBeNull();
   });
 });

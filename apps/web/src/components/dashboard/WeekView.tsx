@@ -2,17 +2,15 @@
 
 import Link from "next/link";
 import { formatKm } from "@wydolni/core/plan-week";
-import { weekView, type WeekViewDay } from "@wydolni/core/week-view";
-import { planDayKm } from "@wydolni/data/plan";
+import type { WeekViewDay } from "@wydolni/core/week-view";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { useLocalData } from "@/components/plan/data";
 import { dayMonth, weekdayLong, weekdayShort } from "@/components/plan/format";
 import { Loading } from "@/components/plan/ui";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PrintButton } from "@/components/ui/PrintButton";
-import { loadDashboard } from "./model";
+import { useWeekViewModel } from "./weekViewModel";
 
 const kmText = (key: "dashboard.week.legendPlanned" | "dashboard.week.legendDone", km: number) => `${t(key)} ${formatKm(km)} km`;
 
@@ -23,6 +21,7 @@ export function dayAriaLabel(day: WeekViewDay): string {
   if (day.doneKm > 0) parts.push(kmText("dashboard.week.legendDone", day.doneKm));
   else if (day.missed) parts.push(t("dashboard.week.status.missed"));
   if (day.plannedKm === 0 && day.doneKm === 0) parts.push(t("dashboard.week.status.none"));
+  if (day.mealsLogged) parts.push(t("dashboard.week.mealsLogged"));
   if (day.isToday) parts.push(t("dashboard.tiles.race.today"));
   return parts.join(", ");
 }
@@ -54,6 +53,7 @@ function DayRow({ day }: { day: WeekViewDay }) {
           ) : null}
           {day.doneKm > 0 ? <span className="font-semibold text-ink">{kmText("dashboard.week.legendDone", day.doneKm)}</span> : null}
           {day.plannedKm === 0 && day.doneKm === 0 ? <span className="text-muted">{t("dashboard.week.status.none")}</span> : null}
+          {day.mealsLogged ? <span className="text-xs text-muted">✓ {t("dashboard.week.mealsLogged")}</span> : null}
           {day.isToday ? <span className="text-xs font-medium text-accent">{t("dashboard.tiles.race.today")}</span> : null}
         </span>
       </Link>
@@ -63,15 +63,8 @@ function DayRow({ day }: { day: WeekViewDay }) {
 
 /** Week screen: seven days, planned vs done per day (list on a phone, seven columns from 768 px). */
 export function WeekView() {
-  const { data, today, error, reload } = useLocalData(loadDashboard);
-  if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} />;
-
-  const view = weekView({
-    date: today,
-    today,
-    planned: data.days.filter((d) => d.status !== "skipped").map((d) => ({ date: d.day, km: planDayKm(d) })),
-    done: data.executed.map((e) => ({ date: e.date, km: e.distanceKm })),
-  });
+  const { view, today, error, reload } = useWeekViewModel();
+  if (!view || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="calendar" />;
 
   if (view.empty) {
     return (

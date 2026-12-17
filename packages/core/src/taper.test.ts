@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Level } from "./catalog";
-import { TAPER_LENGTH_GUIDE, TAPER_SHARES, taperPlan, taperPreview } from "./taper";
+import { TAPER_LENGTH_GUIDE, TAPER_SHARES, raceTaperCard, taperPlan, taperPreview } from "./taper";
 
 describe("taperPlan", () => {
   it("3 tygodnie: 80/60/40% szczytu wstecz od startu", () => {
@@ -67,6 +67,26 @@ describe("taperPreview", () => {
   it("ukryty bez szczytu w planie albo po starcie", () => {
     expect(taperPreview({ raceDate: race, today: "2026-11-30", days: [], level: "B" })).toBeNull();
     expect(taperPreview({ raceDate: race, today: "2026-12-30", days, level: "B" })).toBeNull();
+  });
+});
+
+describe("raceTaperCard", () => {
+  const day = (d: string, km: number) => ({ day: d, planned_distance_m: km * 1000, race_id: null });
+  const base = { finished: false, raceDate: "2026-12-27", today: "2026-11-30", days: [day("2026-12-02", 40)], level: "B" as Level };
+
+  it("shows for an unfinished A race with a plan peak", () => {
+    expect(raceTaperCard({ ...base, priority: "A" })).not.toBeNull();
+  });
+
+  it("hidden for other priorities, finished races and missing priority", () => {
+    expect(raceTaperCard({ ...base, priority: "B" })).toBeNull();
+    expect(raceTaperCard({ ...base, priority: null })).toBeNull();
+    expect(raceTaperCard({ ...base, priority: "A", finished: true })).toBeNull();
+  });
+
+  it("hidden inside the taper window or with no plan", () => {
+    expect(raceTaperCard({ ...base, priority: "A", today: "2026-12-10" })).toBeNull();
+    expect(raceTaperCard({ ...base, priority: "A", days: [] })).toBeNull();
   });
 });
 

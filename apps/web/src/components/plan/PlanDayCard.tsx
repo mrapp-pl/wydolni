@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CATALOG, UNIT_CATEGORIES, type UnitCategory, getUnit } from "@wydolni/core/catalog";
+import type { MoveOption } from "@wydolni/core/week-missed";
 import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm } from "@wydolni/core/plan-week";
 import { catalogCodeFromId, catalogUnitId, planDayHeadline, planDayKm, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -12,7 +13,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useSave } from "@/components/ui/useSave";
 import type { Athlete } from "./data";
 import { repos } from "./data";
-import { parseDecimal, unitPaceText } from "./format";
+import { dayLabel, parseDecimal, unitPaceText } from "./format";
 import { Badge, Select } from "./ui";
 import { WorkoutExport } from "./WorkoutExport";
 
@@ -118,6 +119,8 @@ export function PlanDayCard({
   raceName,
   onChanged,
   doneVariant = "ghost",
+  moveTargets,
+  onMove,
 }: {
   row: PlanDayRow;
   athlete: Athlete;
@@ -126,6 +129,10 @@ export function PlanDayCard({
   onChanged: () => void;
   /** „Dziś”: primary (główna akcja ekranu); dzisiejszy wiersz planu: secondary; pozostałe dni: ghost (lista nie „krzyczy”). */
   doneVariant?: "primary" | "secondary" | "ghost";
+  /** Free days of this week the session can be moved to (core `plannedMoveOptions`); omitted = no move action. */
+  moveTargets?: readonly MoveOption[];
+  /** Called with the chosen date; the parent saves, announces and offers undo. */
+  onMove?: (toDate: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const code = catalogCodeFromId(row.catalog_unit_id);
@@ -246,6 +253,25 @@ export function PlanDayCard({
                 {t("plan.day.remove")}
               </Button>
             </div>
+            {!race && onMove && moveTargets && row.status === "planned" ? (
+              moveTargets.length > 0 ? (
+                <select
+                  aria-label={t("plan.adapt.moveLabel")}
+                  value=""
+                  onChange={(e) => e.target.value && onMove(e.target.value)}
+                  className="min-h-9 w-fit rounded-control border border-line-strong bg-surface px-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11"
+                >
+                  <option value="">{t("plan.adapt.moveLabel")}…</option>
+                  {moveTargets.map((o) => (
+                    <option key={o.date} value={o.date}>
+                      {o.flag === "adjacent-hard" ? t("plan.adapt.chooseDayCaution", { day: dayLabel(o.date) }) : dayLabel(o.date)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-sm text-muted">{t("plan.adapt.moveNone")}</p>
+              )
+            ) : null}
             {!race ? <WorkoutExport row={row} athlete={athlete} /> : null}
           </div>
         </details>

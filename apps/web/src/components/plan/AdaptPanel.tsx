@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { adaptNextWeek, weeklyAdherence } from "@wydolni/core/plan-adherence";
 import { chosenMoveChange, moveOptions, type MoveOption } from "@wydolni/core/week-missed";
-import { adaptAfterBreak, adaptAfterMissed, adaptForFeeling, ILL_RETURN_DAYS, skippedDaysBefore, type AdaptChange, type FeelingReason } from "@wydolni/core/plan-adapt";
-import { planDayHeadline, type PlanDayRow } from "@wydolni/data/plan";
+import { adaptAfterMissed, adaptForFeeling, breakReturnCard, ILL_RETURN_DAYS, type AdaptChange, type FeelingReason } from "@wydolni/core/plan-adapt";
+import { planDayHeadline, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -272,9 +272,8 @@ export function BreakReturnCard({ today, onApplied, onVisible }: { today: string
     };
   }, [today, version]);
 
-  const skipped = data ? skippedDaysBefore(data.activeDates, today) : null;
-  const proposal = data && skipped !== null ? adaptAfterBreak(data.rows.map(toAdaptDay), { today, skippedDays: skipped }) : null;
-  const visible = !hidden && proposal !== null && proposal.changes.some((c) => c.action !== "keep");
+  const proposal = data ? breakReturnCard(data.rows.map(toAdaptDay), data.activeDates, today) : null;
+  const visible = !hidden && proposal !== null;
 
   useEffect(() => onVisible?.(visible), [visible, onVisible]);
 
@@ -328,17 +327,18 @@ const adherenceDismissed = (weekStart: string) => {
  */
 export function AdherenceCard({ today, onApplied }: { today: string; onApplied: () => void }) {
   const weekStart = startOfWeek(today);
-  const [data, setData] = useState<{ rows: PlanDayRow[] } | null>(null);
+  const [data, setData] = useState<{ rows: PlanDayRow[]; runs: ExecutedDay[] } | null>(null);
   const [hidden, setHidden] = useState(true);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    void repos()
-      .plan.listRange(addDays(weekStart, -7), addDays(weekStart, 6))
-      .then((rows) => {
+    const plan = repos().plan;
+    // Logged runs of the reviewed week count for unticked plan days, as on the last-week card (#2130).
+    void Promise.all([plan.listRange(addDays(weekStart, -7), addDays(weekStart, 6)), plan.executed(addDays(weekStart, -7), addDays(weekStart, -1)).catch(() => [])])
+      .then(([rows, runs]) => {
         if (!alive) return;
-        setData({ rows });
+        setData({ rows, runs });
         setHidden(adherenceDismissed(weekStart));
       });
     return () => {
@@ -348,7 +348,7 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
 
   if (!data || hidden) return null;
   const days = data.rows.map(toAdaptDay);
-  const { next } = weeklyAdherence(days, { weekOf: addDays(weekStart, -7) });
+  const { next } = weeklyAdherence(days, { weekOf: addDays(weekStart, -7), runs: data.runs });
   const changes = adaptNextWeek(days, { proposal: next, from: today });
   const info = next.code === "REPEAT_WEEK";
   if (changes.length === 0 && !info) return null;

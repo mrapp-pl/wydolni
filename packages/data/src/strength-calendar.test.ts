@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { calendarTrainingFacts } from "./calendar-training";
+import { memoryStore } from "./store";
+import { createStrengthRepo } from "./strength";
+import { planRangeToIcs } from "./plan-ics";
+import type { PlanDayRow } from "./plan";
+import { strengthCalendarDays, strengthIcsEvents } from "./strength-calendar";
+
+async function seeded() {
+  const store = memoryStore();
+  let n = 0;
+  const repo = createStrengthRepo(store, { newId: () => `id${++n}`, now: () => new Date(Date.UTC(2026, 11, 1, 10, 0, n)) });
+  const program = await repo.createProgram({ title: "Siła", weeks: 2 });
+  const a = await repo.addSession(program.id, 1, "A");
+  const b = await repo.addSession(program.id, 1, "B");
+  const hip = await repo.addPrescription(a.id, { exercise: "hip thrust", reps_text: "8", sets: 2 });
+  await repo.updateSession(a.id, { planned_on: "2026-12-10" });
+  await repo.updateSession(b.id, { planned_on: "2027-01-20" });
+  return { store, repo, program, hip };
+}
+
+describe("strengthCalendarDays (#2024)", () => {
+  it("returns only dated sessions inside the range, not done before any set is ticked", async () => {
+    const { store } = await seeded();
+    expect(await strengthCalendarDays(store, "2026-11-30", "2027-01-03")).toEqual([{ day: "2026-12-10", label: "A", week: 1, done: false }]);
+    expect(await strengthCalendarDays(store, "2027-01-01", "2027-01-31")).toEqual([{ day: "2027-01-20", label: "B", week: 1, done: false }]);
+    expect(await strengthCalendarDays(store, "2026-01-01", "2026-01-31")).toEqual([]);
+  });
+
+  it("marks a session done once its exercises are finished", async () => {
+    const { store, repo, hip } = await seeded();
+    await repo.logSet(hip.id, { set_no: 1 });
+    await repo.logSet(hip.id, { set_no: 2 });
+    await repo.setExerciseStatus(hip.id, "done");
+    const [day] = await strengthCalendarDays(store, "2026-12-01", "2026-12-31");
+    expect(day?.done).toBe(true);
+  });
+
+  it("skips archived programs", async () => {
+    const { store, repo, program } = await seeded();
+    await repo.updateProgram(program.id, { status: "archived" });
+    expect(await strengthCalendarDays(store, "2026-12-01", "2026-12-31")).toEqual([]);
+  });
+
+  it("feeds the calendar training facts: planned until done, then trained", async () => {
+    expect(calendarTrainingFacts("2026-12-10", [], [], [{ day: "2026-12-10", done: false }])).toMatchObject({ trainingPlanned: true, trained: false });
+    expect(calendarTrainingFacts("2026-12-10", [], [], [{ day: "2026-12-10", done: true }])).toMatchObject({ trainingPlanned: true, trained: true });
+    expect(calendarTrainingFacts("2026-12-11", [], [], [{ day: "2026-12-10", done: true }])).toMatchObject({ trainingPlanned: false, trained: false });
+  });
+});
+
+describe("strengthIcsEvents (#2097)", () => {
+  const labels = { summary: (label: string, n: number) => `Siłownia: Trening ${label} · ${n}` };
+
+  it("dated sessions with exercises become events; empty, undated and archived ones do not", async () => {
+    const { store, repo, program } = await seeded();
+    const events = await strengthIcsEvents(store, { from: "2026-12-07", to: "2026-12-13" }, labels);
+    expect(events).toEqual([expect.objectContaining({ uid: "strength-id2", date: "2026-12-10", summary: "Siłownia: Trening A · 1" })]);
+    expect(events[0]?.description).toContain("hip thrust — 2 × 8");
+    // session B (2027-01-20) has no exercises → no event
+    expect(await strengthIcsEvents(store, { from: "2027-01-01", to: "2027-01-31" }, labels)).toEqual([]);
+    await repo.updateProgram(program.id, { status: "archived" });
+    expect(await strengthIcsEvents(store, { from: "2026-12-07", to: "2026-12-13" }, labels)).toEqual([]);
+  });
+
+  it("merges into the plan week file next to plan days", async () => {
+    const { store } = await seeded();
+    const extra = await strengthIcsEvents(store, { from: "2026-12-07", to: "2026-12-13" }, labels);
+    const day = { id: "d1", day: "2026-12-12", race_id: null, status: "planned", title: "Długie 14 km", description: null, catalog_unit_id: null } as unknown as PlanDayRow;
+    const built = planRangeToIcs([day], { from: "2026-12-07", to: "2026-12-13" }, "Plan", new Date("2026-12-05T10:00:00Z"), extra);
+    expect(built?.eventCount).toBe(2);
+    expect(built!.ics.indexOf("strength-id2")).toBeLessThan(built!.ics.indexOf("plan-d1"));
+    // only strength sessions in an otherwise empty week still give a file
+    expect(planRangeToIcs([], { from: "2026-12-07", to: "2026-12-13" }, "Plan", new Date(), extra)?.eventCount).toBe(1);
+    // extra events outside the range are dropped
+    expect(planRangeToIcs([], { from: "2026-12-14", to: "2026-12-20" }, "Plan", new Date(), extra)).toBeNull();
+  });
+});

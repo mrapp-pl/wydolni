@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, weeklyNutritionSummary, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, weeklyNutritionSummary, weekEnergyLeft, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -390,5 +390,35 @@ describe("partlyLoggedDays", () => {
   });
   it("never throws on odd numbers", () => {
     expect(partlyLoggedDays([low(1, { eatenKcal: Number.NaN }), low(2, { targetKcal: Number.POSITIVE_INFINITY })])).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("weekEnergyLeft", () => {
+  const week = (over: (n: number) => Partial<NutritionWeekDay> = () => ({})) => [1, 2, 3, 4, 5, 6, 7].map((n) => day(n, over(n)));
+
+  it("is the week's target minus what was logged, with coverage", () => {
+    const days = week((n) => (n <= 4 ? {} : { logged: false, eatenKcal: 0 }));
+    expect(weekEnergyLeft(days)).toEqual({ targetKcal: 15400, eatenKcal: 8000, leftKcal: 7400, loggedDays: 4, totalDays: 7 });
+  });
+
+  it("goes negative when more than the week's target was logged", () => {
+    expect(weekEnergyLeft(week(() => ({ eatenKcal: 2500 })))?.leftKcal).toBe(15400 - 17500);
+  });
+
+  it("uses the mean of known targets for days without one, and is null without any target or days", () => {
+    const days = week((n) => (n === 7 ? { targetKcal: null } : n === 6 ? { targetKcal: 0 } : {}));
+    expect(weekEnergyLeft(days)?.targetKcal).toBe(15400);
+    expect(weekEnergyLeft(week(() => ({ targetKcal: null })))).toBeNull();
+    expect(weekEnergyLeft([])).toBeNull();
+  });
+
+  it("counts the open day's logged food and ignores non-finite kcal", () => {
+    const days = week((n) => (n === 7 ? { open: true, eatenKcal: 500 } : n === 1 ? { eatenKcal: Number.NaN } : {}));
+    expect(weekEnergyLeft(days)?.eatenKcal).toBe(5 * 2000 + 500);
+  });
+
+  it("is attached to the weekly summary only when the summary itself is shown", () => {
+    expect(weeklyNutritionSummary(week())?.energyLeft?.totalDays).toBe(7);
+    expect(weeklyNutritionSummary(week((n) => (n > 2 ? { logged: false } : {})))).toBeNull();
   });
 });

@@ -49,3 +49,23 @@ describe("loadWeekSummary", () => {
     expect(r.water).toMatchObject({ loggedDays: 4, totalDays: 7, avgMl: 1880, targetMl: 0 });
   });
 });
+
+describe("eating window from real logging (review on #2162)", () => {
+  it("meals added on their own day get the line from their save time; back-filled ones do not", async () => {
+    const store = memoryStore();
+    let clock = new Date("2026-11-02T06:40:00Z");
+    const repo = createNutritionRepo(store, { now: () => clock });
+    for (const dd of ["02", "03", "04", "05"]) {
+      clock = new Date(`2026-11-${dd}T06:40:00Z`); // 7:40 in Warsaw
+      await repo.addMeal({ day: `2026-11-${dd}`, meal_type: "breakfast", name: "Owsianka", kcal: 450 });
+      clock = new Date(`2026-11-${dd}T19:50:00Z`); // 20:50
+      await repo.addMeal({ day: `2026-11-${dd}`, meal_type: "dinner", name: "Kolacja", kcal: 700 });
+    }
+    // Back-filled on Monday 9.11 for Friday: does not count.
+    clock = new Date("2026-11-09T08:00:00Z");
+    await repo.addMeal({ day: "2026-11-06", meal_type: "lunch", name: "Obiad", kcal: 700 });
+    await repo.addMeal({ day: "2026-11-06", meal_type: "dinner", name: "Kolacja", kcal: 600 });
+    const r = await loadWeekSummary(repo, store, input("2026-11-05"), false);
+    expect(r.eatingWindow).toEqual({ firstAvgMin: 7 * 60 + 40, lastAvgMin: 20 * 60 + 50, days: 4, fromSaveTime: true });
+  });
+});

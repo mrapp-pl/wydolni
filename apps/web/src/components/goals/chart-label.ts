@@ -43,3 +43,25 @@ export function trendChartFullLabel(
   }
   return parts.join(". ");
 }
+
+/**
+ * Dane wykresu dla czytnika ekranu, jeden wiersz na dzień z choć jedną wartością: „data: seria wartość; seria wartość”.
+ * Dni bez żadnej wartości są pomijane. Pełne wartości trafiają do ukrytej listy, a etykieta wykresu zostaje krótka.
+ */
+export function trendChartRows(
+  days: readonly string[],
+  series: readonly { label: string; values: readonly (number | null)[] }[],
+  format: (v: number) => string,
+  dateLabel: (day: string) => string,
+): string[] {
+  const rows: string[] = [];
+  days.forEach((day, i) => {
+    const parts: string[] = [];
+    for (const s of series) {
+      const v = s.values[i];
+      if (v !== null && v !== undefined && Number.isFinite(v)) parts.push(`${s.label} ${format(v)}`);
+    }
+    if (parts.length > 0) rows.push(`${dateLabel(day)}: ${parts.join("; ")}`);
+  });
+  return rows;
+}

@@ -1,7 +1,8 @@
 // Side-by-side comparison of two logged activities. Pure: works on already computed splits (see `splits`),
 // never invents numbers and never calls AI. Only the distance both runs share is compared.
 
-import type { Split } from "./activity-analysis";
+import { splits as computeSplits, type Split } from "./activity-analysis";
+import type { ActivitySample } from "./activity-model";
 
 export interface CompareSide {
   id: string;
@@ -109,4 +110,26 @@ export function sortBySimilarity<T extends { id: string; distance_m: number | nu
   const ref = reference.distance_m;
   const key = (c: T) => (ref === null || c.distance_m === null || ref <= 0 ? Infinity : Math.abs(c.distance_m - ref) / ref);
   return candidates.filter((c) => c.id !== reference.id).map((c, i) => ({ c, i, k: key(c) })).sort((x, y) => x.k - y.k || x.i - y.i).map((x) => x.c);
+}
+
+/** Compares two activities from their recorded samples (per-km splits come from `splits`); no samples → "no-splits". */
+export function compareSamples(a: { id: string; samples: readonly ActivitySample[] }, b: { id: string; samples: readonly ActivitySample[] }): CompareResult {
+  const side = (x: typeof a): CompareSide => ({ id: x.id, distanceM: null, durationS: null, avgHr: null, splits: computeSplits(x.samples) });
+  return compareActivities(side(a), side(b));
+}
+
+/** The headline of a comparison as data (the screens turn it into words): pace and, when both runs have it, heart rate. */
+export interface CompareHeadline {
+  pace: { kind: "same" | "faster" | "slower"; seconds: number };
+  hr: { kind: "same" | "lower" | "higher"; bpm: number } | null;
+}
+
+/** Faster/lower means the first run (A) minus the second (B) is negative. Neutral: no "better" or "worse". */
+export function compareHeadline(c: ActivityComparison): CompareHeadline {
+  const pace = c.paceDiffSPerKm;
+  const hr = c.hrDiff;
+  return {
+    pace: { kind: pace === 0 ? "same" : pace < 0 ? "faster" : "slower", seconds: Math.abs(pace) },
+    hr: hr === null ? null : { kind: hr === 0 ? "same" : hr < 0 ? "lower" : "higher", bpm: Math.abs(hr) },
+  };
 }

@@ -2,6 +2,7 @@
 // przerwa między plikami to pauza (nie wchodzi w czas ruchu ani dystans), a nakładanie się plików to błąd.
 import {
   ActivityParseError,
+  summarizeActivity,
   warsawLocalDate,
   type ActivityLap,
   type ActivitySample,
@@ -66,4 +67,38 @@ export function mergeActivities(x: ParsedActivity, y: ParsedActivity): ParsedAct
     laps,
     device: mergeDevice(a.device, b.device),
   };
+}
+
+/** Largest gap (s) between the end of one file and the start of the next for them to be offered as one workout. */
+export const MAX_MERGE_OFFER_GAP_S = 2 * 3600;
+
+export type FileMergePlan =
+  | { kind: "offer"; merged: ParsedActivity; distanceM: number | null; durationS: number | null }
+  | { kind: "separate" }
+  | { kind: "error"; code: "MERGE_OVERLAP" };
+
+/**
+ * Decision for the "these two files are one workout" step (two parsed files, phone import). Offers a merge only
+ * when both files have samples and a start time, the same sport, the same Europe/Warsaw day and the later one
+ * starts within {@link MAX_MERGE_OFFER_GAP_S} of the earlier one's end. Files that overlap by more than
+ * {@link MAX_MERGE_OVERLAP_S} give an error (nothing saved). Never merges by itself — the caller asks the user.
+ */
+export function planFileMerge(x: ParsedActivity, y: ParsedActivity): FileMergePlan {
+  if (!x.samples.length || !y.samples.length) return { kind: "separate" };
+  const xs = Date.parse(x.startedAt);
+  const ys = Date.parse(y.startedAt);
+  if (!Number.isFinite(xs) || !Number.isFinite(ys)) return { kind: "separate" };
+  const [a, b, aStart, bStart] = xs <= ys ? [x, y, xs, ys] : [y, x, ys, xs];
+  if (a.sport !== b.sport || warsawLocalDate(a.startedAt) !== warsawLocalDate(b.startedAt)) return { kind: "separate" };
+  const aEndT = Math.max(...a.samples.map((s) => s.t));
+  const gapS = (bStart - aStart) / 1000 - aEndT;
+  if (gapS > MAX_MERGE_OFFER_GAP_S) return { kind: "separate" };
+  try {
+    const merged = mergeActivities(a, b);
+    const totals = summarizeActivity(merged);
+    return { kind: "offer", merged, distanceM: totals.distanceM, durationS: totals.durationS };
+  } catch (error) {
+    if (error instanceof ActivityParseError && error.code === "MERGE_OVERLAP") return { kind: "error", code: "MERGE_OVERLAP" };
+    return { kind: "separate" };
+  }
 }

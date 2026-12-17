@@ -2,6 +2,7 @@
 // All numbers come from @wydolni/core; this file only gathers the inputs.
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
+import { type EatingWindow, eatingWindow } from "@wydolni/core/eating-window";
 import { isOpenDay, localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
@@ -51,6 +52,8 @@ export interface WeekSummaryResult {
   coverage7: LoggingCoverageLine | null;
   /** run days vs rest days over ~4 weeks (kcal, carbs, protein); null with thin data */
   runRest: RunRestIntake | null;
+  /** average first and last meal time of the week's finished days; null with fewer than 4 days with two timed meals */
+  eatingWindow: EatingWindow | null;
 }
 
 export async function loadWeekSummary(
@@ -166,5 +169,5 @@ export async function loadWeekSummary(
       })
     : [];
   const water = waterWeekSummary({ dates, water: waterRows, targetMl: waterTargetMl, longRunDates });
-  return { week: from, value, observations, water, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: loggingCoverage(days.filter((d) => d.logged).map((d) => d.date), to).missingForSummary, coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest };
+  return { week: from, value, observations, water, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: loggingCoverage(days.filter((d) => d.logged).map((d) => d.date), to).missingForSummary, coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };
 }

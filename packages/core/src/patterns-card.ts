@@ -1,5 +1,5 @@
 // Display model for the optional "Patterns" card on the trends screen. Pure: turns the user's own logged days and
-// runs into one item per pair (sleep -> next-day pace, intake -> weight change). It only states co-occurrence;
+// runs into one item per pair (sleep -> next-day pace, intake -> weight change, sleep -> energy that day). It only states co-occurrence;
 // there is no field about cause, advice or diagnosis. The UI writes the wording from `kind`/`state`/`direction`.
 
 import {
@@ -7,12 +7,13 @@ import {
   CORRELATION_STRENGTH,
   correlate,
   intakeVsWeightChange,
+  sleepVsEnergy,
   sleepVsNextDayPace,
   type CorrelationResult,
 } from "./correlate";
 import type { WellnessRow } from "./wellness";
 
-export type PatternKind = "sleepPace" | "intakeWeight";
+export type PatternKind = "sleepPace" | "intakeWeight" | "sleepEnergy";
 /** `insufficient` = too little data; `none` = enough data, effect negligible; `shown` = enough data and a visible effect. */
 export type PatternState = "insufficient" | "none" | "shown";
 
@@ -33,6 +34,8 @@ export interface PatternDay {
   weightKg?: number | null;
   intakeKcal?: number | null;
   sleepHours?: number | null;
+  /** energy 1–5 logged for the day */
+  energy?: number | null;
 }
 
 export interface PatternRun {
@@ -86,5 +89,6 @@ export function patternsCard(days: readonly PatternDay[], runs: readonly Pattern
   for (const d of days) if (d.intakeKcal !== null && d.intakeKcal !== undefined) kcalByDay.set(d.day, d.intakeKcal);
   const sleepPace = correlate(sleepVsNextDayPace(wellness, comparableRuns(runs)));
   const intakeWeight = correlate(intakeVsWeightChange(kcalByDay, wellness));
-  return [item("sleepPace", sleepPace), item("intakeWeight", intakeWeight)];
+  const sleepEnergy = correlate(sleepVsEnergy(days));
+  return [item("sleepPace", sleepPace), item("intakeWeight", intakeWeight), item("sleepEnergy", sleepEnergy)];
 }
