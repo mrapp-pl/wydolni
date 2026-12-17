@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { t } from "@wydolni/ui-tokens/i18n";
-import { isModuleOn } from "@wydolni/core";
+import { countAwaitingReply, isModuleOn } from "@wydolni/core";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { readCoachSeenNotes } from "@/lib/strength-coach-seen";
 import { useModules, useModulesReady } from "@/lib/modules";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -11,7 +12,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { StrengthEditor } from "./StrengthEditor";
 import { StrengthExecution, type ExecutionSource } from "./StrengthExecution";
-import { canEditAthletePlan, coachEditorScope, coachExecutionSource, loadCoachAthletes, type CoachAthletesState } from "./coachAccess";
+import { canEditAthletePlan, coachEditorScope, coachExecutionSource, loadAthleteLogs, loadCoachAthletes, type CoachAthletesState } from "./coachAccess";
 import type { EditorScope } from "./editorSource";
 
 export const ATHLETES_HREF = "/app/trener/podopieczni";
@@ -64,7 +65,10 @@ export function CoachAthletes() {
           <Card className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-col gap-1">
               <p className="text-lg font-semibold text-ink">{a.displayName || t("strength.athletes.unnamed")}</p>
-              <Badge tone={a.canEditPlan ? "ok" : "muted"}>{a.canEditPlan ? t("strength.athletes.canEdit") : t("strength.athletes.readOnly")}</Badge>
+              <div className="flex flex-wrap gap-2">
+                <Badge tone={a.canEditPlan ? "ok" : "muted"}>{a.canEditPlan ? t("strength.athletes.canEdit") : t("strength.athletes.readOnly")}</Badge>
+                <NewNotesBadge athleteId={a.athleteId} />
+              </div>
             </div>
             <div className="flex flex-wrap gap-2">
               {a.canEditPlan ? <ButtonLink variant="secondary" href={`${ATHLETES_HREF}/${a.athleteId}/plan`}>{t("strength.athletes.editPlan")}</ButtonLink> : null}
@@ -75,6 +79,19 @@ export function CoachAthletes() {
       ))}
     </ul>
   );
+}
+
+/** Count of the athlete's notes and skip reasons with no reply that the coach has not opened on this device. */
+function NewNotesBadge({ athleteId }: { athleteId: string }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    void loadAthleteLogs(athleteId).then((logs) => {
+      if (alive && logs) setCount(countAwaitingReply(logs, readCoachSeenNotes()));
+    }, () => undefined);
+    return () => { alive = false; };
+  }, [athleteId]);
+  return count > 0 ? <Badge tone="accent">{tp("strength.athletes.newNotes", count)}</Badge> : null;
 }
 
 /** Execution view of one linked athlete: plan versus done, notes, and the coach's reply field. */
@@ -95,7 +112,7 @@ export function CoachAthleteExecution({ athleteId }: { athleteId: string }) {
   if (ready && !enabled) return <Notice>{t("strength.athletes.moduleOff")}</Notice>;
   if (!enabled || source === undefined) return <p className="text-md text-muted">{t("strength.athletes.loading")}</p>;
   if (source === null) return <Notice>{t("strength.athletes.noAccess")}</Notice>;
-  return <StrengthExecution source={source} editorHref={canEdit ? `${ATHLETES_HREF}/${athleteId}/plan` : null} />;
+  return <StrengthExecution source={source} editorHref={canEdit ? `${ATHLETES_HREF}/${athleteId}/plan` : null} trackSeen />;
 }
 
 /** Plan editor of one linked athlete. Only with `strength_write`; a read-only link gets a hint and no editor. */

@@ -168,6 +168,9 @@ test("coach: list → athlete execution → reply → scoped plan editor", async
   await expect(list.getByText("Podgląd i odpowiedzi")).toHaveCount(1);
   // Read-only athlete has no "Układaj plan" link; the writable one does.
   await expect(list.getByRole("link", { name: "Układaj plan" })).toHaveCount(1);
+  // #2091: Anna's note and skip reason wait for a reply and were not opened yet; Bartek has nothing new.
+  await expect(list.getByRole("listitem").filter({ hasText: "Anna Kowalska" }).getByText("2 nowe notatki do odpowiedzi")).toBeVisible();
+  await expect(list.getByRole("listitem").filter({ hasText: "Bartek Nowak" }).getByText(/nowe notatki|nowa notatka/)).toHaveCount(0);
   await noHorizontalScroll(page);
   await shot(page, "athletes-list");
 
@@ -176,6 +179,8 @@ test("coach: list → athlete execution → reply → scoped plan editor", async
   await expect(page.getByText("Lewe kolano trochę boli przy zejściu.")).toBeVisible();
   await expect(page.getByText("Brak wolnej ławki.")).toBeVisible();
   await expect(page.getByText("Przysiad ze sztangą")).toBeVisible();
+  // Both notes were new when the coach opened the week: each gets the "Nowa" marker while the view is open.
+  await expect(page.getByText("Nowa", { exact: true })).toHaveCount(2);
   await noHorizontalScroll(page);
   await shot(page, "execution");
 
@@ -191,11 +196,21 @@ test("coach: list → athlete execution → reply → scoped plan editor", async
   await replyBox.fill("Zmniejsz zejście do równoległej, ciężar bez zmian.");
   await saveBtn.click();
   await expect(page.getByText("Odpowiedź zapisana.")).toBeVisible();
+  await expect(page.getByText("Nowa", { exact: true })).toHaveCount(1); // replied → no longer new
   const logWrites = writes.filter((w) => w.table === "strength_exercise_logs");
   expect(logWrites).toHaveLength(1);
   expect(Object.keys(logWrites[0]!.body as object)).toEqual(["coach_reply"]);
   expect(db["strength_exercise_logs"]!.find((r) => r.id === "g1")?.coach_reply).toBe("Zmniejsz zejście do równoległej, ciężar bez zmian.");
   await shot(page, "execution-replied");
+
+  // Back on the list the opened notes are no longer new (seen on this device); the badge is gone.
+  await page.goto("/app/trener/podopieczni");
+  await expect(list.getByText("Anna Kowalska")).toBeVisible();
+  await expect(list.getByText(/nowe notatki|nowa notatka/)).toHaveCount(0);
+  await page.goto(`/app/trener/podopieczni/${ANNA}`);
+  await expect(page.getByText("Brak wolnej ławki.")).toBeVisible();
+  await expect(page.getByText("Nowa", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Czeka na odpowiedź")).toHaveCount(1); // still waiting, just not new
 
   // Scoped editor: coach edits the athlete's prescription, the change lands in the athlete's rows
   await page.getByRole("link", { name: "Wróć do edytora" }).click();

@@ -3,7 +3,7 @@ import type { Tables } from "@wydolni/db";
 import { localCollection, type NewRow } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { dayKindFromPlan } from "@wydolni/core/meals";
-import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, PHASE_TO_DB } from "./plan";
+import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, planDayLine, PHASE_TO_DB } from "./plan";
 import { createProfileRepo, readPaceZones } from "./profile";
 import { createRacesRepo, readPacing } from "./races";
 import { memoryStore } from "./store";
@@ -248,5 +248,28 @@ describe("planDayHeadline", () => {
       km: 10,
       catalog: null,
     });
+  });
+});
+
+describe("planDayLine (#2196)", () => {
+  const day = (code: string | null, title: string | null, km: number, raceId: string | null = null) => ({
+    race_id: raceId,
+    catalog_unit_id: code ? catalogUnitId(code) : null,
+    title,
+    planned_distance_m: km * 1000,
+  });
+
+  it("scaled title as is; km added only when the text lacks them", () => {
+    expect(planDayLine(day("D1", "11 km spokojnie", 11))).toBe("11 km spokojnie");
+    expect(planDayLine(day("P1", "15 min ciągiem", 9))).toBe("15 min ciągiem · 9 km");
+  });
+
+  it("day added by hand: km and the catalog name", () => {
+    expect(planDayLine(day("D1", "Wybieganie 16–18 km", 12.5))).toBe("12,5 km · Wybieganie 16–18 km");
+    expect(planDayLine(day("D1", null, 0))).toBe("Wybieganie 16–18 km");
+  });
+
+  it("race: its name once, no repeated km", () => {
+    expect(planDayLine(day(null, "Bieg Niepodległości", 10, "race-1"), "Bieg Niepodległości 10 km")).toBe("Bieg Niepodległości 10 km");
   });
 });

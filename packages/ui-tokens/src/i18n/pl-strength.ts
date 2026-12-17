@@ -20,6 +20,9 @@ export const plStrength = {
     weeks: "Tygodnie",
     week: "Tydzień {n}",
     addWeek: "Dodaj tydzień",
+    removeWeek: "Usuń tydzień",
+    removeWeekConfirm: "Usunąć tydzień {n} razem z treningami ({sessions}) i ćwiczeniami ({exercises})? Kolejne tygodnie dostaną numery o jeden niższe.",
+    removeWeekBlocked: "Tygodnia {n} nie można usunąć: sportowiec zapisał już w nim wykonanie. Zarchiwizuj plan, jeśli ma zniknąć z listy.",
     copyWeek: "Kopiuj tydzień",
     copyWeekTitle: "Kopia tygodnia {n}",
     copyWeekHint: "Nowy tydzień dostaje te same treningi i ćwiczenia, bez zapisów sportowca. Progresja jest opcjonalna.",
@@ -276,6 +279,8 @@ export const plStrength = {
     needsReply: "Czeka na odpowiedź",
     replied: "Odpowiedziano",
     optional: "Tylko jeśli starczy czasu",
+    newNote: "Nowa",
+    newNotes: { one: "{count} nowa notatka", few: "{count} nowe notatki", many: "{count} nowych notatek", other: "{count} nowej notatki" },
   },
   athletes: {
     title: "Podopieczni",
@@ -301,6 +306,7 @@ export const plStrength = {
     noAccess: "Brak dostępu do planu tego sportowca. Mógł cofnąć zaproszenie.",
     execTitle: "Wykonanie: {name}",
     execLead: "Plan i zapis serii sportowca. Możesz tylko odpowiadać na jego notatki.",
+    newNotes: { one: "{count} nowa notatka do odpowiedzi", few: "{count} nowe notatki do odpowiedzi", many: "{count} nowych notatek do odpowiedzi", other: "{count} nowej notatki do odpowiedzi" },
   },
   today: {
     title: "Najbliższy trening siłowy",

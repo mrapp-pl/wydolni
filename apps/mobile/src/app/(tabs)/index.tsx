@@ -14,6 +14,9 @@ import { formatPace } from "@wydolni/core/time";
 import { lastWeekRecapView, lastWeekStart, streakExplainer, streakShieldNote, streakSummary, weekRecap, type RecapDay } from "@wydolni/core/week-recap";
 import { raceCountdownShareText, weekShareCard, weekShareText } from "@wydolni/core/week-share";
 import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
+import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
+import { warsawHour } from "@wydolni/core/activity-model";
+import { TomorrowLine } from "@/components/plan/TomorrowLine";
 import { raceKm } from "@wydolni/data/races";
 import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
 import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@/components/plan/data";
@@ -88,6 +91,7 @@ async function load(today: string) {
     pastExecuted: recent,
     loadDays: recent.map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: futurePlan.length > 0,
+    upcomingDays: futurePlan,
     wellnessRows,
     lastDays,
     kcalToday: mealsToday.reduce((sum, m) => sum + (m.kcal ?? 0), 0),
@@ -114,6 +118,7 @@ export default function TodayScreen() {
   }
   const todays = data.days.filter((d) => d.day === today);
   const doneToday = data.executed.find((e) => e.date === today);
+  const tomorrow = updatedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(updatedAt))) : null;
   const icsCandidates = todays.filter((d) => !isRaceDay(d) && !doneToday);
   const next = data.upcoming[0];
   const prediction = next ? predictionFor(next, athleteBasis(data.athlete.zonesRow), data.history) : null;
@@ -183,36 +188,9 @@ export default function TodayScreen() {
   const readinessToday = data.wellnessRows ? readinessView(data.wellnessRows, today, runLoadStatus(data.loadDays, today)) : null;
   const readinessVerdict = readinessToday?.kind === "ready" ? readinessToday.verdict : null;
 
-  return (
-    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
-      <View style={{ gap: space.xs }}>
-        <AppText tone="muted">
-          {weekdayLong(today)}, {dayMonth(today)}
-        </AppText>
-        {updatedAt !== null ? <RefreshStatus updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
-      </View>
-      {firstRun ? <FirstRunCard userType={mode} onDismiss={() => setFirstRunSkipped(true)} /> : null}
-      <QuickLogRow
-        accessibilityLabel={t("nutrition.quickLog.label")}
-        actions={[
-          { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=meal") },
-          { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=water") },
-        ]}
-      />
-      <MissedStrengthCard />
-      <StrengthTodayCard readiness={readinessVerdict} />
-      <TodayFoodCard today={today} />
-      <YesterdayNudgeCard today={today} />
-      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
-      {data.wellnessRows ? <MoodCard today={today} /> : null}
-      {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
-      {data.wellnessRows ? <StepsWeekCard today={today} /> : null}
-      {data.athlete.zones.t10k === null ? (
-        <Card>
-          <AppText>{t("plan.today.profileHint")}</AppText>
-          <Button label={t("plan.today.openProfile")} variant="secondary" onPress={() => router.navigate("/wiecej/profil")} />
-        </Card>
-      ) : null}
+  // Plan block (§5.1 point 2): one change proposal at a time, today's session, "Nie chce mi się" right under it (108).
+  const planBlock = (
+    <>
       <BreakReturnCard today={today} onApplied={reload} onVisible={setBreakShown} />
       {breakShown ? null : <AdherenceCard today={today} onApplied={reload} />}
       <Card>
@@ -235,6 +213,7 @@ export default function TodayScreen() {
             action={<Button label={t("plan.today.openPlan")} variant="secondary" onPress={() => router.navigate("/plan")} />}
           />
         )}
+        {tomorrow ? <TomorrowLine preview={tomorrow} t10k={data.athlete.zones.t10k} raceName={(id) => data.upcoming.find((r) => r.id === id)?.name} /> : null}
         {icsCandidates.length > 0 ? (
           <Button
             label={t("plan.today.icsShare")}
@@ -256,37 +235,39 @@ export default function TodayScreen() {
         {icsNote ? <ErrorText>{icsNote}</ErrorText> : null}
       </Card>
       <ReluctanceCard />
-      {mode !== "lifestyle" && (today.slice(5, 7) === "12" || today.slice(5, 7) === "01") ? <YearPromoCard today={today} /> : null}
-      <Card>
-        <AppText variant="title">{t("plan.today.nextRace")}</AppText>
-        {next ? (
-          <>
-            <Row>
-              <AppText variant="label">{next.name}</AppText>
-              <Badge tone={next.priority === "A" ? "accent" : "neutral"}>{next.priority}</Badge>
-            </Row>
-            <AppText variant="numberLarge">
-              {daysBetween(today, next.race_date) === 0 ? t("plan.today.raceToday") : tp("plan.today.countdown", daysBetween(today, next.race_date))}
-            </AppText>
-            <AppText tone="muted">
-              {dayLabel(next.race_date)} · {formatKm(raceKm(next), 2)} km
-            </AppText>
-            {raceShareText ? <ShareTextButton label={t("plan.today.shareRace")} text={raceShareText} /> : null}
-            {prediction ? (
-              <AppText>
-                {t("races.card.prediction")}: {formatTimeRange(prediction.range)} ·{" "}
-                {t("plan.today.targetPace", { pace: formatPace(prediction.targetS / raceKm(next)) })}
-              </AppText>
-            ) : null}
-          </>
-        ) : (
-          <EmptyState
-            icon="races"
-            text={t("plan.today.noRace")}
-            action={<Button label={t("plan.today.addRace")} variant="secondary" onPress={() => router.navigate("/starty")} />}
-          />
-        )}
-      </Card>
+      <MissedStrengthCard />
+      <StrengthTodayCard readiness={readinessVerdict} />
+    </>
+  );
+  // Food block (§5.1 point 3): yesterday's nudge, the quick-log row, today's food card.
+  const foodBlock = (
+    <>
+      <YesterdayNudgeCard today={today} />
+      <QuickLogRow
+        accessibilityLabel={t("nutrition.quickLog.label")}
+        actions={[
+          { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=meal") },
+          { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=water") },
+        ]}
+      />
+      <TodayFoodCard today={today} />
+    </>
+  );
+
+  return (
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
+      <View style={{ gap: space.xs }}>
+        <AppText tone="muted">
+          {weekdayLong(today)}, {dayMonth(today)}
+        </AppText>
+        {updatedAt !== null ? <RefreshStatus updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
+      </View>
+      {firstRun ? <FirstRunCard userType={mode} onDismiss={() => setFirstRunSkipped(true)} /> : null}
+      {/* Order by moment (ux-kierunek §5.1, #2160, as on the web home #925): state, plan, food, then the rest. */}
+      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
+      {/* Lifestyle mode: the meal is the primary action (decision 70), so food comes before the plan. */}
+      {mode === "lifestyle" ? foodBlock : planBlock}
+      {mode === "lifestyle" ? planBlock : foodBlock}
       <Card>
         <AppText variant="title">{t("plan.today.week")}</AppText>
         <Row>
@@ -326,6 +307,46 @@ export default function TodayScreen() {
           <AppText tone="muted">{t("plan.today.weekEmpty")}</AppText>
         )}
       </Card>
+      <Card>
+        <AppText variant="title">{t("plan.today.nextRace")}</AppText>
+        {next ? (
+          <>
+            <Row>
+              <AppText variant="label">{next.name}</AppText>
+              <Badge tone={next.priority === "A" ? "accent" : "neutral"}>{next.priority}</Badge>
+            </Row>
+            <AppText variant="numberLarge">
+              {daysBetween(today, next.race_date) === 0 ? t("plan.today.raceToday") : tp("plan.today.countdown", daysBetween(today, next.race_date))}
+            </AppText>
+            <AppText tone="muted">
+              {dayLabel(next.race_date)} · {formatKm(raceKm(next), 2)} km
+            </AppText>
+            {raceShareText ? <ShareTextButton label={t("plan.today.shareRace")} text={raceShareText} /> : null}
+            {prediction ? (
+              <AppText>
+                {t("races.card.prediction")}: {formatTimeRange(prediction.range)} ·{" "}
+                {t("plan.today.targetPace", { pace: formatPace(prediction.targetS / raceKm(next)) })}
+              </AppText>
+            ) : null}
+          </>
+        ) : (
+          <EmptyState
+            icon="races"
+            text={t("plan.today.noRace")}
+            action={<Button label={t("plan.today.addRace")} variant="secondary" onPress={() => router.navigate("/starty")} />}
+          />
+        )}
+      </Card>
+      {data.wellnessRows ? <MoodCard today={today} /> : null}
+      {data.wellnessRows ? <StepsWeekCard today={today} /> : null}
+      {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
+      {data.athlete.zones.t10k === null ? (
+        <Card>
+          <AppText>{t("plan.today.profileHint")}</AppText>
+          <Button label={t("plan.today.openProfile")} variant="secondary" onPress={() => router.navigate("/wiecej/profil")} />
+        </Card>
+      ) : null}
+      {mode !== "lifestyle" && (today.slice(5, 7) === "12" || today.slice(5, 7) === "01") ? <YearPromoCard today={today} /> : null}
     </Screen>
   );
 }

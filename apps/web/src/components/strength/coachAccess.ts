@@ -1,5 +1,6 @@
 "use client";
 
+import type { StrengthExerciseLog } from "@wydolni/core";
 import { createCoachStrengthRepo, listStrengthAthletes, type StrengthAthleteLink } from "@wydolni/data/strength-coach";
 import { browserClient } from "@/lib/supabase/client";
 import type { ExecutionSource } from "./StrengthExecution";
@@ -90,4 +91,20 @@ export async function coachEditorScope(athleteId: string): Promise<EditorScope |
 export async function canEditAthletePlan(athleteId: string): Promise<boolean> {
   const state = await loadCoachAthletes();
   return state.kind === "ok" && state.athletes.some((a) => a.athleteId === athleteId && a.canEditPlan);
+}
+
+/**
+ * Every exercise log in the plan sessions of one linked athlete (all programs), for the "new notes" badge on the list.
+ * Null when the plan cannot be read (no link, revoked, offline): the list then shows no badge rather than a wrong zero.
+ */
+export async function loadAthleteLogs(athleteId: string): Promise<StrengthExerciseLog[] | null> {
+  const source = await coachExecutionSource(athleteId);
+  if (!source) return null;
+  try {
+    const programs = await source.listPrograms();
+    const loaded = await Promise.all(programs.map((p) => source.load(p.id)));
+    return loaded.flatMap((l) => (l ? l.sessions.flatMap((s) => s.items.flatMap((i) => (i.log ? [i.log] : []))) : []));
+  } catch {
+    return null;
+  }
 }
