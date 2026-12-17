@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { type CalendarTextEnv, cellLabel, dayLines, raceLines, raceWeekCarbsLine } from "./calendar-text";
+import type { NutritionCalendarCell } from "./nutrition-calendar";
+
+// Echoes the key and params so each branch is visible without the Polish copy.
+const env: CalendarTextEnv = {
+  t: (key, params) => (params ? `${key.replace("nutrition.", "")}(${Object.values(params).join(",")})` : key.replace("nutrition.", "")),
+  fmt: (v, d) => v.toFixed(d).replace(".", ","),
+};
+
+const base: NutritionCalendarCell = {
+  date: "2026-12-07",
+  inMonth: true,
+  logged: false,
+  completeness: "empty",
+  eatenKcal: 0,
+  targetKcal: null,
+  open: false,
+  status: null,
+  ratio: null,
+  trained: false,
+  training: null,
+  weightKg: null,
+  sleepLogged: false,
+  plannedTitle: null,
+  plannedDistanceM: null,
+  races: [],
+  keyDayCarbs: null,
+  raceWeekCarbs: null,
+};
+const logged: NutritionCalendarCell = { ...base, logged: true, completeness: "likely", eatenKcal: 2100, targetKcal: 2200, status: "onTarget" };
+const parts = (s: string) => s.split(". ").slice(1);
+
+describe("cellLabel", () => {
+  it("not logged: says so, never a zero", () => {
+    expect(parts(cellLabel(env, base, false))).toEqual(["calendar.notLogged"]);
+  });
+  it("logged: kcal, target, status", () => {
+    expect(parts(cellLabel(env, logged, false))).toEqual(["kcal(2100)", "calendar.ofTarget(2200)", "calendar.status.onTarget"]);
+  });
+  it("open day says open instead of a status", () => {
+    expect(parts(cellLabel(env, { ...logged, open: true }, false))).toContain("calendar.status.open");
+    expect(cellLabel(env, { ...logged, open: true }, false)).not.toContain("status.onTarget");
+  });
+  it("partial day is announced", () => {
+    expect(parts(cellLabel(env, { ...logged, completeness: "partial" }, false))).toContain("calendar.partial");
+  });
+  it("training: planned state wins over the plain trained flag, which is the fallback", () => {
+    expect(parts(cellLabel(env, { ...logged, trained: true, training: "done" }, false))).toContain("calendar.training.done");
+    expect(parts(cellLabel(env, { ...logged, trained: true }, false))).toContain("calendar.trained");
+    expect(parts(cellLabel(env, { ...base, training: "missed" }, false))).toEqual(["calendar.notLogged", "calendar.training.missed"]);
+  });
+  it("key day and race week carbs", () => {
+    const l = cellLabel(env, { ...logged, keyDayCarbs: "low", raceWeekCarbs: { raceName: "Cross", daysBefore: 3, carbsRangeG: { min: 400, max: 500 } } }, false);
+    expect(l).toContain("calendar.keyDay.low");
+    expect(l).toContain("calendar.raceWeekCarbs.inDays(Cross,3,400,500)");
+  });
+  it("race week carbs is also read on an unlogged day", () => {
+    expect(cellLabel(env, { ...base, raceWeekCarbs: { raceName: "Cross", daysBefore: 1, carbsRangeG: { min: 400, max: 500 } } }, false)).toContain("calendar.raceWeekCarbs.tomorrow(Cross,1,400,500)");
+  });
+  it("weight and sleep marks only with the health flag, on logged and unlogged days", () => {
+    expect(cellLabel(env, logged, false)).not.toContain("sleep");
+    expect(parts(cellLabel(env, logged, true)).slice(-2)).toEqual(["calendar.weightNotLogged", "calendar.sleepNotLogged"]);
+    expect(parts(cellLabel(env, { ...base, weightKg: 70, sleepLogged: true }, true))).toEqual(["calendar.notLogged", "calendar.weight(70,0)", "calendar.sleepLogged"]);
+  });
+});
+
+describe("raceLines", () => {
+  it("planned race: name and km; no km: name only; other status: status in brackets", () => {
+    const c = { ...base, races: [{ name: "A", distanceM: 10000, status: "planned" as const }, { name: "B", distanceM: null, status: "planned" as const }, { name: "C", distanceM: 5000, status: "dns" as const }] };
+    expect(raceLines(env, c)).toEqual(["calendar.race(A,10,0)", "calendar.raceNoKm(B)", "calendar.race(C,5,0) (calendar.raceStatus.dns)"]);
+  });
+});
+
+describe("raceWeekCarbsLine", () => {
+  it("uses the tomorrow wording only for one day before", () => {
+    expect(raceWeekCarbsLine(env, { raceName: "X", daysBefore: 1, carbsRangeG: { min: 1, max: 2 } })).toContain("tomorrow");
+    expect(raceWeekCarbsLine(env, { raceName: "X", daysBefore: 2, carbsRangeG: { min: 1, max: 2 } })).toContain("inDays");
+  });
+});
+
+describe("dayLines", () => {
+  it("joins kcal and target on the first line and lists the plan", () => {
+    const lines = dayLines(env, { ...logged, plannedTitle: "Easy run", plannedDistanceM: 8000 }, false);
+    expect(lines[0]).toBe("kcal(2100) · calendar.ofTarget(2200)");
+    expect(lines).toContain("calendar.plannedSession(Easy run · calendar.plannedKm(8,0))");
+  });
+  it("unlogged day says so; weight is shown whenever logged, the not-logged marks need the health flag", () => {
+    expect(dayLines(env, base, false)).toEqual(["calendar.notLogged"]);
+    expect(dayLines(env, { ...base, weightKg: 70 }, false)).toContain("calendar.weight(70,0)");
+    expect(dayLines(env, base, true)).toEqual(["calendar.notLogged", "calendar.weightNotLogged", "calendar.sleepNotLogged"]);
+  });
+});

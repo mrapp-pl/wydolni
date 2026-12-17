@@ -1,7 +1,7 @@
 import { addDays } from "./calendar";
 import { describe, expect, it } from "vitest";
 import { complianceOf, isRecapWindow, lastWeekRecapView, lastWeekStart, weekRecap, weightChangeKg, weekRecovery, weekStreak, forgivingStreak,
-  weekConsistency, streakSummary, streakShieldNote, streakExplainer, SHIELD_EVERY_WEEKS, type RecapDay } from "./week-recap";
+  weekConsistency, complianceMark, streakSummary, streakShieldNote, streakExplainer, SHIELD_EVERY_WEEKS, type RecapDay } from "./week-recap";
 
 const plan = (distanceKm: number, durationS = 0, skipped = false) => ({ distanceKm, durationS, skipped });
 const done = (distanceKm: number, durationS = 0) => ({ distanceKm, durationS });
@@ -336,5 +336,16 @@ describe("lastWeekRecapView", () => {
     ];
     const v = lastWeekRecapView({ ...base, days: days([10, 10, 10], [10, 10, 10, 10]), wellness });
     expect(v?.hint).toBe("rhrUp");
+  });
+});
+
+describe("complianceMark", () => {
+  it("gives each judged status a distinct shape and unjudged days none", () => {
+    expect(complianceMark("good")).toBe("✓");
+    expect(complianceMark("close")).toBe("≈");
+    expect(complianceMark("extra")).toBe("+");
+    expect(complianceMark("off")).toBe("✕");
+    expect(complianceMark("missed")).toBe("✕");
+    for (const s of ["pending", "skipped", "none"] as const) expect(complianceMark(s)).toBe("");
   });
 });

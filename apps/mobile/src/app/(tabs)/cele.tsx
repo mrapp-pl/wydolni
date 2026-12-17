@@ -20,6 +20,7 @@ import { HABIT_DEFAULTS, HABIT_KINDS, type HabitKind } from "@wydolni/core/habit
 import { GOAL_KIND_DB, GoalValidationError } from "@wydolni/data/goals";
 import { borderWidth, layout, space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { attempt } from "@wydolni/data/attempt";
 import { goalRepos, loadGoals, type GoalsData } from "@/components/goals/data";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
@@ -37,10 +38,13 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { Screen } from "@/components/ui/Screen";
 import { useToast } from "@/components/ui/Toast";
 import { useAppTheme } from "@/theme";
 import { round1 } from "@wydolni/core/round";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 const dateLong = (day: string, today: string) => (day.slice(0, 4) === today.slice(0, 4) ? dayMonth(day) : `${dayMonth(day)} ${day.slice(0, 4)}`);
 
@@ -58,7 +62,7 @@ function WeightForm({ goals, today, onDone }: { goals: GoalsData; today: string;
   const body = goals.data.body!;
   const currentKg = energyPicture(goals.data.days, body, today).currentKg!;
   const [direction, setDirection] = useState<WeightDirection>(goals.weight?.direction ?? "lose");
-  const [target, setTarget] = useState(goals.weight ? String(goals.weight.row.target_value).replace(".", ",") : "");
+  const [target, setTarget] = useState(goals.weight ? formatDecimalTrim(goals.weight.row.target_value, 2) : "");
   const [rate, setRate] = useState(String(goals.weight?.row.rate_pct_per_week ?? defaultRatePct("lose")));
   const [error, setError] = useState<string | null>(null);
   const rates = direction === "gain" ? GAIN_RATE_OPTIONS : LOSS_RATE_OPTIONS;
@@ -290,7 +294,7 @@ function SimpleGoalsCard({ goals, today, reload, health }: { goals: GoalsData; t
                   variant="secondary"
                   onPress={() => {
                     setEditing(kind);
-                    setValue(row ? String(row.target_value).replace(".", ",") : "");
+                    setValue(row ? formatDecimalTrim(row.target_value, 2) : "");
                     setError(null);
                   }}
                 />
@@ -328,6 +332,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const toast = useToast();
+  const [tickFailed, setTickFailed] = useState(false);
   const defaultName = (k: HabitKind) =>
     k === "custom" ? "" : t(`goals.habits.defaultName.${k}`, { target: HABIT_DEFAULTS[k] === null ? "" : fmt(HABIT_DEFAULTS[k]!, 1) });
 
@@ -360,8 +365,9 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
               checked={s.done}
               disabled={auto}
               onChange={async () => {
-                await goalRepos.habits.setChecked(s.habit.id, today, !s.checked);
-                reload();
+                const result = await attempt(() => goalRepos.habits.setChecked(s.habit.id, today, !s.checked));
+                setTickFailed(!result.ok);
+                if (result.ok) reload();
               }}
             />
             <View style={{ flex: 1 }}>
@@ -380,6 +386,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
           </View>
         );
       })}
+      {tickFailed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       {adding ? (
         <View style={{ gap: space.md }}>
           <Chips label={t("goals.habits.kind")} value={kind} options={HABIT_KINDS.map((k) => ({ value: k, label: t(`goals.habits.kinds.${k}`) }))} onChange={setKind} />
@@ -422,7 +429,7 @@ function HabitsCard({ goals, today, reload }: { goals: GoalsData; today: string;
  * o zdrowiu — bez zgody `health_data` karta wagi pokazuje bramkę, a z celów prostych zostaje km/tydz.
  */
 export default function GoalsScreen() {
-  const { data, today, failed, reload } = useLocalData(loadGoals);
+  const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(loadGoals);
   const { states } = useConsents();
   const { c } = useAppTheme();
   if (!data || !today || !states) {
@@ -433,7 +440,8 @@ export default function GoalsScreen() {
     );
   }
   return (
-    <Screen>
+    <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
+      {updatedAt !== null && refreshFailed ? <UpdatedLine updatedAt={updatedAt} refreshFailed /> : null}
       <AppText tone="muted">{t("goals.lead")}</AppText>
       <Pressable
         accessibilityRole="link"

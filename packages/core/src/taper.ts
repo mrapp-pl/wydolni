@@ -117,6 +117,22 @@ export function taperPreview(input: {
   };
 }
 
+/**
+ * Taper card gate shared by web and phone: only for the A-priority race that has not finished yet, and only while
+ * the race is far enough away for a taper preview (see `taperPreview`). Anything else returns null (card hidden).
+ */
+export function raceTaperCard(input: {
+  priority: string | null | undefined;
+  finished: boolean;
+  raceDate: string;
+  today: string;
+  days: readonly TaperPlanDay[];
+  level: Level;
+}): TaperPreview | null {
+  if (input.priority !== "A" || input.finished) return null;
+  return taperPreview({ raceDate: input.raceDate, today: input.today, days: input.days, level: input.level });
+}
+
 /** Typowa długość taperu wg dystansu (orientacyjnie, dla strony informacyjnej; zakresy w dniach, nie plan treningowy). */
 export const TAPER_LENGTH_GUIDE = [
   { id: "10k", minDays: 3, maxDays: 7 },

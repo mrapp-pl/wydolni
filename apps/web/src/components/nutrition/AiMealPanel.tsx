@@ -4,9 +4,9 @@ import { TEXTAREA_CLASS } from "@/components/ui/layout";
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { candidateLabel, MEAL_LIMITS, type MealCandidate, type MealResponse } from "@wydolni/assistant/meal";
 import { genericFood, GENERIC_FOODS_SOURCE } from "@wydolni/core/generic-foods";
-import { estimateRange } from "@wydolni/core/progress";
+import { reviewTotals } from "@wydolni/core/meal-review";
 import { splitPlate } from "@wydolni/core/plate-split";
-import { scaleFood, sumNutrients, type Nutrients } from "@wydolni/core/meals";
+import { scaleFood, type Nutrients } from "@wydolni/core/meals";
 import type { Food, MealType } from "@wydolni/data/nutrition";
 import { foodEntry, genericToFoodInput, offToFoodInput } from "@wydolni/data/nutrition-day";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -157,8 +157,7 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
     return { candidate, grams, nutrients, confidence: item.confidence, ready: Boolean(row?.include && candidate && nutrients) };
   });
   const ready = computed.filter((c) => c.ready);
-  const total = sumNutrients(ready.map((c) => c.nutrients!));
-  const kcalRange = estimateRange(ready.map((c) => ({ value: c.nutrients!.kcal, confidence: c.confidence })));
+  const { total, kcal: kcalRange } = reviewTotals(ready.map((c) => ({ include: true, nutrients: c.nutrients, confidence: c.confidence })));
 
   async function save() {
     if (saving || ready.length === 0) return;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { statusMark } from "./NutritionCalendar";
+import { statusMark } from "./nutrition-calendar";
 
 describe("statusMark", () => {
   it("gives each closed logged status its own shape", () => {

@@ -36,7 +36,7 @@ async function mountNode(node: React.ReactElement) {
 }
 
 function repoWith(overrides: Record<string, unknown>) {
-  return { nutrition: { copyLog: async () => [], mealTimeSamples: async () => [], eatAgain: async () => [], ...overrides } } as unknown as Repos;
+  return { nutrition: { copyLog: async () => [], mealTimeSamples: async () => [], eatAgain: async () => [], foodUsage: async () => new Map(), ...overrides } } as unknown as Repos;
 }
 
 describe("AddMealForm save guard", () => {

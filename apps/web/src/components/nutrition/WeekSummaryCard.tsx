@@ -6,7 +6,8 @@ import { pluralPl } from "@wydolni/core/text";
 import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { formatClockMinutes } from "@wydolni/core/daylight";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { dayLabel, fmt } from "./format";
@@ -94,12 +95,16 @@ export function WeekSummaryFull({ s, current }: FullProps) {
       ? t("nutrition.weekSummary.avgKcal", { kcal: fmt(s.avgKcal, 0), target: fmt(s.avgTargetKcal, 0), days: s.loggedDays, total: s.totalDays })
       : t("nutrition.weekSummary.avgKcalNoTarget", { kcal: fmt(s.avgKcal, 0), days: s.loggedDays, total: s.totalDays }),
     diff === null ? null : Math.abs(diff) < 50 ? t("nutrition.weekSummary.diffOn") : diff > 0 ? t("nutrition.weekSummary.diffOver", { kcal: fmt(diff, 0) }) : t("nutrition.weekSummary.diffUnder", { kcal: fmt(-diff, 0) }),
+    s.energyLeft === null ? null : s.energyLeft.leftKcal >= 0 ? t("nutrition.weekSummary.energyLeft", { kcal: fmt(s.energyLeft.leftKcal, 0), days: s.energyLeft.loggedDays, total: s.energyLeft.totalDays }) : t("nutrition.weekSummary.energyOver", { kcal: fmt(-s.energyLeft.leftKcal, 0), days: s.energyLeft.loggedDays, total: s.energyLeft.totalDays }),
     s.inRange === null ? null : t("nutrition.weekSummary.inRange", { within: s.inRange.within, total: s.inRange.total }),
     s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
     s.proteinDays === null ? null : t("nutrition.weekSummary.proteinDays", { met: s.proteinDays.met, total: s.proteinDays.total }),
     s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
     s.micros.fiber === null ? null : t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
     s.micros.sodium === null ? null : t("nutrition.weekSummary.sodium", { mg: s.micros.sodium.avgMg, days: s.micros.sodium.days, total: s.totalDays, ref: s.micros.sodium.referenceMg }),
+    current?.eatingWindow
+      ? `${tp("nutrition.weekSummary.eatingWindow", current.eatingWindow.days, { first: formatClockMinutes(current.eatingWindow.firstAvgMin), last: formatClockMinutes(current.eatingWindow.lastAvgMin) })}${current.eatingWindow.fromSaveTime ? ` ${t("nutrition.weekSummary.eatingWindowSaved")}` : ""}`
+      : null,
     s.partialDays > 0 ? t("nutrition.weekSummary.partialNote", { count: s.partialDays }) : null,
   ].filter((l): l is string => l !== null);
 

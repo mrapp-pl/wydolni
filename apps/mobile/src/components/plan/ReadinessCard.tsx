@@ -1,14 +1,22 @@
 import { useState } from "react";
 import { readinessBreakdown, readinessRuleView, readinessView } from "@wydolni/core/readiness";
 import { readinessInputsCheck } from "@wydolni/core/readiness-inputs";
-import { signalVsBaseline } from "@wydolni/core/signal-baseline";
+import { type HrvTrend, signalVsBaseline } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { WellnessRow } from "@wydolni/core/wellness";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
+
+/** One line: the 7-day HRV mean against the user's normal range (same texts as the web card). */
+function hrvTrendLine(trend: HrvTrend): string {
+  const params = { mean: trend.mean7 ?? "", low: trend.low ?? "", high: trend.high ?? "" };
+  if (trend.state === "below") return tp("dashboard.readiness.hrvTrend.below", trend.daysBelow, params);
+  return t(`dashboard.readiness.hrvTrend.${trend.state === "above" ? "above" : "within"}`, params);
+}
 
 /**
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: the caller renders it
@@ -34,6 +42,7 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
           <Badge>{t(`dashboard.readiness.verdict.${view.verdict}`)}</Badge>
           <AppText>{t(`dashboard.readiness.sentence.${view.verdict}`)}</AppText>
           {view.confidence === "low" ? <AppText tone="muted">{t("dashboard.readiness.lowConfidence")}</AppText> : null}
+          {view.hrvTrend ? <AppText tone="muted">{hrvTrendLine(view.hrvTrend)}</AppText> : null}
           <Button label={t("dashboard.readiness.why")} variant="secondary" onPress={() => setOpen((v) => !v)} />
           {open ? (
             view.reasons.length === 0 ? (
@@ -50,7 +59,7 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
           {showAll
             ? signals.map((sig) => (
                 <AppText key={sig.key}>
-                  • {t(`dashboard.readiness.breakdown.${sig.key}.${sig.state === "noData" ? "noData" : sig.baseline === undefined ? "today" : "vsBaseline"}`, {
+                  • {t(sig.basis === "avg7" ? "dashboard.readiness.breakdown.hrv.avg7" : `dashboard.readiness.breakdown.${sig.key}.${sig.state === "noData" ? "noData" : sig.baseline === undefined ? "today" : "vsBaseline"}`, {
                     value: sig.value ?? "",
                     baseline: sig.baseline ?? "",
                   })}
@@ -69,7 +78,7 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
               <AppText accessibilityRole="header">{t("dashboard.readiness.usual.title")}</AppText>
               {usual.map((s) => (
                 <AppText key={s.key}>
-                  • {t(`dashboard.readiness.usual.${s.key}.${s.direction ?? "noBaseline"}`, { diff: String(s.diff ?? "").replace(".", ","), usual: String(s.usual ?? "").replace(".", ",") })}
+                  • {t(`dashboard.readiness.usual.${s.key}.${s.direction ?? "noBaseline"}`, { diff: s.diff === undefined ? "" : formatDecimalTrim(s.diff, 1), usual: s.usual === undefined ? "" : formatDecimalTrim(s.usual, 1) })}
                 </AppText>
               ))}
             </>

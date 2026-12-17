@@ -8,9 +8,9 @@ describe("dailyExportCsv", () => {
     const csv = dailyExportCsv({ from: "2026-12-01", to: "2026-12-02" });
     expect(csv.startsWith("﻿")).toBe(true);
     expect(lines(csv)).toEqual([
-      "data;kcal;białko (g);węglowodany (g);tłuszcz (g);woda (ml);waga (kg);sen (h:mm);tętno spoczynkowe;HRV (ms);kroki;treningi (liczba);dystans (km);czas treningu",
+      "data;kcal;białko (g);węglowodany (g);tłuszcz (g);woda (ml);waga (kg);sen (h:mm);tętno spoczynkowe;HRV (ms);kroki;treningi (liczba);dystans (km);czas treningu;siłownia: sesje;siłownia: serie;siłownia: tonaż (kg)",
     ]);
-    expect(DAILY_CSV_HEADER).toHaveLength(14);
+    expect(DAILY_CSV_HEADER).toHaveLength(17);
     expect(dailyCsvHasRows(csv)).toBe(false);
   });
 
@@ -30,8 +30,8 @@ describe("dailyExportCsv", () => {
       ],
     });
     expect(lines(csv).slice(1)).toEqual([
-      "2026-12-01;1200;50,3;140,0;30,0;1500;;;;;;;;",
-      "2026-12-03;;;;;;70,50;7:35;52;;8000;2;15,00;1:15:00",
+      "2026-12-01;1200;50,3;140,0;30,0;1500;;;;;;;;;;;",
+      "2026-12-03;;;;;;70,50;7:35;52;;8000;2;15,00;1:15:00;;;",
     ]);
     expect(dailyCsvHasRows(csv)).toBe(true);
   });

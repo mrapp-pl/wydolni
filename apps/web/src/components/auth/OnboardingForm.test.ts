@@ -11,12 +11,12 @@ describe("onboarding: zapowiedź zgadza się z formularzem", () => {
     expect(steps).toEqual(Array.from({ length: ONBOARDING_STEPS }, (_, i) => i + 1));
   });
 
-  it("lead mówi „Pięć” i nie obiecuje trzech pytań", () => {
-    expect(ONBOARDING_STEPS).toBe(5);
-    expect(t("auth.onboarding.lead")).toMatch(/^Pięć /);
+  it("lead mówi „Sześć” i nie obiecuje trzech pytań", () => {
+    expect(ONBOARDING_STEPS).toBe(6);
+    expect(t("auth.onboarding.lead")).toMatch(/^Sześć /);
   });
 
   it("etykieta kroku", () => {
-    expect(t("auth.onboarding.step", { n: 2, total: ONBOARDING_STEPS })).toBe("Krok 2 z 5");
+    expect(t("auth.onboarding.step", { n: 2, total: ONBOARDING_STEPS })).toBe("Krok 2 z 6");
   });
 });

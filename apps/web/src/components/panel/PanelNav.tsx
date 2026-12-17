@@ -8,6 +8,7 @@ import { CARD_SURFACE } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { isActive, moreGroups, moreTab, navDescription, panelNav, type NavItem } from "@/lib/navigation";
 import { useAiStatus } from "@/lib/ai-status";
+import { useModules } from "@/lib/modules";
 import { useUserType } from "@/lib/user-type";
 import { WhatsNewSidebarLinks } from "./WhatsNewLinks";
 
@@ -18,7 +19,7 @@ import { WhatsNewSidebarLinks } from "./WhatsNewLinks";
 // Asystent i podopieczni dochodzą tylko wtedy, gdy serwer potwierdzi, że to właściciel (useAiStatus).
 
 function usePanelNav() {
-  return panelNav(useUserType(), { assistant: useAiStatus().status.visible });
+  return panelNav(useUserType(), { assistant: useAiStatus().status.visible, modules: useModules() });
 }
 
 function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
@@ -67,7 +68,7 @@ function TabBar({ pathname }: { pathname: string | null }) {
       aria-label={t("nav.panelMenu")}
       className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] wide:hidden"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map(({ item, active }) => (
           <li key={item.href}>
             <Link

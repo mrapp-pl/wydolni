@@ -1,5 +1,4 @@
-import { startOfWeek } from "@wydolni/core/calendar";
-import { seasonLoad, seasonWarnings } from "@wydolni/core/season";
+import { seasonCardData } from "@wydolni/core/season";
 import type { RaceRow } from "@wydolni/data/races";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
@@ -9,13 +8,10 @@ import { Notice } from "@/components/ui/Notice";
 
 /** Plan sezonu A/B/C (#661): jak starty zmieniają objętość tygodni. Tylko podpowiedź; widoczna od dwóch przyszłych startów. */
 export function SeasonCard({ races, today }: { races: readonly RaceRow[]; today: string }) {
-  if (races.length < 2) return null;
-  const seasonRaces = races.map((r) => ({ id: r.id, date: r.race_date, priority: r.priority }));
   const byId = new Map(races.map((r) => [r.id, r]));
-  const monday = startOfWeek(today);
-  const weeks = seasonLoad(seasonRaces).filter((w) => w.weekStart >= monday);
-  const warnings = seasonWarnings(seasonRaces);
-  if (weeks.length === 0 && warnings.length === 0) return null;
+  const data = seasonCardData(races.map((r) => ({ id: r.id, date: r.race_date, priority: r.priority })), today);
+  if (!data) return null;
+  const { weeks, warnings } = data;
   return (
     <Card className="flex flex-col gap-3">
       <SectionTitle>{t("races.season.title")}</SectionTitle>

@@ -11,6 +11,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { useAppTheme } from "@/theme";
+import { CookedDish } from "./CookedDish";
 import { Note, fmt } from "./parts";
 
 const EMPTY: Required<OwnFoodForm> = { name: "", brand: "", kcal: "", protein: "", carbs: "", fat: "", serving: "", piece: "", gi: "" };
@@ -28,6 +29,7 @@ export function MyFoods({ foods, repo, onChanged }: { foods: Food[]; repo: Nutri
   const [form, setForm] = useState<Required<OwnFoodForm>>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<OwnFoodField, OwnFoodError>>>({});
   const [open, setOpen] = useState(false);
+  const [cooking, setCooking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -115,8 +117,22 @@ export function MyFoods({ foods, repo, onChanged }: { foods: Food[]; repo: Nutri
             }}
           />
         </View>
+      ) : cooking ? (
+        <CookedDish
+          foods={foods}
+          repo={repo}
+          onCancel={() => setCooking(false)}
+          onSaved={(name) => {
+            setCooking(false);
+            setStatus(t("nutrition.cooked.saved", { name }));
+            onChanged();
+          }}
+        />
       ) : (
-        <Button label={t("nutrition.foods.mobile.add")} variant="secondary" onPress={() => setOpen(true)} />
+        <>
+          <Button label={t("nutrition.foods.mobile.add")} variant="secondary" onPress={() => setOpen(true)} />
+          {foods.length > 0 ? <Button label={t("nutrition.cooked.add")} variant="secondary" onPress={() => setCooking(true)} /> : null}
+        </>
       )}
 
       {failed ? <Note text={t("common.saveError")} tone="bad" /> : null}
@@ -133,7 +149,7 @@ export function MyFoods({ foods, repo, onChanged }: { foods: Food[]; repo: Nutri
           foods.map((f) => (
             <View key={f.id} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, borderTopWidth: borderWidth.hairline, borderTopColor: c.line, paddingVertical: space.xs }}>
               <View style={{ flex: 1 }}>
-                <AppText numberOfLines={1}>{f.brand ? `${f.name} (${f.brand})` : f.name}</AppText>
+                <AppText numberOfLines={2}>{f.brand ? `${f.name} (${f.brand})` : f.name}</AppText>
                 <AppText variant="caption" tone="muted">
                   {t("nutrition.off.per100", { kcal: fmt(f.kcal_per_100g, 0) })}
                 </AppText>

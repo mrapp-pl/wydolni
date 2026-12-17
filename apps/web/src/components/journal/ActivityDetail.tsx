@@ -21,6 +21,7 @@ import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { H1_CLASS } from "@/components/ui/layout";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
+import { rememberRemoved } from "./removed-activity";
 import { HrZonesCard } from "./HrZonesCard";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { getStore } from "@/lib/data";
@@ -238,7 +239,11 @@ export function ActivityDetail({ id }: { id: string }) {
   }
 
   async function remove() {
-    if (await del.run(() => repo.remove(a!.id))) router.push("/app/dziennik");
+    const snapshot = { activity: a!, stream: data?.stream ?? null };
+    if (await del.run(() => repo.remove(snapshot.activity.id))) {
+      rememberRemoved(snapshot.activity, snapshot.stream);
+      router.push("/app/dziennik");
+    }
   }
 
   const laps = data.stream?.laps ?? [];

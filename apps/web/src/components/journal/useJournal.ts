@@ -14,13 +14,17 @@ export function useActivitiesRepo() {
 export function useActivities() {
   const repo = useActivitiesRepo();
   const [rows, setRows] = useState<ActivityRow[] | null>(null);
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState(false);
   useEffect(() => {
     let alive = true;
     repo.list().then(
       (list) => {
-        if (alive) setRows(list);
+        if (alive) {
+          setRows(list);
+          setLoadedAt(Date.now());
+        }
       },
       () => {
         if (alive) setError(true);
@@ -34,7 +38,7 @@ export function useActivities() {
     setError(false);
     setVersion((v) => v + 1);
   }, []);
-  return { repo, rows, error, reload };
+  return { repo, rows, loadedAt, error, reload };
 }
 
 /**
