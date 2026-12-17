@@ -131,6 +131,8 @@ export const plStrength = {
     historyChartLabel: "Najcięższa seria w ostatnich treningach",
     historyItem: "{date}: {value}",
     historyList: "Wartości",
+    weeklySets: "Serie/tydz.: {values}",
+    weeklySetsLabel: "Wykonane serie w kolejnych tygodniach, od najstarszego: {values}",
     suggestionHold: "Podpowiedź: zostań przy {kg}.",
     suggestionUp: "Podpowiedź: spróbuj {kg} (poprzednio poszło lekko).",
     suggestionMissed: "Podpowiedź: zostań przy {kg}, poprzednio zabrakło powtórzeń.",

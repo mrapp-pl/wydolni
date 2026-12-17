@@ -2,7 +2,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { formatKg, type ExerciseHistoryEntry, type StrengthPrescription } from "@wydolni/core";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
-import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, type LoadSuggestion } from "@wydolni/core/strength-history";
+import { todayLocal } from "@wydolni/core/calendar";
+import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, weeklyDoneSets, type LoadSuggestion } from "@wydolni/core/strength-history";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
@@ -45,6 +46,7 @@ export function ExerciseHistory({
   const suggestion = suggestNextLoad(rx, points);
   const suggestedKg = suggestion.loadKg;
   const e1rm = oneRepMaxTrend(points);
+  const weekly = weeklyDoneSets(history, { exercise: rx.exercise, catalogKey: rx.catalogKey }, todayLocal(), 6);
   const valueText = (b: (typeof bars)[number]) =>
     b.repsAtTop !== null ? t("strength.athlete.lastTimeLoadReps", { kg: formatKg(b.topLoadKg), reps: b.repsAtTop }) : formatKg(b.topLoadKg);
 
@@ -72,6 +74,11 @@ export function ExerciseHistory({
           </View>
         </>
       )}
+      {weekly.some((n) => n > 0) ? (
+        <AppText accessibilityLabel={t("strength.athlete.weeklySetsLabel", { values: weekly.join(", ") })}>
+          {t("strength.athlete.weeklySets", { values: weekly.join(" · ") })}
+        </AppText>
+      ) : null}
       {e1rm ? (
         <View style={{ gap: space.xs }}>
           <AppText>
