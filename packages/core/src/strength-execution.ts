@@ -22,15 +22,20 @@ export function awaitsReply(log: StrengthExerciseLog | null): boolean {
   return log !== null && log.athleteNote.trim() !== "" && log.coachReply.trim() === "";
 }
 
-/** Short stable fingerprint of what the athlete wrote (FNV-1a over the trimmed note, base 36). */
-export function noteFingerprint(log: Pick<StrengthExerciseLog, "athleteNote">): string {
-  const text = log.athleteNote.trim();
+/** Short, stable fingerprint of a trimmed text (FNV-1a + length), so "seen" maps never store the text itself. */
+export function textFingerprint(value: string): string {
+  const text = value.trim();
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
   return `${text.length.toString(36)}-${h.toString(36)}`;
+}
+
+/** Short stable fingerprint of what the athlete wrote (FNV-1a over the trimmed note, base 36). */
+export function noteFingerprint(log: Pick<StrengthExerciseLog, "athleteNote">): string {
+  return textFingerprint(log.athleteNote);
 }
 
 /** What the coach has already looked at, kept locally per device: exercise log id → note fingerprint. */
@@ -51,6 +56,26 @@ export function markNotesSeen(seen: CoachSeenNotes, logs: readonly (StrengthExer
   const next: Record<string, string> = { ...seen };
   for (const l of logsAwaitingReply(logs)) next[l.id] = noteFingerprint(l);
   return next;
+}
+
+/** True when this log has a note waiting for a reply that the coach has not opened yet (or that changed since). */
+export function isNoteUnseen(log: StrengthExerciseLog | null, seen: CoachSeenNotes): boolean {
+  return log !== null && awaitsReply(log) && seen[log.id] !== noteFingerprint(log);
+}
+
+/** Reads the stored seen map; anything malformed (or not an object of strings) becomes an empty map. */
+export function parseCoachSeenNotes(raw: string | null): CoachSeenNotes {
+  if (raw === null || raw === "") return {};
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(value)) if (typeof v === "string") out[k] = v;
+  return out;
 }
 
 function toneOf(c: PlanVsDone): ExecutionTone {
@@ -96,4 +121,48 @@ export function weekExecutionSummary(sessions: ReadonlyArray<{ items: readonly S
     skipped: rows.filter((r) => r.tone === "skipped").length,
     changed: rows.filter((r) => r.tone === "changed").length,
   };
+}
+
+// ---------- program weeks: strip of planned vs done per week (#2228, #2232) ----------
+
+export interface ProgramWeekInput {
+  week: number;
+  sessions: ReadonlyArray<{ items: readonly SessionItem[] }>;
+}
+
+export interface ProgramWeekVolume {
+  week: number;
+  planned: StrengthVolume;
+  done: StrengthVolume;
+}
+
+/** Planned and done volume per program week, ordered by week number. One calculation: `weekExecutionSummary`. */
+export function tonnageByWeek(weeks: readonly ProgramWeekInput[]): ProgramWeekVolume[] {
+  return [...weeks]
+    .sort((a, b) => a.week - b.week)
+    .map((w) => {
+      const s = weekExecutionSummary(w.sessions);
+      return { week: w.week, planned: s.planned, done: s.done };
+    });
+}
+
+/** What the strip shows: kg when any week has a planned load, otherwise sets (bodyweight and band programs). */
+export function weekStripUnit(weeks: readonly ProgramWeekVolume[]): "kg" | "sets" {
+  return weeks.some((w) => w.planned.tonnageKg > 0) ? "kg" : "sets";
+}
+
+/** A week is "lighter" when its planned kg are at most this share of the previous week's. */
+export const LIGHTER_WEEK_RATIO = 0.7;
+
+/**
+ * Whole-percent drop of planned tonnage for each week flagged as planned lighter (a deload), else null.
+ * The first week is never flagged, nor is a week after a 0-kg week. States the plan, not a judgement.
+ */
+export function lighterWeeks(weeks: readonly ProgramWeekVolume[]): Array<number | null> {
+  return weeks.map((w, i) => {
+    const prev = i > 0 ? weeks[i - 1]!.planned.tonnageKg : 0;
+    const cur = w.planned.tonnageKg;
+    if (prev <= 0 || cur > prev * LIGHTER_WEEK_RATIO + 1e-9) return null;
+    return Math.round((1 - cur / prev) * 100);
+  });
 }

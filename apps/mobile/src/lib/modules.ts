@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { effectiveModules, type AppModule } from "@wydolni/core/app-modules";
+import { effectiveModules, isModuleVisible, type AppModule } from "@wydolni/core/app-modules";
 import { createModulesRepo } from "@wydolni/data/modules";
 import { createModulesState } from "@wydolni/data/modules-state";
 import { createProfileRepo } from "@wydolni/data/profile";
@@ -46,4 +46,10 @@ export function useModules(): { chosen: AppModule[] | null; modules: AppModule[]
   }, []);
   const chosen = current ?? null;
   return { chosen, modules: effectiveModules(chosen, type ?? null), ready: current !== undefined && type !== undefined };
+}
+
+/** Czy moduł jest włączony. Do czasu odczytu wyboru `false`, żeby karty modułu nie mignęły i nie zniknęły. */
+export function useModuleOn(module: AppModule): { on: boolean; ready: boolean } {
+  const { modules, ready } = useModules();
+  return { on: ready && isModuleVisible(modules, module), ready };
 }

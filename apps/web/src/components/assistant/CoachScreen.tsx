@@ -20,6 +20,7 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
 import { getStore } from "@/lib/data";
 import { AiWorkspace } from "./AiWorkspace";
 import { OwnerOnly } from "./AssistantScreen";
+import { ATHLETES_HREF, useHasStrengthAthletes } from "@/components/strength/CoachAthletes";
 import { AthleteForm } from "./AthleteForm";
 import { H1_CLASS } from "@/components/ui/layout";
 import { Notice } from "@/components/ui/Notice";
@@ -77,6 +78,7 @@ function CoachList() {
   const repo = useMemo(() => createCoachRepo(getStore()), []);
   const router = useRouter();
   const [data, setData] = useState<{ athletes: CoachAthlete[]; counts: Map<string, number> } | null>(null);
+  const hasAthletes = useHasStrengthAthletes() === true;
   const [adding, setAdding] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -121,6 +123,7 @@ function CoachList() {
         <div className="mt-3 flex flex-wrap gap-2">
           <ButtonLink variant="secondary" href="/app/trener/silowy">{t("strength.coach.entryAction")}</ButtonLink>
           <ButtonLink variant="secondary" href="/app/trener/silowy/wykonanie">{t("strength.execution.entryAction")}</ButtonLink>
+          {hasAthletes ? <ButtonLink variant="secondary" href={ATHLETES_HREF}>{t("strength.athletes.entryAction")}</ButtonLink> : null}
         </div>
       </Card>
       {adding ? (

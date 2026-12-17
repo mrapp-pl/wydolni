@@ -21,6 +21,7 @@ import { useFieldChain } from "@/components/ui/keyboard";
 import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 import { CopyFromDay } from "./CopyFromDay";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { Chips, Row, fmt, readNumber } from "./parts";
 
 const UNITS: readonly string[] = ["g", "serving", "piece"];
@@ -334,7 +335,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
           </View>
         );
       }) : null}
-      <View style={{ gap: space.sm }}>
+      <Disclosure label={t("nutrition.meals.copyMore")}>
         <Chips
           label={t("nutrition.meals.copyWhat")}
           options={[{ value: "all" as const, label: t("nutrition.meals.copyAll") }, ...MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))]}
@@ -344,7 +345,7 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
         <Button label={t("nutrition.meals.copyFromYesterday")} variant="secondary" onPress={() => void copyAcross("fromYesterday")} />
         <Button label={t("nutrition.meals.copyToTomorrow")} variant="secondary" onPress={() => void copyAcross("toTomorrow")} />
         <CopyFromDay day={day} repo={repo} what={copyWhat} onCopied={(ids) => finishCopy(ids, tp("nutrition.meals.copied", ids.length))} />
-      </View>
+      </Disclosure>
       {error ? <ErrorText>{error}</ErrorText> : null}
       {status ? (
         <AppText accessibilityLiveRegion="polite">{status}</AppText>

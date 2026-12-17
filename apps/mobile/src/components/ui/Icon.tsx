@@ -29,6 +29,12 @@ const symbols = {
   info: { ios: "info.circle", android: "info", web: "info" },
   watch: { ios: "applewatch", android: "watch", web: "watch" },
   strength: { ios: "dumbbell", android: "fitness_center", web: "fitness_center" },
+  search: { ios: "magnifyingglass", android: "search", web: "search" },
+  barcode: { ios: "barcode.viewfinder", android: "barcode_scanner", web: "barcode_scanner" },
+  plus: { ios: "plus", android: "add", web: "add" },
+  copy: { ios: "doc.on.doc", android: "content_copy", web: "content_copy" },
+  list: { ios: "list.bullet", android: "list", web: "list" },
+  edit: { ios: "pencil", android: "edit", web: "edit" },
 } as const satisfies Record<string, SymbolName>;
 
 export type IconName = keyof typeof symbols;

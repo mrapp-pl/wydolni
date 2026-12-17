@@ -96,3 +96,13 @@ const serverSnapshot = () => null;
 export function useModules(): AppModule[] | null {
   return useSyncExternalStore(subscribe, snapshot, serverSnapshot);
 }
+
+const noSubscribe = () => () => {};
+
+/**
+ * False on the server and during hydration, true once the browser choice can be read. Lets a screen tell
+ * "not read yet" (show loading) apart from "never chosen" (`useModules()` is null in both cases).
+ */
+export function useModulesReady(): boolean {
+  return useSyncExternalStore(noSubscribe, () => true, () => false);
+}
