@@ -37,3 +37,12 @@ export function panelRequiresLogin(): boolean {
 export function registrationEnabled(): boolean {
   return accountsEnabled() && process.env.REGISTRATION_ENABLED?.trim() === "true";
 }
+
+/**
+ * Zaproszenie trenera do planu siłowego (karta „Trener” w Ustawieniach i /app/zaproszenie/[token]).
+ * Fail-closed: tylko z kontami i jawnym NEXT_PUBLIC_COACH_INVITES_ENABLED=true — włącza właściciel po kontroli
+ * prawnej (plan docs/plans/strength-training.md §4a). Wyłączone: karta ukryta, strona przyjęcia = 404.
+ */
+export function coachInvitesEnabled(): boolean {
+  return accountsEnabled() && process.env.NEXT_PUBLIC_COACH_INVITES_ENABLED?.trim() === "true";
+}
