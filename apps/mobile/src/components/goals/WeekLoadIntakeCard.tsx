@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
+import type { StrengthWeekCount } from "@wydolni/core/strength-weeks";
 import type { WeekLoadRow } from "@wydolni/core/week-load-intake";
 import { borderWidth, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -16,8 +17,9 @@ const signed = (v: number) =>
 /**
  * Last 8 weeks side by side (same core rows as the web table): run, average intake, weight-trend change. Collapsed by
  * default; each week is a stacked block (no columns), so nothing overflows at 360 px or large font. Own data only.
+ * With the strength module on, `strength` (same week order as `rows`) adds a "Siłownia: done/planned" line.
  */
-export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
+export function WeekLoadIntakeCard({ rows, strength = null }: { rows: WeekLoadRow[]; strength?: readonly (StrengthWeekCount | null)[] | null }) {
   const { c } = useAppTheme();
   const [open, setOpen] = useState(false);
   if (rows.length < 2) return null;
@@ -40,7 +42,8 @@ export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
           <AppText variant="caption" tone="muted">
             {t("goals.trends.weekLoad.caption")}
           </AppText>
-          {rows.map((r) => {
+          {rows.map((r, i) => {
+            const lift = strength ? (strength[i] ?? null) : undefined;
             const weekLabel = `${t("goals.trends.weekLoad.colWeek")} ${dayMonth(r.weekStart)}`;
             return (
               <View
@@ -61,12 +64,22 @@ export function WeekLoadIntakeCard({ rows }: { rows: WeekLoadRow[] }) {
                 <AppText>{`${t("goals.trends.weekLoad.colRun")}: ${fmt(r.runKm, 1)} km · ${r.runMinutes} min`}</AppText>
                 <AppText>{`${t("goals.trends.weekLoad.colKcal")}: ${r.avgKcal !== null ? fmt(r.avgKcal, 0) : dash}`}</AppText>
                 <AppText>{`${t("goals.trends.weekLoad.colWeight")}: ${r.weightTrendDeltaKg !== null ? signed(r.weightTrendDeltaKg) : dash}`}</AppText>
+                {lift !== undefined ? (
+                  <AppText
+                    accessibilityLabel={lift ? t("goals.trends.weekLoad.strengthSr", { done: lift.done, planned: lift.planned }) : undefined}
+                  >{`${t("goals.trends.weekLoad.colStrength")}: ${lift ? `${lift.done}/${lift.planned}` : dash}`}</AppText>
+                ) : null}
               </View>
             );
           })}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.weekLoad.legend")}
           </AppText>
+          {strength ? (
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.weekLoad.strengthLegend")}
+            </AppText>
+          ) : null}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.weekLoad.note")}
           </AppText>

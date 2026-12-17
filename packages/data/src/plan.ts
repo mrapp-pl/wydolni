@@ -265,6 +265,21 @@ export function planDayHeadline(
 }
 
 /**
+ * One short line for a plan day, e.g. "Jutro: …" on Today (#2196): the headline text, its km when they are not in the
+ * text yet, and the catalog name when the text is only the km ("10 km · Bieg spokojny").
+ */
+export function planDayLine(
+  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m">,
+  raceName?: string | null,
+): string {
+  const head = planDayHeadline(row, raceName);
+  const kmOnly = head.text === `${formatKm(planDayKm(row))} km`;
+  const kmText = head.km !== null ? `${formatKm(head.km)} km` : null;
+  const parts = [head.text, kmText !== null && !head.text.includes(kmText) ? kmText : null, kmOnly ? (head.catalog?.name ?? null) : null];
+  return parts.filter((x): x is string => x !== null && x !== "").join(" · ");
+}
+
+/**
  * The row patch that saves one accepted plan-adaptation change; `null` for "keep" (nothing to save).
  * Shared by web and mobile so both write the same fields. `minimumTitle` is the localized title of a minimum session.
  */
