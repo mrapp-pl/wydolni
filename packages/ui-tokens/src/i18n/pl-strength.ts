@@ -71,6 +71,7 @@ export const plStrength = {
     keyboardHelp: "Klawiatura: Enter lub ↓ w dół kolumny, Shift+Enter lub ↑ w górę, ←/→ na brzegu pola do sąsiedniej komórki, Alt+↑/↓ przesuwa ćwiczenie.",
     moveUp: "Przesuń w górę",
     moveDown: "Przesuń w dół",
+    duplicateRow: "Duplikuj",
     removeRow: "Usuń ćwiczenie",
     watchVideo: "Film",
     rowOf: "Ćwiczenie {n}",

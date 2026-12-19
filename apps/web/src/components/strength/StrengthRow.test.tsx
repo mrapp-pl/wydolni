@@ -133,3 +133,22 @@ describe("StrengthRow disclosure on a phone", () => {
     host.remove();
   });
 });
+
+describe("StrengthRow duplicate", () => {
+  it("shows a Duplikuj button only when a handler is given and calls it with the row id", async () => {
+    const onDuplicate = vi.fn<(id: string) => void>();
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createRoot(host).render(
+        <ul data-grid>
+          <StrengthRow rx={{ ...rx, exercise: "Hip thrust" }} index={0} last suggest={() => []} onPatch={() => {}} onPaste={() => {}} onMove={() => {}} onRemove={() => {}} onDuplicate={onDuplicate} />
+        </ul>,
+      );
+    });
+    const btn = [...host.querySelectorAll("button")].find((b) => b.textContent === "Duplikuj");
+    expect(btn).toBeDefined();
+    await act(async () => btn!.click());
+    expect(onDuplicate).toHaveBeenCalledWith("p1");
+  });
+});

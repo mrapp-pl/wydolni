@@ -90,6 +90,7 @@ export function StrengthRow({
   suggest,
   onPatch,
   onPaste,
+  onDuplicate,
   onMove,
   onRemove,
 }: {
@@ -99,6 +100,7 @@ export function StrengthRow({
   suggest: (query: string) => ExerciseSuggestion[];
   onPatch: (id: string, patch: RowPatch) => void;
   onPaste: (id: string, text: string) => void;
+  onDuplicate?: (id: string) => void;
   onMove: (id: string, delta: -1 | 1) => void;
   onRemove: (id: string) => void;
 }) {
@@ -298,6 +300,7 @@ export function StrengthRow({
         <span className="flex-1" />
         <Button variant="ghost" size="sm" disabled={index === 0} onClick={() => onMove(rx.id, -1)} aria-label={t("strength.coach.moveUp")}>↑</Button>
         <Button variant="ghost" size="sm" disabled={last} onClick={() => onMove(rx.id, 1)} aria-label={t("strength.coach.moveDown")}>↓</Button>
+        {onDuplicate ? <Button variant="ghost" size="sm" onClick={() => onDuplicate(rx.id)}>{t("strength.coach.duplicateRow")}</Button> : null}
         <Button variant="ghost" size="sm" onClick={() => onRemove(rx.id)}>{t("strength.coach.removeRow")}</Button>
       </div>
       {bad.length > 0 ? (
