@@ -7,7 +7,11 @@ import { useAnalyticsConsent } from "@/components/legal/useAnalyticsConsent";
 import type { AnalyticsConsent } from "@/lib/analytics-consent";
 import {
   GA_SCRIPT_URL,
+  calculatorIdFromPath,
+  ctaEventForHref,
   gaEnable,
+  gaEvent,
+  isCalculatorField,
   gaPageLocation,
   gaPageView,
   gaPause,
@@ -62,6 +66,34 @@ function GoogleAnalyticsTracker({ measurementId, consent }: { measurementId: str
     gaPageView(w, { location, referrer, title: document.title });
     lastLocation.current = location;
   }, [measurementId, granted, load, pathname]);
+
+  // Zdarzenia: pierwsze wpisanie w kalkulatorze na danej stronie oraz kliknięcia w linki do konta i aplikacji.
+  // Nasłuch na całym dokumencie (faza przechwytywania): jedno miejsce zamiast zmian w ~100 kalkulatorach, a zdarzenie
+  // kliknięcia trafia do kolejki, zanim nawigacja do panelu wstrzyma GA (gaGuardNavigation).
+  useEffect(() => {
+    if (!load) return;
+    const w = gaWindow();
+    const calculatorId = calculatorIdFromPath(window.location.pathname);
+    let used = false;
+    const onField = (event: Event) => {
+      if (used || !calculatorId || !isCalculatorField(event.target as Element | null)) return;
+      used = true;
+      gaEvent(w, "calculator_use", { calculator_id: calculatorId });
+    };
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      const name = link ? ctaEventForHref(link.href, window.location.origin) : null;
+      if (name) gaEvent(w, name);
+    };
+    document.addEventListener("input", onField, true);
+    document.addEventListener("change", onField, true);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      document.removeEventListener("input", onField, true);
+      document.removeEventListener("change", onField, true);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [load, pathname]);
 
   return load ? <Script id="ga4" src={`${GA_SCRIPT_URL}?id=${encodeURIComponent(measurementId)}`} strategy="afterInteractive" /> : null;
 }
