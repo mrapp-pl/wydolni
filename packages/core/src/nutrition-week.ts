@@ -56,7 +56,7 @@ export interface WeeklyNutritionSummary {
 }
 
 export interface WeeklyMicros {
-  fiber: { avgG: number; days: number; referenceG: number } | null;
+  fiber: { avgG: number; days: number; referenceG: number; per1000Kcal: number | null } | null;
   sodium: { avgMg: number; days: number; referenceMg: number } | null;
 }
 
@@ -65,6 +65,19 @@ export const FIBER_REFERENCE_G = 25;
 export const SODIUM_REFERENCE_MG = 2300;
 /** Fibre/sodium averages need values on at least this many finished days. */
 export const MIN_DAYS_FOR_MICROS = 4;
+/** Fibre per 1000 kcal needs fibre and kcal on at least this many finished days. */
+export const MIN_DAYS_FOR_FIBER_DENSITY = 3;
+
+/** Sum of fibre ÷ sum of kcal × 1000 over finished, logged days that have both; null with fewer than `MIN_DAYS_FOR_FIBER_DENSITY` such days. */
+export function fiberPer1000Kcal(days: readonly NutritionWeekDay[]): number | null {
+  const usable = days.filter(
+    (d) => d.logged && d.open !== true && typeof d.fiberG === "number" && Number.isFinite(d.fiberG) && d.fiberG >= 0 && d.eatenKcal > 0,
+  );
+  if (usable.length < MIN_DAYS_FOR_FIBER_DENSITY) return null;
+  const fiber = usable.reduce((a, d) => a + (d.fiberG ?? 0), 0);
+  const kcal = usable.reduce((a, d) => a + d.eatenKcal, 0);
+  return Math.round((fiber / kcal) * 1000);
+}
 
 /**
  * Average fibre and sodium per day over finished, logged days that carry a value. A day without values is skipped,
@@ -79,7 +92,7 @@ export function weeklyMicros(days: readonly NutritionWeekDay[]): WeeklyMicros {
   const f = avg((d) => d.fiberG);
   const n = avg((d) => d.sodiumMg);
   return {
-    fiber: f ? { avgG: Math.round(f.avg), days: f.days, referenceG: FIBER_REFERENCE_G } : null,
+    fiber: f ? { avgG: Math.round(f.avg), days: f.days, referenceG: FIBER_REFERENCE_G, per1000Kcal: fiberPer1000Kcal(days) } : null,
     sodium: n ? { avgMg: Math.round(n.avg / 10) * 10, days: n.days, referenceMg: SODIUM_REFERENCE_MG } : null,
   };
 }
