@@ -1,10 +1,12 @@
 "use client";
 
-import { APP_MODULES, toggleModule, type AppModule } from "@wydolni/core";
+import { useState } from "react";
+import { APP_MODULES, type AppModule } from "@wydolni/core";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
-import { saveModules, useModules } from "@/lib/modules";
+import { useAccount } from "@/lib/account";
+import { toggleModuleChoice, useModules } from "@/lib/modules";
 import { useUserType } from "@/lib/user-type";
 
 const LABELS: Record<AppModule, { label: Parameters<typeof t>[0]; hint: Parameters<typeof t>[0] }> = {
@@ -14,11 +16,21 @@ const LABELS: Record<AppModule, { label: Parameters<typeof t>[0]; hint: Paramete
   coach: { label: "settings.modulesChoice.coach", hint: "settings.modulesChoice.coachHint" },
 };
 
-/** Wybór modułów: wyłączony znika z menu, dane zostają. Bez wcześniejszego wyboru pokazuje to, co menu pokazuje dziś. */
+/**
+ * Wybór modułów: wyłączony znika z menu, dane zostają. Bez wcześniejszego wyboru pokazuje to, co menu pokazuje dziś
+ * (dolny pasek ma „Jedzenie” w każdym trybie, więc „runner” widzi bieganie i żywienie).
+ * Po zalogowaniu wybór leży na koncie (`profiles.modules`).
+ */
 export function ModulesSection() {
   const chosen = useModules();
   const type = useUserType();
   const current: AppModule[] = chosen ?? (type === "lifestyle" ? ["nutrition"] : ["running", "nutrition"]);
+  const signedIn = useAccount().status === "signedIn";
+  const [failed, setFailed] = useState(false);
+  const toggle = (module: AppModule, on: boolean) => {
+    setFailed(false);
+    toggleModuleChoice(module, on, current).catch(() => setFailed(true));
+  };
   return (
     <Card aria-labelledby="settings-modules" className="flex flex-col gap-3">
       <div id="settings-modules">
@@ -33,7 +45,7 @@ export function ModulesSection() {
                 type="checkbox"
                 className="size-6 accent-[var(--accent)]"
                 checked={current.includes(module)}
-                onChange={(e) => saveModules(toggleModule(current, module, e.target.checked))}
+                onChange={(e) => toggle(module, e.target.checked)}
               />
               <span className="flex flex-col">
                 <span className="text-md font-medium text-ink">{t(LABELS[module].label)}</span>
@@ -44,7 +56,7 @@ export function ModulesSection() {
         ))}
       </ul>
       <p className="text-sm text-muted" role="status">
-        {chosen ? t("settings.modulesChoice.saved") : ""}
+        {failed ? t("settings.modulesChoice.saveFailed") : chosen ? t(signedIn ? "settings.modulesChoice.savedAccount" : "settings.modulesChoice.saved") : ""}
       </p>
     </Card>
   );
