@@ -1,10 +1,29 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { coachInvitePath, STRENGTH_COACH_TERMS } from "@wydolni/core/strength-coach-invite";
-import { createStrengthCoachInviteRepo, type StrengthCoachInviteRepo } from "@wydolni/data/strength-coach-invite";
+import {
+  acceptingRole,
+  afterAcceptPath,
+  coachSharingConsent,
+  COACH_TERMS,
+  groupsCoveredBy,
+  groupsTouchedBy,
+  type CoachScopeGroup,
+} from "@wydolni/core/coach-invite";
+import { coachInvitePath } from "@wydolni/core/strength-coach-invite";
+import {
+  coachInviteDetails,
+  createCoachInviteRepo,
+  previewCoachInvite,
+  type CoachInviteRepo,
+  type InviteDetails,
+  type InvitePreview,
+} from "@wydolni/data/coach-invite";
+import type { WydolniClient } from "@wydolni/data/supabase";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { ConfirmText, ScopeChecklist, ScopeList } from "@/components/coach-invite/parts";
+import { InviteSignupForm } from "@/components/coach-invite/InviteSignupForm";
 import { SectionTitle } from "@/components/plan/ui";
 import { clearOfflineCache } from "@/components/pwa/ServiceWorker";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -13,43 +32,119 @@ import { Notice } from "@/components/ui/Notice";
 import { useAccount } from "@/lib/account";
 import { loadBrowserClient } from "@/lib/supabase/client-lazy";
 
-/** Strona przyjęcia: logowanie (jeśli trzeba) → warunki + „Potwierdzam” → przyjęcie. `token` null = zły adres. */
+type Loaded<T> = { status: "loading" } | { status: "done"; value: T };
+
+/**
+ * Strona przyjęcia zaproszenia (oba kierunki). Najpierw podgląd (działa bez logowania: kto zaprasza, w jakiej roli,
+ * zamaskowany adres), potem: bez konta — „Nie mam konta” (założenie konta z zaproszenia) albo „Mam już konto”;
+ * zalogowany z adresem z zaproszenia — zakres i warunki trenera albo wybór zakresu i zgoda sportowca.
+ * `token` null = zły adres strony.
+ */
 export function CoachInviteAccept({ token }: { token: string | null }) {
   const account = useAccount();
-  const [repo, setRepo] = useState<StrengthCoachInviteRepo | null>(null);
+  const [client, setClient] = useState<WydolniClient | null>(null);
+  const [preview, setPreview] = useState<Loaded<InvitePreview | null>>({ status: "loading" });
+
   useEffect(() => {
-    if (account.status !== "signedIn") return;
     let alive = true;
     loadBrowserClient().then(
-      (client) => {
-        if (alive && client) setRepo(createStrengthCoachInviteRepo(client));
+      (loaded) => {
+        if (!alive) return;
+        setClient(loaded);
+        if (!loaded || token === null) setPreview({ status: "done", value: null });
       },
-      () => undefined,
+      () => {
+        if (alive) setPreview({ status: "done", value: null });
+      },
     );
     return () => {
       alive = false;
     };
-  }, [account.status]);
+  }, [token]);
 
-  if (token === null) return <Notice tone="bad">{t("coachInvite.accept.error")}</Notice>;
-  if (account.status === "signedOut" || account.status === "disabled") {
-    return (
-      <Card className="flex flex-col gap-4">
-        <p className="text-md text-ink">{t("coachInvite.accept.signedOut")}</p>
-        <div>
-          <ButtonLink href={`/logowanie?dalej=${encodeURIComponent(coachInvitePath(token))}`}>{t("coachInvite.accept.signIn")}</ButtonLink>
-        </div>
-      </Card>
+  // Podgląd po ustaleniu sesji (anon albo zalogowany — ta sama odpowiedź).
+  const sessionKnown = account.status === "signedIn" || account.status === "signedOut";
+  useEffect(() => {
+    if (!client || token === null || !sessionKnown) return;
+    let alive = true;
+    previewCoachInvite(client, token).then(
+      (value) => {
+        if (alive) setPreview({ status: "done", value });
+      },
+      () => {
+        if (alive) setPreview({ status: "done", value: null });
+      },
     );
-  }
-  if (!repo) {
+    return () => {
+      alive = false;
+    };
+  }, [client, token, sessionKnown]);
+
+  if (token === null) return <Notice tone="bad">{t("coachInvite.accept.invalid")}</Notice>;
+  if (account.status === "disabled") return <Notice tone="bad">{t("coachInvite.accept.invalid")}</Notice>;
+  if (account.status === "loading" || preview.status === "loading") {
     return (
       <p className="text-sm text-muted" role="status">
         {t("coachInvite.accept.loading")}
       </p>
     );
   }
-  return <CoachInviteAcceptForm repo={repo} token={token} />;
+  if (preview.value === null) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Notice tone="bad">{t("coachInvite.accept.invalid")}</Notice>
+        {account.status === "signedIn" ? (
+          <div>
+            <ButtonLink href="/app" variant="secondary">
+              {t("coachInvite.accept.toPanel")}
+            </ButtonLink>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+  if (account.status === "signedOut" || !client) return <InviteSignedOut token={token} preview={preview.value} />;
+  return <InviteSignedIn client={client} token={token} preview={preview.value} />;
+}
+
+/** Kto zaprasza i dla jakiego adresu (tylko dane z podglądu). */
+export function InviteIntro({ preview }: { preview: InvitePreview }) {
+  const name = preview.inviterName ?? t("coachInvite.accept.someone");
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-lg font-semibold text-ink">
+        {t(preview.direction === "athlete_invites_coach" ? "coachInvite.accept.fromAthlete" : "coachInvite.accept.fromCoach", { name })}
+      </p>
+      <p className="text-md text-muted">{t("coachInvite.accept.forEmail", { email: preview.emailMasked })}</p>
+    </div>
+  );
+}
+
+/** Bez sesji: założenie konta z zaproszenia albo logowanie (powrót na tę stronę). */
+export function InviteSignedOut({ token, preview }: { token: string; preview: InvitePreview }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <InviteIntro preview={preview} />
+      <Card aria-labelledby="invite-create" className="flex flex-col gap-4">
+        <div id="invite-create">
+          <SectionTitle>{t("coachInvite.accept.createTitle")}</SectionTitle>
+        </div>
+        <p className="text-sm text-muted">{t("coachInvite.accept.createLead")}</p>
+        <InviteSignupForm token={token} />
+      </Card>
+      <Card aria-labelledby="invite-login" className="flex flex-col gap-3">
+        <div id="invite-login">
+          <SectionTitle>{t("coachInvite.accept.loginTitle")}</SectionTitle>
+        </div>
+        <p className="text-sm text-muted">{t("coachInvite.accept.loginLead")}</p>
+        <div>
+          <ButtonLink href={`/logowanie?dalej=${encodeURIComponent(coachInvitePath(token))}`} variant="secondary">
+            {t("coachInvite.accept.signIn")}
+          </ButtonLink>
+        </div>
+      </Card>
+    </div>
+  );
 }
 
 /** Wylogowanie i powrót na tę stronę przez logowanie (zalogowanego logowanie odsyła od razu dalej, więc najpierw wyloguj). */
@@ -61,30 +156,92 @@ async function switchAccount(token: string, go: (href: string) => void) {
   go(`/logowanie?dalej=${encodeURIComponent(coachInvitePath(token))}`);
 }
 
-/** Warunki trenera (TRN-WARUNKI-002) z wymaganym polem i jeden wynik: sukces albo jeden neutralny błąd. */
-export function CoachInviteAcceptForm({ repo, token }: { repo: StrengthCoachInviteRepo; token: string }) {
+function WrongAccount({ token, emailMasked }: { token: string; emailMasked: string }) {
   const router = useRouter();
-  const boxId = useId();
-  const errorId = useId();
+  return (
+    <div className="flex flex-col gap-4">
+      <Notice tone="bad">{t("coachInvite.accept.wrongAccount", { email: emailMasked })}</Notice>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="secondary" onClick={() => void switchAccount(token, router.push)}>
+          {t("coachInvite.accept.otherAccount")}
+        </Button>
+        <ButtonLink href="/app" variant="ghost">
+          {t("coachInvite.accept.toPanel")}
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+
+function InviteSignedIn({ client, token, preview }: { client: WydolniClient; token: string; preview: InvitePreview }) {
+  const [details, setDetails] = useState<Loaded<InviteDetails | null>>({ status: "loading" });
+  useEffect(() => {
+    let alive = true;
+    coachInviteDetails(client, token).then(
+      (result) => {
+        if (alive) setDetails({ status: "done", value: result.ok ? result.invite : null });
+      },
+      () => {
+        if (alive) setDetails({ status: "done", value: null });
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [client, token]);
+
+  if (details.status === "loading") {
+    return (
+      <p className="text-sm text-muted" role="status">
+        {t("coachInvite.accept.loading")}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <InviteIntro preview={preview} />
+      {details.value === null ? (
+        <WrongAccount token={token} emailMasked={preview.emailMasked} />
+      ) : (
+        <CoachInviteAcceptForm repo={createCoachInviteRepo(client)} token={token} invite={details.value} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Przyjęcie zalogowanego z adresem z zaproszenia. Trener: zakres do odczytu + warunki TRN-WARUNKI-002.
+ * Sportowiec: wybór zakresu (w granicach propozycji trenera) + zgoda dla wybranych grup. Po sukcesie przejście:
+ * trener → lista podopiecznych, sportowiec → pulpit.
+ */
+export function CoachInviteAcceptForm({ repo, token, invite }: { repo: CoachInviteRepo; token: string; invite: InviteDetails }) {
+  const router = useRouter();
+  const role = acceptingRole(invite.direction);
+  const offered = role === "athlete" ? groupsCoveredBy(invite.permissions) : groupsTouchedBy(invite.permissions);
+  const [groups, setGroups] = useState<CoachScopeGroup[]>(offered);
   const [checked, setChecked] = useState(false);
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<"scope" | "confirm" | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<"ok" | "error" | null>(null);
+  const next = afterAcceptPath(invite.direction);
+
+  useEffect(() => {
+    if (result === "ok") router.push(next);
+  }, [result, next, router]);
 
   if (result === "ok") {
     return (
       <div className="flex flex-col gap-4">
-        <Notice tone="ok" title={t("coachInvite.accept.successTitle")}>
-          {t("coachInvite.accept.successText")}
+        <Notice tone="ok" title={t(role === "coach" ? "coachInvite.accept.successCoach" : "coachInvite.accept.successAthlete")}>
+          {t("coachInvite.stravaNote")}
         </Notice>
         <div>
-          <ButtonLink href="/app/trener">{t("coachInvite.accept.successLink")}</ButtonLink>
+          <ButtonLink href={next}>{t("coachInvite.accept.continue")}</ButtonLink>
         </div>
       </div>
     );
   }
   if (result === "error") {
-    // Najczęstsza przyczyna: inne konto niż adres z zaproszenia — więc wyjście do logowania i do panelu.
     return (
       <div className="flex flex-col gap-4">
         <Notice tone="bad">{t("coachInvite.accept.error")}</Notice>
@@ -92,8 +249,8 @@ export function CoachInviteAcceptForm({ repo, token }: { repo: StrengthCoachInvi
           <Button variant="secondary" onClick={() => void switchAccount(token, router.push)}>
             {t("coachInvite.accept.otherAccount")}
           </Button>
-          <ButtonLink href="/app/trener" variant="ghost">
-            {t("coachInvite.accept.successLink")}
+          <ButtonLink href="/app" variant="ghost">
+            {t("coachInvite.accept.toPanel")}
           </ButtonLink>
         </div>
       </div>
@@ -101,50 +258,75 @@ export function CoachInviteAcceptForm({ repo, token }: { repo: StrengthCoachInvi
   }
 
   const accept = async () => {
-    if (!checked) return setMissing(true);
+    if (role === "athlete" && groups.length === 0) return setMissing("scope");
+    if (!checked) return setMissing("confirm");
     setBusy(true);
-    const outcome = await repo.accept(token);
+    const outcome = role === "coach" ? await repo.acceptAsCoach(token) : await repo.acceptAsAthlete(token, groups);
     setBusy(false);
     // Każdy błąd (zły, wygasły, cudzy, cofnięty token, brak uprawnień, sieć) = ten sam neutralny komunikat.
     setResult(outcome.ok ? "ok" : "error");
   };
 
+  const consent = coachSharingConsent(groups);
   return (
-    <Card aria-labelledby="coach-terms" className="flex flex-col gap-4">
-      <p className="text-md text-ink">{t("coachInvite.accept.scope")}</p>
-      <div id="coach-terms">
-        <SectionTitle>{t("coachInvite.accept.termsTitle")}</SectionTitle>
-      </div>
+    <Card className="flex flex-col gap-4">
       <form
         className="flex flex-col gap-4"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void accept();
         }}
       >
-        <p className="rounded-md border border-line bg-zebra p-3 text-md text-ink">{STRENGTH_COACH_TERMS.text}</p>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={boxId} className="flex min-h-10 pointer-coarse:min-h-11 items-start gap-3 text-md font-medium text-ink">
-            <input
-              id={boxId}
-              type="checkbox"
-              className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]"
+        {role === "coach" ? (
+          <>
+            <SectionTitle>{t("coachInvite.accept.coachScopeTitle")}</SectionTitle>
+            <p className="text-md text-ink">{t("coachInvite.accept.coachScopeLead")}</p>
+            <ScopeList groups={offered} label={t("coachInvite.accept.coachScopeTitle")} />
+            <p className="text-sm text-muted">{t("coachInvite.stravaNote")}</p>
+            <ConfirmText
+              title={t("coachInvite.accept.termsTitle")}
+              text={COACH_TERMS.text}
+              checkbox={COACH_TERMS.checkbox}
               checked={checked}
-              aria-invalid={missing ? true : undefined}
-              aria-describedby={missing ? errorId : undefined}
-              onChange={(e) => {
-                setChecked(e.target.checked);
-                setMissing(false);
+              error={missing === "confirm" ? t("coachInvite.accept.termsRequired") : undefined}
+              onChange={(value) => {
+                setChecked(value);
+                setMissing(null);
               }}
             />
-            <span>{STRENGTH_COACH_TERMS.checkbox}</span>
-          </label>
-          {missing ? (
-            <p id={errorId} role="alert" className="pl-8 text-sm text-bad">
-              {t("coachInvite.accept.required")}
-            </p>
-          ) : null}
-        </div>
+          </>
+        ) : (
+          <>
+            <ScopeChecklist
+                legend={t("coachInvite.accept.athleteScopeTitle")}
+                hint={t("coachInvite.accept.athleteScopeLead")}
+                groups={offered}
+                selected={groups}
+                error={missing === "scope" ? t("coachInvite.accept.scopeRequired") : undefined}
+                onChange={(value) => {
+                  setGroups(value);
+                  setChecked(false);
+                  setMissing(null);
+                }}
+              />
+            <p className="text-sm text-muted">{t("coachInvite.stravaNote")}</p>
+            {groups.length > 0 ? (
+              <ConfirmText
+                title={t("coachInvite.accept.consentTitle")}
+                text={consent.text}
+                checkbox={consent.checkbox}
+                checked={checked}
+                draft
+                error={missing === "confirm" ? t("coachInvite.accept.consentRequired") : undefined}
+                onChange={(value) => {
+                  setChecked(value);
+                  setMissing(null);
+                }}
+              />
+            ) : null}
+          </>
+        )}
         <div>
           <Button type="submit" loading={busy}>
             {t("coachInvite.accept.submit")}

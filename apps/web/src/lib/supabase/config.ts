@@ -39,9 +39,10 @@ export function registrationEnabled(): boolean {
 }
 
 /**
- * Zaproszenie trenera do planu siłowego (karta „Trener” w Ustawieniach i /app/zaproszenie/[token]).
- * Fail-closed: tylko z kontami i jawnym NEXT_PUBLIC_COACH_INVITES_ENABLED=true — włącza właściciel po kontroli
- * prawnej (plan docs/plans/strength-training.md §4a). Wyłączone: karta ukryta, strona przyjęcia = 404.
+ * Zaproszenia trener ↔ podopieczny (karta „Trener” w Ustawieniach, „Zaproś podopiecznego” w panelu trenera
+ * i /app/zaproszenie/[token] z zakładaniem konta z zaproszenia). Fail-closed: tylko z kontami i jawnym
+ * NEXT_PUBLIC_COACH_INVITES_ENABLED=true — włącza właściciel (decyzja 21.12.2026; teksty zgód 0.1-beta przed opinią
+ * prawnika). Wyłączone: karty ukryte, strona przyjęcia = 404, akcja zakładania konta nic nie robi.
  */
 export function coachInvitesEnabled(): boolean {
   return accountsEnabled() && process.env.NEXT_PUBLIC_COACH_INVITES_ENABLED?.trim() === "true";

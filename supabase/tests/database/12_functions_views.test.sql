@@ -13,8 +13,10 @@ select set_eq($$
   select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
 $$, array['record_consent', 'record_document_acceptance', 'delete_my_account',
-          'create_strength_coach_invite', 'accept_strength_coach_invite'],
-  'zalogowany wywoła przez API tylko 5 znanych funkcji RPC (ogólne zaproszenia trenera zamknięte; otwarte tylko do planu siłowego)');
+          'create_strength_coach_invite', 'accept_strength_coach_invite',
+          'invite_coach', 'invite_athlete', 'accept_invite_as_coach', 'accept_invite_as_athlete',
+          'coach_invite_details', 'coach_invite_preview'],
+  'zalogowany wywoła przez API tylko 11 znanych funkcji RPC (ogólne zaproszenia trenera zamknięte; otwarte ścieżki ze zgodą i warunkami)');
 
 select set_eq($$
   select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -22,7 +24,9 @@ select set_eq($$
 $$, array['create_coach_invite', 'accept_coach_invite', 'record_consent', 'record_document_acceptance', 'delete_my_account',
           'handle_new_user', 'age_verified', 'coach_can', 'is_linked_with', 'purge_expired_strava_cache',
           'check_comment_parent', 'idea_votable', 'has_consent', 'strength_has_logs',
-          'create_strength_coach_invite', 'accept_strength_coach_invite'],
+          'create_strength_coach_invite', 'accept_strength_coach_invite',
+          'invite_coach', 'invite_athlete', 'accept_invite_as_coach', 'accept_invite_as_athlete',
+          'coach_invite_details', 'coach_invite_preview', 'coach_invite_email_matches'],
   'lista funkcji security definer jest znana (nowa = przegląd + test)');
 
 select ok(

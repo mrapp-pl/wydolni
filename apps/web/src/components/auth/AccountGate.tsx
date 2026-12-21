@@ -59,10 +59,13 @@ function Gate() {
   const deleted = useSyncExternalStore(subscribeDeleted, () => deletedNotice.value, () => false);
   const shownAt = useRef<string | null>(null);
   const signedOut = account.status === "signedOut";
+  // Strona zaproszenia trenera: osoba bez konta zakłada je tam, a nowe konto najpierw przyjmuje zaproszenie —
+  // onboarding (/witaj) dopiero po przejściu dalej. Pozostałe ekrany panelu bez zmian.
+  const onInvitePage = pathname?.startsWith("/app/zaproszenie/") ?? false;
 
   useEffect(() => {
-    if (signedOut && panelRequiresLogin()) router.replace(`/logowanie?dalej=${encodeURIComponent(pathname ?? "/app")}`);
-  }, [signedOut, pathname, router]);
+    if (signedOut && !onInvitePage && panelRequiresLogin()) router.replace(`/logowanie?dalej=${encodeURIComponent(pathname ?? "/app")}`);
+  }, [signedOut, onInvitePage, pathname, router]);
 
   // Komunikat znika przy przejściu na inny ekran.
   useEffect(() => {
@@ -75,7 +78,7 @@ function Gate() {
   }, [deleted, pathname]);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || onInvitePage) return;
     let alive = true;
     (async () => {
       const profile = await createProfileRepo(getStore()).get();
@@ -88,7 +91,7 @@ function Gate() {
     return () => {
       alive = false;
     };
-  }, [userId, router]);
+  }, [userId, onInvitePage, router]);
 
   const inSettings = pathname?.startsWith("/app/ustawienia") ?? false;
   const offer = userId && pending && pending.total > 0 && !pending.dismissed && !inSettings ? pending : null;

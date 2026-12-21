@@ -26,10 +26,23 @@ function offenders(dirs: string[], pattern: RegExp): string[] {
     .map((file) => relative(repoRoot, file).replaceAll("\\", "/"));
 }
 
+const ADMIN_CLIENT = "apps/web/src/lib/supabase/admin.ts";
+
 describe("security ratchets in code", () => {
   it("apps and client packages do not read the service_role key", () => {
     const clientCode = ["apps/web", "apps/mobile", "packages/core", "packages/data", "packages/ui-tokens"];
-    expect(offenders(clientCode, /SERVICE_ROLE|serviceRole/)).toEqual([]);
+    // One exception (owner decision 21.12.2026): the server-only admin client for creating an account from a coach invite.
+    expect(offenders(clientCode, /SERVICE_ROLE|serviceRole/)).toEqual([ADMIN_CLIENT]);
+  });
+
+  it("the web admin client (service_role) is server-only and used only by the coach-invite sign-up action", () => {
+    const source = readFileSync(join(repoRoot, ADMIN_CLIENT), "utf8");
+    expect(source.startsWith('import "server-only";')).toBe(true);
+    expect(source).not.toMatch(/NEXT_PUBLIC_[A-Z_]*SERVICE/);
+    const importers = offenders(["apps/web/src"], /from\s+["']@\/lib\/supabase\/admin["']/);
+    expect(importers).toEqual(["apps/web/src/app/app/zaproszenie/[token]/actions.ts"]);
+    const action = readFileSync(join(repoRoot, importers[0]!), "utf8");
+    expect(action.startsWith('"use server";')).toBe(true);
   });
 
   it("agents do not import the database client or user-data repositories", () => {

@@ -48,10 +48,11 @@ select is_empty($$
   where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type = 'TRUNCATE'
 $$, 'klient nie ma TRUNCATE (omija RLS)');
 
-select is_empty($$
-  select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+select set_eq($$
+  select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-$$, 'anon nie wywoła żadnej funkcji RPC');
+$$, array['coach_invite_preview'],
+  'anon wywoła tylko podgląd zaproszenia trenera (ważne?, kierunek, adres zamaskowany, imię) — żadnej innej funkcji RPC');
 
 select is_empty($$
   select conname from pg_constraint

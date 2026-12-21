@@ -1,15 +1,22 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
-import { STRENGTH_COACH_ATHLETE_CONSENT, STRENGTH_COACH_TERMS } from "@wydolni/core/strength-coach-invite";
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
+vi.mock("@/app/app/zaproszenie/[token]/actions", () => ({ createInvitedAccount: vi.fn() }));
+import { ALL_COACH_SCOPE_GROUPS, coachSharingConsent, coachSharingConsentHash, COACH_TERMS, permissionsForGroups } from "@wydolni/core/coach-invite";
+import { coachInviteDetails, createCoachInviteRepo, type InviteDetails } from "@wydolni/data/coach-invite";
 import { createStrengthCoachInviteRepo } from "@wydolni/data/strength-coach-invite";
-import { fakeSupabase } from "@wydolni/data/testing/fake-supabase";
-import { CoachInviteAcceptForm } from "./CoachInviteAccept";
+import { fakeSupabase, seedProfile } from "@wydolni/data/testing/fake-supabase";
+import type { InviteSignupState } from "@/app/app/zaproszenie/[token]/actions";
+import { InviteAthletePanel } from "@/components/coach-invite/InviteAthleteCard";
+import { InviteSignupForm } from "@/components/coach-invite/InviteSignupForm";
+import { CoachInviteAcceptForm, InviteSignedOut } from "./CoachInviteAccept";
 import { CoachInvitePanel, CoachInviteSection } from "./CoachInviteSection";
 import { coachInviteEmail, coachInviteToken } from "./coach-invite-schema";
+import { seriousViolations } from "@/test/axe";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -35,7 +42,17 @@ async function type(input: HTMLInputElement, value: string) {
 
 const click = (el: Element) => act(async () => (el as HTMLElement).click());
 const button = (host: HTMLElement, text: string) => [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(text))!;
+const checkbox = (host: HTMLElement, label: string) =>
+  [...host.querySelectorAll("label")].find((l) => l.textContent?.includes(label))!.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
 
+function fake(userId = ATHLETE) {
+  const f = fakeSupabase({ userId, emails: EMAILS });
+  seedProfile(f, ATHLETE, { display_name: "Ola" });
+  seedProfile(f, COACH, { display_name: "Marek" });
+  return f;
+}
+
+beforeEach(() => push.mockReset());
 afterEach(() => {
   document.body.innerHTML = "";
   vi.unstubAllEnvs();
@@ -59,113 +76,207 @@ describe("flaga NEXT_PUBLIC_COACH_INVITES_ENABLED", () => {
   });
 });
 
-describe("karta „Trener” (sportowiec)", () => {
-  function setup() {
-    const fake = fakeSupabase({ userId: ATHLETE, emails: EMAILS });
-    return { fake, repo: createStrengthCoachInviteRepo(fake.client) };
-  }
-
-  it("bez zaznaczenia zgody nie tworzy linku; po zaznaczeniu pokazuje link do skopiowania i listę", async () => {
-    const { fake, repo } = setup();
-    const host = await mount(<CoachInvitePanel repo={repo} origin="https://wydolni.pl" now={NOW} />);
-    expect(host.textContent).toContain(STRENGTH_COACH_ATHLETE_CONSENT.text);
+describe("karta „Trener” (sportowiec zaprasza trenera)", () => {
+  it("domyślnie pełny zakres; bez zgody nic nie wysyła; po zgodzie link, zakres i hash treści", async () => {
+    const f = fake();
+    const host = await mount(<CoachInvitePanel repo={createCoachInviteRepo(f.client)} origin="https://wydolni.pl" now={NOW} />);
+    expect(checkbox(host, "Dieta (podgląd)").checked).toBe(true);
+    expect(checkbox(host, "Treningi i analizy z tętnem").checked).toBe(true);
+    expect(host.textContent).toContain(coachSharingConsent(ALL_COACH_SCOPE_GROUPS).text);
+    expect(host.textContent).toContain("0.1-beta");
     expect(host.textContent).toContain("Nikt nie ma jeszcze dostępu");
 
     await type(host.querySelector<HTMLInputElement>('input[type="email"]')!, "Trener@Example.pl");
     await click(button(host, "Utwórz link"));
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Zaznacz pole");
-    expect(fake.rpcCalls).toEqual([]);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Zaznacz pole pod tekstem zgody");
+    expect(f.rpcCalls).toEqual([]);
 
-    await click(host.querySelector('input[type="checkbox"]')!);
+    await click(checkbox(host, "Wyrażam zgodę i udostępniam"));
     await click(button(host, "Utwórz link"));
     const link = host.querySelector<HTMLInputElement>("input[readonly]")!;
     expect(document.activeElement).toBe(link);
     expect(link.value).toMatch(/^https:\/\/wydolni\.pl\/app\/zaproszenie\/[0-9a-f]{64}$/);
-    expect(fake.rpcCalls).toEqual([{ fn: "create_strength_coach_invite", args: { p_email: "trener@example.pl" } }]);
+    expect(f.rpcCalls[0]).toEqual({
+      fn: "invite_coach",
+      args: {
+        p_email: "trener@example.pl",
+        p_permissions: permissionsForGroups(ALL_COACH_SCOPE_GROUPS),
+        p_consent_version: "ZGODA-TRENER-PELNA@0.1-beta",
+        p_consent_hash: coachSharingConsentHash(ALL_COACH_SCOPE_GROUPS),
+      },
+    });
     expect(host.textContent).toContain("trener@example.pl");
     expect(host.textContent).toContain("Czeka na przyjęcie");
+    expect(host.textContent).toContain("Zakres: Treningi i analizy z tętnem, Plan biegowy (podgląd i edycja)");
   });
 
-  it("zły adres: komunikat przy polu, bez wywołania serwera", async () => {
-    const { fake, repo } = setup();
+  it("zmiana zakresu zmienia treść zgody i zdejmuje zaznaczenie; pusty zakres = komunikat", async () => {
+    const f = fake();
+    const host = await mount(<CoachInvitePanel repo={createCoachInviteRepo(f.client)} origin="https://wydolni.pl" now={NOW} />);
+    await click(checkbox(host, "Wyrażam zgodę i udostępniam"));
+    await click(checkbox(host, "Dieta (podgląd)"));
+    expect(host.textContent).not.toContain("dziennik żywienia");
+    expect(checkbox(host, "Wyrażam zgodę i udostępniam").checked).toBe(false);
+    for (const group of ["Treningi", "Plan biegowy", "Strefy", "Starty", "Zdrowie", "Siłownia"]) await click(checkbox(host, group));
+    await type(host.querySelector<HTMLInputElement>('input[type="email"]')!, "trener@example.pl");
+    await click(button(host, "Utwórz link"));
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("przynajmniej jedną");
+    expect(f.rpcCalls).toEqual([]);
+  });
+
+  it("„Cofnij dostęp” ustawia status 'revoked'; fokus na nagłówku listy", async () => {
+    const f = fake();
+    const repo = createCoachInviteRepo(f.client);
+    await repo.inviteCoach("trener@example.pl", ["strength"]);
     const host = await mount(<CoachInvitePanel repo={repo} origin="https://wydolni.pl" now={NOW} />);
+    expect(host.textContent).toContain("Zakres: Siłownia (podgląd i edycja)");
+    await click(button(host, "Cofnij dostęp"));
+    expect(f.rows("coach_links")[0]?.status).toBe("revoked");
+    expect(host.textContent).toContain("Dostęp cofnięty");
+    expect(document.activeElement?.textContent).toBe("Trenerzy i zaproszenia");
+  });
+
+  it("zły i własny adres: komunikat przy polu", async () => {
+    const f = fake();
+    const host = await mount(<CoachInvitePanel repo={createCoachInviteRepo(f.client)} origin="https://wydolni.pl" now={NOW} />);
     await type(host.querySelector<HTMLInputElement>('input[type="email"]')!, "bez-malpy");
-    await click(host.querySelector('input[type="checkbox"]')!);
+    await click(checkbox(host, "Wyrażam zgodę i udostępniam"));
     await click(button(host, "Utwórz link"));
     expect(host.textContent).toContain("Sprawdź adres e-mail trenera.");
-    expect(fake.rpcCalls).toEqual([]);
-  });
-
-  it("własny adres: komunikat z serwera", async () => {
-    const { repo } = setup();
-    const host = await mount(<CoachInvitePanel repo={repo} origin="https://wydolni.pl" now={NOW} />);
     await type(host.querySelector<HTMLInputElement>('input[type="email"]')!, "zawodnik@example.pl");
-    await click(host.querySelector('input[type="checkbox"]')!);
     await click(button(host, "Utwórz link"));
     expect(host.textContent).toContain("To Twój własny adres.");
   });
+});
 
-  it("„Cofnij dostęp” ustawia status 'revoked' i znika z wiersza", async () => {
-    const { fake, repo } = setup();
-    await repo.createInvite("trener@example.pl");
-    const host = await mount(<CoachInvitePanel repo={repo} origin="https://wydolni.pl" now={NOW} />);
-    await click(button(host, "Cofnij dostęp"));
-    expect(fake.rows("coach_links")[0]?.status).toBe("revoked");
-    expect(host.textContent).toContain("Dostęp cofnięty");
-    expect(button(host, "Cofnij dostęp")).toBeUndefined();
-    expect(document.activeElement?.textContent).toBe("Zaproszenia i trenerzy");
-  });
-
-  it("limit oczekujących: komunikat nad przyciskiem, pole e-mail nie jest oznaczone jako błędne", async () => {
-    const { repo } = setup();
-    for (let i = 0; i < 10; i++) await repo.createInvite(`t${i}@example.pl`);
-    const host = await mount(<CoachInvitePanel repo={repo} origin="https://wydolni.pl" now={NOW} />);
-    const email = host.querySelector<HTMLInputElement>('input[type="email"]')!;
-    await type(email, "kolejny@example.pl");
-    await click(host.querySelector('input[type="checkbox"]')!);
+describe("„Zaproś podopiecznego” (trener zaprasza sportowca)", () => {
+  it("bez „Potwierdzam” nic nie wysyła; potem link, warunki w RPC i lista oczekujących z cofnięciem", async () => {
+    const f = fake(COACH);
+    const host = await mount(<InviteAthletePanel repo={createCoachInviteRepo(f.client)} origin="https://wydolni.pl" now={NOW} />);
+    expect(host.textContent).toContain(COACH_TERMS.text);
+    await type(host.querySelector<HTMLInputElement>('input[type="email"]')!, "zawodnik@example.pl");
     await click(button(host, "Utwórz link"));
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("za dużo oczekujących");
-    expect(email.getAttribute("aria-invalid")).not.toBe("true");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Potwierdzam");
+    expect(f.rpcCalls).toEqual([]);
+    await click(checkbox(host, "Potwierdzam"));
+    await click(button(host, "Utwórz link"));
+    expect(host.querySelector<HTMLInputElement>("input[readonly]")?.value).toMatch(/\/app\/zaproszenie\/[0-9a-f]{64}$/);
+    expect(f.rpcCalls[0]?.fn).toBe("invite_athlete");
+    expect(host.textContent).toContain("Czekają na przyjęcie");
+    await click(button(host, "Cofnij zaproszenie"));
+    expect(f.rows("coach_links")[0]?.status).toBe("revoked");
+    expect(host.textContent).toContain("Zaproszenie cofnięte.");
   });
 });
 
-describe("strona przyjęcia (trener)", () => {
-  async function invited() {
-    const fake = fakeSupabase({ userId: ATHLETE, emails: EMAILS });
-    const repo = createStrengthCoachInviteRepo(fake.client);
-    const invite = await repo.createInvite("trener@example.pl");
-    if (!invite.ok) throw new Error("invite");
-    fake.setUser(COACH);
-    return { fake, repo, token: invite.token };
+describe("strona przyjęcia", () => {
+  async function details(f: ReturnType<typeof fake>, token: string): Promise<InviteDetails> {
+    const result = await coachInviteDetails(f.client, token);
+    if (!result.ok) throw new Error("details");
+    return result.invite;
   }
 
-  it("bez „Potwierdzam” nie przyjmuje; po zaznaczeniu sukces i link do panelu trenera", async () => {
-    const { fake, repo, token } = await invited();
-    const host = await mount(<CoachInviteAcceptForm repo={repo} token={token} />);
-    expect(host.textContent).toContain(STRENGTH_COACH_TERMS.text);
+  it("trener: zakres do odczytu, bez „Potwierdzam” nie przyjmuje, po przyjęciu przejście do podopiecznych", async () => {
+    const f = fake();
+    const invite = await createCoachInviteRepo(f.client).inviteCoach("trener@example.pl", ["plan", "nutrition"]);
+    if (!invite.ok) throw new Error("invite");
+    f.setUser(COACH);
+    const host = await mount(<CoachInviteAcceptForm repo={createCoachInviteRepo(f.client)} token={invite.token} invite={await details(f, invite.token)} />);
+    expect(host.querySelector('ul[aria-label="Co zobaczysz"]')?.textContent).toBe("Plan biegowy (podgląd i edycja)Dieta (podgląd)");
+    expect(host.textContent).toContain(COACH_TERMS.text);
     await click(button(host, "Przyjmij zaproszenie"));
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("Potwierdzam");
-    expect(fake.rpcCalls.at(-1)?.fn).toBe("create_strength_coach_invite");
-
-    await click(host.querySelector('input[type="checkbox"]')!);
+    await click(checkbox(host, "Potwierdzam"));
     await click(button(host, "Przyjmij zaproszenie"));
-    expect(host.textContent).toContain("Masz dostęp do planu siłowego zawodnika");
-    expect(host.querySelector('a[href="/app/trener"]')).not.toBeNull();
-    expect(fake.rows("coach_links")[0]?.status).toBe("active");
+    expect(host.textContent).toContain("Masz dostęp do danych zawodnika");
+    expect(push).toHaveBeenCalledWith("/app/trener/podopieczni");
+    expect(f.rows("coach_links")[0]?.status).toBe("active");
   });
 
-  it("użyty token: jeden neutralny komunikat", async () => {
-    const { repo, token } = await invited();
-    await repo.accept(token);
-    const host = await mount(<CoachInviteAcceptForm repo={repo} token={token} />);
-    await click(host.querySelector('input[type="checkbox"]')!);
+  it("stary link tylko do planu siłowego dalej działa (ścieżka trenera)", async () => {
+    const f = fake();
+    const invite = await createStrengthCoachInviteRepo(f.client).createInvite("trener@example.pl");
+    if (!invite.ok) throw new Error("invite");
+    f.setUser(COACH);
+    const host = await mount(<CoachInviteAcceptForm repo={createCoachInviteRepo(f.client)} token={invite.token} invite={await details(f, invite.token)} />);
+    expect(host.textContent).toContain("Siłownia (podgląd i edycja)");
+    await click(checkbox(host, "Potwierdzam"));
     await click(button(host, "Przyjmij zaproszenie"));
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Nie udało się przyjąć zaproszenia");
-    expect(host.textContent).not.toContain("Masz dostęp");
-    // nie ślepa uliczka: inne konto albo panel trenera
+    expect(f.rows("coach_links")[0]?.status).toBe("active");
+  });
+
+  it("sportowiec: wybór w granicach propozycji, zgoda wymagana, po przyjęciu pulpit", async () => {
+    const f = fake(COACH);
+    const invite = await createCoachInviteRepo(f.client).inviteAthlete("zawodnik@example.pl", ["plan", "wellness", "nutrition"]);
+    if (!invite.ok) throw new Error("invite");
+    f.setUser(ATHLETE);
+    const host = await mount(<CoachInviteAcceptForm repo={createCoachInviteRepo(f.client)} token={invite.token} invite={await details(f, invite.token)} />);
+    expect(host.querySelectorAll('fieldset input[type="checkbox"]').length).toBe(3);
+    await click(checkbox(host, "Zdrowie"));
+    await click(button(host, "Przyjmij zaproszenie"));
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("tekstem zgody");
+    await click(checkbox(host, "Wyrażam zgodę i udostępniam"));
+    await click(button(host, "Przyjmij zaproszenie"));
+    expect(f.rpcCalls.at(-1)).toMatchObject({
+      fn: "accept_invite_as_athlete",
+      args: { p_permissions: ["plan_read", "plan_write", "nutrition_read"], p_consent_hash: coachSharingConsentHash(["plan", "nutrition"]) },
+    });
+    expect(push).toHaveBeenCalledWith("/app");
+  });
+
+  it("użyty token: jeden neutralny komunikat i wyjście (inne konto, panel)", async () => {
+    const f = fake();
+    const invite = await createCoachInviteRepo(f.client).inviteCoach("trener@example.pl", ["plan"]);
+    if (!invite.ok) throw new Error("invite");
+    f.setUser(COACH);
+    const repo = createCoachInviteRepo(f.client);
+    const invited = await details(f, invite.token);
+    await repo.acceptAsCoach(invite.token);
+    const host = await mount(<CoachInviteAcceptForm repo={repo} token={invite.token} invite={invited} />);
+    await click(checkbox(host, "Potwierdzam"));
+    await click(button(host, "Przyjmij zaproszenie"));
+    expect(host.textContent).toContain("Nie udało się przyjąć zaproszenia");
     expect(button(host, "Zaloguj się innym kontem")).toBeDefined();
-    expect(host.querySelector('a[href="/app/trener"]')).not.toBeNull();
+    expect(push).not.toHaveBeenCalled();
   });
+
+  it("bez konta: kto zaprasza, zamaskowany adres, założenie konta i logowanie z powrotem", async () => {
+    const token = "a".repeat(64);
+    const host = await mount(<InviteSignedOut token={token} preview={{ direction: "coach_invites_athlete", emailMasked: "z***@e***.pl", inviterName: "Marek" }} />);
+    expect(host.textContent).toContain("Marek zaprasza Cię jako podopiecznego.");
+    expect(host.textContent).toContain("z***@e***.pl");
+    expect(host.querySelector<HTMLInputElement>('input[name="token"]')?.value).toBe(token);
+    expect(host.querySelector(`a[href="/logowanie?dalej=${encodeURIComponent(`/app/zaproszenie/${token}`)}"]`)).not.toBeNull();
+  });
+
+  it("formularz konta: adres inny niż w zaproszeniu = komunikat przy polu", async () => {
+    const action = vi.fn(async (): Promise<InviteSignupState> => ({ status: "error", errors: { mismatch: true }, email: "zly@example.pl" }));
+    const host = await mount(<InviteSignupForm token={"b".repeat(64)} action={action} />);
+    await act(async () => host.querySelector("form")!.requestSubmit());
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(host.textContent).toContain("To nie jest adres z zaproszenia.");
+  });
+});
+
+describe("dostępność (axe, serious/critical)", () => {
+  const repo = createCoachInviteRepo(fake().client);
+  const invite = (direction: InviteDetails["direction"]): InviteDetails => ({
+    linkId: "l1",
+    direction,
+    inviterName: "Ola",
+    permissions: permissionsForGroups(ALL_COACH_SCOPE_GROUPS),
+    expiresAt: "2026-11-10T12:00:00Z",
+  });
+  const cases: [string, React.ReactElement][] = [
+    ["karta „Trener”", <CoachInvitePanel key="a" repo={repo} origin="https://wydolni.pl" now={NOW} />],
+    ["„Zaproś podopiecznego”", <InviteAthletePanel key="b" repo={repo} origin="https://wydolni.pl" now={NOW} />],
+    ["strona przyjęcia bez konta", <InviteSignedOut key="c" token={"a".repeat(64)} preview={{ direction: "athlete_invites_coach", emailMasked: "t***@e***.pl", inviterName: "Ola" }} />],
+    ["przyjęcie: trener", <CoachInviteAcceptForm key="d" repo={repo} token={"a".repeat(64)} invite={invite("athlete_invites_coach")} />],
+    ["przyjęcie: sportowiec", <CoachInviteAcceptForm key="e" repo={repo} token={"a".repeat(64)} invite={invite("coach_invites_athlete")} />],
+  ];
+  it.each(cases)("%s", async (_name, element) => {
+    expect(await seriousViolations(element)).toEqual([]);
+  }, 30_000);
 });
 
 describe("schematy Zod", () => {
