@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { formatKg, formatLoad, formatPrescription, executionRows, weekExecutionSummary, tonnageByWeek, weekStripUnit, lighterWeeks, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
@@ -13,6 +14,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Screen } from "@/components/ui/Screen";
+import { TextLink } from "@/components/ui/TextLink";
 import { useAppTheme } from "@/theme";
 import { strengthRepo } from "./data";
 import { StrengthVolumeCard } from "./StrengthVolumeCard";
@@ -65,7 +67,13 @@ export function WeekExecutionScreen() {
   if (failed) return <Screen><LoadErrorState onRetry={reload} /></Screen>;
   if (data === null) return <Screen><LoadingState label={t("strength.execution.loading")} /></Screen>;
   if (data.program === null) {
-    return <Screen><EmptyState icon="plan" variant="page" title={t("strength.execution.emptyTitle")} text={t("strength.execution.emptyText")} /></Screen>;
+    // No active plan is the main case for bringing in past history, so the import link is here too.
+    return (
+      <Screen>
+        <EmptyState icon="plan" variant="page" title={t("strength.execution.emptyTitle")} text={t("strength.execution.emptyText")} />
+        <TextLink label={t("strength.history.title")} onPress={() => router.push("/silownia-historia")} underline />
+      </Screen>
+    );
   }
   const loaded = data.program;
   const weeks = [...new Set(loaded.sessions.map((s) => s.session.week))].sort((a, b) => a - b);
@@ -82,6 +90,7 @@ export function WeekExecutionScreen() {
   return (
     <Screen>
       <AppText tone="muted">{t("strength.mobile.weekLead")}</AppText>
+      <TextLink label={t("strength.history.title")} onPress={() => router.push("/silownia-historia")} underline />
       {data.programs.length > 1 ? (
         <Chips
           label={t("strength.athlete.programs")}
