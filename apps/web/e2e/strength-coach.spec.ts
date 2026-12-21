@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { ACCEPTANCE_DOCUMENTS, RECORDED_DOCUMENTS } from "@wydolni/core/legal-documents";
-import { expect, test, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
 
 // Coach stages 4–5 (#2084, #2090): list of linked athletes → execution view → reply → plan editor scoped to an athlete.
 // There is no Supabase here: the page talks to a tiny in-memory PostgREST stand-in (Playwright routes on a dummy
@@ -35,7 +35,7 @@ function seed(): Db {
     ],
     profiles: [
       { id: COACH, display_name: "Trener", birth_year: 1985, age_confirmed_at: stamp, user_type: "runner", modules: ["running", "strength", "coach"] },
-      { id: ANNA, display_name: "Anna Kowalska" },
+      { id: ANNA, display_name: "Anna Kowalska", birth_year: 1992, age_confirmed_at: stamp, user_type: "runner", modules: ["running", "strength"] },
       { id: BARTEK, display_name: "Bartek Nowak" },
     ],
     legal_events: [...new Map([...ACCEPTANCE_DOCUMENTS, ...RECORDED_DOCUMENTS].map((d) => [d.id, d])).values()].map((d, i) => ({
@@ -81,7 +81,7 @@ function matches(row: Row, key: string, expr: string): boolean {
 }
 
 /** In-memory stand-in for the few PostgREST calls the coach screens make (eq / in / ov filters, insert, update, delete). */
-async function installFakeSupabase(context: BrowserContext, db: Db, writes: { method: string; table: string; body: unknown }[]) {
+async function installFakeSupabase(context: BrowserContext, db: Db, writes: { method: string; table: string; body: unknown }[], userId = COACH) {
   const cors = {
     "access-control-allow-origin": "*",
     "access-control-allow-headers": "*",
@@ -94,7 +94,7 @@ async function installFakeSupabase(context: BrowserContext, db: Db, writes: { me
     const url = new URL(req.url());
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const json = (status: number, body: unknown) => route.fulfill({ status, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(body) });
-    if (url.pathname === "/auth/v1/user") return json(200, { id: COACH, aud: "authenticated", role: "authenticated", email: "coach@example.test", app_metadata: {}, user_metadata: {}, created_at: stamp });
+    if (url.pathname === "/auth/v1/user") return json(200, { id: userId, aud: "authenticated", role: "authenticated", email: "coach@example.test", app_metadata: {}, user_metadata: {}, created_at: stamp });
     const table = /^\/rest\/v1\/(\w+)/.exec(url.pathname)?.[1];
     if (!table) return json(200, {});
     const rows = (db[table] ??= []);
@@ -128,13 +128,13 @@ async function installFakeSupabase(context: BrowserContext, db: Db, writes: { me
   });
 }
 
-async function signIn(context: BrowserContext) {
+async function signIn(context: BrowserContext, userId = COACH, modules = ["running", "strength", "coach"]) {
   const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const exp = Math.floor(Date.now() / 1000) + 3600;
-  const token = `${b64({ alg: "none", typ: "JWT" })}.${b64({ sub: COACH, aud: "authenticated", role: "authenticated", exp })}.sig`;
-  const session = { access_token: token, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: exp, user: { id: COACH, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: stamp } };
+  const token = `${b64({ alg: "none", typ: "JWT" })}.${b64({ sub: userId, aud: "authenticated", role: "authenticated", exp })}.sig`;
+  const session = { access_token: token, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: exp, user: { id: userId, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: stamp } };
   await context.addCookies([{ name: "sb-127-auth-token", value: `base64-${b64(session)}`, url: "http://127.0.0.1:3100" }]);
-  await context.addInitScript(() => window.localStorage.setItem("wydolni:modules", JSON.stringify(["running", "strength", "coach"])));
+  await context.addInitScript((m) => window.localStorage.setItem("wydolni:modules", JSON.stringify(m)), modules);
 }
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -148,12 +148,21 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
+/** A second browser signed in as the athlete, on the same fake database (two accounts, one Supabase). */
+async function openAsAthlete(browser: Browser, db: Db): Promise<{ page: Page; close: () => Promise<void> }> {
+  const context = await browser.newContext({ baseURL: "http://127.0.0.1:3100", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await installFakeSupabase(context, db, [], ANNA);
+  await signIn(context, ANNA, ["running", "strength"]);
+  const page = await context.newPage();
+  return { page, close: () => context.close() };
+}
+
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-test("coach: list → athlete execution → reply → scoped plan editor", async ({ page, context }) => {
+test("coach: list → athlete execution → reply → athlete sees it as new → scoped plan editor", async ({ page, context, browser }) => {
   const db = seed();
   const writes: { method: string; table: string; body: unknown }[] = [];
   await installFakeSupabase(context, db, writes);
@@ -171,6 +180,8 @@ test("coach: list → athlete execution → reply → scoped plan editor", async
   // #2091: Anna's note and skip reason wait for a reply and were not opened yet; Bartek has nothing new.
   await expect(list.getByRole("listitem").filter({ hasText: "Anna Kowalska" }).getByText("2 nowe notatki do odpowiedzi")).toBeVisible();
   await expect(list.getByRole("listitem").filter({ hasText: "Bartek Nowak" }).getByText(/nowe notatki|nowa notatka/)).toHaveCount(0);
+  // Every action on an athlete row is a ≥ 44 px target (#2092).
+  for (const link of await list.getByRole("link").all()) expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   await noHorizontalScroll(page);
   await shot(page, "athletes-list");
 
@@ -202,6 +213,27 @@ test("coach: list → athlete execution → reply → scoped plan editor", async
   expect(Object.keys(logWrites[0]!.body as object)).toEqual(["coach_reply"]);
   expect(db["strength_exercise_logs"]!.find((r) => r.id === "g1")?.coach_reply).toBe("Zmniejsz zejście do równoległej, ciężar bez zmian.");
   await shot(page, "execution-replied");
+
+  // #2092: the athlete (own browser, same data) sees the coach's reply on the exercise card marked "Nowa";
+  // after the session was open once, the marker is gone on the next visit.
+  const reply = "Zmniejsz zejście do równoległej, ciężar bez zmian.";
+  const athlete = await openAsAthlete(browser, db);
+  await athlete.page.goto("/app/silownia");
+  // Session B (nothing logged) opens first; the chip of session A says there is a new reply.
+  const sessionA = athlete.page.getByRole("button", { name: "Tydz. 1 · Trening A · nowe od trenera: 1" });
+  await expect(sessionA).toBeVisible();
+  await noHorizontalScroll(athlete.page);
+  await shot(athlete.page, "athlete-reply-chip");
+  await sessionA.click();
+  await expect(athlete.page.getByText(reply)).toBeVisible();
+  await expect(athlete.page.getByText("Nowa", { exact: true })).toHaveCount(1);
+  await noHorizontalScroll(athlete.page);
+  await shot(athlete.page, "athlete-reply-new");
+  await athlete.page.reload();
+  await athlete.page.getByRole("button", { name: "Tydz. 1 · Trening A" }).click();
+  await expect(athlete.page.getByText(reply)).toBeVisible();
+  await expect(athlete.page.getByText("Nowa", { exact: true })).toHaveCount(0);
+  await athlete.close();
 
   // Back on the list the opened notes are no longer new (seen on this device); the badge is gone.
   await page.goto("/app/trener/podopieczni");

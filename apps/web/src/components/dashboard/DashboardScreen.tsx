@@ -30,11 +30,13 @@ import {
 import { ADD_WORKOUT_HASH } from "@/components/journal/links";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
+import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "./ReadinessCard";
+import { readinessView } from "./readiness-model";
 import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
@@ -152,6 +154,7 @@ const QUICK_LOG: readonly QuickLogAction[] = [
 
 export function DashboardScreen() {
   const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
+  const strengthLoad = useStrengthLoad(28);
   const { states } = useConsents();
   const greeting = useGreeting();
   const hiddenTiles = useHiddenTiles();
@@ -182,6 +185,9 @@ export function DashboardScreen() {
   const granted = grantedFrom(states);
   const type = data.userType;
   const goals = scopedGoals(data.goals, granted);
+  // Werdykt gotowości (tylko ze zgodą na dane o zdrowiu) — karta siłowni dodaje podpowiedź przy ciężkiej sesji (#2115).
+  const readinessToday = granted.health_data ? readinessView(goals.data.days, today, runLoadStatus(data.loadDays, today)) : null;
+  const readinessVerdict = readinessToday?.kind === "ready" ? readinessToday.verdict : null;
   const food = dayState.data
     ? foodToday(dayState.data, computeDay(dayState.data))
     : null;
@@ -255,7 +261,7 @@ export function DashboardScreen() {
       {/* Same two chips as on the phone Today; they only show where the nutrition day is open to the user. */}
       {wantFood ? <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={QUICK_LOG} /> : null}
 
-      {firstRun ? <StrengthTodayCard /> : null}
+      {firstRun ? <StrengthTodayCard readiness={readinessVerdict} /> : null}
 
       {firstRun ? null : (
         <>
@@ -265,7 +271,7 @@ export function DashboardScreen() {
             <ReadinessCard
               days={goals.data.days}
               today={today}
-              recentLoad={runLoadStatus(data.loadDays, today)}
+              recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)}
               plannedToday={plannedSessionToday(data.days, today)}
             />
           ) : null}

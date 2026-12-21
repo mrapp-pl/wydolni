@@ -24,7 +24,7 @@ export const csvExportName = (kind: CsvExportKind, today: string) => `wydolni-${
 export async function strengthCsvItems(store: KeyValueStore): Promise<StrengthCsvItem[]> {
   const repo = createStrengthRepo(store);
   const items: StrengthCsvItem[] = [];
-  for (const program of await repo.listPrograms()) {
+  for (const program of await repo.listPrograms({ includeArchived: true })) {
     const loaded = await repo.load(program.id);
     for (const { session, items: rows } of [...(loaded?.sessions ?? []), ...(loaded?.accessory ?? [])]) {
       for (const { prescription, log } of rows) {

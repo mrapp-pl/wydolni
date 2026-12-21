@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHeavyStrengthSession, STRENGTH_KEY_RUN_RULES, strengthBeforeKeyRun, strengthDaysFromLogs, type StrengthDay } from "./strength-key-run";
+import { isHeavyPlannedSession, isHeavyStrengthSession, STRENGTH_KEY_RUN_RULES, strengthBeforeKeyRun, strengthDaysFromLogs, strengthReadinessHint, type StrengthDay } from "./strength-key-run";
 import { trendsObservations, weekObservations } from "./week-observations";
 
 const sets = (n: number, rir: number | null, done = true) => Array.from({ length: n }, () => ({ done, rir }));
@@ -113,5 +113,27 @@ describe("obserwacja tygodnia STRENGTH_BEFORE_KEY_RUN", () => {
     expect(without.some((o) => o.rule === "STRENGTH_BEFORE_KEY_RUN")).toBe(false);
     const withStrength = trendsObservations({ days: [], runs, today: TODAY, strengthDays });
     expect(withStrength.find((o) => o.rule === "STRENGTH_BEFORE_KEY_RUN")?.params).toEqual({ count: 2, days: 7 });
+  });
+});
+
+describe("strengthReadinessHint (#2115)", () => {
+  type Item = { prescription: { optional: boolean }; planned: { rir: number | null }[] };
+  const item = (n: number, rir: number | null, optional = false): Item => ({ prescription: { optional }, planned: Array.from({ length: n }, () => ({ rir })) });
+  const heavy = (items: Item[]) => isHeavyPlannedSession(items, (i) => i.planned);
+
+  it("ciężka zaplanowana sesja: ≥ 8 serii z planowanym RIR ≤ 2; opcjonalne się nie liczą", () => {
+    expect(heavy([item(4, 1), item(4, 2)])).toBe(true);
+    expect(heavy([item(4, 1), item(4, 3)])).toBe(false);
+    expect(heavy([item(4, 1), item(4, 2, true)])).toBe(false);
+    expect(heavy([item(8, null)])).toBe(false);
+  });
+
+  it("normalnie → brak; spokojniej + lekka → brak; spokojniej/odpoczynek + ciężka → podpowiedź; brak gotowości → brak", () => {
+    expect(strengthReadinessHint("normal", true)).toBeNull();
+    expect(strengthReadinessHint("easy", false)).toBeNull();
+    expect(strengthReadinessHint("easy", true)).toBe("easier");
+    expect(strengthReadinessHint("rest", true)).toBe("easier");
+    expect(strengthReadinessHint(null, true)).toBeNull();
+    expect(strengthReadinessHint(undefined, true)).toBeNull();
   });
 });

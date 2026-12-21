@@ -5,6 +5,9 @@ import { isModuleOn } from "@wydolni/core";
 import { addDays } from "@wydolni/core/calendar";
 import type { AdaptDay } from "@wydolni/core/plan-adapt";
 import { proposeStrengthMove, STRENGTH_MOVE_WINDOW_DAYS, type StrengthMoveProposal, type StrengthSessionWithItems } from "@wydolni/core/strength-adapt";
+import type { ReadinessVerdict } from "@wydolni/core/readiness";
+import { plannedSets } from "@wydolni/core/strength";
+import { isHeavyPlannedSession, strengthReadinessHint } from "@wydolni/core/strength-key-run";
 import { pickSession, sessionProgress } from "@wydolni/core/strength-session";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { toAdaptDay } from "@/components/plan/adapt";
@@ -30,16 +33,21 @@ async function runWindow(today: string): Promise<AdaptDay[]> {
 async function load(today: string) {
   const repo = strengthRepo();
   const program = (await repo.listPrograms())[0];
-  if (!program) return { title: "", session: null, progress: null, today, empty: true, sessions: [], runPlan: [] };
+  if (!program) return { title: "", session: null, progress: null, today, empty: true, sessions: [], runPlan: [], heavyToday: false };
   const [loaded, runPlan] = await Promise.all([repo.load(program.id), runWindow(today)]);
   const sessions: StrengthSessionWithItems[] = loaded?.sessions ?? [];
   const chosen = loaded ? pickSession(loaded.sessions, today) : null;
-  const base = { title: program.title, today, empty: false, sessions, runPlan };
+  // Ciężka sesja zaplanowana na dziś (do podpowiedzi przy gorszej gotowości, #2115).
+  const heavyToday = !!chosen && chosen.session.plannedOn === today && isHeavyPlannedSession(chosen.items, (i) => plannedSets(i.prescription));
+  const base = { title: program.title, today, empty: false, sessions, runPlan, heavyToday };
   return chosen ? { ...base, session: chosen.session, progress: sessionProgress(chosen.items) } : { ...base, session: null, progress: null };
 }
 
-/** Pulpit: najbliższy trening siłowy (tylko z włączonym modułem siłowym). Bez planu — skrót do edytora. */
-export function StrengthTodayCard() {
+/**
+ * Pulpit: najbliższy trening siłowy (tylko z włączonym modułem siłowym). Bez planu — skrót do edytora.
+ * `readiness`: dzisiejszy werdykt gotowości (tylko ze zgodą na dane o zdrowiu) — przy ciężkiej sesji dziś dodaje podpowiedź.
+ */
+export function StrengthTodayCard({ readiness = null }: { readiness?: ReadinessVerdict | null }) {
   const on = isModuleOn(useModules(), "strength");
   const { data, reload } = useLocalData(load, on ? "on" : "off");
   if (!on || data === null) return null;
@@ -63,6 +71,9 @@ export function StrengthTodayCard() {
       <Card className="flex flex-col gap-3">
         <SectionTitle>{session?.plannedOn === data.today ? t("strength.today.titleToday") : t("strength.today.title")}</SectionTitle>
         <p className="text-md font-semibold text-ink">{label}</p>
+        {strengthReadinessHint(readiness, data.heavyToday) ? (
+          <p className="text-sm text-muted" data-testid="strength-readiness-hint">{t("strength.today.readinessHint")}</p>
+        ) : null}
         {progress && progress.total > 0 ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-muted">{progress.complete ? t("strength.athlete.complete") : progressText}</p>
