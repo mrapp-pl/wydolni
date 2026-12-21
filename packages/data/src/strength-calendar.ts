@@ -1,6 +1,8 @@
 // Strength sessions that have a date (`planned_on`) as calendar facts. Local mode: read from the strength repo.
 // Marker only — whether a session is done comes from `sessionProgress` in core (no counting here).
 
+import { strengthLoadActivities, type StrengthLoadSession } from "@wydolni/core/strength-load";
+import type { LoadActivity } from "@wydolni/core/training-load";
 import type { ICalEvent } from "@wydolni/core/ical";
 import { strengthRangeEvents, type StrengthIcsLabels } from "@wydolni/core/strength-ics";
 import { sessionProgress } from "@wydolni/core/strength-session";
@@ -32,6 +34,25 @@ export async function strengthCalendarDays(store: KeyValueStore, from: string, t
     }
   }
   return out.sort((a, b) => a.day.localeCompare(b.day) || a.week - b.week || a.label.localeCompare(b.label));
+}
+
+/**
+ * Module sessions trained within `from`…`to` as estimated `LoadActivity` rows (`strengthLoadActivities` in core).
+ * No journal dedupe here: callers that also count journal strength activities use `withoutJournalDuplicates` (#2100).
+ */
+export async function strengthLoadIn(store: KeyValueStore, from: string, to: string): Promise<LoadActivity[]> {
+  return strengthLoadActivities(await loadSessions(store)).filter((a) => a.date >= from && a.date <= to);
+}
+
+async function loadSessions(store: KeyValueStore): Promise<StrengthLoadSession[]> {
+  const repo = createStrengthRepo(store);
+  const sessions: StrengthLoadSession[] = [];
+  for (const program of await repo.listPrograms()) {
+    if (program.status === "archived") continue;
+    const loaded = await repo.load(program.id);
+    for (const s of loaded?.sessions ?? []) sessions.push(s);
+  }
+  return sessions;
 }
 
 /** Dated sessions of non-archived programs within `from`…`to` as calendar events (plan week .ics, issue #2097). */

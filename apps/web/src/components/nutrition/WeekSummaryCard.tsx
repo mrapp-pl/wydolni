@@ -53,6 +53,14 @@ function RunRestRows({ data }: { data: RunRestIntake }) {
   );
 }
 
+type PendingCurrent = Pick<WeekSummaryResult, "logged" | "total" | "missing" | "summaryTomorrow">;
+
+/** Why the summary is still hidden: days still to log, or "tomorrow" once today completes the count (never "0 dni"). */
+export function WeekPendingLine({ current }: { current: PendingCurrent }) {
+  const key = current.summaryTomorrow ? "nutrition.weekSummary.notEnoughTomorrow" : "nutrition.weekSummary.notEnoughMore";
+  return <p className="text-sm text-ink">{t(key, { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })}</p>;
+}
+
 /** Week summary: numbers only (from @wydolni/core), neutral wording; hidden under 3 logged days. */
 export function WeekSummaryCard({ data, repos, health }: Props) {
   const [summary, setSummary] = useState<WeekSummaryResult | null>(null);
@@ -76,7 +84,7 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
       <Card className="flex flex-col gap-2" aria-labelledby="week-summary-title">
         <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
         {current.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
-        <p className="text-sm text-ink">{t("nutrition.weekSummary.notEnoughMore", { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })}</p>
+        <WeekPendingLine current={current} />
       </Card>
     );
   }
@@ -100,7 +108,7 @@ export function WeekSummaryFull({ s, current }: FullProps) {
     s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
     s.proteinDays === null ? null : t("nutrition.weekSummary.proteinDays", { met: s.proteinDays.met, total: s.proteinDays.total }),
     s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
-    s.micros.fiber === null ? null : t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
+    s.micros.fiber === null ? null : s.micros.fiber.per1000Kcal === null ? t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }) : t("nutrition.weekSummary.fiberDensity", { g: s.micros.fiber.avgG, per1000: s.micros.fiber.per1000Kcal, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
     s.micros.sodium === null ? null : t("nutrition.weekSummary.sodium", { mg: s.micros.sodium.avgMg, days: s.micros.sodium.days, total: s.totalDays, ref: s.micros.sodium.referenceMg }),
     current?.eatingWindow
       ? `${tp("nutrition.weekSummary.eatingWindow", current.eatingWindow.days, { first: formatClockMinutes(current.eatingWindow.firstAvgMin), last: formatClockMinutes(current.eatingWindow.lastAvgMin) })}${current.eatingWindow.fromSaveTime ? ` ${t("nutrition.weekSummary.eatingWindowSaved")}` : ""}`
@@ -129,6 +137,14 @@ export function WeekSummaryFull({ s, current }: FullProps) {
             ))}
           </ul>
         </>
+      ) : null}
+      {current?.water ? (
+        <p className="text-sm text-ink">
+          {current.water.targetMl > 0
+            ? t("nutrition.weekSummary.water.line", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0), target: fmt(current.water.targetMl, 0), reached: current.water.daysReached })
+            : t("nutrition.weekSummary.water.lineNoTarget", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0) })}
+          {current.water.longRunBelowMl !== null ? ` ${t("nutrition.weekSummary.water.longRun", { avg: fmt(current.water.longRunBelowMl, 0) })}` : ""}
+        </p>
       ) : null}
       <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>
       <div>

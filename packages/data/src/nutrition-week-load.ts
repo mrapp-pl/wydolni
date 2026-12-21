@@ -7,8 +7,9 @@ import { isOpenDay, localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
 import { isLongOrHardSession } from "@wydolni/core/recovery-meal";
-import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, runRestIntake, type RunRestIntake, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverageLine, summaryPending, proteinSpreadObservation, runRestIntake, type RunRestIntake, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { type Observation, longRunDominance, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
+import { type WaterWeekSummary, waterWeekSummary } from "@wydolni/core/water";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import type { NutritionRepo } from "./nutrition";
 import { RUN_SPORTS, type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
@@ -39,12 +40,16 @@ export interface WeekSummaryResult {
   week: string;
   value: WeeklyNutritionSummary | null;
   observations: Observation[];
+  /** weekly water line; null when fewer than 4 days were logged */
+  water: WaterWeekSummary | null;
   /** hard days with logged food, checked against the day target (empty = nothing to show) */
   fuel: FuelRow[];
   logged: number;
   total: number;
   /** how many more logged days of this week the summary needs; 0 once it is shown */
   missing: number;
+  /** true when today completes the count and the summary appears once today closes (never "0 more days") */
+  summaryTomorrow: boolean;
   /** neutral "N of the last 7 days" line; only for the week that contains today, null while nothing is logged */
   coverage7: LoggingCoverageLine | null;
   /** run days vs rest days over ~4 weeks (kcal, carbs, protein); null with thin data */
@@ -63,13 +68,14 @@ export async function loadWeekSummary(
   const [from, to] = [dates[0] ?? data.day, dates[6] ?? data.day];
   // Weekend vs weekday needs ~4 weeks of meals: the 3 weeks before the shown one, then the shown week itself.
   const earlierDates = Array.from({ length: 21 }, (_, i) => addDays(from, i - 21));
-  const [earlierMeals, mealsByDay, activities, prevActivities, rampActivities, goal] = await Promise.all([
+  const [earlierMeals, mealsByDay, activities, prevActivities, rampActivities, goal, waterRows] = await Promise.all([
     Promise.all(earlierDates.map((d) => nutrition.mealsForDay(d))),
     Promise.all(dates.map((d) => nutrition.mealsForDay(d))),
     nutrition.activitiesBetween(from, to),
     nutrition.activitiesBetween(addDays(from, -7), addDays(from, -1)),
     nutrition.activitiesBetween(addDays(from, -28), addDays(from, -1)),
     health && data.goalFrom !== null ? activeGoalEnergy(store, localDay()) : Promise.resolve(null),
+    nutrition.waterBetween(from, to),
   ]);
   const today = localDay();
   // The last 7 days ending today can start in the previous week: read those meals separately (local reads only).
@@ -84,6 +90,8 @@ export async function loadWeekSummary(
   );
   let weightKg: number | null = null;
   const fuelInputs: FuelDayInput[] = [];
+  let waterTargetMl = 0;
+  const longRunDates: string[] = [];
   const days: NutritionWeekDay[] = dates.map((date, i) => {
     const meals = mealsByDay[i] ?? [];
     const resolved = resolveNutritionDay({
@@ -98,6 +106,8 @@ export async function loadWeekSummary(
       goalFrom: goal?.from ?? null,
       week: data.week,
     });
+    if (resolved.waterTargetMl > 0) waterTargetMl = resolved.waterTargetMl;
+    if (resolved.kind === "long") longRunDates.push(date);
     if (meals.length > 0 && resolved.weightKg !== null) weightKg = resolved.weightKg;
     const eaten = mealTotals(meals);
     if (resolved.target) {
@@ -160,5 +170,7 @@ export async function loadWeekSummary(
         runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },
       })
     : [];
-  return { week: from, value, observations, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: loggingCoverage(days.filter((d) => d.logged).map((d) => d.date), to).missingForSummary, coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };
+  const water = waterWeekSummary({ dates, water: waterRows, targetMl: waterTargetMl, longRunDates });
+  const pending = summaryPending(days.filter((d) => d.logged).length, days.filter((d) => d.logged && d.open !== true).length);
+  return { week: from, value, observations, water, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: value === null && pending.kind === "more" ? pending.n : 0, summaryTomorrow: pending.kind === "tomorrow", coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };
 }

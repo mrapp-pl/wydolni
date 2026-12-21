@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { addDays, todayLocal } from "@wydolni/core/calendar";
 import { saveModules } from "@/lib/modules";
+import type { ReadinessVerdict } from "@wydolni/core/readiness";
 import { StrengthTodayCard } from "./StrengthTodayCard";
 import { strengthRepo } from "./data";
 
@@ -11,10 +12,10 @@ import { strengthRepo } from "./data";
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 
-async function render(): Promise<HTMLElement> {
+async function render(readiness: ReadinessVerdict | null = null): Promise<HTMLElement> {
   const host = document.createElement("div");
   document.body.append(host);
-  await act(async () => createRoot(host).render(<StrengthTodayCard />));
+  await act(async () => createRoot(host).render(<StrengthTodayCard readiness={readiness} />));
   await settle();
   return host;
 }
@@ -82,5 +83,36 @@ describe("MissedStrengthCard (#2112)", () => {
     saveModules(["running"]);
     const off = await render();
     expect(off.textContent).toBe("");
+  });
+});
+
+describe("StrengthTodayCard readiness hint (#2115)", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    saveModules(["running", "strength"]);
+  });
+  afterEach(() => { document.body.innerHTML = ""; });
+
+  async function seedToday(rir: string) {
+    const repo = strengthRepo();
+    const program = await repo.createProgram({ title: "Siła", weeks: 1 });
+    const a = await repo.addSession(program.id, 1, "A");
+    await repo.updateSession(a.id, { planned_on: todayLocal() });
+    await repo.addPrescription(a.id, { exercise: "przysiad", reps_text: "5", sets: 8, rir });
+  }
+  const hint = (host: HTMLElement) => host.querySelector('[data-testid="strength-readiness-hint"]');
+
+  it("heavy session today + 'easy' → hint; 'normal' or no verdict → none", async () => {
+    await seedToday("rir1");
+    expect(hint(await render("easy"))?.textContent).toBe("Gorsza gotowość dziś — rozważ RIR +1 albo mniej serii.");
+    document.body.innerHTML = "";
+    expect(hint(await render("normal"))).toBeNull();
+    document.body.innerHTML = "";
+    expect(hint(await render(null))).toBeNull();
+  });
+
+  it("light session today + 'rest' → no hint", async () => {
+    await seedToday("rir3");
+    expect(hint(await render("rest"))).toBeNull();
   });
 });

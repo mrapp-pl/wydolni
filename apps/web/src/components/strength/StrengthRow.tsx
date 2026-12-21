@@ -90,6 +90,7 @@ export function StrengthRow({
   suggest,
   onPatch,
   onPaste,
+  onDuplicate,
   onMove,
   onRemove,
 }: {
@@ -99,6 +100,7 @@ export function StrengthRow({
   suggest: (query: string) => ExerciseSuggestion[];
   onPatch: (id: string, patch: RowPatch) => void;
   onPaste: (id: string, text: string) => void;
+  onDuplicate?: (id: string) => void;
   onMove: (id: string, delta: -1 | 1) => void;
   onRemove: (id: string) => void;
 }) {
@@ -296,9 +298,10 @@ export function StrengthRow({
           <span className="text-sm text-muted">{t("strength.coach.videoNotLink")}</span>
         ) : null}
         <span className="flex-1" />
-        <Button variant="ghost" size="sm" disabled={index === 0} onClick={() => onMove(rx.id, -1)} aria-label={t("strength.coach.moveUp")}>↑</Button>
-        <Button variant="ghost" size="sm" disabled={last} onClick={() => onMove(rx.id, 1)} aria-label={t("strength.coach.moveDown")}>↓</Button>
-        <Button variant="ghost" size="sm" onClick={() => onRemove(rx.id)}>{t("strength.coach.removeRow")}</Button>
+        <Button variant="ghost" size="sm" className="min-h-11 min-w-11" disabled={index === 0} onClick={() => onMove(rx.id, -1)} aria-label={t("strength.coach.moveUp")}>↑</Button>
+        <Button variant="ghost" size="sm" className="min-h-11 min-w-11" disabled={last} onClick={() => onMove(rx.id, 1)} aria-label={t("strength.coach.moveDown")}>↓</Button>
+        {onDuplicate ? <Button variant="ghost" size="sm" className="min-h-11" onClick={() => onDuplicate(rx.id)}>{t("strength.coach.duplicateRow")}</Button> : null}
+        <Button variant="ghost" size="sm" className="min-h-11" onClick={() => onRemove(rx.id)}>{t("strength.coach.removeRow")}</Button>
       </div>
       {bad.length > 0 ? (
         <p role="status" className="col-span-12 w-full text-sm text-warn">{t("strength.coach.unreadable", { fields: badNames })}</p>
