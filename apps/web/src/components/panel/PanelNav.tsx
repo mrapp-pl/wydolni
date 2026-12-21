@@ -8,6 +8,7 @@ import { CARD_SURFACE } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { isActive, moreGroups, moreTab, navDescription, panelNav, type NavItem } from "@/lib/navigation";
 import { useAiStatus } from "@/lib/ai-status";
+import { useCoachesAnyone } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { useUserType } from "@/lib/user-type";
 import { WhatsNewSidebarLinks } from "./WhatsNewLinks";
@@ -19,7 +20,7 @@ import { WhatsNewSidebarLinks } from "./WhatsNewLinks";
 // Asystent i podopieczni dochodzą tylko wtedy, gdy serwer potwierdzi, że to właściciel (useAiStatus).
 
 function usePanelNav() {
-  return panelNav(useUserType(), { assistant: useAiStatus().status.visible, modules: useModules() });
+  return panelNav(useUserType(), { assistant: useAiStatus().status.visible, modules: useModules(), athletes: useCoachesAnyone() });
 }
 
 function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {

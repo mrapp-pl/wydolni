@@ -85,6 +85,32 @@ describe("panelNav", () => {
   });
 });
 
+describe("Podopieczni (prowadzenie, nie karty AI)", () => {
+  it("modułu trenera albo aktywny link dodaje „Podopieczni” bez asystenta", () => {
+    for (const type of types) {
+      const base = panelNav(type);
+      expect(base.more.map((i) => i.href)).not.toContain("/app/trener/podopieczni");
+      for (const nav of [panelNav(type, { athletes: true }), panelNav(type, { modules: ["running", "coach"] })]) {
+        expect(nav.more[0]?.href).toBe("/app/trener/podopieczni");
+        expect(nav.groups.find((g) => g.label === "nav.groupCoach")?.items.map((i) => i.href)).toEqual(["/app/trener/podopieczni"]);
+        // Nie-administrator nigdy nie dostaje ekranu kart AI.
+        expect(nav.more.map((i) => i.href)).not.toContain("/app/trener");
+      }
+    }
+  });
+
+  it("u właściciela stoi obok asystenta i kart AI", () => {
+    const nav = panelNav("both", { assistant: true, athletes: true });
+    expect(nav.groups[1]?.items.map((i) => i.href)).toEqual(["/app/asystent", "/app/trener", "/app/trener/podopieczni"]);
+  });
+
+  it("na liście podopiecznych nie zapala się pozycja kart AI", () => {
+    expect(isActive("/app/trener/podopieczni/abc", "/app/trener/podopieczni")).toBe(true);
+    expect(isActive("/app/trener/podopieczni/abc", "/app/trener")).toBe(false);
+    expect(isActive("/app/trener/abc", "/app/trener")).toBe(true);
+  });
+});
+
 describe("isActive", () => {
   it("pulpit /app jest aktywny tylko na dokładnym adresie", () => {
     expect(isActive("/app", "/app")).toBe(true);
@@ -133,7 +159,7 @@ describe("moreGroups", () => {
 
   it("każda pozycja „Więcej” ma opis, a opisy są w i18n", () => {
     for (const type of types) {
-      for (const item of moreGroups(panelNav(type, { assistant: true })).flatMap((g) => g.items)) {
+      for (const item of moreGroups(panelNav(type, { assistant: true, athletes: true })).flatMap((g) => g.items)) {
         const key = navDescription[item.href];
         expect(key, item.href).toBeDefined();
         expect(t(key as MessageKey).length).toBeGreaterThan(5);

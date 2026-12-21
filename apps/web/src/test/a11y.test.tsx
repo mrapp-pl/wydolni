@@ -18,6 +18,8 @@ import { ErrorSummary } from "@/components/ui/FormErrors";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { seriousViolations } from "./axe";
+import { CommentText } from "@/components/journal/ActivityComments";
+import { CoachNote } from "@/components/plan/CoachNote";
 
 // Automatyczna kontrola dostępności (axe-core): nowy komponent dopisz do tej listy — zob. apps/web/AGENTS.md.
 const CASES: [string, ReactElement][] = [
@@ -26,6 +28,8 @@ const CASES: [string, ReactElement][] = [
   ["Field (pole z etykietą)", <Field key="f" label="Dystans (km)" hint="np. 10" />],
   ["Field (pole z błędem)", <Field key="fe" label="Dystans (km)" error="Podaj liczbę" />],
   ["ErrorSummary", <ErrorSummary key="es" count={2} />],
+  ["CommentText (komentarz z linkiem)", <CommentText key="ct" body="Zobacz https://youtu.be/abc123 i daj znać." />],
+  ["CoachNote (notatka trenera)", <CoachNote key="cn" text="Pierwsze 3 km spokojnie." />],
   ["Button i ButtonLink", <div key="b"><Button>Policz</Button><ButtonLink href="/">Wróć</ButtonLink></div>],
   ["PageHeader", <PageHeader key="ph" title="Kalkulator tempa" lead="Policz tempo z czasu i dystansu." />],
   [

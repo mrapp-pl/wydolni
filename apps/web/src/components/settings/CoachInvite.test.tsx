@@ -139,7 +139,7 @@ describe("strona przyjęcia (trener)", () => {
     return { fake, repo, token: invite.token };
   }
 
-  it("bez „Potwierdzam” nie przyjmuje; po zaznaczeniu sukces i link do panelu trenera", async () => {
+  it("bez „Potwierdzam” nie przyjmuje; po zaznaczeniu sukces i link do listy podopiecznych (nie do kart AI)", async () => {
     const { fake, repo, token } = await invited();
     const host = await mount(<CoachInviteAcceptForm repo={repo} token={token} />);
     expect(host.textContent).toContain(STRENGTH_COACH_TERMS.text);
@@ -150,7 +150,7 @@ describe("strona przyjęcia (trener)", () => {
     await click(host.querySelector('input[type="checkbox"]')!);
     await click(button(host, "Przyjmij zaproszenie"));
     expect(host.textContent).toContain("Masz dostęp do planu siłowego zawodnika");
-    expect(host.querySelector('a[href="/app/trener"]')).not.toBeNull();
+    expect(host.querySelector('a[href="/app/trener/podopieczni"]')).not.toBeNull();
     expect(fake.rows("coach_links")[0]?.status).toBe("active");
   });
 
@@ -164,7 +164,7 @@ describe("strona przyjęcia (trener)", () => {
     expect(host.textContent).not.toContain("Masz dostęp");
     // nie ślepa uliczka: inne konto albo panel trenera
     expect(button(host, "Zaloguj się innym kontem")).toBeDefined();
-    expect(host.querySelector('a[href="/app/trener"]')).not.toBeNull();
+    expect(host.querySelector('a[href="/app/trener/podopieczni"]')).not.toBeNull();
   });
 });
 

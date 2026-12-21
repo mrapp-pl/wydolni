@@ -41,6 +41,8 @@ const ok = <T>(data: T): CoachResult<T> => ({ ok: true, data });
 const noAccess = { ok: false, reason: "no_access" } as const;
 const failed = { ok: false, reason: "failed" } as const;
 const fromError = (error: DbError) => (error.code !== undefined && DENIED_CODES.includes(error.code) ? noAccess : failed);
+/** Refusal (RLS, no session) → `no_access`, anything else → `failed`; shared by the coach repositories. */
+export const coachErrorResult = fromError;
 
 /** Kolumny, które trener może zmienić w planie (reszta — id, athlete_id, program_id… — nigdy nie wychodzi w `update`). */
 const PATCHABLE = {
