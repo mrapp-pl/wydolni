@@ -199,3 +199,47 @@ export function withoutJournalDuplicates<T extends Pick<LoadActivity, "date">>(
   const journalStrengthDays = new Set(journal.filter((a) => a.sport === "strength").map((a) => a.date));
   return moduleRows.filter((r) => !journalStrengthDays.has(r.date));
 }
+
+/** Estimated minutes of a session that has not been trained yet: every non-optional exercise counts as its planned sets. */
+export function estimatePlannedStrengthMinutes(items: readonly SessionItem[]): number {
+  const asDone = items
+    .filter(({ prescription }) => !prescription.optional)
+    .map(({ prescription }): SessionItem => ({
+      prescription,
+      log: { id: "", prescriptionId: prescription.id, athleteId: "", status: "done", substitute: "", athleteNote: "", coachReply: "", loggedAt: "", sets: [] },
+    }));
+  return estimateStrengthSession(asDone).minutes;
+}
+
+export interface StrengthDayMinutes {
+  /** Minutes to add to the day's energy need (0 = nothing). */
+  minutes: number;
+  /** `logged`: sets already done; `planned`: a session planned for the day and not trained yet; `none`. */
+  source: "logged" | "planned" | "none";
+}
+
+/**
+ * Strength minutes of one local day for the kcal target. Trained sessions count by their done sets; a session planned
+ * for the day with nothing done counts by its planned sets. A day that already has a journal activity with sport
+ * `strength` gets nothing from the module (the journal wins, no double count).
+ */
+export function strengthMinutesOn(
+  day: string,
+  sessions: readonly StrengthLoadSession[],
+  journal: readonly Pick<LoadActivity, "date" | "sport">[] = [],
+): StrengthDayMinutes {
+  if (journal.some((a) => a.sport === "strength" && a.date === day)) return { minutes: 0, source: "none" };
+  let logged = 0;
+  let planned = 0;
+  for (const { session, items } of sessions) {
+    const est = estimateStrengthSession(items);
+    if (est.sets > 0) {
+      if (strengthSessionDay(session, items) === day) logged += est.minutes;
+    } else if (session.plannedOn === day) {
+      planned += estimatePlannedStrengthMinutes(items);
+    }
+  }
+  if (logged > 0) return { minutes: logged, source: "logged" };
+  if (planned > 0) return { minutes: planned, source: "planned" };
+  return { minutes: 0, source: "none" };
+}

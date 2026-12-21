@@ -8,7 +8,7 @@ import { type CalendarRace, keyDayCarbsStatus, raceWeekCarbs, type NutritionCale
 import { dayVsUsual } from "@wydolni/core/signal-baseline";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import { calendarTrainingFacts } from "./calendar-training";
-import { strengthCalendarDays } from "./strength-calendar";
+import { strengthCalendarDays, strengthDayMinutes } from "./strength-calendar";
 import { resolveNutritionDay } from "./nutrition-day";
 import type { NutritionRepo } from "./nutrition";
 import type { KeyValueStore } from "./store";
@@ -22,7 +22,7 @@ export interface MonthRepos {
   wellness: WellnessRepo;
 }
 
-export async function loadMonth(repos: MonthRepos, date: string, health: boolean, today: string | null): Promise<NutritionCalendarMonth> {
+export async function loadMonth(repos: MonthRepos, date: string, health: boolean, today: string | null, strengthOn = false): Promise<NutritionCalendarMonth> {
   const grid = monthGrid(date);
   const from = grid[0]![0]!;
   const to = grid[grid.length - 1]![6]!;
@@ -62,7 +62,9 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
     for (const day of week) {
       const e = eaten.get(day);
       const { trained, trainingPlanned, plannedTitle, plannedDistanceM } = calendarTrainingFacts(day, activities, planDays, strengthDays);
+      const strength = strengthOn ? await strengthDayMinutes(repos.store, day, activities, true) : null;
       const resolved = resolveNutritionDay({
+        strength,
         day,
         settings,
         profile,

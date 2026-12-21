@@ -1,7 +1,7 @@
 // Strength sessions that have a date (`planned_on`) as calendar facts. Local mode: read from the strength repo.
 // Marker only — whether a session is done comes from `sessionProgress` in core (no counting here).
 
-import { strengthLoadActivities, type StrengthLoadSession } from "@wydolni/core/strength-load";
+import { strengthLoadActivities, strengthMinutesOn, type StrengthDayMinutes, type StrengthLoadSession } from "@wydolni/core/strength-load";
 import type { LoadActivity } from "@wydolni/core/training-load";
 import type { ICalEvent } from "@wydolni/core/ical";
 import { strengthRangeEvents, type StrengthIcsLabels } from "@wydolni/core/strength-ics";
@@ -42,6 +42,21 @@ export async function strengthCalendarDays(store: KeyValueStore, from: string, t
  */
 export async function strengthLoadIn(store: KeyValueStore, from: string, to: string): Promise<LoadActivity[]> {
   return strengthLoadActivities(await loadSessions(store)).filter((a) => a.date >= from && a.date <= to);
+}
+
+/**
+ * Strength minutes of one day for the kcal target (`strengthMinutesOn` in core). With the module off nothing is read
+ * and the result is zero, so targets stay exactly as before for users without the module (#2103).
+ */
+export async function strengthDayMinutes(
+  store: KeyValueStore,
+  day: string,
+  journal: readonly { local_date: string; sport: string }[] | null,
+  moduleOn: boolean,
+): Promise<StrengthDayMinutes> {
+  if (!moduleOn) return { minutes: 0, source: "none" };
+  const rows = (journal ?? []).map((a) => ({ date: a.local_date, sport: a.sport }));
+  return strengthMinutesOn(day, await loadSessions(store), rows);
 }
 
 async function loadSessions(store: KeyValueStore): Promise<StrengthLoadSession[]> {

@@ -5,6 +5,7 @@ import {
   estimateStrengthSessionMinutes,
   STRENGTH_LOAD_RULES,
   strengthLoadActivities,
+  strengthMinutesOn,
   strengthSessionDay,
   withoutJournalDuplicates,
 } from "./strength-load";
@@ -171,5 +172,26 @@ describe("withoutJournalDuplicates", () => {
     ];
     expect(withoutJournalDuplicates(rows, journal)).toEqual([{ date: "2026-12-02" }, { date: "2026-12-03" }]);
     expect(withoutJournalDuplicates(rows, [])).toEqual(rows);
+  });
+});
+
+describe("strengthMinutesOn", () => {
+  const trained = { session: { plannedOn: "2026-12-01" }, items: [hipThrust] };
+  const planned = { session: { plannedOn: "2026-12-05" }, items: [{ prescription: rx(), log: null }] as SessionItem[] };
+
+  it("counts a trained session on its day by the done sets", () => {
+    expect(strengthMinutesOn("2026-12-01", [trained])).toEqual({ minutes: 8, source: "logged" });
+  });
+
+  it("counts a planned, untrained session by its planned sets (optional exercises left out)", () => {
+    expect(strengthMinutesOn("2026-12-05", [planned])).toEqual({ minutes: 8, source: "planned" });
+    const optionalOnly = { session: { plannedOn: "2026-12-05" }, items: [{ prescription: rx({ optional: true }), log: null }] as SessionItem[] };
+    expect(strengthMinutesOn("2026-12-05", [optionalOnly])).toEqual({ minutes: 0, source: "none" });
+  });
+
+  it("is zero on other days and when the journal already has a strength activity (journal wins)", () => {
+    expect(strengthMinutesOn("2026-12-02", [trained, planned])).toEqual({ minutes: 0, source: "none" });
+    expect(strengthMinutesOn("2026-12-01", [trained], [{ date: "2026-12-01", sport: "strength" }])).toEqual({ minutes: 0, source: "none" });
+    expect(strengthMinutesOn("2026-12-01", [trained], [{ date: "2026-12-01", sport: "run" }]).minutes).toBe(8);
   });
 });

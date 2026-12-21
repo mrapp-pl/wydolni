@@ -77,6 +77,11 @@ export interface NutritionDayInput {
    * liczymy ze średniej z ostatnich dni). Ekrany Żywienia tego nie podają.
    */
   steps?: number | null;
+  /**
+   * Minuty treningu siłowego dnia z modułu siłowego (`strengthDayMinutes`); brak albo 0 = moduł wyłączony albo
+   * nic tego dnia — cel bez zmian.
+   */
+  strength?: { minutes: number; source: "logged" | "planned" | "none" } | null;
 }
 
 /** Przeniesienie deficytu w tygodniu (tylko przy celu wagowym „schudnąć” i tygodniu z dniami bez deficytu). */
@@ -110,6 +115,9 @@ export interface ResolvedNutritionDay {
   /** cel wody w ml (0 = brak wagi) i ustawienie ml/kg */
   waterTargetMl: number;
   waterMlPerKg: number;
+  /** minuty siłowe doliczone do celu (0 = brak) i czy to tylko zaplanowana sesja */
+  strengthMin: number;
+  strengthPlanned: boolean;
 }
 
 type RunRow = Pick<Tables<"activities">, "duration_s" | "distance_m" | "rpe">;
@@ -177,6 +185,8 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
       deficitShift = { averagePerDay: goalDeficit, perOpenDay, exemptDays: exempt.filter(Boolean).length };
     }
   }
+  const strengthMin = Math.max(0, input.strength?.minutes ?? 0);
+  const strengthPlanned = strengthMin > 0 && input.strength?.source === "planned";
   const target =
     settings && weightKg !== null && ageYears !== null
       ? dayTarget({
@@ -184,6 +194,7 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
           kind,
           steps,
           runKm,
+          strengthMin,
           deficitPerDay: goalChange !== null ? (deficitShift?.perOpenDay ?? goalDeficit) : settings.deficit_per_day,
           surplusPerDay: goalChange !== null ? Math.max(0, goalChange) : 0,
         })
@@ -206,6 +217,8 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
     deficitShift,
     waterTargetMl: waterTarget(weightKg, waterMlPerKg),
     waterMlPerKg,
+    strengthMin,
+    strengthPlanned,
   };
 }
 

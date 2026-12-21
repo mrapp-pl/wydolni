@@ -10,6 +10,8 @@ export type TargetReason =
   /** Energy need of the day (kcal) and how much of it came from the run. */
   | { code: "energy"; tdeeKcal: number; runKcal: number }
   /** The day type (rest, easy, quality, long, race) that sets the carbohydrate range. */
+  /** Minutes of a strength session counted into the energy need; `planned` = not trained yet. */
+  | { code: "strength"; minutes: number; kcal: number; planned: boolean }
   | { code: "dayKind"; kind: DayKind; source: "manual" | "plan" | "journal" | "default" }
   /** A run of the day with its distance, taken from the journal, the plan or typed in by the user. */
   | { code: "run"; km: number; source: "journal" | "manual" | "plan" }
@@ -33,6 +35,9 @@ export interface TargetReasonsInput {
   runSource: "journal" | "manual" | "plan" | "none";
   energySource: "goal" | "manual";
   weightKg: number | null;
+  /** Strength minutes counted into the target (omit or 0 = none) and whether the session is only planned. */
+  strengthMin?: number;
+  strengthPlanned?: boolean;
 }
 
 /** Reasons behind the day's kcal target, most important first. A day without a target returns `[{ code: "noData" }]`. */
@@ -41,6 +46,9 @@ export function dayTargetReasons(input: TargetReasonsInput): TargetReason[] {
   if (target === null) return [{ code: "noData" }];
   const out: TargetReason[] = [{ code: "energy", tdeeKcal: Math.round(target.energy.tdee), runKcal: Math.round(target.energy.run) }];
   if (input.runSource !== "none" && input.runKm > 0) out.push({ code: "run", km: input.runKm, source: input.runSource });
+  if ((input.strengthMin ?? 0) > 0 && target.energy.strength > 0) {
+    out.push({ code: "strength", minutes: Math.round(input.strengthMin ?? 0), kcal: Math.round(target.energy.strength), planned: input.strengthPlanned === true });
+  }
   out.push({ code: "dayKind", kind: input.kind, source: input.kindSource });
   if (!target.reductionAllowed) out.push({ code: "minor" });
   if (target.surplus > 0.5) out.push({ code: "surplus", kcal: Math.round(target.surplus), from: input.energySource });
