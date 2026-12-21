@@ -115,6 +115,7 @@ export const plStrength = {
     sessionLabel: "Tydz. {week} · Trening {label}",
     today: "dziś",
     progress: "Zrobione ćwiczenia: {done} z {total}",
+    optionalOnly: "Tylko ćwiczenia opcjonalne — zrób, ile chcesz.",
     complete: "Trening zrobiony. Dobra robota!",
     emptySession: "Ten trening nie ma jeszcze ćwiczeń. Dodaj je w edytorze planu.",
     accessoryTitle: "Akcesoria i mobilność · tydzień {week}",

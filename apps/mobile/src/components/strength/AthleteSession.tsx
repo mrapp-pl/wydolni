@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { router } from "expo-router";
+import { useAccount } from "@/lib/account";
 import { useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatDuration, formatKg, formatLoad, countUnseenReplies, formatPrescription, isReplyUnseen, lastTime, markRepliesSeen, type ExerciseHistoryEntry, type PlannedSet, type SeenReplies, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
@@ -76,6 +77,7 @@ async function syncStatus(rx: StrengthPrescription): Promise<void> {
 const isHttpUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim());
 
 export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
+  const account = useAccount();
   const [programId, setProgramId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<Rest | null>(null);
@@ -169,7 +171,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         ) : null}
         {chosen ? <Button variant="secondary" label={t("strength.picker.open")} onPress={() => setPicking(true)} /> : null}
         {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
-        <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>
+        {account.status !== "signedIn" ? <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText> : null}
         <TextLink label={t("strength.mobile.weekEntry")} onPress={() => router.push("/silownia-tydzien")} underline />
         <AppText variant="caption" tone="muted">{t("strength.mobile.webEditor")}</AppText>
         {rest ? <View style={{ height: space.xxl * 3 }} /> : null}
@@ -296,9 +298,13 @@ function SessionView({ items, history, reload, startRest, nextNode, seen, seenAt
   }
   return (
     <NextSetContext.Provider value={{ key: nextKey, node: nextNode }}>
-      <ProgressMeter domain="move" value={progress.finished} target={Math.max(1, progress.total)} label={label}>
-        <AppText variant="label">{label}</AppText>
-      </ProgressMeter>
+      {progress.total === 0 ? (
+        <AppText variant="label" tone="muted">{t("strength.athlete.optionalOnly")}</AppText>
+      ) : (
+        <ProgressMeter domain="move" value={progress.finished} target={progress.total} label={label}>
+          <AppText variant="label">{label}</AppText>
+        </ProgressMeter>
+      )}
       {progress.complete ? <Notice><AppText>{t("strength.athlete.complete")}</AppText></Notice> : null}
       {items.map((item) => (
         <ExerciseCard key={item.prescription.id} item={item} history={history} reload={reload} startRest={startRest} replyIsNew={freshIds?.has(item.prescription.id) ?? false} />
