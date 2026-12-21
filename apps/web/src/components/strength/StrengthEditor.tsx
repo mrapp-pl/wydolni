@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { moveId, parsePastedRows, removeWeek, setsToNumber, type StrengthProgram, type WeekRemovalSession } from "@wydolni/core";
+import { moveId, nextProgramTitle, parsePastedRows, removeWeek, setsToNumber, type StrengthProgram, type WeekRemovalSession } from "@wydolni/core";
 import { matchExercise, suggestExercises } from "@wydolni/core/strength-catalog";
 import { findLibraryEntry, suggestFromLibrary, type LibraryEntry } from "@wydolni/core/strength-library";
 import type { LoadedProgram } from "@wydolni/data/strength";
@@ -168,6 +168,8 @@ function ProgramView({
   const [picking, setPicking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
   const [removingWeek, setRemovingWeek] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
   const removal = removeWeek(
     loaded.program.weeks,
     [...loaded.sessions.map((s) => ({ s, accessory: false })), ...loaded.accessory.map((s) => ({ s, accessory: true }))].map(
@@ -218,6 +220,12 @@ function ProgramView({
       await repo.updateProgram(programId, { weeks: removal.weeks });
       setWeek(Math.min(current, removal.weeks));
     });
+  }
+
+  async function rename() {
+    const title = nextProgramTitle(newTitle, loaded.program.title);
+    if (title !== null) await run(() => repo.updateProgram(programId, { title }));
+    setRenaming(false);
   }
 
   async function copyWeek() {
@@ -336,10 +344,18 @@ function ProgramView({
         <Button size="sm" variant="ghost" disabled={removal.blocked} aria-describedby={removal.hasLogs ? "remove-week-blocked" : undefined} onClick={() => setRemovingWeek(true)}>
           {t("strength.coach.removeWeek")}
         </Button>
+        <Button size="sm" variant="ghost" onClick={() => { setNewTitle(loaded.program.title); setRenaming((v) => !v); }} aria-expanded={renaming}>{t("strength.coach.rename")}</Button>
         <StrengthPrintButton label={t("strength.coach.print")} />
         <ButtonLink size="sm" variant="ghost" href={executionHref}>{t("strength.execution.entryAction")}</ButtonLink>
         <StrengthExportButton loaded={loaded} />
       </div>
+
+      {renaming ? (
+        <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(e) => { e.preventDefault(); void rename(); }}>
+          <Field className="sm:flex-1" label={t("strength.coach.programTitle")} value={newTitle} maxLength={80} onChange={(e) => setNewTitle(e.target.value)} />
+          <Button type="submit" disabled={nextProgramTitle(newTitle, loaded.program.title) === null}>{t("strength.coach.renameSave")}</Button>
+        </form>
+      ) : null}
 
       {removal.hasLogs ? <p id="remove-week-blocked" className="text-sm text-muted">{t("strength.coach.removeWeekBlocked", { n: current })}</p> : null}
 

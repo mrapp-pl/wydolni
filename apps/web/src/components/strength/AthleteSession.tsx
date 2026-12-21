@@ -32,6 +32,7 @@ import {
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
+import { useAccount } from "@/lib/account";
 import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
 import { StrengthCopyText } from "./StrengthCopyText";
 import { sessionAsText } from "@wydolni/core/strength-session-text";
@@ -99,6 +100,7 @@ export function AthleteSession() {
     return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
   });
   const { data, today, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  const signedIn = useAccount().status === "signedIn";
   // Coach replies the athlete has already seen (this browser only); the rule is in @wydolni/core.
   const [seen, setSeen] = useState<SeenReplies>(() => (typeof window === "undefined" ? {} : readSeenReplies()));
 
@@ -179,7 +181,7 @@ export function AthleteSession() {
         <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
       )}
       {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
-      <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>
+      {signedIn ? null : <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>}
       {chosen ? (
         <StrengthPrintWeek
           title={program.title}
@@ -266,10 +268,14 @@ function SessionView({
   const progress = sessionProgress(items);
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <p className="text-md font-semibold text-ink">{t("strength.athlete.progress", { done: progress.finished, total: progress.total })}</p>
-        <ProgressBar fraction={progress.total === 0 ? 0 : progress.finished / progress.total} label={t("strength.athlete.progress", { done: progress.finished, total: progress.total })} />
-      </div>
+      {progress.total === 0 ? (
+        <p className="text-md font-semibold text-ink">{t("strength.athlete.onlyOptional")}</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <p className="text-md font-semibold text-ink">{t("strength.athlete.progress", { done: progress.finished, total: progress.total })}</p>
+          <ProgressBar fraction={progress.finished / progress.total} label={t("strength.athlete.progress", { done: progress.finished, total: progress.total })} />
+        </div>
+      )}
       {progress.complete ? <Notice tone="ok">{t("strength.athlete.complete")}</Notice> : null}
       <ol className="flex flex-col gap-3">
         {items.map((item) => (

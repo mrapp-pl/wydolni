@@ -18,6 +18,7 @@ import {
   type StrengthSide,
 } from "@wydolni/core/strength";
 import { searchForm } from "@wydolni/core/strength-catalog";
+import { historyLoggedAt, historyPrescription, historyWeekNumber, type HistorySession } from "@wydolni/core/strength-history-csv";
 import type { LibraryEntry, LibraryEntryInput } from "@wydolni/core/strength-library";
 import { localCollection, type BaseRow, type CollectionOptions } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -204,8 +205,88 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
   return {
     programs, sessions, prescriptions, exerciseLogs, setLogs,
 
+    /**
+     * Gym history from a Strong / Hevy export (#2177) as logged sessions of one archived program titled `title`
+     * (reused on a second import). Only existing columns; dates come from the file (`logged_at` at noon in Warsaw).
+     * Importing twice is safe and also finishes an import that stopped halfway (e.g. full storage): a session with the
+     * same day and workout name is reused and only its missing exercises, logs and sets are written; it counts as
+     * skipped only when nothing was missing.
+     */
+    async importHistory(title: string, history: readonly HistorySession[]): Promise<{ added: number; skipped: number }> {
+      const first = history[0]?.date;
+      if (!first) return { added: 0, skipped: 0 };
+      const existing = (await programs.list((p) => p.title === title.trim() && p.status === "archived"))[0];
+      const program =
+        existing ??
+        (await programs.insert({ athlete_id: LOCAL_USER_ID, author_id: LOCAL_USER_ID, title: title.trim(), starts_on: history.reduce((min, h) => (h.date < min ? h.date : min), first), weeks: 1, status: "archived", notes: "" }));
+      const known = await sessionsOf(program.id);
+      const earliest = history.reduce((min, h) => (h.date < min ? h.date : min), first);
+      let base = existing?.starts_on ?? earliest;
+      if (existing && earliest < base) {
+        // An earlier export than the saved history: move the start back and shift saved weeks so the order stays true.
+        const shift = historyWeekNumber(earliest, base) - 1;
+        if (shift > 0) {
+          for (const s of known) {
+            await sessions.update(s.id, { week: s.week + shift });
+            s.week += shift;
+          }
+        }
+        await programs.update(program.id, { starts_on: earliest });
+        base = earliest;
+      }
+      let added = 0;
+      let skipped = 0;
+      for (const h of history) {
+        const label = h.workout.trim().slice(0, 40) || "—";
+        let session = known.find((s) => s.planned_on === h.date && s.label === label);
+        let wrote = false;
+        if (!session) {
+          const week = Math.max(1, historyWeekNumber(base, h.date));
+          const position = known.filter((s) => s.week === week).length + 1;
+          session = await sessions.insert({ program_id: program.id, week, label, position, planned_on: h.date });
+          known.push(session);
+          wrote = true;
+        }
+        const existingRx = await prescriptionsOf(session.id);
+        for (const [i, e] of h.exercises.entries()) {
+          const rx = historyPrescription(e);
+          let p = existingRx.find((r) => r.position === i + 1);
+          if (!p) {
+            p = await prescriptions.insert({
+              session_id: session.id, position: i + 1, exercise: rx.exercise, catalog_key: rx.catalogKey, reps_text: rx.repsText, sets: rx.sets,
+              rir: "", tempo: "", rest_text: "", load_text: rx.loadText, coach_comment: "", video_url: "", optional: false,
+            });
+            wrote = true;
+          }
+          const prescriptionId = p.id;
+          let log = (await exerciseLogs.list((l) => l.prescription_id === prescriptionId))[0];
+          if (!log) {
+            log = await exerciseLogs.insert({
+              prescription_id: p.id, athlete_id: LOCAL_USER_ID, status: "done", substitute: "", athlete_note: "", coach_reply: "", logged_at: historyLoggedAt(h.date),
+            });
+            wrote = true;
+          }
+          const logId = log.id;
+          const savedSets = new Set((await setLogs.list((x) => x.exercise_log_id === logId)).map((x) => x.set_no));
+          for (const [n, set] of e.sets.entries()) {
+            if (savedSets.has(n + 1)) continue;
+            await setLogs.insert({
+              exercise_log_id: log.id, set_no: n + 1, side: null, reps_done: set.reps, distance_m: set.distanceM, load_kg: set.loadKg, rir: set.rir, done: true,
+            });
+            wrote = true;
+          }
+        }
+        if (wrote) added++;
+        else skipped++;
+      }
+      const lastWeek = Math.max(1, ...known.map((s) => s.week));
+      if (lastWeek !== program.weeks) await programs.update(program.id, { weeks: lastWeek });
+      return { added, skipped };
+    },
+
     // ----- trener: plan -----
-    listPrograms: async () => (await programs.list()).map(toProgram),
+    /** Plans to show (editor, session, Today, calendar). Archived programs — e.g. imported history — stay out unless `includeArchived` (CSV export); their logs still feed `history()`. */
+    listPrograms: async (opts: { includeArchived?: boolean } = {}) => (await programs.list(opts.includeArchived ? undefined : (p) => p.status !== "archived")).map(toProgram),
 
     createProgram(input: ProgramInput): Promise<StrengthProgramRow> {
       return programs.insert({

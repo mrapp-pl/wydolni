@@ -1,9 +1,11 @@
 import { View } from "react-native";
 import { addDays } from "@wydolni/core/calendar";
-import { loadSeries, loadStatus } from "@wydolni/core/training-load";
+import { loadSeries, loadStatus, WARMUP_DAYS } from "@wydolni/core/training-load";
+import { withoutJournalDuplicates } from "@wydolni/core/strength-load";
 import { weekMonotony } from "@wydolni/core/training-monotony";
 import { weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
 import { toLoadActivity, type ActivityRow } from "@wydolni/data/activities";
+import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { WeekBars } from "@/components/goals/WeekBars";
@@ -18,7 +20,9 @@ const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs
 
 /** "Form and fatigue": three numbers, the plain-language state from core and 12 weekly bars. Maths only in core. */
 export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today: string }) {
-  const series = loadSeries(rows.map(toLoadActivity), addDays(today, -(RANGE_DAYS - 1)), today);
+  const journal = rows.map(toLoadActivity);
+  const strength = withoutJournalDuplicates(useStrengthLoad(RANGE_DAYS + WARMUP_DAYS), journal);
+  const series = loadSeries([...journal, ...strength], addDays(today, -(RANGE_DAYS - 1)), today);
   const status = loadStatus(series);
   const showNumbers = status.state !== "noData";
   const monotony = showNumbers ? weekMonotony(series.points.map((p) => p.load)) : null;
