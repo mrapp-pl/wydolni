@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
@@ -34,14 +34,19 @@ import { useActivities } from "./useJournal";
 import { Loading } from "@/components/plan/ui";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
-function ActivityItem({ a }: { a: ActivityRow }) {
+/**
+ * One activity row of a list (journal and the coach's view of an athlete). `href` defaults to the own journal;
+ * `withHr` adds the average heart rate; `badge` is an extra label under the title (e.g. new comments).
+ */
+export function ActivityItem({ a, href, withHr = false, badge }: { a: ActivityRow; href?: string; withHr?: boolean; badge?: ReactNode }) {
   const km = kmText(a.distance_m);
   const time = durationText(a.duration_s);
   const pace = paceText(a.duration_s, a.distance_m);
+  const hr = withHr && a.avg_hr !== null ? `${Math.round(a.avg_hr)} ${t("journal.unitSuffix.bpm")}` : null;
   return (
     <li>
       <Link
-        href={`/app/dziennik/${a.id}`}
+        href={href ?? `/app/dziennik/${a.id}`}
         className="-mx-2 flex min-h-12 pointer-coarse:min-h-14 items-center gap-3 rounded-control px-2 py-2 hover:bg-zebra focus-visible:bg-zebra"
       >
         <div className="flex min-w-0 flex-1 flex-col">
@@ -52,10 +57,12 @@ function ActivityItem({ a }: { a: ActivityRow }) {
               <Badge>{a.catalog_unit_code}</Badge>
             ) : null}
           </span>
+          {badge}
         </div>
         <div className="flex shrink-0 flex-col items-end font-numeric">
           <span className="text-lg font-semibold text-ink">{km ? `${km} ${t("journal.unitSuffix.km")}` : time}</span>
           <span className="text-sm text-muted">{[km ? time : null, pace ? `${pace}${t("journal.unitSuffix.pace")}` : null].filter(Boolean).join(" · ")}</span>
+          {hr ? <span className="text-sm text-muted">{hr}</span> : null}
         </div>
         <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />
       </Link>

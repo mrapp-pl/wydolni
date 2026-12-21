@@ -1,7 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { ACCEPTANCE_DOCUMENTS, RECORDED_DOCUMENTS } from "@wydolni/core/legal-documents";
-import { expect, test, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { base, CONFIGURED, installFakeSupabase as installFake, signIn as signInAs, stamp, type Db, type Write } from "./fixtures/fake-supabase";
 
 // Coach stages 4–5 (#2084, #2090): list of linked athletes → execution view → reply → plan editor scoped to an athlete.
 // There is no Supabase here: the page talks to a tiny in-memory PostgREST stand-in (Playwright routes on a dummy
@@ -9,8 +10,6 @@ import { expect, test, type Browser, type BrowserContext, type Page, type Route 
 //   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54399 NEXT_PUBLIC_SUPABASE_ANON_KEY=e2e NEXT_PUBLIC_LOCAL_MODE=true
 // (the default CI build has no Supabase, so the spec skips itself there). RLS itself is covered by pgTAP, not here.
 // Screenshots (light, dark, 390 px) go to test-results/strength-coach/ when STRENGTH_SHOTS=1.
-const SUPABASE = "http://127.0.0.1:54399";
-const CONFIGURED = process.env.NEXT_PUBLIC_SUPABASE_URL === SUPABASE;
 const OUT = join(process.cwd(), "test-results", "strength-coach");
 const SHOTS = process.env.STRENGTH_SHOTS === "1";
 
@@ -20,12 +19,6 @@ const BARTEK = "00000000-0000-4000-8000-0000000000a2";
 
 test.skip(!CONFIGURED, "needs the web build with the dummy Supabase URL (see the header of this file)");
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-
-type Row = Record<string, unknown> & { id: string };
-type Db = Record<string, Row[]>;
-
-const stamp = "2026-12-14T10:00:00.000Z";
-const base = (id: string) => ({ id, created_at: stamp, updated_at: stamp });
 
 function seed(): Db {
   return {
@@ -67,75 +60,8 @@ function seed(): Db {
   };
 }
 
-function matches(row: Row, key: string, expr: string): boolean {
-  const [op, ...rest] = expr.split(".");
-  const arg = rest.join(".");
-  const value = row[key];
-  if (op === "eq") return String(value) === arg;
-  if (op === "in") return arg.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, "")).includes(String(value));
-  if (op === "ov") {
-    const wanted = arg.replace(/^\{|\}$/g, "").split(",");
-    return Array.isArray(value) && value.some((v) => wanted.includes(String(v)));
-  }
-  return true;
-}
-
-/** In-memory stand-in for the few PostgREST calls the coach screens make (eq / in / ov filters, insert, update, delete). */
-async function installFakeSupabase(context: BrowserContext, db: Db, writes: { method: string; table: string; body: unknown }[], userId = COACH) {
-  const cors = {
-    "access-control-allow-origin": "*",
-    "access-control-allow-headers": "*",
-    "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
-    "access-control-expose-headers": "*",
-  };
-  let counter = 100;
-  await context.route(`${SUPABASE}/**`, async (route: Route) => {
-    const req = route.request();
-    const url = new URL(req.url());
-    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    const json = (status: number, body: unknown) => route.fulfill({ status, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(body) });
-    if (url.pathname === "/auth/v1/user") return json(200, { id: userId, aud: "authenticated", role: "authenticated", email: "coach@example.test", app_metadata: {}, user_metadata: {}, created_at: stamp });
-    const table = /^\/rest\/v1\/(\w+)/.exec(url.pathname)?.[1];
-    if (!table) return json(200, {});
-    const rows = (db[table] ??= []);
-    const filters = [...url.searchParams.entries()].filter(([k]) => !["select", "order", "limit", "offset", "columns"].includes(k));
-    const selected = () => rows.filter((r) => filters.every(([k, v]) => matches(r, k, v)));
-    const wantsObject = (req.headers()["accept"] ?? "").includes("vnd.pgrst.object");
-    const respond = (list: Row[]) => (wantsObject ? (list.length === 1 ? json(200, list[0]) : json(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" })) : json(200, list));
-    const body = req.postDataJSON() as Row | Row[] | null;
-    if (req.method() !== "GET") writes.push({ method: req.method(), table, body });
-    if (req.method() === "GET") {
-      const range = /(\d+)-(\d+)/.exec(req.headers()["range"] ?? "");
-      const sorted = [...selected()].sort((a, b) => a.id.localeCompare(b.id));
-      return respond(range ? sorted.slice(Number(range[1]), Number(range[2]) + 1) : sorted);
-    }
-    if (req.method() === "POST") {
-      const made = (Array.isArray(body) ? body : [body ?? {}]).map((r) => ({ ...base(`n${++counter}`), ...r }) as Row);
-      rows.push(...made);
-      return wantsObject ? respond(made) : json(201, made);
-    }
-    if (req.method() === "PATCH") {
-      const hit = selected();
-      for (const r of hit) Object.assign(r, body, { updated_at: new Date().toISOString() });
-      return respond(hit);
-    }
-    if (req.method() === "DELETE") {
-      const hit = selected();
-      db[table] = rows.filter((r) => !hit.includes(r));
-      return json(200, hit);
-    }
-    return json(405, {});
-  });
-}
-
-async function signIn(context: BrowserContext, userId = COACH, modules = ["running", "strength", "coach"]) {
-  const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  const token = `${b64({ alg: "none", typ: "JWT" })}.${b64({ sub: userId, aud: "authenticated", role: "authenticated", exp })}.sig`;
-  const session = { access_token: token, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: exp, user: { id: userId, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: stamp } };
-  await context.addCookies([{ name: "sb-127-auth-token", value: `base64-${b64(session)}`, url: "http://127.0.0.1:3100" }]);
-  await context.addInitScript((m) => window.localStorage.setItem("wydolni:modules", JSON.stringify(m)), modules);
-}
+const installFakeSupabase = (context: BrowserContext, db: Db, writes: Write[], userId = COACH) => installFake(context, db, writes, userId);
+const signIn = (context: BrowserContext, userId = COACH, modules = ["running", "strength", "coach"]) => signInAs(context, userId, modules);
 
 async function shot(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
@@ -173,10 +99,9 @@ test("coach: list → athlete execution → reply → athlete sees it as new →
   const list = page.getByRole("list", { name: "Lista podopiecznych" });
   await expect(list.getByText("Anna Kowalska")).toBeVisible();
   await expect(list.getByText("Bartek Nowak")).toBeVisible();
-  await expect(list.getByText("Możesz układać plan")).toHaveCount(1);
-  await expect(list.getByText("Podgląd i odpowiedzi")).toHaveCount(1);
-  // Read-only athlete has no "Układaj plan" link; the writable one does.
-  await expect(list.getByRole("link", { name: "Układaj plan" })).toHaveCount(1);
+  // #coach-hub: each row lists what the athlete shared (here: strength only) and opens the athlete's hub.
+  await expect(list.getByText("Siłownia")).toHaveCount(2);
+  await expect(list.getByRole("link", { name: /^Otwórz: / })).toHaveCount(2);
   // #2091: Anna's note and skip reason wait for a reply and were not opened yet; Bartek has nothing new.
   await expect(list.getByRole("listitem").filter({ hasText: "Anna Kowalska" }).getByText("2 nowe notatki do odpowiedzi")).toBeVisible();
   await expect(list.getByRole("listitem").filter({ hasText: "Bartek Nowak" }).getByText(/nowe notatki|nowa notatka/)).toHaveCount(0);
@@ -185,8 +110,15 @@ test("coach: list → athlete execution → reply → athlete sees it as new →
   await noHorizontalScroll(page);
   await shot(page, "athletes-list");
 
+  // Hub of the writable athlete: a strength-only link shows only the "Siłownia" section, with both strength pages.
+  await page.getByRole("link", { name: "Otwórz: Anna Kowalska" }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/trener/podopieczni/${ANNA}$`));
+  const sections = page.getByRole("navigation", { name: "Sekcje podopiecznego" });
+  await expect(sections.getByRole("link")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Układaj plan" })).toBeVisible();
   // Execution view of the writable athlete
   await page.getByRole("link", { name: "Otwórz wykonanie" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/app/trener/podopieczni/${ANNA}/silownia`));
   await expect(page.getByText("Lewe kolano trochę boli przy zejściu.")).toBeVisible();
   await expect(page.getByText("Brak wolnej ławki.")).toBeVisible();
   await expect(page.getByText("Przysiad ze sztangą")).toBeVisible();
@@ -239,7 +171,7 @@ test("coach: list → athlete execution → reply → athlete sees it as new →
   await page.goto("/app/trener/podopieczni");
   await expect(list.getByText("Anna Kowalska")).toBeVisible();
   await expect(list.getByText(/nowe notatki|nowa notatka/)).toHaveCount(0);
-  await page.goto(`/app/trener/podopieczni/${ANNA}`);
+  await page.goto(`/app/trener/podopieczni/${ANNA}/silownia`);
   await expect(page.getByText("Brak wolnej ławki.")).toBeVisible();
   await expect(page.getByText("Nowa", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Czeka na odpowiedź")).toHaveCount(1); // still waiting, just not new
@@ -272,7 +204,10 @@ test("coach: list → athlete execution → reply → athlete sees it as new →
   await expect(page.locator('input[data-field="repsText"]')).toHaveCount(0);
 
   // Unlinked athlete: RLS returns no rows, so the coach sees the empty state (no exception, nothing of another athlete)
-  await page.goto("/app/trener/podopieczni/00000000-0000-4000-8000-0000000000ff");
+  await page.goto("/app/trener/podopieczni/00000000-0000-4000-8000-0000000000ff/silownia");
   await expect(page.getByRole("heading", { name: "Nie ma jeszcze planu do pokazania" })).toBeVisible();
   await expect(page.getByText("Przysiad ze sztangą")).toHaveCount(0);
+  // …and the hub of an unlinked athlete says there is no access.
+  await page.goto("/app/trener/podopieczni/00000000-0000-4000-8000-0000000000ff");
+  await expect(page.getByText("Brak dostępu do danych tego sportowca.")).toBeVisible();
 });

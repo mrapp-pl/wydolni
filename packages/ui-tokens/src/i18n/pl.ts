@@ -30,6 +30,7 @@ import { plPlansIcs } from "./pl-plans-ics";
 import { plRoadmap } from "./pl-roadmap";
 import { plStrength } from "./pl-strength";
 import { plCoachInvite } from "./pl-coach-invite";
+import { plCoachHub } from "./pl-coach-hub";
 
 export const pl = {
   plans: { zero5k: { ics: plPlansIcs } },
@@ -115,7 +116,8 @@ export const pl = {
     groupHealth: "Zdrowie i cele",
     groupTools: "Narzędzia i konto",
     assistant: "Asystent",
-    coach: "Podopieczni",
+    coach: "Karty podopiecznych",
+    athletes: "Podopieczni",
     strength: "Siłownia",
     connections: "Połączenia",
     calendar: "Kalendarz",
@@ -134,7 +136,8 @@ export const pl = {
       connections: "Pliki z zegarka, kalendarz, eksporty",
       settings: "Kopia i usunięcie danych, zgody, wygląd",
       assistant: "Asystent do pytań o trening",
-      coach: "Zaproszenia i podopieczni",
+      coach: "Karty podopiecznych dla asystenta",
+      athletes: "Treningi, plan i rozmowy z podopiecznymi",
       strength: "Plan siłowy i odhaczanie serii",
     },
   },
@@ -450,4 +453,5 @@ export const pl = {
   roadmap: plRoadmap,
   strength: plStrength,
   coachInvite: plCoachInvite,
+  coachHub: plCoachHub,
 } as const;

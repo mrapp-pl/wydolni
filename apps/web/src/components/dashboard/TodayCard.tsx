@@ -26,6 +26,7 @@ import type { FoodTodayData } from "./model";
 import { Caption } from "@/components/ui/Caption";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
+import { CoachNote } from "@/components/plan/CoachNote";
 
 /** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
 function approxDurationText(seconds: number | null): string | null {
@@ -110,6 +111,7 @@ function Workout({
 
       {executedKm !== null ? <p className="text-sm text-muted">{t("dashboard.today.fromJournal", { km: formatKm(executedKm) })}</p> : null}
       {row.athlete_note ? <p className="text-sm text-muted">{row.athlete_note}</p> : null}
+      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
 
       {row.status === "planned" && minimumChange ? (
         <div className="flex flex-col gap-1">
