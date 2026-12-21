@@ -2,7 +2,6 @@
 // Zdarzenia z godziną mają strefę Europe/Warsaw (VTIMEZONE w pliku), bez godziny — całodniowe.
 // UID jest stały (z id rekordu), więc ponowny import aktualizuje wpisy zamiast je dublować.
 
-import { warsawDateTimeToIso, warsawLocalDate, warsawLocalTime } from "./activity-model";
 import { addDays } from "./calendar";
 import { clockAt, parseClockTime } from "./race-day";
 
@@ -118,18 +117,6 @@ function localDateTime(date: string, minutesFromMidnight: number): string {
   return `${compactDate(addDays(date, dayOffset))}T${time.replace(":", "")}00`;
 }
 
-/**
- * DTEND for a timed event: the start in Warsaw plus the duration in real time, written back as Warsaw wall-clock time.
- * Adding minutes to the wall clock would make an event across a DST change an hour too long or too short.
- */
-function localEndDateTime(date: string, startMinutes: number, durationMin: number): string {
-  const { time, dayOffset } = clockAt(startMinutes);
-  const startIso = warsawDateTimeToIso(addDays(date, dayOffset), time);
-  if (startIso === null) return localDateTime(date, startMinutes + durationMin);
-  const endIso = new Date(Date.parse(startIso) + durationMin * 60_000).toISOString();
-  return `${compactDate(warsawLocalDate(endIso))}T${warsawLocalTime(endIso).replace(":", "")}00`;
-}
-
 /** Plik .ics (linie CRLF). `now` → DTSTAMP (wymagany przez RFC). */
 export function buildICalendar(events: readonly ICalEvent[], options: { now: Date; name?: string }): string {
   return render(events, { stampFor: () => utcStamp(options.now), name: options.name, feed: false });
@@ -174,7 +161,7 @@ function render(
     if (options.feed) lines.push(`SEQUENCE:${safeSequence(e.sequence)}`, `LAST-MODIFIED:${stamp}`);
     if (start !== null) {
       const duration = safeDuration(e.durationMin);
-      lines.push(`DTSTART;TZID=${TZID}:${localDateTime(e.date, start)}`, `DTEND;TZID=${TZID}:${localEndDateTime(e.date, start, duration)}`);
+      lines.push(`DTSTART;TZID=${TZID}:${localDateTime(e.date, start)}`, `DTEND;TZID=${TZID}:${localDateTime(e.date, start + duration)}`);
     } else {
       lines.push(`DTSTART;VALUE=DATE:${compactDate(e.date)}`, `DTEND;VALUE=DATE:${compactDate(addDays(e.date, 1))}`);
     }

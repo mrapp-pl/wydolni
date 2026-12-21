@@ -436,18 +436,12 @@ export function warsawDateTimeToIso(date: string, time = "12:00"): string | null
  * as Warsaw local time (never as the device's zone, so every device gets the same answer). Null when unreadable.
  */
 export function warsawInstantIso(raw: string): string | null {
-  const s = raw.trim().replace(" ", "T");
-  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?(Z|[+-]\d{2}(?::?\d{2})?)?$/.exec(s);
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}(?::?\d{2})?)?$/.exec(raw.trim());
   if (!m) return null;
-  if (m[6]) {
-    const zone = /^[+-]\d{2}$/.test(m[6]) ? `${m[6]}:00` : m[6];
-    const ms = Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4] ?? "00"}${m[5] ?? ""}${zone}`);
-    return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
-  }
-  const local = warsawDateTimeToIso(m[1] as string, `${m[2]}:${m[3]}`);
-  if (local === null) return null;
-  const extraMs = Number(m[4] ?? 0) * 1000 + Math.round(Number(m[5] ?? 0) * 1000);
-  return new Date(Date.parse(local) + extraMs).toISOString();
+  const sec = m[3] ?? ":00";
+  const zone = m[4];
+  const ms = zone ? Date.parse(`${m[1]}T${m[2]}${sec}${/^.\d{2}$/.test(zone) ? `${zone}:00` : zone}`) : Date.parse(warsawDateTimeToIso(m[1] as string, m[2]) ?? "") + Number(sec.slice(1)) * 1000;
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
 /** Poniedziałek tygodnia i dodawanie dni — z ./calendar (jedno źródło dat dnia). */
