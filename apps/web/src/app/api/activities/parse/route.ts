@@ -22,8 +22,12 @@ const fileName = z.string().trim().min(1).max(255).catch("trening.fit");
 export const maxDuration = 15;
 
 export async function POST(request: Request) {
-  if (!limiter.allow(clientKey(request.headers), Date.now())) {
-    return Response.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": "60" } });
+  const key = clientKey(request.headers);
+  const now = Date.now();
+  if (!limiter.allow(key, now)) {
+    // Import wielu plików (archiwum Garmin/Strava) czeka po stronie przeglądarki dokładnie tyle, ile trzeba.
+    const retryAfter = Math.max(1, Math.ceil(limiter.retryAfterMs(key, now) / 1000));
+    return Response.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(retryAfter) } });
   }
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > MAX_BYTES) return Response.json({ error: "TOO_BIG" }, { status: 413 });
