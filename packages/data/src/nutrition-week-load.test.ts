@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { mealTimeToIso } from "@wydolni/core/eating-window";
 import { createNutritionRepo } from "./nutrition";
 import { loadWeekSummary } from "./nutrition-week-load";
 import { memoryStore } from "./store";
@@ -56,3 +57,41 @@ describe("eating window from real logging (review on #2162)", () => {
     expect(r.eatingWindow).toEqual({ firstAvgMin: 7 * 60 + 40, lastAvgMin: 20 * 60 + 50, days: 4, fromSaveTime: true });
   });
 });
+
+describe("meal time field (#2199)", () => {
+  it("meals back-filled with a time move the eating window; the same meals without a time do not count", async () => {
+    const store = memoryStore();
+    const repo = createNutritionRepo(store, { now: () => new Date("2026-11-09T08:00:00Z") }); // everything saved on 9.11
+    for (const dd of ["02", "03", "04", "05"]) {
+      const day = `2026-11-${dd}`;
+      await repo.addMeal({ day, meal_type: "breakfast", name: "Owsianka", kcal: 450, eaten_at: mealTimeToIso(day, "07:30") });
+      await repo.addMeal({ day, meal_type: "dinner", name: "Kolacja", kcal: 700, eaten_at: mealTimeToIso(day, "19:00") });
+    }
+    const timed = await loadWeekSummary(repo, store, input("2026-11-05"), false);
+    expect(timed.eatingWindow).toEqual({ firstAvgMin: 7 * 60 + 30, lastAvgMin: 19 * 60, days: 4, fromSaveTime: false });
+
+    const plain = createNutritionRepo(memoryStore(), { now: () => new Date("2026-11-09T08:00:00Z") });
+    for (const dd of ["02", "03", "04", "05"]) {
+      await plain.addMeal({ day: `2026-11-${dd}`, meal_type: "breakfast", name: "Owsianka", kcal: 450 });
+      await plain.addMeal({ day: `2026-11-${dd}`, meal_type: "dinner", name: "Kolacja", kcal: 700 });
+    }
+    expect((await loadWeekSummary(plain, memoryStore(), input("2026-11-05"), false)).eatingWindow).toBeNull();
+  });
+
+  it("an edit without a time keeps the stored one, an edit with a time or null changes it; copies carry no time", async () => {
+    const repo = createNutritionRepo(memoryStore());
+    const day = "2026-11-02";
+    const eaten = mealTimeToIso(day, "07:30");
+    const meal = await repo.addMeal({ day, meal_type: "breakfast", name: "Owsianka", kcal: 450, eaten_at: eaten });
+    await repo.updateMeal(meal.id, { day, meal_type: "breakfast", name: "Owsianka", kcal: 500 });
+    expect((await repo.mealsForDay(day))[0]!.eaten_at).toBe(eaten);
+    await repo.updateMeal(meal.id, { day, meal_type: "breakfast", name: "Owsianka", kcal: 500, eaten_at: mealTimeToIso(day, "08:10") });
+    expect((await repo.mealsForDay(day))[0]!.eaten_at).toBe(mealTimeToIso(day, "08:10"));
+    await repo.updateMeal(meal.id, { day, meal_type: "breakfast", name: "Owsianka", kcal: 500, eaten_at: null });
+    expect((await repo.mealsForDay(day))[0]!.eaten_at).toBeNull();
+    await repo.updateMeal(meal.id, { day, meal_type: "breakfast", name: "Owsianka", kcal: 500, eaten_at: eaten });
+    await repo.copyMeals(day, "2026-11-03");
+    expect((await repo.mealsForDay("2026-11-03"))[0]!.eaten_at).toBeNull();
+  });
+});
+

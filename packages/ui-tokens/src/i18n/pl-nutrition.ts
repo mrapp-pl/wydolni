@@ -304,6 +304,10 @@ export const plNutrition = {
     open: "Dodaj posiłek",
     title: "Nowy posiłek",
     mealType: "Posiłek",
+    mealTime: "Godzina",
+    mealTimeHint: "Opcjonalnie. Dzięki niej oś dnia i okno jedzenia są dobre także dla posiłków dopisanych później.",
+    mealTimePlaceholder: "GG:MM",
+    mealTimeInvalid: "Wpisz godzinę w formacie GG:MM, np. 18:00.",
     source: "Skąd",
     sources: {
       ai: "Opis lub zdjęcie",
