@@ -4,11 +4,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 // #2061: with the strength module off, no strength entry point is shown (menu, dashboard, calendar day sheet);
 // switching it on shows them again and nothing is deleted. Local mode only: the choice lives in
-// localStorage["wydolni:modules"], the plan in the device store.
+// localStorage["wydolni:modules"] (with a read hint in "wydolni:modulesHint"), the plan in the device store.
 // Screenshots at 390 px (both states) go to test-results/strength/ when STRENGTH_SHOTS=1.
 const OUT = join(process.cwd(), "test-results", "strength");
 const SHOTS = process.env.STRENGTH_SHOTS === "1";
 const MODULES_KEY = "wydolni:modules";
+const HINT_KEY = "wydolni:modulesHint";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -30,7 +31,14 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 async function setModules(page: Page, modules: string[]): Promise<void> {
-  await page.evaluate(([key, value]) => window.localStorage.setItem(key!, value!), [MODULES_KEY, JSON.stringify(modules)]);
+  // Written the way the app writes it without an account: device choice plus the hint read before the first load.
+  await page.evaluate(
+    ([key, hint, value]) => {
+      window.localStorage.setItem(key!, value!);
+      window.localStorage.setItem(hint!, value!);
+    },
+    [MODULES_KEY, HINT_KEY, JSON.stringify(modules)],
+  );
 }
 
 /** Entry points that lead to the strength screens, whatever the viewport hides behind a menu. */
@@ -117,4 +125,15 @@ test("strength module off hides every entry point, on shows them, data stays", a
   await expect(page.getByText(/Moduł „Siłownia” jest wyłączony/)).toHaveCount(0);
   await page.goto("/app");
   await expect(strengthLinks(page).first()).toBeAttached();
+
+  // Settings switch it off again: the menu drops the entry at once, the choice survives a reload.
+  await page.goto("/app/ustawienia");
+  const strengthBox = page.getByRole("checkbox", { name: /Siłownia/ });
+  await expect(strengthBox).toBeChecked();
+  await strengthBox.uncheck();
+  await expect(page.getByText("Zapisane w tej przeglądarce.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: /Siłownia/ })).not.toBeChecked();
+  await page.goto("/app");
+  await expect(strengthLinks(page)).toHaveCount(0);
 });

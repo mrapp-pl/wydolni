@@ -160,7 +160,7 @@ export function OnboardingForm() {
       for (const purpose of ["health_data", "nutrition_data"] as const) {
         if (consents[purpose]) await recordConsent(client, consentText(purpose), true, "web");
       }
-      saveModules(shownModules);
+      await saveModules(shownModules);
       router.push("/app");
     } catch {
       setFailed(true);

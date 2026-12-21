@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { approxDuration } from "@wydolni/core/time";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
+import { mealTimeInputOf, mealTimeToIso, parseMealTime } from "@wydolni/core/eating-window";
 import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { type AmountUnit, amountUnits, rescaleMealValues } from "@wydolni/core/meals";
@@ -51,6 +52,8 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const [fat, setFat] = useState(meal.fat_g === null ? "" : fmt(meal.fat_g).replace(/\s/g, ""));
   const [servingsText, setServingsText] = useState(fmt(meal.servings ?? 1).replace(/\s/g, ""));
   const [dayText, setDayText] = useState(meal.day);
+  const initialTime = mealTimeInputOf(meal.day, meal.eaten_at);
+  const [timeText, setTimeText] = useState(initialTime);
   const [tried, setTried] = useState(false);
   const day = parseMealDay(dayText);
   const isRecipe = !food && meal.recipe_id !== null;
@@ -66,8 +69,10 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
 
   async function save() {
     setTried(true);
-    if (!day) return;
-    const base = { ...mealToItem(meal), day, meal_type: mealType };
+    if (!day || !parseMealTime(timeText).ok) return;
+    // Untouched time on the same day keeps the stored value (it may be after midnight, which the field cannot show).
+    const eaten_at = timeText === initialTime && day === meal.day ? undefined : mealTimeToIso(day, timeText);
+    const base = { ...mealToItem(meal), day, meal_type: mealType, eaten_at };
     let write: () => Promise<unknown>;
     if (food) {
       if (!entry) return;
@@ -98,6 +103,16 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
         options={mealDayChoices(localDay()).map((choice) => ({ value: choice.day, label: t(`nutrition.meals.dayChoices.${choice.offset}`) }))}
         value={day}
         onChange={setDayText}
+      />
+      <Field
+        label={t("nutrition.add.mealTime")}
+        hint={t("nutrition.add.mealTimeHint")}
+        value={timeText}
+        onChangeText={setTimeText}
+        placeholder={t("nutrition.add.mealTimePlaceholder")}
+        keyboardType="numbers-and-punctuation"
+        autoCapitalize="none"
+        error={tried && !parseMealTime(timeText).ok ? t("nutrition.add.mealTimeInvalid") : undefined}
       />
       <Field
         label={t("nutrition.meals.day")}

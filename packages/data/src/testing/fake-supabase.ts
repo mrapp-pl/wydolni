@@ -1,7 +1,10 @@
 // Atrapa klienta Supabase do testów adaptera: tylko to, czego używa supabase.ts / account-remote.ts
 // (from → select/insert/update/delete → eq/order/range → single/maybeSingle, rpc, auth.getSession/signOut).
 // Naśladuje serwer: id i created_at nadaje „baza”, zapis na cudze konto = 42501, unikalność = 23505.
+// `coach_links` jak w RLS i guard_coach_link_update: widzą obie strony, klient zmienia tylko status na 'revoked';
+// zaproszenia siłowe przez RPC `create_strength_coach_invite` / `accept_strength_coach_invite`.
 
+import { sha256Hex } from "@wydolni/core/sha256";
 import type { WydolniClient } from "../supabase";
 
 type Row = Record<string, unknown>;
@@ -11,6 +14,8 @@ export interface FakeSupabaseOptions {
   userId: string | null;
   /** Unikalne klucze tabel (jak w migracji), np. wellness_days: ["user_id", "day"]. */
   unique?: Record<string, string[][]>;
+  /** Adresy e-mail kont (id → e-mail), jak w tokenie JWT — do przyjmowania zaproszeń trenera. */
+  emails?: Record<string, string>;
 }
 
 const STRENGTH_TABLES = ["strength_programs", "strength_sessions", "strength_prescriptions", "strength_exercise_logs", "strength_set_logs"];
@@ -115,6 +120,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     private visible(row: Row) {
       if (!userId) return false;
       if (this.table === "foods" && row.owner_id === null) return this.op === "select";
+      if (this.table === "coach_links") return row.athlete_id === userId || row.coach_id === userId;
       return row[owner(this.table)] === userId;
     }
 
@@ -145,6 +151,17 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
         if (this.violatesUnique(row)) return { data: null, error: { code: "23505", message: "duplicate key" } };
         list.push(row);
         return this.shape([{ ...row }]);
+      }
+      if (this.op === "update" && this.table === "coach_links") {
+        const found = list.filter((row) => this.matches(row));
+        const keys = Object.keys(this.payload);
+        for (const row of found) {
+          if (keys.some((k) => k !== "status") || this.payload.status !== "revoked" || row.status === "revoked") {
+            return denied("coach link can only be revoked");
+          }
+          Object.assign(row, { status: "revoked", revoked_at: serverTime(), invite_token_hash: null, updated_at: serverTime() });
+        }
+        return this.shape(found.map((row) => ({ ...row })));
       }
       if (this.op === "update") {
         const found = list.filter((row) => this.matches(row));
@@ -212,6 +229,60 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
           document_hash: String(args.p_document_hash).toLowerCase(),
         });
         return { data: null, error: null };
+      }
+      if (fn === "create_strength_coach_invite") {
+        const email = String(args.p_email ?? "").trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { data: null, error: { code: "22023", message: "invalid email" } };
+        if (options.emails?.[userId]?.toLowerCase() === email) {
+          return { data: null, error: { code: "22023", message: "cannot invite yourself" } };
+        }
+        const pending = rows("coach_links").filter((r) => r.athlete_id === userId && r.status === "pending");
+        if (pending.length >= 10) return { data: null, error: { code: "54000", message: "too many pending invites" } };
+        const id = serverId();
+        const token = sha256Hex(`token-${id}`);
+        const created = serverTime();
+        rows("coach_links").push({
+          id,
+          created_at: created,
+          updated_at: created,
+          athlete_id: userId,
+          coach_id: null,
+          invited_email: email,
+          invite_token_hash: sha256Hex(token),
+          permissions: ["strength_read", "strength_write"],
+          status: "pending",
+          expires_at: new Date(Date.parse(created) + 7 * 86_400_000).toISOString(),
+          accepted_at: null,
+          revoked_at: null,
+        });
+        return { data: [{ link_id: id, token }], error: null };
+      }
+      if (fn === "accept_strength_coach_invite") {
+        const version = String(args.p_terms_version ?? "").trim();
+        const hash = String(args.p_terms_hash ?? "").toLowerCase();
+        if (version === "" || version.length > 40 || !/^[0-9a-f]{64}$/.test(hash)) {
+          return { data: null, error: { code: "22023", message: "coach terms not confirmed" } };
+        }
+        const tokenHash = sha256Hex(String(args.p_token ?? ""));
+        const link = rows("coach_links").find((r) => r.invite_token_hash === tokenHash && r.status === "pending");
+        const invalid: Result = { data: null, error: { code: "22023", message: "invalid or expired invite" } };
+        const perms = (link?.permissions ?? []) as string[];
+        if (!link || perms.length === 0 || perms.some((p) => p !== "strength_read" && p !== "strength_write")) return invalid;
+        const now = serverTime();
+        if (String(link.expires_at) <= now || link.athlete_id === userId) return invalid;
+        if (link.invited_email !== (options.emails?.[userId] ?? "").toLowerCase()) return invalid;
+        Object.assign(link, { coach_id: userId, status: "active", accepted_at: now, invite_token_hash: null, updated_at: now });
+        rows("legal_events").push({
+          id: serverId(),
+          created_at: now,
+          user_id: userId,
+          event_type: "coach_terms_confirmed",
+          document: null,
+          document_version: version,
+          document_hash: hash,
+          metadata: { coach_link_id: link.id },
+        });
+        return { data: link.id, error: null };
       }
       if (fn === "delete_my_account") {
         if (args.p_confirm !== "USUŃ") return { data: null, error: { code: "22023", message: "confirmation required" } };

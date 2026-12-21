@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   formatDuration,
   formatKg,
@@ -51,6 +51,7 @@ import { Select } from "@/components/ui/Select";
 import { TextButton } from "@/components/ui/StepButton";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { readSeenReplies, writeSeenReplies } from "@/lib/strength-reply-seen";
+import { StrengthTonnageStrip } from "./StrengthTonnageStrip";
 import { strengthRepo } from "./data";
 
 const EDITOR_HREF = "/app/trener/silowy";
@@ -99,7 +100,7 @@ export function AthleteSession() {
     const v = new URLSearchParams(window.location.search).get("dzien");
     return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
   });
-  const { data, today, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  const { data, today, error, reload, loadedAt } = useLocalData(() => loadAll(programId), programId ?? "");
   const signedIn = useAccount().status === "signedIn";
   // Coach replies the athlete has already seen (this browser only); the rule is in @wydolni/core.
   const [seen, setSeen] = useState<SeenReplies>(() => (typeof window === "undefined" ? {} : readSeenReplies()));
@@ -181,6 +182,7 @@ export function AthleteSession() {
         <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
       )}
       {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
+      <StrengthTonnageStrip version={loadedAt} />
       {signedIn ? null : <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>}
       {chosen ? (
         <StrengthPrintWeek
@@ -414,6 +416,9 @@ function ExerciseCard({
   );
 }
 
+/** Set rows waiting to receive focus after a tick/undo/cancel (see `SlotRow`); one entry per set at most. */
+const pendingFocus = new Map<string, "done" | "open">();
+
 function SlotRow({
   rx,
   slot,
@@ -431,6 +436,25 @@ function SlotRow({
   const name = slotName(slot);
   const planned = plannedText(slot.planned);
   const done = logged?.done === true;
+  // The button that was pressed disappears when the set flips between open and done, so focus would drop to the
+  // page. Move it to this set's own control instead: "Zmień" once done, "Zgodnie z planem" once open again (#2005).
+  const doneRef = useRef<HTMLButtonElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
+  // Kept outside the component (keyed by set) so it survives a remount, e.g. when the exercise card switches layout.
+  const focusKey = `${rx.id}:${slot.setNo}:${slot.side ?? ""}`;
+  const setFocusAfter = (target: "done" | "open") => {
+    pendingFocus.set(focusKey, target);
+  };
+  useEffect(() => {
+    const target = pendingFocus.get(focusKey);
+    if (target === "done" && done && !editing) {
+      doneRef.current?.focus();
+      pendingFocus.delete(focusKey);
+    } else if (target === "open" && !done && !editing) {
+      openRef.current?.focus();
+      pendingFocus.delete(focusKey);
+    }
+  }, [focusKey, done, editing]);
 
   async function save(values: { reps: number | null; distance: number | null; load: number | null; rir: number | null }) {
     await strengthRepo().logSet(rx.id, {
@@ -444,6 +468,7 @@ function SlotRow({
     });
     await syncStatus(rx);
     setEditing(false);
+    setFocusAfter("done");
     reload();
     startRest(restAfterSlot(rx, slot));
   }
@@ -451,6 +476,7 @@ function SlotRow({
   async function undo() {
     await strengthRepo().unlogSet(rx.id, slot.setNo, slot.side);
     await syncStatus(rx);
+    setFocusAfter("open");
     reload();
   }
 
@@ -473,7 +499,7 @@ function SlotRow({
           </p>
           {!editing ? (
             <div className="flex shrink-0 items-center">
-              <Button variant="ghost" size="sm" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
+              <Button ref={doneRef} variant="ghost" size="sm" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
                 {t("strength.athlete.change")}
               </Button>
               <Button variant="ghost" size="sm" aria-label={t("strength.athlete.undoFor", { set: name })} onClick={() => void undo()}>
@@ -490,7 +516,7 @@ function SlotRow({
           </p>
           {!editing ? (
             <div className="flex items-center gap-2">
-              <Button className="min-w-0 flex-1" aria-label={t("strength.athlete.asPlannedFor", { set: name })} onClick={() => void asPlanned()}>
+              <Button ref={openRef} className="min-w-0 flex-1" aria-label={t("strength.athlete.asPlannedFor", { set: name })} onClick={() => void asPlanned()}>
                 <span aria-hidden="true">✓</span> {t("strength.athlete.asPlanned")}
               </Button>
               <Button variant="secondary" aria-label={t("strength.athlete.changeFor", { set: name })} onClick={() => setEditing(true)}>
@@ -505,7 +531,10 @@ function SlotRow({
           planned={slot.planned}
           initial={done ? logged : null}
           onSave={(v) => void save(v)}
-          onCancel={() => setEditing(false)}
+          onCancel={() => {
+            setEditing(false);
+            setFocusAfter(done ? "done" : "open");
+          }}
         />
       ) : null}
     </div>

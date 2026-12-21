@@ -35,6 +35,7 @@ import { readSeenReplies, writeSeenReplies } from "@/lib/strengthReplySeen";
 import { useAppTheme } from "@/theme";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { strengthRepo } from "./data";
+import { StrengthTonnageStrip } from "./StrengthTonnageStrip";
 import { LibraryPickerSheet, type PickedPlan } from "./LibraryPicker";
 
 const MAX = { reps: 999, distance: 10000, load: 1000, rir: 10 } as const;
@@ -87,7 +88,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
   const [seenAtOpen, setSeenAtOpen] = useState<SeenReplies | null>(null);
   useEffect(() => { void readSeenReplies().then((s) => { setSeenAtOpen(s); setSeen(s); }); }, []);
   const toast = useToast();
-  const { data, today, failed, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  const { data, today, failed, reload, updatedAt } = useLocalData(() => loadAll(programId), programId ?? "");
   const signedIn = useAccount().status === "signedIn";
   const { height: windowHeight } = useWindowDimensions();
   const scrollRef = useRef<ScreenHandle>(null);
@@ -171,6 +172,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         ) : null}
         {chosen ? <Button variant="secondary" label={t("strength.picker.open")} onPress={() => setPicking(true)} /> : null}
         {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
+        <StrengthTonnageStrip version={updatedAt} />
         {signedIn ? null : <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>}
         <TextLink label={t("strength.mobile.weekEntry")} onPress={() => router.push("/silownia-tydzien")} underline />
         <AppText variant="caption" tone="muted">{t("strength.mobile.webEditor")}</AppText>

@@ -29,3 +29,21 @@ describe("mobile auth forms: keyboard Go/Next (#586)", () => {
     expect(read("app/rejestracja.tsx")).toContain("birthYearRef.current?.focus()");
   });
 });
+
+describe("mobile login: validation and OAuth guards (#931)", () => {
+  const text = read("app/logowanie.tsx");
+
+  it("shows the password field error in password mode before any network call", () => {
+    expect(text).toMatch(/if \(!magic && password\.length === 0\) \{\s+setPasswordError\(t\("auth\.login\.errors\.password"\)\);\s+return;/);
+    expect(text).toContain("error={passwordError}");
+  });
+
+  it("OAuth ignores a second tap while busy and reports thrown errors", () => {
+    const oauth = text.slice(text.indexOf("async function oauth"), text.indexOf('if (account.status === "disabled")'));
+    expect(oauth).toMatch(/if \(!supabase \|\| busy\) return;/);
+    expect(oauth).toContain("try {");
+    expect(oauth).toContain("catch {");
+    expect(oauth).toContain('t("auth.login.oauthError")');
+    expect(oauth).toContain("setBusy(false)");
+  });
+});

@@ -68,6 +68,7 @@ import { MealsSection } from "./MealsSection";
 import { CatchUpStrip } from "./CatchUpStrip";
 import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { WeekCard } from "./WeekCard";
+import { WellnessDayCard } from "./WellnessDayCard";
 import { Chips, Note, dayLabel, fmt, readNumber } from "./parts";
 
 // Bramka zgody żywieniowej (art. 9) jest na ekranie `(tabs)/zywienie`. TODO(F2-2): stopka → HealthDisclaimer kind="nutrition".
@@ -93,6 +94,8 @@ interface Loaded {
   planDays: PlanDayRow[] | null;
   activities: ActivityRow[] | null;
   wellness: WellnessDay[];
+  /** health-data consent granted (gates the "Dane dnia" card) */
+  health: boolean;
   /** zmiana energii z aktywnego celu wagowego (null = brak celu albo zgody zdrowotnej) */
   goalKcalChange: number | null;
   /** pierwszy dzień obowiązywania celu wagowego */
@@ -346,7 +349,7 @@ export function NutritionDay() {
       const goalKcalChange = goalChangeOn(goal, d);
       const goalFrom = goal?.from ?? null;
       const strength = strengthOn ? await strengthDayMinutes(store, d, activities, true) : null;
-      return { day: d, strength, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week };
+      return { day: d, strength, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, health, goalKcalChange, goalFrom, week };
     },
     [repos, strengthOn],
   );
@@ -567,6 +570,8 @@ export function NutritionDay() {
       </View>
 
       <QualityCard score={score} quality={quality} empty={groups.length === 0} proteinSpread={proteinSpreadOf(meals, day, localDay())} />
+
+      {data.health ? <WellnessDayCard key={day} day={day} row={data.wellness.find((w) => w.day === day) ?? null} repo={repos.wellness} onSaved={reload} /> : null}
 
       <WeekCard key={day} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
 

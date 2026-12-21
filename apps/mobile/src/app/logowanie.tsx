@@ -22,6 +22,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState<string | undefined>();
+  const [passwordError, setPasswordError] = useState<string | undefined>();
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -37,6 +38,11 @@ export default function LoginScreen() {
       return;
     }
     setEmailError(undefined);
+    if (!magic && password.length === 0) {
+      setPasswordError(t("auth.login.errors.password"));
+      return;
+    }
+    setPasswordError(undefined);
     setMessage(null);
     setBusy(true);
     try {
@@ -63,16 +69,24 @@ export default function LoginScreen() {
   }
 
   async function oauth(provider: "apple" | "google") {
-    if (!supabase) return;
-    const redirectTo = authRedirect();
-    const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true } });
-    if (error || !data.url) return setMessage({ tone: "bad", text: t("auth.login.error") });
-    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-    if (result.type !== "success") return;
-    const code = Linking.parse(result.url).queryParams?.code;
-    if (typeof code === "string") {
-      const { error: failure } = await supabase.auth.exchangeCodeForSession(code);
-      if (failure) setMessage({ tone: "bad", text: t("auth.login.linkError") });
+    if (!supabase || busy) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const redirectTo = authRedirect();
+      const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true } });
+      if (error || !data.url) return setMessage({ tone: "bad", text: t("auth.login.oauthError") });
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (result.type !== "success") return;
+      const code = Linking.parse(result.url).queryParams?.code;
+      if (typeof code === "string") {
+        const { error: failure } = await supabase.auth.exchangeCodeForSession(code);
+        if (failure) setMessage({ tone: "bad", text: t("auth.login.linkError") });
+      }
+    } catch {
+      setMessage({ tone: "bad", text: t("auth.login.oauthError") });
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -106,6 +120,7 @@ export default function LoginScreen() {
             label={t("auth.fields.password")}
             value={password}
             onChangeText={setPassword}
+            error={passwordError}
             reveal
             autoComplete="current-password"
             textContentType="password"
@@ -127,6 +142,7 @@ export default function LoginScreen() {
               variant="secondary"
               label={t(provider === "apple" ? "auth.login.apple" : "auth.login.google")}
               onPress={() => void oauth(provider)}
+              disabled={busy}
             />
           ))}
         </Card>
