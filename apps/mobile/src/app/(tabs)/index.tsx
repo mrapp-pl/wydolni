@@ -31,6 +31,7 @@ import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
 import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
+import { readinessView } from "@wydolni/core/readiness";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { MoodCard } from "@/components/plan/MoodCard";
@@ -185,6 +186,9 @@ export default function TodayScreen() {
 
   const firstRun = firstRunSkipped === false && isFirstRun(data, data.kcalToday);
   const mode = data.athlete.profile?.user_type ?? "both";
+  // Werdykt gotowości (tylko ze zgodą na dane o zdrowiu) — karta siłowni dodaje podpowiedź przy ciężkiej sesji (#2115).
+  const readinessToday = data.wellnessRows ? readinessView(data.wellnessRows, today, runLoadStatus(data.loadDays, today)) : null;
+  const readinessVerdict = readinessToday?.kind === "ready" ? readinessToday.verdict : null;
 
   // Plan block (§5.1 point 2): one change proposal at a time, today's session, "Nie chce mi się" right under it (108).
   const planBlock = (
@@ -234,7 +238,7 @@ export default function TodayScreen() {
       </Card>
       <ReluctanceCard />
       <MissedStrengthCard />
-      <StrengthTodayCard />
+      <StrengthTodayCard readiness={readinessVerdict} />
     </>
   );
   // Food block (§5.1 point 3): yesterday's nudge, the quick-log row, today's food card.

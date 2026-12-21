@@ -338,6 +338,7 @@ export const plStrength = {
     title: "Najbliższy trening siłowy",
     titleToday: "Dziś trening siłowy",
     open: "Otwórz trening",
+    readinessHint: "Gorsza gotowość dziś — rozważ RIR +1 albo mniej serii.",
     // Telefon: jedna akcja zależnie od stanu treningu (sessionTodayState z core).
     start: "Zacznij trening",
     continue: "Kontynuuj trening",
