@@ -262,9 +262,9 @@ export function stepsVsUsual(days: readonly { day: string; steps?: number | null
 }
 
 /** Observation params ready for the translation: whole numbers from 1000 up get the app's thousands spacing. */
-export function observationTextParams(params: Readonly<Record<string, number>>): Record<string, string | number> {
+export function observationTextParams(params: Readonly<Record<string, number | string>>): Record<string, string | number> {
   const out: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(params)) out[k] = Number.isInteger(v) && Math.abs(v) >= 1000 ? formatInt(v) : v;
+  for (const [k, v] of Object.entries(params)) out[k] = typeof v === "number" && Number.isInteger(v) && Math.abs(v) >= 1000 ? formatInt(v) : v;
   return out;
 }
 
