@@ -10,7 +10,7 @@ export type TargetReason =
   /** Energy need of the day (kcal) and how much of it came from the run. */
   | { code: "energy"; tdeeKcal: number; runKcal: number }
   /** The day type (rest, easy, quality, long, race) that sets the carbohydrate range. */
-  | { code: "dayKind"; kind: DayKind; source: "manual" | "plan" | "default" }
+  | { code: "dayKind"; kind: DayKind; source: "manual" | "plan" | "journal" | "default" }
   /** A run of the day with its distance, taken from the journal, the plan or typed in by the user. */
   | { code: "run"; km: number; source: "journal" | "manual" | "plan" }
   | { code: "deficit"; kcal: number; from: "goal" | "manual" }
@@ -28,7 +28,7 @@ export type TargetReason =
 export interface TargetReasonsInput {
   target: DayTargetResult | null;
   kind: DayKind;
-  kindSource: "manual" | "plan" | "default";
+  kindSource: "manual" | "plan" | "journal" | "default";
   runKm: number;
   runSource: "journal" | "manual" | "plan" | "none";
   energySource: "goal" | "manual";
