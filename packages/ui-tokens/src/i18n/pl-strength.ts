@@ -16,6 +16,8 @@ export const plStrength = {
     programTitle: "Nazwa planu",
     programPlaceholder: "np. Siła zimą",
     programCreate: "Utwórz plan",
+    rename: "Zmień nazwę planu",
+    renameSave: "Zapisz nazwę",
     programs: "Plany",
     weeks: "Tygodnie",
     week: "Tydzień {n}",
