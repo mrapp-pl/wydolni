@@ -330,6 +330,8 @@ export const plGoals = {
       colRun: "Bieganie",
       colKcal: "Śr. kcal",
       colWeight: "Trend wagi, kg",
+      colStrength: "Siłownia",
+      strengthSr: "treningi siłowe: zrobione {done} z {planned}",
       partialMark: "*",
       partialSr: "(tydzień niepełny)",
       none: "—",
@@ -338,6 +340,7 @@ export const plGoals = {
       line: "Ostatni pełny tydzień: {km} km ({minutes} min) biegania, średnio {kcal} kcal ({days} dni z zapisanym jedzeniem). Zestawienie, nie zalecenie.",
       legend: "* tydzień niepełny albo z mniej niż 6 dniami zapisanego jedzenia (bieżący tydzień jeszcze trwa). „—”: za mało zapisów (średnia od 3 dni z jedzeniem; waga od pomiarów po obu stronach tygodnia). Trend wagi: zmiana wygładzonej wagi od końca poprzedniego tygodnia.",
       note: "Zestawienie Twoich zapisów obok siebie. Nie mówi, co z czego wynika, i nie jest zaleceniem.",
+      strengthLegend: "Siłownia: treningi zrobione / zaplanowane na dany tydzień (tylko treningi z datą). Trening zaczęty, ale nie skończony, liczy się jako zaplanowany.",
     },
     patterns: {
       title: "Wzorce",

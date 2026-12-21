@@ -25,7 +25,9 @@ import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { easyRunEffort } from "@wydolni/core/easy-run-effort";
 import { getUnit } from "@wydolni/core/catalog";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
-import { weekLoadVsIntake } from "@wydolni/core/week-load-intake";
+import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
+import { WEEK_LOAD_INTAKE, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
+import { strengthDatedSessions } from "@wydolni/data/strength-calendar";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useConsents } from "@/components/legal/useConsents";
@@ -49,19 +51,27 @@ import { TRENDS_SECTIONS, TrendsSectionChips, trendsSectionId } from "./TrendsSe
 import { missingText } from "./WeightGoalCard";
 import { GoalsFootnote, TryLongerRange, hasValues } from "./ui";
 
-async function load(today: string) {
+/** Strength sessions of the 8 weeks in the load table; only with the strength module on. A failed read hides the column, not the screen. */
+function loadStrength(today: string, on: boolean) {
+  if (!on) return Promise.resolve(null);
+  const firstMonday = addDays(startOfWeek(today), -7 * (WEEK_LOAD_INTAKE.weeks - 1));
+  return strengthDatedSessions(getStore(), firstMonday, addDays(startOfWeek(today), 6)).catch(() => null);
+}
+
+async function load(today: string, strengthOn: boolean) {
   const r = goalRepos();
-  const [trends, goal, runs, planRows, monthRuns, strengthHistory] = await Promise.all([
+  const [trends, goal, runs, planRows, monthRuns, strength, strengthHistory] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     r.goals.activeOf("weight"),
     planRepos().plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
     planRepos().plan.listRange(startOfWeek(today), addDays(startOfWeek(today), 6)),
     planRepos().plan.executedRuns(addDays(today, -400), today),
+    loadStrength(today, strengthOn),
     // Zapis serii (lokalnie / konto) — do obserwacji „ciężka siłownia dzień przed akcentem” (#2102).
     createStrengthRepo(getStore()).history(),
   ]);
   const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
-  return { ...trends, runs, planRows, monthRuns, strengthDays, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, monthRuns, strength, strengthDays, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 
@@ -69,10 +79,10 @@ const unit = (key: "kg" | "kcal" | "steps" | "h" | "bpm" | "ms" | "pts") => t(`g
 
 /** Trendy (ekran za bramką `health_data` na stronie). Kcal z posiłków tylko ze zgodą `nutrition_data`. */
 export function TrendsScreen() {
-  const { data, today, error, reload } = useLocalData(load);
+  const strengthOn = isModuleOn(useModules(), "strength");
+  const { data, today, error, reload } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
-  const strengthOn = isModuleOn(useModules(), "strength");
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
 
   const days = consentScopedDays(data.days, grantedFrom(states));
@@ -103,6 +113,7 @@ export function TrendsScreen() {
   const patterns = patternsCard(days, runDays);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weekLoad = weekLoadVsIntake(days, runDays, today);
+  const strengthWeeks = data.strength && weekLoad[0] ? strengthWeeksTable(data.strength, weekLoad[0].weekStart, weekLoad.length) : null;
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
   const from = s.days[0]!;
@@ -405,7 +416,7 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
-      <WeekLoadIntakeCard rows={weekLoad} />
+      <WeekLoadIntakeCard rows={weekLoad} strength={strengthWeeks} />
 
       <SectionTitle id={trendsSectionId("weight")} size="lg" focusable>
         {t("goals.trends.sections.weight")}

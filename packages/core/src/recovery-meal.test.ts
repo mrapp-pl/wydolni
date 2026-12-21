@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLongOrHardSession, recoveryMealCheck } from "./recovery-meal";
+import { dayKindFromRuns, isHardSession, isLongSession, isLongOrHardSession, recoveryMealCheck } from "./recovery-meal";
 
 const longRun = { startMin: 7 * 60, durationMin: 120 }; // ends 09:00
 const meal = (atMin: number, carbsG: number | null, proteinG: number | null) => ({ atMin, carbsG, proteinG });
@@ -14,6 +14,23 @@ describe("isLongOrHardSession", () => {
     expect(isLongOrHardSession({ startMin: 0, durationMin: 45, distanceKm: 8, rpe: 4 })).toBe(false);
     expect(isLongOrHardSession({ startMin: 0, durationMin: 20, rpe: 9 })).toBe(false);
     expect(isLongOrHardSession({ startMin: 0, durationMin: 0 })).toBe(false);
+  });
+});
+
+describe("dayKindFromRuns", () => {
+  it("is null without runs", () => expect(dayKindFromRuns([])).toBeNull());
+  it("long by duration", () => expect(dayKindFromRuns([{ startMin: 0, durationMin: 110 }])).toBe("long"));
+  it("long by distance", () => expect(dayKindFromRuns([{ startMin: 0, durationMin: 60, distanceKm: 16 }])).toBe("long"));
+  it("quality by RPE", () => expect(dayKindFromRuns([{ startMin: 0, durationMin: 45, distanceKm: 9, rpe: 8 }])).toBe("quality"));
+  it("easy otherwise", () => expect(dayKindFromRuns([{ startMin: 0, durationMin: 40, distanceKm: 6, rpe: 4 }])).toBe("easy"));
+  it("long wins over quality on the same day", () => {
+    expect(dayKindFromRuns([{ startMin: 0, durationMin: 40, rpe: 9 }, { startMin: 600, durationMin: 90 }])).toBe("long");
+  });
+  it("splits the shared rule without changing it", () => {
+    const s = { startMin: 0, durationMin: 40, rpe: 8 };
+    expect(isHardSession(s)).toBe(true);
+    expect(isLongSession(s)).toBe(false);
+    expect(isLongOrHardSession(s)).toBe(true);
   });
 });
 
