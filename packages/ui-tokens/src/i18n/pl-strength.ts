@@ -292,6 +292,15 @@ export const plStrength = {
     newNote: "Nowa",
     newNotes: { one: "{count} nowa notatka", few: "{count} nowe notatki", many: "{count} nowych notatek", other: "{count} nowej notatki" },
   },
+  tonnage: {
+    title: "Tonaż tygodniowo",
+    unit: "{value} t",
+    inProgress: "w toku",
+    weekTip: "Tydzień od {date}: {value} t",
+    weekTipCurrent: "Tydzień od {date} (w toku): {value} t",
+    weekNone: "Tydzień od {date}: bez treningu",
+    note: "Ostatnie 6 tygodni: ciężar × powtórzenia, w tonach. Bieżący tydzień jeszcze trwa.",
+  },
   volume: {
     title: "Objętość — 8 tygodni",
     sets: "Serie",

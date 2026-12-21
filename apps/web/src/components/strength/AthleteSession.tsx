@@ -51,6 +51,7 @@ import { Select } from "@/components/ui/Select";
 import { TextButton } from "@/components/ui/StepButton";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { readSeenReplies, writeSeenReplies } from "@/lib/strength-reply-seen";
+import { StrengthTonnageStrip } from "./StrengthTonnageStrip";
 import { strengthRepo } from "./data";
 
 const EDITOR_HREF = "/app/trener/silowy";
@@ -99,7 +100,7 @@ export function AthleteSession() {
     const v = new URLSearchParams(window.location.search).get("dzien");
     return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
   });
-  const { data, today, error, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  const { data, today, error, reload, loadedAt } = useLocalData(() => loadAll(programId), programId ?? "");
   const signedIn = useAccount().status === "signedIn";
   // Coach replies the athlete has already seen (this browser only); the rule is in @wydolni/core.
   const [seen, setSeen] = useState<SeenReplies>(() => (typeof window === "undefined" ? {} : readSeenReplies()));
@@ -181,6 +182,7 @@ export function AthleteSession() {
         <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
       )}
       {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
+      <StrengthTonnageStrip version={loadedAt} />
       {signedIn ? null : <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>}
       {chosen ? (
         <StrengthPrintWeek
