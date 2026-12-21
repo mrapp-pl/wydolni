@@ -66,3 +66,4 @@ export * from "./strength-program-title";
 export * from "./strength-import";
 export * from "./strength-export";
 export * from "./strength-week";
+export * from "./strength-blocks";
