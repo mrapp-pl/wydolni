@@ -15,6 +15,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 import { strengthRepo } from "./data";
+import { StrengthVolumeCard } from "./StrengthVolumeCard";
 
 type BadgeTone = "neutral" | "ok" | "warn" | "accent";
 const TONE_BADGE: Record<ExecutionTone, BadgeTone> = { pending: "neutral", ok: "ok", changed: "warn", skipped: "neutral" };
@@ -112,6 +113,7 @@ export function WeekExecutionScreen() {
           ))}
         </Card>
       ))}
+      <StrengthVolumeCard />
     </Screen>
   );
 }
