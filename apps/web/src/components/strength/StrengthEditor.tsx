@@ -293,6 +293,23 @@ function ProgramView({
     await run(() => repo.reorder(sessionId, [...next]));
   }
 
+  /** A spreadsheet-style row copy: the same prescription (no athlete records), placed right under the original. */
+  async function duplicate(sessionId: string, rowId: string) {
+    const items = loaded.sessions.find((s) => s.session.id === sessionId)?.items ?? [];
+    const src = items.find((i) => i.prescription.id === rowId)?.prescription;
+    if (!src) return;
+    await run(async () => {
+      const copy = await repo.addPrescription(sessionId, {
+        exercise: src.exercise, catalog_key: src.catalogKey ?? undefined, reps_text: src.repsText, sets: src.sets ?? undefined,
+        rir: src.rir, tempo: src.tempo, rest_text: src.restText, load_text: src.loadText,
+        coach_comment: src.coachComment, video_url: src.videoUrl, optional: src.optional,
+      });
+      const ids = items.map((i) => i.prescription.id);
+      ids.splice(ids.indexOf(rowId) + 1, 0, copy.id);
+      await repo.reorder(sessionId, ids);
+    });
+  }
+
   const nextLabel = (): string => {
     const used = new Set(sessions.map((s) => s.session.label));
     for (let c = 65; c < 91; c++) if (!used.has(String.fromCharCode(c))) return String.fromCharCode(c);
@@ -395,6 +412,7 @@ function ProgramView({
                 onPatch={onPatch}
                 onPaste={(rowId, text) => void paste(session.id, rowId, text)}
                 onMove={(rowId, d) => void move(session.id, rowId, d)}
+                onDuplicate={(rowId) => void duplicate(session.id, rowId)}
                 onRemove={(rowId) => void run(() => repo.removePrescription(rowId))}
               />
             ))}
