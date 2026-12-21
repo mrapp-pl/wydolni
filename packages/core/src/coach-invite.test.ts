@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  coachInviteAuthRedirect,
+  coachInvitePagePath,
   acceptingRole,
   afterAcceptPath,
   ALL_COACH_SCOPE_GROUPS,
@@ -100,5 +102,15 @@ describe("zgoda sportowca (0.1-beta, przed opinią prawnika)", () => {
 
   it("warunki trenera to TRN-WARUNKI-002 (te same co przy planie siłowym)", () => {
     expect(COACH_TERMS).toBe(STRENGTH_COACH_TERMS);
+  });
+});
+
+describe("powrót z e-maila zaproszenia", () => {
+  it("przez /auth/callback na stronę zaproszenia (ścieżka zakodowana w next)", () => {
+    const token = "a".repeat(64);
+    expect(coachInvitePagePath(token)).toBe(`/app/zaproszenie/${token}`);
+    expect(coachInviteAuthRedirect("https://www.wydolni.pl", token)).toBe(
+      `https://www.wydolni.pl/auth/callback?next=%2Fapp%2Fzaproszenie%2F${token}`,
+    );
   });
 });

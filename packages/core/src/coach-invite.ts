@@ -125,3 +125,13 @@ export const coachSharingConsentHash = (groups: readonly CoachScopeGroup[]): str
 
 /** Warunki trenera (TRN-WARUNKI-002) — te same co przy planie siłowym. */
 export const COACH_TERMS: CoachInviteText = STRENGTH_COACH_TERMS;
+
+/** Strona zaproszenia (token = 64 znaki hex, sprawdza go wołający). */
+export const coachInvitePagePath = (token: string): string => `/app/zaproszenie/${token}`;
+
+/**
+ * Powrót z e-maila „Zaproszenie do Wydolni” (Supabase Admin → inviteUserByEmail): przez /auth/callback (weryfikacja
+ * linku, sesja w ciasteczkach) z powrotem na stronę zaproszenia. `origin` tylko z zaufanej konfiguracji.
+ */
+export const coachInviteAuthRedirect = (origin: string, token: string): string =>
+  `${origin}/auth/callback?next=${encodeURIComponent(coachInvitePagePath(token))}`;

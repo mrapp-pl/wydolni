@@ -2,36 +2,39 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
-import { validateRegistration, type BirthYearProblem } from "@wydolni/core/account";
+import { trustedSiteOrigin, validateInviteSignup, type BirthYearProblem } from "@wydolni/core/account";
 import { todayLocal } from "@wydolni/core/calendar";
+import { coachInviteAuthRedirect } from "@wydolni/core/coach-invite";
 import { clientKey, createRateLimiter } from "@wydolni/core/rate-limit";
 import { isCoachInviteToken } from "@wydolni/core/strength-coach-invite";
 import { adminClient } from "@/lib/supabase/admin";
 import { coachInvitesEnabled } from "@/lib/supabase/config";
-import { serverClient } from "@/lib/supabase/server";
 
-export type InviteSignupError = "email" | "password" | "age" | "mismatch" | "exists" | "invalid" | "unavailable" | "rateLimited" | "generic" | "signIn";
+export type InviteSignupError = "email" | "age" | "mismatch" | "exists" | "invalid" | "unavailable" | "rateLimited" | "generic";
 
 export type InviteSignupState =
   | { status: "idle" }
   | {
       status: "error";
       errors: Partial<Record<InviteSignupError, true>> & { birthYear?: BirthYearProblem };
-      /** Tylko e-mail wraca do formularza; hasło i rok urodzenia nigdy. */
+      /** Tylko e-mail wraca do formularza; rok urodzenia nigdy. */
       email?: string;
     }
-  | { status: "created" };
+  /** Link wysłany; adres pokazujemy zamaskowany (jak w podglądzie zaproszenia). */
+  | { status: "sent"; emailMasked: string };
 
-// Zakładanie kont jest kosztowne i dotyka adresów e-mail: 5 prób na 10 minut na adres IP (klucza nie logujemy).
+// Wysyłka e-maila z kontem jest kosztowna i dotyka adresów: 5 prób na 10 minut na adres IP (klucza nie logujemy).
+// Dodatkowa warstwa — trwały limit zaproszeń jest w bazie (10 oczekujących, 20 na dobę na zapraszającego).
 const limiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 
 const FormSchema = z.object({
   token: z.string().refine(isCoachInviteToken),
   email: z.string().max(254),
-  password: z.string().max(1024),
   birthYear: z.string().max(8),
   ageConfirmed: z.string().max(8).nullable(),
 });
+
+const PreviewSchema = z.array(z.object({ valid: z.boolean(), email_masked: z.string().nullable() }));
 
 const fail = (errors: Extract<InviteSignupState, { status: "error" }>["errors"], email?: string): InviteSignupState => ({
   status: "error",
@@ -41,17 +44,17 @@ const fail = (errors: Extract<InviteSignupState, { status: "error" }>["errors"],
 
 /**
  * Konto z zaproszenia trenera (rejestracja ogólna zostaje zamknięta — REGISTRATION_ENABLED=false).
- * Fail-closed: bez flagi zaproszeń albo bez klucza serwisowego nic się nie dzieje. Kolejno: limit na adres IP →
- * walidacja (jak /rejestracja i /witaj: hasło, rok urodzenia, oświadczenie 16+) → ważność tokenu i zgodność
- * wpisanego adresu z zaproszeniem (funkcja w bazie, adres nie wraca do klienta) → konto przez Admin API
- * z potwierdzonym adresem i metadanymi wieku (trigger `handle_new_user` zapisuje je w profilu) → logowanie
- * (ciasteczka sesji). Przyjęcie zaproszenia robi już zalogowany użytkownik na tej samej stronie. Bez logów.
+ * Sam token NIE wystarcza: konto powstaje dopiero, gdy właściciel adresu kliknie link z e-maila (Supabase
+ * Admin → inviteUserByEmail; bez hasła i bez potwierdzania adresu po stronie serwera). Fail-closed: bez flagi,
+ * bez klucza serwisowego albo bez zaufanego adresu serwisu (NEXT_PUBLIC_SITE_URL) nic się nie dzieje.
+ * Kolejno: flaga → limit na IP → walidacja (adres, rok urodzenia, 16+) → ważność tokenu i zgodność adresu
+ * z zaproszeniem (funkcja w bazie, adres nie wraca do klienta) → e-mail z linkiem (powrót przez /auth/callback na
+ * stronę zaproszenia; tam /witaj z Regulaminem, potem przyjęcie). Bez logów.
  */
 export async function createInvitedAccount(_previous: InviteSignupState, form: FormData): Promise<InviteSignupState> {
   const parsedForm = FormSchema.safeParse({
     token: form.get("token"),
     email: form.get("email") ?? "",
-    password: form.get("password") ?? "",
     birthYear: form.get("birthYear") ?? "",
     ageConfirmed: form.get("ageConfirmed"),
   });
@@ -63,40 +66,40 @@ export async function createInvitedAccount(_previous: InviteSignupState, form: F
   }
   const input = parsedForm.data;
 
-  const checked = validateRegistration(
-    { email: input.email, password: input.password, birthYear: input.birthYear, ageConfirmed: input.ageConfirmed === "on" },
+  const checked = validateInviteSignup(
+    { email: input.email, birthYear: input.birthYear, ageConfirmed: input.ageConfirmed === "on" },
     Number(todayLocal().slice(0, 4)),
   );
   if (!checked.ok) return fail(checked.errors, typedEmail);
-  const { email, password, birthYear } = checked.value;
+  const { email, birthYear } = checked.value;
 
   const admin = adminClient();
-  if (!admin) return fail({ unavailable: true }, typedEmail);
+  const origin = trustedSiteOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+  if (!admin || !origin) return fail({ unavailable: true }, typedEmail);
 
   try {
-    const { data: preview, error: previewError } = await admin.rpc("coach_invite_preview", { p_token: input.token });
+    const { data: previewData, error: previewError } = await admin.rpc("coach_invite_preview", { p_token: input.token });
     if (previewError) return fail({ generic: true }, typedEmail);
-    if (!Array.isArray(preview) || preview[0]?.valid !== true) return fail({ invalid: true }, typedEmail);
+    const preview = PreviewSchema.safeParse(previewData);
+    const row = preview.success ? preview.data[0] : undefined;
+    if (!row?.valid || !row.email_masked) return fail({ invalid: true }, typedEmail);
     const { data: matches, error: matchError } = await admin.rpc("coach_invite_email_matches", { p_token: input.token, p_email: email });
     if (matchError) return fail({ generic: true }, typedEmail);
     if (matches !== true) return fail({ mismatch: true }, typedEmail);
 
-    const { error: createError } = await admin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { birth_year: String(birthYear), age_confirmed: "true" },
+    const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo: coachInviteAuthRedirect(origin, input.token),
+      data: { birth_year: String(birthYear), age_confirmed: "true" },
     });
-    if (createError) {
-      const exists = createError.code === "email_exists" || createError.code === "user_already_exists" || createError.status === 422;
-      return fail(exists ? { exists: true } : { generic: true }, typedEmail);
+    if (inviteError) {
+      // Tylko po kodzie GoTrue (np. weak_password czy inny 422 to nie „konto istnieje”).
+      if (inviteError.code === "email_exists" || inviteError.code === "user_already_exists") return fail({ exists: true }, typedEmail);
+      if (inviteError.code === "over_email_send_rate_limit" || inviteError.code === "over_request_rate_limit") {
+        return fail({ rateLimited: true }, typedEmail);
+      }
+      return fail({ generic: true }, typedEmail);
     }
-
-    const supabase = await serverClient();
-    if (!supabase) return fail({ signIn: true }, typedEmail);
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-    if (signInError) return fail({ signIn: true }, typedEmail);
-    return { status: "created" };
+    return { status: "sent", emailMasked: row.email_masked };
   } catch {
     return fail({ generic: true }, typedEmail);
   }

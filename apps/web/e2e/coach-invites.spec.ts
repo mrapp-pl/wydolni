@@ -1,4 +1,5 @@
 import { mkdirSync } from "node:fs";
+import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { ACCEPTANCE_DOCUMENTS, RECORDED_DOCUMENTS } from "@wydolni/core/legal-documents";
 import { expect, test, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
@@ -10,6 +11,10 @@ import { expect, test, type BrowserContext, type Locator, type Page, type Route 
 //   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54399 NEXT_PUBLIC_SUPABASE_ANON_KEY=e2e NEXT_PUBLIC_LOCAL_MODE=true
 //   NEXT_PUBLIC_COACH_INVITES_ENABLED=true
 // RLS and the RPCs themselves are covered by pgTAP (18_coach_invites_full), not here.
+// The "send link" test also needs the server action to reach a fake Supabase: build with
+//   NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3100, then run with E2E_INVITE_SERVER=1 and a dummy (never real) value
+//   of the server-only service key in the environment of `next start` (see .env.example);
+// the spec then answers the server's own calls from a tiny HTTP stand-in on the dummy Supabase port.
 // Screenshots (light, dark, 390 px) when INVITE_SHOTS=1, into INVITE_SHOTS_DIR or test-results/coach-invites/.
 const SUPABASE = "http://127.0.0.1:54399";
 const CONFIGURED = process.env.NEXT_PUBLIC_SUPABASE_URL === SUPABASE && process.env.NEXT_PUBLIC_COACH_INVITES_ENABLED === "true";
@@ -19,6 +24,7 @@ const SHOTS = process.env.INVITE_SHOTS === "1";
 const COACH = "00000000-0000-4000-8000-0000000000c0";
 const ANNA = "00000000-0000-4000-8000-0000000000a1";
 const TOKEN = "a".repeat(64);
+const SERVER_SIDE = process.env.E2E_INVITE_SERVER === "1";
 const FULL = ["activities", "plan_read", "plan_write", "zones_read", "races_read", "wellness_read", "strength_read", "strength_write", "nutrition_read"];
 
 test.skip(!CONFIGURED, "needs the web build with the dummy Supabase URL and the invite flag (see the header of this file)");
@@ -172,9 +178,73 @@ test("accept page, signed out: masked address, create-account form and log-in li
   await expect(page).toHaveURL(new RegExp(`/app/zaproszenie/${TOKEN}$`));
   await expect(page.getByText("Marek Trener zaprasza Cię jako podopiecznego.")).toBeVisible();
   await expect(page.getByText("Zaproszenie jest dla adresu a***@e***.test.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Załóż konto" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Wyślij link" })).toBeVisible();
+  await expect(page.getByLabel(/Hasło/)).toHaveCount(0);
   await noHorizontalScroll(page);
   await shot(page, "accept-signed-out");
+});
+
+test.describe("accept page, signed out: the link goes by e-mail (mailbox proof), no password, no confirmed account", () => {
+  test.skip(!SERVER_SIDE, "needs E2E_INVITE_SERVER=1, a dummy service key and a build with NEXT_PUBLIC_SITE_URL (see the header)");
+  const seen: { method: string; path: string; body: unknown }[] = [];
+  let server: Server;
+
+  test.beforeAll(async () => {
+    // The server action talks to Supabase from Node (not the browser), so Playwright routes do not see it.
+    server = createServer((req, res) => {
+      let raw = "";
+      req.on("data", (chunk: Buffer) => (raw += chunk.toString()));
+      req.on("end", () => {
+        const path = req.url ?? "";
+        seen.push({ method: req.method ?? "", path, body: raw ? (JSON.parse(raw) as unknown) : null });
+        res.setHeader("content-type", "application/json");
+        if (path.startsWith("/rest/v1/rpc/coach_invite_preview")) return res.end(JSON.stringify(preview("coach_invites_athlete")()));
+        if (path.startsWith("/rest/v1/rpc/coach_invite_email_matches")) return res.end("true");
+        if (path.startsWith("/auth/v1/invite")) return res.end(JSON.stringify({ id: "00000000-0000-4000-8000-0000000000b1", email: "anna@example.test" }));
+        res.statusCode = 404;
+        res.end("{}");
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(54399, "127.0.0.1", resolve));
+  });
+  test.afterAll(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  test("send link → check your inbox with the masked address", async ({ page, context }) => {
+    await installFakeSupabase(context, seed(), { coach_invite_preview: preview("coach_invites_athlete") }, [], { id: ANNA, email: "anna@example.test" });
+    await page.goto(`/app/zaproszenie/${TOKEN}`);
+    await page.getByLabel(/Adres e-mail z zaproszenia/).fill("anna@example.test");
+    await page.getByLabel(/Rok urodzenia/).fill("1992");
+    await page.getByRole("checkbox", { name: /16 lat/ }).check();
+    await page.getByRole("button", { name: "Wyślij link" }).click();
+    await expect(page.getByText("Sprawdź skrzynkę")).toBeVisible();
+    await expect(page.getByText("Wysłaliśmy link na adres a***@e***.test.", { exact: false })).toBeVisible();
+
+    const invite = seen.find((r) => r.path.startsWith("/auth/v1/invite"));
+    expect(invite?.method).toBe("POST");
+    const redirect = new URL(invite?.path ?? "", "http://x").searchParams.get("redirect_to") ?? "";
+    expect(redirect).toMatch(new RegExp(`/auth/callback\\?next=%2Fapp%2Fzaproszenie%2F${TOKEN}$`));
+    expect(JSON.stringify(invite?.body)).not.toMatch(/password|email_confirm/);
+    expect(seen.some((r) => r.path.startsWith("/auth/v1/admin/users") || r.path.startsWith("/auth/v1/token"))).toBe(false);
+    await noHorizontalScroll(page);
+    await shot(page, "accept-check-inbox");
+    if (SHOTS) {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.screenshot({ path: join(OUT, "accept-check-inbox--1280.png"), fullPage: true });
+    }
+  });
+});
+
+test("accept page, signed in without onboarding: /witaj first, then back to the invite", async ({ page, context }) => {
+  const NEW = "00000000-0000-4000-8000-0000000000b2";
+  const db = seed();
+  db.profiles.push({ id: NEW, display_name: null, birth_year: null, age_confirmed_at: null, user_type: null, modules: null });
+  db.legal_events = [];
+  await installFakeSupabase(context, db, { coach_invite_preview: preview("coach_invites_athlete") }, [], { id: NEW, email: "nowy@example.test" });
+  await signIn(context, NEW, "nowy@example.test", ["running"]);
+  await page.goto(`/app/zaproszenie/${TOKEN}`);
+  await expect(page).toHaveURL(new RegExp(`/witaj\\?dalej=${encodeURIComponent(`/app/zaproszenie/${TOKEN}`)}$`));
 });
 
 test("accept page, signed in as the athlete: scope from the coach's proposal and consent", async ({ page, context }) => {

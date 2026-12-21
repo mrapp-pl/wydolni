@@ -11,6 +11,8 @@
 -- Osoba zaproszona może nie mieć konta: anon dostaje tylko podgląd (coach_invite_preview: ważne?/kierunek/adres
 -- zamaskowany/imię zapraszającego). Zgodność wpisanego adresu sprawdza tylko serwer (coach_invite_email_matches,
 -- wyłącznie service_role). Ogólne RPC create_coach_invite / accept_coach_invite zostają zamknięte dla klienta.
+-- Limity: 10 oczekujących i 20 nowych zaproszeń na dobę na zapraszającego (trwale w bazie, niezależnie od limitu na IP).
+-- Klient może tylko ZAWĘZIĆ zakres (zmiana uprawnień poza zawężeniem wymaga nowego zaproszenia i nowej zgody).
 -- Rollback: supabase/rollback/20261221090100_coach_invites_full.down.sql.
 
 -- ============================================================================
@@ -32,7 +34,11 @@ alter table public.coach_links
       else coach_id is not null
     end
   ),
-  add constraint coach_links_active_has_athlete check (status <> 'active' or athlete_id is not null);
+  add constraint coach_links_active_has_athlete check (status <> 'active' or athlete_id is not null),
+  -- Oczekujące zaproszenie od trenera nie ma jeszcze sportowca (ustawia go dopiero accept_invite_as_athlete).
+  add constraint coach_links_coach_sent_pending_no_athlete check (
+    direction <> 'coach_invites_athlete' or status <> 'pending' or athlete_id is null
+  );
 
 -- athlete_id był niezmienny (forbid_column_changes); teraz wolno go ustawić raz (null → sportowiec) — robi to tylko
 -- accept_invite_as_athlete (klientowi zmianę athlete_id blokuje dalej guard_coach_link_update). Kierunek niezmienny.
@@ -100,6 +106,102 @@ begin
 end;
 $$;
 
+-- Zakres zmienia klient tylko w dół: sportowiec (athlete_id) może ZAWĘZIĆ uprawnienia aktywnego albo oczekującego
+-- połączenia (new <@ old). Poszerzenie = nowe zaproszenie z nową zgodą (legal_events). Oczekujące zaproszenie od
+-- trenera (athlete_id puste) ma zakres-propozycję — nikt go nie zmienia (trener może je tylko cofnąć).
+-- Reszta bez zmian względem 20261103180000_security_hardening (pola serwera, tylko odwołanie statusu).
+create or replace function private.guard_coach_link_update()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if not private.is_client_role() then
+    return new;
+  end if;
+  if (new.athlete_id, new.coach_id, new.invited_email, new.invite_token_hash, new.expires_at, new.accepted_at, new.revoked_at)
+     is distinct from
+     (old.athlete_id, old.coach_id, old.invited_email, old.invite_token_hash, old.expires_at, old.accepted_at, old.revoked_at) then
+    raise exception 'coach link fields are managed by the server' using errcode = '42501';
+  end if;
+  if new.status is distinct from old.status then
+    if new.status <> 'revoked' or old.status = 'revoked' then
+      raise exception 'coach link can only be revoked' using errcode = '42501';
+    end if;
+    new.revoked_at := now();
+    new.invite_token_hash := null;
+  end if;
+  if new.permissions is distinct from old.permissions then
+    if old.athlete_id is null or auth.uid() is distinct from old.athlete_id then
+      raise exception 'only the athlete changes coach permissions' using errcode = '42501';
+    end if;
+    if new.permissions is null or not (new.permissions <@ old.permissions) then
+      raise exception 'coach permissions can only be narrowed; widening needs a new invite and consent' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+-- Limit dobowy zaproszeń zapraszającego (sportowiec → trener i trener → sportowiec razem): trwały, w bazie.
+create function private.coach_invites_last_day(p_uid uuid)
+returns integer
+language sql
+stable
+set search_path = ''
+as $$
+  select count(*)::int from public.coach_links cl
+  where cl.created_at > now() - interval '24 hours'
+    and ((cl.direction = 'athlete_invites_coach' and cl.athlete_id = p_uid)
+      or (cl.direction = 'coach_invites_athlete' and cl.coach_id = p_uid));
+$$;
+revoke all on function private.coach_invites_last_day(uuid) from public, anon, authenticated;
+
+-- create_coach_invite (zamknięte dla klienta; wołają je invite_coach i create_strength_coach_invite): jak w
+-- 20261102120000_initial_schema, plus adres ≤ 254 znaki i limit 20 zaproszeń na dobę.
+create or replace function public.create_coach_invite(
+  p_email text,
+  p_permissions public.coach_permission[] default '{activities,plan_read,plan_write,zones_read,races_read}'
+)
+returns table (link_id uuid, token text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_email text := lower(trim(p_email));
+  v_token text;
+  v_id uuid;
+begin
+  if v_uid is null or not private.age_verified() then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+$' or char_length(v_email) > 254 then
+    raise exception 'invalid email' using errcode = '22023';
+  end if;
+  if v_email = lower(coalesce(auth.jwt() ->> 'email', '')) then
+    raise exception 'cannot invite yourself' using errcode = '22023';
+  end if;
+  if (select count(*) from public.coach_links cl
+      where cl.athlete_id = v_uid and cl.status = 'pending' and cl.expires_at > now()) >= 10 then
+    raise exception 'too many pending invites' using errcode = '54000';
+  end if;
+  if private.coach_invites_last_day(v_uid) >= 20 then
+    raise exception 'too many invites today' using errcode = '54000';
+  end if;
+
+  -- 2 × uuid v4 = 244 bity losowości (pg_strong_random); w bazie tylko skrót.
+  v_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  insert into public.coach_links (athlete_id, invited_email, invite_token_hash, permissions, expires_at)
+  values (v_uid, v_email, encode(sha256(convert_to(v_token, 'UTF8')), 'hex'),
+          coalesce(p_permissions, '{}'), now() + interval '7 days')
+  returning id into v_id;
+
+  return query select v_id, v_token;
+end;
+$$;
+
 -- ============================================================================
 -- 2. Dieta dla trenera: tylko odczyt, tylko z jawnym nutrition_read (dane zdrowotne, art. 9 — zgoda sportowca)
 -- ============================================================================
@@ -145,14 +247,20 @@ as $$
   from (select array(select distinct x from unnest(p) x where x is not null order by x) as s) v;
 $$;
 
--- Wersja (≤ 40 znaków) i SHA-256 pokazanej treści (zgody sportowca albo warunków trenera).
-create function private.valid_text_proof(p_version text, p_hash text)
+-- Dowód pokazanej treści: wersja z listy dozwolonych (tylko teksty, które aplikacja dziś pokazuje) i SHA-256.
+-- Nowa wersja tekstu w @wydolni/core/coach-invite albo strength-coach-invite = nowa migracja z nową wersją tutaj.
+--   athlete_consent: zgoda sportowca (ZGODA-TRENER-PELNA, robocza 0.1-beta przed opinią prawnika),
+--   coach_terms:     warunki trenera (TRN-WARUNKI-002).
+create function private.valid_text_proof(p_kind text, p_version text, p_hash text)
 returns boolean
 language sql
 immutable
 set search_path = ''
 as $$
-  select coalesce(btrim(p_version), '') <> '' and char_length(p_version) <= 40
+  select coalesce(case p_kind
+      when 'athlete_consent' then p_version = any (array['ZGODA-TRENER-PELNA@0.1-beta'])
+      when 'coach_terms' then p_version = any (array['TRN-WARUNKI-002@0.1'])
+    end, false)
     and lower(coalesce(p_hash, '')) ~ '^[0-9a-f]{64}$';
 $$;
 
@@ -181,7 +289,7 @@ as $$
 $$;
 
 revoke all on function private.coach_scope(public.coach_permission[]) from public, anon, authenticated;
-revoke all on function private.valid_text_proof(text, text) from public, anon, authenticated;
+revoke all on function private.valid_text_proof(text, text, text) from public, anon, authenticated;
 revoke all on function private.mask_email(text) from public, anon, authenticated;
 revoke all on function private.coach_invite_token_hash(text) from public, anon, authenticated;
 
@@ -208,18 +316,18 @@ begin
   if auth.uid() is null or not private.age_verified() then
     raise exception 'not allowed' using errcode = '42501';
   end if;
-  if not private.valid_text_proof(p_consent_version, p_consent_hash) then
+  if not private.valid_text_proof('athlete_consent', p_consent_version, p_consent_hash) then
     raise exception 'sharing consent not confirmed' using errcode = '22023';
   end if;
   if v_scope is null then
     raise exception 'invalid scope' using errcode = '22023';
   end if;
 
-  -- Adres, „nie samego siebie”, limit 10 oczekujących i token (SHA-256 w bazie) — jak w create_coach_invite.
+  -- Adres, „nie samego siebie”, limity (10 oczekujących, 20 na dobę) i token (SHA-256 w bazie) — jak w create_coach_invite.
   select i.link_id, i.token into v_id, v_token from public.create_coach_invite(p_email, v_scope) i;
 
   insert into public.legal_events (user_id, event_type, document_version, document_hash, metadata)
-  values (auth.uid(), 'coach_sharing_consented', btrim(p_consent_version), lower(p_consent_hash),
+  values (auth.uid(), 'coach_sharing_consented', p_consent_version, lower(p_consent_hash),
           jsonb_build_object('coach_link_id', v_id, 'permissions', to_jsonb(v_scope::text[]),
                              'direction', 'athlete_invites_coach'));
 
@@ -254,7 +362,7 @@ begin
   if v_uid is null or not private.age_verified() then
     raise exception 'not allowed' using errcode = '42501';
   end if;
-  if not private.valid_text_proof(p_terms_version, p_terms_hash) then
+  if not private.valid_text_proof('coach_terms', p_terms_version, p_terms_hash) then
     raise exception 'coach terms not confirmed' using errcode = '22023';
   end if;
   if v_scope is null then
@@ -271,6 +379,9 @@ begin
         and cl.status = 'pending' and cl.expires_at > now()) >= 10 then
     raise exception 'too many pending invites' using errcode = '54000';
   end if;
+  if private.coach_invites_last_day(v_uid) >= 20 then
+    raise exception 'too many invites today' using errcode = '54000';
+  end if;
 
   -- 2 × uuid v4 = 244 bity losowości; w bazie tylko skrót.
   v_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
@@ -280,7 +391,7 @@ begin
   returning id into v_id;
 
   insert into public.legal_events (user_id, event_type, document_version, document_hash, metadata)
-  values (v_uid, 'coach_terms_confirmed', btrim(p_terms_version), lower(p_terms_hash),
+  values (v_uid, 'coach_terms_confirmed', p_terms_version, lower(p_terms_hash),
           jsonb_build_object('coach_link_id', v_id, 'direction', 'coach_invites_athlete'));
 
   return query select v_id, v_token;
@@ -308,7 +419,7 @@ begin
   if v_uid is null or not private.age_verified() then
     raise exception 'not allowed' using errcode = '42501';
   end if;
-  if not private.valid_text_proof(p_terms_version, p_terms_hash) then
+  if not private.valid_text_proof('coach_terms', p_terms_version, p_terms_hash) then
     raise exception 'coach terms not confirmed' using errcode = '22023';
   end if;
 
@@ -334,7 +445,7 @@ begin
   where id = v_link.id;
 
   insert into public.legal_events (user_id, event_type, document_version, document_hash, metadata)
-  values (v_uid, 'coach_terms_confirmed', btrim(p_terms_version), lower(p_terms_hash),
+  values (v_uid, 'coach_terms_confirmed', p_terms_version, lower(p_terms_hash),
           jsonb_build_object('coach_link_id', v_link.id, 'direction', 'athlete_invites_coach'));
 
   return v_link.id;
@@ -363,7 +474,7 @@ begin
   if v_uid is null or not private.age_verified() then
     raise exception 'not allowed' using errcode = '42501';
   end if;
-  if not private.valid_text_proof(p_consent_version, p_consent_hash) then
+  if not private.valid_text_proof('athlete_consent', p_consent_version, p_consent_hash) then
     raise exception 'sharing consent not confirmed' using errcode = '22023';
   end if;
 
@@ -391,7 +502,7 @@ begin
   where id = v_link.id;
 
   insert into public.legal_events (user_id, event_type, document_version, document_hash, metadata)
-  values (v_uid, 'coach_sharing_consented', btrim(p_consent_version), lower(p_consent_hash),
+  values (v_uid, 'coach_sharing_consented', p_consent_version, lower(p_consent_hash),
           jsonb_build_object('coach_link_id', v_link.id, 'permissions', to_jsonb(v_scope::text[]),
                              'direction', 'coach_invites_athlete'));
 

@@ -7,35 +7,40 @@ import { AuthMessage, TextLink } from "@/components/auth/AuthCard";
 import { Checkbox } from "@/components/plan/ui";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 
 const initial: InviteSignupState = { status: "idle" };
 
 /**
- * „Nie mam konta” na stronie zaproszenia: adres z zaproszenia (wpisany w całości — porównuje serwer), hasło,
- * rok urodzenia i oświadczenie 16+ jak w /witaj. Po założeniu konta serwer loguje; pełne przeładowanie strony
- * pokazuje krok przyjęcia (sesja z ciasteczek). `action` tylko do testów.
+ * „Nie mam konta” na stronie zaproszenia: adres z zaproszenia (wpisany w całości — porównuje serwer), rok urodzenia
+ * i oświadczenie 16+ jak w /witaj. Serwer wysyła e-mail z linkiem (bez hasła); konto powstaje po kliknięciu, a link
+ * wraca na tę stronę. Potem „Sprawdź skrzynkę” z zamaskowanym adresem. `action` i `initialState` tylko do testów.
  */
 export function InviteSignupForm({
   token,
   action: serverAction = createInvitedAccount,
+  initialState = initial,
 }: {
   token: string;
   action?: (previous: InviteSignupState, form: FormData) => Promise<InviteSignupState>;
+  initialState?: InviteSignupState;
 }) {
-  const [state, action, pending] = useActionState(serverAction, initial);
+  const [state, action, pending] = useActionState(serverAction, initialState);
   const errors = state.status === "error" ? state.errors : {};
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state.status === "error") formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-    if (state.status === "created") window.location.reload();
   }, [state]);
 
-  if (state.status === "created") {
+  if (state.status === "sent") {
     return (
-      <p role="status" className="text-md text-ink">
-        {t("coachInvite.accept.create.created")}
-      </p>
+      <div className="flex flex-col gap-2">
+        <Notice tone="ok" title={t("coachInvite.accept.create.sentTitle")}>
+          {t("coachInvite.accept.create.sent", { email: state.emailMasked })}
+        </Notice>
+        <p className="text-sm text-muted">{t("coachInvite.accept.create.sentHint")}</p>
+      </div>
     );
   }
 
@@ -50,9 +55,7 @@ export function InviteSignupForm({
       ? "coachInvite.accept.create.errors.invalid"
       : errors.unavailable
         ? "coachInvite.accept.create.errors.unavailable"
-        : errors.signIn
-          ? "coachInvite.accept.create.errors.signIn"
-          : errors.rateLimited
+        : errors.rateLimited
             ? "auth.login.rateLimited"
             : errors.generic
               ? "auth.register.errors.generic"
@@ -71,17 +74,6 @@ export function InviteSignupForm({
         required
         marker="required"
         error={emailError}
-      />
-      <Field
-        label={t("auth.fields.password")}
-        type="password"
-        reveal
-        name="password"
-        autoComplete="new-password"
-        required
-        marker="required"
-        hint={t("auth.fields.passwordHint")}
-        error={errors.password ? t("auth.register.errors.password") : undefined}
       />
       <Field
         label={t("auth.fields.birthYear")}

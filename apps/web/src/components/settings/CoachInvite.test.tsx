@@ -256,6 +256,16 @@ describe("strona przyjęcia", () => {
     expect(action).toHaveBeenCalledTimes(1);
     expect(host.textContent).toContain("To nie jest adres z zaproszenia.");
   });
+
+  it("formularz konta: bez pola hasła; po wysyłce „Sprawdź skrzynkę” z zamaskowanym adresem", async () => {
+    const action = vi.fn(async (): Promise<InviteSignupState> => ({ status: "sent", emailMasked: "z***@e***.pl" }));
+    const host = await mount(<InviteSignupForm token={"b".repeat(64)} action={action} />);
+    expect(host.querySelector('input[type="password"], input[name="password"]')).toBeNull();
+    await act(async () => host.querySelector("form")!.requestSubmit());
+    expect(host.textContent).toContain("Sprawdź skrzynkę");
+    expect(host.textContent).toContain("Wysłaliśmy link na adres z***@e***.pl.");
+    expect(host.querySelector("form")).toBeNull();
+  });
 });
 
 describe("dostępność (axe, serious/critical)", () => {
@@ -272,6 +282,7 @@ describe("dostępność (axe, serious/critical)", () => {
     ["„Zaproś podopiecznego”", <InviteAthletePanel key="b" repo={repo} origin="https://wydolni.pl" now={NOW} />],
     ["strona przyjęcia bez konta", <InviteSignedOut key="c" token={"a".repeat(64)} preview={{ direction: "athlete_invites_coach", emailMasked: "t***@e***.pl", inviterName: "Ola" }} />],
     ["przyjęcie: trener", <CoachInviteAcceptForm key="d" repo={repo} token={"a".repeat(64)} invite={invite("athlete_invites_coach")} />],
+    ["„Sprawdź skrzynkę” po wysyłce linku", <InviteSignupForm key="f" token={"a".repeat(64)} initialState={{ status: "sent", emailMasked: "t***@e***.pl" }} />],
     ["przyjęcie: sportowiec", <CoachInviteAcceptForm key="e" repo={repo} token={"a".repeat(64)} invite={invite("coach_invites_athlete")} />],
   ];
   it.each(cases)("%s", async (_name, element) => {
