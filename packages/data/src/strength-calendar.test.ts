@@ -5,7 +5,7 @@ import { createStrengthRepo } from "./strength";
 import { planRangeToIcs } from "./plan-ics";
 import type { PlanDayRow } from "./plan";
 import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
-import { strengthCalendarDays, strengthDatedSessions, strengthIcsEvents } from "./strength-calendar";
+import { strengthCalendarDays, strengthDatedSessions, strengthIcsEvents, strengthLoadIn } from "./strength-calendar";
 
 async function seeded() {
   const store = memoryStore();
@@ -47,6 +47,24 @@ describe("strengthCalendarDays (#2024)", () => {
     expect(calendarTrainingFacts("2026-12-10", [], [], [{ day: "2026-12-10", done: false }])).toMatchObject({ trainingPlanned: true, trained: false });
     expect(calendarTrainingFacts("2026-12-10", [], [], [{ day: "2026-12-10", done: true }])).toMatchObject({ trainingPlanned: true, trained: true });
     expect(calendarTrainingFacts("2026-12-11", [], [], [{ day: "2026-12-10", done: true }])).toMatchObject({ trainingPlanned: false, trained: false });
+  });
+});
+
+describe("strengthLoadIn (#2100)", () => {
+  it("returns estimated strength load rows for sessions trained inside the range", async () => {
+    const { store, repo, hip } = await seeded();
+    await repo.logSet(hip.id, { set_no: 1 });
+    await repo.logSet(hip.id, { set_no: 2 });
+    const rows = await strengthLoadIn(store, "2026-11-25", "2026-12-14");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ date: "2026-12-01", sport: "strength", rpe: null });
+    expect(rows[0]?.durationS).toBeGreaterThan(0);
+    expect(await strengthLoadIn(store, "2026-12-02", "2026-12-14")).toEqual([]);
+  });
+
+  it("is empty when nothing was logged", async () => {
+    const { store } = await seeded();
+    expect(await strengthLoadIn(store, "2026-11-01", "2027-01-31")).toEqual([]);
   });
 });
 
