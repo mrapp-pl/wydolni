@@ -76,7 +76,7 @@ async function parseFitOnServer(input: ImportInput): Promise<ParsedActivity> {
     headers: { "Content-Type": "application/octet-stream" },
     body: new Blob([input.bytes as BlobPart]),
   });
-  // Limit serwera (20 plików FIT na minutę): import wielu plików czeka tyle, ile każe nagłówek Retry-After.
+  // Limit serwera (FIT: 200 na minutę na konto, 20 bez logowania): import wielu plików czeka tyle, ile każe nagłówek Retry-After.
   if (res.status === 429) throw new RateLimitedError(retryAfterSeconds(res.headers.get("Retry-After"), Date.now()));
   const body = (await res.json()) as ParsedActivity | { error: ActivityParseErrorCode };
   if ("error" in body) throw new ActivityParseError(body.error);
