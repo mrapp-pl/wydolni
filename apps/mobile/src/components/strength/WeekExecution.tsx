@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { router } from "expo-router";
 import { View } from "react-native";
-import { formatKg, formatLoad, formatPrescription, executionRows, weekExecutionSummary, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
+import { formatKg, formatLoad, formatPrescription, executionRows, weekExecutionSummary, tonnageByWeek, weekStripUnit, lighterWeeks, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -13,8 +14,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Screen } from "@/components/ui/Screen";
+import { TextLink } from "@/components/ui/TextLink";
 import { useAppTheme } from "@/theme";
 import { strengthRepo } from "./data";
+import { StrengthVolumeCard } from "./StrengthVolumeCard";
 
 type BadgeTone = "neutral" | "ok" | "warn" | "accent";
 const TONE_BADGE: Record<ExecutionTone, BadgeTone> = { pending: "neutral", ok: "ok", changed: "warn", skipped: "neutral" };
@@ -64,7 +67,13 @@ export function WeekExecutionScreen() {
   if (failed) return <Screen><LoadErrorState onRetry={reload} /></Screen>;
   if (data === null) return <Screen><LoadingState label={t("strength.execution.loading")} /></Screen>;
   if (data.program === null) {
-    return <Screen><EmptyState icon="plan" variant="page" title={t("strength.execution.emptyTitle")} text={t("strength.execution.emptyText")} /></Screen>;
+    // No active plan is the main case for bringing in past history, so the import link is here too.
+    return (
+      <Screen>
+        <EmptyState icon="plan" variant="page" title={t("strength.execution.emptyTitle")} text={t("strength.execution.emptyText")} />
+        <TextLink label={t("strength.history.title")} onPress={() => router.push("/silownia-historia")} underline />
+      </Screen>
+    );
   }
   const loaded = data.program;
   const weeks = [...new Set(loaded.sessions.map((s) => s.session.week))].sort((a, b) => a - b);
@@ -73,10 +82,15 @@ export function WeekExecutionScreen() {
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
   const summary = weekExecutionSummary(sessions);
   const anyLog = sessions.some((s) => s.items.some((i) => i.log !== null));
+  const volumes = tonnageByWeek(weeks.map((n) => ({ week: n, sessions: loaded.sessions.filter((s) => s.session.week === n) })));
+  const unit = weekStripUnit(volumes);
+  const lighter = lighterWeeks(volumes);
+  const currentLighter = lighter[volumes.findIndex((v) => v.week === current)] ?? null;
 
   return (
     <Screen>
       <AppText tone="muted">{t("strength.mobile.weekLead")}</AppText>
+      <TextLink label={t("strength.history.title")} onPress={() => router.push("/silownia-historia")} underline />
       {data.programs.length > 1 ? (
         <Chips
           label={t("strength.athlete.programs")}
@@ -93,8 +107,24 @@ export function WeekExecutionScreen() {
         value={String(current)}
         onChange={(v) => setWeek(Number(v))}
       />
+      {volumes.length > 1 ? (
+        <Card>
+          <AppText variant="title">{t("strength.execution.stripTitle")}</AppText>
+          {volumes.map((v, i) => {
+            const pct = lighter[i];
+            const text = unit === "kg"
+              ? t("strength.execution.stripKg", { n: v.week, done: Math.round(v.done.tonnageKg), planned: Math.round(v.planned.tonnageKg) })
+              : t("strength.execution.stripSets", { n: v.week, done: v.done.sets, planned: v.planned.sets });
+            return (
+              <AppText key={v.week} variant={v.week === current ? "label" : undefined}>
+                {text}{pct !== null && pct !== undefined ? ` · ${t("strength.execution.lighter", { pct })}` : ""}
+              </AppText>
+            );
+          })}
+        </Card>
+      ) : null}
       <Card>
-        <AppText variant="title">{t("strength.execution.summaryTitle", { n: current })}</AppText>
+        <AppText variant="title">{t("strength.execution.summaryTitle", { n: current })}{currentLighter !== null ? ` — ${t("strength.execution.lighter", { pct: currentLighter })}` : ""}</AppText>
         <AppText>{t("strength.execution.sessionsDone", { done: summary.sessionsDone, total: summary.sessions })}</AppText>
         <AppText>{t("strength.execution.setsDone", { done: summary.done.sets, planned: summary.planned.sets })}</AppText>
         {summary.planned.tonnageKg > 0 ? (
@@ -112,6 +142,7 @@ export function WeekExecutionScreen() {
           ))}
         </Card>
       ))}
+      <StrengthVolumeCard />
     </Screen>
   );
 }

@@ -14,6 +14,7 @@ import { borderWidth, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Chips } from "@/components/nutrition/parts";
 import { useLocalData } from "@/components/plan/data";
+import { useAccount } from "@/lib/account";
 import { AppText } from "@/components/ui/AppText";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -87,6 +88,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
   useEffect(() => { void readSeenReplies().then((s) => { setSeenAtOpen(s); setSeen(s); }); }, []);
   const toast = useToast();
   const { data, today, failed, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  const signedIn = useAccount().status === "signedIn";
   const { height: windowHeight } = useWindowDimensions();
   const scrollRef = useRef<ScreenHandle>(null);
   const scrollY = useRef(0);
@@ -169,7 +171,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         ) : null}
         {chosen ? <Button variant="secondary" label={t("strength.picker.open")} onPress={() => setPicking(true)} /> : null}
         {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
-        <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>
+        {signedIn ? null : <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>}
         <TextLink label={t("strength.mobile.weekEntry")} onPress={() => router.push("/silownia-tydzien")} underline />
         <AppText variant="caption" tone="muted">{t("strength.mobile.webEditor")}</AppText>
         {rest ? <View style={{ height: space.xxl * 3 }} /> : null}
@@ -296,9 +298,13 @@ function SessionView({ items, history, reload, startRest, nextNode, seen, seenAt
   }
   return (
     <NextSetContext.Provider value={{ key: nextKey, node: nextNode }}>
-      <ProgressMeter domain="move" value={progress.finished} target={Math.max(1, progress.total)} label={label}>
+      {progress.total === 0 ? (
+        <AppText variant="label">{t("strength.athlete.onlyOptional")}</AppText>
+      ) : (
+      <ProgressMeter domain="move" value={progress.finished} target={progress.total} label={label}>
         <AppText variant="label">{label}</AppText>
       </ProgressMeter>
+      )}
       {progress.complete ? <Notice><AppText>{t("strength.athlete.complete")}</AppText></Notice> : null}
       {items.map((item) => (
         <ExerciseCard key={item.prescription.id} item={item} history={history} reload={reload} startRest={startRest} replyIsNew={freshIds?.has(item.prescription.id) ?? false} />

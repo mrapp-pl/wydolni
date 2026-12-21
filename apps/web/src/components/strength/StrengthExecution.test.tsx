@@ -98,6 +98,31 @@ describe("StrengthExecution (#2021)", () => {
     expect(host.textContent).not.toContain("Odpowiedź zapisana.");
   });
 
+  it("pasek tygodni: kg z etykietą lżejszego tygodnia (#2228)", async () => {
+    const repo = strengthRepo();
+    const program = await repo.createProgram({ title: "Blok", weeks: 2 });
+    for (const [week, load] of [[1, "100kg"], [2, "50kg"]] as const) {
+      const session = await repo.addSession(program.id, week, "A");
+      await repo.addPrescription(session.id, { exercise: "przysiad", reps_text: "10", sets: 2, rir: "rir2", load_text: load });
+    }
+    const text = (await render()).textContent ?? "";
+    expect(text).toContain("Tydzień 1: 0 z 2000 kg");
+    expect(text).toContain("Tydzień 2: 0 z 1000 kg");
+    expect(text).toContain("lżejszy tydzień (−50\u00a0% planu)");
+  });
+
+  it("pasek tygodni: serie, gdy plan bez ciężarów (#2232)", async () => {
+    const repo = strengthRepo();
+    const program = await repo.createProgram({ title: "Własna masa", weeks: 2 });
+    for (const week of [1, 2]) {
+      const session = await repo.addSession(program.id, week, "A");
+      await repo.addPrescription(session.id, { exercise: "pompki", reps_text: "10", sets: 3, rir: "rir2", load_text: "" });
+    }
+    const text = (await render()).textContent ?? "";
+    expect(text).toContain("Tydzień 1: 0 z 3 serii");
+    expect(text).not.toContain("lżejszy tydzień");
+  });
+
   describe("nowe notatki dla trenera (#2091)", () => {
     const marker = (host: HTMLElement) => [...host.querySelectorAll("span")].filter((x) => x.textContent === "Nowa").length;
 
