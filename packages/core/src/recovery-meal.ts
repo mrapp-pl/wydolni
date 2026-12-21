@@ -61,12 +61,34 @@ export interface RecoveryMealNote {
 
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
-export function isLongOrHardSession(s: RecoverySession): boolean {
+/** Long by duration or distance (the `long` day kind). */
+export function isLongSession(s: RecoverySession): boolean {
   const C = RECOVERY_MEAL;
   if (!finite(s.durationMin) || s.durationMin <= 0) return false;
   if (s.durationMin >= C.longMin) return true;
-  if (finite(s.distanceKm) && s.distanceKm >= C.longKm) return true;
+  return finite(s.distanceKm) && s.distanceKm >= C.longKm;
+}
+
+/** Hard by perceived effort over at least `hardMinMin` minutes (the `quality` day kind). */
+export function isHardSession(s: RecoverySession): boolean {
+  const C = RECOVERY_MEAL;
+  if (!finite(s.durationMin) || s.durationMin <= 0) return false;
   return finite(s.rpe) && s.rpe >= C.hardRpe && s.durationMin >= C.hardMinMin;
+}
+
+export function isLongOrHardSession(s: RecoverySession): boolean {
+  return isLongSession(s) || isHardSession(s);
+}
+
+/**
+ * A day's runs → the day kind they imply: `long` when any run is long, else `quality` when any is hard, else `easy`;
+ * null without runs. Same thresholds as `isLongOrHardSession`, so there is one rule for "long or hard".
+ */
+export function dayKindFromRuns(runs: readonly RecoverySession[]): "long" | "quality" | "easy" | null {
+  if (runs.length === 0) return null;
+  if (runs.some(isLongSession)) return "long";
+  if (runs.some(isHardSession)) return "quality";
+  return "easy";
 }
 
 function nutrient(values: Array<number | null>, targetG: number): RecoveryNutrient {
