@@ -1,9 +1,11 @@
 "use client";
 
 import { addDays } from "@wydolni/core/calendar";
-import { loadSeries, loadStatus } from "@wydolni/core/training-load";
+import { loadSeries, loadStatus, WARMUP_DAYS } from "@wydolni/core/training-load";
+import { withoutJournalDuplicates } from "@wydolni/core/strength-load";
 import { weekMonotony } from "@wydolni/core/training-monotony";
 import { toLoadActivity, type ActivityRow } from "@wydolni/data/activities";
+import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { TrendChart } from "@/components/goals/TrendChart";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
@@ -18,7 +20,9 @@ const RANGE_DAYS = 84;
 /** „Forma i zmęczenie”: trzy liczby, opis słowny z core, wykres kondycji i zmęczenia z 12 tygodni. */
 export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today: string }) {
   const from = addDays(today, -(RANGE_DAYS - 1));
-  const series = loadSeries(rows.map(toLoadActivity), from, today);
+  const journal = rows.map(toLoadActivity);
+  const strength = withoutJournalDuplicates(useStrengthLoad(RANGE_DAYS + WARMUP_DAYS), journal);
+  const series = loadSeries([...journal, ...strength], from, today);
   const status = loadStatus(series);
   const showNumbers = status.state !== "noData";
   const monotony = showNumbers ? weekMonotony(series.points.map((p) => p.load)) : null;

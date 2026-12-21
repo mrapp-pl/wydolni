@@ -7,7 +7,7 @@ import { isOpenDay, localDay } from "@wydolni/core/local-day";
 import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
 import { isLongOrHardSession } from "@wydolni/core/recovery-meal";
-import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverage, loggingCoverageLine, proteinSpreadObservation, runRestIntake, type RunRestIntake, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import { type LoggingCoverageLine, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverageLine, summaryPending, proteinSpreadObservation, runRestIntake, type RunRestIntake, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
 import { type Observation, longRunDominance, nutritionWeekObservations, weeklyLoadTotals } from "@wydolni/core/week-observations";
 import { type WaterWeekSummary, waterWeekSummary } from "@wydolni/core/water";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
@@ -48,6 +48,8 @@ export interface WeekSummaryResult {
   total: number;
   /** how many more logged days of this week the summary needs; 0 once it is shown */
   missing: number;
+  /** true when today completes the count and the summary appears once today closes (never "0 more days") */
+  summaryTomorrow: boolean;
   /** neutral "N of the last 7 days" line; only for the week that contains today, null while nothing is logged */
   coverage7: LoggingCoverageLine | null;
   /** run days vs rest days over ~4 weeks (kcal, carbs, protein); null with thin data */
@@ -169,5 +171,6 @@ export async function loadWeekSummary(
       })
     : [];
   const water = waterWeekSummary({ dates, water: waterRows, targetMl: waterTargetMl, longRunDates });
-  return { week: from, value, observations, water, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: loggingCoverage(days.filter((d) => d.logged).map((d) => d.date), to).missingForSummary, coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };
+  const pending = summaryPending(days.filter((d) => d.logged).length, days.filter((d) => d.logged && d.open !== true).length);
+  return { week: from, value, observations, water, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: value === null && pending.kind === "more" ? pending.n : 0, summaryTomorrow: pending.kind === "tomorrow", coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };
 }

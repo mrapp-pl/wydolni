@@ -398,7 +398,7 @@ describe("przenoszenie deficytu z celu na dni wolne i spokojne", () => {
 
   it("repozytorium zwraca ręczne typy dni i plan tylko z tygodnia danego dnia", async () => {
     const { store, repo } = setup();
-    expect(await repo.weekFor("2026-11-04")).toEqual({ nutritionDays: [], planDays: null });
+    expect(await repo.weekFor("2026-11-04")).toEqual({ nutritionDays: [], planDays: null, activities: null });
     await repo.saveDay("2026-11-02", { kind: "rest" });
     await repo.saveDay("2026-11-08", { kind: "long" });
     await repo.saveDay("2026-11-09", { kind: "quality" });
@@ -469,4 +469,40 @@ describe("wpis z produktu i oceny pór dnia", () => {
     expect(await repo.waterBetween("2026-11-05", "2026-11-05")).toEqual([{ day: "2026-11-05", ml: 500 }]);
   });
 
+});
+
+describe("typ dnia z dziennika (bez planu)", () => {
+  const settings = { id: "s", user_id: "u", created_at: "", updated_at: null, sex: "male" as const, birth_year: 1990, height_cm: 180, weight_kg: 80, deficit_per_day: 0 };
+  const steps = (day: string) => ({ id: `w-${day}`, user_id: "u", created_at: "", updated_at: null, day, steps: 12000, weight_kg: null }) as never;
+  const run = (day: string, over: Record<string, unknown>) =>
+    ({ id: `a-${day}`, user_id: "u", created_at: "", local_date: day, sport: "run", distance_m: 8000, duration_s: 2400, rpe: null, ...over }) as never;
+  const on = (day: string, activities: unknown[], extra: Record<string, unknown> = {}) =>
+    resolveNutritionDay({ day, profile: null, nutritionDay: null, planDays: null, activities: activities as never, wellness: [steps(day)], settings, ...extra });
+
+  it("długi bieg (czas albo dystans) to dzień długi, akcent z RPE to akcent, reszta to easy", () => {
+    expect(on("2026-11-08", [run("2026-11-08", { distance_m: 20000, duration_s: 6600 })])).toMatchObject({ kind: "long", kindSource: "journal" });
+    expect(on("2026-11-08", [run("2026-11-08", { distance_m: 16000, duration_s: 3600 })]).kind).toBe("long");
+    expect(on("2026-11-04", [run("2026-11-04", { rpe: 8 })])).toMatchObject({ kind: "quality", kindSource: "journal" });
+    expect(on("2026-11-03", [run("2026-11-03", { rpe: 4 })])).toMatchObject({ kind: "easy", kindSource: "journal" });
+    expect(on("2026-11-03", [])).toMatchObject({ kind: "rest", kindSource: "default" });
+  });
+
+  it("plan i ręczny wybór mają pierwszeństwo przed dziennikiem", () => {
+    const long = run("2026-11-08", { distance_m: 20000, duration_s: 6600 });
+    const planRow = { id: "p", user_id: "u", created_at: "", day: "2026-11-08", race_id: null, catalog_unit_id: null, title: null, intensity: "E", planned_distance_m: 6000, status: "planned" } as never;
+    const planned = on("2026-11-08", [long], { planDays: [planRow] });
+    expect(planned.kindSource).toBe("plan");
+    const manual = on("2026-11-08", [long], { nutritionDay: { id: "n", user_id: "u", created_at: "", updated_at: null, day: "2026-11-08", kind: "rest", run_km: null } as never });
+    expect(manual).toMatchObject({ kind: "rest", kindSource: "manual" });
+  });
+
+  it("długi bieg z dziennika w niedzielę daje ten sam podział deficytu w poniedziałek i w środę", () => {
+    const week = { nutritionDays: [], planDays: null, activities: [run("2026-11-08", { distance_m: 20000, duration_s: 6600 })] as never };
+    const monday = on("2026-11-02", [], { goalKcalChange: -300, week });
+    const wednesday = on("2026-11-04", [], { goalKcalChange: -300, week });
+    expect(monday.deficitShift).toEqual({ averagePerDay: 300, perOpenDay: 350, exemptDays: 1 });
+    expect(wednesday.deficitShift).toEqual(monday.deficitShift);
+    const withoutJournal = on("2026-11-02", [], { goalKcalChange: -300, week: { nutritionDays: [], planDays: null } });
+    expect(withoutJournal.deficitShift).toBeNull();
+  });
 });

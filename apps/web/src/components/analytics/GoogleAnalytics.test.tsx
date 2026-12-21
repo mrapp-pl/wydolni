@@ -96,4 +96,60 @@ describe("GoogleAnalytics", () => {
     expect(last).toEqual(["consent", "update", { analytics_storage: "denied" }]);
     expect([...jar.keys()]).toEqual(["motyw"]);
   });
+
+  describe("zdarzenia", () => {
+    const grant = async () => {
+      writeAnalyticsConsent(true);
+      await render();
+    };
+    const named = (name: string) => events().filter((e) => e[1] === name);
+    // Strona (pola, linki) obok kontenera Reacta — render czyści zawartość `host`.
+    let page: HTMLDivElement;
+    beforeEach(() => {
+      page = document.createElement("div");
+      document.body.append(page);
+    });
+    afterEach(() => page.remove());
+
+    it("pierwsze wpisanie w kalkulatorze wysyła calculator_use raz na stronę, ze slugiem z adresu", async () => {
+      pathname = "/kalkulatory/tempo-czas-dystans";
+      window.history.replaceState(null, "", "/kalkulatory/tempo-czas-dystans");
+      page.innerHTML = '<main><input id="d" /><select id="s"><option>1</option></select></main>';
+      await grant();
+      const input = page.querySelector("#d")!;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      page.querySelector("#s")!.dispatchEvent(new Event("change", { bubbles: true }));
+      expect(named("calculator_use")).toEqual([["event", "calculator_use", { transport_type: "beacon", calculator_id: "tempo-czas-dystans" }]]);
+    });
+
+    it("wyszukiwarka, nagłówek i strony bez kalkulatora — bez zdarzenia", async () => {
+      pathname = "/kalkulatory/tempo-czas-dystans";
+      window.history.replaceState(null, "", "/kalkulatory/tempo-czas-dystans");
+      page.innerHTML = '<header><input id="h" /></header><input id="q" type="search" />';
+      await grant();
+      page.querySelector("#h")!.dispatchEvent(new Event("input", { bubbles: true }));
+      page.querySelector("#q")!.dispatchEvent(new Event("input", { bubbles: true }));
+      expect(named("calculator_use")).toEqual([]);
+    });
+
+    it("kliknięcie w link do aplikacji albo logowania wysyła zdarzenie; zwykły link — nie", async () => {
+      page.innerHTML = '<a id="app" href="/app/plan">Plan</a><a id="in" href="/logowanie">Zaloguj</a><a id="x" href="/poradniki">Poradniki</a>';
+      await grant();
+      const click = (id: string) => page.querySelector(`#${id}`)!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      for (const id of ["app", "in", "x"]) click(id);
+      expect(events().map((e) => e[1]).filter((n) => n !== "page_view")).toEqual(["open_app_click", "login_click"]);
+    });
+
+    it("bez zgody — żadnych zdarzeń", async () => {
+      pathname = "/kalkulatory/tempo-czas-dystans";
+      window.history.replaceState(null, "", "/kalkulatory/tempo-czas-dystans");
+      page.innerHTML = '<input id="d" /><a id="app" href="/app">App</a>';
+      writeAnalyticsConsent(false);
+      await render();
+      page.querySelector("#d")!.dispatchEvent(new Event("input", { bubbles: true }));
+      page.querySelector("#app")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      expect(events()).toEqual([]);
+    });
+  });
 });

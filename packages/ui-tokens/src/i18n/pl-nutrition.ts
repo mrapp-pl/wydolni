@@ -111,6 +111,7 @@ export const plNutrition = {
     label: "Typ dnia",
     summary: "Typ dnia: {kind}",
     fromPlan: "Z planu: {kind}",
+    fromJournal: "Z dziennika: {kind}",
     resetToPlan: "Wróć do planu",
     rest: "Wolne",
     easy: "Easy",
@@ -162,7 +163,7 @@ export const plNutrition = {
       energy: "Zapotrzebowanie dnia: {tdee} kcal, z czego bieg ok. {run} kcal.",
       energyNoRun: "Zapotrzebowanie dnia: {tdee} kcal (bez biegu).",
       run: { journal: "Bieg z Twojego dziennika: {km} km.", manual: "Bieg wpisany przez Ciebie: {km} km.", plan: "Bieg z planu: {km} km." },
-      dayKind: { manual: "Typ dnia: {kind} (wybrany przez Ciebie) — od niego zależy zakres węglowodanów.", plan: "Typ dnia: {kind} (z planu) — od niego zależy zakres węglowodanów.", default: "Typ dnia: {kind} (domyślny) — od niego zależy zakres węglowodanów." },
+      dayKind: { manual: "Typ dnia: {kind} (wybrany przez Ciebie) — od niego zależy zakres węglowodanów.", plan: "Typ dnia: {kind} (z planu) — od niego zależy zakres węglowodanów.", journal: "Typ dnia: {kind} (z dziennika — wg długości, dystansu i wysiłku zapisanego biegu) — od niego zależy zakres węglowodanów.", default: "Typ dnia: {kind} (domyślny) — od niego zależy zakres węglowodanów." },
       deficitGoal: "Deficyt {kcal} kcal wynika z Twojego celu wagowego.",
       deficitManual: "Deficyt {kcal} kcal wynika z Twoich ustawień.",
       surplusGoal: "Nadwyżka {kcal} kcal wynika z Twojego celu wagowego.",
@@ -642,6 +643,7 @@ export const plNutrition = {
     inRange: "Dni w granicach ±10% celu kcal: {within} z {total}",
     hardDays: "Dni akcentów z minimum węglowodanów: {met} z {total}",
     fiber: "Błonnik średnio {g} g dziennie (orientacyjnie {ref} g; na podstawie {days} z {total} dni z danymi)",
+    fiberDensity: "Błonnik średnio {g} g dziennie, {per1000} g na 1000 kcal (orientacyjnie {ref} g; na podstawie {days} z {total} dni z danymi)",
     sodium: "Sód średnio {mg} mg dziennie (limit orientacyjny {ref} mg; na podstawie {days} z {total} dni z danymi)",
     note: "Liczymy tylko dni, w których coś zapisano.",
     fuel: {
@@ -695,6 +697,7 @@ export const plNutrition = {
     next: "Następny tydzień",
     print: "Drukuj / zapisz jako PDF",
     notEnoughMore: "Zapisano {logged} z {total} dni tygodnia. Zapisz jeszcze {n} {days}, żeby zobaczyć podsumowanie.",
+    notEnoughTomorrow: "Zapisano {logged} z {total} dni tygodnia. Podsumowanie pojawi się jutro, gdy dzisiejszy dzień się zamknie.",
     logMore: "Zapisz posiłki z co najmniej {n} dni tygodnia, żeby zobaczyć podsumowanie.",
   },
   water: {

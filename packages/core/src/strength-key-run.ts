@@ -89,3 +89,24 @@ export function strengthBeforeKeyRun(
   for (const day of keyRunDays) if (heavy.has(addDays(day, -1))) clashes++;
   return clashes;
 }
+
+export interface PlannedItemLike {
+  prescription: { optional: boolean };
+}
+
+/**
+ * Czy zaplanowana sesja jest ciężka: te same progi co dla zapisu (≥ 8 serii z planowanym RIR ≤ 2), liczone z planu
+ * (`plannedSets`, strona = osobna seria jak w zapisie). Ćwiczenia „tylko jeśli starczy czasu” się nie liczą.
+ */
+export function isHeavyPlannedSession<T extends PlannedItemLike>(items: readonly T[], plannedSetsOf: (item: T) => readonly { rir: number | null }[]): boolean {
+  const sets = items.filter((i) => !i.prescription.optional).flatMap((i) => plannedSetsOf(i).map((s) => ({ done: true, rir: s.rir })));
+  return isHeavyStrengthSession(sets);
+}
+
+/**
+ * Podpowiedź przy dzisiejszym treningu siłowym (#2115): gotowość „spokojniej” albo „odpoczynek” i ciężka sesja w planie.
+ * Werdykt już wymaga kilku sygnałów (readiness.ts), więc tu nie ma pojedynczego sygnału. Plan się nie zmienia.
+ */
+export function strengthReadinessHint(verdict: "easy" | "normal" | "rest" | null | undefined, heavyPlanned: boolean): "easier" | null {
+  return heavyPlanned && (verdict === "easy" || verdict === "rest") ? "easier" : null;
+}
