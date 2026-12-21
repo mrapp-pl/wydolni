@@ -5,6 +5,7 @@ import { parseTemplateItems, type MealTemplate } from "@wydolni/data/nutrition";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Chips, Note, fmt } from "./parts";
 import { TemplateRow } from "./TemplateRow";
+import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 export function TemplatesStep({
   templates,
@@ -27,7 +28,7 @@ export function TemplatesStep({
     <>
       <Chips
         label={t("nutrition.add.templateScale")}
-        options={TEMPLATE_SCALE_STEPS.map((step) => ({ value: String(step), label: t("nutrition.add.templateScaleOption", { factor: String(step).replace(".", ",") }) }))}
+        options={TEMPLATE_SCALE_STEPS.map((step) => ({ value: String(step), label: t("nutrition.add.templateScaleOption", { factor: formatDecimalTrim(step, 2) }) }))}
         value={scale}
         onChange={onScale}
       />

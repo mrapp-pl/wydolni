@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { recipePerServing } from "@wydolni/core/meals";
+import { recipePer100g } from "@wydolni/core/recipe-cooked";
 import type { Food } from "@wydolni/data/nutrition";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -98,15 +99,75 @@ function FoodForm({ repos, food, onDone }: { repos: Repos; food?: Food; onDone: 
 }
 
 type Row = { key: number; foodId: string; grams: string };
+type ParsedRow = { row: Row; grams: ReturnType<typeof checkNumber>; food: Food | null };
+
+/** Ingredient rows (own product + grams), shared by the recipe form and "Utwórz z przepisu". */
+function useIngredientRows(foods: Food[]) {
+  const [rows, setRows] = useState<Row[]>([{ key: 0, foodId: "", grams: "" }]);
+  const byId = new Map(foods.map((f) => [f.id, f]));
+  const parsed: ParsedRow[] = rows.map((r) => ({ row: r, grams: checkNumber(r.grams, 1, 5000, true), food: byId.get(r.foodId) ?? null }));
+  const update = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const add = () => setRows((rs) => [...rs, { key: Math.max(...rs.map((r) => r.key)) + 1, foodId: "", grams: "" }]);
+  const remove = (key: number) => setRows((rs) => rs.filter((r) => r.key !== key));
+  return { rows, parsed, update, add, remove };
+}
+
+function IngredientRows({ foods, list, submitted }: { foods: Food[]; list: ReturnType<typeof useIngredientRows>; submitted: boolean }) {
+  const { parsed } = list;
+  return (
+    <>
+      <ul className="flex flex-col gap-3">
+        {parsed.map(({ row, grams, food }, i) => (
+          <li key={row.key} className="grid grid-cols-[1fr_6rem_auto] items-end gap-2 sm:grid-cols-[1fr_8rem_auto]">
+            <Select
+              label={`${t("nutrition.recipes.ingredient")} ${i + 1}`}
+              value={row.foodId}
+              onChange={(e) => list.update(row.key, { foodId: e.target.value })}
+              error={submitted && !food ? t("nutrition.errors.pick") : undefined}
+            >
+              <option value="">{t("nutrition.add.choose")}</option>
+              {foods.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </Select>
+            <Field
+              label={t("nutrition.recipes.grams")}
+              inputMode="decimal"
+              numeric
+              enterKeyHint={i === parsed.length - 1 ? "done" : "next"}
+              value={row.grams}
+              onChange={(e) => list.update(row.key, { grams: e.target.value })}
+              error={submitted ? errorText(grams, 1, 5000) : undefined}
+            />
+            <SmallButton
+              onClick={() => list.remove(row.key)}
+              disabled={list.rows.length === 1}
+              aria-label={t("nutrition.recipes.removeIngredient")}
+              className={submitted && (!food || grams.error) ? "self-center" : ""}
+            >
+              <RemoveIcon />
+            </SmallButton>
+          </li>
+        ))}
+      </ul>
+      <div>
+        <Button variant="ghost" onClick={list.add}>
+          {t("nutrition.recipes.addIngredient")}
+        </Button>
+      </div>
+    </>
+  );
+}
 
 function RecipeForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDone: () => void }) {
   const [name, setName] = useState("");
   const [servingsText, setServingsText] = useState("1");
-  const [rows, setRows] = useState<Row[]>([{ key: 0, foodId: "", grams: "" }]);
+  const list = useIngredientRows(data.foods);
+  const { parsed } = list;
   const [submitted, setSubmitted] = useState(false);
   const servings = checkNumber(servingsText, 0.5, 50, true);
-  const byId = new Map(data.foods.map((f) => [f.id, f]));
-  const parsed = rows.map((r) => ({ row: r, grams: checkNumber(r.grams, 1, 5000, true), food: byId.get(r.foodId) ?? null }));
   const valid = parsed.filter((p) => p.food && p.grams.value !== null);
   const perServing =
     servings.value !== null && valid.length > 0
@@ -128,8 +189,6 @@ function RecipeForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDo
     onDone();
   }
 
-  const update = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4 rounded-control border border-line p-4" noValidate>
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
@@ -143,47 +202,7 @@ function RecipeForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDo
           error={submitted ? errorText(servings, 0.5, 50) : undefined}
         />
       </div>
-      <ul className="flex flex-col gap-3">
-        {parsed.map(({ row, grams, food }, i) => (
-          <li key={row.key} className="grid grid-cols-[1fr_6rem_auto] items-end gap-2 sm:grid-cols-[1fr_8rem_auto]">
-            <Select
-              label={`${t("nutrition.recipes.ingredient")} ${i + 1}`}
-              value={row.foodId}
-              onChange={(e) => update(row.key, { foodId: e.target.value })}
-              error={submitted && !food ? t("nutrition.errors.pick") : undefined}
-            >
-              <option value="">{t("nutrition.add.choose")}</option>
-              {data.foods.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </Select>
-            <Field
-              label={t("nutrition.recipes.grams")}
-              inputMode="decimal"
-              numeric
-              enterKeyHint={i === parsed.length - 1 ? "done" : "next"}
-              value={row.grams}
-              onChange={(e) => update(row.key, { grams: e.target.value })}
-              error={submitted ? errorText(grams, 1, 5000) : undefined}
-            />
-            <SmallButton
-              onClick={() => setRows((rs) => rs.filter((r) => r.key !== row.key))}
-              disabled={rows.length === 1}
-              aria-label={t("nutrition.recipes.removeIngredient")}
-              className={submitted && (!food || grams.error) ? "self-center" : ""}
-            >
-              <RemoveIcon />
-            </SmallButton>
-          </li>
-        ))}
-      </ul>
-      <div>
-        <Button variant="ghost" onClick={() => setRows((rs) => [...rs, { key: Math.max(...rs.map((r) => r.key)) + 1, foodId: "", grams: "" }])}>
-          {t("nutrition.recipes.addIngredient")}
-        </Button>
-      </div>
+      <IngredientRows foods={data.foods} list={list} submitted={submitted} />
       {perServing ? (
         <p className="font-numeric text-md text-ink" aria-live="polite">
           {t("nutrition.recipes.perServing", {
@@ -204,8 +223,87 @@ function RecipeForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDo
   );
 }
 
+/**
+ * "Utwórz z przepisu" (#2144): ingredients with grams + the weight of the cooked dish → an ordinary own product with
+ * values per 100 g of the dish (rule in @wydolni/core/recipe-cooked). The ingredient list is not stored.
+ */
+function CookedDishForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDone: () => void }) {
+  const [name, setName] = useState("");
+  const [weightText, setWeightText] = useState("");
+  const list = useIngredientRows(data.foods);
+  const { parsed } = list;
+  const [submitted, setSubmitted] = useState(false);
+  const weight = checkNumber(weightText, 1, 50000);
+  const ingredients = parsed
+    .filter((p) => p.food && p.grams.value !== null)
+    .map((p) => ({
+      grams: p.grams.value!,
+      food: { ...per100(p.food!), fiberG: p.food!.fiber_g_per_100g, sugarG: p.food!.sugar_g_per_100g, saltG: p.food!.salt_g_per_100g },
+    }));
+  const result = ingredients.length > 0 && !weight.error ? recipePer100g(ingredients, weight.value) : null;
+  const raw = fmt(ingredients.reduce((s, i) => s + i.grams, 0), 0);
+  const weightError =
+    weight.error && weightText.trim() !== ""
+      ? errorText(weight, 1, 50000)
+      : result && !result.ok && result.error !== "empty"
+        ? t(result.error === "tooLight" ? "nutrition.cooked.tooLight" : "nutrition.cooked.tooHeavy", { raw })
+        : undefined;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitted(true);
+    if (!name.trim() || parsed.some((p) => !p.food || p.grams.error) || !result || !result.ok) return;
+    const v = result.per100;
+    await repos.nutrition.addFood({
+      name: name.trim(),
+      kcal_per_100g: v.kcal,
+      protein_g_per_100g: v.proteinG,
+      carbs_g_per_100g: v.carbsG,
+      fat_g_per_100g: v.fatG,
+      fiber_g_per_100g: v.fiberG,
+      sugar_g_per_100g: v.sugarG,
+      salt_g_per_100g: v.saltG,
+    });
+    onDone();
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4 rounded-control border border-line p-4" noValidate aria-label={t("nutrition.cooked.add")}>
+      <p className="max-w-prose text-sm text-muted">{t("nutrition.cooked.lead")}</p>
+      <Field label={t("nutrition.cooked.name")} value={name} onChange={(e) => setName(e.target.value)} error={submitted && !name.trim() ? t("nutrition.errors.required") : undefined} />
+      <IngredientRows foods={data.foods} list={list} submitted={submitted} />
+      <Field
+        label={t("nutrition.cooked.cookedWeight")}
+        inputMode="decimal"
+        numeric
+        enterKeyHint="done"
+        value={weightText}
+        onChange={(e) => setWeightText(e.target.value)}
+        hint={t("nutrition.cooked.cookedHint", { raw })}
+        error={weightError}
+      />
+      {result?.ok ? (
+        <p className="font-numeric text-md text-ink" aria-live="polite">
+          {t("nutrition.cooked.per100", {
+            kcal: fmt(result.per100.kcal, 0),
+            protein: fmt(result.per100.proteinG),
+            carbs: fmt(result.per100.carbsG),
+            fat: fmt(result.per100.fatG),
+          })}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit">{t("nutrition.cooked.save")}</Button>
+        <Button variant="secondary" onClick={onDone}>
+          {t("nutrition.cancel")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export function FoodsCard({ data, repos, onSaved }: Props) {
-  const [form, setForm] = useState<"food" | "recipe" | null>(null);
+  const [form, setForm] = useState<"food" | "recipe" | "cooked" | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
 
   const close = () => {
@@ -237,13 +335,21 @@ export function FoodsCard({ data, repos, onSaved }: Props) {
           <h3 id="products-title" className="text-md font-semibold text-ink">
             {t("nutrition.foods.products")}
           </h3>
-          {form !== "food" ? (
-            <Button variant="secondary" onClick={() => setForm("food")}>
-              {t("nutrition.foods.add")}
-            </Button>
-          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {form !== "food" ? (
+              <Button variant="secondary" onClick={() => setForm("food")}>
+                {t("nutrition.foods.add")}
+              </Button>
+            ) : null}
+            {form !== "cooked" && data.foods.length > 0 ? (
+              <Button variant="secondary" onClick={() => setForm("cooked")}>
+                {t("nutrition.cooked.add")}
+              </Button>
+            ) : null}
+          </div>
         </div>
         {form === "food" ? <FoodForm repos={repos} onDone={close} /> : null}
+        {form === "cooked" ? <CookedDishForm data={data} repos={repos} onDone={close} /> : null}
         {data.foods.length === 0 ? (
           <EmptyState icon="nutrition" text={t("nutrition.foods.empty")} />
         ) : (

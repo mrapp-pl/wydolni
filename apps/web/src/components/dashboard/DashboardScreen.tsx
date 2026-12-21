@@ -2,12 +2,15 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
+import { applyTilePrefs } from "@wydolni/core/tile-prefs";
 import { grantedFrom } from "@wydolni/data/consents";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { useHiddenTiles } from "@/lib/hidden-tiles";
 import { HabitsToday } from "@/components/goals/Habits";
 import { goalRepos, type GoalsData } from "@/components/goals/model";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
+import { MEAL_FOCUS_HREF } from "@/components/nutrition/focus-link";
 import { computeDay, useDayData, useRepos } from "@/components/nutrition/model";
 import { useLocalData } from "@/components/plan/data";
 import { dayMonth, weekdayLong } from "@/components/plan/format";
@@ -15,6 +18,7 @@ import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
+import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { useSave } from "@/components/ui/useSave";
 import { GoalTiles } from "./GoalTiles";
 import {
@@ -25,11 +29,14 @@ import {
 } from "@/components/plan/AdaptPanel";
 import { ADD_WORKOUT_HASH } from "@/components/journal/links";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
+import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
+import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { ReadinessCard } from "./ReadinessCard";
+import { readinessView } from "./readiness-model";
 import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
 import { ReluctanceCard } from "./ReluctanceCard";
 import { LastWeekCard } from "./LastWeekCard";
@@ -42,10 +49,15 @@ import {
   runs,
   scopedGoals,
   stepsWeek,
+  plannedSessionToday,
 } from "./model";
 import { TodayCard } from "./TodayCard";
+import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
+import { TodayStatusStrip } from "./TodayStatusStrip";
 import { RunWeekCard, StepsWeekCard } from "./WeekCard";
+import { WeekStrip } from "./WeekStrip";
 import { H1_CLASS } from "@/components/ui/layout";
+import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
 const SCALE = ["1", "2", "3", "4", "5"] as const;
 
@@ -135,10 +147,17 @@ function useGreeting(): string {
  * i tydzień, potem nawyki i samopoczucie. Zawartość zależy od trybu z profilu: kto biega, widzi plan, start
  * i kilometry; „lifestyle” — kalorie, wagę, sen i kroki; „oba” — wszystko. Dane o zdrowiu tylko po zgodzie.
  */
+const QUICK_LOG: readonly QuickLogAction[] = [
+  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: "/app/zywienie#meals" },
+  { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="plus" size={18} />, href: "/app/zywienie#water" },
+];
+
 export function DashboardScreen() {
-  const { data, today, error, reload } = useLocalData(loadDashboard);
+  const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
+  const strengthLoad = useStrengthLoad(28);
   const { states } = useConsents();
   const greeting = useGreeting();
+  const hiddenTiles = useHiddenTiles();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
   const [breakShown, setBreakShown] = useState(false);
   // Pominięcie pierwszego uruchomienia pamiętamy w przeglądarce (nie w bazie).
@@ -160,16 +179,19 @@ export function DashboardScreen() {
 
   if (!data || !today || !states)
     return (
-      <Loading text={t("common.loading")} error={error} onRetry={reload} />
+      <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />
     );
 
   const granted = grantedFrom(states);
   const type = data.userType;
   const goals = scopedGoals(data.goals, granted);
+  // Werdykt gotowości (tylko ze zgodą na dane o zdrowiu) — karta siłowni dodaje podpowiedź przy ciężkiej sesji (#2115).
+  const readinessToday = granted.health_data ? readinessView(goals.data.days, today, runLoadStatus(data.loadDays, today)) : null;
+  const readinessVerdict = readinessToday?.kind === "ready" ? readinessToday.verdict : null;
   const food = dayState.data
     ? foodToday(dayState.data, computeDay(dayState.data))
     : null;
-  const tiles = buildTiles(data, today, granted, food?.kcal ?? null);
+  const tiles = applyTilePrefs(buildTiles(data, today, granted, food?.kcal ?? null), hiddenTiles);
   const showRun = runs(type);
   const showLife = lifestyle(type);
   const missing: GatedPurpose[] = showLife
@@ -201,8 +223,8 @@ export function DashboardScreen() {
           <h1 className={H1_CLASS}>{greeting}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          {showLife ? (
-            <ButtonLink href="/app/zywienie" variant="secondary" size="sm">
+          {showLife && !wantFood ? (
+            <ButtonLink href={MEAL_FOCUS_HREF} variant="secondary" size="sm">
               <Icon name="plus" size={16} />
               {t("dashboard.quick.meal")}
             </ButtonLink>
@@ -227,6 +249,8 @@ export function DashboardScreen() {
         </div>
       </header>
 
+      <UpdatedLine updatedAt={loadedAt} onRefresh={reload} />
+
       {firstRun ? (
         <FirstRunCard
           userType={type}
@@ -234,20 +258,25 @@ export function DashboardScreen() {
         />
       ) : null}
 
+      {/* Same two chips as on the phone Today; they only show where the nutrition day is open to the user. */}
+      {wantFood ? <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={QUICK_LOG} /> : null}
+
+      {firstRun ? <StrengthTodayCard readiness={readinessVerdict} /> : null}
+
       {firstRun ? null : (
         <>
-          <GoalTiles tiles={tiles} missing={missing} />
+          {/* Order by moment (ux-kierunek §5.1, decisions 78 and 102): state, plan, today; the rest below. */}
+          {/* 1. State of the day: readiness (health consent and data only). */}
+          {granted.health_data ? (
+            <ReadinessCard
+              days={goals.data.days}
+              today={today}
+              recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)}
+              plannedToday={plannedSessionToday(data.days, today)}
+            />
+          ) : null}
 
-          {granted.health_data ? <ReadinessCard days={goals.data.days} today={today} recentLoad={runLoadStatus(data.loadDays, today)} /> : null}
-
-          {showRun ? <ReluctanceCard /> : null}
-
-          {showRun && !data.hasUpcomingPlan ? <FirstPlanCard /> : null}
-
-          {showRun ? <YearPromoCard today={today} /> : null}
-
-          {lastWeek ? <LastWeekCard view={lastWeek} /> : null}
-
+          {/* 2. Plan block: one change proposal at a time (break, missed, adherence) or the first-plan card. */}
           {showRun && data.hasUpcomingPlan ? (
             <BreakReturnCard
               today={today}
@@ -264,8 +293,13 @@ export function DashboardScreen() {
             <AdherenceCard today={today} onApplied={reload} />
           ) : null}
 
+          {showRun && !data.hasUpcomingPlan ? <FirstPlanCard /> : null}
+
+          {wantFood ? <TodayStatusStrip key={loadedAt ?? 0} repos={nutritionRepos} today={today} health={Boolean(granted.health_data)} /> : null}
+
           {wantFood ? <YesterdayNudgeCard repos={nutritionRepos} today={today} /> : null}
 
+          {/* 3. Today: session and nutrition, the week next to it; strength session of the day. */}
           <div className="grid gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <TodayCard
               rows={showRun ? todays : []}
@@ -274,6 +308,7 @@ export function DashboardScreen() {
               raceName={raceName}
               weekHasPlan={data.days.length > 0}
               showWorkout={showRun}
+              tomorrow={loadedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(loadedAt))) : null}
               food={food}
               onAddWater={async (ml) => {
                 await nutritionRepos.nutrition.addWater(today, ml);
@@ -293,6 +328,13 @@ export function DashboardScreen() {
             ) : null}
           </div>
 
+          <StrengthTodayCard />
+
+          {/* "Nie chce mi się" belongs to today's session: directly under it (decision 108). */}
+          {showRun ? <ReluctanceCard /> : null}
+
+          {showRun ? <WeekStrip /> : null}
+
           <div
             className={showMood ? "grid gap-4 wide:grid-cols-2" : "grid gap-4"}
           >
@@ -305,6 +347,13 @@ export function DashboardScreen() {
               <MoodCard goals={goals} today={today} onSaved={reload} />
             ) : null}
           </div>
+
+          {/* Below: progress and look-backs, each opens its own screen; no accent buttons here. */}
+          <GoalTiles tiles={tiles} missing={missing} />
+
+          {lastWeek ? <LastWeekCard view={lastWeek} /> : null}
+
+          {showRun ? <YearPromoCard today={today} /> : null}
         </>
       )}
     </>

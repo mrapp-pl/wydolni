@@ -51,10 +51,12 @@ export interface WeeklyNutritionSummary {
   partialDays: number;
   /** average fibre and sodium over days that have values; null = fewer than MIN_DAYS_FOR_MICROS such days */
   micros: WeeklyMicros;
+  /** plain "kcal left this week" arithmetic; null without any day target */
+  energyLeft: WeekEnergyLeft | null;
 }
 
 export interface WeeklyMicros {
-  fiber: { avgG: number; days: number; referenceG: number } | null;
+  fiber: { avgG: number; days: number; referenceG: number; per1000Kcal: number | null } | null;
   sodium: { avgMg: number; days: number; referenceMg: number } | null;
 }
 
@@ -63,6 +65,19 @@ export const FIBER_REFERENCE_G = 25;
 export const SODIUM_REFERENCE_MG = 2300;
 /** Fibre/sodium averages need values on at least this many finished days. */
 export const MIN_DAYS_FOR_MICROS = 4;
+/** Fibre per 1000 kcal needs fibre and kcal on at least this many finished days. */
+export const MIN_DAYS_FOR_FIBER_DENSITY = 3;
+
+/** Sum of fibre ÷ sum of kcal × 1000 over finished, logged days that have both; null with fewer than `MIN_DAYS_FOR_FIBER_DENSITY` such days. */
+export function fiberPer1000Kcal(days: readonly NutritionWeekDay[]): number | null {
+  const usable = days.filter(
+    (d) => d.logged && d.open !== true && typeof d.fiberG === "number" && Number.isFinite(d.fiberG) && d.fiberG >= 0 && d.eatenKcal > 0,
+  );
+  if (usable.length < MIN_DAYS_FOR_FIBER_DENSITY) return null;
+  const fiber = usable.reduce((a, d) => a + (d.fiberG ?? 0), 0);
+  const kcal = usable.reduce((a, d) => a + d.eatenKcal, 0);
+  return Math.round((fiber / kcal) * 1000);
+}
 
 /**
  * Average fibre and sodium per day over finished, logged days that carry a value. A day without values is skipped,
@@ -77,7 +92,7 @@ export function weeklyMicros(days: readonly NutritionWeekDay[]): WeeklyMicros {
   const f = avg((d) => d.fiberG);
   const n = avg((d) => d.sodiumMg);
   return {
-    fiber: f ? { avgG: Math.round(f.avg), days: f.days, referenceG: FIBER_REFERENCE_G } : null,
+    fiber: f ? { avgG: Math.round(f.avg), days: f.days, referenceG: FIBER_REFERENCE_G, per1000Kcal: fiberPer1000Kcal(days) } : null,
     sodium: n ? { avgMg: Math.round(n.avg / 10) * 10, days: n.days, referenceMg: SODIUM_REFERENCE_MG } : null,
   };
 }
@@ -114,6 +129,19 @@ export function loggingCoverage(loggedDays: Iterable<string>, today: string): Lo
   };
   const last7 = count(7);
   return { last7, last14: count(14), missingForSummary: Math.max(0, MIN_LOGGED_DAYS_FOR_SUMMARY - last7) };
+}
+
+/**
+ * What to tell the user while the weekly summary is still hidden. `loggedDays` counts every day with a meal
+ * (today included), `finishedLogged` only closed days (the summary leaves today out). When today completes the count
+ * but the summary still waits for today to close, the answer is "tomorrow", never "0 more days".
+ */
+export type SummaryPending = { kind: "more"; n: number } | { kind: "tomorrow" };
+
+export function summaryPending(loggedDays: number, finishedLogged: number): SummaryPending {
+  const n = Math.max(0, MIN_LOGGED_DAYS_FOR_SUMMARY - loggedDays);
+  if (n === 0 && finishedLogged < MIN_LOGGED_DAYS_FOR_SUMMARY) return { kind: "tomorrow" };
+  return { kind: "more", n: Math.max(1, n) };
 }
 
 export type LoggingCoverageLine = { logged: number; total: number };
@@ -171,6 +199,33 @@ export function partlyLoggedDays(days: readonly NutritionWeekDay[]): number {
   }).length;
 }
 
+export interface WeekEnergyLeft {
+  /** sum of the day targets over the whole week (days without a target use the mean of the known ones) */
+  targetKcal: number;
+  /** kcal logged so far in the week, open day included */
+  eatenKcal: number;
+  /** targetKcal − eatenKcal, rounded; negative = more than the week's target was logged */
+  leftKcal: number;
+  /** days with at least one meal (open day included) out of the days in the input */
+  loggedDays: number;
+  totalDays: number;
+}
+
+/**
+ * Display-only arithmetic: the week's kcal target minus what was logged so far. No redistribution advice. Unlogged days
+ * contribute 0 kcal, so `loggedDays`/`totalDays` must be shown next to it as coverage. The open day (today) counts
+ * what is logged. Null for an empty input or when no day has a target.
+ */
+export function weekEnergyLeft(days: readonly NutritionWeekDay[]): WeekEnergyLeft | null {
+  if (days.length === 0) return null;
+  const known = days.map((d) => d.targetKcal).filter((v): v is number => v !== null && Number.isFinite(v) && v > 0);
+  if (known.length === 0) return null;
+  const fallback = mean(known);
+  const targetKcal = days.reduce((sum, d) => sum + (d.targetKcal !== null && Number.isFinite(d.targetKcal) && d.targetKcal > 0 ? d.targetKcal : fallback), 0);
+  const eatenKcal = days.reduce((sum, d) => sum + (d.logged ? clean(d.eatenKcal) : 0), 0);
+  return { targetKcal: Math.round(targetKcal), eatenKcal: Math.round(eatenKcal), leftKcal: Math.round(targetKcal - eatenKcal), loggedDays: days.filter((d) => d.logged).length, totalDays: days.length };
+}
+
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const clean = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
@@ -193,7 +248,7 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
   const hard = logged.filter((d) => d.hard && d.carbsMinG !== null && Number.isFinite(d.carbsMinG));
   const hardDays = hard.length > 0 ? { met: hard.filter((d) => clean(d.eatenCarbsG) >= (d.carbsMinG as number)).length, total: hard.length } : null;
 
-  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), proteinDays: proteinConsistency(days), partialDays: partlyLoggedDays(days), micros: weeklyMicros(days) };
+  return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), proteinDays: proteinConsistency(days), partialDays: partlyLoggedDays(days), micros: weeklyMicros(days), energyLeft: weekEnergyLeft(days) };
 }
 
 /** One logged item as the protein-spread check needs it. `slot` = the meal it belongs to (breakfast, lunch, …). */

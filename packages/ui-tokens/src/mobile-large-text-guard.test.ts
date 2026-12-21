@@ -50,4 +50,32 @@ describe("phone app at large font scale", () => {
     }
     expect(offenders).toEqual([]);
   });
+  it("gives every shared Button a 44 px minimum width as well as height (arrow buttons were 38 px wide)", () => {
+    const button = readFileSync(join(ROOT, "components/ui/Button.tsx"), "utf8");
+    expect(button).toMatch(/minHeight: layout\.touch/);
+    expect(button).toMatch(/minWidth: layout\.touch/);
+  });
+
+  it("shrinks bottom-tab labels to fit instead of cutting them to 'Kalend…' at 320 px (#1746)", () => {
+    const tabs = readFileSync(join(ROOT, "app/(tabs)/_layout.tsx"), "utf8");
+    const label = tabs.slice(tabs.indexOf("function TabLabel"), tabs.indexOf("function MeasuredTabBar"));
+    expect(label).toMatch(/numberOfLines=\{1\}/);
+    expect(label).toMatch(/adjustsFontSizeToFit/);
+    expect(label).toMatch(/minimumFontScale=/);
+  });
+
+  it("keeps shared label/value rows able to wrap or shrink", () => {
+    const read = (f: string) => readFileSync(join(ROOT, "components/ui", f), "utf8");
+    expect(read("MacroBars.tsx")).toMatch(/flexWrap: "wrap", justifyContent: "space-between"/);
+    expect(read("ProgressMeter.tsx")).toMatch(/tone="muted" style=\{\{ flexShrink: 1 \}\}/);
+    expect(read("PortionStepper.tsx")).toMatch(/numberOfLines=\{1\} adjustsFontSizeToFit/);
+  });
+
+  it("lets food names in search results and My foods wrap to two lines instead of cutting the brand", () => {
+    for (const f of ["nutrition/SearchStep.tsx", "nutrition/MyFoods.tsx"]) {
+      const src = readFileSync(join(ROOT, "components", f), "utf8");
+      expect(src, f).not.toMatch(/<AppText numberOfLines=\{1\}>\{(label\(food\)|isDishFood|f\.brand)/);
+      expect(src, f).toMatch(/<AppText numberOfLines=\{2\}>/);
+    }
+  });
 });

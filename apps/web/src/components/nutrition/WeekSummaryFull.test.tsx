@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeeklyNutritionSummary } from "@wydolni/core/nutrition-week";
-import { WeekSummaryFull } from "./WeekSummaryCard";
+import { WeekPendingLine, WeekSummaryFull } from "./WeekSummaryCard";
 
 const summary: WeeklyNutritionSummary = {
   totalDays: 7,
@@ -15,7 +15,9 @@ const summary: WeeklyNutritionSummary = {
   proteinDays: null,
   partialDays: 0,
   micros: { fiber: null, sodium: null },
+  energyLeft: null,
 };
+
 
 describe("week summary print", () => {
   it("the card is a print area and has a print button that is itself hidden in print", () => {
@@ -35,5 +37,24 @@ describe("week summary print", () => {
     const out = renderToStaticMarkup(<WeekSummaryFull s={summary} current={null} />);
     expect(out).not.toMatch(/0 g\/kg/);
     expect(out).not.toContain("NaN");
+  });
+
+  it("shows kcal left, or kcal over, with day coverage", () => {
+    const left = { targetKcal: 14000, eatenKcal: 9000, leftKcal: 5000, loggedDays: 4, totalDays: 7 };
+    expect(renderToStaticMarkup(<WeekSummaryFull s={{ ...summary, energyLeft: left }} current={null} />)).toMatch(/zostało 5\s?000 kcal \(zapisane dni: 4 z 7\)/);
+    const over = { ...left, eatenKcal: 14600, leftKcal: -600 };
+    expect(renderToStaticMarkup(<WeekSummaryFull s={{ ...summary, energyLeft: over }} current={null} />)).toContain("o 600 kcal więcej niż tygodniowy cel");
+  });
+});
+
+describe("week summary pending line", () => {
+  it("asks for the remaining days", () => {
+    const out = renderToStaticMarkup(<WeekPendingLine current={{ logged: 2, total: 7, missing: 1, summaryTomorrow: false }} />);
+    expect(out).toContain("Zapisz jeszcze 1 dzień");
+  });
+  it("says tomorrow instead of 0 days when today completes the count", () => {
+    const out = renderToStaticMarkup(<WeekPendingLine current={{ logged: 3, total: 7, missing: 0, summaryTomorrow: true }} />);
+    expect(out).toContain("pojawi się jutro");
+    expect(out).not.toContain("0 dni");
   });
 });

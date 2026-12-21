@@ -3,7 +3,7 @@ import type { Tables } from "@wydolni/db";
 import { localCollection, type NewRow } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { dayKindFromPlan } from "@wydolni/core/meals";
-import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, PHASE_TO_DB } from "./plan";
+import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, planDayLine, PHASE_TO_DB } from "./plan";
 import { createProfileRepo, readPaceZones } from "./profile";
 import { createRacesRepo, readPacing } from "./races";
 import { memoryStore } from "./store";
@@ -117,13 +117,16 @@ describe("createPlanRepo", () => {
     // executedRuns: osobne wpisy bez sumowania, bez jazdy rowerem, ze źródłem (do wykluczenia Stravy)
     await activities.insert({ ...base, local_date: "2026-12-01", distance_m: 5000, sport: "treadmill", source: "strava" });
     expect(await plan.executedRuns("2026-11-01", "2026-11-30")).toEqual([
-      { date: "2026-11-02", distanceKm: 10, durationS: 3000, source: "manual" },
-      { date: "2026-11-02", distanceKm: 3, durationS: 3000, source: "manual" },
+      { date: "2026-11-02", distanceKm: 10, durationS: 3000, source: "manual", rpe: null, unitCode: null },
+      { date: "2026-11-02", distanceKm: 3, durationS: 3000, source: "manual", rpe: null, unitCode: null },
     ]);
     expect(await plan.executedRuns("2026-12-01", "2026-12-31")).toEqual([
-      { date: "2026-12-01", distanceKm: 5, durationS: 3000, source: "strava" },
+      { date: "2026-12-01", distanceKm: 5, durationS: 3000, source: "strava", rpe: null, unitCode: null },
     ]);
-    expect(await plan.executedRuns("2027-01-01", "2027-01-31")).toEqual([]);
+    // RPE and catalog unit code come through (easy-run effort observation)
+    const rated = { ...base, local_date: "2027-01-05", distance_m: 6000, sport: "run" as const, rpe: 4, catalog_unit_code: "E1" };
+    await activities.insert(rated);
+    expect(await plan.executedRuns("2027-01-01", "2027-01-31")).toEqual([{ date: "2027-01-05", distanceKm: 6, durationS: 3000, source: "manual", rpe: 4, unitCode: "E1" }]);
   });
 });
 
@@ -245,5 +248,28 @@ describe("planDayHeadline", () => {
       km: 10,
       catalog: null,
     });
+  });
+});
+
+describe("planDayLine (#2196)", () => {
+  const day = (code: string | null, title: string | null, km: number, raceId: string | null = null) => ({
+    race_id: raceId,
+    catalog_unit_id: code ? catalogUnitId(code) : null,
+    title,
+    planned_distance_m: km * 1000,
+  });
+
+  it("scaled title as is; km added only when the text lacks them", () => {
+    expect(planDayLine(day("D1", "11 km spokojnie", 11))).toBe("11 km spokojnie");
+    expect(planDayLine(day("P1", "15 min ciągiem", 9))).toBe("15 min ciągiem · 9 km");
+  });
+
+  it("day added by hand: km and the catalog name", () => {
+    expect(planDayLine(day("D1", "Wybieganie 16–18 km", 12.5))).toBe("12,5 km · Wybieganie 16–18 km");
+    expect(planDayLine(day("D1", null, 0))).toBe("Wybieganie 16–18 km");
+  });
+
+  it("race: its name once, no repeated km", () => {
+    expect(planDayLine(day(null, "Bieg Niepodległości", 10, "race-1"), "Bieg Niepodległości 10 km")).toBe("Bieg Niepodległości 10 km");
   });
 });

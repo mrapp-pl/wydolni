@@ -1,4 +1,5 @@
 import { type FormPrediction } from "@wydolni/core/form-predictions";
+import { formatKm } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { dayMonth } from "@/components/plan/format";
@@ -6,7 +7,7 @@ import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";
 
 function km(m: number): string {
-  return `${(Math.round(m / 100) / 10).toString().replace(".", ",")} km`;
+  return t("journal.year.predictions.distance", { km: formatKm(m / 1000) });
 }
 
 /** "Co możesz pobiec teraz": predicted ranges from the user's own recent runs; hidden when there is nothing to base them on. */
@@ -26,9 +27,10 @@ export function FormPredictionsCard({ predictions }: { predictions: readonly For
               </dd>
             </div>
             <p className="text-sm text-muted">
-              {t("journal.year.predictions.basis", { distance: km(p.base.distanceM), date: dayMonth(p.base.date), time: formatDuration(p.base.durationS) })}
-              {" · "}
-              {t(`journal.year.predictions.confidence.${p.confidence}`)}
+              {t("journal.year.predictions.basisWithConfidence", {
+                basis: t("journal.year.predictions.basis", { distance: km(p.base.distanceM), date: dayMonth(p.base.date), time: formatDuration(p.base.durationS) }),
+                confidence: t(`journal.year.predictions.confidence.${p.confidence}`),
+              })}
             </p>
           </div>
         ))}

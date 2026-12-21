@@ -22,6 +22,8 @@ export function Button({ label, variant = "primary", disabled, style, ...props }
       style={(state) => [
         {
           minHeight: layout.touch,
+          // A one-glyph button ("‹", "›") was 38 px wide: the touch target is 44 in both directions (#1746).
+          minWidth: layout.touch,
           paddingHorizontal: space.lg,
           alignItems: "center",
           justifyContent: "center",

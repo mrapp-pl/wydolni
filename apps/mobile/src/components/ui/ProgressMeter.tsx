@@ -52,9 +52,9 @@ export function ProgressMeter({
         </View>
       ) : null}
       {word ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingRight: space.xs }}>
           <Icon name={p.state === "met" ? "check" : "info"} size={14} color={c.muted} />
-          <AppText variant="caption" tone="muted">
+          <AppText variant="caption" tone="muted" style={{ flexShrink: 1 }}>
             {word}
           </AppText>
         </View>

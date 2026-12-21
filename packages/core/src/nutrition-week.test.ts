@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, weeklyNutritionSummary, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, summaryPending, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, fiberPer1000Kcal, weeklyNutritionSummary, weekEnergyLeft, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -247,7 +247,7 @@ describe("weeklyMicros", () => {
   });
   it("averages days that have values and reports how many", () => {
     const r = weeklyMicros([mk(20, 2000), mk(30, 2500), mk(25, null), mk(15, 1500), mk(null, null), mk(10, 3000)]);
-    expect(r.fiber).toEqual({ avgG: 20, days: 5, referenceG: 25 });
+    expect(r.fiber).toEqual({ avgG: 20, days: 5, referenceG: 25, per1000Kcal: 10 });
     expect(r.sodium).toEqual({ avgMg: 2250, days: 4, referenceMg: 2300 });
   });
   it("is null per nutrient with fewer than 4 days of values, never zero-filled", () => {
@@ -390,5 +390,64 @@ describe("partlyLoggedDays", () => {
   });
   it("never throws on odd numbers", () => {
     expect(partlyLoggedDays([low(1, { eatenKcal: Number.NaN }), low(2, { targetKcal: Number.POSITIVE_INFINITY })])).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("weekEnergyLeft", () => {
+  const week = (over: (n: number) => Partial<NutritionWeekDay> = () => ({})) => [1, 2, 3, 4, 5, 6, 7].map((n) => day(n, over(n)));
+
+  it("is the week's target minus what was logged, with coverage", () => {
+    const days = week((n) => (n <= 4 ? {} : { logged: false, eatenKcal: 0 }));
+    expect(weekEnergyLeft(days)).toEqual({ targetKcal: 15400, eatenKcal: 8000, leftKcal: 7400, loggedDays: 4, totalDays: 7 });
+  });
+
+  it("goes negative when more than the week's target was logged", () => {
+    expect(weekEnergyLeft(week(() => ({ eatenKcal: 2500 })))?.leftKcal).toBe(15400 - 17500);
+  });
+
+  it("uses the mean of known targets for days without one, and is null without any target or days", () => {
+    const days = week((n) => (n === 7 ? { targetKcal: null } : n === 6 ? { targetKcal: 0 } : {}));
+    expect(weekEnergyLeft(days)?.targetKcal).toBe(15400);
+    expect(weekEnergyLeft(week(() => ({ targetKcal: null })))).toBeNull();
+    expect(weekEnergyLeft([])).toBeNull();
+  });
+
+  it("counts the open day's logged food and ignores non-finite kcal", () => {
+    const days = week((n) => (n === 7 ? { open: true, eatenKcal: 500 } : n === 1 ? { eatenKcal: Number.NaN } : {}));
+    expect(weekEnergyLeft(days)?.eatenKcal).toBe(5 * 2000 + 500);
+  });
+
+  it("is attached to the weekly summary only when the summary itself is shown", () => {
+    expect(weeklyNutritionSummary(week())?.energyLeft?.totalDays).toBe(7);
+    expect(weeklyNutritionSummary(week((n) => (n > 2 ? { logged: false } : {})))).toBeNull();
+  });
+});
+
+describe("fiberPer1000Kcal", () => {
+  const d = (fiberG: number | null, eatenKcal: number, extra: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
+    date: "2026-12-01", logged: true, eatenKcal, eatenProteinG: 100, eatenCarbsG: 250, targetKcal: null, hard: false, carbsMinG: null, fiberG, ...extra,
+  });
+  it("is sum of fibre over sum of kcal ×1000 for a mixed week", () => {
+    expect(fiberPer1000Kcal([d(24, 2000), d(36, 3000), d(12, 1500), d(30, 2500)])).toBe(11);
+  });
+  it("ignores days without fibre, unlogged and open days", () => {
+    expect(fiberPer1000Kcal([d(20, 2000), d(20, 2000), d(20, 2000), d(null, 9000), d(50, 1000, { logged: false }), d(50, 1000, { open: true })])).toBe(10);
+  });
+  it("is null with fewer than 3 usable days", () => {
+    expect(fiberPer1000Kcal([d(20, 2000), d(20, 2000), d(null, 2000)])).toBeNull();
+  });
+});
+
+describe("summaryPending", () => {
+  it("asks for the remaining days while the count is short", () => {
+    expect(summaryPending(1, 1)).toEqual({ kind: "more", n: 2 });
+    expect(summaryPending(2, 1)).toEqual({ kind: "more", n: 1 });
+  });
+  it("says tomorrow when today completes the count and the summary waits for it to close", () => {
+    expect(summaryPending(3, 2)).toEqual({ kind: "tomorrow" });
+    expect(summaryPending(4, 2)).toEqual({ kind: "tomorrow" });
+  });
+  it("never reports zero more days", () => {
+    expect(summaryPending(3, 3)).toEqual({ kind: "more", n: 1 });
   });
 });

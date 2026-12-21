@@ -6,7 +6,8 @@ import { pluralPl } from "@wydolni/core/text";
 import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { formatClockMinutes } from "@wydolni/core/daylight";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { dayLabel, fmt } from "./format";
@@ -52,6 +53,14 @@ function RunRestRows({ data }: { data: RunRestIntake }) {
   );
 }
 
+type PendingCurrent = Pick<WeekSummaryResult, "logged" | "total" | "missing" | "summaryTomorrow">;
+
+/** Why the summary is still hidden: days still to log, or "tomorrow" once today completes the count (never "0 dni"). */
+export function WeekPendingLine({ current }: { current: PendingCurrent }) {
+  const key = current.summaryTomorrow ? "nutrition.weekSummary.notEnoughTomorrow" : "nutrition.weekSummary.notEnoughMore";
+  return <p className="text-sm text-ink">{t(key, { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })}</p>;
+}
+
 /** Week summary: numbers only (from @wydolni/core), neutral wording; hidden under 3 logged days. */
 export function WeekSummaryCard({ data, repos, health }: Props) {
   const [summary, setSummary] = useState<WeekSummaryResult | null>(null);
@@ -75,7 +84,7 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
       <Card className="flex flex-col gap-2" aria-labelledby="week-summary-title">
         <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
         {current.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
-        <p className="text-sm text-ink">{t("nutrition.weekSummary.notEnoughMore", { logged: current.logged, total: current.total, n: current.missing, days: pluralPl(current.missing, "dzień", "dni", "dni") })}</p>
+        <WeekPendingLine current={current} />
       </Card>
     );
   }
@@ -94,12 +103,16 @@ export function WeekSummaryFull({ s, current }: FullProps) {
       ? t("nutrition.weekSummary.avgKcal", { kcal: fmt(s.avgKcal, 0), target: fmt(s.avgTargetKcal, 0), days: s.loggedDays, total: s.totalDays })
       : t("nutrition.weekSummary.avgKcalNoTarget", { kcal: fmt(s.avgKcal, 0), days: s.loggedDays, total: s.totalDays }),
     diff === null ? null : Math.abs(diff) < 50 ? t("nutrition.weekSummary.diffOn") : diff > 0 ? t("nutrition.weekSummary.diffOver", { kcal: fmt(diff, 0) }) : t("nutrition.weekSummary.diffUnder", { kcal: fmt(-diff, 0) }),
+    s.energyLeft === null ? null : s.energyLeft.leftKcal >= 0 ? t("nutrition.weekSummary.energyLeft", { kcal: fmt(s.energyLeft.leftKcal, 0), days: s.energyLeft.loggedDays, total: s.energyLeft.totalDays }) : t("nutrition.weekSummary.energyOver", { kcal: fmt(-s.energyLeft.leftKcal, 0), days: s.energyLeft.loggedDays, total: s.energyLeft.totalDays }),
     s.inRange === null ? null : t("nutrition.weekSummary.inRange", { within: s.inRange.within, total: s.inRange.total }),
     s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
     s.proteinDays === null ? null : t("nutrition.weekSummary.proteinDays", { met: s.proteinDays.met, total: s.proteinDays.total }),
     s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
-    s.micros.fiber === null ? null : t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
+    s.micros.fiber === null ? null : s.micros.fiber.per1000Kcal === null ? t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }) : t("nutrition.weekSummary.fiberDensity", { g: s.micros.fiber.avgG, per1000: s.micros.fiber.per1000Kcal, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
     s.micros.sodium === null ? null : t("nutrition.weekSummary.sodium", { mg: s.micros.sodium.avgMg, days: s.micros.sodium.days, total: s.totalDays, ref: s.micros.sodium.referenceMg }),
+    current?.eatingWindow
+      ? `${tp("nutrition.weekSummary.eatingWindow", current.eatingWindow.days, { first: formatClockMinutes(current.eatingWindow.firstAvgMin), last: formatClockMinutes(current.eatingWindow.lastAvgMin) })}${current.eatingWindow.fromSaveTime ? ` ${t("nutrition.weekSummary.eatingWindowSaved")}` : ""}`
+      : null,
     s.partialDays > 0 ? t("nutrition.weekSummary.partialNote", { count: s.partialDays }) : null,
   ].filter((l): l is string => l !== null);
 

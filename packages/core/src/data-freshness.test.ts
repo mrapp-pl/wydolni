@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataFreshness } from "./data-freshness";
+import { dataFreshness, updatedClock } from "./data-freshness";
 
 const T = 1_700_000_000_000;
 
@@ -19,5 +19,19 @@ describe("dataFreshness", () => {
   });
   it("treats non-finite input as 'earlier'", () => {
     expect(dataFreshness(Number.NaN, T)).toEqual({ kind: "earlier" });
+  });
+});
+
+describe("updatedClock", () => {
+  it("formats HH:MM in Europe/Warsaw (winter UTC+1, summer UTC+2)", () => {
+    expect(updatedClock(Date.UTC(2026, 11, 8, 13, 5))).toBe("14:05");
+    expect(updatedClock(Date.UTC(2026, 6, 8, 13, 5))).toBe("15:05");
+  });
+  it("rolls past midnight local time and pads", () => {
+    expect(updatedClock(Date.UTC(2026, 11, 8, 23, 7))).toBe("00:07");
+  });
+  it("is null for non-finite input", () => {
+    expect(updatedClock(Number.NaN)).toBeNull();
+    expect(updatedClock(Number.POSITIVE_INFINITY)).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseTimeOfDay } from "./calculators";
-import { raceMorningPlan } from "./race-morning";
+import { parseRaceMorningMinutes, RACE_MORNING_RANGE, raceMorningFromText, raceMorningPlan } from "./race-morning";
 
 const base = { travelMin: 40, prepMin: 60, venueMin: 45, warmupMin: 15 };
 
@@ -40,5 +40,34 @@ describe("raceMorningPlan", () => {
     expect(raceMorningPlan({ startSeconds: start, ...base, prepMin: Infinity })).toBeNull();
     expect(raceMorningPlan({ startSeconds: start, ...base, venueMin: 181 })).toBeNull();
     expect(raceMorningPlan({ startSeconds: start, ...base, warmupMin: 61 })).toBeNull();
+  });
+});
+
+describe("raceMorningFromText", () => {
+  const fields = { start: "10:00", travel: "40", prep: "60", venue: "45", warmup: "15" };
+
+  it("matches raceMorningPlan for valid text", () => {
+    expect(raceMorningFromText(fields)).toEqual(raceMorningPlan({ startSeconds: 36000, ...base }));
+  });
+
+  it("returns null for an empty or invalid field", () => {
+    expect(raceMorningFromText({ ...fields, start: "" })).toBeNull();
+    expect(raceMorningFromText({ ...fields, start: "25:00" })).toBeNull();
+    expect(raceMorningFromText({ ...fields, travel: "" })).toBeNull();
+    expect(raceMorningFromText({ ...fields, prep: "abc" })).toBeNull();
+    expect(raceMorningFromText({ ...fields, venue: "181" })).toBeNull();
+    expect(raceMorningFromText({ ...fields, warmup: "-5" })).toBeNull();
+    expect(raceMorningFromText({ ...fields, warmup: "1.5" })).toBeNull();
+  });
+});
+
+describe("parseRaceMorningMinutes", () => {
+  it("accepts whole minutes inside the range with surrounding spaces", () => {
+    expect(parseRaceMorningMinutes(" 45 ", RACE_MORNING_RANGE.venueMin)).toBe(45);
+    expect(parseRaceMorningMinutes("0", RACE_MORNING_RANGE.warmupMin)).toBe(0);
+  });
+  it("rejects out-of-range and non-numeric text", () => {
+    expect(parseRaceMorningMinutes("61", RACE_MORNING_RANGE.warmupMin)).toBeNull();
+    expect(parseRaceMorningMinutes("1e2", RACE_MORNING_RANGE.warmupMin)).toBeNull();
   });
 });

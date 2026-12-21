@@ -202,3 +202,63 @@ function activeGaId(w: GaWindow): string | null {
   }
   return null;
 }
+
+// ── Zdarzenia (prośba właściciela z 21.12.2026) ─────────────────────────────────────────────────────────────────
+// Tylko na stronach publicznych, tylko po zgodzie (te same warunki co odsłony) i tylko z listy poniżej. Parametry:
+// wyłącznie identyfikator kalkulatora z adresu strony (już widoczny w odsłonie) — nigdy wpisane wartości.
+
+/** Dozwolone nazwy zdarzeń: użycie kalkulatora i kliknięcia prowadzące do konta albo aplikacji. */
+export const GA_EVENTS = ["calculator_use", "sign_up_click", "login_click", "open_app_click"] as const;
+export type GaEventName = (typeof GA_EVENTS)[number];
+
+/** Identyfikator kalkulatora/narzędzia: krótki slug z adresu (małe litery, cyfry, myślniki). */
+const SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
+
+/** Sekcje, w których strona `/<sekcja>/<slug>` jest kalkulatorem albo narzędziem z polami do wpisania. */
+const CALC_SECTIONS = ["kalkulatory", "narzedzia"] as const;
+
+/** Slug kalkulatora albo narzędzia z adresu strony (`/kalkulatory/tempo-czas-dystans` → `tempo-czas-dystans`). */
+export function calculatorIdFromPath(path: string): string | null {
+  const parts = (path.split(/[?#]/)[0] ?? "").split("/").filter(Boolean);
+  if (parts.length !== 2) return null;
+  const [section, slug] = parts as [string, string];
+  return (CALC_SECTIONS as readonly string[]).includes(section) && SLUG.test(slug) ? slug : null;
+}
+
+/** Zdarzenie dla kliknięcia w link: rejestracja, logowanie albo aplikacja (tylko linki wewnętrzne). */
+export function ctaEventForHref(href: string, ownOrigin: string): GaEventName | null {
+  let url: URL;
+  try {
+    url = new URL(href, ownOrigin);
+  } catch {
+    return null;
+  }
+  if (url.origin !== ownOrigin) return null;
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  if (path === "/rejestracja") return "sign_up_click";
+  if (path === "/logowanie") return "login_click";
+  if (isPrefix(path, "/app")) return "open_app_click";
+  return null;
+}
+
+/**
+ * Wysyła zdarzenie z listy dozwolonych. Bez załadowanego gtag (brak zgody, strona niepubliczna) — nic.
+ * `transport_type: beacon` — zdarzenie dochodzi także wtedy, gdy kliknięcie od razu zmienia stronę.
+ */
+export function gaEvent(w: GaWindow, name: GaEventName, params: { calculator_id?: string } = {}): boolean {
+  if (!w.gtag || !(GA_EVENTS as readonly string[]).includes(name)) return false;
+  const payload: Record<string, string> = { transport_type: "beacon" };
+  if (params.calculator_id !== undefined) {
+    if (!SLUG.test(params.calculator_id)) return false;
+    payload.calculator_id = params.calculator_id;
+  }
+  w.gtag("event", name, payload);
+  return true;
+}
+
+/** Pole, którego wpisanie liczymy jako użycie kalkulatora (bez wyszukiwarek, nagłówka i nawigacji). */
+export function isCalculatorField(el: Element | null): boolean {
+  if (!el || !["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName)) return false;
+  if ((el as HTMLInputElement).type === "search") return false;
+  return el.closest('header, nav, dialog, [role="search"], [data-ga-ignore]') === null;
+}

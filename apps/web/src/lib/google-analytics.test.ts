@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { ANALYTICS_CONSENT_VERSION, type AnalyticsConsent } from "./analytics-consent";
 import {
   GA_CONSENT_DEFAULT,
+  calculatorIdFromPath,
+  ctaEventForHref,
   deleteGaCookies,
   gaEnable,
+  gaEvent,
   gaGuardNavigation,
   gaMeasurementId,
   gaPageLocation,
@@ -236,5 +239,42 @@ describe("osłona nawigacji (instrumentation-client)", () => {
     const w = win();
     gaGuardNavigation("/app", w);
     expect(Object.keys(w)).toEqual(["location"]);
+  });
+});
+
+describe("zdarzenia", () => {
+  it("identyfikator kalkulatora tylko z adresu kalkulatora albo narzędzia", () => {
+    expect(calculatorIdFromPath("/kalkulatory/tempo-czas-dystans")).toBe("tempo-czas-dystans");
+    expect(calculatorIdFromPath("/narzedzia/negative-split?x=1#a")).toBe("negative-split");
+    expect(calculatorIdFromPath("/kalkulatory")).toBeNull();
+    expect(calculatorIdFromPath("/poradniki/wzor-riegela")).toBeNull();
+    expect(calculatorIdFromPath("/kalkulatory/a/b")).toBeNull();
+    expect(calculatorIdFromPath("/kalkulatory/Z%C5%82y")).toBeNull();
+  });
+
+  it("kliknięcia w linki: rejestracja, logowanie, aplikacja; inne i obce — nic", () => {
+    expect(ctaEventForHref(`${O}/rejestracja`, O)).toBe("sign_up_click");
+    expect(ctaEventForHref("/logowanie", O)).toBe("login_click");
+    expect(ctaEventForHref("/logowanie/reset", O)).toBeNull();
+    expect(ctaEventForHref("/app", O)).toBe("open_app_click");
+    expect(ctaEventForHref("/app/plan?x=1", O)).toBe("open_app_click");
+    expect(ctaEventForHref("/aplikacja", O)).toBeNull();
+    expect(ctaEventForHref("/kalkulatory", O)).toBeNull();
+    expect(ctaEventForHref("https://example.com/app", O)).toBeNull();
+  });
+
+  it("wysyła tylko dozwolone zdarzenia z bezpiecznym identyfikatorem; bez gtag — nic", () => {
+    const w: GaWindow = {};
+    expect(gaEvent(w, "calculator_use", { calculator_id: "tempo" })).toBe(false);
+    gaEnable(ID, w);
+    expect(gaEvent(w, "calculator_use", { calculator_id: "tempo-czas-dystans" })).toBe(true);
+    expect(gaEvent(w, "login_click")).toBe(true);
+    expect(gaEvent(w, "calculator_use", { calculator_id: "jan@kowalski.pl" })).toBe(false);
+    expect(gaEvent(w, "purchase" as never)).toBe(false);
+    const events = queue(w).filter((e) => e[0] === "event");
+    expect(events).toEqual([
+      ["event", "calculator_use", { transport_type: "beacon", calculator_id: "tempo-czas-dystans" }],
+      ["event", "login_click", { transport_type: "beacon" }],
+    ]);
   });
 });

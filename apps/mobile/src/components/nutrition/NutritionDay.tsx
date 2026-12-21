@@ -4,7 +4,7 @@
 
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, RefreshControl, View } from "react-native";
+import { AppState, View } from "react-native";
 import { followToday } from "@wydolni/core/calendar";
 import { addDays, isDay, localDay } from "@wydolni/core/local-day";
 import { DAY_KINDS, carbsTargetLabel, dayBalance, dayExtrasTotals, mealTotals } from "@wydolni/core/meals";
@@ -29,34 +29,43 @@ import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nut
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
 import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Button } from "@/components/ui/Button";
+import { BigNumber } from "@/components/ui/BigNumber";
 import { Card } from "@/components/ui/Card";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { MacroBars } from "@/components/ui/MacroBars";
+import { ProgressMeter } from "@/components/ui/ProgressMeter";
+import { Stat } from "@/components/ui/Stat";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
+import { useFieldChain } from "@/components/ui/keyboard";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { RefreshStatus } from "@/components/ui/RefreshStatus";
 import { useToast } from "@/components/ui/Toast";
 import { usePendingDelete } from "@/lib/usePendingDelete";
+import { useSwipeStep } from "@/lib/useSwipeStep";
 import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
+import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
-import { AddMeal } from "./AddMeal";
+import { AddMeal, type AddMealRequest, type AddMealSource } from "./AddMeal";
+import { MyFoods } from "./MyFoods";
 import { WhyTargetSheet } from "./WhyTargetSheet";
 import { ExportCard, ExtrasLine, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
-import { BackfillCard } from "./BackfillCard";
+import { CatchUpStrip } from "./CatchUpStrip";
 import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { WeekCard } from "./WeekCard";
-import { Bar, Chips, Note, dayLabel, fmt, readNumber } from "./parts";
+import { Chips, Note, dayLabel, fmt, readNumber } from "./parts";
 
 // Bramka zgody żywieniowej (art. 9) jest na ekranie `(tabs)/zywienie`. TODO(F2-2): stopka → HealthDisclaimer kind="nutrition".
 
@@ -131,6 +140,16 @@ function SettingsForm({
   const h = profileHeight ?? readNumber(height, 100, 250);
   const w = readNumber(weight, 25, 300);
   const wa = readNumber(water, WATER.settingMlPerKg.min, WATER.settingMlPerKg.max);
+  function submit() {
+    setTried(true);
+    if (!sex || b === null || h === null || w === null || [b, h, w, wa].some(Number.isNaN)) return;
+    void onSave({ sex, birth_year: Math.round(b), height_cm: Math.round(h), weight_kg: w, deficit_per_day: settingsDeficitToKeep(existing), water_ml_per_kg: wa });
+  }
+  // Android Return: birth year > height (only when not taken from the profile) > weight > water; the last one saves.
+  const birthIdx = 0;
+  const heightIdx = birthIdx + (profileYear === null ? 1 : 0);
+  const weightIdx = heightIdx + (profileHeight === null ? 1 : 0);
+  const chain = useFieldChain(weightIdx + 2, submit);
   const bad = (v: number | null, required: boolean) => (tried && (Number.isNaN(v) || (required && v === null)) ? t("nutrition.errors.number") : undefined);
 
   return (
@@ -156,14 +175,14 @@ function SettingsForm({
       {profileYear !== null ? (
         <ProfileValue label={t("nutrition.settings.birthYear")} value={String(profileYear)} />
       ) : (
-        <Field label={t("nutrition.settings.birthYear")} keyboardType="number-pad" numeric value={birth} onChangeText={setBirth} error={bad(b, true)} />
+        <Field label={t("nutrition.settings.birthYear")} keyboardType="number-pad" numeric value={birth} onChangeText={setBirth} error={bad(b, true)} {...chain(birthIdx)} />
       )}
       {profileHeight !== null ? (
         <ProfileValue label={t("nutrition.settings.height")} value={`${profileHeight} cm`} />
       ) : (
-        <Field label={t("nutrition.settings.height")} keyboardType="number-pad" numeric value={height} onChangeText={setHeight} error={bad(h, true)} />
+        <Field label={t("nutrition.settings.height")} keyboardType="number-pad" numeric value={height} onChangeText={setHeight} error={bad(h, true)} {...chain(heightIdx)} />
       )}
-      <Field label={t("nutrition.settings.weight")} keyboardType="decimal-pad" numeric value={weight} onChangeText={setWeight} error={bad(w, true)} />
+      <Field label={t("nutrition.settings.weight")} keyboardType="decimal-pad" numeric value={weight} onChangeText={setWeight} error={bad(w, true)} {...chain(weightIdx)} />
       <Field
         label={t("nutrition.water.setting")}
         keyboardType="number-pad"
@@ -173,14 +192,11 @@ function SettingsForm({
         onChangeText={setWater}
         hint={t("nutrition.water.settingHint")}
         error={bad(wa, false)}
+        {...chain(weightIdx + 1)}
       />
       <Button
         label={t("nutrition.settings.save")}
-        onPress={() => {
-          setTried(true);
-          if (!sex || b === null || h === null || w === null || [b, h, w, wa].some(Number.isNaN)) return;
-          void onSave({ sex, birth_year: Math.round(b), height_cm: Math.round(h), weight_kg: w, deficit_per_day: settingsDeficitToKeep(existing), water_ml_per_kg: wa });
-        }}
+        onPress={submit}
       />
       {onCancel ? <Button label={t("common.cancel")} variant="ghost" onPress={onCancel} /> : null}
     </Card>
@@ -203,6 +219,8 @@ export function NutritionDay() {
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
   const [editingSettings, setEditingSettings] = useState(false);
+  // Swipe left = next day, right = previous day (arrows stay).
+  const swipeHandlers = useSwipeStep(useCallback((dir: -1 | 1) => setDay((d) => addDays(d, dir)), []));
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   // Delete = hide at once + 5 s „Cofnij”; the server delete runs when the window ends, the app goes to background or the screen closes.
   const pendingMeals = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload);
@@ -258,6 +276,33 @@ export function NutritionDay() {
     const y = sectionY.current[key];
     if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - space.md), animated: true });
   }, []);
+  // Add row under the summary: opens the right step of "Nowy posiłek" (and the barcode camera) and scrolls to it.
+  const [addRequest, setAddRequest] = useState<AddMealRequest | null>(null);
+  const openAdd = useCallback(
+    (source: AddMealSource, scan = false) => {
+      setAddRequest((r) => ({ source, scan, n: (r?.n ?? 0) + 1 }));
+      jumpTo("meal");
+    },
+    [jumpTo],
+  );
+  /** "Kopiuj wczoraj": the whole of yesterday onto the viewed day, with the same undo toast as the meals card. */
+  const copyYesterday = useCallback(async () => {
+    try {
+      const ids = await repos.nutrition.copyMealsTracked(addDays(day, -1), day, { fromType: null });
+      if (ids.length === 0) {
+        toast.show({ message: t("nutrition.meals.copyNothing") });
+        return;
+      }
+      toast.show({
+        message: tp("nutrition.meals.copied", ids.length),
+        undoLabel: t("common.undo"),
+        onUndo: () => void repos.nutrition.removeMeals(ids).then(reload, () => toast.show({ message: t("common.undoError") })),
+      });
+      reload();
+    } catch {
+      toast.show({ message: t("common.saveError") });
+    }
+  }, [repos, day, toast, reload]);
   const loaded = data !== null;
   useEffect(() => {
     if (!loaded || (focus !== "meal" && focus !== "water") || scrolledFor.current === focus) return;
@@ -360,8 +405,9 @@ export function NutritionDay() {
     <Screen
       scrollRef={scrollRef}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.accent} colors={[c.accent]} />}
+      refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}
     >
+      <View {...swipeHandlers} style={{ gap: space.lg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         <Button label="‹" variant="secondary" accessibilityLabel={t("nutrition.date.prev")} onPress={() => setDay(addDays(day, -1))} />
         <AppText variant="label" style={{ flex: 1, textAlign: "center" }}>
@@ -371,16 +417,9 @@ export function NutritionDay() {
       </View>
       {updatedAt !== null ? <RefreshStatus updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
-      {day === localDay() ? <BackfillCard today={day} nutrition={repos.nutrition} onPick={setDay} /> : null}
-      <QuickLogRow
-        accessibilityLabel={t("nutrition.quickLog.label")}
-        actions={[
-          { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} color={c.ink} />, onPress: () => jumpTo("meal") },
-          { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => jumpTo("water") },
-        ]}
-      />
+      {day === localDay() ? <CatchUpStrip today={day} nutrition={repos.nutrition} wellness={repos.wellness} consents={repos.consents} onPick={setDay} /> : null}
 
-      {!data.settings || editingSettings ? (
+      {!data.settings ? (
         <SettingsForm
           profile={data.profile}
           existing={data.settings}
@@ -393,52 +432,44 @@ export function NutritionDay() {
         />
       ) : null}
 
-      {fuelHint ? (
-        <Note
-          text={t(`nutrition.fuelHint.${fuelHint.when === "tomorrow" ? "tomorrow" : fuelHint.status === "low" ? "todayLow" : "todayOk"}`, {
-            kind: t(`nutrition.dayKind.${fuelHint.kind}`).toLowerCase(),
-            logged: fmt(fuelHint.carbsLoggedG, 0),
-            target: fmt(fuelHint.carbsTargetG, 0),
-          })}
-        />
-      ) : null}
-      {recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={recoveryNote} day={day} /> : null}
-
       <Card>
         <AppText variant="title">{t("nutrition.target.title")}</AppText>
-        {data.settings && !editingSettings ? <TextLink label={t("nutrition.settings.edit")} variant="label" onPress={() => setEditingSettings(true)} /> : null}
         {target && balance ? (
           <>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
-              <View style={{ flexShrink: 1 }}>
-                <AppText variant="caption" tone="muted">
-                  {t("nutrition.target.goal")}
-                </AppText>
-                <AppText variant="number" numberOfLines={1} adjustsFontSizeToFit>
-                  {t("nutrition.kcal", { value: fmt(target.kcal, 0) })}
-                </AppText>
-              </View>
-              <View style={{ flexShrink: 1 }}>
-                <AppText variant="caption" tone="muted">
-                  {t("nutrition.target.eaten")}
-                </AppText>
-                <AppText variant="number" numberOfLines={1} adjustsFontSizeToFit>
-                  {t("nutrition.kcal", { value: fmt(eaten.kcal, 0) })}
-                </AppText>
-              </View>
-              <View style={{ flexShrink: 1 }}>
-                <AppText variant="caption" tone="muted">
-                  {balance.remaining >= 0 ? t("nutrition.target.left") : t("nutrition.target.over")}
-                </AppText>
-                <AppText variant="number" numberOfLines={1} adjustsFontSizeToFit tone={balance.remaining >= 0 ? "ink" : "warn"}>
-                  {t("nutrition.kcal", { value: fmt(Math.abs(balance.remaining), 0) })}
-                </AppText>
-              </View>
+            {/* Summary first: eaten vs the training-aware target (number, bar, state word), then the three macros. */}
+            <ProgressMeter
+              domain="food"
+              value={eaten.kcal}
+              target={target.kcal}
+              label={t("nutrition.target.ringLabel", { eaten: fmt(eaten.kcal, 0), target: fmt(target.kcal, 0) })}
+              stateLabel={{ met: t("nutrition.target.ringMet"), over: t("nutrition.target.over") }}
+            >
+              <BigNumber value={fmt(eaten.kcal, 0)} unit={t("nutrition.kcalUnit")} size="card" />
+            </ProgressMeter>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.lg }}>
+              <Stat label={t("nutrition.target.goal")} value={fmt(target.kcal, 0)} unit={t("nutrition.kcalUnit")} grid />
+              <Stat
+                label={balance.remaining >= 0 ? t("nutrition.target.left") : t("nutrition.target.over")}
+                value={fmt(Math.abs(balance.remaining), 0)}
+                unit={t("nutrition.kcalUnit")}
+                grid
+              />
             </View>
-            <Bar value={balance.ratio} tone={balance.status === "over" ? "warn" : balance.status === "onTarget" ? "ok" : "accent"} />
-            <AppText variant="caption" tone="muted">
-              {`${t("nutrition.macros.protein")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.proteinG, 0), target: fmt(target.macros.proteinG, 0) })} · ${t("nutrition.macros.carbs")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.carbsG, 0), target: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)) })} · ${t("nutrition.macros.fat")} ${t("nutrition.macros.progress", { eaten: fmt(eaten.fatG, 0), target: fmt(target.macros.fatG, 0) })}`}
-            </AppText>
+            <MacroBars
+              overLabel={t("nutrition.target.over")}
+              bars={[
+                { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g" },
+                {
+                  key: "carbs",
+                  label: t("nutrition.macros.carbs"),
+                  value: eaten.carbsG,
+                  target: target.macros.carbsRangeG.min,
+                  targetText: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)),
+                  unit: "g",
+                },
+                { key: "fat", label: t("nutrition.macros.fat"), value: eaten.fatG, target: target.macros.fatG, unit: "g" },
+              ]}
+            />
             <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg }} />
             {!target.reductionAllowed ? <Note text={t("nutrition.target.minor")} /> : null}
             {target.carbsReduced ? <Note text={t("nutrition.target.carbsReduced")} /> : null}
@@ -464,16 +495,47 @@ export function NutritionDay() {
           <AppText variant="caption" tone="muted">
             {t("nutrition.dayKind.fromPlan", { kind: t(`nutrition.dayKind.${planKind}`) })}
           </AppText>
+        ) : resolved.kindSource === "journal" ? (
+          <AppText variant="caption" tone="muted">
+            {t("nutrition.dayKind.fromJournal", { kind: t(`nutrition.dayKind.${kind}`) })}
+          </AppText>
         ) : null}
       </Card>
+
+      <QuickLogRow
+        accessibilityLabel={t("nutrition.addRow.label")}
+        actions={[
+          { key: "search", label: t("nutrition.addRow.search"), icon: <Icon name="search" size={18} color={c.ink} />, onPress: () => openAdd("search") },
+          { key: "scan", label: t("nutrition.addRow.scan"), icon: <Icon name="barcode" size={18} color={c.ink} />, onPress: () => openAdd("search", true) },
+          { key: "quick", label: t("nutrition.addRow.quick"), icon: <Icon name="plus" size={18} color={c.ink} />, onPress: () => openAdd("quick") },
+          { key: "copy", label: t("nutrition.addRow.copyYesterday"), icon: <Icon name="copy" size={18} color={c.ink} />, onPress: () => void copyYesterday() },
+          { key: "templates", label: t("nutrition.addRow.templates"), icon: <Icon name="list" size={18} color={c.ink} />, onPress: () => openAdd("templates") },
+          { key: "line", label: t("nutrition.addRow.line"), icon: <Icon name="edit" size={18} color={c.ink} />, onPress: () => openAdd("line") },
+          { key: "water", label: t("nutrition.addRow.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => jumpTo("water") },
+        ]}
+      />
+      {fuelHint ? (
+        <Note
+          text={t(`nutrition.fuelHint.${fuelHint.when === "tomorrow" ? "tomorrow" : fuelHint.status === "low" ? "todayLow" : "todayOk"}`, {
+            kind: t(`nutrition.dayKind.${fuelHint.kind}`).toLowerCase(),
+            logged: fmt(fuelHint.carbsLoggedG, 0),
+            target: fmt(fuelHint.carbsTargetG, 0),
+          })}
+        />
+      ) : null}
+      {recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={recoveryNote} day={day} /> : null}
 
       <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
 
       <View onLayout={(e) => (sectionY.current.meal = e.nativeEvent.layout.y)}>
-        <AddMeal data={data} repo={repos.nutrition} onSaved={reload} />
+        <AddMeal
+          request={addRequest}
+          data={data}
+          repo={repos.nutrition}
+          onSaved={reload}
+          remaining={target ? { kcal: target.kcal - eaten.kcal, proteinG: target.macros.proteinG - eaten.proteinG } : null}
+        />
       </View>
-
-      <QualityCard score={score} quality={quality} empty={groups.length === 0} proteinSpread={proteinSpreadOf(meals, day, localDay())} />
 
       <View onLayout={(e) => (sectionY.current.water = e.nativeEvent.layout.y)}>
         <WaterCard
@@ -497,9 +559,31 @@ export function NutritionDay() {
         />
       </View>
 
+      <QualityCard score={score} quality={quality} empty={groups.length === 0} proteinSpread={proteinSpreadOf(meals, day, localDay())} />
+
       <WeekCard key={day} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
 
-      <ExportCard day={day} />
+      <Disclosure label={t("nutrition.moreTitle")} hint={t("nutrition.moreHint")} testID="nutrition-more">
+        {data.settings && editingSettings ? (
+          <SettingsForm
+            profile={data.profile}
+            existing={data.settings}
+            onCancel={() => setEditingSettings(false)}
+            onSave={async (s) => {
+              await repos.nutrition.saveSettings(s);
+              setEditingSettings(false);
+              reload();
+            }}
+          />
+        ) : data.settings ? (
+          <Button label={t("nutrition.settings.edit")} variant="secondary" onPress={() => setEditingSettings(true)} />
+        ) : null}
+        <Card>
+          <AppText variant="title">{t("nutrition.add.sources.foods")}</AppText>
+          <MyFoods foods={data.foods} repo={repos.nutrition} onChanged={reload} />
+        </Card>
+        <ExportCard day={day} />
+      </Disclosure>
 
       <AppText variant="caption" tone="muted">
         {t("nutrition.disclaimer")}
@@ -509,6 +593,7 @@ export function NutritionDay() {
           {storageNote}
         </AppText>
       ) : null}
+      </View>
     </Screen>
   );
 }

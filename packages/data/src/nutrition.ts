@@ -5,7 +5,9 @@
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
+import { normalizeBarcode } from "@wydolni/core/own-food";
 import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
+import { FREQUENT_FOOD, foodUsageCounts } from "@wydolni/core/food-search-rank";
 import type { AmountUnit } from "@wydolni/core/meals";
 import type { MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { scaleTemplateItems, uniqueTemplateName } from "@wydolni/core/meal-template";
@@ -63,6 +65,8 @@ export interface NutritionWeek {
   nutritionDays: NutritionDay[];
   /** wpisy planu; null = brak modułu planu */
   planDays: Tables<"plan_days">[] | null;
+  /** biegi z dziennika tego tygodnia (typ dnia bez planu); null/brak = brak dziennika */
+  activities?: Tables<"activities">[] | null;
 }
 
 export interface MealInput {
@@ -422,6 +426,19 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       return all.length >= EAT_AGAIN_MIN ? all.slice(0, limit) : [];
     },
 
+    /** Own product with this barcode (EAN/UPC compared in canonical form), so a known code needs no network. */
+    async foodByBarcode(code: string): Promise<Food | null> {
+      const wanted = normalizeBarcode(code);
+      if (wanted === null) return null;
+      return (await foods.list((f) => f.owner_id === LOCAL_USER_ID && normalizeBarcode(f.barcode) === wanted))[0] ?? null;
+    },
+
+    /** How often each food was logged in the last `FREQUENT_FOOD.days` days up to `day` (food id → count), for search ranking. */
+    async foodUsage(day: string): Promise<Map<string, number>> {
+      const from = addDays(day, -FREQUENT_FOOD.days);
+      return foodUsageCounts(await meals.list((r) => mine(r) && r.day >= from && r.day <= day), from, day);
+    },
+
     /** Ostatnio jedzone własne produkty (najnowsze najpierw, bez powtórzeń, tylko istniejące). */
     async recentFoods(limit = 8): Promise<Food[]> {
       const [rows, own] = await Promise.all([meals.list(mine), foods.list((f) => f.owner_id === LOCAL_USER_ID)]);
@@ -642,9 +659,11 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     async weekFor(day: string): Promise<NutritionWeek> {
       const dates = new Set(weekDates(day));
       const plan = await optionalCollection<Tables<"plan_days">>(store, "plan_days", options);
+      const acts = await optionalCollection<Tables<"activities">>(store, "activities", options);
       return {
         nutritionDays: await days.list((d) => mine(d) && dates.has(d.day)),
         planDays: plan ? await plan.list((p) => mine(p) && dates.has(p.day)) : null,
+        activities: acts ? await acts.list((a) => mine(a) && dates.has(a.local_date)) : null,
       };
     },
 

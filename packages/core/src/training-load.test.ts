@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
-import { estimateRpe, loadSeries, loadStatus, runLoadStatus, sessionLoad, type LoadActivity } from "./training-load";
+import { estimateRpe, rpeAfterPick, loadSeries, loadStatus, runLoadStatus, sessionLoad, type LoadActivity } from "./training-load";
 
 const run = (date: string, min: number, rpe: number | null, unitCode: string | null = null): LoadActivity => ({
   date,
@@ -99,5 +99,20 @@ describe("runLoadStatus", () => {
     const status = runLoadStatus(steady, TODAY);
     expect(status.spike).toBe(false);
     expect(status.state).not.toBe("noData");
+  });
+});
+
+describe("rpeAfterPick", () => {
+  it("wybiera wartość i zmienia ją na inną", () => {
+    expect(rpeAfterPick(null, 6)).toBe(6);
+    expect(rpeAfterPick(6, 8)).toBe(8);
+  });
+  it("ponowne dotknięcie czyści ocenę", () => {
+    expect(rpeAfterPick(6, 6)).toBeNull();
+  });
+  it("wartość spoza 1–10 niczego nie zmienia", () => {
+    expect(rpeAfterPick(5, 0)).toBe(5);
+    expect(rpeAfterPick(5, 11)).toBe(5);
+    expect(rpeAfterPick(null, 2.5)).toBeNull();
   });
 });

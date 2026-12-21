@@ -36,7 +36,7 @@ async function mountNode(node: React.ReactElement) {
 }
 
 function repoWith(overrides: Record<string, unknown>) {
-  return { nutrition: { copyLog: async () => [], mealTimeSamples: async () => [], eatAgain: async () => [], ...overrides } } as unknown as Repos;
+  return { nutrition: { copyLog: async () => [], mealTimeSamples: async () => [], eatAgain: async () => [], foodUsage: async () => new Map(), ...overrides } } as unknown as Repos;
 }
 
 describe("AddMealForm save guard", () => {
@@ -76,7 +76,7 @@ describe("MealsCard copy yesterday guard", () => {
     let finish: (n: number) => void = () => {};
     const copyMeals = vi.fn(() => new Promise<number>((r) => (finish = r)));
     const onSaved = vi.fn();
-    const host = await mountNode(<MealsCard data={data} model={model} repos={repoWith({ copyMeals })} onSaved={onSaved} />);
+    const host = await mountNode(<MealsCard data={data} model={model} repos={repoWith({ copyMeals })} onSaved={onSaved} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />);
     await act(async () => void find(host).click());
     await act(async () => void find(host).click());
     expect(copyMeals).toHaveBeenCalledTimes(1);
@@ -88,7 +88,7 @@ describe("MealsCard copy yesterday guard", () => {
   it("shows an error instead of 'nothing to copy' when the copy fails", async () => {
     const copyMeals = vi.fn().mockRejectedValue(new Error("offline"));
     const onSaved = vi.fn();
-    const host = await mountNode(<MealsCard data={data} model={model} repos={repoWith({ copyMeals })} onSaved={onSaved} />);
+    const host = await mountNode(<MealsCard data={data} model={model} repos={repoWith({ copyMeals })} onSaved={onSaved} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />);
     await act(async () => void find(host).click());
     expect(onSaved).not.toHaveBeenCalled();
     expect(host.textContent).toContain(t("common.saveError"));

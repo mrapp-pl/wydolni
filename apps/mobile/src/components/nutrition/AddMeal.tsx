@@ -5,27 +5,40 @@
 
 import { useEffect, useRef, useState } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
+import { fitsOwnFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { type AmountUnit, amountUnits, scaleFood } from "@wydolni/core/meals";
 import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { isBarcode } from "@wydolni/core/off";
+import { isFrequentFood, rankFoodResults } from "@wydolni/core/food-search-rank";
 import { filterFoods, MEAL_TYPES, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import type { GenericFood } from "@wydolni/core/generic-foods";
-import { foodEntry, genericToFoodInput, offToFoodInput, searchGenericFoods } from "@wydolni/data/nutrition-day";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { foodEntry, genericToFoodInput, logResolvedLineItems, offToFoodInput, searchGenericFoods, type ResolvedLineItem } from "@wydolni/data/nutrition-day";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { attempt } from "@wydolni/data/attempt";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { Card } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { offLookup } from "./offClient";
-import { MyFoods } from "./MyFoods";
+import { LineMealStep } from "./LineMealStep";
 import { Chips, readNumber } from "./parts";
+import { PlateMealStep, type PlateLine } from "./PlateMealStep";
 import { PickedFoodStep, type PickedItem } from "./PickedFoodStep";
 import { EMPTY_QUICK, QuickMealStep } from "./QuickMealStep";
 import { SearchStep, type OffState } from "./SearchStep";
 import { TemplatesStep } from "./TemplatesStep";
 
-type Source = "search" | "templates" | "quick" | "foods";
+export type AddMealSource = "search" | "line" | "plate" | "templates" | "quick";
+type Source = AddMealSource;
+
+/** Order from the add row above the meals: open this step (and the barcode camera); `n` changes on every tap. */
+export interface AddMealRequest {
+  source: AddMealSource;
+  scan?: boolean;
+  n: number;
+}
 
 export interface AddMealData {
   day: string;
@@ -42,7 +55,21 @@ function defaultMealType(samples: readonly MealTimeSample<MealType>[] = []): Mea
 }
 
 
-export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: NutritionRepo; onSaved: () => void }) {
+export function AddMeal({
+  data,
+  repo,
+  onSaved,
+  remaining = null,
+  request = null,
+}: {
+  data: AddMealData;
+  repo: NutritionRepo;
+  onSaved: () => void;
+  /** What is left of today's target; null without a target (no "fits what is left" chips). */
+  remaining?: { kcal: number; proteinG: number } | null;
+  /** Tap in the add row: switch to that step; a new `n` repeats it even for the same step. */
+  request?: AddMealRequest | null;
+}) {
   const toast = useToast();
   const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
   const typeTouched = useRef(false);
@@ -59,6 +86,15 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [seenRequest, setSeenRequest] = useState<number | null>(null);
+  if (request && request.n !== seenRequest) {
+    setSeenRequest(request.n);
+    setSource(request.source);
+    setTried(false);
+    setStatus(null);
+    if (request.source === "search") setPicked(null);
+    if (request.scan) setScanner(true);
+  }
   useEffect(() => {
     let active = true;
     void repo.mealTimeSamples(data.day).then((samples) => active && !typeTouched.current && setMealType(defaultMealType(samples)));
@@ -67,6 +103,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     };
   }, [repo, data.day]);
   const savingRef = useRef(false); // synchronous guard: two taps before the state re-render
+  const [favFailed, setFavFailed] = useState(false);
 
   const [eatAgain, setEatAgain] = useState<Food[]>([]);
   const { day } = data;
@@ -80,8 +117,33 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     };
   }, [repo, day, mealType, data.recent]);
 
+  // How often each own food was logged lately: equally good search matches put those first (#2164, rule in core).
+  const [usage, setUsage] = useState<ReadonlyMap<string, number>>(() => new Map());
+  useEffect(() => {
+    let live = true;
+    void repo.foodUsage(day).then((u) => {
+      if (live) setUsage(u);
+    });
+    return () => {
+      live = false;
+    };
+  }, [repo, day, data.recent]);
+
+  // Usual foods (own entries only) that fit what is left of today: one tap to the portion step.
+  const [log, setLog] = useState<FoodLogEntry[]>([]);
+  useEffect(() => {
+    let live = true;
+    void repo.copyLog(day).then((entries) => {
+      if (live) setLog(entries);
+    });
+    return () => {
+      live = false;
+    };
+  }, [repo, day, data.recent]);
+  const fits = remaining ? fitsOwnFoods(log, remaining, { today: day, mealType }, new Set(data.foods.map((f) => f.id))) : [];
+
   const q = query.trim();
-  const own = q ? filterFoods(data.foods, q).slice(0, 15) : [];
+  const own = q ? rankFoodResults(filterFoods(data.foods, q), usage, q).slice(0, 15) : [];
   const ownNames = new Set(data.foods.map((f) => f.name));
   const generic = q.length >= 2 && !isBarcode(q) ? searchGenericFoods(q, ownNames) : [];
   const favorites = data.foods.filter((f) => data.favorites.has(f.id));
@@ -129,8 +191,9 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
   }
 
   async function toggle(food: Food) {
-    await repo.toggleFavorite(food.id);
-    onSaved();
+    const result = await attempt(() => repo.toggleFavorite(food.id));
+    setFavFailed(!result.ok);
+    if (result.ok) onSaved();
   }
 
   /** Confirms a save with a shared toast whose "Undo" removes exactly the entries just added. */
@@ -188,6 +251,57 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
     }
   }
 
+  /** Saves the confirmed items of a typed line; on a failure the rows already written are removed, so a retry never doubles a meal. */
+  async function saveLine(items: ResolvedLineItem[]): Promise<boolean> {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      const ids = await logResolvedLineItems(repo, data.day, mealType, items);
+      if (ids.length > 0) confirmWithUndo(tp("nutrition.add.line.added", ids.length), ids);
+      setStatus(tp("nutrition.add.line.added", ids.length));
+      onSaved();
+      return true;
+    } catch (error) {
+      const saved = (error as { savedIds?: string[] }).savedIds ?? [];
+      if (saved.length > 0) await repo.removeMeals(saved).catch(() => undefined);
+      setSaveFailed(true);
+      return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  /** Saves the confirmed plate lines; on a failure the rows already written are removed, so a retry never doubles a meal. */
+  async function savePlate(lines: PlateLine[]): Promise<boolean> {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    const ids: string[] = [];
+    try {
+      for (const { food, grams } of lines) {
+        const e = foodEntry(food, grams, "g");
+        if (!e) continue;
+        const row = await repo.addMeal({ day: data.day, meal_type: mealType, name: food.name, ...e });
+        ids.push(row.id);
+      }
+      if (ids.length > 0) confirmWithUndo(tp("nutrition.add.plateMode.added", ids.length), ids);
+      setStatus(tp("nutrition.add.plateMode.added", ids.length));
+      onSaved();
+      return true;
+    } catch {
+      if (ids.length > 0) await repo.removeMeals(ids).catch(() => undefined);
+      setSaveFailed(true);
+      return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
   const bad = (text: string, min: number, max: number, required = false) => {
     const v = readNumber(text, min, max);
     return tried && (Number.isNaN(v) || (required && v === null)) ? t("nutrition.errors.range", { min, max }) : undefined;
@@ -201,7 +315,7 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
       <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={(v) => { typeTouched.current = true; setMealType(v); }} />
       <Chips
         label={t("nutrition.add.source")}
-        options={(["search", "templates", "quick", "foods"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
+        options={(["search", "line", "plate", "templates", "quick"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
         value={source}
         onChange={(s) => {
           setSource(s);
@@ -237,9 +351,18 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
           query={query}
           off={off}
           eatAgain={eatAgain}
+          fits={fits}
+          onPickFit={(item) => {
+            const food = data.foods.find((f) => f.id === item.foodId);
+            if (!food || item.grams === null) return;
+            pickFood(food);
+            setUnit("g");
+            setAmount(String(item.grams));
+          }}
           favorites={favorites}
           recent={data.recent}
           favoriteIds={data.favorites}
+          frequentIds={new Set(own.filter((f) => isFrequentFood(f.id, usage)).map((f) => f.id))}
           own={own}
           generic={generic}
           onQuery={(text) => {
@@ -255,6 +378,22 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
             setPicked({ kind: "off", food: p });
             setAmount("100");
           }}
+        />
+      ) : null}
+
+      {source === "line" ? <LineMealStep foods={data.foods} saving={saving} failed={saveFailed} onConfirm={saveLine} /> : null}
+
+      {source === "plate" ? (
+        <PlateMealStep
+          foods={data.foods}
+          saving={saving}
+          failed={saveFailed}
+          onResolveGeneric={async (g) => {
+            const saved = await repo.findOrAddFood(genericToFoodInput(g));
+            onSaved();
+            return saved;
+          }}
+          onConfirm={savePlate}
         />
       ) : null}
 
@@ -287,7 +426,6 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
         />
       ) : null}
 
-      {source === "foods" ? <MyFoods foods={data.foods} repo={repo} onChanged={onSaved} /> : null}
 
       {source === "quick" ? (
         <QuickMealStep
@@ -304,12 +442,13 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
         />
       ) : null}
 
-      {saveFailed ? (
+      {saveFailed && source !== "line" && source !== "plate" ? (
         <AppText tone="bad" accessibilityLiveRegion="polite">
           {t("common.saveError")}
         </AppText>
       ) : null}
 
+      {favFailed ? <ErrorText>{t("common.saveError")}</ErrorText> : null}
       {status ? (
         <AppText tone="ok" accessibilityLiveRegion="polite">
           {`✓ ${status}`}
@@ -321,6 +460,14 @@ export function AddMeal({ data, repo, onSaved }: { data: AddMealData; repo: Nutr
         onClose={() => setScanner(false)}
         onSave={async (food) => {
           const saved = await repo.addFood(offToFoodInput(food));
+          setStatus(t("nutrition.barcode.saved", { name: saved.name }));
+          onSaved();
+          pickFood(saved);
+        }}
+        findLocal={(code) => repo.foodByBarcode(code)}
+        onPickLocal={pickFood}
+        onCreate={async (values) => {
+          const saved = await repo.addFood(values);
           setStatus(t("nutrition.barcode.saved", { name: saved.name }));
           onSaved();
           pickFood(saved);

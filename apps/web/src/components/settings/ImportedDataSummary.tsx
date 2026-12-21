@@ -8,6 +8,7 @@ import { createActivitiesRepo } from "@wydolni/data/activities";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
+import { TextButton } from "@/components/ui/StepButton";
 import { getStore } from "@/lib/data";
 
 const p = "settings.connections.imported";
@@ -46,7 +47,7 @@ export function ImportedDataSummary() {
             ))}
             <div className="flex flex-wrap gap-x-4 text-sm">
               <a href="#garmin-import-title" className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 font-semibold text-ink underline">{t(`${p}.staleAction` as MessageKey)}</a>
-              <button type="button" className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-muted underline" onClick={() => setDismissed(true)}>{t(`${p}.staleDismiss` as MessageKey)}</button>
+              <TextButton tone="muted" className="px-0" onClick={() => setDismissed(true)}>{t(`${p}.staleDismiss` as MessageKey)}</TextButton>
             </div>
           </div>
         )}

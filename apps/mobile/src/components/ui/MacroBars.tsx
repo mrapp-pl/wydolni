@@ -10,6 +10,8 @@ export interface MacroBar {
   value: number;
   /** Cel dzienny; bez niego wiersz pokazuje samą wartość. */
   target?: number;
+  /** Cel jako tekst, gdy to zakres (np. węglowodany „250–300”); pasek liczy się nadal do `target`. */
+  targetText?: string;
   unit: string;
 }
 
@@ -24,7 +26,8 @@ export function MacroBars({ bars, domain = "food", overLabel }: { bars: readonly
     <View style={{ gap: space.md }}>
       {bars.map((bar) => {
         const p = progressOf(bar.value, bar.target ?? 0);
-        const text = `${Math.round(bar.value)}${bar.target ? ` / ${Math.round(bar.target)}` : ""} ${bar.unit}`;
+        const goal = bar.targetText ?? (bar.target ? String(Math.round(bar.target)) : null);
+        const text = `${Math.round(bar.value)}${goal ? ` / ${goal}` : ""} ${bar.unit}`;
         return (
           <View
             key={bar.key}
@@ -38,9 +41,9 @@ export function MacroBars({ bars, domain = "food", overLabel }: { bars: readonly
             }
             style={{ gap: space.xs }}
           >
-            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
-              <AppText variant="label">{bar.label}</AppText>
-              <AppText variant="caption" tone="muted">
+            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: space.xs }}>
+              <AppText variant="label" style={{ flexShrink: 1 }}>{bar.label}</AppText>
+              <AppText variant="caption" tone="muted" style={{ flexShrink: 1 }}>
                 {text}
                 {p.state === "over" ? ` · ${overLabel}` : ""}
               </AppText>

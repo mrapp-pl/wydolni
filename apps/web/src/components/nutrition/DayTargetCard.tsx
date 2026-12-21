@@ -5,6 +5,8 @@ import { useState } from "react";
 import { DAY_KINDS, type DayKind, carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
+import { TextButton } from "@/components/ui/StepButton";
+import { Icon } from "@/components/ui/Icon";
 import { Field } from "@/components/ui/Field";
 import { MacroBars } from "@/components/ui/MacroBars";
 import { ProgressRing } from "@/components/ui/ProgressRing";
@@ -181,7 +183,12 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
 
       <ExtrasLine extras={model.extras} />
 
-      <div className="flex flex-col gap-2 border-t border-line pt-3">
+      <details className="group flex flex-col gap-3 border-t border-line pt-1">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          {t("nutrition.dayKind.summary", { kind: kindLabel(model.kind) })}
+          <Icon name="chevronRight" size={18} className="text-muted transition-transform group-open:rotate-90" />
+        </summary>
+      <div className="flex flex-col gap-2 pt-2">
         <Segmented
           label={t("nutrition.dayKind.label")}
           options={DAY_KINDS.map((k) => ({ value: k, label: kindLabel(k) }))}
@@ -192,11 +199,11 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
             <span>{t("nutrition.dayKind.fromPlan", { kind: kindLabel(data.planKind) })}</span>
             {model.kindSource === "manual" && model.kind !== data.planKind ? (
-              <button type="button" onClick={() => void saveKind(null)} className="min-h-10 pointer-coarse:min-h-11 px-2 font-semibold text-accent hover:underline">
-                {t("nutrition.dayKind.resetToPlan")}
-              </button>
+              <TextButton onClick={() => void saveKind(null)}>{t("nutrition.dayKind.resetToPlan")}</TextButton>
             ) : null}
           </div>
+        ) : model.kindSource === "journal" ? (
+          <p className="text-sm text-muted">{t("nutrition.dayKind.fromJournal", { kind: kindLabel(model.kind) })}</p>
         ) : null}
       </div>
 
@@ -223,6 +230,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
           />
         </form>
       )}
+      </details>
     </Card>
   );
 }

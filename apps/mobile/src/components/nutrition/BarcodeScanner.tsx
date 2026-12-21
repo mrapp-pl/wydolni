@@ -3,8 +3,10 @@
 
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { useRef, useState } from "react";
-import { Modal, View } from "react-native";
+import { Modal, ScrollView, View } from "react-native";
 import { OFF, isBarcode, offProductPage, type OffFood } from "@wydolni/core/off";
+import type { LabelResult } from "@wydolni/core/own-food";
+import type { Food } from "@wydolni/data/nutrition";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { openExternal } from "@/lib/openExternal";
@@ -14,6 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextLink } from "@/components/ui/TextLink";
 import { useAppTheme } from "@/theme";
+import { LabelFoodForm } from "./LabelFoodForm";
 import { offAvailable, offLookup } from "./offClient";
 import { Note, fmt } from "./parts";
 
@@ -21,7 +24,13 @@ type State =
   | { kind: "scanning" }
   | { kind: "loading"; code: string }
   | { kind: "found"; food: OffFood }
+  | { kind: "local"; food: Food }
+  | { kind: "unknown"; code: string }
+  | { kind: "label"; code: string }
   | { kind: "message"; text: string; tone: "info" | "warn" };
+
+/** What saving a product from its label needs (#2163): the own-food values with the scanned code. */
+export type LabelValues = Extract<LabelResult, { ok: true }>["values"];
 
 /** Atrybucja ODbL (link do produktu w OFF i do licencji) — przy każdym produkcie z Open Food Facts. */
 export function OffAttribution({ code }: { code?: string | null }) {
@@ -36,7 +45,18 @@ export function OffAttribution({ code }: { code?: string | null }) {
   );
 }
 
-export function BarcodeScanner({ visible, onClose, onSave }: { visible: boolean; onClose: () => void; onSave: (food: OffFood) => Promise<void> }) {
+export function BarcodeScanner({
+  visible, onClose, onSave, findLocal, onPickLocal, onCreate,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onSave: (food: OffFood) => Promise<void>;
+  /** own product with this code (checked first: a known code needs no network) */
+  findLocal?: (code: string) => Promise<Food | null>;
+  onPickLocal?: (food: Food) => void;
+  /** saves a product typed from the label (prefilled with the code) and picks it for the meal */
+  onCreate?: (values: LabelValues) => Promise<void>;
+}) {
   const { c } = useAppTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [state, setState] = useState<State>({ kind: "scanning" });
@@ -49,10 +69,21 @@ export function BarcodeScanner({ visible, onClose, onSave }: { visible: boolean;
     if (!isBarcode(code)) return;
     busy.current = true;
     setState({ kind: "loading", code });
+    const local = findLocal ? await findLocal(code).catch(() => null) : null;
+    if (local) {
+      setState({ kind: "local", food: local });
+      busy.current = false;
+      return;
+    }
+    if (!offAvailable) {
+      setState(onCreate ? { kind: "unknown", code } : { kind: "message", text: t("nutrition.barcode.needsServer"), tone: "warn" });
+      busy.current = false;
+      return;
+    }
     const res = await offLookup(code);
     if (res.kind === "ok") {
       const food = res.products[0];
-      setState(food ? { kind: "found", food } : { kind: "message", text: t("nutrition.barcode.notFound"), tone: "info" });
+      setState(food ? { kind: "found", food } : onCreate ? { kind: "unknown", code } : { kind: "message", text: t("nutrition.barcode.notFound"), tone: "info" });
     } else {
       setState({
         kind: "message",
@@ -78,8 +109,27 @@ export function BarcodeScanner({ visible, onClose, onSave }: { visible: boolean;
           <Button label={t("nutrition.barcode.close")} variant="ghost" onPress={close} />
         </View>
 
-        {!offAvailable ? (
+        {!offAvailable && !findLocal ? (
           <Note text={t("nutrition.barcode.needsServer")} tone="warn" />
+        ) : state.kind === "label" ? (
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xl }}>
+            <LabelFoodForm code={state.code} onCancel={again} onSave={async (values) => { await onCreate?.(values); close(); }} />
+          </ScrollView>
+        ) : state.kind === "local" ? (
+          <Card>
+            <AppText variant="caption" tone="muted">{t("nutrition.barcode.foundLocal")}</AppText>
+            <AppText variant="label">{state.food.brand ? `${state.food.name} (${state.food.brand})` : state.food.name}</AppText>
+            <AppText variant="number">{t("nutrition.off.per100", { kcal: fmt(state.food.kcal_per_100g, 0) })}</AppText>
+            <Button label={t("nutrition.barcode.pick")} onPress={() => { const food = state.food; close(); onPickLocal?.(food); }} />
+            <Button label={t("nutrition.barcode.again")} variant="secondary" onPress={again} />
+          </Card>
+        ) : state.kind === "unknown" ? (
+          <View style={{ gap: space.md }}>
+            <Note text={t("nutrition.barcode.unknown")} />
+            {!offAvailable ? <AppText variant="caption" tone="muted">{t("nutrition.barcode.offline")}</AppText> : null}
+            <Button label={t("nutrition.barcode.fromLabel")} onPress={() => setState({ kind: "label", code: state.code })} />
+            <Button label={t("nutrition.barcode.again")} variant="secondary" onPress={again} />
+          </View>
         ) : !permission ? (
           <LoadingState />
         ) : !permission.granted ? (
