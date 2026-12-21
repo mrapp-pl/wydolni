@@ -21,6 +21,7 @@ import {
   toMealValues,
 } from "@wydolni/core/meals";
 import { redistributedDeficit } from "@wydolni/core/nutrition";
+import { type RecoverySession, dayKindFromRuns } from "@wydolni/core/recovery-meal";
 import type { GenericFood } from "@wydolni/core/generic-foods";
 import { type LineFood, type ParsedLineItem, genericLineFoods } from "@wydolni/core/meal-line";
 import { genericNova, genericNovaByName } from "@wydolni/core/generic-foods-nova";
@@ -90,7 +91,7 @@ export interface DeficitShift {
 
 export interface ResolvedNutritionDay {
   kind: DayKind;
-  kindSource: "manual" | "plan" | "default";
+  kindSource: "manual" | "plan" | "journal" | "default";
   /** typ dnia z planu (null = plan nie rozstrzyga) */
   planKind: DayKind | null;
   planKm: number | null;
@@ -111,9 +112,25 @@ export interface ResolvedNutritionDay {
   waterMlPerKg: number;
 }
 
+type RunRow = Pick<Tables<"activities">, "duration_s" | "distance_m" | "rpe">;
+
+/** Typ dnia z biegów w dzienniku (te same progi „długi/akcent” co w sprawdzeniu posiłku regeneracyjnego); null = brak biegów. */
+export function journalDayKind(runs: readonly RunRow[]): DayKind | null {
+  const sessions: RecoverySession[] = runs.map((a) => ({
+    startMin: 0,
+    durationMin: (a.duration_s ?? 0) / 60,
+    distanceKm: a.distance_m === null ? null : a.distance_m / 1000,
+    rpe: a.rpe,
+  }));
+  return dayKindFromRuns(sessions);
+}
+
+const runsOn = (activities: readonly Tables<"activities">[] | null | undefined, day: string) =>
+  (activities ?? []).filter((a) => a.local_date === day && RUN_SPORTS.has(a.sport) && (a.distance_m ?? 0) > 0);
+
 export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutritionDay {
   const plan = input.planDays ?? [];
-  const runs = (input.activities ?? []).filter((a) => a.local_date === input.day && RUN_SPORTS.has(a.sport) && (a.distance_m ?? 0) > 0);
+  const runs = runsOn(input.activities, input.day);
   const planM = plan.filter((p) => p.day === input.day && p.status !== "skipped").reduce((sum, p) => sum + (p.planned_distance_m ?? 0), 0);
   const planKm = planM > 0 ? planM / 1000 : null;
   const journalKm = runs.length > 0 ? runs.reduce((sum, a) => sum + (a.distance_m ?? 0), 0) / 1000 : null;
@@ -124,8 +141,9 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
   const runSource = journalKm !== null ? "journal" : manualKm !== null ? "manual" : planKm !== null ? "plan" : "none";
 
   const manualKind = input.nutritionDay?.kind ?? null;
-  const kind: DayKind = manualKind ?? planKind ?? (runKm > 0 ? "easy" : "rest");
-  const kindSource = manualKind ? "manual" : planKind ? "plan" : "default";
+  const journalKind = journalDayKind(runs);
+  const kind: DayKind = manualKind ?? planKind ?? journalKind ?? (runKm > 0 ? "easy" : "rest");
+  const kindSource = manualKind ? "manual" : planKind ? "plan" : journalKind ? "journal" : "default";
 
   const weightKg = latestWeight(input.wellness, input.day) ?? input.settings?.weight_kg ?? null;
   const settings = settingsWithProfile(input.settings, input.profile);
@@ -145,7 +163,11 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
     const kindOf = (date: string): DayKind => {
       if (date === input.day) return kind;
       const manual = week.nutritionDays.find((d) => d.day === date)?.kind ?? null;
-      return manual ?? dayKindFromPlan((week.planDays ?? []).filter((p) => p.day === date).map(planDayEntry)) ?? "rest";
+      const fromPlan = dayKindFromPlan((week.planDays ?? []).filter((p) => p.day === date).map(planDayEntry));
+      if (manual ?? fromPlan) return (manual ?? fromPlan)!;
+      // Bez planu: długi bieg albo akcent z dziennika też są dniami bez deficytu (tak samo jak dla dnia, który oglądamy).
+      const fromJournal = journalDayKind(runsOn(week.activities, date));
+      return fromJournal === "long" || fromJournal === "quality" ? fromJournal : "rest";
     };
     const exempt = weekDates(input.day)
       .filter((date) => !input.goalFrom || date >= input.goalFrom)
