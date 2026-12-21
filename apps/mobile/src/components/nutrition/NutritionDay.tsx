@@ -495,6 +495,10 @@ export function NutritionDay() {
           <AppText variant="caption" tone="muted">
             {t("nutrition.dayKind.fromPlan", { kind: t(`nutrition.dayKind.${planKind}`) })}
           </AppText>
+        ) : resolved.kindSource === "journal" ? (
+          <AppText variant="caption" tone="muted">
+            {t("nutrition.dayKind.fromJournal", { kind: t(`nutrition.dayKind.${kind}`) })}
+          </AppText>
         ) : null}
       </Card>
 
