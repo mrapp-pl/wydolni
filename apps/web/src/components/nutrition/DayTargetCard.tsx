@@ -202,6 +202,8 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
               <TextButton onClick={() => void saveKind(null)}>{t("nutrition.dayKind.resetToPlan")}</TextButton>
             ) : null}
           </div>
+        ) : model.kindSource === "journal" ? (
+          <p className="text-sm text-muted">{t("nutrition.dayKind.fromJournal", { kind: kindLabel(model.kind) })}</p>
         ) : null}
       </div>
 
