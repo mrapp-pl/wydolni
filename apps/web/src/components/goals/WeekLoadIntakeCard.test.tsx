@@ -37,3 +37,23 @@ describe("WeekLoadIntakeCard (#1855)", () => {
     expect(html).toContain("Nie mówi, co z czego wynika");
   });
 });
+
+describe("WeekLoadIntakeCard strength column (#2111)", () => {
+  const two = [row({}), row({ weekStart: "2026-12-07" })];
+
+  it("module off (no strength data): the table is unchanged — four columns, no strength legend", () => {
+    const html = renderToStaticMarkup(<WeekLoadIntakeCard rows={two} />);
+    expect(html.match(/scope="col"/g)).toHaveLength(4);
+    expect(html).not.toContain("Siłownia");
+  });
+
+  it("module on: a Siłownia column with done/planned and a dash for weeks without sessions", () => {
+    const html = renderToStaticMarkup(<WeekLoadIntakeCard rows={two} strength={[{ planned: 2, done: 1 }, null]} />);
+    expect(html.match(/scope="col"/g)).toHaveLength(5);
+    expect(html).toContain(">Siłownia<");
+    expect(html).toContain("1/2");
+    expect(html).toContain("treningi siłowe: zrobione 1 z 2");
+    expect(html).toContain("tylko treningi z datą");
+    expect(html.match(/<tr/g)!.length).toBe(3);
+  });
+});

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { PlanDayRow } from "@wydolni/data/plan";
+import { catalogUnitId, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import type { Athlete } from "@/components/plan/data";
 import { TodayCard } from "./TodayCard";
@@ -58,5 +58,44 @@ describe("Today card: workout-code link touch target (#1639)", () => {
     expect(link).not.toBe("");
     expect(link).toContain("before:-inset-y-3");
     expect(link).toContain("relative");
+  });
+});
+
+describe("Today card: evening line with tomorrow's session (#2196)", () => {
+  const runner = { ...athlete, zones: { t10k: 300, hr: null } } as unknown as Athlete; // 5:00/km on 10 km
+  const card = (tomorrow: Parameters<typeof TodayCard>[0]["tomorrow"]) =>
+    renderToStaticMarkup(
+      <TodayCard
+        rows={[row({ status: "done" })]}
+        athlete={runner}
+        executedKm={null}
+        raceName={() => undefined}
+        weekHasPlan
+        showWorkout
+        tomorrow={tomorrow}
+        food={null}
+        onAddWater={() => {}}
+        onChanged={() => {}}
+      />,
+    );
+
+  it("tomorrow's session with its km and a link to the plan", () => {
+    const html = card({ kind: "session", day: "2026-12-07", sessions: [row({ id: "r2", day: "2026-12-07", title: "Bieg spokojny", planned_distance_m: 10000 })] });
+    expect(html).toContain("Jutro: Bieg spokojny · 10 km");
+    expect(html).toContain('href="/app/plan"');
+    expect(html).toContain("Zobacz jutro w planie");
+  });
+
+  it("adds the pace range of a catalog unit", () => {
+    const html = card({ kind: "session", day: "2026-12-07", sessions: [row({ id: "r2", title: null, catalog_unit_id: catalogUnitId("D1"), planned_distance_m: 10000 })] });
+    expect(html).toMatch(/Jutro: 10 km · Wybieganie 16–18 km \(\w+ \d:\d\d–\d:\d\d\/km\)/);
+  });
+
+  it("rest day tomorrow", () => {
+    expect(card({ kind: "rest", day: "2026-12-07" })).toContain("Jutro: dzień wolny");
+  });
+
+  it("no preview → no line", () => {
+    expect(card(null)).not.toContain("Jutro");
   });
 });

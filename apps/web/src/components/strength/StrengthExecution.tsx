@@ -1,9 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
-import { formatKg, formatLoad, formatPrescription, weekExecutionSummary, executionRows, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
+import { useEffect, useId, useState } from "react";
+import {
+  countAwaitingReply, executionRows, formatKg, formatLoad, formatPrescription, isNoteUnseen, markNotesSeen, weekExecutionSummary,
+  type CoachSeenNotes, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog,
+} from "@wydolni/core";
 import type { LoadedProgram } from "@wydolni/data/strength";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -13,6 +16,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { FilterChip } from "@/components/ui/FilterChip";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { readCoachSeenNotes, writeCoachSeenNotes } from "@/lib/strength-coach-seen";
 import { strengthRepo } from "./data";
 
 const EDITOR_HREF = "/app/trener/silowy";
@@ -82,7 +86,13 @@ function setLine(set: StrengthSetLog): string {
   return t("strength.execution.setLine", { n: set.setNo, side, reps, load, rir });
 }
 
-export function StrengthExecution({ source = ownExecutionSource, editorHref = EDITOR_HREF }: { source?: ExecutionSource; editorHref?: string | null } = {}) {
+/**
+ * `trackSeen` (coach looking at a linked athlete): notes the coach has not opened yet get a "Nowa" marker, other
+ * weeks show how many new notes they hold, and opening a week records its notes as seen on this device.
+ */
+export function StrengthExecution({
+  source = ownExecutionSource, editorHref = EDITOR_HREF, trackSeen = false,
+}: { source?: ExecutionSource; editorHref?: string | null; trackSeen?: boolean } = {}) {
   const [programId, setProgramId] = useState<string | null>(null);
   const [week, setWeek] = useState<number | null>(null);
   const { data, error, reload } = useLocalData(() => loadAll(source, programId), programId ?? "");
@@ -107,15 +117,16 @@ export function StrengthExecution({ source = ownExecutionSource, editorHref = ED
       />
     );
   }
-  return <WeekView key={data.program.program.id} loaded={data.program} programs={data.programs} source={source} editorHref={editorHref} week={week} setWeek={setWeek} pick={(id) => { setProgramId(id); setWeek(null); }} reload={reload} />;
+  return <WeekView key={data.program.program.id} loaded={data.program} programs={data.programs} source={source} editorHref={editorHref} trackSeen={trackSeen} week={week} setWeek={setWeek} pick={(id) => { setProgramId(id); setWeek(null); }} reload={reload} />;
 }
 
 function WeekView({
-  loaded, programs, source, editorHref, week, setWeek, pick, reload,
+  loaded, programs, source, editorHref, trackSeen, week, setWeek, pick, reload,
 }: {
   loaded: LoadedProgram;
   source: ExecutionSource;
   editorHref: string | null;
+  trackSeen: boolean;
   programs: StrengthProgram[];
   week: number | null;
   setWeek: (n: number) => void;
@@ -129,6 +140,19 @@ function WeekView({
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
   const summary = weekExecutionSummary(sessions);
   const anyLog = sessions.some((s) => s.items.some((i) => i.log !== null));
+  const weekLogs = (n: number) => loaded.sessions.filter((s) => s.session.week === n).flatMap((s) => s.items.map((i) => i.log));
+
+  // Seen notes live in this browser only; the rule is in @wydolni/core. The markers come from what was stored when
+  // this view opened, so a note that was new keeps its "Nowa" marker while the view is open. Opening a week records
+  // its notes as seen (a changed note becomes new again); weeks not opened yet show how many new notes they hold.
+  const [seenAtOpen] = useState<CoachSeenNotes>(() => (trackSeen && typeof window !== "undefined" ? readCoachSeenNotes() : {}));
+  const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set());
+  useEffect(() => {
+    if (!trackSeen) return;
+    const logs = loaded.sessions.filter((s) => s.session.week === current).flatMap((s) => s.items.map((i) => i.log));
+    const stored = readCoachSeenNotes();
+    if (countAwaitingReply(logs, stored) > 0) writeCoachSeenNotes(markNotesSeen(stored, logs));
+  }, [trackSeen, loaded, current]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -146,9 +170,15 @@ function WeekView({
       </div>
 
       <div role="group" aria-label={t("strength.execution.weeks")} className="flex flex-wrap gap-2">
-        {weeks.map((n) => (
-          <FilterChip key={n} pressed={n === current} onClick={() => setWeek(n)}>{t("strength.execution.week", { n })}</FilterChip>
-        ))}
+        {weeks.map((n) => {
+          const newCount = trackSeen && n !== current && !visited.has(n) ? countAwaitingReply(weekLogs(n), seenAtOpen) : 0;
+          return (
+            <FilterChip key={n} pressed={n === current} onClick={() => { setWeek(n); setVisited((v) => new Set(v).add(current)); }}>
+              {t("strength.execution.week", { n })}
+              {newCount > 0 ? ` · ${tp("strength.execution.newNotes", newCount)}` : ""}
+            </FilterChip>
+          );
+        })}
       </div>
 
       <Card>
@@ -171,7 +201,7 @@ function WeekView({
           <SectionTitle size="lg">{t("strength.execution.sessionLabel", { label: session.label })}</SectionTitle>
           <ul className="mt-3 flex flex-col gap-3">
             {executionRows(items).map((row) => (
-              <ExerciseRow key={row.prescription.id} row={row} source={source} onSaved={reload} />
+              <ExerciseRow key={row.prescription.id} row={row} source={source} isNew={trackSeen && isNoteUnseen(row.log, seenAtOpen)} onSaved={reload} />
             ))}
           </ul>
         </Card>
@@ -180,7 +210,7 @@ function WeekView({
   );
 }
 
-function ExerciseRow({ row, source, onSaved }: { row: ExecutionRow; source: ExecutionSource; onSaved: () => void }) {
+function ExerciseRow({ row, source, isNew, onSaved }: { row: ExecutionRow; source: ExecutionSource; isNew: boolean; onSaved: () => void }) {
   const { prescription: rx, log, comparison } = row;
   const id = useId();
   const [reply, setReply] = useState(log?.coachReply ?? "");
@@ -224,7 +254,10 @@ function ExerciseRow({ row, source, onSaved }: { row: ExecutionRow; source: Exec
       ) : null}
       {hasNote ? (
         <div className="rounded-control border border-line bg-surface px-3 py-2">
-          <p className="text-sm font-medium text-ink">{t("strength.execution.athleteNote")}</p>
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
+            {t("strength.execution.athleteNote")}
+            {isNew ? <Badge tone="accent" size="xs">{t("strength.execution.newNote")}</Badge> : null}
+          </p>
           <p className="whitespace-pre-wrap text-md text-ink">{log?.athleteNote}</p>
         </div>
       ) : null}
