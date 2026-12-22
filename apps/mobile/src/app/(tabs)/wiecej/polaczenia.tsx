@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { View, type LayoutChangeEvent } from "react-native";
+import { View } from "react-native";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
@@ -17,9 +17,6 @@ export default function ConnectionsScreen() {
   // "Czym mierzysz?" scrolls to the card for the chosen device (#2190): positions come from each card's layout.
   const scroll = useRef<ScreenHandle>(null);
   const positions = useRef<Partial<Record<PhoneImportCard, number>>>({});
-  const place = (card: PhoneImportCard) => (e: LayoutChangeEvent) => {
-    positions.current[card] = e.nativeEvent.layout.y;
-  };
   return (
     <Screen scrollRef={scroll}>
       <AppText tone="muted">{t("settings.connections.lead")}</AppText>
@@ -29,16 +26,16 @@ export default function ConnectionsScreen() {
           if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - space.sm), animated: true });
         }}
       />
-      <View onLayout={place("garminExport")}>
+      <View onLayout={(e) => { positions.current.garminExport = e.nativeEvent.layout.y; }}>
         <GarminImportCard onSaved={() => setImportVersion((v) => v + 1)} />
       </View>
-      <View onLayout={place("fitbitExport")}>
+      <View onLayout={(e) => { positions.current.fitbitExport = e.nativeEvent.layout.y; }}>
         <FitbitImportCard onSaved={() => setImportVersion((v) => v + 1)} />
       </View>
-      <View onLayout={place("bodyCsv")}>
+      <View onLayout={(e) => { positions.current.bodyCsv = e.nativeEvent.layout.y; }}>
         <WellnessCsvImportCard onSaved={() => setImportVersion((v) => v + 1)} />
       </View>
-      <View onLayout={place("foodCsv")}>
+      <View onLayout={(e) => { positions.current.foodCsv = e.nativeEvent.layout.y; }}>
         <NutritionCsvImportCard />
       </View>
       <ImportedDataCard refreshKey={importVersion} />

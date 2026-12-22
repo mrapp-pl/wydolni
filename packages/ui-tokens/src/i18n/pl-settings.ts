@@ -112,7 +112,7 @@ export const plSettings = {
       devices: {
         garmin: "Garmin",
         strava: "Strava",
-        apple: "Apple Watch lub iPhone",
+        apple: "Apple Health",
         samsung: "Samsung Health",
         fitbit: "Fitbit",
         ouraWithings: "Oura lub Withings",

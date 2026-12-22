@@ -1,7 +1,7 @@
 // "Czym mierzysz?" on Połączenia (#2190): which import fits the user's device or app. One table for web and phone;
 // each screen maps a source to its own card or link. Only imports that exist today — add a row when a new one lands.
 
-export const IMPORT_DEVICES = ["garmin", "strava", "apple", "samsung", "fitbit", "ouraWithings", "otherWatch", "scale", "foodApp"] as const;
+export const IMPORT_DEVICES = ["garmin", "strava", "apple", "samsung", "ouraWithings", "fitbit", "scale", "foodApp", "otherWatch"] as const;
 export type ImportDevice = (typeof IMPORT_DEVICES)[number];
 
 /** `activityFiles`: workouts from FIT/GPX/TCX files or a whole Garmin/Strava archive, in the journal. */

@@ -12,7 +12,7 @@ describe("import picker (#2190)", () => {
 
   it("the phone screen can scroll to every card a device points to", () => {
     const screen = read("apps/mobile/src/app/(tabs)/wiecej/polaczenia.tsx");
-    for (const card of ["garminExport", "fitbitExport", "bodyCsv", "foodCsv"]) expect(screen, card).toContain(`onLayout={place("${card}")}`);
+    for (const card of ["garminExport", "fitbitExport", "bodyCsv", "foodCsv"]) expect(screen, card).toContain(`positions.current.${card} = e.nativeEvent.layout.y`);
     expect(screen).toContain("<ImportPickerCard");
   });
 });
