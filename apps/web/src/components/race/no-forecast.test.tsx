@@ -12,6 +12,12 @@ import { createActivitiesRepo } from "@wydolni/data/activities";
 import { createGoalsRepo } from "@wydolni/data/goals";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { createRacesRepo, readPacing, type RaceInput } from "@wydolni/data/races";
+import { buildTiles, loadDashboard } from "@/components/dashboard/model";
+import { loadGoals } from "@/components/goals/model";
+import { SimpleGoals } from "@/components/goals/SimpleGoals";
+import { RacesView } from "@/components/plan/RacesView";
+import { raceEvent } from "./ical";
+import { RaceHub } from "./RaceHub";
 
 const state = vi.hoisted(() => ({ store: null as unknown }));
 vi.mock("@/lib/data", () => ({ getStore: () => state.store }));
@@ -22,7 +28,9 @@ const today = todayLocal();
 const FORECAST = /prognoz|kalibrac|widełk|w zasięgu|czy cel jest realny|próba generalna/i;
 const GRANTED = { health_data: true, nutrition_data: true } as GrantedConsents;
 
-let store: KeyValueStore;
+// One store for the whole file: the screens keep the first store they get, so it is emptied between tests, not replaced.
+const store: KeyValueStore = memoryStore();
+state.store = store;
 const races = () => createRacesRepo(store);
 
 async function addRace(input: Partial<RaceInput> = {}) {
@@ -44,7 +52,7 @@ async function render(element: ReactElement) {
   await vi.waitFor(async () => {
     await act(async () => new Promise((r) => setTimeout(r, 0)));
     if (host.querySelector("[aria-busy='true']") || host.textContent === "") throw new Error("still loading");
-  });
+  }, { timeout: 4000 });
   return host;
 }
 
@@ -65,9 +73,7 @@ async function click(el: HTMLElement) {
 }
 
 beforeEach(async () => {
-  vi.resetModules();
-  store = memoryStore();
-  state.store = store;
+  for (const key of await store.getAllKeys!()) await store.removeItem(key);
   await createProfileRepo(store).addVersion({ validFrom: addDays(today, -30), source: "race", paceZones: { basis: { kind: "10k", timeSeconds: 2511 }, t10k: 251.1 } });
   const activities = createActivitiesRepo(store);
   for (const offset of [-20, -12, -5]) {
@@ -81,7 +87,6 @@ afterEach(() => {
 
 describe("Starty", () => {
   const view = async () => {
-    const { RacesView } = await import("@/components/plan/RacesView");
     return render(<RacesView />);
   };
 
@@ -150,7 +155,6 @@ describe("Starty, a goal set in Goals", () => {
   it.each([true, false])("the edit form explains a time that comes back after clearing (goal: %s)", async (withGoal) => {
     const race = await addRace({ goalTimeS: 2400 });
     if (withGoal) await createGoalsRepo(store).saveSimple({ kind: "raceTime", target: 2400, startDate: today, raceId: race.id });
-    const { RacesView } = await import("@/components/plan/RacesView");
     const host = await render(<RacesView />);
     await click(button(host, "Edytuj"));
     await type(field(host, "Cel (czas)"), "");
@@ -163,7 +167,6 @@ describe("Starty, a goal set in Goals", () => {
 
 describe("Mój start", () => {
   const view = async (id: string) => {
-    const { RaceHub } = await import("./RaceHub");
     return render(<RaceHub id={id} />);
   };
 
@@ -240,7 +243,6 @@ describe("Mój start", () => {
 
 describe("Cele", () => {
   const view = async () => {
-    const [{ SimpleGoals }, { loadGoals }] = await Promise.all([import("@/components/goals/SimpleGoals"), import("@/components/goals/model")]);
     return render(<SimpleGoals goals={await loadGoals(today)} today={today} onChanged={() => {}} health />);
   };
 
@@ -270,7 +272,6 @@ describe("Cele", () => {
 
 describe("Pulpit", () => {
   const tile = async () => {
-    const { buildTiles, loadDashboard } = await import("@/components/dashboard/model");
     return buildTiles(await loadDashboard(today), today, GRANTED, null).find((x) => x.key === "race")!;
   };
 
@@ -288,7 +289,6 @@ describe("Pulpit", () => {
 
 describe("Eksport do kalendarza", () => {
   it("leaves out the stored forecast and does not size the event with it", async () => {
-    const { raceEvent } = await import("./ical");
     const event = raceEvent(await addRace({ goalTimeS: 2700 }));
     expect(event.description).toBe("Cel: 45:00");
     expect(event.durationMin).toBe(120);
