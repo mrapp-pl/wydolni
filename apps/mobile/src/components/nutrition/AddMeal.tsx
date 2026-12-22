@@ -353,7 +353,7 @@ export function AddMeal({
         autoCapitalize="none"
         error={tried && !parseMealTime(time.text).ok ? t("nutrition.add.mealTimeInvalid") : undefined}
       />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }} accessibilityLabel={t("nutrition.add.mealTimeShortcuts")}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }} accessibilityRole="toolbar" accessibilityLabel={t("nutrition.add.mealTimeShortcuts")}>
         {isToday ? (
           <Button label={t("nutrition.add.mealTimeNow")} variant="secondary" accessibilityState={{ selected: time.source === "now" }} onPress={() => setTimeEdit(null)} />
         ) : null}

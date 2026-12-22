@@ -505,7 +505,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
     return (
       <li key={m.id} className="flex items-center gap-1 border-b border-line py-2 last:border-b-0">
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-md text-ink">{typeLabel ? m.name : mealRowTitle(m)}</span>
+          <span className="break-words text-md text-ink">{typeLabel ? m.name : mealRowTitle(m)}</span>
           <span className="font-numeric text-sm text-muted">
             {[typeLabel, amount(m), t("nutrition.macroLine", { protein: fmt(m.protein_g ?? 0), carbs: fmt(m.carbs_g ?? 0), fat: fmt(m.fat_g ?? 0) })]
               .filter(Boolean)
