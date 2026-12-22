@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatClockMinutes } from "./daylight";
-import { eatingWindow, mealMinutesOnDay } from "./eating-window";
+import { defaultMealTimeInput, eatingWindow, mealMinutesOnDay, mealTimeInputOf, mealTimeToIso, parseMealTime } from "./eating-window";
 
 // Winter: Warsaw = UTC+1. Summer: UTC+2. DST ends on Sun 25.10.2026 at 01:00 UTC.
 const at = (isoUtc: string) => ({ eaten_at: isoUtc });
@@ -74,5 +74,55 @@ describe("save time when no eating time was set (review on #2162)", () => {
     // Back-filled the next day: no usable time → the day does not count.
     const late = days.map((d) => ({ ...d, meals: d.meals.map((m) => ({ ...m, created_at: "2026-12-13T09:00:00Z" })) }));
     expect(eatingWindow(late, "2026-12-14")).toBeNull();
+  });
+});
+
+describe("meal time field (#2199)", () => {
+  it("parses HH:MM at the form boundary; empty means no time", () => {
+    expect(parseMealTime("")).toEqual({ ok: true, time: null });
+    expect(parseMealTime("  ")).toEqual({ ok: true, time: null });
+    expect(parseMealTime("7:05")).toEqual({ ok: true, time: "07:05" });
+    expect(parseMealTime("23:59")).toEqual({ ok: true, time: "23:59" });
+    for (const bad of ["24:00", "12:60", "abc", "12", "12:5", "-1:30"]) expect(parseMealTime(bad)).toEqual({ ok: false });
+  });
+
+  it("converts Warsaw clock time to ISO UTC, winter and summer", () => {
+    expect(mealTimeToIso("2026-12-07", "07:30")).toBe("2026-12-07T06:30:00.000Z");
+    expect(mealTimeToIso("2026-07-07", "07:30")).toBe("2026-07-07T05:30:00.000Z");
+    expect(mealTimeToIso("2026-12-07", "")).toBeNull();
+    expect(mealTimeToIso("2026-12-07", "25:00")).toBeNull();
+  });
+
+  it("is DST-safe on the change days and round-trips through mealTimeInputOf", () => {
+    // 29.03.2026: 02:00 → 03:00 (UTC+1 → UTC+2); 25.10.2026: 03:00 → 02:00 (UTC+2 → UTC+1).
+    expect(mealTimeToIso("2026-03-29", "01:30")).toBe("2026-03-29T00:30:00.000Z");
+    expect(mealTimeToIso("2026-03-29", "08:00")).toBe("2026-03-29T06:00:00.000Z");
+    expect(mealTimeToIso("2026-10-25", "08:00")).toBe("2026-10-25T07:00:00.000Z");
+    expect(mealTimeToIso("2026-10-25", "01:30")).toBe("2026-10-24T23:30:00.000Z");
+    for (const [day, time] of [["2026-03-29", "08:00"], ["2026-10-25", "08:00"], ["2026-12-07", "00:15"], ["2026-12-07", "23:59"]] as const) {
+      expect(mealTimeInputOf(day, mealTimeToIso(day, time))).toBe(time);
+    }
+  });
+
+  it("shows no time in the edit form for a missing time or one that falls on another day", () => {
+    expect(mealTimeInputOf("2026-12-07", null)).toBe("");
+    expect(mealTimeInputOf("2026-12-07", "garbage")).toBe("");
+    expect(mealTimeInputOf("2026-12-07", "2026-12-07T23:30:00Z")).toBe(""); // 00:30 on 8.12
+  });
+
+  it("prefills the current Warsaw time for today only", () => {
+    const now = new Date("2026-12-07T23:30:00Z"); // 00:30 on 8.12 in Warsaw
+    expect(defaultMealTimeInput("2026-12-08", now)).toBe("00:30");
+    expect(defaultMealTimeInput("2026-12-07", now)).toBe("");
+    expect(defaultMealTimeInput("2026-12-06", now)).toBe("");
+  });
+
+  it("a saved time moves the eating window of a past day (no time keeps the old behaviour)", () => {
+    const meal = (day: string, time: string | null) => ({ eaten_at: time === null ? null : mealTimeToIso(day, time), created_at: "2026-12-20T20:00:00Z" });
+    const days = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"].map((date) => ({ date, meals: [meal(date, "07:30"), meal(date, "19:00")] }));
+    const w = eatingWindow(days, "2026-12-10");
+    expect(w).toMatchObject({ firstAvgMin: 7 * 60 + 30, lastAvgMin: 19 * 60, days: 4, fromSaveTime: false });
+    const untimed = days.map((d) => ({ date: d.date, meals: d.meals.map(() => meal(d.date, null)) }));
+    expect(eatingWindow(untimed, "2026-12-10")).toBeNull(); // saved on 20.12, so no usable time for 1–4.12
   });
 });

@@ -87,10 +87,12 @@ export interface MealInput {
   fiber_g?: number | null;
   sodium_mg?: number | null;
   note?: string | null;
+  /** czas zjedzenia (ISO UTC, z `mealTimeToIso`); null = bez godziny; brak pola przy edycji zostawia zapisaną godzinę (#2199) */
+  eaten_at?: string | null;
 }
 
-/** Pozycja szablonu posiłku = posiłek bez dnia i pory (migawka wartości z chwili zapisu szablonu). */
-export type MealTemplateItem = Omit<MealInput, "day" | "meal_type">;
+/** Pozycja szablonu posiłku = posiłek bez dnia, pory i godziny (migawka wartości z chwili zapisu szablonu). */
+export type MealTemplateItem = Omit<MealInput, "day" | "meal_type" | "eaten_at">;
 
 export interface FoodInput {
   name: string;
@@ -216,7 +218,7 @@ function mealRow(input: MealInput): Omit<Meal, keyof BaseRow> {
     day: input.day,
     meal_type: input.meal_type,
     name: input.name.trim(),
-    eaten_at: null,
+    eaten_at: input.eaten_at ?? null,
     food_id: input.food_id ?? null,
     recipe_id: input.recipe_id ?? null,
     grams: input.grams ?? null,
@@ -354,8 +356,9 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
 
     /** Edycja wpisu: nowe wartości (np. inna ilość albo pora) zastępują migawkę. */
     updateMeal(id: string, input: MealInput) {
-      const { user_id: _owner, ...row } = mealRow(input);
-      return meals.update(id, row);
+      const { user_id: _owner, eaten_at, ...row } = mealRow(input);
+      // No `eaten_at` in the input = keep the stored time (a plain edit of amount or type must not wipe it).
+      return meals.update(id, input.eaten_at === undefined ? row : { ...row, eaten_at });
     },
 
     removeMeal(id: string) {

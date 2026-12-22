@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { moveId, nextProgramTitle, parsePastedRows, removeWeek, setsToNumber, type StrengthProgram, type WeekRemovalSession } from "@wydolni/core";
+import { buildBlock, insertBlock, moveId, nextProgramTitle, parsePastedRows, removeBlock, removeWeek, setsToNumber, type StrengthBlock, type StrengthProgram, type WeekRemovalSession } from "@wydolni/core";
 import { matchExercise, suggestExercises } from "@wydolni/core/strength-catalog";
 import { findLibraryEntry, suggestFromLibrary, type LibraryEntry } from "@wydolni/core/strength-library";
 import type { LoadedProgram } from "@wydolni/data/strength";
@@ -21,7 +21,9 @@ import { LibraryPicker, type PickedExercise } from "./LibraryPicker";
 import { StrengthExportButton } from "./StrengthExportButton";
 import { StrengthImport } from "./StrengthImport";
 import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
+import { StrengthBlocks } from "./StrengthBlocks";
 import { StrengthRow, type ExerciseSuggestion, type RowPatch } from "./StrengthRow";
+import { useStrengthBlocks } from "./useStrengthBlocks";
 
 interface Loaded {
   programs: StrengthProgram[];
@@ -170,6 +172,8 @@ function ProgramView({
   const [removingWeek, setRemovingWeek] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const { blocks, save: saveBlocks } = useStrengthBlocks();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const removal = removeWeek(
     loaded.program.weeks,
     [...loaded.sessions.map((s) => ({ s, accessory: false })), ...loaded.accessory.map((s) => ({ s, accessory: true }))].map(
@@ -310,6 +314,55 @@ function ProgramView({
     });
   }
 
+  function selectRow(id: string, on: boolean) {
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  /** Saves the ticked rows of one training as a block (device-local). Returns a message on a problem, else null. */
+  function saveBlock(sessionId: string, name: string): string | null {
+    const rows = (loaded.sessions.find((s) => s.session.id === sessionId)?.items ?? [])
+      .map((i) => i.prescription)
+      .filter((rx) => selected.has(rx.id));
+    const built = buildBlock(name, rows, blocks, () => crypto.randomUUID());
+    if (!built.ok) return t(built.error === "empty_name" ? "strength.coach.blockEmptyName" : "strength.coach.blockNoRows");
+    saveBlocks([...blocks, built.block]);
+    setSelected(new Set());
+    setNotice(t("strength.coach.blockSaved", { name: built.block.name, count: built.block.rows.length }));
+    return null;
+  }
+
+  /** Inserts a block at `index` (0 = first) in one step: rows are added, then the order is stored once. */
+  async function insertSavedBlock(sessionId: string, label: string, block: StrengthBlock, index: number) {
+    const items = (loaded.sessions.find((s) => s.session.id === sessionId)?.items ?? []).map((i) => i.prescription);
+    const plan = insertBlock(block, sessionId, items, index, () => crypto.randomUUID());
+    await run(async () => {
+      const created = new Map<string, string>();
+      for (const rx of plan.inserted) {
+        const row = await repo.addPrescription(sessionId, {
+          exercise: rx.exercise, catalog_key: rx.catalogKey ?? undefined, reps_text: rx.repsText, sets: rx.sets ?? undefined,
+          rir: rx.rir, tempo: rx.tempo, rest_text: rx.restText, load_text: rx.loadText,
+          coach_comment: rx.coachComment, video_url: rx.videoUrl, optional: rx.optional,
+        });
+        created.set(rx.id, row.id);
+      }
+      const order = [...items.map((rx) => ({ id: rx.id, position: plan.moved.find((m) => m.id === rx.id)?.position ?? rx.position })),
+        ...plan.inserted.map((rx) => ({ id: created.get(rx.id) ?? rx.id, position: rx.position }))]
+        .sort((a, b) => a.position - b.position).map((x) => x.id);
+      await repo.reorder(sessionId, order);
+      setNotice(t("strength.coach.blockInserted", { name: block.name, count: block.rows.length, label }));
+    });
+  }
+
+  function deleteBlock(block: StrengthBlock) {
+    saveBlocks(removeBlock(blocks, block.id));
+    setNotice(t("strength.coach.blockRemoved", { name: block.name }));
+  }
+
   const nextLabel = (): string => {
     const used = new Set(sessions.map((s) => s.session.label));
     for (let c = 65; c < 91; c++) if (!used.has(String.fromCharCode(c))) return String.fromCharCode(c);
@@ -413,6 +466,8 @@ function ProgramView({
                 onPaste={(rowId, text) => void paste(session.id, rowId, text)}
                 onMove={(rowId, d) => void move(session.id, rowId, d)}
                 onDuplicate={(rowId) => void duplicate(session.id, rowId)}
+                selected={selected.has(prescription.id)}
+                onSelect={selectRow}
                 onRemove={(rowId) => void run(() => repo.removePrescription(rowId))}
               />
             ))}
@@ -430,6 +485,14 @@ function ProgramView({
               {t("strength.picker.open")}
             </Button>
           </div>
+          <StrengthBlocks
+            selectedCount={items.filter((i) => selected.has(i.prescription.id)).length}
+            rowCount={items.length}
+            blocks={blocks}
+            onSave={(name) => saveBlock(session.id, name)}
+            onInsert={(block, index) => void insertSavedBlock(session.id, session.label, block, index)}
+            onRemove={deleteBlock}
+          />
           {picking === session.id ? (
             <LibraryPicker
               label={session.label}

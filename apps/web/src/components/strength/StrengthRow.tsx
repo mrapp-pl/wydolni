@@ -91,6 +91,8 @@ export function StrengthRow({
   onPatch,
   onPaste,
   onDuplicate,
+  selected,
+  onSelect,
   onMove,
   onRemove,
 }: {
@@ -101,6 +103,9 @@ export function StrengthRow({
   onPatch: (id: string, patch: RowPatch) => void;
   onPaste: (id: string, text: string) => void;
   onDuplicate?: (id: string) => void;
+  /** Selection for "save as a block"; the checkbox shows only when `onSelect` is given. */
+  selected?: boolean;
+  onSelect?: (id: string, selected: boolean) => void;
   onMove: (id: string, delta: -1 | 1) => void;
   onRemove: (id: string) => void;
 }) {
@@ -290,6 +295,18 @@ export function StrengthRow({
           />
           {t("strength.coach.optional")}
         </label>
+        {onSelect ? (
+          <label className="flex min-h-10 items-center gap-2 text-sm text-ink pointer-coarse:min-h-11">
+            <input
+              type="checkbox"
+              checked={selected === true}
+              onChange={(e) => onSelect(rx.id, e.target.checked)}
+              className="size-5"
+              data-select-row
+            />
+            {t("strength.coach.selectRow")}
+          </label>
+        ) : null}
         {link ? (
           <a href={link} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-accent underline">
             {t("strength.coach.watchVideo")}
