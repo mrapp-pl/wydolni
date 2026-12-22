@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Field } from "@/components/ui/Field";
 import { MacroBars } from "@/components/ui/MacroBars";
 import { ProgressRing } from "@/components/ui/ProgressRing";
+import { gramsPerKg } from "@wydolni/core/nutrition-week";
 import { checkNumber, fmt, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
 import { Kcal, SectionTitle, Segmented } from "./ui";
@@ -63,6 +64,12 @@ export function ExtrasLine({ extras }: { extras: DayModel["extras"] }) {
 }
 
 export const kindLabel = (kind: DayKind) => t(`nutrition.dayKind.${kind}`);
+
+/** "4,1 g/kg" for what has been eaten so far; undefined without a weight. */
+function perKgCaption(grams: number, weightKg: number | null): string | undefined {
+  const value = gramsPerKg(grams, weightKg);
+  return value === null ? undefined : t("nutrition.macros.perKg", { value: fmt(value, 1) });
+}
 
 /** Liczba kcal bez łamania linii: na wąskim ekranie mniejsza czcionka, jednostka drobniej obok. */
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "warn" }) {
@@ -164,7 +171,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
             ariaLabel={t("nutrition.macros.groupLabel")}
             overLabel={t("nutrition.target.over")}
             bars={[
-              { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g" },
+              { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g", caption: perKgCaption(eaten.proteinG, model.weightKg) },
               {
                 key: "carbs",
                 label: t("nutrition.macros.carbs"),
@@ -172,6 +179,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
                 target: target.macros.carbsRangeG.min,
                 targetText: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)),
                 unit: "g",
+                caption: perKgCaption(eaten.carbsG, model.weightKg),
               },
               { key: "fat", label: t("nutrition.macros.fat"), value: eaten.fatG, target: target.macros.fatG, unit: "g" },
             ]}

@@ -51,6 +51,7 @@ import { useSwipeStep } from "@/lib/useSwipeStep";
 import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { gramsPerKg } from "@wydolni/core/nutrition-week";
 import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
@@ -102,6 +103,12 @@ interface Loaded {
   goalFrom: string | null;
   /** typy dni tygodnia — do przenoszenia deficytu z dni akcentu na dni wolne i spokojne */
   week: NutritionWeek | null;
+}
+
+/** "4,1 g/kg" for what has been eaten so far; undefined without a weight. */
+function perKgCaption(grams: number, weightKg: number | null): string | undefined {
+  const value = gramsPerKg(grams, weightKg);
+  return value === null ? undefined : t("nutrition.macros.perKg", { value: fmt(value, 1) });
 }
 
 /** Wartość z profilu (tylko do odczytu) z przejściem do profilu — rok i wzrost wpisuje się w jednym miejscu. */
@@ -468,7 +475,7 @@ export function NutritionDay() {
             <MacroBars
               overLabel={t("nutrition.target.over")}
               bars={[
-                { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g" },
+                { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g", caption: perKgCaption(eaten.proteinG, resolved.weightKg) },
                 {
                   key: "carbs",
                   label: t("nutrition.macros.carbs"),
@@ -476,6 +483,7 @@ export function NutritionDay() {
                   target: target.macros.carbsRangeG.min,
                   targetText: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)),
                   unit: "g",
+                  caption: perKgCaption(eaten.carbsG, resolved.weightKg),
                 },
                 { key: "fat", label: t("nutrition.macros.fat"), value: eaten.fatG, target: target.macros.fatG, unit: "g" },
               ]}
@@ -573,7 +581,7 @@ export function NutritionDay() {
 
       {data.health ? <WellnessDayCard key={day} day={day} row={data.wellness.find((w) => w.day === day) ?? null} repo={repos.wellness} onSaved={reload} /> : null}
 
-      <WeekCard key={day} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
+      <WeekCard key={`week-${day}`} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
 
       <Disclosure label={t("nutrition.moreTitle")} hint={t("nutrition.moreHint")} testID="nutrition-more">
         {data.settings && editingSettings ? (
