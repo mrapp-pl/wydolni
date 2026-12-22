@@ -2,6 +2,7 @@
 // Wynik trafia do istniejącego wzorca „podgląd i potwierdzenie”: wiersze + błędy per wiersz.
 
 import { detectDelimiter, norm, parseDay, parseNumber, splitRows } from "./csv-util";
+import { mealTimeToIso } from "./eating-window";
 import { type FoodLogEntry } from "./food-log";
 import { round1 } from "./round";
 
@@ -36,6 +37,8 @@ export interface NutritionCsvResult {
   energyUnit: "kcal" | "kJ" | null;
   /** Recognised column layout (by header names only); `null` on a file error. */
   layout: NutritionCsvLayout | null;
+  /** the file has a meal-time column (its readable values become `eatenAt`) */
+  timeColumn: boolean;
 }
 
 /**
@@ -45,10 +48,11 @@ export interface NutritionCsvResult {
  */
 export type NutritionCsvLayout = "cronometer-style" | "yazio-style" | "polish-diary" | "meal-totals" | "generic";
 
-type Field = "day" | "mealType" | "name" | "grams" | "energy" | "protein" | "carbs" | "fat";
+type Field = "day" | "time" | "mealType" | "name" | "grams" | "energy" | "protein" | "carbs" | "fat";
 
 const ALIASES: Record<Field, readonly string[]> = {
   day: ["data", "dzien", "date", "day"],
+  time: ["godzina", "godz", "czas", "pora godzina", "time", "hour", "meal time", "time of day"],
   mealType: ["posilek", "pora", "pora dnia", "rodzaj posilku", "meal", "meal type", "mealtype", "group", "meal group", "daytime"],
   name: ["nazwa", "produkt", "nazwa produktu", "name", "food", "food name", "item"],
   grams: ["ilosc g", "gramy", "waga", "gramatura", "waga g", "porcja g", "grams", "amount g", "weight g", "quantity g", "amount"],
@@ -91,6 +95,23 @@ function mixedUnitGrams(raw: string): number | null {
   return v >= 0 && v <= MAX_GRAMS ? v : null;
 }
 
+/**
+ * Meal time cell → `HH:MM` (24 h): "7:30", "07:30", "07.30", "7:30 AM", "7.30pm", "19:05:00". Anything else → null
+ * (the row still imports, just without a time).
+ */
+export function parseMealClock(raw: string | undefined): string | null {
+  const m = /^(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([AaPp]\.?[Mm]\.?)?$/.exec((raw ?? "").trim());
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2]);
+  if (m[3]) {
+    if (h < 1 || h > 12) return null;
+    h = (h % 12) + (/^p/i.test(m[3]) ? 12 : 0);
+  }
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
+
 function mealTypeFrom(raw: string | undefined): FoodLogEntry["mealType"] {
   if (raw === undefined) return "snack";
   return MEAL_ALIASES[norm(raw)] ?? "snack";
@@ -109,6 +130,7 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
     delimiter,
     energyUnit: null,
     layout: null,
+    timeColumn: false,
   });
   const body = text.replace(/^﻿/, "");
   if (body.trim() === "") return fail("empty");
@@ -192,8 +214,12 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
       continue;
     }
 
+    // The time is optional: an unreadable cell keeps the row, just without `eatenAt` (Warsaw local time → UTC).
+    const clock = parseMealClock(cell(r, "time"));
+    const eatenAt = clock ? mealTimeToIso(day, clock) : null;
     entries.push({
       day,
+      ...(eatenAt ? { eatenAt } : {}),
       mealType: mealTypeFrom(cell(r, "mealType")),
       foodId: null,
       name: name.slice(0, 120),
@@ -205,7 +231,7 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
     });
   }
 
-  return { entries, errors, fileError: null, delimiter, energyUnit, layout };
+  return { entries, errors, fileError: null, delimiter, energyUnit, layout, timeColumn: index.time !== undefined };
 }
 
 /** Maximum accepted CSV file size (bytes); larger files are refused before parsing. */

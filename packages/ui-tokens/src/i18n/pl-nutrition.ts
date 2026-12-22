@@ -742,6 +742,7 @@ export const plNutrition = {
       other: "Pominięto {count} wpisu, które już masz w dzienniku (ten sam dzień, nazwa i kcal).",
     },
     nothingNew: "Wszystkie wpisy z pliku są już w Twoim dzienniku — nic do dodania.",
+    timeColumn: "Plik ma kolumnę z godziną. Zapiszemy ją przy wpisach (wpisy z godziną: {count}).",
     firstRows: "Pierwsze wiersze",
     rowLine: "{day} · {name} · {kcal} kcal",
     skippedTitle: "Pominięte wiersze: {count}",
@@ -807,6 +808,7 @@ export const plNutrition = {
     columns: {
       date: "Data",
       meal: "Posiłek",
+      mealTime: "Godzina",
       name: "Nazwa",
       amount: "Ilość",
       grams: "Gramy",
