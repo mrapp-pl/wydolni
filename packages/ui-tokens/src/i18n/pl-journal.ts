@@ -446,6 +446,8 @@ export const plJournal = {
     notFoundTitle: "Nie znaleziono treningu",
     notFound: "Nie ma takiego treningu. Mógł zostać usunięty.",
     summary: "Podsumowanie",
+    lastMeal: "Ostatni posiłek {duration} przed startem ({meal}, {kcal} kcal).",
+    lastMealNoKcal: "Ostatni posiłek {duration} przed startem ({meal}).",
     chart: "Przebieg",
     chartPace: "Tempo",
     chartHr: "Tętno",

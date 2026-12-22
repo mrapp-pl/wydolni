@@ -22,6 +22,7 @@ import { ExportCard } from "./ExportCard";
 import { CsvImportCard } from "./CsvImportCard";
 import { FoodsCard } from "./FoodsCard";
 import { MealsCard } from "./MealsCard";
+import { PreSessionLine } from "./TrainingMeals";
 import { computeDay, useDayData, useRepos } from "./model";
 import { QualityCard } from "./QualityCard";
 import { SettingsCard } from "./SettingsCard";
@@ -108,6 +109,7 @@ export function NutritionScreen() {
           <ConsentGate purpose="nutrition_data">
             <DayTargetCard key={`target-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
             {model.fuelHint ? <FuelHintLine hint={model.fuelHint} /> : null}
+            {model.training.preSession ? <PreSessionLine data={model.training.preSession} /> : null}
             {model.recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={model.recoveryNote} day={day} /> : null}
             <MealsCard
               key={`meals-${day}`}

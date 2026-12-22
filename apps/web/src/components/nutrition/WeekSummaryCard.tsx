@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import { weekDates } from "@wydolni/core/calendar";
 import { pluralPl } from "@wydolni/core/text";
-import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { type FuelRow, type StrengthFuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import { formatClockMinutes } from "@wydolni/core/daylight";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { PrintButton } from "@/components/ui/PrintButton";
+import { useModules } from "@/lib/modules";
 import { dayLabel, fmt } from "./format";
 import type { DayData, Repos } from "./model";
 import { kindLabel } from "./DayTargetCard";
@@ -20,6 +22,26 @@ type Props = { data: DayData; repos: Repos; health: boolean };
 const fuelAmount = (n: { loggedG: number | null; targetG: number }) =>
   n.loggedG === null || n.loggedG <= 0 ? t("nutrition.weekSummary.fuel.none") : t("nutrition.weekSummary.fuel.amount", { logged: fmt(n.loggedG, 0), target: fmt(n.targetG, 0) });
 
+const fuelKind = (r: FuelRow) => {
+  const kind = kindLabel(r.kind).toLowerCase();
+  return r.strength ? t("nutrition.weekSummary.fuel.withStrength", { kind }) : kind;
+};
+
+/** Strength days without a hard run: protein against the day's own target, nothing about carbs. */
+function StrengthFuelRows({ rows }: { rows: StrengthFuelRow[] }) {
+  return (
+    <>
+      <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.fuel.strengthTitle")}</h3>
+      <ul className="flex flex-col gap-1 text-sm text-ink">
+        {rows.map((r) => (
+          <li key={r.day}>{t("nutrition.weekSummary.fuel.strengthLine", { day: dayLabel(r.day, { weekday: "short", day: "numeric", month: "numeric" }), protein: fuelAmount(r.protein) })}</li>
+        ))}
+      </ul>
+      {rows.some((r) => r.status === "low") ? <p className="text-sm text-muted">{t("nutrition.weekSummary.fuel.strengthLow")}</p> : null}
+    </>
+  );
+}
+
 function FuelRows({ rows }: { rows: FuelRow[] }) {
   const hint = t(`nutrition.weekSummary.fuel.${fuelHintKey(rows)}`);
   return (
@@ -28,7 +50,7 @@ function FuelRows({ rows }: { rows: FuelRow[] }) {
       <ul className="flex flex-col gap-1 text-sm text-ink">
         {rows.map((r) => (
           <li key={r.day}>
-            {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day, { weekday: "short", day: "numeric", month: "numeric" }), kind: kindLabel(r.kind).toLowerCase(), carbs: fuelAmount(r.carbs), protein: fuelAmount(r.protein) })}
+            {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day, { weekday: "short", day: "numeric", month: "numeric" }), kind: fuelKind(r), carbs: fuelAmount(r.carbs), protein: fuelAmount(r.protein) })}
           </li>
         ))}
       </ul>
@@ -64,17 +86,18 @@ export function WeekPendingLine({ current }: { current: PendingCurrent }) {
 /** Week summary: numbers only (from @wydolni/core), neutral wording; hidden under 3 logged days. */
 export function WeekSummaryCard({ data, repos, health }: Props) {
   const [summary, setSummary] = useState<WeekSummaryResult | null>(null);
+  const strength = isModuleOn(useModules(), "strength");
   const weekKey = weekDates(data.day)[0] ?? data.day;
 
   useEffect(() => {
     let cancelled = false;
-    void loadWeekSummary(repos.nutrition, repos.store, data, health).then((r) => {
+    void loadWeekSummary(repos.nutrition, repos.store, data, health, { strength }).then((r) => {
       if (!cancelled) setSummary(r);
     });
     return () => {
       cancelled = true;
     };
-  }, [repos, data, health]);
+  }, [repos, data, health, strength]);
 
   const current = summary && summary.week === weekKey ? summary : null;
   const s = current?.value ?? null;
@@ -128,6 +151,7 @@ export function WeekSummaryFull({ s, current }: FullProps) {
       </ul>
       {current?.runRest ? <RunRestRows data={current.runRest} /> : null}
       {current && current.fuel.length > 0 ? <FuelRows rows={current.fuel} /> : null}
+      {current && current.strengthFuel.length > 0 ? <StrengthFuelRows rows={current.strengthFuel} /> : null}
       {current && current.observations.length > 0 ? (
         <>
           <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.observations")}</h3>

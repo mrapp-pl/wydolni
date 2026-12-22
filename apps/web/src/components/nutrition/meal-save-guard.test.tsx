@@ -18,7 +18,7 @@ import type { DayData, DayModel, Repos } from "./model";
 // #1803: double taps must write once, and a failing repo must show an error without losing typed values.
 const rice = { id: "f1", name: "Ryż", brand: null, kcal_per_100g: 130, protein_g: 3, carbs_g: 28, fat_g: 0.3, serving_g: null, piece_g: null, off_code: null } as unknown as Food;
 const data = { day: "2026-12-08", foods: [rice], favorites: new Set<string>(), recent: [rice], recipes: [], templates: [], portions: [], lastMeals: [] } as unknown as DayData;
-const model = { groups: [] } as unknown as DayModel;
+const model = { groups: [], training: { windows: [], preSession: null } } as unknown as DayModel;
 
 let root: ReturnType<typeof createRoot> | null = null;
 afterEach(() => {

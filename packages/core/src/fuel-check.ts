@@ -32,6 +32,8 @@ export interface FuelDayInput {
   /** zapisane na ten dzień; null / brak posiłków = nie logowano */
   logged: FuelLogged | null;
   target: FuelTarget;
+  /** a strength session was done that day (strength module on) */
+  strength?: boolean;
 }
 
 export interface FuelNutrientResult {
@@ -49,6 +51,14 @@ export interface FuelDayResult {
   protein: FuelNutrientResult;
   /** kody powodów, np. `carbs-low`, `protein-low`, `carbs-none`, `not-logged` */
   reasons: string[];
+  /** a strength session on the same day as the hard run */
+  strength: boolean;
+}
+
+/** A strength day without a hard run: only protein is judged against the day's existing target, carbs stay neutral. */
+export interface StrengthFuelDay {
+  day: string;
+  protein: FuelNutrientResult;
 }
 
 export interface FuelWeek {
@@ -58,6 +68,8 @@ export interface FuelWeek {
   /** dni ciężkie, w których węglowodany albo białko są `low` */
   lowDays: number;
   unknownDays: number;
+  /** strength days without a hard run, counted apart from the hard days above */
+  strengthDays: StrengthFuelDay[];
 }
 
 export function fuelTargetFromMacros(macros: { carbsRangeG: { min: number }; proteinG: number }): FuelTarget {
@@ -75,11 +87,16 @@ const UNKNOWN = (targetG: number): FuelNutrientResult => ({ status: "unknown", t
 
 export function fuelCheck(days: readonly FuelDayInput[]): FuelWeek {
   const results: FuelDayResult[] = [];
+  const strengthDays: StrengthFuelDay[] = [];
   for (const d of days) {
-    if (d.kind === null || !FUEL_CHECK_KINDS.includes(d.kind)) continue;
+    const strength = d.strength === true;
     const logged = d.logged !== null && Number.isFinite(d.logged.kcal) && d.logged.kcal > 0 ? d.logged : null;
+    if (d.kind === null || !FUEL_CHECK_KINDS.includes(d.kind)) {
+      if (strength) strengthDays.push({ day: d.day, protein: logged ? nutrient(logged.proteinG, d.target.proteinG) : UNKNOWN(d.target.proteinG) });
+      continue;
+    }
     if (!logged) {
-      results.push({ day: d.day, kind: d.kind, carbs: UNKNOWN(d.target.carbsMinG), protein: UNKNOWN(d.target.proteinG), reasons: ["not-logged"] });
+      results.push({ day: d.day, kind: d.kind, carbs: UNKNOWN(d.target.carbsMinG), protein: UNKNOWN(d.target.proteinG), reasons: ["not-logged"], strength });
       continue;
     }
     const carbs = nutrient(logged.carbsG, d.target.carbsMinG);
@@ -93,6 +110,7 @@ export function fuelCheck(days: readonly FuelDayInput[]): FuelWeek {
         ...(carbs.status === "ok" ? [] : [`carbs-${carbs.status}`]),
         ...(protein.status === "ok" ? [] : [`protein-${protein.status}`]),
       ],
+      strength,
     });
   }
   const unknownDays = results.filter((r) => r.carbs.status === "unknown").length;
@@ -101,6 +119,7 @@ export function fuelCheck(days: readonly FuelDayInput[]): FuelWeek {
     assessed: results.length - unknownDays,
     lowDays: results.filter((r) => r.carbs.status === "low" || r.protein.status === "low").length,
     unknownDays,
+    strengthDays,
   };
 }
 
@@ -114,6 +133,8 @@ export interface FuelRow {
   protein: { loggedG: number | null; targetG: number };
   /** nutrients to nudge about (low or not logged), in display order */
   hints: Array<"carbs" | "protein">;
+  /** a strength session on the same day */
+  strength: boolean;
 }
 
 /** Rows for the weekly "fuel for hard days" line. Empty when no hard day has any logging. */
@@ -133,9 +154,22 @@ export function fuelRows(week: FuelWeek): FuelRow[] {
       carbs: { loggedG: d.carbs.loggedG, targetG: d.carbs.targetG },
       protein: { loggedG: d.protein.loggedG, targetG: d.protein.targetG },
       hints,
+      strength: d.strength,
     });
   }
   return rows;
+}
+
+/** One assessed strength day (no hard run that day): protein only. */
+export interface StrengthFuelRow {
+  day: string;
+  status: "ok" | "low" | "none";
+  protein: { loggedG: number | null; targetG: number };
+}
+
+/** Rows for strength days with logged food; a day without any entry has nothing to say and is left out. */
+export function strengthFuelRows(week: FuelWeek): StrengthFuelRow[] {
+  return week.strengthDays.flatMap(({ day, protein: p }) => (p.status === "unknown" ? [] : [{ day, status: p.status, protein: { loggedG: p.loggedG, targetG: p.targetG } }]));
 }
 
 /** Which single hint line to show under the rows (i18n key suffix under `nutrition.weekSummary.fuel`). */

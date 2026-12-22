@@ -21,7 +21,7 @@ const tpl = (n: number) => ({
 });
 const templates = [1, 2, 3, 4, 5].map(tpl);
 const data = { day: "2026-12-08", foods: [], favorites: new Set(), recent: [], recipes: [], templates, portions: [], lastMeals: [] } as unknown as DayData;
-const model = { groups: [], target: null } as unknown as DayModel;
+const model = { groups: [], target: null, training: { windows: [], preSession: null } } as unknown as DayModel;
 
 let root: ReturnType<typeof createRoot> | null = null;
 afterEach(() => {
