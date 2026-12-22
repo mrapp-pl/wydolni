@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import { localCollection, RowChangedError } from "./collection";
+import { LOCAL_USER_ID } from "./index";
+import { catalogCodeFromId, createPlanRepo, isFromCoach, type PlanDayRow, workoutFields, workoutFormFields } from "./plan";
+import { withRemote } from "./remote";
+import { memoryStore } from "./store";
+import { supabaseRemote } from "./supabase";
+import { fakeSupabase } from "./testing/fake-supabase";
+
+// The athlete's side of a plan shared with a coach: nothing the coach wrote may disappear without the athlete knowing.
+
+const ME = "11111111-1111-4111-8111-111111111111";
+const COACH = "33333333-3333-4333-8333-333333333333";
+
+function clock() {
+  let tick = 0;
+  return { now: () => new Date(Date.UTC(2026, 11, 1, 12, 0, tick++)) };
+}
+
+describe("guarded writes in the browser store", () => {
+  it("a stale version is refused and nothing changes; the current one goes through", async () => {
+    const days = localCollection<PlanDayRow>(memoryStore(), "plan_days", clock());
+    const plan = createPlanRepo(memoryStore(), clock());
+    const seen = await plan.add({ day: "2026-12-22", unit: "E1", distanceKm: 10 });
+    const fresh = await plan.update(seen.id, { day: "2026-12-23" }, seen);
+    await expect(plan.update(seen.id, { day: "2026-12-24" }, seen)).rejects.toBeInstanceOf(RowChangedError);
+    await expect(plan.remove(seen.id, seen)).rejects.toBeInstanceOf(RowChangedError);
+    expect((await plan.all()).map((d) => d.day)).toEqual(["2026-12-23"]);
+    await plan.remove(seen.id, fresh);
+    expect(await plan.all()).toEqual([]);
+    await expect(days.update("missing", {}, { updated_at: null })).rejects.toBeInstanceOf(RowChangedError);
+  });
+});
+
+describe("guarded writes on the account", () => {
+  function account() {
+    const fake = fakeSupabase({ userId: ME });
+    const plan = createPlanRepo(withRemote(memoryStore(), supabaseRemote(fake.client)));
+    /** The coach's session writes straight to the shared table; the database stamps the new version. */
+    const coachWrites = (id: string, patch: object) =>
+      Object.assign(fake.rows("plan_days").find((r) => r.id === id)!, patch, { updated_by: COACH, updated_at: `coach-${id}` });
+    return { fake, plan, coachWrites };
+  }
+
+  it("the athlete's stale edit, move and delete are refused after the coach's change", async () => {
+    const { fake, plan, coachWrites } = account();
+    const seen = await plan.add({ day: "2026-12-22", unit: "E1", distanceKm: 10 });
+    coachWrites(seen.id, { planned_distance_m: 14_000 });
+    await expect(plan.update(seen.id, { planned_distance_m: 9000 }, seen)).rejects.toBeInstanceOf(RowChangedError);
+    await expect(plan.remove(seen.id, seen)).rejects.toBeInstanceOf(RowChangedError);
+    expect(fake.rows("plan_days")[0]).toMatchObject({ planned_distance_m: 14_000, updated_by: COACH });
+  });
+
+  it("status and own note need no version and leave the coach's workout alone", async () => {
+    const { fake, plan, coachWrites } = account();
+    const seen = await plan.add({ day: "2026-12-22", unit: "E1", distanceKm: 10 });
+    coachWrites(seen.id, { planned_distance_m: 14_000, coach_note: "Spokojnie" });
+    await plan.setStatus(seen.id, "done");
+    await plan.update(seen.id, { athlete_note: "Dobrze poszło" });
+    expect(fake.rows("plan_days")[0]).toMatchObject({ planned_distance_m: 14_000, coach_note: "Spokojnie", status: "done", athlete_note: "Dobrze poszło" });
+  });
+
+  it("applyPatches: one row changed by the coach = the whole proposal is refused before the first write", async () => {
+    const { plan, coachWrites } = account();
+    const a = await plan.add({ day: "2026-12-22", unit: "E1", distanceKm: 10 });
+    const b = await plan.add({ day: "2026-12-23", unit: "E1", distanceKm: 8 });
+    coachWrites(b.id, { day: "2026-12-26" });
+    await expect(plan.applyPatches([{ row: a, patch: { day: "2026-12-29" } }, { row: b, patch: { day: "2026-12-30" } }])).rejects.toBeInstanceOf(RowChangedError);
+    const after = await createPlanRepoDays(plan);
+    expect(after).toEqual([["2026-12-22", a.id], ["2026-12-26", b.id]]);
+  });
+
+  it("applyPatches: the same day changed twice in one proposal (moved, then shortened)", async () => {
+    const { plan } = account();
+    const a = await plan.add({ day: "2026-12-22", unit: "E1", distanceKm: 10 });
+    await plan.applyPatches([{ row: a, patch: { day: "2026-12-29" } }, { row: a, patch: { planned_distance_m: 6000 } }]);
+    expect((await plan.all())[0]).toMatchObject({ day: "2026-12-29", planned_distance_m: 6000 });
+  });
+
+  it("a new block keeps days added, changed or noted by the coach, and the block's race still gets in", async () => {
+    const { fake, plan, coachWrites } = account();
+    await plan.add({ day: "2026-12-21", unit: "E1", distanceKm: 7 });
+    const changed = await plan.add({ day: "2026-12-22", unit: "E1", distanceKm: 8 });
+    const noted = await plan.add({ day: "2026-12-23", unit: "E1", distanceKm: 9 });
+    const raceDay = await plan.add({ day: "2026-12-27", unit: "E1", distanceKm: 5 });
+    coachWrites(changed.id, { planned_distance_m: 12_000 });
+    coachWrites(raceDay.id, { title: "Rozruch" });
+    Object.assign(fake.rows("plan_days").find((r) => r.id === noted.id)!, { coach_note: "Płasko" });
+    const res = await plan.replacePlanned("2026-12-21", "2026-12-27", [
+      { day: "2026-12-21", unit: "P1", distanceKm: 10 },
+      { day: "2026-12-22", unit: "P1", distanceKm: 10 },
+      { day: "2026-12-23", unit: "P1", distanceKm: 10 },
+      { day: "2026-12-27", title: "Bieg uliczny", distanceKm: 10, raceId: "race-1" },
+    ]);
+    expect(res).toEqual({ removed: 1, added: 2, coachKept: 3 });
+    expect((await plan.all()).map((d) => [d.day, catalogCodeFromId(d.catalog_unit_id), d.planned_distance_m])).toEqual([
+      ["2026-12-21", "P1", 10_000],
+      ["2026-12-22", "E1", 12_000],
+      ["2026-12-23", "E1", 9000],
+      ["2026-12-27", "E1", 5000],
+      ["2026-12-27", null, 10_000],
+    ]);
+  });
+});
+
+const createPlanRepoDays = async (plan: ReturnType<typeof createPlanRepo>) => (await plan.all()).map((d) => [d.day, d.id]);
+
+describe("isFromCoach", () => {
+  it("someone else's authorship or a coach note; never the athlete's own or an old day without an author", () => {
+    const own = { created_by: LOCAL_USER_ID, updated_by: LOCAL_USER_ID, coach_note: null };
+    expect(isFromCoach(own)).toBe(false);
+    expect(isFromCoach({ created_by: null, updated_by: null, coach_note: null })).toBe(false);
+    expect(isFromCoach({ ...own, created_by: COACH })).toBe(true);
+    expect(isFromCoach({ ...own, updated_by: COACH })).toBe(true);
+    expect(isFromCoach({ ...own, coach_note: "Płasko" })).toBe(true);
+  });
+});
+
+describe("workout columns", () => {
+  const athlete = { level: "B", t10k: 270, hrZones: null } as const;
+  const minutes = (s: number) => `${s / 60} min`;
+
+  it("distance and time exclude each other; a timed day is titled by its time", () => {
+    expect(workoutFields("E1", { km: 10 }, athlete)).toMatchObject({ planned_distance_m: 10_000, planned_duration_s: null });
+    expect(workoutFormFields({ unit: "E1", kind: "min", amount: "45" }, athlete, minutes)).toMatchObject({ title: "45 min", planned_distance_m: null, planned_duration_s: 2700 });
+  });
+
+  it("a workout without a catalog unit changes only its amount; an unreadable amount is null", () => {
+    expect(workoutFormFields({ unit: "", kind: "min", amount: "30" }, athlete, minutes)).toEqual({ planned_distance_m: null, planned_duration_s: 1800 });
+    expect(workoutFormFields({ unit: "E1", kind: "km", amount: "dużo" }, athlete, minutes)).toBeNull();
+  });
+});

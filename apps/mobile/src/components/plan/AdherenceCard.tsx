@@ -70,6 +70,7 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
       onApplied();
     } catch {
       setError(true);
+      setVersion((v) => v + 1); // the plan may have changed (e.g. a coach): propose again from the current one
     }
   }
 

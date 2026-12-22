@@ -9,7 +9,7 @@ const rows = [
   { id: "a", day: "2026-12-03", status: "planned", race_id: null, catalog_unit_id: null, athlete_note: null, title: "Bieg", planned_distance_m: 6000, planned_duration_s: null },
   { id: "b", day: "2026-12-05", status: "planned", race_id: null, catalog_unit_id: null, athlete_note: null, title: "Bieg", planned_distance_m: 8000, planned_duration_s: null },
 ] as unknown as PlanDayRow[];
-vi.mock("./data", () => ({ repos: () => ({ plan: { listRange: async () => rows, update } }) }));
+vi.mock("./data", () => ({ repos: () => ({ plan: { listRange: async () => rows, applyPatches: async (items: { row: { id: string }; patch: object }[]) => items.forEach((i) => void (update as (id: string, patch: object) => unknown)(i.row.id, i.patch)) } }) }));
 
 import { PausePanel } from "./PausePanel";
 

@@ -1,6 +1,6 @@
 -- Trener: bez zaproszenia nic; po przyjęciu tylko zakres uprawnień; po odwołaniu znowu nic.
 begin;
-select plan(34);
+select plan(50);
 
 select tests.create_user('a@test.pl');
 select tests.grant_consents('a@test.pl');
@@ -71,6 +71,27 @@ select lives_ok($$ update public.plan_days set coach_note = 'spokojnie' where ti
   'trener dopisuje notatkę do planu');
 select throws_ok($$ update public.plan_days set athlete_note = 'x' where title = 'A plan' $$,
   '42501', null, 'trener nie zmienia notatki biegacza');
+
+-- 3a. plan_write: trener układa plan biegacza — dodaje, zmienia, przenosi, usuwa; stanu i notatki biegacza nie dotyka.
+select lives_ok(
+  format('insert into public.plan_days (user_id, day, title, planned_distance_m) values (%L, %L, %L, 10000)', tests.user_id('a@test.pl'), '2026-11-05', 'C plan'),
+  'plan_write: trener dodaje trening'
+);
+select is((select created_by from public.plan_days where title = 'C plan'), tests.user_id('c@test.pl'), 'dzień dodany przez trenera ma go jako autora');
+select throws_ok(
+  format('insert into public.plan_days (user_id, day, title, athlete_note) values (%L, %L, %L, %L)', tests.user_id('a@test.pl'), '2026-11-06', 'x', 'podrobiona'),
+  '42501', null, 'trener nie doda dnia z notatką w imieniu biegacza'
+);
+select isnt_empty($$ update public.plan_days set title = 'C plan 2', description = '3x2 km', planned_distance_m = 12000 where title = 'C plan' returning id $$,
+  'plan_write: trener zmienia trening');
+select isnt_empty($$ update public.plan_days set day = '2026-11-07' where title = 'C plan 2' returning id $$, 'plan_write: trener przenosi trening');
+select is((select updated_by from public.plan_days where title = 'C plan 2'), tests.user_id('c@test.pl'), 'zmiana trenera zapisuje go jako autora zmiany');
+select is_empty($$ update public.plan_days set title = 'stale' where title = 'C plan 2' and updated_at = '2020-01-01' returning id $$,
+  'nieaktualna wersja (updated_at) nie nadpisuje dnia');
+select is((select athlete_note || '/' || status::text from public.plan_days where title = 'A plan'), 'nogi ciężkie/planned',
+  'notatka i stan biegacza bez zmian po edycjach trenera');
+select isnt_empty($$ delete from public.plan_days where title = 'C plan 2' returning id $$, 'plan_write: trener usuwa trening');
+
 select is_empty($$ update public.activities set title = 'x' returning id $$, 'trener nie zmienia aktywności');
 select throws_ok($$ update public.coach_links set permissions = '{activities,wellness_read}' $$,
   '42501', null, 'trener nie rozszerzy sobie uprawnień');
@@ -90,7 +111,21 @@ select throws_ok($$ update public.coach_links set permissions = permissions || '
   '42501', null, 'biegacz nie poszerzy zakresu zwykłym UPDATE (potrzebna nowa zgoda)');
 select lives_ok($$ update public.coach_links set permissions = array_remove(permissions, 'races_read') $$,
   'biegacz zawęża zakres trenera');
+
+-- 4a. Sam plan_read: trener dalej widzi plan, ale nic w nim nie zmieni.
+update public.coach_links set permissions = array_remove(permissions, 'plan_write');
+select tests.authenticate_as('c@test.pl');
+select is((select count(*)::int from public.plan_days), 1, 'bez plan_write trener dalej widzi plan');
+select throws_ok(
+  format('insert into public.plan_days (user_id, day, title) values (%L, %L, %L)', tests.user_id('a@test.pl'), '2026-11-08', 'x'),
+  '42501', null, 'bez plan_write trener nie doda treningu'
+);
+select is_empty($$ update public.plan_days set title = 'x' returning id $$, 'bez plan_write trener nie zmieni treningu');
+select is_empty($$ delete from public.plan_days returning id $$, 'bez plan_write trener nie usunie treningu');
+
 select tests.clear_authentication();
+update public.coach_links set permissions = permissions || '{plan_write}'::public.coach_permission[]
+  where athlete_id = tests.user_id('a@test.pl');
 update public.coach_links set permissions = permissions || '{wellness_read}'::public.coach_permission[]
   where athlete_id = tests.user_id('a@test.pl');
 select tests.authenticate_as('c@test.pl');
@@ -109,6 +144,12 @@ select isnt((select revoked_at from public.coach_links), null, 'odwołanie wpisu
 select tests.authenticate_as('c@test.pl');
 select is((select count(*)::int from public.activities) + (select count(*)::int from public.plan_days), 0,
   'po odwołaniu trener nie widzi niczego');
+select throws_ok(
+  format('insert into public.plan_days (user_id, day, title) values (%L, %L, %L)', tests.user_id('a@test.pl'), '2026-11-08', 'x'),
+  '42501', null, 'po odwołaniu trener nie doda treningu'
+);
+select is_empty($$ update public.plan_days set title = 'x' returning id $$, 'po odwołaniu trener nie zmieni treningu');
+select is_empty($$ delete from public.plan_days returning id $$, 'po odwołaniu trener nie usunie treningu');
 
 select * from finish();
 rollback;

@@ -16,12 +16,30 @@ type ServerFields = "id" | "created_at" | "updated_at";
 export type NewRow<T extends BaseRow> = Omit<T, ServerFields>;
 export type RowPatch<T extends BaseRow> = Partial<Omit<T, ServerFields>>;
 
+/**
+ * Write only if the row is still the version the caller has seen (its `updated_at`). Someone else can change the same
+ * row meanwhile — a coach and the athlete share `plan_days` — and a stale write would silently undo their change.
+ */
+export interface WriteGuard {
+  updated_at: string | null;
+}
+
+/** The guarded write was refused: the row changed or was removed since it was read. Nothing was saved. */
+export class RowChangedError extends Error {
+  constructor(collection: string) {
+    super(`${collection}: row changed since it was read`);
+    this.name = "RowChangedError";
+  }
+}
+
 export interface Collection<T extends BaseRow> {
   list(where?: (row: T) => boolean): Promise<T[]>;
   get(id: string): Promise<T | null>;
   insert(row: NewRow<T>): Promise<T>;
-  update(id: string, patch: RowPatch<T>): Promise<T>;
-  remove(id: string): Promise<void>;
+  /** With `seen`: rejects with `RowChangedError` when the row is not that version any more. */
+  update(id: string, patch: RowPatch<T>, seen?: WriteGuard): Promise<T>;
+  /** With `seen`: as in `update`. */
+  remove(id: string, seen?: WriteGuard): Promise<void>;
   /** Wszystkie rekordy kolekcji (eksport danych użytkownika). */
   exportAll(): Promise<T[]>;
   /** Usuwa całą kolekcję (usunięcie konta w trybie lokalnym). */
@@ -69,8 +87,8 @@ export function localCollection<T extends BaseRow>(
     list: async (where) => (await target()).list(where),
     get: async (id) => (await target()).get(id),
     insert: async (row) => (await target()).insert(row),
-    update: async (id, patch) => (await target()).update(id, patch),
-    remove: async (id) => (await target()).remove(id),
+    update: async (id, patch, seen) => (await target()).update(id, patch, seen),
+    remove: async (id, seen) => (await target()).remove(id, seen),
     exportAll: async () => (await target()).exportAll(),
     clear: async () => (await target()).clear(),
   };
@@ -99,6 +117,10 @@ export function deviceCollection<T extends BaseRow>(
     }
   }
 
+  const assertSeen = (row: T | undefined, seen: WriteGuard | undefined) => {
+    if (seen && (!row || (row.updated_at ?? null) !== (seen.updated_at ?? null))) throw new RowChangedError(name);
+  };
+
   function mutate<R>(fn: (rows: T[]) => { rows: T[]; result: R }): Promise<R> {
     const next = queue.then(async () => {
       const { rows, result } = fn(await read());
@@ -123,9 +145,10 @@ export function deviceCollection<T extends BaseRow>(
         return { rows: [...rows, created], result: created };
       });
     },
-    update(id, patch) {
+    update(id, patch, seen) {
       return mutate((rows) => {
         const index = rows.findIndex((r) => r.id === id);
+        assertSeen(rows[index], seen);
         if (index < 0) throw new Error(`Nie ma rekordu ${id} w kolekcji ${name}`);
         const updated = { ...rows[index], ...patch, id, updated_at: now().toISOString() } as T;
         const copy = rows.slice();
@@ -133,8 +156,11 @@ export function deviceCollection<T extends BaseRow>(
         return { rows: copy, result: updated };
       });
     },
-    remove(id) {
-      return mutate((rows) => ({ rows: rows.filter((r) => r.id !== id), result: undefined }));
+    remove(id, seen) {
+      return mutate((rows) => {
+        assertSeen(rows.find((r) => r.id === id), seen);
+        return { rows: rows.filter((r) => r.id !== id), result: undefined };
+      });
     },
     async exportAll() {
       return (await read()).sort(byCreated);
