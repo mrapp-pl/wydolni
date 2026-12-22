@@ -21,4 +21,10 @@ describe.each([
       expect(src, card).toContain(`show("${card}")`);
     }
   });
+
+  it("takes the note text from observationTextKey: the plain rule key would drop the wording for left-out races (#2186)", () => {
+    const src = read(file);
+    expect(src).toContain("nutrition.weekSummary.obs.${observationTextKey(o)}");
+    expect(src).not.toContain("nutrition.weekSummary.obs.${o.rule}");
+  });
 });
