@@ -44,6 +44,12 @@ describe("parseTcx", () => {
     expect(lap).toMatchObject({ startT: 0, elapsedS: 20, distanceM: 60, avgHr: 140, maxHr: 150, trigger: "manual" });
   });
 
+  it("okrążenie z Intensity: Resting → rest, Active → active, brak → bez pola", () => {
+    const withRole = (role: string) => parseTcx(xml.replace("<TriggerMethod>", `<Intensity>${role}</Intensity><TriggerMethod>`)).laps[0]!.intensity;
+    expect(withRole("Resting")).toBe("rest");
+    expect(withRole("Active")).toBe("active");
+  });
+
   it("rower: kadencja bez podwajania, sport ride", () => {
     const pts = [point(0, 0, 100, "<Cadence>80</Cadence>"), point(10, 80, 110, "<Cadence>82</Cadence>")].join("");
     const parsed = parseTcx(tcx(LAP(pts), "Biking"));

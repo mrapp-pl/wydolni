@@ -140,10 +140,11 @@ export function ActivityDetailScreen({ id }: { id: string }) {
 
   const climbHint = useClimbHint(repo, data?.activity ?? null);
   const samples = data?.stream?.samples;
+  const watchLaps = data?.stream?.laps;
   const analysis = useMemo(() => {
     if (!samples?.length) return null;
-    return { splits: splits(samples), intervals: detectIntervals(samples), drift: hrDrift(samples) };
-  }, [samples]);
+    return { splits: splits(samples), intervals: detectIntervals(samples, { laps: watchLaps }), drift: hrDrift(samples) };
+  }, [samples, watchLaps]);
 
   // Brand motif from the user's own recording: pace per full km (the same rule as the web activity screen).
   const rhythmPaces = analysis ? analysis.splits.filter((x) => !x.partial).map((x) => x.paceSPerKm) : [];
@@ -350,7 +351,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
       ) : null}
 
       {intervals ? (
-        <Section title={t("journal.detail.intervals")} note={t("journal.detail.intervalsNote")}>
+        <Section title={t(intervals.source === "laps" ? "journal.detail.intervalsWatch" : "journal.detail.intervals")} note={t(intervals.source === "laps" ? "journal.detail.intervalsWatchNote" : "journal.detail.intervalsNote")}>
           <Table
             head={[t("journal.detail.rep"), t("journal.detail.distance"), t("journal.detail.pace"), t("journal.detail.hr"), t("journal.detail.rest")]}
             flex={[0.6, 1, 1, 1, 1.2]}
@@ -358,21 +359,23 @@ export function ActivityDetailScreen({ id }: { id: string }) {
               const rest = intervals.rests[i];
               return [
                 String(rep.index),
-                `${Math.round(rep.distanceM)} m`,
-                formatPace(rep.paceSPerKm),
+                rep.distanceM > 0 ? `${Math.round(rep.distanceM)} m` : formatDuration(rep.durationS),
+                rep.paceSPerKm > 0 ? formatPace(rep.paceSPerKm) : null,
                 rep.avgHr === null ? null : String(Math.round(rep.avgHr)),
-                rest ? `${formatDuration(rest.durationS)}${rest.hrDrop !== null ? ` −${Math.round(rest.hrDrop)}` : ""}` : "",
+                rest && rest.durationS > 0 ? `${formatDuration(rest.durationS)}${Math.round(rest.hrDrop ?? 0) > 0 ? ` −${Math.round(rest.hrDrop!)}` : ""}` : "",
               ];
             })}
           />
-          <AppText>
-            {t("journal.detail.spread", {
-              fast: formatPace(intervals.spread.fastestPaceSPerKm),
-              slow: formatPace(intervals.spread.slowestPaceSPerKm),
-              range: Math.round(intervals.spread.rangeSPerKm),
-            })}
-          </AppText>
-          {avgDrop !== null ? <AppText>{t("journal.detail.recovery", { bpm: Math.round(avgDrop) })}</AppText> : null}
+          {intervals.spread.avgPaceSPerKm > 0 ? (
+            <AppText>
+              {t("journal.detail.spread", {
+                fast: formatPace(intervals.spread.fastestPaceSPerKm),
+                slow: formatPace(intervals.spread.slowestPaceSPerKm),
+                range: Math.round(intervals.spread.rangeSPerKm),
+              })}
+            </AppText>
+          ) : null}
+          {avgDrop !== null && Math.round(avgDrop) > 0 ? <AppText>{t("journal.detail.recovery", { bpm: Math.round(avgDrop) })}</AppText> : null}
         </Section>
       ) : null}
 

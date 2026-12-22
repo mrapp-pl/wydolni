@@ -20,10 +20,19 @@ import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { seriousViolations } from "./axe";
 import { CommentText } from "@/components/journal/ActivityComments";
 import { CoachNote } from "@/components/plan/CoachNote";
+import { ZoneHistory } from "@/components/plan/ZoneHistory";
+import { ScopeChecklist } from "@/components/coach-invite/parts";
+import { ALL_COACH_SCOPE_GROUPS } from "@wydolni/core/coach-invite";
+import type { ZonesRow } from "@wydolni/data/profile";
 import type { Athlete } from "@/components/plan/data";
 import { DayForm } from "@/components/plan/DayForm";
 
 // Automatyczna kontrola dostępności (axe-core): nowy komponent dopisz do tej listy — zob. apps/web/AGENTS.md.
+const COACH_ZONES: ZonesRow = {
+  id: "z1", created_at: "2026-12-14T10:00:00.000Z", updated_at: "2026-12-14T10:00:00.000Z", user_id: "a", created_by: "c", valid_from: "2026-12-10", source: "lab_test",
+  hr_max: 188, hr_rest: null, lthr: null, lt1_hr: 152, lt2_hr: 172, lt1_pace_s_per_km: null, lt2_pace_s_per_km: 230, threshold_power: null, hr_zones: null, pace_zones: null, note: null, race_result_id: null,
+};
+
 const CASES: [string, ReactElement][] = [
   ["RaceFileBuilder (formularz pliku startu)", <RaceFileBuilder key="rfb" messages={pickMessages(["help.builder", "common.required", "common.newTab", "common.fixFields"])} />],
   ["CityFileBuilder (formularz pliku miasta)", <CityFileBuilder key="cfb" messages={pickMessages(["help.cityBuilder", "common.required", "common.newTab", "common.fixFields"])} />],
@@ -32,6 +41,8 @@ const CASES: [string, ReactElement][] = [
   ["ErrorSummary", <ErrorSummary key="es" count={2} />],
   ["CommentText (komentarz z linkiem)", <CommentText key="ct" body="Zobacz https://youtu.be/abc123 i daj znać." />],
   ["CoachNote (notatka trenera)", <CoachNote key="cn" text="Pierwsze 3 km spokojnie." />],
+  ["ZoneHistory (wersja stref od trenera)", <ZoneHistory key="zh" history={[COACH_ZONES]} current={COACH_ZONES} onRemove={async () => undefined} />],
+  ["ScopeChecklist (zakres i osobna pozycja wpisywania stref)", <ScopeChecklist key="sc" legend="Zakres" hint="Odznacz, czego trener ma nie widzieć." groups={ALL_COACH_SCOPE_GROUPS} selected={["plan"]} onChange={() => undefined} />],
   ["DayForm (trening, wersja sportowca)", <DayForm key="df" onSave={async () => "saved"} onCancel={() => {}} />],
   [
     "DayForm (trening, wersja trenera)",

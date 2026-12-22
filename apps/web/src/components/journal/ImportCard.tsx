@@ -7,7 +7,7 @@ import { MAX_ACTIVITY_FILE_MB } from "@wydolni/core/activity-import";
 import { ZipError } from "@wydolni/core/activity-zip";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
 import { loadShoesForJournal, suggestShoeId, type Shoe } from "@wydolni/data/shoes";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
@@ -65,7 +65,7 @@ async function findPlanMatch(activity: { id: string; local_date: string; distanc
 }
 
 type Result =
-  | { kind: "added"; id: string; title: string; shoeId: string | null; match: PlanMatch | null }
+  | { kind: "added"; id: string; title: string; rpe: number | null; shoeId: string | null; match: PlanMatch | null }
   | { kind: "duplicate"; id: string; date: string }
   | { kind: "error"; message: string };
 
@@ -116,6 +116,7 @@ const isZipName = (name: string): boolean => /\.zip$/i.test(name);
 interface Batch {
   added: string[];
   duplicates: number;
+  rated: number;
   unreadable: ImportFailure[];
   stopped: boolean;
   undone: number | null;
@@ -139,7 +140,7 @@ async function importFiles(repo: ActivitiesRepo, files: ImportInput[], shoes: Sh
     const added = result.activity;
     const shoeId = shoes ? suggestShoeId(shoes, await repo.list(), { sport: added.sport }, added.id) : null;
     if (shoeId) await repo.update(added.id, { shoe_id: shoeId });
-    return { kind: "added", id: added.id, title: activityTitle(added), shoeId, match: await findPlanMatch(added) };
+    return { kind: "added", id: added.id, title: activityTitle(added), rpe: added.rpe ?? null, shoeId, match: await findPlanMatch(added) };
   } catch (error) {
     return { kind: "error", message: t(`journal.import.errors.${errorCode(error)}` as MessageKey) };
   }
@@ -323,7 +324,8 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
                   duplicates: String(batch.duplicates),
                   unreadable: String(batch.unreadable.length),
                 })}
-            {batch.stopped && batch.undone === null ? `. ${t("journal.import.batch.stopped")}` : null}
+            {batch.rated > 0 && batch.undone === null ? `. ${tp("journal.import.batch.rated", batch.rated)}` : null}
+            {batch.stopped && batch.undone === null ? `${batch.rated > 0 ? "" : "."} ${t("journal.import.batch.stopped")}` : null}
           </p>
         ) : null}
         {results.map((r, i) =>
@@ -335,7 +337,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
                 r.kind === "added" ? "bg-ok-soft" : "bg-warn-soft",
               ].join(" ")}
             >
-              {r.kind === "added" ? t("journal.import.done", { title: r.title }) : t("journal.import.duplicate", { date: r.date })}
+              {r.kind === "added" ? `${t("journal.import.done", { title: r.title })}${r.rpe !== null ? ` ${t("journal.import.rpeFromWatch", { value: r.rpe })}` : ""}` : t("journal.import.duplicate", { date: r.date })}
               <Link href={`/app/dziennik/${r.id}`} className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline">
                 {t("journal.import.open")}
               </Link>

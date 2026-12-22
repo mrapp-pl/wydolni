@@ -149,6 +149,27 @@ describe("runBatchImport", () => {
     expect(saved.map((s) => s.startedAt)).toEqual(["2026-12-01T07:00:20Z", "2026-12-02T07:00:00Z", "2026-12-05T07:00:00Z"]);
   });
 
+  it("keeps effort ratings from the watch and counts them; the Strava name wins over the workout name", async () => {
+    const csv = ["Activity ID,Activity Date,Activity Name,Activity Type,Filename", '1,"Dec 1, 2026, 7:00:00 AM",Tor z klubem,Run,activities/1.fit'].join("\n");
+    const archive = zip([
+      { name: "activities.csv", data: text(csv) },
+      { name: "activities/1.fit", data: act("2026-12-01T07:00:00Z", 8000) },
+    ]);
+    const { repo, saved } = fakeRepo();
+    const { d } = deps(repo, {
+      parse: async (input) => ({ ...parsedFrom(input), title: "Interwały", rpe: input.name.endsWith("unrated.fit") ? null : 7 }),
+    });
+    const files = [pickedFromBytes("strava.zip", archive), pickedFromBytes("b.fit", act("2026-12-02T07:00:00Z", 5000)), pickedFromBytes("unrated.fit", act("2026-12-03T07:00:00Z", 5000))];
+    const out = await runBatchImport(files, d);
+    expect(out.added).toHaveLength(3);
+    expect(out.rated).toBe(2);
+    expect(Object.fromEntries(saved.map((s) => [s.startedAt.slice(8, 10), [s.title, s.rpe]]))).toEqual({
+      "01": ["Tor z klubem", 7],
+      "02": ["Interwały", 7],
+      "03": ["Interwały", null],
+    });
+  });
+
   it("waits for the server limit instead of marking files unreadable", async () => {
     const { repo } = fakeRepo();
     let calls = 0;
