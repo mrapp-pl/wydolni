@@ -134,7 +134,7 @@ describe("strengthLoadActivities", () => {
     const [row] = strengthLoadActivities([session(null, [hipThrust])]);
     expect(row).toBeDefined();
     if (!row) return;
-    expect(sessionLoad(row)).toEqual({ load: 56, estimated: true });
+    expect(sessionLoad(row)).toEqual({ load: 56, estimated: true, source: "guess" });
     const series = loadSeries([row], "2026-12-01", "2026-12-01");
     expect(series.sessions).toBe(1);
     expect(series.estimated).toBe(1);
