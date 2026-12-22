@@ -74,7 +74,10 @@ function NutritionDay() {
   // A request to add a meal belongs to the day it was made on.
   const [addRequest, setAddRequest] = useState<{ day: string; n: number } | null>(null);
   const [wellnessOpen, setWellnessOpen] = useState(false);
-  const pickDay = (next: string) => window.history.replaceState(null, "", nutritionDayHref(next, today));
+  const pickDay = (next: string) => {
+    setAddRequest(null); // coming back to the day must not open the form again
+    window.history.replaceState(null, "", nutritionDayHref(next, today));
+  };
   // Phone: swipe sideways to the next / previous day (the arrows stay); forms and sideways-scrolling rows are left alone.
   const swipe = useSwipeStep((dir) => {
     if (day) pickDay(addDays(day, dir));

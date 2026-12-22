@@ -84,6 +84,17 @@ describe("nutrition day", () => {
     expect(window.location.search).toBe(`?day=${yesterday}`);
   });
 
+  it("a used request does not open the form again after leaving the day and coming back", async () => {
+    await open("/app/zywienie?focus=meal");
+    await until(() => host.querySelector("#meals form"));
+    click("Poprzedni dzień");
+    await until(() => shownDay() === yesterday && document.getElementById("waga"));
+    expect(host.querySelector("#meals form")).toBeNull();
+    click("Następny dzień");
+    await until(() => shownDay() === today && document.getElementById("waga"));
+    expect(host.querySelector("#meals form")).toBeNull();
+  });
+
   it("a hash puts the cursor in its field once: another day loads without a jump", async () => {
     await open("/app/zywienie#waga");
     await until(() => document.activeElement?.id === "waga");

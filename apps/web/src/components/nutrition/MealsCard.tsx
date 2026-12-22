@@ -413,7 +413,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
   const [seenOpenAdd, setSeenOpenAdd] = useState(openAdd);
   if (openAdd !== seenOpenAdd) {
     setSeenOpenAdd(openAdd);
-    setAdding(true);
+    if (openAdd > 0) setAdding(true);
   }
   const [copying, setCopying] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
