@@ -11,6 +11,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 import { useAccount } from "@/lib/account";
+import { ATHLETES_HREF } from "@/lib/navigation";
 import { loadBrowserClient } from "@/lib/supabase/client-lazy";
 
 /** Strona przyjęcia: logowanie (jeśli trzeba) → warunki + „Potwierdzam” → przyjęcie. `token` null = zły adres. */
@@ -78,7 +79,7 @@ export function CoachInviteAcceptForm({ repo, token }: { repo: StrengthCoachInvi
           {t("coachInvite.accept.successText")}
         </Notice>
         <div>
-          <ButtonLink href="/app/trener">{t("coachInvite.accept.successLink")}</ButtonLink>
+          <ButtonLink href={ATHLETES_HREF}>{t("coachInvite.accept.successLink")}</ButtonLink>
         </div>
       </div>
     );
@@ -92,7 +93,7 @@ export function CoachInviteAcceptForm({ repo, token }: { repo: StrengthCoachInvi
           <Button variant="secondary" onClick={() => void switchAccount(token, router.push)}>
             {t("coachInvite.accept.otherAccount")}
           </Button>
-          <ButtonLink href="/app/trener" variant="ghost">
+          <ButtonLink href={ATHLETES_HREF} variant="ghost">
             {t("coachInvite.accept.successLink")}
           </ButtonLink>
         </div>

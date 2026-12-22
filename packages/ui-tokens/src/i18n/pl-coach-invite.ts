@@ -50,7 +50,7 @@ export const plCoachInvite = {
     required: "Zaznacz „Potwierdzam”, żeby przyjąć zaproszenie.",
     successTitle: "Gotowe. Masz dostęp do planu siłowego zawodnika.",
     successText: "Plan zawodnika znajdziesz w panelu trenera. Zawodnik może cofnąć dostęp w każdej chwili.",
-    successLink: "Przejdź do panelu trenera",
+    successLink: "Przejdź do podopiecznych",
     error: "Nie udało się przyjąć zaproszenia. Link mógł wygasnąć, zostać już użyty albo cofnięty, albo jest dla innego adresu e-mail. Poproś zawodnika o nowy link.",
     signedOut: "Zaloguj się kontem z adresem, na który zawodnik wysłał zaproszenie.",
     signIn: "Zaloguj się",

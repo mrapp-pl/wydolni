@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { CoachAthleteList } from "@/components/coach/AthleteList";
 import { PanelPage } from "@/components/panel/PanelPage";
-import { CoachAthletes } from "@/components/strength/CoachAthletes";
 
-export const metadata: Metadata = { title: t("strength.athletes.title") };
+export const metadata: Metadata = { title: t("coachHub.list.title") };
 
 export default function CoachAthletesPage() {
   return (
-    <PanelPage title={t("strength.athletes.title")} lead={t("strength.athletes.lead")} back={{ href: "/app/trener", label: t("assistant.coach.title") }}>
-      <CoachAthletes />
+    <PanelPage title={t("coachHub.list.title")} lead={t("coachHub.list.lead")} backToMore>
+      <CoachAthleteList />
     </PanelPage>
   );
 }

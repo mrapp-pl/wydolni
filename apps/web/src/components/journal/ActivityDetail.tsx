@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
 import { activityToGpx, canExportGpx } from "@wydolni/core/activity-gpx-export";
 import type { ActivityRow, ActivityStreamRow } from "@wydolni/data/activities";
+import type { KeyValueStore } from "@wydolni/data";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { DangerPanel } from "@/components/ui/DangerPanel";
@@ -50,6 +51,7 @@ import {
 import { Loading } from "@/components/plan/ui";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { useActivitiesRepo, useJournalShoes } from "./useJournal";
+import { ActivityComments } from "./ActivityComments";
 
 type Loaded = { activity: ActivityRow | null; stream: ActivityStreamRow | null };
 
@@ -101,9 +103,21 @@ function Table({ label, head, rows }: { label: string; head: string[]; rows: Rea
   );
 }
 
-export function ActivityDetail({ id }: { id: string }) {
+/**
+ * Podgląd trenera: aktywność podopiecznego z jego magazynu (tylko odczyt, `athleteStore`). Analizy te same,
+ * bez edycji, usuwania, eksportu i kart, które zapisują albo czytają dane spoza zaproszenia (profil, starty).
+ */
+export interface CoachActivityView {
+  athleteId: string;
+  store: KeyValueStore;
+  backHref: string;
+  /** Imię podopiecznego do podpisów w rozmowie (pusty tekst = „Podopieczny”). */
+  athleteName: string;
+}
+
+export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivityView }) {
   const router = useRouter();
-  const repo = useActivitiesRepo();
+  const repo = useActivitiesRepo(coach?.store);
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -112,8 +126,9 @@ export function ActivityDetail({ id }: { id: string }) {
   const save = useSave();
   const del = useSave();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { shoes } = useJournalShoes(repo);
-  const profileRepo = useMemo(() => createProfileRepo(getStore()), []);
+  const { shoes } = useJournalShoes(repo, 0, Boolean(coach));
+  const coachStore = coach?.store;
+  const profileRepo = useMemo(() => createProfileRepo(coachStore ?? getStore()), [coachStore]);
 
   useEffect(() => {
     let alive = true;
@@ -168,9 +183,9 @@ export function ActivityDetail({ id }: { id: string }) {
     ) : null;
 
   const back = (
-    <Link href="/app/dziennik" className="-my-2 flex min-h-10 pointer-coarse:min-h-11 w-fit items-center gap-1 text-sm font-medium text-muted hover:text-ink">
+    <Link href={coach?.backHref ?? "/app/dziennik"} className="-my-2 flex min-h-10 pointer-coarse:min-h-11 w-fit items-center gap-1 text-sm font-medium text-muted hover:text-ink">
       <Icon name="arrowLeft" size={18} />
-      {t("journal.detail.back")}
+      {coach ? t("coachHub.detail.back") : t("journal.detail.back")}
     </Link>
   );
 
@@ -260,9 +275,13 @@ export function ActivityDetail({ id }: { id: string }) {
         lead={`${longDate(a.local_date, a.started_at)} · ${sportLabel(a.sport)} · ${t(`journal.source.${a.source}` as MessageKey)}`}
       />
 
-      <SmallWinCard repo={repo} activityId={a.id} />
-      <RecordShareCard repo={repo} activityId={a.id} />
-      <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} profile={profileRepo} />
+      {coach ? null : (
+        <>
+          <SmallWinCard repo={repo} activityId={a.id} />
+          <RecordShareCard repo={repo} activityId={a.id} />
+          <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} profile={profileRepo} />
+        </>
+      )}
 
       <Section title={t("journal.detail.summary")}>
         <MetricList cols={4}>
@@ -306,9 +325,9 @@ export function ActivityDetail({ id }: { id: string }) {
       <EfficiencyLineCard repo={repo} activity={a} />
       <BestEffortsCard source={a.source} samples={samples} />
       <CompareCard repo={repo} activity={a} samplesPresent={Boolean(samples?.length)} />
-      <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />
+      {coach ? null : <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />}
 
-      {analysis && analysis.splits.length > 1 ? (
+      {!coach && analysis && analysis.splits.length > 1 ? (
         <RaceReviewCard activityId={a.id} source={a.source} splits={analysis.splits} />
       ) : null}
 
@@ -390,6 +409,18 @@ export function ActivityDetail({ id }: { id: string }) {
         </Section>
       ) : null}
 
+      {coach ? (
+        <Card className="flex flex-col gap-2">
+          {a.rpe !== null ? <p className="text-md text-ink">{t("coachHub.detail.rpe", { value: a.rpe })}</p> : null}
+          {a.notes ? (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-semibold text-ink">{t("coachHub.detail.notes")}</p>
+              <p className="whitespace-pre-line text-md text-ink">{a.notes}</p>
+            </div>
+          ) : null}
+          <p className="text-sm text-muted">{t("coachHub.detail.readOnly")}</p>
+        </Card>
+      ) : (
       <Card className="flex flex-col gap-4">
         <SelectField
           label={t("journal.detail.unit")}
@@ -432,8 +463,15 @@ export function ActivityDetail({ id }: { id: string }) {
         </div>
       </Card>
 
+      )}
+
+      {a.source !== "strava" ? (
+        <ActivityComments activityId={a.id} athleteId={coach?.athleteId ?? null} athleteName={coach?.athleteName ?? ""} />
+      ) : null}
+
       {data.stream?.privacy_zone_pending ? <p className="text-sm text-muted">{t("journal.detail.privacy")}</p> : null}
 
+      {coach ? null : (
       <div className="flex flex-col gap-3">
         {confirmDelete ? (
           <DangerPanel role="alertdialog" aria-labelledby="delete-q">
@@ -458,6 +496,7 @@ export function ActivityDetail({ id }: { id: string }) {
           <Button variant="danger" className="self-start" onClick={() => setConfirmDelete(true)}>{t("journal.detail.delete")}</Button>
         )}
       </div>
+      )}
     </>
   );
 }
