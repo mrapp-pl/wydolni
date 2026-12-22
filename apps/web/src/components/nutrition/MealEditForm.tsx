@@ -11,6 +11,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { AmountFields, entryNutrients, errorText, Preview, useAmount } from "./entry";
 import { checkNumber, toField } from "./format";
 import { type DayData, type Repos, recipeServing } from "./model";
@@ -88,6 +89,7 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!day || !parseMealTime(timeText).ok) return;
     // Untouched time on the same day: keep the stored value as it is (it may be after midnight, which the field cannot show).
     const eaten_at = timeText === initialTime && day === meal.day ? undefined : mealTimeToIso(day, timeText);

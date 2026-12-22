@@ -556,12 +556,13 @@ export function ResultForm({
   const [submitted, setSubmitted] = useState(false);
   const timeS = parseTime(time);
   const error = (submitted || time !== "") && timeS === null ? t("races.result.timeError") : undefined;
+  const { ref, attempt } = useFocusFirstError<HTMLDivElement>(error ? 1 : 0);
 
   const [saveError, setSaveError] = useState(false);
 
   async function save() {
     setSubmitted(true);
-    if (timeS === null) return;
+    if (timeS === null) return attempt();
     setSaveError(false);
     try {
       const r = repos().races;
@@ -587,7 +588,7 @@ export function ResultForm({
   }
 
   return (
-    <div className="flex flex-col gap-4 border-t border-line pt-3">
+    <div ref={ref} className="flex flex-col gap-4 border-t border-line pt-3">
       <h4 className="text-md font-semibold text-ink">{t("races.result.title")}</h4>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
