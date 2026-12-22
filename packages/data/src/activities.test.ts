@@ -51,6 +51,17 @@ describe("createActivitiesRepo", () => {
     expect(a.id).toBe("id-000");
   });
 
+  it("getStreams: one read for several activities; one without a stream is missing", async () => {
+    const { repo } = setup();
+    const a = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const b = await repo.addImported(prepareImport(parsed("2026-11-03T06:00:00.000Z")));
+    await repo.addImported(prepareImport(parsed("2026-11-05T06:00:00.000Z")));
+    const found = await repo.getStreams([a.activity.id, b.activity.id, "unknown"]);
+    expect([...found.keys()].sort()).toEqual([a.activity.id, b.activity.id].sort());
+    expect(found.get(b.activity.id)).toEqual(b.stream);
+    expect((await repo.getStreams([])).size).toBe(0);
+  });
+
   it("import: aktywność + strumień zredukowany, bez pliku źródłowego", async () => {
     const { repo, store } = setup();
     const { activity, stream } = await repo.addImported(prepareImport(parsed("2026-11-01T23:15:00.000Z")));

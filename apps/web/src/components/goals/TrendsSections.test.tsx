@@ -6,7 +6,8 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SectionTitle } from "@/components/ui/SectionTitle";
-import { TRENDS_SECTIONS, TrendsSectionChips, trendsSectionId } from "./TrendsSections";
+import { TRENDS_SECTIONS } from "@wydolni/core/trends-sections";
+import { TrendsSectionChips, trendsSectionId } from "./TrendsSections";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -55,6 +56,6 @@ describe("Trends sections (#2168)", () => {
     // the week notes open the page, charts close it
     expect(src.indexOf('data-testid="week-observations"')).toBeGreaterThan(at[0]!);
     expect(src.indexOf('data-testid="week-observations"')).toBeLessThan(at[1]!);
-    expect(src.indexOf("charts.map(")).toBeGreaterThan(at[5]!);
+    expect(src.indexOf("charts.map(")).toBeGreaterThan(at.at(-1)!);
   });
 });
