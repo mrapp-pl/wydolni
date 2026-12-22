@@ -6,22 +6,27 @@ import {
   afterAcceptPath,
   ALL_COACH_SCOPE_GROUPS,
   COACH_TERMS,
+  COACH_ZONES_WRITE_CONSENT,
+  DEFAULT_COACH_SCOPE_GROUPS,
   coachSharingConsent,
   coachSharingConsentHash,
   coachSharingConsentVersion,
   groupsCoveredBy,
   groupsTouchedBy,
   isCoachInviteDirection,
+  isOptInGroup,
   isValidCoachScope,
   permissionsForGroups,
+  scopeGroupSelectable,
   scopeWithin,
+  toggleScopeGroup,
 } from "./coach-invite";
 import { sha256Hex } from "./sha256";
-import { STRENGTH_COACH_TERMS } from "./strength-coach-invite";
+import { coachTermsVersion, STRENGTH_COACH_TERMS } from "./strength-coach-invite";
 
 describe("zakres zaproszenia: grupy ↔ uprawnienia", () => {
-  it("pełny zakres = 9 uprawnień w kolejności enumu, bez zones_write", () => {
-    expect(permissionsForGroups(ALL_COACH_SCOPE_GROUPS)).toEqual([
+  it("pełny zakres proponowany z góry = 9 uprawnień w kolejności enumu, nigdy zones_write", () => {
+    expect(permissionsForGroups(DEFAULT_COACH_SCOPE_GROUPS)).toEqual([
       "activities",
       "plan_read",
       "plan_write",
@@ -32,6 +37,18 @@ describe("zakres zaproszenia: grupy ↔ uprawnienia", () => {
       "strength_write",
       "nutrition_read",
     ]);
+  });
+
+  it("wpisywanie stref to osobna pozycja: poza pełnym zakresem i tylko razem z podglądem stref", () => {
+    expect(ALL_COACH_SCOPE_GROUPS.filter(isOptInGroup)).toEqual(["zonesWrite"]);
+    expect(DEFAULT_COACH_SCOPE_GROUPS).not.toContain("zonesWrite");
+    expect(permissionsForGroups(["zones", "zonesWrite"])).toEqual(["zones_read", "zones_write"]);
+    expect(scopeGroupSelectable("zonesWrite", ["plan"])).toBe(false);
+    expect(scopeGroupSelectable("zonesWrite", ["zones"])).toBe(true);
+    expect(toggleScopeGroup(["plan"], "zonesWrite", true)).toEqual(["plan"]);
+    expect(toggleScopeGroup(["zones"], "zonesWrite", true)).toEqual(["zones", "zonesWrite"]);
+    expect(toggleScopeGroup(["zones", "zonesWrite", "plan"], "zones", false)).toEqual(["plan"]);
+    expect(toggleScopeGroup(["zones", "zonesWrite"], "zonesWrite", false)).toEqual(["zones"]);
   });
 
   it("kolejność wyboru i powtórzenia nie zmieniają wyniku", () => {
@@ -47,6 +64,7 @@ describe("zakres zaproszenia: grupy ↔ uprawnienia", () => {
   });
 
   it("poprawny zakres: niepusty, dozwolony, edycja tylko z podglądem", () => {
+    expect(isValidCoachScope(permissionsForGroups(DEFAULT_COACH_SCOPE_GROUPS))).toBe(true);
     expect(isValidCoachScope(permissionsForGroups(ALL_COACH_SCOPE_GROUPS))).toBe(true);
     expect(isValidCoachScope([])).toBe(false);
     expect(isValidCoachScope(["zones_write"])).toBe(false);
@@ -73,13 +91,29 @@ describe("kierunek zaproszenia", () => {
   });
 });
 
-describe("zgoda sportowca (0.1-beta, przed opinią prawnika)", () => {
+describe("zgoda sportowca (0.2-beta, przed opinią prawnika)", () => {
   it("pełny zakres: dosłowna treść z danymi o zdrowiu, Stravą i cofnięciem", () => {
-    const consent = coachSharingConsent(ALL_COACH_SCOPE_GROUPS);
+    const consent = coachSharingConsent(DEFAULT_COACH_SCOPE_GROUPS);
     expect(consent.id).toBe("ZGODA-TRENER-PELNA");
-    expect(consent.version).toBe("0.1-beta");
+    expect(consent.version).toBe("0.2-beta");
     expect(consent.text).toBe(
-      "Udostępniam trenerowi połączonemu ze mną tym zaproszeniem dane z mojego konta w Wydolni: treningi i ich analizy, w tym tętno, tempo i trasy GPS; plan biegowy — podgląd i edycja, z notatkami trenera; strefy tętna i tempa; kalendarz startów i wyniki; regeneracja: sen, HRV, tętno spoczynkowe, waga i kroki; plan siłowy — podgląd i edycja, z zapisem serii, notatkami do ćwiczeń i powodami pominięcia; dziennik żywienia: posiłki, woda i ustawienia diety (tylko podgląd). Część z nich to dane o zdrowiu. Wyrażam wyraźną zgodę na ich udostępnienie temu trenerowi wyłącznie po to, by prowadził mój trening. Trener nie zobaczy aktywności pobranych ze Stravy. Zgodę cofnę w każdej chwili w Ustawieniach („Cofnij dostęp”) — trener traci dostęp od razu.",
+      "Udostępniam trenerowi połączonemu ze mną tym zaproszeniem dane z mojego konta w Wydolni: treningi i ich analizy, w tym tętno, tempo i trasy GPS; plan biegowy — podgląd i edycja, z notatkami trenera; strefy tętna i tempa oraz wyniki badań, z których powstały (podgląd); kalendarz startów i wyniki; regeneracja: sen, HRV, tętno spoczynkowe, waga i kroki; plan siłowy — podgląd i edycja, z zapisem serii, notatkami do ćwiczeń i powodami pominięcia; dziennik żywienia: posiłki, woda i ustawienia diety (tylko podgląd). Część z nich to dane o zdrowiu. Wyrażam wyraźną zgodę na ich udostępnienie temu trenerowi wyłącznie po to, by prowadził mój trening. Trener nie zobaczy aktywności pobranych ze Stravy. Zgodę cofnę w każdej chwili w Ustawieniach („Cofnij dostęp”) — trener traci dostęp od razu.",
+    );
+  });
+
+  it("wpisywanie stref: osobny akapit w zgodzie tylko po wybraniu tej pozycji", () => {
+    const without = coachSharingConsent(["zones"]).text;
+    expect(without).not.toContain("Osobno pozwalam");
+    expect(without).not.toContain("wpisywanie");
+    expect(coachSharingConsent(["zones", "zonesWrite"]).text).toBe(
+      "Udostępniam trenerowi połączonemu ze mną tym zaproszeniem dane z mojego konta w Wydolni: strefy tętna i tempa oraz wyniki badań, z których powstały (podgląd). Część z nich to dane o zdrowiu. Wyrażam wyraźną zgodę na ich udostępnienie temu trenerowi wyłącznie po to, by prowadził mój trening. Osobno pozwalam temu trenerowi dodawać do mojego konta wyniki moich badań wydolnościowych i strefy tętna: datę badania, HRmax, LTHR, LT1, LT2, tempo na LT2 i granice stref. To dane o zdrowiu. Wyrażam wyraźną zgodę na ich wpisywanie przez tego trenera wyłącznie po to, by prowadził mój trening. Najnowsza wersja ustala strefy, których aplikacja używa w moich treningach. Trener nie zmieni ani nie usunie żadnej zapisanej wersji. Każdą, którą doda, zobaczę w profilu i mogę usunąć. Trener nie zobaczy aktywności pobranych ze Stravy. Zgodę cofnę w każdej chwili w Ustawieniach („Cofnij dostęp”) — trener traci dostęp od razu. Wpisywanie stref wyłączę w każdej chwili w Ustawieniach („Wyłącz wpisywanie stref”) — działa od razu. Wersje dodane wcześniej zostają w mojej historii, dopóki ich nie usunę.",
+    );
+  });
+
+  it("osobna zgoda na istniejącym połączeniu: dosłowna treść i wersja", () => {
+    expect(coachTermsVersion(COACH_ZONES_WRITE_CONSENT)).toBe("ZGODA-TRENER-STREFY@0.1-beta");
+    expect(COACH_ZONES_WRITE_CONSENT.text).toBe(
+      "Pozwalam temu trenerowi dodawać do mojego konta wyniki moich badań wydolnościowych i strefy tętna: datę badania, HRmax, LTHR, LT1, LT2, tempo na LT2 i granice stref. To dane o zdrowiu. Wyrażam wyraźną zgodę na ich wpisywanie przez tego trenera wyłącznie po to, by prowadził mój trening. Najnowsza wersja ustala strefy, których aplikacja używa w moich treningach. Trener nie zmieni ani nie usunie żadnej zapisanej wersji. Każdą, którą doda, zobaczę w profilu i mogę usunąć. Reszta tego, co mu udostępniam, się nie zmienia. Wpisywanie stref wyłączę w każdej chwili w Ustawieniach („Wyłącz wpisywanie stref”) — działa od razu. Wersje dodane wcześniej zostają w mojej historii, dopóki ich nie usunę.",
     );
   });
 
@@ -92,7 +126,7 @@ describe("zgoda sportowca (0.1-beta, przed opinią prawnika)", () => {
   });
 
   it("wersja ≤ 40 znaków i hash z treści (64 znaki hex)", () => {
-    expect(coachSharingConsentVersion()).toBe("ZGODA-TRENER-PELNA@0.1-beta");
+    expect(coachSharingConsentVersion()).toBe("ZGODA-TRENER-PELNA@0.2-beta");
     expect(coachSharingConsentVersion().length).toBeLessThanOrEqual(40);
     const hash = coachSharingConsentHash(["plan"]);
     expect(hash).toMatch(/^[0-9a-f]{64}$/);

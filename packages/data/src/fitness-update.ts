@@ -18,7 +18,7 @@ export async function applyFitnessSuggestion(
   const zones = athleteZones({ ...base, basis, t10k: null });
   return repo.addVersion({
     validFrom: today,
-    source: current.lt1_hr && current.lt2_hr ? "lab_test" : "field_test",
+    source: base?.hrReport || (current.lt1_hr && current.lt2_hr) ? "lab_test" : "field_test",
     hrMax: current.hr_max,
     hrRest: current.hr_rest,
     lthr: current.lthr,

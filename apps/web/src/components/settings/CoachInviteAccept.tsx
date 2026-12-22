@@ -9,6 +9,7 @@ import {
   COACH_TERMS,
   groupsCoveredBy,
   groupsTouchedBy,
+  isOptInGroup,
   type CoachScopeGroup,
 } from "@wydolni/core/coach-invite";
 import { coachInvitePath } from "@wydolni/core/strength-coach-invite";
@@ -218,7 +219,8 @@ export function CoachInviteAcceptForm({ repo, token, invite }: { repo: CoachInvi
   const router = useRouter();
   const role = acceptingRole(invite.direction);
   const offered = role === "athlete" ? groupsCoveredBy(invite.permissions) : groupsTouchedBy(invite.permissions);
-  const [groups, setGroups] = useState<CoachScopeGroup[]>(offered);
+  // Wpisywanie stref to osobna decyzja: nawet gdy trener o nie prosi, pole jest na start odznaczone.
+  const [groups, setGroups] = useState<CoachScopeGroup[]>(() => offered.filter((g) => !isOptInGroup(g)));
   const [checked, setChecked] = useState(false);
   const [missing, setMissing] = useState<"scope" | "confirm" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -317,7 +319,7 @@ export function CoachInviteAcceptForm({ repo, token, invite }: { repo: CoachInvi
                 text={consent.text}
                 checkbox={consent.checkbox}
                 checked={checked}
-                draft
+                draftVersion={consent.version}
                 error={missing === "confirm" ? t("coachInvite.accept.consentRequired") : undefined}
                 onChange={(value) => {
                   setChecked(value);
