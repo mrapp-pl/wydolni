@@ -160,7 +160,7 @@ export function JournalScreen() {
         <Loading text={t("journal.loading")} error={error} onRetry={reload} skeleton="list" />
       ) : rows.length === 0 ? (
         <>
-        <Card>
+        <Card key="empty">
           <EmptyState
             variant="page"
             title={t("journal.emptyTitle")}
@@ -176,11 +176,12 @@ export function JournalScreen() {
             }
           />
         </Card>
-        <ImportCard repo={repo} onImported={reload} />
+        {/* Ten sam klucz w obu gałęziach: pierwszy import do pustego dziennika nie gubi podsumowania ani „Cofnij import”. */}
+        <ImportCard key="import" repo={repo} onImported={reload} />
         </>
       ) : (
         <>
-        <ImportCard repo={repo} onImported={reload} />
+        <ImportCard key="import" repo={repo} onImported={reload} />
         <DuplicatesCard repo={repo} rows={rows} onChanged={reload} />
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
