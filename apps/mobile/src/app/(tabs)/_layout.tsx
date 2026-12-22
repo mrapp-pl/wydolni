@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BottomTabBar, Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
 import { Text, View, type ColorValue } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fontSize, nativeFontFamily } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { isModuleVisible } from "@wydolni/core/app-modules";
@@ -19,6 +20,8 @@ function tabIcon(name: IconName) {
 const TAB_LABEL_MAX_FONT_SCALE = 1.2;
 /** Na 320 px „Kalendarz” i „Jedzenie” nie mieszczą się w 54 px komórki nawet przy 100% (#1746): zamiast „Kalend…” etykieta lekko się zmniejsza. */
 const TAB_LABEL_MIN_SCALE = 0.75;
+/** The library's bar is 49 px, but icon (28), label (up to 20 with a large system font) and item padding need more: without a bottom inset the label was cut. */
+const TAB_BAR_HEIGHT = 58;
 
 function TabLabel({ color, children }: { color: ColorValue; children: string }) {
   return (
@@ -27,7 +30,7 @@ function TabLabel({ color, children }: { color: ColorValue; children: string }) 
       adjustsFontSizeToFit
       minimumFontScale={TAB_LABEL_MIN_SCALE}
       maxFontSizeMultiplier={TAB_LABEL_MAX_FONT_SCALE}
-      style={{ color, fontFamily: nativeFontFamily.body.medium, fontSize: fontSize.sm, textAlign: "center" }}
+      style={{ color, fontFamily: nativeFontFamily.body.medium, fontSize: fontSize.sm, textAlign: "center", flexShrink: 0 }}
     >
       {children}
     </Text>
@@ -51,6 +54,7 @@ function MeasuredTabBar(props: BottomTabBarProps) {
  */
 export default function TabsLayout() {
   const { c } = useAppTheme();
+  const { bottom } = useSafeAreaInsets();
   const { modules, ready } = useModules();
   // Żywienie wyłączone w modułach = zakładka znika z paska (trasa i dane zostają).
   const nutritionTab = !ready || isModuleVisible(modules, "nutrition");
@@ -60,7 +64,7 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.muted,
-        tabBarStyle: { borderTopColor: c.line },
+        tabBarStyle: { borderTopColor: c.line, height: TAB_BAR_HEIGHT + bottom },
         tabBarLabel: TabLabel,
         headerShadowVisible: false,
         headerTitleStyle: { fontFamily: nativeFontFamily.body.semibold },
