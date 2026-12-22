@@ -349,7 +349,7 @@ export function loadRampPct(weeklyLoads: readonly (number | null)[] | undefined)
   return Math.round(((w[w.length - 1] ?? 0) / (w[0] ?? 1) - 1) * 100);
 }
 
-/** Weekly training load (minutes × RPE) for `weeks` weeks starting at `firstMonday`; `null` for a week without any activity. */
+/** Weekly training load (minutes × RPE; no heart rate, so weeks stay comparable with the plan) for `weeks` weeks starting at `firstMonday`; `null` for a week without any activity. */
 export function weeklyLoadTotals(activities: readonly LoadActivity[], firstMonday: string, weeks: number): (number | null)[] {
   return Array.from({ length: weeks }, (_, i) => {
     const from = addDays(firstMonday, i * 7);

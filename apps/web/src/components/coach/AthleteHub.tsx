@@ -80,7 +80,7 @@ function HubBody({ access, section }: { access: Extract<AthleteAccess, { kind: "
     <>
       <SectionNav athleteId={link.athleteId} sections={sections} active={active} />
       {active === "activities" ? <HubActivities client={client} store={store} athleteId={link.athleteId} coachId={coachId} /> : null}
-      {active === "analysis" ? <HubAnalysis store={store} /> : null}
+      {active === "analysis" ? <HubAnalysis store={store} canReadHealth={link.permissions.includes("wellness_read")} /> : null}
       {active === "plan" ? (
         <HubPlan
           client={client}
