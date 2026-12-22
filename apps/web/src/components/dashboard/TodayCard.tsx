@@ -351,7 +351,7 @@ export function TodayCard({
       {showWorkout && athlete.zones.t10k === null && rows.length > 0 ? (
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
           {t("dashboard.today.profileHint")}
-          <Link href="/app/profil" className="font-semibold text-ink underline-offset-2 hover:underline">
+          <Link href="/app/profil" className="inline-flex min-h-10 items-center font-semibold text-ink underline-offset-2 hover:underline pointer-coarse:min-h-11 pointer-coarse:min-w-11">
             {t("dashboard.today.openProfile")}
           </Link>
         </p>

@@ -9,6 +9,14 @@ const base = (over: Partial<TargetReasonsInput> & { target: TargetReasonsInput["
 const codes = (r: ReturnType<typeof dayTargetReasons>) => r.map((x) => x.code);
 
 describe("dayTargetReasons", () => {
+  it("adds a strength reason only when minutes were counted into the energy need", () => {
+    const target = dayTarget({ body, kind: "rest", strengthMin: 45 });
+    const reasons = dayTargetReasons(base({ target, kind: "rest", strengthMin: 45, strengthPlanned: true }));
+    expect(codes(reasons).slice(0, 3)).toEqual(["energy", "strength", "dayKind"]);
+    expect(reasons).toContainEqual({ code: "strength", minutes: 45, kcal: Math.round(target.energy.strength), planned: true });
+    expect(codes(dayTargetReasons(base({ target: dayTarget({ body, kind: "rest" }), kind: "rest" })))).not.toContain("strength");
+  });
+
   it("says there is not enough data when no target can be computed", () => {
     expect(dayTargetReasons(base({ target: null }))).toEqual([{ code: "noData" }]);
   });

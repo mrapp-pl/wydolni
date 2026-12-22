@@ -13,7 +13,7 @@ import { Field } from "@/components/ui/Field";
 import { checkNumber, fmt, toField } from "./format";
 import type { Repos } from "./model";
 import { SectionTitle, Segmented, Select } from "./ui";
-import { InlineError } from "@/components/ui/FormErrors";
+import { InlineError, focusInvalidSoon } from "@/components/ui/FormErrors";
 import { Notice } from "@/components/ui/Notice";
 
 type Props = {
@@ -83,6 +83,7 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!sex || Object.values(checks).some((c) => c.error)) return;
     await repos.nutrition.saveSettings({
       sex,
@@ -135,6 +136,7 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
             ]}
             value={sex}
             onChange={setSex}
+            invalid={submitted && !sex}
           />
           {submitted && !sex ? (
             <div className="-mt-3">

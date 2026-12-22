@@ -58,6 +58,7 @@ export function NutritionCsvImportCard({ onSaved }: { onSaved?: () => void } = {
         protein_g: e.proteinG ?? null,
         carbs_g: e.carbsG ?? null,
         fat_g: e.fatG ?? null,
+        eaten_at: e.eatenAt ?? null,
         note: t(`${P}.note` as MessageKey),
       }),
     );
@@ -98,6 +99,7 @@ function Preview({ state, onConfirm, onCancel }: { state: Extract<State, { kind:
       ) : (
         <>
           <AppText>{t(`${P}.summary` as MessageKey, { days, meals: fresh.length })}</AppText>
+          {result.timeColumn ? <AppText tone="muted">{t(`${P}.timeColumn` as MessageKey, { count: fresh.filter((e) => e.eatenAt).length })}</AppText> : null}
           <AppText variant="label">{t(`${P}.firstRows` as MessageKey)}</AppText>
           {fresh.slice(0, LISTED_ROWS).map((e, i) => (
             <AppText key={`${e.day}-${e.name}-${i}`} tone="muted">{`• ${t(`${P}.rowLine` as MessageKey, { day: e.day, name: e.name, kcal: e.kcal })}`}</AppText>

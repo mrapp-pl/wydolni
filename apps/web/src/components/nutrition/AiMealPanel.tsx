@@ -30,7 +30,14 @@ import { controlClass } from "@/components/ui/control";
 
 type Photo = { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string; previewUrl: string };
 type Row = { include: boolean; option: number; gramsText: string };
-type Props = { data: DayData; repos: Repos; mealType: MealType; onSaved: () => void };
+type Props = {
+  data: DayData;
+  repos: Repos;
+  mealType: MealType;
+  /** Eating time from the form's "Godzina" field, read at the moment of saving. */
+  eatenAt: () => string | null;
+  onSaved: () => void;
+};
 
 function nutrientsOf(candidate: MealCandidate, grams: number, own: ReadonlyMap<string, Food>): Nutrients | null {
   if (candidate.kind === "off") {
@@ -47,7 +54,7 @@ function nutrientsOf(candidate: MealCandidate, grams: number, own: ReadonlyMap<s
     : null;
 }
 
-export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
+export function AiMealPanel({ data, repos, mealType, eatenAt, onSaved }: Props) {
   const descriptionId = useId();
   const [description, setDescription] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -163,6 +170,7 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
     if (saving || ready.length === 0) return;
     setSaving(true);
     let added = 0;
+    const eaten_at = eatenAt();
     try {
       for (const c of computed) {
         if (!c.ready || !c.candidate || !c.grams?.value) continue;
@@ -176,7 +184,7 @@ export function AiMealPanel({ data, repos, mealType, onSaved }: Props) {
         if (!food) continue;
         const entry = foodEntry(food, c.grams.value, "g");
         if (!entry) continue;
-        await repos.nutrition.addMeal({ day: data.day, meal_type: mealType, name: food.name, ...entry });
+        await repos.nutrition.addMeal({ day: data.day, meal_type: mealType, eaten_at, name: food.name, ...entry });
         added++;
       }
     } finally {

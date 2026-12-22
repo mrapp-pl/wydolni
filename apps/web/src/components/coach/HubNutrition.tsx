@@ -31,7 +31,7 @@ export function HubNutrition({ store }: { store: KeyValueStore }) {
     const day = week === "this" ? today : addDays(today, -7);
     void (async () => {
       // `health` = true: the athlete agreed to share health data with the coach in the invite (owner decision 21.12.2026).
-      const data = await loadDayData(repos, day, true);
+      const data = await loadDayData(repos, day, true, false);
       return loadWeekSummary(repos.nutrition, repos.store, data, true);
     })().then(
       (summary) => {

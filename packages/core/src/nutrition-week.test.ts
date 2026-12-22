@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays as addDaysCal, isoWeekday } from "./calendar";
-import { IN_RANGE_TOLERANCE, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, summaryPending, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, fiberPer1000Kcal, weeklyNutritionSummary, weekEnergyLeft, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
+import { IN_RANGE_TOLERANCE, carbsPerKgByDayType, gramsPerKg, MIN_LOGGED_DAYS_FOR_IN_RANGE, dayTypeIntake, daysInRange, loggingCoverage, loggingCoverageLine, summaryPending, type NutritionWeekDay, type ProteinSpreadMeal, proteinDistribution, proteinSpreadObservation, runRestDiffKind, runRestIntake, weekendPattern, partlyLoggedDays, weeklyMicros, fiberPer1000Kcal, weeklyNutritionSummary, weekEnergyLeft, proteinConsistency, PROTEIN_MET_RATIO } from "./nutrition-week";
 
 const day = (n: number, over: Partial<NutritionWeekDay> = {}): NutritionWeekDay => ({
   date: `2026-12-0${n}`,
@@ -449,5 +449,48 @@ describe("summaryPending", () => {
   });
   it("never reports zero more days", () => {
     expect(summaryPending(3, 3)).toEqual({ kind: "more", n: 1 });
+  });
+});
+
+describe("gramsPerKg", () => {
+  it("rounds to one decimal", () => {
+    expect(gramsPerKg(287, 70)).toBe(4.1);
+    expect(gramsPerKg(112, 70)).toBe(1.6);
+    expect(gramsPerKg(0, 70)).toBe(0);
+  });
+  it("is null without a valid weight or amount", () => {
+    expect(gramsPerKg(100, null)).toBeNull();
+    expect(gramsPerKg(100, undefined)).toBeNull();
+    expect(gramsPerKg(100, 0)).toBeNull();
+    expect(gramsPerKg(100, -70)).toBeNull();
+    expect(gramsPerKg(100, Number.NaN)).toBeNull();
+    expect(gramsPerKg(Number.NaN, 70)).toBeNull();
+    expect(gramsPerKg(-5, 70)).toBeNull();
+  });
+});
+
+describe("carbsPerKgByDayType", () => {
+  const days = [
+    day(1, { hard: true, eatenCarbsG: 420 }),
+    day(2, { hard: true, eatenCarbsG: 392 }),
+    day(3, { eatenCarbsG: 280 }),
+    day(4, { eatenCarbsG: 266 }),
+    day(5, { eatenCarbsG: 273 }),
+  ];
+  it("averages hard days and the rest separately in g/kg", () => {
+    expect(carbsPerKgByDayType(days, 70)).toEqual({ hardDays: 2, otherDays: 3, hardGPerKg: 5.8, otherGPerKg: 3.9 });
+  });
+  it("leaves out the open day and unlogged days", () => {
+    const withOpen = [...days, day(6, { hard: true, open: true, eatenCarbsG: 10 }), day(7, { logged: false, eatenCarbsG: 0 })];
+    expect(carbsPerKgByDayType(withOpen, 70)).toEqual(carbsPerKgByDayType(days, 70));
+  });
+  it("needs 2 days in each group", () => {
+    expect(carbsPerKgByDayType([day(1, { hard: true }), day(2), day(3)], 70)).toBeNull();
+    expect(carbsPerKgByDayType([day(1, { hard: true }), day(2, { hard: true }), day(3)], 70)).toBeNull();
+    expect(carbsPerKgByDayType([day(1, { hard: true }), day(2, { hard: true }), day(3), day(4)], 70)).not.toBeNull();
+  });
+  it("is null without a valid weight", () => {
+    expect(carbsPerKgByDayType(days, null)).toBeNull();
+    expect(carbsPerKgByDayType(days, 0)).toBeNull();
   });
 });
