@@ -288,8 +288,13 @@ export const plJournal = {
     bestMonth: "najlepszy miesiąc",
     streak: "tygodnie z rzędu",
     elevation: "m przewyższenia",
+    /** The hilliest single run of the year (#2223). */
+    biggestClimb: "najwięcej w górę",
+    biggestClimbHint: "w biegu {date}",
     activeDays: "aktywne dni",
     vsPrevious: "{delta} km wobec {year}",
+    /** Under the climbing tile (#2246). */
+    climbVsPrevious: "{delta}\u00a0m wobec {year}",
     months: "Kilometry miesiąc po miesiącu",
     monthsPrevious: "Kreska na słupku — ten sam miesiąc rok wcześniej ({year})",
     monthsPreviousColumn: "{year}",
@@ -434,6 +439,7 @@ export const plJournal = {
     comeback: "Wracasz po {value} dniach — dobrze, że jesteś!",
     week_count: "{value}. trening w tym tygodniu.",
     streak_milestone: "{value}. tydzień z rzędu — świetna regularność!",
+    climb_record: "Najwięcej w górę od 12 tygodni — {value}\u00a0m!",
   },
   raceReview: {
     title: "Po starcie",

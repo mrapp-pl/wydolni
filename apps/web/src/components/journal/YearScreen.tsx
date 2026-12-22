@@ -5,24 +5,22 @@ import { todayLocal } from "@wydolni/core/calendar";
 import { formatKm } from "@wydolni/core/plan-week";
 import { defaultReviewYear, reviewYears, yearRecords, yearReview } from "@wydolni/core/year-review";
 import { toYearActivity } from "@wydolni/data/year-activity";
-import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
-import { fmt, fmtSigned } from "@/components/nutrition/format";
-import { dayMonth } from "@/components/plan/format";
+import { t } from "@wydolni/ui-tokens/i18n";
+import { fmtSigned } from "@/components/nutrition/format";
 import { Loading, SectionTitle, Select } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/Card";
-import { Metric, MetricList } from "@/components/ui/Metric";
 import { useActivities } from "./useJournal";
 import { MonthBars } from "./MonthBars";
 import { PrTimelineCard } from "./PrTimelineCard";
 import { YearRecordsCard } from "./YearRecordsCard";
+import { YearStats, monthName, yearImageStats } from "./YearStats";
 import { shareImageFile } from "./shareImage";
 import { yearImage } from "./yearImage";
 
 export { toYearActivity };
 
-const monthName = (m: number) => t(`plan.monthName.m${m}` as MessageKey);
 const monthShort = (m: number) => monthName(m).slice(0, 3).toLowerCase();
 
 /** „Twój rok”: liczby roku, kilometry miesiąc po miesiącu i obraz do udostępnienia (PNG z przeglądarki). */
@@ -39,15 +37,6 @@ export function YearScreen() {
   const r = yearReview(activities, year);
   const max = Math.max(...r.monthlyKm, 1);
 
-  const stats: { value: string; label: string }[] = [
-    { value: String(r.runs), label: t("journal.year.runs") },
-    { value: fmt(r.hours, 0), label: t("journal.year.hours") },
-    ...(r.longestRun ? [{ value: `${formatKm(r.longestRun.km)} km`, label: t("journal.year.longest") }] : []),
-    ...(r.bestMonth ? [{ value: monthName(r.bestMonth.month), label: t("journal.year.bestMonth") }] : []),
-    { value: String(r.longestWeekStreak), label: t("journal.year.streak") },
-    ...(r.elevationM > 0 ? [{ value: fmt(r.elevationM, 0), label: t("journal.year.elevation") }] : [{ value: String(r.activeDays), label: t("journal.year.activeDays") }]),
-  ];
-
   async function share(download: boolean) {
     setStatus(null);
     const blob = await yearImage(
@@ -56,7 +45,7 @@ export function YearScreen() {
         title: t("journal.year.imageTitle"),
         heading: String(year),
         kmLabel: t("journal.year.km"),
-        stats,
+        stats: yearImageStats(r),
         monthLabels: Array.from({ length: 12 }, (_, i) => monthShort(i + 1)),
         footer: t("journal.year.imageFooter"),
       },
@@ -102,12 +91,7 @@ export function YearScreen() {
                 <p className="text-md text-muted">{t("journal.year.vsPrevious", { delta: fmtSigned(r.runKm - r.previousRunKm, 0), year: year - 1 })}</p>
               ) : null}
             </div>
-            <MetricList>
-              {stats.map((s) => (
-                <Metric key={s.label} label={s.label} value={s.value} />
-              ))}
-            </MetricList>
-            {r.longestRun ? <p className="text-sm text-muted">{dayMonth(r.longestRun.date)} — {t("journal.year.longest")}</p> : null}
+            <YearStats review={r} />
           </Card>
 
           <Card className="flex flex-col gap-3">

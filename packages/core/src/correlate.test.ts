@@ -50,22 +50,24 @@ describe("correlate", () => {
 });
 
 describe("pair builders", () => {
-  it("pairs sleep of day D with the pace of day D+1 and averages same-day runs", () => {
+  it("pairs the night logged on day D (wake-up day) with the runs of day D and averages same-day runs (#2161)", () => {
     const wellness = [
-      { day: "2026-12-01", sleep_minutes: 450 },
-      { day: "2026-12-02", sleep_minutes: 360 },
-      { day: "2026-12-03", sleep_minutes: null },
-      { day: "2026-12-04", sleep_minutes: 480 },
+      { day: "2026-12-02", sleep_minutes: 450 },
+      { day: "2026-12-03", sleep_minutes: 360 },
+      { day: "2026-12-04", sleep_minutes: null },
+      { day: "2026-12-05", sleep_minutes: 480 },
     ];
     const runs = [
       { day: "2026-12-02", paceSecPerKm: 330 },
       { day: "2026-12-03", paceSecPerKm: 340 },
       { day: "2026-12-03", paceSecPerKm: 360 },
+      { day: "2026-12-04", paceSecPerKm: 300 },
       { day: "2026-12-05", paceSecPerKm: 0 },
+      { day: "2026-12-06", paceSecPerKm: 320 },
     ];
     expect(sleepVsNextDayPace(wellness, runs)).toEqual([
-      { day: "2026-12-01", x: 7.5, y: 330 },
-      { day: "2026-12-02", x: 6, y: 350 },
+      { day: "2026-12-02", x: 7.5, y: 330 },
+      { day: "2026-12-03", x: 6, y: 350 },
     ]);
   });
   it("pairs 7-day average kcal with the weight change over the next 14 days", () => {
