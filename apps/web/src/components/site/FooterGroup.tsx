@@ -23,7 +23,7 @@ export function FooterGroup({ title, children }: { title: string; children: Reac
   }, []);
 
   return (
-    <details ref={ref} className="group border-t border-line first:border-t-0 wide:border-t-0">
+    <details ref={ref} className="group border-t border-line wide:border-t-0">
       <summary
         className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-semibold text-ink wide:pointer-events-none wide:cursor-default [&::-webkit-details-marker]:hidden"
         onClick={(event) => {
