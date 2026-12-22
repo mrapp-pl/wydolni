@@ -382,7 +382,8 @@ export const plGoals = {
       timeRun: "bieganie {time}",
       timeStrength: "siłownia {time}",
       timeOther: "inne {time}",
-      strength: "Siłownia: sesje {done} z {planned} · serie {sets}",
+      strength: "Siłownia: sesje {done} z {planned}",
+      strengthSets: " · serie {sets}",
       strengthSkipped: " · pominięte ćwiczenia {skipped}",
     },
     deltas: {

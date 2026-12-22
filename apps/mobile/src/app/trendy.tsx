@@ -14,7 +14,7 @@ import { observationTextParams, trendsObservations } from "@wydolni/core/week-ob
 import { WEEK_LOAD_INTAKE, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
-import { strengthMissedTwice, strengthWeekLine, strengthWeeksTable } from "@wydolni/core/strength-weeks";
+import { strengthWeekLine, strengthWeeksTable } from "@wydolni/core/strength-weeks";
 import { type TrainingKind, weekTimeByKind } from "@wydolni/core/week-time";
 import { strengthDatedSessions, strengthLoadIn } from "@wydolni/data/strength-calendar";
 import { strengthRepo } from "@/components/strength/data";
@@ -76,8 +76,9 @@ async function load(today: string, strengthOn: boolean) {
     strengthOn ? strengthLoadIn(store, weekStart, today).catch(() => null) : [],
   ]);
   const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
-  const weekTime = strengthWeek && weekTimeByKind(activities.map((a) => ({ date: a.local_date, sport: a.sport, durationS: a.duration_s ?? 0 })), strengthWeek, weekStart);
-  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, weekTime, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  const journal = activities.map((a) => ({ date: a.local_date, sport: a.sport, durationS: a.duration_s ?? 0 }));
+  const weekTime = strengthWeek && weekTimeByKind(journal, strengthWeek, weekStart);
+  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, journal, weekTime, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -170,11 +171,11 @@ function TrendsScreen() {
     runs: runDays,
     today,
     ...(strengthOn
-      ? { strengthDays: data.strengthDays, strengthMissedTwice: strengthMissedTwice(data.strength ?? [], today), keyRuns: data.monthRuns.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm, rpe: r.rpe })) }
+      ? { strengthDays: data.strengthDays, keyRuns: data.monthRuns.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm, rpe: r.rpe })) }
       : {}),
   });
   const { weekTime } = data;
-  const gymWeek = data.strength ? strengthWeekLine(data.strength, startOfWeek(today)) : null;
+  const gymWeek = data.strength ? strengthWeekLine(data.strength, data.journal, startOfWeek(today)) : null;
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
@@ -182,7 +183,7 @@ function TrendsScreen() {
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
   const loadRows = weekLoadVsIntake(days, runDays, today);
-  const strengthWeeks = data.strength && loadRows[0] ? strengthWeeksTable(data.strength, loadRows[0].weekStart, loadRows.length) : null;
+  const strengthWeeks = data.strength && loadRows[0] ? strengthWeeksTable(data.strength, data.journal, loadRows[0].weekStart, loadRows.length) : null;
   const loadLine = weekLoadIntakeLine(loadRows);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
@@ -220,7 +221,8 @@ function TrendsScreen() {
         ) : null}
         {gymWeek ? (
           <AppText testID="week-strength">
-            {t("goals.trends.week.strength", { done: gymWeek.done, planned: gymWeek.planned, sets: gymWeek.sets })}
+            {t("goals.trends.week.strength", { done: gymWeek.done, planned: gymWeek.planned })}
+            {gymWeek.sets > 0 ? t("goals.trends.week.strengthSets", { sets: gymWeek.sets }) : null}
             {gymWeek.skipped > 0 ? t("goals.trends.week.strengthSkipped", { skipped: gymWeek.skipped }) : null}
           </AppText>
         ) : null}

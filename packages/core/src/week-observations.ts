@@ -82,7 +82,6 @@ export type ObservationRule =
   | "LONG_RUN_DOMINATES"
   | "WEIGHT_LOSS_FAST"
   | "STRENGTH_BEFORE_KEY_RUN"
-  | "STRENGTH_MISSED"
   | "NUTRITION_UNDER"
   | "NUTRITION_OVER"
   | "VOLUME_UP"
@@ -116,7 +115,6 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "LONG_RUN_DOMINATES",
   "WEIGHT_LOSS_FAST",
   "STRENGTH_BEFORE_KEY_RUN",
-  "STRENGTH_MISSED",
   "NUTRITION_UNDER",
   "NUTRITION_OVER",
   "VOLUME_UP",
@@ -175,8 +173,6 @@ export interface WeekObservationsInput {
   trainingStreak?: number;
   /** from `strengthBeforeKeyRun()` (strength module on); below `STRENGTH_KEY_RUN_RULES.minClashes` = none */
   strengthBeforeKeyRun?: number;
-  /** from `strengthMissedTwice()` (strength module on) */
-  strengthMissedTwice?: boolean;
   /** from `restingHrElevated()`; becomes a note only together with a second signal (short sleep, `hrvBelow`, load) */
   rhrElevated?: RestingHrElevated | null;
   /** the 7-day HRV mean is below the user's normal range (`hrvTrend`) */
@@ -461,8 +457,6 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   const clashes = input.strengthBeforeKeyRun ?? 0;
   if (clashes >= STRENGTH_KEY_RUN_RULES.minClashes) found.push(obs("STRENGTH_BEFORE_KEY_RUN", { count: clashes, days: STRENGTH_KEY_RUN_RULES.windowDays }));
 
-  if (input.strengthMissedTwice) found.push(obs("STRENGTH_MISSED", {}));
-
   if ((input.trainingStreak ?? 0) >= R.noRestStreakDays) found.push(obs("NO_REST_DAYS", { days: input.trainingStreak as number }));
 
   const lr = input.longRunDominance;
@@ -542,8 +536,6 @@ export interface TrendsObservationsInput {
   today: string;
   /** strength days from `strengthDaysFromLogs()`; pass only when the strength module is on (omitted = no strength note) */
   strengthDays?: readonly StrengthDay[];
-  /** from `strengthMissedTwice()`; pass only when the strength module is on */
-  strengthMissedTwice?: boolean;
   /** single runs with RPE for the key-run check (intervals are short but hard); omitted = the daily `runs` without RPE */
   keyRuns?: readonly KeyRunCandidate[];
 }
@@ -599,7 +591,6 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       7,
     ),
     sleepShort: sleepBelowBaseline(input.days, input.today),
-    strengthMissedTwice: input.strengthMissedTwice,
     rhrElevated: restingHrElevated(input.days.map((d) => ({ day: d.day, resting_hr: d.rhr })), input.today),
     hrvBelow: hrvTrend(input.days.map((d) => ({ day: d.day, hrv_ms: d.hrv })), input.today).state === "below",
     steps: stepsVsUsual(input.days, input.today),
