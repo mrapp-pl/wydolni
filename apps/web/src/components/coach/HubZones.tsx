@@ -8,7 +8,7 @@ import { athleteInputFromZones } from "@wydolni/data/profile";
 import type { WydolniClient } from "@wydolni/data/supabase";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { dayMonth } from "@/components/plan/format";
-import { ZonesTable } from "@/components/plan/ProfileView";
+import { ZonesTable } from "@/components/plan/ZonesTable";
 import { Loading } from "@/components/plan/ui";
 import { ZoneHistory, zoneResults } from "@/components/plan/ZoneHistory";
 import { Card } from "@/components/ui/Card";

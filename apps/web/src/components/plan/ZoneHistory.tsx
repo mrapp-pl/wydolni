@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
 import { formatPace } from "@wydolni/core/time";
+import { readHrReportLimits } from "@wydolni/core/zones";
 import { isCoachVersion, readPaceZones, type ZonesRow } from "@wydolni/data/profile";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -17,12 +18,14 @@ const fullDate = (day: string) => `${dayMonth(day)} ${day.slice(0, 4)}`;
 /** Wyniki zapisane w wersji, jednym wierszem (bez wyliczonych stref). */
 export function zoneResults(row: ZonesRow): string {
   const pace = readPaceZones(row.pace_zones);
+  const limits = readHrReportLimits(row.hr_zones);
   return [
     pace.t10k ? `T10K ${formatPace(pace.t10k)}` : null,
     row.hr_max ? `HRmax ${row.hr_max}` : null,
     row.lthr ? `LTHR ${row.lthr}` : null,
     row.lt1_hr && row.lt2_hr ? `LT1/LT2 ${row.lt1_hr}/${row.lt2_hr}` : row.lt1_hr ? `LT1 ${row.lt1_hr}` : row.lt2_hr ? `LT2 ${row.lt2_hr}` : null,
     row.lt2_pace_s_per_km ? t("coachZones.lt2Pace", { pace: formatPace(row.lt2_pace_s_per_km) }) : null,
+    limits ? t("plan.profile.report.history", { limits: limits.join("/") }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
