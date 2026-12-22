@@ -47,30 +47,29 @@ describe("buildTrendSeries", () => {
 });
 
 describe("zależności", () => {
-  // 30 dni: co trzecia noc krótka (5,5 h) → następnego dnia RHR +4 i HRV −8; nastrój po krótkiej nocy −1.
+  // 30 dni: co trzecia noc krótka (5,5 h, wpis dnia przebudzenia) → tego ranka RHR +4 i HRV −8, a nastrój −1 (#2161).
   const days: TrendDay[] = dayRange("2026-11-02", 30).map((day, i) => {
     const short = i % 3 === 0;
-    const afterShort = i % 3 === 1;
     return {
       day,
       sleepHours: short ? 5.5 : 7.5,
-      rhr: afterShort ? 52 : 48,
-      hrv: afterShort ? 62 : 70,
+      rhr: short ? 52 : 48,
+      hrv: short ? 62 : 70,
       mood: short ? 3 : 4,
       steps: i % 2 === 0 ? 10000 : 4000,
       energy: i % 2 === 0 ? 4 : 3,
     };
   });
 
-  it("compareGroups: następny dzień po krótkiej nocy", () => {
-    const c = compareGroups(days, { condition: (d) => (d.sleepHours ?? 0) < 6.5, metric: "rhr", lag: 1 })!;
+  it("compareGroups: poranek po krótkiej nocy (ten sam wpis dnia)", () => {
+    const c = compareGroups(days, { condition: (d) => (d.sleepHours ?? 0) < 6.5, metric: "rhr" })!;
     expect(c.meanYes).toBe(52);
     expect(c.meanNo).toBe(48);
     expect(c.diff).toBe(4);
   });
 
   it("za mało dni w grupie → null", () => {
-    expect(compareGroups(days.slice(0, 6), { condition: (d) => (d.sleepHours ?? 0) < 6.5, metric: "rhr", lag: 1 })).toBeNull();
+    expect(compareGroups(days.slice(0, 6), { condition: (d) => (d.sleepHours ?? 0) < 6.5, metric: "rhr" })).toBeNull();
   });
 
   it("trendInsights: komunikaty po polsku z liczbami", () => {
@@ -80,6 +79,14 @@ describe("zależności", () => {
       "Po nocach krótszych niż 6,5 h tętno spoczynkowe następnego dnia jest średnio o 4 ud./min wyższe (10 takich nocy).",
     );
     expect(insights[1]!.message).toContain("o 8 ms niższe");
+  });
+
+  it("wartości z dnia po poranku nie są przypisywane tej nocy (#2161)", () => {
+    // RHR i HRV zmieniają się dopiero dobę po poranku, który nastąpił po krótkiej nocy: to nie jest skutek tej nocy.
+    const late = days.map((d, i) => ({ ...d, rhr: i % 3 === 1 ? 52 : 48, hrv: i % 3 === 1 ? 62 : 70 }));
+    const rhr = compareGroups(late, { condition: (d) => (d.sleepHours ?? 0) < 6.5, metric: "rhr" })!;
+    expect(rhr.meanYes).toBe(48);
+    expect(trendInsights(late).find((i) => i.code === "SLEEP_SHORT_RHR")?.message).toContain("niższe");
   });
 
   it("bez wyraźnej różnicy — brak komunikatu", () => {
