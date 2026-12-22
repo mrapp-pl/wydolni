@@ -17,8 +17,6 @@ import { getStore } from "@/lib/data";
 import { useModules } from "@/lib/modules";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
-import { createActivitiesRepo } from "@wydolni/data/activities";
-import { strengthLoadIn } from "@wydolni/data/strength-calendar";
 import { monthRecords } from "@wydolni/core/month-records";
 import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/week-missed";
 import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
