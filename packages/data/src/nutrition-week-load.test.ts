@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mealTimeToIso } from "@wydolni/core/eating-window";
 import { createNutritionRepo } from "./nutrition";
 import { loadWeekSummary } from "./nutrition-week-load";
+import { resolveNutritionDay } from "./nutrition-day";
 import { memoryStore } from "./store";
 
 const input = (day: string) => ({ day, settings: null, profile: null, planDays: null, wellness: [], week: null, goalFrom: null });
@@ -48,6 +49,27 @@ describe("loadWeekSummary", () => {
     await repo.addWater("2026-11-09", 3000);
     const r = await loadWeekSummary(repo, store, input("2026-11-05"), false);
     expect(r.water).toMatchObject({ loggedDays: 4, totalDays: 7, avgMl: 1880, targetMl: 0 });
+  });
+
+  it("names the meal that is smaller on the days below target over the last finished days", async () => {
+    const store = memoryStore();
+    const repo = createNutritionRepo(store);
+    const settings = { sex: "male" as const, birth_year: 1985, height_cm: 180, weight_kg: 78, deficit_per_day: 0, water_ml_per_kg: 35 };
+    await repo.saveSettings(settings);
+    const saved = await repo.getSettings();
+    const target = resolveNutritionDay({ day: "2026-11-10", settings: saved, profile: null, nutritionDay: null, planDays: null, activities: null, wellness: [], goalKcalChange: null, goalFrom: null, week: null }).target!.kcal;
+    // 10 days (Nov 1–10): every other day breakfast is ~600 kcal smaller and the day lands well below target
+    for (let i = 0; i < 10; i++) {
+      const day = `2026-11-${String(i + 1).padStart(2, "0")}`;
+      const short = i % 2 === 0;
+      await repo.addMeal({ day, meal_type: "breakfast", name: "Śniadanie", kcal: short ? 100 : 700 });
+      await repo.addMeal({ day, meal_type: "lunch", name: "Obiad", kcal: Math.round((target - 700) / 2) });
+      await repo.addMeal({ day, meal_type: "dinner", name: "Kolacja", kcal: Math.round((target - 700) / 2) });
+    }
+    const r = await loadWeekSummary(repo, store, { ...input("2026-11-12"), settings: saved }, false);
+    // the 14-day window ends on the last day of the (finished) week shown: Nov 2–15; Nov 1 is outside, Nov 11–15 are empty
+    expect({ ...r.mealGap, kcal: undefined }).toEqual({ direction: "under", mealType: "breakfast", days: 9, kcal: undefined });
+    expect(r.mealGap?.kcal).toBe(600);
   });
 });
 
