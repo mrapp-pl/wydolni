@@ -1,4 +1,4 @@
-import type { AppModule } from "@wydolni/core";
+import { isModuleOn, type AppModule } from "@wydolni/core/app-modules";
 import type { UserType } from "@wydolni/data/profile";
 import type { MessageKey } from "@wydolni/ui-tokens/i18n";
 import type { IconName } from "@/components/ui/Icon";
@@ -53,6 +53,9 @@ const connections: NavItem = { href: "/app/polaczenia", label: "nav.connections"
 const settings: NavItem = { href: "/app/ustawienia", label: "nav.settings", icon: "settings" };
 const assistant: NavItem = { href: "/app/asystent", label: "nav.assistant", icon: "assistant" };
 const coach: NavItem = { href: "/app/trener", label: "nav.coach", icon: "coach" };
+/** Real coaching (any account with the coach module or an active link as coach) — not the owner-only AI cards. */
+export const ATHLETES_HREF = "/app/trener/podopieczni";
+const athletes: NavItem = { href: ATHLETES_HREF, label: "nav.athletes", icon: "coach" };
 const strength: NavItem = { href: "/app/silownia", label: "nav.strength", icon: "strength" };
 
 export const moreTab: NavItem = { href: "/app/wiecej", label: "nav.more", icon: "more" };
@@ -71,17 +74,23 @@ export interface PanelNavigation {
  * ktoś, kto biega; „lifestyle” ma na pierwszym planie jedzenie i cele. Pulpit jest zawsze pierwszy; dolny pasek jest wspólny dla wszystkich trybów i dla aplikacji mobilnej (ux-kierunek §4, decyzja 69).
  * Adresy ukrytych modułów nadal działają (np. zakładka w przeglądarce) — menu ich tylko nie pokazuje.
  */
-export function panelNav(type: UserType, options: { assistant?: boolean; modules?: readonly AppModule[] | null } = {}): PanelNavigation {
+export function panelNav(
+  type: UserType,
+  options: { assistant?: boolean; modules?: readonly AppModule[] | null; athletes?: boolean } = {},
+): PanelNavigation {
   // Po jawnym wyborze modułów to on rządzi menu (zamiast trybu konta); bez wyboru nic się nie zmienia.
   // Siłownia jest tylko do jawnego włączenia w modułach (decyzja 004) — bez wyboru jej nie ma.
   const base = options.modules ? filterByModules(baseNav("both"), options.modules) : hideHrefs(baseNav(type), new Set([strength.href]));
-  // Asystent i podopieczni: tylko dla właściciela (serwer mówi, czy je pokazać). Na telefonie w „Więcej”.
-  if (!options.assistant) return base;
+  // Asystent i karty AI: tylko dla właściciela (serwer mówi, czy je pokazać). Podopieczni (prawdziwe prowadzenie):
+  // każdy z modułem „Prowadzę podopiecznych” albo z aktywnym linkiem jako trener. Na telefonie w „Więcej”.
+  const showAthletes = Boolean(options.athletes) || isModuleOn(options.modules, "coach");
+  const items = [...(options.assistant ? [assistant, coach] : []), ...(showAthletes ? [athletes] : [])];
+  if (items.length === 0) return base;
   const [first, ...rest] = base.groups;
   return {
     tabs: base.tabs,
-    more: [assistant, coach, ...base.more],
-    groups: [...(first ? [first] : []), { label: "nav.groupCoach", items: [assistant, coach] }, ...rest],
+    more: [...items, ...base.more],
+    groups: [...(first ? [first] : []), { label: "nav.groupCoach", items }, ...rest],
   };
 }
 
@@ -144,6 +153,8 @@ export const isActive = (pathname: string, href: string) => {
   if (href === "/app") return pathname === "/app";
   // Kalendarz leży pod adresem Jedzenia, ale to osobny cel menu: nie zapalaj obu naraz.
   if (href === "/app/zywienie" && isActive(pathname, CALENDAR_HREF)) return false;
+  // Karty AI (/app/trener) i Podopieczni (/app/trener/podopieczni) to osobne pozycje: nie zapalaj obu naraz.
+  if (href === "/app/trener" && isActive(pathname, ATHLETES_HREF)) return false;
   return pathname === href || pathname.startsWith(`${href}/`);
 };
 
@@ -166,6 +177,7 @@ export const navDescription: Record<string, MessageKey> = {
   "/app/ustawienia": "nav.desc.settings",
   "/app/asystent": "nav.desc.assistant",
   "/app/trener": "nav.desc.coach",
+  [ATHLETES_HREF]: "nav.desc.athletes",
 };
 
 /**

@@ -72,7 +72,7 @@ export function CoachAthletes() {
             </div>
             <div className="flex flex-wrap gap-2">
               {a.canEditPlan ? <ButtonLink variant="secondary" href={`${ATHLETES_HREF}/${a.athleteId}/plan`}>{t("strength.athletes.editPlan")}</ButtonLink> : null}
-              <ButtonLink href={`${ATHLETES_HREF}/${a.athleteId}`}>{t("strength.athletes.open")}</ButtonLink>
+              <ButtonLink href={`${ATHLETES_HREF}/${a.athleteId}/silownia`}>{t("strength.athletes.open")}</ButtonLink>
             </div>
           </Card>
         </li>
@@ -82,7 +82,7 @@ export function CoachAthletes() {
 }
 
 /** Count of the athlete's notes and skip reasons with no reply that the coach has not opened on this device. */
-function NewNotesBadge({ athleteId }: { athleteId: string }) {
+export function NewNotesBadge({ athleteId }: { athleteId: string }) {
   const [count, setCount] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -148,7 +148,7 @@ export function CoachAthleteEditor({ athleteId }: { athleteId: string }) {
     return (
       <div className="flex flex-col gap-3">
         <Notice>{t("strength.athletes.readOnlyHint")}</Notice>
-        <div><ButtonLink href={`${ATHLETES_HREF}/${athleteId}`}>{t("strength.athletes.open")}</ButtonLink></div>
+        <div><ButtonLink href={`${ATHLETES_HREF}/${athleteId}/silownia`}>{t("strength.athletes.open")}</ButtonLink></div>
       </div>
     );
   }

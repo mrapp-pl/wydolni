@@ -31,6 +31,7 @@ import type { FuelHint } from "@wydolni/core/fuel-check";
 import { type DeficitShift, type MealGroup, dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
 import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
+import type { KeyValueStore } from "@wydolni/data";
 import { getStore } from "@/lib/data";
 import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
 
@@ -76,17 +77,19 @@ export interface DayData {
   week: NutritionWeek | null;
 }
 
-export function useRepos() {
-  return useMemo(() => {
-    const store = getStore();
-    return { store, nutrition: createNutritionRepo(store), wellness: createWellnessRepo(store) };
-  }, []);
+/** Repozytoria żywienia na danym magazynie (panel: `getStore()`; trener: magazyn podopiecznego tylko do odczytu). */
+export function nutritionReposFor(store: KeyValueStore) {
+  return { store, nutrition: createNutritionRepo(store), wellness: createWellnessRepo(store) };
 }
 
-export type Repos = ReturnType<typeof useRepos>;
+export function useRepos() {
+  return useMemo(() => nutritionReposFor(getStore()), []);
+}
+
+export type Repos = ReturnType<typeof nutritionReposFor>;
 
 /** `health` — zgoda na Dane o zdrowiu; bez niej waga i regeneracja nie są czytane (cel z „Danych do wyliczeń”). */
-async function loadDay(repos: Repos, day: string, health: boolean, strengthOn: boolean): Promise<DayData> {
+export async function loadDayData(repos: Repos, day: string, health: boolean, strengthOn: boolean): Promise<DayData> {
   const [meals, foods, recipes, templates, favorites, recent, lastMeals, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] =
     await Promise.all([
       repos.nutrition.mealsForDay(day),
@@ -153,7 +156,7 @@ export function useDayData(repos: Repos, day: string | null, health: boolean | n
   useEffect(() => {
     if (!day || health === null) return;
     let cancelled = false;
-    void loadDay(repos, day, health, strengthOn).then(
+    void loadDayData(repos, day, health, strengthOn).then(
       (data) => {
         if (!cancelled) setState((s) => ({ ...s, data, failed: false }));
       },

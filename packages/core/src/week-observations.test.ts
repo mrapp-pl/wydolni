@@ -26,7 +26,7 @@ describe("weekObservations", () => {
     expect(rules({ ...base, volume: { km: 20, prevKm: 4 } })).toEqual([]);
     expect(rules({ ...base, volume: { km: 20, prevKm: null } })).toEqual([]);
     expect(weekObservations({ ...base, volume: { km: 39, prevKm: 30 } })[0]).toEqual({
-      rule: "VOLUME_UP", messageKey: "weekObs.VOLUME_UP", params: { pct: 30, km: 39, prevKm: 30 },
+      rule: "VOLUME_UP", messageKey: "weekObs.VOLUME_UP", params: { pct: 30, km: "39", prevKm: "30" },
     });
   });
 
@@ -81,7 +81,7 @@ describe("nutritionWeekObservations", () => {
   it("maps one firing rule and keeps priority order", () => {
     const o = nutritionWeekObservations({ summary: { ...summary, avgKcal: 1500 }, runs: { km: 40, prevKm: 20, runDays: 4 } });
     expect(o.map((x) => x.rule)).toEqual(["NUTRITION_UNDER", "VOLUME_UP", "CONSISTENT"]);
-    expect(o[1]!.params).toMatchObject({ pct: 100, km: 40, prevKm: 20 });
+    expect(o[1]!.params).toMatchObject({ pct: 100, km: "40", prevKm: "20" });
   });
   it("is empty with thin data", () => {
     expect(nutritionWeekObservations({ summary: { ...summary, loggedDays: 2 }, runs: { km: 40, prevKm: 20, runDays: 4 } })).toEqual([]);
@@ -104,7 +104,7 @@ describe("trendsObservations", () => {
     const runs = [run("2026-11-30", 5), run("2026-12-02", 10), run("2026-12-04", 10), run("2026-12-06", 5), run("2026-11-25", 10), run("2026-11-27", 10)];
     const found = trendsObservations({ days: [], runs, today });
     expect(found.map((o) => o.rule)).toEqual(expect.arrayContaining(["VOLUME_UP", "CONSISTENT"]));
-    expect(found.find((o) => o.rule === "VOLUME_UP")?.params).toMatchObject({ km: 30, prevKm: 20, pct: 50 });
+    expect(found.find((o) => o.rule === "VOLUME_UP")?.params).toMatchObject({ km: "30", prevKm: "20", pct: 50 });
   });
 
   it("uses weight rows and ignores days outside the window", () => {
@@ -116,7 +116,7 @@ describe("trendsObservations", () => {
     ];
     const found = trendsObservations({ days, runs: [], today });
     expect(found.map((o) => o.rule)).toEqual(["WEIGHT_CHANGE"]);
-    expect(found[0]?.params.changeKg).toBe(-1);
+    expect(found[0]?.params.changeKg).toBe("-1");
   });
 
   it("returns at most 3 observations", () => {
@@ -306,7 +306,7 @@ describe("longRunDominance", () => {
     const lr = longRunDominance([10, 5, 4], true);
     const out = weekObservations({ loggedDays: 5, hardDayPairs: 1, longRunDominance: lr, acuteChronic: 1.6 });
     expect(out.map((o) => o.rule)).toEqual(["LOAD_SPIKE", "HARD_DAYS_BACK_TO_BACK", "LONG_RUN_DOMINATES"]);
-    expect(out[2]).toEqual({ rule: "LONG_RUN_DOMINATES", messageKey: "weekObs.LONG_RUN_DOMINATES", params: { pct: 53, longestKm: 10, totalKm: 19 } });
+    expect(out[2]).toEqual({ rule: "LONG_RUN_DOMINATES", messageKey: "weekObs.LONG_RUN_DOMINATES", params: { pct: 53, longestKm: "10", totalKm: "19" } });
   });
 });
 
@@ -423,7 +423,7 @@ describe("week-on-week change observations", () => {
     const found = weekObservations({ ...base, loadChange: { pct: -30 }, sleepChange: { avgHours: 7.5, prevHours: 7, diffMin: 30 } });
     expect(found.map((o) => o.rule)).toEqual(["LOAD_DOWN", "SLEEP_UP"]);
     expect(found[0]?.params).toEqual({ pct: 30 });
-    expect(found[1]?.params).toEqual({ avgHours: 7.5, prevHours: 7, diffMin: 30 });
+    expect(found[1]?.params).toEqual({ avgHours: "7,5", prevHours: "7", diffMin: 30 });
   });
 
   it("does not repeat a shorter week when SLEEP_SHORT already fires", () => {

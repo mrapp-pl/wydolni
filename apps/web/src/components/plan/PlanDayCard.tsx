@@ -16,6 +16,7 @@ import { repos } from "./data";
 import { dayLabel, parseDecimal, unitPaceText } from "./format";
 import { Badge, Select } from "./ui";
 import { WorkoutExport } from "./WorkoutExport";
+import { CoachNote } from "./CoachNote";
 
 export const STATUSES: readonly PlanDayStatus[] = ["planned", "done", "changed", "skipped"];
 
@@ -200,6 +201,7 @@ export function PlanDayCard({
         <p className="text-sm text-ok">{t("plan.day.executed", { km: formatKm(executedKm) })}</p>
       ) : null}
       {row.athlete_note ? <p className="text-sm text-muted">{row.athlete_note}</p> : null}
+      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
       {row.description ? (
         <details className="text-sm text-muted">
           <summary className="flex min-h-9 cursor-pointer items-center font-medium pointer-coarse:min-h-11">{t("plan.day.details")}</summary>

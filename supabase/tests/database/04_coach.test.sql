@@ -1,6 +1,6 @@
 -- Trener: bez zaproszenia nic; po przyjęciu tylko zakres uprawnień; po odwołaniu znowu nic.
 begin;
-select plan(32);
+select plan(34);
 
 select tests.create_user('a@test.pl');
 select tests.grant_consents('a@test.pl');
@@ -78,7 +78,7 @@ select throws_ok($$ update public.coach_links set permissions = '{activities,wel
 select throws_ok($$ update public.coach_links set revoked_at = now() $$,
   '42501', null, 'trener nie wpisze revoked_at bez odwołania');
 
--- 4. Biegacz jawnie dodaje wellness_read.
+-- 4. Zakres: biegacz sam tylko zawęża; poszerzenie (wellness_read) = nowa zgoda, zapisuje serwer.
 select tests.authenticate_as('a@test.pl');
 select throws_ok($$ update public.coach_links set revoked_at = now() $$,
   '42501', null, 'biegacz nie wpisze revoked_at bez odwołania');
@@ -86,7 +86,13 @@ select throws_ok(
   format('update public.athlete_zones set created_by = %L', tests.user_id('c@test.pl')),
   '42501', null, 'autor wersji stref jest niezmienny'
 );
-update public.coach_links set permissions = permissions || '{wellness_read}'::public.coach_permission[];
+select throws_ok($$ update public.coach_links set permissions = permissions || '{wellness_read}'::public.coach_permission[] $$,
+  '42501', null, 'biegacz nie poszerzy zakresu zwykłym UPDATE (potrzebna nowa zgoda)');
+select lives_ok($$ update public.coach_links set permissions = array_remove(permissions, 'races_read') $$,
+  'biegacz zawęża zakres trenera');
+select tests.clear_authentication();
+update public.coach_links set permissions = permissions || '{wellness_read}'::public.coach_permission[]
+  where athlete_id = tests.user_id('a@test.pl');
 select tests.authenticate_as('c@test.pl');
 select is((select count(*)::int from public.wellness_days), 1, 'z wellness_read trener widzi regenerację');
 

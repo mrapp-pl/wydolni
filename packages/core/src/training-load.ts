@@ -130,7 +130,9 @@ export function loadStatus(series: LoadSeries): LoadStatus {
   }
   const weekAgo = series.points.at(-8);
   const avg = (n: number) => series.points.slice(-n).reduce((s, p) => s + p.load, 0) / n;
-  const chronic = series.points.length >= 28 ? avg(28) : null;
+  // Acute:chronic needs 28 days of real history: before the first run, days count as 0 and a first week would
+  // look like a 4× "spike" (#2209).
+  const chronic = series.points.length >= 28 && series.historyDays >= MIN_HISTORY_DAYS ? avg(28) : null;
   const acuteChronic = chronic && chronic > 0 ? round2(avg(7) / chronic) : null;
   const formPct = last.fitness > 0 ? Math.round((last.form / last.fitness) * 100) : null;
   const rampPct = weekAgo && weekAgo.fitness > 0 ? Math.round(((last.fitness - weekAgo.fitness) / weekAgo.fitness) * 100) : null;

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ActivityParseError, type ActivityParseErrorCode, type ParsedActivity } from "@wydolni/core/activity-model";
+import { MAX_ACTIVITY_FILE_MB } from "@wydolni/core/activity-import";
+import { ZipError } from "@wydolni/core/activity-zip";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
 import { loadShoesForJournal, suggestShoeId, type Shoe } from "@wydolni/data/shoes";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -18,7 +20,8 @@ import { toAdaptDay } from "@/components/plan/adapt";
 import { ShoeSelect } from "./controls";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { DropZone } from "@/components/ui/DropZone";
-import { expandInputs, type ImportFailure, type ImportInput } from "./batch-import";
+import { retryAfterSeconds } from "@wydolni/core/rate-limit";
+import { RateLimitedError, pickedFromFile, runBatchImport, unwrapGzip, zipErrorCode, type BatchProgress, type ImportFailure, type ImportInput } from "./batch-import";
 import { activityTitle, shortDate } from "./format";
 
 /** A pending planned session proposed for a just-imported run; `state` follows the user's answer. */
@@ -73,13 +76,17 @@ async function parseFitOnServer(input: ImportInput): Promise<ParsedActivity> {
     headers: { "Content-Type": "application/octet-stream" },
     body: new Blob([input.bytes as BlobPart]),
   });
+  // Limit serwera (FIT: 200 na minutę na konto, 20 bez logowania): import wielu plików czeka tyle, ile każe nagłówek Retry-After.
+  if (res.status === 429) throw new RateLimitedError(retryAfterSeconds(res.headers.get("Retry-After"), Date.now()));
   const body = (await res.json()) as ParsedActivity | { error: ActivityParseErrorCode };
   if ("error" in body) throw new ActivityParseError(body.error);
   return body;
 }
 
-async function parseFile(input: ImportInput): Promise<ParsedActivity> {
+/** Plik `.gz` (np. z folderu activities archiwum Stravy) najpierw rozpakowujemy w przeglądarce. */
+async function parseFile(packed: ImportInput): Promise<ParsedActivity> {
   const { detectActivityFile, parseActivityFile } = await import("@wydolni/core/activity-import");
+  const input = await unwrapGzip(packed);
   return detectActivityFile(input.name, input.bytes) === "fit" ? parseFitOnServer(input) : parseActivityFile(input.name, input.bytes);
 }
 
@@ -97,7 +104,12 @@ async function readInputs(files: File[]): Promise<ImportInput[]> {
   return Promise.all(files.map(async (file) => ({ name: file.name, bytes: new Uint8Array(await readBuffer(file)) })));
 }
 
-const errorCode = (error: unknown): string => (error instanceof ActivityParseError ? error.code : "UNKNOWN");
+function errorCode(error: unknown): string {
+  if (error instanceof ActivityParseError) return error.code;
+  if (error instanceof RateLimitedError) return "RATE_LIMITED";
+  if (error instanceof ZipError) return zipErrorCode(error);
+  return "UNKNOWN";
+}
 const isZipName = (name: string): boolean => /\.zip$/i.test(name);
 
 /** Summary of a multi-file import: what was added (kept for undo), how many were duplicates, which files failed. */
@@ -105,25 +117,8 @@ interface Batch {
   added: string[];
   duplicates: number;
   unreadable: ImportFailure[];
+  stopped: boolean;
   undone: number | null;
-}
-
-/** A batch (several files or an archive): per-file progress, duplicates skipped, nothing saved twice. */
-async function importBatch(repo: ActivitiesRepo, inputs: ImportInput[], failures: ImportFailure[], onProgress: (done: number, total: number) => void): Promise<Batch> {
-  const { prepareImport } = await import("@wydolni/core/activity-model");
-  const batch: Batch = { added: [], duplicates: 0, unreadable: [...failures], undone: null };
-  onProgress(0, inputs.length);
-  for (const [index, input] of inputs.entries()) {
-    try {
-      const result = await repo.importActivity(prepareImport(await parseFile(input)));
-      if (result.status === "added") batch.added.push(result.activity.id);
-      else batch.duplicates++;
-    } catch (error) {
-      batch.unreadable.push({ name: input.name, code: errorCode(error) });
-    }
-    onProgress(index + 1, inputs.length);
-  }
-  return batch;
 }
 
 /**
@@ -159,8 +154,11 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
   const [results, setResults] = useState<Result[]>([]);
   const [shoes, setShoes] = useState<Shoe[] | null>(null);
   const [merge, setMerge] = useState(false);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [progress, setProgress] = useState<BatchProgress | null>(null);
   const [batch, setBatch] = useState<Batch | null>(null);
+  // Zatrzymanie długiego importu (np. całe archiwum Stravy): kończymy po bieżącym pliku, dodane zostają (można cofnąć).
+  const stopRequested = useRef(false);
+  const [stopping, setStopping] = useState(false);
 
   // Wyłączony na czas importu przycisk gubi fokus; po zakończeniu wracamy na niego.
   const wasBusy = useRef(false);
@@ -183,14 +181,21 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     try {
       const pairs = await loadShoesForJournal(getStore());
       setShoes(pairs);
-      const inputs = await readInputs(list);
-      const hasZip = inputs.some((i) => isZipName(i.name));
-      if (inputs.length === 1 && !hasZip) out.push(await importFiles(repo, inputs, pairs, false));
-      else if (merge && inputs.length === 2 && !hasZip) out.push(await importFiles(repo, inputs, pairs, true));
+      const hasZip = list.some((f) => isZipName(f.name));
+      const tooBig = list.some((f) => f.size > MAX_ACTIVITY_FILE_MB * 1024 * 1024);
+      if (list.length === 1 && !hasZip && !tooBig) out.push(await importFiles(repo, await readInputs(list), pairs, false));
+      else if (merge && list.length === 2 && !hasZip && !tooBig) out.push(await importFiles(repo, await readInputs(list), pairs, true));
       else {
-        const expanded = await expandInputs(inputs);
-        const done = await importBatch(repo, expanded.files, expanded.failures, (d, total) => setProgress({ done: d, total }));
-        setBatch(done);
+        stopRequested.current = false;
+        setStopping(false);
+        // Pliki i archiwa czytamy kawałkami, po jednym treningu — wielogigabajtowe archiwum nie trafia w całości do pamięci.
+        const done = await runBatchImport(list.map(pickedFromFile), {
+          repo,
+          parse: parseFile,
+          onProgress: setProgress,
+          shouldStop: () => stopRequested.current,
+        });
+        setBatch({ ...done, undone: null });
         changed = done.added.length > 0;
       }
     } catch {
@@ -198,6 +203,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     } finally {
       setResults(out);
       setProgress(null);
+      setStopping(false);
       setBusy(false);
     }
     if (changed || out.some((r) => r.kind === "added")) onImported();
@@ -250,6 +256,11 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     }
   }
 
+  function stopBatch() {
+    stopRequested.current = true;
+    setStopping(true);
+  }
+
   function onDrop(event: DragEvent<HTMLDivElement>) {
     void handle(event.dataTransfer.files);
   }
@@ -268,7 +279,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
         <input
           ref={input}
           type="file"
-          accept=".fit,.gpx,.tcx,.zip,application/zip,application/gpx+xml,application/vnd.garmin.tcx+xml,application/vnd.ant.fit"
+          accept=".fit,.gpx,.tcx,.gz,.zip,application/zip,application/gzip,application/gpx+xml,application/vnd.garmin.tcx+xml,application/vnd.ant.fit"
           multiple
           className="sr-only"
           tabIndex={-1}
@@ -286,15 +297,21 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
         {t("journal.import.merge")}
       </label>
       <Disclosure summary={t("journal.import.helpSummary")}>
-        <p className="text-sm text-muted">
-          {t("journal.import.hint")} {t("journal.import.hintBatch")} {t("journal.sync")}
-        </p>
+        <div className="flex flex-col gap-2 text-sm text-muted">
+          <p>
+            {t("journal.import.hint")} {t("journal.import.hintBatch")}
+          </p>
+          <p>{t("journal.import.hintStrava")}</p>
+          <p>{t("journal.import.hintGarmin")}</p>
+          <p>{t("journal.sync")}</p>
+        </div>
       </Disclosure>
       {/* Postęp i udane wpisy: uprzejmy komunikat. Błędy są osobno (role="alert"), nigdy wewnątrz regionu aria-live. */}
       <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
         {busy ? (
           <p className="text-sm text-muted">
             {progress ? t("journal.import.batch.progress", { done: String(progress.done), total: String(progress.total) }) : t("journal.import.reading")}
+            {stopping ? ` ${t("journal.import.batch.stopping")}` : null}
           </p>
         ) : null}
         {batch && !busy ? (
@@ -306,6 +323,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
                   duplicates: String(batch.duplicates),
                   unreadable: String(batch.unreadable.length),
                 })}
+            {batch.stopped && batch.undone === null ? `. ${t("journal.import.batch.stopped")}` : null}
           </p>
         ) : null}
         {results.map((r, i) =>
@@ -356,6 +374,15 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
           ),
         )}
       </div>
+      {/* Odliczanie zmienia się co sekundę — poza regionem aria-live, żeby czytnik ekranu nie mówił bez przerwy. */}
+      {busy && progress?.waitS ? <p className="text-sm text-muted">{t("journal.import.batch.waiting", { seconds: String(progress.waitS) })}</p> : null}
+      {busy && progress && !stopping ? (
+        <div>
+          <Button variant="secondary" size="sm" onClick={stopBatch}>
+            {t("journal.import.batch.stop")}
+          </Button>
+        </div>
+      ) : null}
       {batch && !busy && batch.undone === null && batch.added.length > 0 ? (
         <div>
           <Button variant="secondary" size="sm" onClick={() => void undoBatch()}>
