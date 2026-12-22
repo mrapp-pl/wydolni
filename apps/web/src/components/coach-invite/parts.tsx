@@ -4,7 +4,7 @@
 // (zgoda albo warunki) i link do skopiowania. Teksty prawne przychodzą z @wydolni/core/coach-invite.
 
 import { useEffect, useId, useRef } from "react";
-import type { CoachScopeGroup } from "@wydolni/core/coach-invite";
+import { isOptInGroup, scopeGroupSelectable, toggleScopeGroup, type CoachScopeGroup } from "@wydolni/core/coach-invite";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
@@ -15,7 +15,10 @@ export const scopeLabel = (group: CoachScopeGroup): string => t(`coachInvite.sco
 /** Zakres jednym zdaniem („Treningi i analizy z tętnem, Strefy”). */
 export const scopeSummary = (groups: readonly CoachScopeGroup[]): string => groups.map(scopeLabel).join(", ");
 
-/** Pola wyboru grup zakresu (fieldset z legendą). */
+/**
+ * Pola wyboru grup zakresu (fieldset z legendą). Grupy wymagające osobnej decyzji (wpisywanie stref) są pod kreską,
+ * z własnym opisem; zaznaczyć je można dopiero, gdy wybrano grupę, od której zależą.
+ */
 export function ScopeChecklist({
   legend,
   hint,
@@ -41,19 +44,29 @@ export function ScopeChecklist({
         {groups.map((group) => {
           const id = `${baseId}-${group}`;
           const checked = selected.includes(group);
+          const optIn = isOptInGroup(group);
+          const selectable = scopeGroupSelectable(group, selected);
+          const hintId = optIn ? `${id}-hint` : undefined;
           return (
-            <li key={group}>
+            <li key={group} className={optIn ? "mt-2 border-t border-line pt-2" : undefined}>
               <label htmlFor={id} className="flex min-h-10 pointer-coarse:min-h-11 items-center gap-3 text-md text-ink">
                 <input
                   id={id}
                   type="checkbox"
                   className="size-5 shrink-0 accent-[var(--accent)]"
                   checked={checked}
+                  disabled={!selectable}
                   aria-invalid={error ? true : undefined}
-                  onChange={(e) => onChange(e.target.checked ? [...selected, group] : selected.filter((g) => g !== group))}
+                  aria-describedby={hintId}
+                  onChange={(e) => onChange(toggleScopeGroup(selected, group, e.target.checked))}
                 />
                 <span>{scopeLabel(group)}</span>
               </label>
+              {optIn ? (
+                <p id={hintId} className="pl-8 text-sm text-muted">
+                  {selectable ? t("coachInvite.zonesWriteHint") : t("coachInvite.zonesWriteNeeds")}
+                </p>
+              ) : null}
             </li>
           );
         })}
@@ -78,7 +91,7 @@ export function ScopeList({ groups, label }: { groups: readonly CoachScopeGroup[
   );
 }
 
-/** Tekst (zgoda albo warunki) w ramce + wymagane pole wyboru; `draft` dokleja notkę o wersji roboczej. */
+/** Tekst (zgoda albo warunki) w ramce + wymagane pole wyboru; `draftVersion` dokleja notkę o wersji roboczej. */
 export function ConfirmText({
   title,
   text,
@@ -86,7 +99,7 @@ export function ConfirmText({
   checked,
   onChange,
   error,
-  draft = false,
+  draftVersion,
 }: {
   title: string;
   text: string;
@@ -94,7 +107,7 @@ export function ConfirmText({
   checked: boolean;
   onChange: (checked: boolean) => void;
   error?: string;
-  draft?: boolean;
+  draftVersion?: string;
 }) {
   const boxId = useId();
   const errorId = useId();
@@ -102,7 +115,7 @@ export function ConfirmText({
     <div className="flex flex-col gap-2 rounded-md border border-line bg-zebra p-3">
       <p className="text-sm font-medium text-ink">{title}</p>
       <p className="text-md text-ink">{text}</p>
-      {draft ? <p className="text-sm text-muted">{t("coachInvite.draftNote")}</p> : null}
+      {draftVersion ? <p className="text-sm text-muted">{t("coachInvite.draftNote", { version: draftVersion })}</p> : null}
       <label htmlFor={boxId} className="flex min-h-10 pointer-coarse:min-h-11 items-start gap-3 text-md font-medium text-ink">
         <input
           id={boxId}

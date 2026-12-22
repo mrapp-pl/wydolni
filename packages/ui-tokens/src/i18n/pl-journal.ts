@@ -77,6 +77,12 @@ export const plJournal = {
     batch: {
       progress: "Wczytano {done} z {total}…",
       summary: "Zaimportowano: {imported} · duplikaty: {duplicates} · nie do odczytu: {unreadable}",
+      rated: {
+        one: "Ocenę wysiłku z zegarka ma {count} trening.",
+        few: "Ocenę wysiłku z zegarka mają {count} treningi.",
+        many: "Ocenę wysiłku z zegarka ma {count} treningów.",
+        other: "Ocenę wysiłku z zegarka ma {count} treningu.",
+      },
       undo: "Cofnij import",
       undone: "Cofnięto import — usunięto z dziennika: {count}.",
       failures: "Pliki, których nie udało się wczytać ({count})",
@@ -86,6 +92,7 @@ export const plJournal = {
       stopped: "Import zatrzymany. Resztę dodasz, wybierając to samo archiwum jeszcze raz — duplikaty pominiemy.",
     },
     done: "Dodano: {title}.",
+    rpeFromWatch: "Ocena wysiłku z zegarka: {value}/10. Zmienisz ją w szczegółach treningu.",
     match: {
       question: "To trening z planu: {what}?",
       confirm: "Tak, zaznacz jako zrobiony",
@@ -281,8 +288,13 @@ export const plJournal = {
     bestMonth: "najlepszy miesiąc",
     streak: "tygodnie z rzędu",
     elevation: "m przewyższenia",
+    /** The hilliest single run of the year (#2223). */
+    biggestClimb: "najwięcej w górę",
+    biggestClimbHint: "w biegu {date}",
     activeDays: "aktywne dni",
     vsPrevious: "{delta} km wobec {year}",
+    /** Under the climbing tile (#2246). */
+    climbVsPrevious: "{delta}\u00a0m wobec {year}",
     months: "Kilometry miesiąc po miesiącu",
     monthsPrevious: "Kreska na słupku — ten sam miesiąc rok wcześniej ({year})",
     monthsPreviousColumn: "{year}",
@@ -427,6 +439,7 @@ export const plJournal = {
     comeback: "Wracasz po {value} dniach — dobrze, że jesteś!",
     week_count: "{value}. trening w tym tygodniu.",
     streak_milestone: "{value}. tydzień z rzędu — świetna regularność!",
+    climb_record: "Najwięcej w górę od 12 tygodni — {value}\u00a0m!",
   },
   raceReview: {
     title: "Po starcie",
@@ -469,11 +482,13 @@ export const plJournal = {
     elevation: "Wys.",
     partial: "{m} m ({time})",
     laps: "Okrążenia z zegarka",
-    lapsNote: "Granice okrążeń ustawia zegarek (przycisk, auto-okrążenie, auto-pauza), dlatego odcinki i przerwy liczymy z zapisu, nie z okrążeń.",
+    lapsNote: "Granice okrążeń ustawia zegarek: kroki treningu, przycisk albo automatyczne okrążenie co kilometr.",
     lap: "Okr.",
     distance: "Dystans",
     intervals: "Odcinki wykryte z zapisu",
     intervalsNote: "Wykryte z prędkości i tętna, a nie z okrążeń — auto-pauza nie skraca przerw.",
+    intervalsWatch: "Odcinki z zegarka",
+    intervalsWatchNote: "Dystans i czas z okrążeń, które zapisał zegarek. Rozgrzewki i schłodzenia nie liczymy jako odcinków.",
     rep: "Odc.",
     rest: "Przerwa",
     restStanding: "{time} w miejscu",

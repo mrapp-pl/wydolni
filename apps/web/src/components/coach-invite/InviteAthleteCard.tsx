@@ -1,13 +1,13 @@
 "use client";
 
 // „Zaproś podopiecznego” na /app/trener/podopieczni: trener wpisuje adres, potwierdza warunki (TRN-WARUNKI-002)
-// i dostaje link do skopiowania. Proponuje pełny zakres — podopieczny przy przyjęciu wybiera, co udostępni,
+// i dostaje link do skopiowania. Proponuje pełny zakres, a o wpisywanie stref prosi osobno (domyślnie nie) — podopieczny przy przyjęciu wybiera, co udostępni,
 // i wyraża zgodę. Samodzielny komponent (strona tylko go renderuje), ukryty bez flagi NEXT_PUBLIC_COACH_INVITES_ENABLED.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
 import { formatDayLabel } from "@wydolni/core/calendar";
-import { ALL_COACH_SCOPE_GROUPS, COACH_TERMS } from "@wydolni/core/coach-invite";
+import { COACH_TERMS, DEFAULT_COACH_SCOPE_GROUPS } from "@wydolni/core/coach-invite";
 import { coachInvitePath } from "@wydolni/core/strength-coach-invite";
 import { createCoachInviteRepo, type CoachInviteRepo, type CoachSentInvite, type InviteCreateError } from "@wydolni/data/coach-invite";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -52,6 +52,8 @@ type FormError = InviteCreateError | "terms" | null;
 export function InviteAthletePanel({ repo, origin, now }: { repo: CoachInviteRepo; origin: string; now?: () => Date }) {
   const [email, setEmail] = useState("");
   const [checked, setChecked] = useState(false);
+  const [askZonesWrite, setAskZonesWrite] = useState(false);
+  const zonesWriteId = useId();
   const [error, setError] = useState<FormError>(null);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
@@ -78,12 +80,13 @@ export function InviteAthletePanel({ repo, origin, now }: { repo: CoachInviteRep
     if (!parsed.success) return setError("invalid_email");
     if (!checked) return setError("terms");
     setBusy(true);
-    const result = await repo.inviteAthlete(parsed.data, ALL_COACH_SCOPE_GROUPS);
+    const result = await repo.inviteAthlete(parsed.data, askZonesWrite ? [...DEFAULT_COACH_SCOPE_GROUPS, "zonesWrite"] : DEFAULT_COACH_SCOPE_GROUPS);
     setBusy(false);
     if (!result.ok) return setError(result.reason === "consent" || result.reason === "scope" ? "failed" : result.reason);
     setLink(`${origin}${coachInvitePath(result.token)}`);
     setEmail("");
     setChecked(false);
+    setAskZonesWrite(false);
     setError(null);
     reload();
   };
@@ -127,6 +130,22 @@ export function InviteAthletePanel({ repo, origin, now }: { repo: CoachInviteRep
               setError(null);
             }}
           />
+          <div>
+            <label htmlFor={zonesWriteId} className="flex min-h-10 pointer-coarse:min-h-11 items-center gap-3 text-md text-ink">
+              <input
+                id={zonesWriteId}
+                type="checkbox"
+                className="size-5 shrink-0 accent-[var(--accent)]"
+                checked={askZonesWrite}
+                aria-describedby={`${zonesWriteId}-hint`}
+                onChange={(e) => setAskZonesWrite(e.target.checked)}
+              />
+              <span>{t("coachInvite.coach.zonesWriteLabel")}</span>
+            </label>
+            <p id={`${zonesWriteId}-hint`} className="pl-8 text-sm text-muted">
+              {t("coachInvite.coach.zonesWriteHint")}
+            </p>
+          </div>
           <ConfirmText
             title={t("coachInvite.coach.termsTitle")}
             text={COACH_TERMS.text}

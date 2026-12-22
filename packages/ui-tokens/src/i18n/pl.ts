@@ -31,6 +31,7 @@ import { plRoadmap } from "./pl-roadmap";
 import { plStepTest } from "./pl-step-test";
 import { plStrength } from "./pl-strength";
 import { plCoachInvite } from "./pl-coach-invite";
+import { plCoachZones } from "./pl-coach-zones";
 import { plCoachHub } from "./pl-coach-hub";
 
 export const pl = {
@@ -455,5 +456,6 @@ export const pl = {
   strength: plStrength,
   coachInvite: plCoachInvite,
   coachHub: plCoachHub,
+  coachZones: plCoachZones,
   stepTest: plStepTest,
 } as const;

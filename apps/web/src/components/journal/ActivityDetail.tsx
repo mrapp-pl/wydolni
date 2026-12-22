@@ -150,15 +150,16 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
   }, [repo, id, attempt]);
 
   const samples = data?.stream?.samples;
+  const watchLaps = data?.stream?.laps;
   const analysis = useMemo(() => {
     if (!samples?.length) return null;
     return {
       chart: chartSeries(samples, { windowS: 45 }),
       splits: splits(samples),
-      intervals: detectIntervals(samples),
+      intervals: detectIntervals(samples, { laps: watchLaps }),
       drift: hrDrift(samples),
     };
-  }, [samples]);
+  }, [samples, watchLaps]);
 
   // Brand motifs from the user's own recording: pace per full km and the altitude line. Decorative strip with text captions.
   const rhythmPaces = analysis ? analysis.splits.filter((s) => !s.partial).map((s) => s.paceSPerKm) : [];
@@ -263,8 +264,9 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
     }
   }
 
-  const laps = data.stream?.laps ?? [];
+  const laps = watchLaps ?? [];
   const intervals = analysis?.intervals ?? null;
+  const intervalsTitle = t(intervals?.source === "laps" ? "journal.detail.intervalsWatch" : "journal.detail.intervals");
   const drift = analysis?.drift ?? null;
   const restDrops = intervals?.rests.map((r) => r.hrDrop).filter((v): v is number => v !== null) ?? [];
   const avgDrop = restDrops.length ? restDrops.reduce((x, y) => x + y, 0) / restDrops.length : null;
@@ -336,41 +338,46 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
       ) : null}
 
       {intervals ? (
-        <Section title={t("journal.detail.intervals")} note={t("journal.detail.intervalsNote")}>
+        <Section title={intervalsTitle} note={t(intervals.source === "laps" ? "journal.detail.intervalsWatchNote" : "journal.detail.intervalsNote")}>
           <Table
-            label={t("journal.detail.intervals")}
+            label={intervalsTitle}
             head={[t("journal.detail.rep"), t("journal.detail.distance"), t("journal.detail.split"), t("journal.detail.pace"), t("journal.detail.hr"), t("journal.detail.rest")]}
             rows={intervals.reps.map((rep, i) => {
               const rest = intervals.rests[i];
+              const restTime = rest && rest.durationS > 0 ? formatDuration(rest.durationS) : null;
+              const drop = Math.round(rest?.hrDrop ?? 0);
               return [
                 String(rep.index),
-                `${Math.round(rep.distanceM)} m`,
+                rep.distanceM > 0 ? `${Math.round(rep.distanceM)} m` : null,
                 formatDuration(rep.durationS),
-                formatPace(rep.paceSPerKm),
+                rep.paceSPerKm > 0 ? formatPace(rep.paceSPerKm) : null,
                 rep.avgHr === null ? null : `${Math.round(rep.avgHr)} / ${rep.maxHr}`,
-                rest
-                  ? `${t(rest.stationary ? "journal.detail.restStanding" : "journal.detail.restJog", { time: formatDuration(rest.durationS) })}${
-                      rest.hrDrop !== null ? ` · ${t("journal.detail.hrDrop", { bpm: Math.round(rest.hrDrop) })}` : ""
+                rest && restTime
+                  ? // Without a usable distance (treadmill) we cannot tell a jog from standing still.
+                    `${rep.distanceM > 0 ? t(rest.stationary ? "journal.detail.restStanding" : "journal.detail.restJog", { time: restTime }) : restTime}${
+                      drop > 0 ? ` · ${t("journal.detail.hrDrop", { bpm: drop })}` : ""
                     }`
                   : "",
               ];
             })}
           />
           <div className="flex flex-col gap-1 text-md text-ink">
-            <p>
-              <span className="font-semibold">{t("journal.detail.spreadTitle")}: </span>
-              {t("journal.detail.spread", {
-                fast: formatPace(intervals.spread.fastestPaceSPerKm),
-                slow: formatPace(intervals.spread.slowestPaceSPerKm),
-                range: Math.round(intervals.spread.rangeSPerKm),
-              })}{" "}
-              {Math.round(intervals.spread.lastVsFirstSPerKm) < 0
-                ? t("journal.detail.lastVsFirstFaster", { s: -Math.round(intervals.spread.lastVsFirstSPerKm) })
-                : Math.round(intervals.spread.lastVsFirstSPerKm) > 0
-                  ? t("journal.detail.lastVsFirstSlower", { s: Math.round(intervals.spread.lastVsFirstSPerKm) })
-                  : t("journal.detail.lastVsFirstEqual")}
-            </p>
-            {avgDrop !== null ? <p>{t("journal.detail.recovery", { bpm: Math.round(avgDrop) })}</p> : null}
+            {intervals.spread.avgPaceSPerKm > 0 ? (
+              <p>
+                <span className="font-semibold">{t("journal.detail.spreadTitle")}: </span>
+                {t("journal.detail.spread", {
+                  fast: formatPace(intervals.spread.fastestPaceSPerKm),
+                  slow: formatPace(intervals.spread.slowestPaceSPerKm),
+                  range: Math.round(intervals.spread.rangeSPerKm),
+                })}{" "}
+                {Math.round(intervals.spread.lastVsFirstSPerKm) < 0
+                  ? t("journal.detail.lastVsFirstFaster", { s: -Math.round(intervals.spread.lastVsFirstSPerKm) })
+                  : Math.round(intervals.spread.lastVsFirstSPerKm) > 0
+                    ? t("journal.detail.lastVsFirstSlower", { s: Math.round(intervals.spread.lastVsFirstSPerKm) })
+                    : t("journal.detail.lastVsFirstEqual")}
+              </p>
+            ) : null}
+            {avgDrop !== null && Math.round(avgDrop) > 0 ? <p>{t("journal.detail.recovery", { bpm: Math.round(avgDrop) })}</p> : null}
           </div>
         </Section>
       ) : null}

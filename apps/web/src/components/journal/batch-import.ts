@@ -185,6 +185,8 @@ export interface BatchProgress {
 export interface BatchResult {
   added: string[];
   duplicates: number;
+  /** added workouts that came with the runner's effort rating from the watch */
+  rated: number;
   unreadable: ImportFailure[];
   /** the user stopped the import before the end */
   stopped: boolean;
@@ -219,7 +221,7 @@ export async function runBatchImport(picked: readonly PickedFile[], deps: BatchD
   const gunzip = deps.gunzip ?? browserGunzip;
   const sleep = deps.sleep ?? wait;
   const stop = () => deps.shouldStop?.() ?? false;
-  const result: BatchResult = { added: [], duplicates: 0, unreadable: [], stopped: false };
+  const result: BatchResult = { added: [], duplicates: 0, rated: 0, unreadable: [], stopped: false };
 
   const saved = await deps.repo.list();
   const seen = createDuplicateIndex(saved.filter((a) => a.source !== "manual").map((a) => ({ startedAt: a.started_at, distanceM: a.distance_m ?? 0 })));
@@ -296,6 +298,7 @@ export async function runBatchImport(picked: readonly PickedFile[], deps: BatchD
         else {
           const { activity } = await deps.repo.addImported(data);
           result.added.push(activity.id);
+          if (data.rpe !== null) result.rated++;
           seen.add(fingerprint);
         }
       }

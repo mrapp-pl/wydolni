@@ -101,12 +101,12 @@ export function LabFields({
 }
 
 /** Live preview of the zones this form would save. */
-export function LabPreview({ form, pace }: { form: LabForm; pace: StoredPaceZones }) {
+export function LabPreview({ form, pace, noPaces }: { form: LabForm; pace: StoredPaceZones; noPaces?: string }) {
   return (
     <>
       <h3 className="text-md font-semibold text-ink">{t("plan.profile.preview")}</h3>
       {checkLabForm(form).report.kind === "error" ? <p className="max-w-prose text-sm text-muted">{t("plan.profile.report.incomplete")}</p> : null}
-      <ZonesTable zones={labFormZones(form, pace)} />
+      <ZonesTable zones={labFormZones(form, pace)} noPaces={noPaces} />
     </>
   );
 }
