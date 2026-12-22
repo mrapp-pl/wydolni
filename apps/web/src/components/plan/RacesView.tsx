@@ -9,7 +9,7 @@ import { splits } from "@wydolni/core/activity-analysis";
 import { pacingPlan, proposeZonesFromRace } from "@wydolni/core/race-plan";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
-import { createGoalsRepo, raceTargetS, type GoalRow } from "@wydolni/data/goals";
+import { createGoalsRepo, raceGoalS, raceTargetS, type GoalRow } from "@wydolni/data/goals";
 import { readPaceZones } from "@wydolni/data/profile";
 import { raceKm, readPacing, type RacePriority, type RaceResultRow, type RaceRow } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -31,6 +31,7 @@ import {
   daysTo,
   distanceChoice,
 } from "./race-logic";
+import { GoalsTargetNote } from "./GoalsTargetNote";
 import { Badge, Checkbox, Loading, SectionTitle, Select } from "./ui";
 import { blockLink } from "./GeneratorPanel";
 import { SeasonCard } from "./SeasonCard";
@@ -128,7 +129,7 @@ export function RacesView() {
           <SectionTitle size="lg" id="races-upcoming">{t("races.upcoming")}</SectionTitle>
           {upcoming.map((race) =>
             editing === race.id ? (
-              <RaceForm key={race.id} race={race} targetS={raceTargetS(race, data.goals)} onDone={done} onCancel={() => setEditing(null)} />
+              <RaceForm key={race.id} race={race} targetS={raceTargetS(race, data.goals)} goalsTargetS={raceGoalS(race.id, data.goals)} onDone={done} onCancel={() => setEditing(null)} />
             ) : (
               <RaceCard
                 key={race.id}
@@ -151,7 +152,7 @@ export function RacesView() {
           <SectionTitle size="lg" id="races-past">{t("races.past")}</SectionTitle>
           {past.map((race) =>
             editing === race.id ? (
-              <RaceForm key={race.id} race={race} targetS={raceTargetS(race, data.goals)} onDone={done} onCancel={() => setEditing(null)} />
+              <RaceForm key={race.id} race={race} targetS={raceTargetS(race, data.goals)} goalsTargetS={raceGoalS(race.id, data.goals)} onDone={done} onCancel={() => setEditing(null)} />
             ) : (
               <RaceCard
                 key={race.id}
@@ -177,12 +178,15 @@ export function RacesView() {
 function RaceForm({
   race,
   targetS = null,
+  goalsTargetS = null,
   onDone,
   onCancel,
 }: {
   race?: RaceRow;
   /** czas docelowy biegacza (`raceTargetS`), także wpisany w Celach */
   targetS?: number | null;
+  /** aktywny cel z Celów dla tego startu (`raceGoalS`) */
+  goalsTargetS?: number | null;
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -283,7 +287,10 @@ function RaceForm({
             </option>
           ))}
         </Select>
-        <Field label={t("races.form.goal")} hint={t("races.form.goalHint")} numeric value={goal} onChange={(e) => setGoal(e.target.value)} error={errors.goal} />
+        <div className="flex flex-col gap-1">
+          <Field label={t("races.form.goal")} hint={t("races.form.goalHint")} numeric value={goal} onChange={(e) => setGoal(e.target.value)} error={errors.goal} />
+          <GoalsTargetNote goalS={goalsTargetS} value={goal} />
+        </div>
         <Field
           label={t("races.form.elevation")}
           hint={t("races.form.elevationHint")}

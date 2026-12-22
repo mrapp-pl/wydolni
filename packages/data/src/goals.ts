@@ -163,14 +163,19 @@ export function createGoalsRepo(store: KeyValueStore, options: CollectionOptions
   };
 }
 
+/** Aktywny cel „Czas na start” dla tego startu (s) z Celów; null = nie ma takiego celu. */
+export function raceGoalS(raceId: string, active: readonly GoalRow[]): number | null {
+  const goal = active.find((g) => g.kind === GOAL_KIND_DB.raceTime && g.race_id === raceId);
+  return goal && goal.target_value > 0 ? Math.round(goal.target_value) : null;
+}
+
 /**
  * Czas docelowy, który biegacz sam wpisał dla startu (s): z formularza startu albo z celu „Czas na start”.
  * Null = brak celu; prognozy tu nie ma.
  */
 export function raceTargetS(race: Pick<RaceRow, "id" | "goal_time_s">, active: readonly GoalRow[]): number | null {
   if (race.goal_time_s && race.goal_time_s > 0) return race.goal_time_s;
-  const goal = active.find((g) => g.kind === GOAL_KIND_DB.raceTime && g.race_id === race.id);
-  return goal && goal.target_value > 0 ? Math.round(goal.target_value) : null;
+  return raceGoalS(race.id, active);
 }
 
 export type GoalsRepo = ReturnType<typeof createGoalsRepo>;

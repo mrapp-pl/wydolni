@@ -7,7 +7,7 @@ import { raceBlockSummary, raceStrategy } from "@wydolni/core/race-hub";
 import { formatKm } from "@wydolni/core/plan-week";
 import { raceTaperCard } from "@wydolni/core/taper";
 import { formatDuration } from "@wydolni/core/time";
-import { createGoalsRepo, raceTargetS } from "@wydolni/data/goals";
+import { createGoalsRepo, raceGoalS, raceTargetS } from "@wydolni/data/goals";
 import { courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
 import { loadRaceHub } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm } from "@wydolni/data/races";
@@ -21,6 +21,7 @@ import { Icon } from "@/components/ui/Icon";
 import { getStore } from "@/lib/data";
 import { loadAthlete, useLocalData } from "@/components/plan/data";
 import { dayLabel, parseTime } from "@/components/plan/format";
+import { GoalsTargetNote } from "@/components/plan/GoalsTargetNote";
 import { daysTo } from "@/components/plan/race-logic";
 import { ResultForm, ResultSummary } from "@/components/plan/RacesView";
 import { Badge, Loading, SectionTitle } from "@/components/plan/ui";
@@ -33,7 +34,7 @@ import { Notice } from "@/components/ui/Notice";
 
 async function load(id: string, today: string) {
   const [hub, athlete, goals] = await Promise.all([loadRaceHub(getStore(), id, today), loadAthlete(today), createGoalsRepo(getStore()).active()]);
-  return { hub, athlete, targetS: hub ? raceTargetS(hub.race, goals) : null };
+  return { hub, athlete, targetS: hub ? raceTargetS(hub.race, goals) : null, goalsTargetS: raceGoalS(id, goals) };
 }
 
 /** „Mój start”: jedna strona na start — cel biegacza, trasa, plan tempa, fueling, plan dnia, blok, buty, wynik. */
@@ -45,7 +46,7 @@ export function RaceHub({ id }: { id: string }) {
   const [showResult, setShowResult] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="list" />;
-  const { hub, athlete, targetS } = data;
+  const { hub, athlete, targetS, goalsTargetS } = data;
   if (!hub) {
     return (
       <Card className="flex flex-col gap-3">
@@ -192,6 +193,7 @@ export function RaceHub({ id }: { id: string }) {
             className="w-60"
           />
         </div>
+        {finished ? null : <GoalsTargetNote goalS={goalsTargetS} value={goalValue} />}
         {saveError ? (
           <p role="alert" className="text-md text-bad">
             {t("races.form.saveError")}

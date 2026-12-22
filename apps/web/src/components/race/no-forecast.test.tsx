@@ -146,6 +146,21 @@ describe("Starty", () => {
   });
 });
 
+describe("Starty, a goal set in Goals", () => {
+  it.each([true, false])("the edit form explains a time that comes back after clearing (goal: %s)", async (withGoal) => {
+    const race = await addRace({ goalTimeS: 2400 });
+    if (withGoal) await createGoalsRepo(store).saveSimple({ kind: "raceTime", target: 2400, startDate: today, raceId: race.id });
+    const { RacesView } = await import("@/components/plan/RacesView");
+    const host = await render(<RacesView />);
+    await click(button(host, "Edytuj"));
+    await type(field(host, "Cel (czas)"), "");
+    expect(host.textContent!.includes("Puste pole przywróci 40:00 z Twojego celu.")).toBe(withGoal);
+    await click(button(host, "Zapisz start"));
+    expect((await races().get(race.id))!.goal_time_s).toBeNull();
+    expect(host.textContent!.includes("Cel: 40:00")).toBe(withGoal);
+  });
+});
+
 describe("Mój start", () => {
   const view = async (id: string) => {
     const { RaceHub } = await import("./RaceHub");
@@ -175,6 +190,42 @@ describe("Mój start", () => {
     expect(field(host, "Cel (czas)").value).toBe("40:00");
     expect(host.textContent).toContain("Czas planu: 40:00");
     expect(host.textContent).not.toMatch(FORECAST);
+  });
+
+  it("clearing the target without a goal in Goals leaves the race without one", async () => {
+    const race = await addRace({ goalTimeS: 2700 });
+    const host = await view(race.id);
+    expect(host.querySelector("a[href='/app/cele']")).toBeNull();
+    await type(field(host, "Cel (czas)"), "");
+    await click(button(host, "Zapisz"));
+    expect((await races().get(race.id))!.goal_time_s).toBeNull();
+    expect(field(host, "Cel (czas)").value).toBe("");
+    expect(host.textContent).toContain("Wpisz czas, na jaki chcesz pobiec.");
+  });
+
+  it("clearing the target with an active goal says the goal's time comes back and leaves the goal alone", async () => {
+    const race = await addRace({ goalTimeS: 2400 });
+    await createGoalsRepo(store).saveSimple({ kind: "raceTime", target: 2400, startDate: today, raceId: race.id });
+    const host = await view(race.id);
+    expect(host.textContent).toContain("Ten czas pochodzi z Twojego celu. Zmienisz go w Celach");
+    expect(host.querySelector("a[href='/app/cele']")).not.toBeNull();
+
+    await type(field(host, "Cel (czas)"), "");
+    expect(host.textContent).toContain("Puste pole przywróci 40:00 z Twojego celu.");
+    await click(button(host, "Zapisz"));
+    expect((await races().get(race.id))!.goal_time_s).toBeNull();
+    expect(field(host, "Cel (czas)").value).toBe("40:00");
+    expect(host.textContent).toContain("Ten czas pochodzi z Twojego celu.");
+    expect(await createGoalsRepo(store).active()).toMatchObject([{ race_id: race.id, target_value: 2400, status: "active" }]);
+  });
+
+  it("a different time typed on the race still shows what clearing would bring back", async () => {
+    const race = await addRace({ goalTimeS: 2370 });
+    await createGoalsRepo(store).saveSimple({ kind: "raceTime", target: 2400, startDate: today, raceId: race.id });
+    const host = await view(race.id);
+    expect(field(host, "Cel (czas)").value).toBe("39:30");
+    expect(host.textContent).toContain("Puste pole przywróci 40:00 z Twojego celu.");
+    expect(host.textContent).not.toContain("Ten czas pochodzi z Twojego celu.");
   });
 
   it("rejects a malformed target without saving", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGoalsRepo, GoalValidationError, goalKindOf, raceTargetS, userTypeFrom } from "./goals";
+import { createGoalsRepo, GoalValidationError, goalKindOf, raceGoalS, raceTargetS, userTypeFrom } from "./goals";
 import { createHabitsRepo } from "./habits";
 import { createNutritionRepo } from "./nutrition";
 import { memoryStore } from "./store";
@@ -48,6 +48,8 @@ describe("raceTargetS", () => {
     expect(raceTargetS({ id: "r1", goal_time_s: null }, active)).toBe(2400);
     expect(raceTargetS({ id: "r1", goal_time_s: 2370 }, active)).toBe(2370);
     expect(raceTargetS({ id: "r2", goal_time_s: null }, active)).toBeNull();
+    expect(raceGoalS("r1", active)).toBe(2400);
+    expect(raceGoalS("r2", active)).toBeNull();
   });
 });
 
