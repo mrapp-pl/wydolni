@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personalPortions, portionEventsFromMeals, portionGramsFor, rangeFor, type PortionEvent } from "./personal-portions";
+import { portionChips, personalPortions, portionEventsFromMeals, portionGramsFor, rangeFor, type PortionEvent } from "./personal-portions";
 
 const ev = (confirmedGrams: number, foodId = "rice", unit = "g"): PortionEvent => ({
   foodId,
@@ -81,5 +81,30 @@ describe("portionEventsFromMeals", () => {
   it("feeds personalPortions: three logged amounts give a usual portion", () => {
     const p = personalPortions(portionEventsFromMeals([{ food_id: "rice", grams: 140 }, { food_id: "rice", grams: 160 }, { food_id: "rice", grams: 150 }]));
     expect(p[0]).toMatchObject({ foodId: "rice", grams: 150, low: 145, high: 155 });
+  });
+});
+
+describe("portion chips", () => {
+  const rice = (grams: number[]) => personalPortions(grams.map((g) => ev(g)));
+
+  it("shows nothing below the minimum number of events", () => {
+    expect(portionChips(rice([150, 150]), "rice", "g")).toEqual([]);
+    expect(portionChips([], "rice", "g")).toEqual([]);
+  });
+
+  it("orders by frequency, returns at most 3 ascending, rounded to 5 g", () => {
+    const p = rice([180, 180, 180, 150, 150, 152, 200, 120]);
+    expect(portionChips(p, "rice", "g")).toEqual([150, 180, 200].filter((x) => [150, 180, 200].includes(x)));
+    expect(portionChips(p, "rice", "g").length).toBeLessThanOrEqual(3);
+  });
+
+  it("collapses near-identical amounts into one chip", () => {
+    expect(portionChips(rice([148, 150, 152]), "rice", "g")).toEqual([150]);
+  });
+
+  it("is empty for another food or unit", () => {
+    const p = rice([100, 100, 100]);
+    expect(portionChips(p, "oats", "g")).toEqual([]);
+    expect(portionChips(p, "rice", "slice")).toEqual([]);
   });
 });
