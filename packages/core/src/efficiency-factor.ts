@@ -165,9 +165,12 @@ export interface EfficiencyTrend {
   weeks: { weekStart: string; ef: number | null; runs: number }[];
   /** usable easy runs in the whole block */
   runs: number;
-  /** last `edgeWeeks` usable weeks vs the first ones, whole percent (positive = more speed per heartbeat) */
-  changePercent: number;
-  kind: "higher" | "lower" | "similar";
+  /**
+   * Speed per heartbeat of `last` vs `first` in whole percent (positive = more), from exactly the shown pace and heart
+   * rate. Null when there is nothing clear to say: the change is small, or pace and heart rate do not agree (faster but
+   * at a higher heart rate). The UI then shows only the two measurements.
+   */
+  change: { kind: "higher" | "lower"; percent: number } | null;
 }
 
 /** Runs both easy-run trends may look at: own easy runs of the block, road or track, from 20 minutes. */
@@ -218,10 +221,20 @@ export function easyBlock(values: readonly { date: string; value: number }[], to
   };
 }
 
+function efficiencyChange(first: EasyRunsMeasured, last: EasyRunsMeasured): EfficiencyTrend["change"] {
+  const percent = (first.paceSecPerKm * first.heartRateBpm * 100) / (last.paceSecPerKm * last.heartRateBpm) - 100;
+  if (Math.abs(percent) <= EF_SIMILAR_BAND_PERCENT) return null;
+  const pace = first.paceSecPerKm - last.paceSecPerKm; // positive = faster now
+  const pulse = first.heartRateBpm - last.heartRateBpm; // positive = lower now
+  if (pace >= 0 && pulse >= 0) return { kind: "higher", percent: Math.round(percent) };
+  if (pace <= 0 && pulse <= 0) return { kind: "lower", percent: Math.round(percent) };
+  return null;
+}
+
 /**
- * Weekly median efficiency factor of easy runs with heart rate over the 8 weeks ending with the week of `today`, and
- * the change between the first and the last 3 weeks that have a value (raw speed per heartbeat, so rounding does not
- * distort it). Null with thin data. Description only: heat, hills and fatigue move the number too.
+ * Easy runs with heart rate over the 8 weeks ending with the week of `today`: median pace and heart rate in the first
+ * and the last 3 weeks that have a run, and the change between those two measurements. Null with thin data. Description
+ * only: heat, hills and fatigue move the numbers too.
  */
 export function efficiencyTrend(runs: readonly EfficiencyTrendRun[], today: string, easyMaxHr?: number | null): EfficiencyTrend | null {
   const values = easyBlockRuns(runs, today, easyMaxHr).flatMap((r) => {
@@ -236,14 +249,13 @@ export function efficiencyTrend(runs: readonly EfficiencyTrendRun[], today: stri
     const inWeeks = values.filter((v) => weekStarts.includes(startOfWeek(v.date)));
     return { paceSecPerKm: Math.round(median(inWeeks.map((v) => v.pace))), heartRateBpm: Math.round(median(inWeeks.map((v) => v.hr))), runs: inWeeks.length };
   };
-  const change = (block.last / block.first - 1) * 100;
-  const changePercent = Math.round(change) + 0;
+  const first = measured(usable.slice(0, EF_TREND.edgeWeeks));
+  const last = measured(usable.slice(-EF_TREND.edgeWeeks));
   return {
     weeks: block.weeks.map((w) => ({ weekStart: w.weekStart, ef: w.value === null ? null : round2(w.value), runs: w.runs })),
-    first: measured(usable.slice(0, EF_TREND.edgeWeeks)),
-    last: measured(usable.slice(-EF_TREND.edgeWeeks)),
+    first,
+    last,
     runs: block.runs,
-    changePercent,
-    kind: Math.abs(change) <= EF_SIMILAR_BAND_PERCENT ? "similar" : change > 0 ? "higher" : "lower",
+    change: efficiencyChange(first, last),
   };
 }

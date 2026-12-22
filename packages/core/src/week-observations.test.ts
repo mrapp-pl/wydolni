@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
 import { weeklyNutritionSummary, type NutritionWeekDay } from "./nutrition-week";
-import { OBSERVATION_RULES as R, hardDayPairs, loadChangeVsPrev, loadRampPct, sleepChangeVsPrev, longRunDominance, longRunJump, sleepBelowBaseline, trainingStreakDays, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
+import { OBSERVATION_RULES as R, hardDayPairs, loadChangeVsPrev, loadRampPct, sleepChangeVsPrev, longRunDominance, longRunJump, observationTextKey, sleepBelowBaseline, trainingStreakDays, trendsObservations, weekObservations, weeklyLoadTotals } from "./week-observations";
 import type { WeightTrend } from "./wellness";
 
 const base = { loggedDays: 5 };
@@ -471,7 +471,7 @@ describe("longRunJump (#2186)", () => {
   const history = [r("2026-11-15", 12), r("2026-11-22", 16), r("2026-11-29", 18), r("2026-12-06", 14)];
 
   it("+30 % over the longest of the 4 weeks before fires, with both distances and the percentage", () => {
-    expect(longRunJump([...history, r("2026-12-14", 23.4)], today)).toEqual({ longestKm: 23.4, prevLongestKm: 18, pct: 30 });
+    expect(longRunJump([...history, r("2026-12-14", 23.4)], today)).toEqual({ longestKm: 23.4, prevLongestKm: 18, pct: 30, longerRaceLeftOut: false });
   });
 
   it("+24 % stays silent; exactly +25 % fires", () => {
@@ -497,6 +497,24 @@ describe("longRunJump (#2186)", () => {
     expect(longRunJump([...history, r("2026-11-16", 21.1), r("2026-12-14", 24)], today, ["2026-11-16"])).toMatchObject({ prevLongestKm: 18 });
   });
 
+  it("a race of the 4 weeks before at least as long as this week's run: no note", () => {
+    const short = [r("2026-11-15", 10), r("2026-11-22", 12), r("2026-12-06", 11)];
+    const race = r("2026-11-29", 21.1);
+    expect(longRunJump([...short, race, r("2026-12-14", 18)], today, [race.date])).toBeNull();
+    expect(longRunJump([...short, race, r("2026-12-14", 21.1)], today, [race.date])).toBeNull();
+    // a race before the 28 days does not count
+    expect(longRunJump([...short, r("2026-11-08", 21.1), r("2026-12-14", 18)], today, ["2026-11-08"])).toMatchObject({ prevLongestKm: 12, longerRaceLeftOut: false });
+  });
+
+  it("a race shorter than this week's run: the note says races were left out only when one was longer than the training runs", () => {
+    const short = [r("2026-11-15", 10), r("2026-11-22", 12), r("2026-12-06", 11)];
+    expect(longRunJump([...short, r("2026-11-29", 15), r("2026-12-14", 18)], today, ["2026-11-29"])).toMatchObject({ prevLongestKm: 12, pct: 50, longerRaceLeftOut: true });
+    expect(longRunJump([...short, r("2026-11-29", 5), r("2026-12-14", 18)], today, ["2026-11-29"])).toMatchObject({ longerRaceLeftOut: false });
+    // a longer race this week: "longest run of the last 7 days" would be wrong too
+    expect(longRunJump([...short, r("2026-12-12", 18), r("2026-12-15", 21.1)], today, ["2026-12-15"])).toMatchObject({ longestKm: 18, longerRaceLeftOut: true });
+    expect(longRunJump([...short, r("2026-12-14", 18)], today)).toMatchObject({ pct: 50, longerRaceLeftOut: false });
+  });
+
   it("days outside the windows and invalid distances are ignored", () => {
     expect(longRunJump([...history, r("2026-11-01", 30), r("2026-12-14", 23.4), r("2026-12-15", Number.NaN)], today)).toMatchObject({ prevLongestKm: 18 });
     expect(longRunJump(history, today)).toBeNull(); // no run this week
@@ -506,12 +524,15 @@ describe("longRunJump (#2186)", () => {
     const out = weekObservations({
       ...base,
       longRunDominance: { sharePct: 60, longestKm: 24, totalKm: 40 },
-      longRunJump: { longestKm: 24, prevLongestKm: 18, pct: 33 },
+      longRunJump: { longestKm: 24, prevLongestKm: 18, pct: 33, longerRaceLeftOut: false },
       volume: { km: 40, prevKm: 25 },
     });
     expect(out.map((o) => o.rule)).toEqual(["LONG_RUN_DOMINATES", "LONG_RUN_JUMP", "VOLUME_UP"]);
     expect(out[1]).toEqual({ rule: "LONG_RUN_JUMP", messageKey: "weekObs.LONG_RUN_JUMP", params: { pct: 33, longestKm: "24", prevKm: "18" } });
     expect(R.longRunJumpPct).toBe(0.25);
+    expect(observationTextKey(out[1]!)).toBe("LONG_RUN_JUMP");
+    const withRace = weekObservations({ ...base, longRunJump: { longestKm: 24, prevLongestKm: 18, pct: 33, longerRaceLeftOut: true } });
+    expect(withRace.map(observationTextKey)).toContain("LONG_RUN_JUMP_TRAINING");
   });
 
   it("trendsObservations uses single runs (not day totals) and passes race dates through", () => {

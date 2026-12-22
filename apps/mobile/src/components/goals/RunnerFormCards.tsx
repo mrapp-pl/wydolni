@@ -20,7 +20,9 @@ function EasyRunsTrendCard({ efficiency, cadence }: Pick<RunnerForm, "efficiency
         <>
           <AppText variant="label">{t("goals.trends.form.efficiency.first", measured(efficiency.first))}</AppText>
           <AppText variant="label">{t("goals.trends.form.efficiency.last", measured(efficiency.last))}</AppText>
-          <AppText>{t(`goals.trends.form.efficiency.${efficiency.kind}`, { pct: Math.abs(efficiency.changePercent) })}</AppText>
+          {efficiency.change ? (
+            <AppText>{t(`goals.trends.form.efficiency.${efficiency.change.kind}`, { pct: Math.abs(efficiency.change.percent) })}</AppText>
+          ) : null}
         </>
       ) : null}
       {cadence ? <AppText>{t(`goals.trends.form.cadence.${cadenceKind}`, { spm: cadence.currentSpm, n: Math.abs(cadence.change) })}</AppText> : null}

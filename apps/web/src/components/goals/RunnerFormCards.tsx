@@ -23,7 +23,9 @@ export function EasyRunsTrendCard({ efficiency, cadence }: Pick<RunnerForm, "eff
             <li>{t("goals.trends.form.efficiency.first", measured(efficiency.first))}</li>
             <li>{t("goals.trends.form.efficiency.last", measured(efficiency.last))}</li>
           </ul>
-          <p className="max-w-prose text-md text-ink">{t(`goals.trends.form.efficiency.${efficiency.kind}`, { pct: Math.abs(efficiency.changePercent) })}</p>
+          {efficiency.change ? (
+            <p className="max-w-prose text-md text-ink">{t(`goals.trends.form.efficiency.${efficiency.change.kind}`, { pct: Math.abs(efficiency.change.percent) })}</p>
+          ) : null}
         </>
       ) : null}
       {cadence ? <p className="max-w-prose text-md text-ink">{t(`goals.trends.form.cadence.${cadenceKind}`, { spm: cadence.currentSpm, n: Math.abs(cadence.change) })}</p> : null}

@@ -139,6 +139,8 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
 
 export interface Observation {
   rule: ObservationRule;
+  /** another wording of the same rule, see `observationTextKey` */
+  variant?: "TRAINING";
   /** translation key, `weekObs.<rule>` */
   messageKey: string;
   /** numbers for t(); decimals already as Polish text ("12,5"), see `dec` */
@@ -215,12 +217,15 @@ export interface LongRunJump {
   prevLongestKm: number;
   /** how much longer, percent (rounded) */
   pct: number;
+  /** a race longer than the longest training run of its period was left out: the text has to say so */
+  longerRaceLeftOut: boolean;
 }
 
 /**
  * The longest run of the last 7 days (ending `today`) against the longest of the 28 days before. Needs
  * `longRunJumpMinPrevRuns` runs in those 28 days; fires from `longRunJumpPct` longer and at least `longRunJumpMinKm`
- * more. Runs on `raceDates` are left out on both sides (a race is not a training jump). Null otherwise.
+ * more. Runs on `raceDates` are left out on both sides (a race is not a training jump), and a race of those 28 days at
+ * least as long as this week's run means there is no jump at all. Null otherwise.
  */
 export function longRunJump(
   runs: readonly { date: string; distanceKm: number }[],
@@ -229,17 +234,27 @@ export function longRunJump(
 ): LongRunJump | null {
   const R = OBSERVATION_RULES;
   const races = new Set(raceDates);
-  const week = new Set(dayRange(today, 7));
-  const before = new Set(dayRange(addDays(today, -7), 28));
-  const valid = runs.filter((r) => !races.has(r.date) && Number.isFinite(r.distanceKm) && r.distanceKm > 0);
-  const weekKm = valid.filter((r) => week.has(r.date)).map((r) => r.distanceKm);
-  const prevKm = valid.filter((r) => before.has(r.date)).map((r) => r.distanceKm);
-  if (weekKm.length === 0 || prevKm.length < R.longRunJumpMinPrevRuns) return null;
-  const longest = Math.max(...weekKm);
-  const prevLongest = Math.max(...prevKm);
-  const diff = longest - prevLongest;
-  if (diff < R.longRunJumpMinKm || diff / prevLongest < R.longRunJumpPct) return null;
-  return { longestKm: round1(longest), prevLongestKm: round1(prevLongest), pct: Math.round((diff / prevLongest) * 100) };
+  const longestIn = (days: readonly string[], race: boolean) => {
+    const inDays = new Set(days);
+    const km = runs.filter((r) => inDays.has(r.date) && races.has(r.date) === race && Number.isFinite(r.distanceKm) && r.distanceKm > 0).map((r) => r.distanceKm);
+    return { longest: Math.max(0, ...km), count: km.length };
+  };
+  const weekDays = dayRange(today, 7);
+  const beforeDays = dayRange(addDays(today, -7), 28);
+  const week = longestIn(weekDays, false);
+  const before = longestIn(beforeDays, false);
+  if (week.count === 0 || before.count < R.longRunJumpMinPrevRuns) return null;
+  const raceBefore = longestIn(beforeDays, true).longest;
+  // The legs already did at least this distance in a race: not a jump.
+  if (raceBefore >= week.longest) return null;
+  const diff = week.longest - before.longest;
+  if (diff < R.longRunJumpMinKm || diff / before.longest < R.longRunJumpPct) return null;
+  return {
+    longestKm: round1(week.longest),
+    prevLongestKm: round1(before.longest),
+    pct: Math.round((diff / before.longest) * 100),
+    longerRaceLeftOut: raceBefore > before.longest || longestIn(weekDays, true).longest > week.longest,
+  };
 }
 
 export interface SleepShort {
@@ -312,6 +327,11 @@ export function observationTextParams(params: Readonly<Record<string, number | s
   const out: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(params)) out[k] = typeof v === "number" && Number.isInteger(v) && Math.abs(v) >= 1000 ? formatInt(v) : v;
   return out;
+}
+
+/** Last part of the text key `nutrition.weekSummary.obs.<key>`: the rule, or its other wording. */
+export function observationTextKey(o: Pick<Observation, "rule" | "variant">): string {
+  return o.variant ? `${o.rule}_${o.variant}` : o.rule;
 }
 
 export interface LoadChange {
@@ -507,7 +527,11 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   if (lr) found.push(obs("LONG_RUN_DOMINATES", { pct: lr.sharePct, longestKm: dec(lr.longestKm), totalKm: dec(lr.totalKm) }));
 
   const lj = input.longRunJump;
-  if (lj) found.push(obs("LONG_RUN_JUMP", { pct: lj.pct, longestKm: dec(lj.longestKm), prevKm: dec(lj.prevLongestKm) }));
+  if (lj)
+    found.push({
+      ...obs("LONG_RUN_JUMP", { pct: lj.pct, longestKm: dec(lj.longestKm), prevKm: dec(lj.prevLongestKm) }),
+      ...(lj.longerRaceLeftOut ? { variant: "TRAINING" as const } : {}),
+    });
 
   if (input.proteinSpread) found.push(obs("PROTEIN_SPREAD", { days: input.proteinSpread.days, dominantDays: input.proteinSpread.dominantDays }));
 

@@ -205,7 +205,6 @@ export const plGoals = {
         last: "Ostatnio: {pace}/km przy tętnie {hr} (biegi: {count})",
         higher: "W stosunku do tętna biegasz o ok. {pct}% szybciej niż na początku tych 8 tygodni.",
         lower: "W stosunku do tętna biegasz o ok. {pct}% wolniej niż na początku tych 8 tygodni.",
-        similar: "W stosunku do tętna biegasz podobnie szybko jak na początku tych 8 tygodni.",
         basis: "Porównanie pierwszych i ostatnich 3 tygodni z biegami; liczba spokojnych biegów z tętnem w 8 tygodniach: {count}.",
         note: "Bez biegów krótszych niż 20 minut, bieżni i trailu. Upał, podbiegi i zmęczenie też zmieniają tempo i tętno. To opis Twoich biegów, nie ocena.",
       },

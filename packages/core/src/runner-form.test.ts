@@ -18,7 +18,7 @@ const imported = (days: number): FormRun[] =>
 describe("runnerForm", () => {
   it("dense watch data without ratings gives every part, from heart-rate zones", () => {
     const form = runnerForm(imported(900), today, zones)!;
-    expect(form.efficiency).toMatchObject({ kind: "higher" });
+    expect(form.efficiency).toMatchObject({ change: { kind: "higher" } });
     expect(form.efficiency!.runs).toBeGreaterThan(30);
     expect(form.efficiency!.last.paceSecPerKm).toBeLessThan(form.efficiency!.first.paceSecPerKm);
     expect(form.cadence).toMatchObject({ currentSpm: 170, change: 0 });

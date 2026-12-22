@@ -10,7 +10,7 @@ import { monthRecords } from "@wydolni/core/month-records";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
-import { observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
+import { observationTextKey, observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
 import { WEEK_LOAD_INTAKE, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { runnerForm } from "@wydolni/core/runner-form";
 import { deltasForModules, observationAllowed, patternsForModules, trendsCardVisible, weekLoadColumns, type TrendsCard } from "@wydolni/core/trends-modules";
@@ -223,7 +223,7 @@ function TrendsScreen() {
         <Card>
           <AppText variant="title">{t("goals.trends.week.title")}</AppText>
           {weekObs.length > 0 ? (
-            weekObs.map((o) => <AppText key={o.rule}>• {t(`nutrition.weekSummary.obs.${o.rule}` as MessageKey, observationTextParams(o.params))}</AppText>)
+            weekObs.map((o) => <AppText key={o.rule}>• {t(`nutrition.weekSummary.obs.${observationTextKey(o)}` as MessageKey, observationTextParams(o.params))}</AppText>)
           ) : (
             <AppText tone="muted">{t("goals.trends.week.none")}</AppText>
           )}
