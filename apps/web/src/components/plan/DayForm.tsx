@@ -10,6 +10,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { TextAreaField } from "@/components/journal/controls";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
 import type { Athlete } from "./data";
@@ -112,7 +113,7 @@ export function DayForm({
     setSubmitted(true);
     setChanged(false);
     if (amountBad || dayError) {
-      requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
+      focusInvalidSoon(form.current);
       return;
     }
     await save.run(async () => {

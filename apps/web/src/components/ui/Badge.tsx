@@ -40,10 +40,12 @@ export function Badge({
   className?: string;
   title?: string;
 }) {
+  // Both utilities on one element: the stylesheet order decides and `nowrap` wins, so a long badge ran out of its card on a 320 px phone.
+  const wraps = className?.split(" ").includes("whitespace-normal") ?? false;
   return (
     <span
       title={title}
-      className={["inline-flex shrink-0 items-center gap-1 rounded-pill whitespace-nowrap", SIZES[size], TONES[tone], className].filter(Boolean).join(" ")}
+      className={["inline-flex shrink-0 items-center gap-1 rounded-pill", wraps ? "" : "whitespace-nowrap", SIZES[size], TONES[tone], className].filter(Boolean).join(" ")}
     >
       {icon ? <span aria-hidden="true" className="flex">{icon}</span> : null}
       {children}

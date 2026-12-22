@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { ErrorSummary, InlineError, focusFirstInvalid } from "./FormErrors";
+import { sources } from "@/test/sources";
+import { ErrorSummary, InlineError, focusFirstInvalid, focusInvalidSoon } from "./FormErrors";
 
 describe("focusFirstInvalid", () => {
   it("ustawia fokus na pierwszym błędnym polu", () => {
@@ -27,6 +30,31 @@ describe("focusFirstInvalid", () => {
   it("bez błędnego pola albo kontenera nic nie robi", () => {
     expect(focusFirstInvalid({ querySelector: () => null } as never)).toBeNull();
     expect(focusFirstInvalid(null)).toBeNull();
+  });
+});
+
+describe("focusInvalidSoon (#2244)", () => {
+  it("waits for the render with the errors, then focuses the first invalid field", () => {
+    const frames: (() => void)[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: () => void) => frames.push(cb));
+    const el = { scrollIntoView: vi.fn(), focus: vi.fn() };
+    let invalid = false;
+    focusInvalidSoon({ querySelector: () => (invalid ? el : null) } as never);
+    expect(el.focus).not.toHaveBeenCalled();
+    invalid = true; // React rendered the errors in the meantime
+    frames.forEach((run) => run());
+    expect(el.focus).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it("every form that shows its errors only after a try to save moves focus to them", () => {
+    const missing = sources(join(process.cwd(), "src/components"), { tsxOnly: true }).filter((path) => {
+      const src = readFileSync(path, "utf8");
+      const tries = src.split("setSubmitted(true)").length - 1;
+      const handled = src.split(/focusInvalidSoon\(|[^a-zA-Z]attempt\(\)/).length - 1;
+      return tries > handled;
+    });
+    expect(missing).toEqual([]);
   });
 });
 

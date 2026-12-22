@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { Icon } from "@/components/ui/Icon";
 import { goalRepos } from "./model";
 
@@ -174,6 +175,7 @@ export function HabitsManager({ habits, onChanged }: Props) {
 
   async function add(e: FormEvent) {
     e.preventDefault();
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     const value = parseFieldNumber(target);
     const targetValue = value !== null && Number.isFinite(value) && value > 0 ? value : null;
     const finalName = (name.trim() || defaultName(kind, targetValue)).trim();

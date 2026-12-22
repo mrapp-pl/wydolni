@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { weekDates } from "@wydolni/core/calendar";
 import { pluralPl } from "@wydolni/core/text";
+import { isModuleOn } from "@wydolni/core/app-modules";
 import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
@@ -10,6 +11,7 @@ import { formatClockMinutes } from "@wydolni/core/daylight";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
 import { PrintButton } from "@/components/ui/PrintButton";
+import { useModules } from "@/lib/modules";
 import { dayLabel, fmt } from "./format";
 import type { DayData, Repos } from "./model";
 import { kindLabel } from "./DayTargetCard";
@@ -64,17 +66,18 @@ export function WeekPendingLine({ current }: { current: PendingCurrent }) {
 /** Week summary: numbers only (from @wydolni/core), neutral wording; hidden under 3 logged days. */
 export function WeekSummaryCard({ data, repos, health }: Props) {
   const [summary, setSummary] = useState<WeekSummaryResult | null>(null);
+  const strength = isModuleOn(useModules(), "strength");
   const weekKey = weekDates(data.day)[0] ?? data.day;
 
   useEffect(() => {
     let cancelled = false;
-    void loadWeekSummary(repos.nutrition, repos.store, data, health).then((r) => {
+    void loadWeekSummary(repos.nutrition, repos.store, data, health, { strength }).then((r) => {
       if (!cancelled) setSummary(r);
     });
     return () => {
       cancelled = true;
     };
-  }, [repos, data, health]);
+  }, [repos, data, health, strength]);
 
   const current = summary && summary.week === weekKey ? summary : null;
   const s = current?.value ?? null;
@@ -90,13 +93,16 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
   }
   if (!s) return null;
 
-  return <WeekSummaryFull s={s} current={current} />;
+  return <WeekSummaryFull s={s} current={current} own />;
 }
 
-type FullProps = { s: NonNullable<WeekSummaryResult["value"]>; current: WeekSummaryResult | null };
+type FullProps = { s: NonNullable<WeekSummaryResult["value"]>; current: WeekSummaryResult | null;
+  /** The user's own screen. The coach hub leaves it out and never shows lines meant for the owner of the data only. */
+  own?: boolean;
+};
 
 /** The full summary card. `print-area` makes Ctrl+P / the print button output only this card (no navigation chrome). */
-export function WeekSummaryFull({ s, current }: FullProps) {
+export function WeekSummaryFull({ s, current, own = false }: FullProps) {
   const diff = s.avgDiffKcal === null ? null : Math.round(s.avgDiffKcal);
   const lines = [
     s.avgTargetKcal !== null
@@ -108,6 +114,7 @@ export function WeekSummaryFull({ s, current }: FullProps) {
     s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
     s.proteinDays === null ? null : t("nutrition.weekSummary.proteinDays", { met: s.proteinDays.met, total: s.proteinDays.total }),
     s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
+    own && current?.carbsByDayType ? t("nutrition.weekSummary.carbsByDayType", { hard: fmt(current.carbsByDayType.hardGPerKg, 1), other: fmt(current.carbsByDayType.otherGPerKg, 1), hardDays: current.carbsByDayType.hardDays, otherDays: current.carbsByDayType.otherDays }) : null,
     s.micros.fiber === null ? null : s.micros.fiber.per1000Kcal === null ? t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }) : t("nutrition.weekSummary.fiberDensity", { g: s.micros.fiber.avgG, per1000: s.micros.fiber.per1000Kcal, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
     s.micros.sodium === null ? null : t("nutrition.weekSummary.sodium", { mg: s.micros.sodium.avgMg, days: s.micros.sodium.days, total: s.totalDays, ref: s.micros.sodium.referenceMg }),
     current?.eatingWindow

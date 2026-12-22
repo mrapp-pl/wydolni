@@ -17,6 +17,14 @@ export function focusFirstInvalid(root: ParentNode | null): HTMLElement | null {
 }
 
 /**
+ * For submit handlers of forms that show their errors only after a try to save: call it right after `setSubmitted(true)`.
+ * The browser runs it after the render with the errors; when every field is valid it does nothing.
+ */
+export function focusInvalidSoon(root: ParentNode | null): void {
+  requestAnimationFrame(() => focusFirstInvalid(root));
+}
+
+/**
  * Po nieudanej próbie wysłania formularza przenosi fokus na pierwsze błędne pole.
  * `ref` wskazuje kontener formularza; `attempt()` wołamy po ustawieniu błędów, gdy walidacja nie przeszła.
  */

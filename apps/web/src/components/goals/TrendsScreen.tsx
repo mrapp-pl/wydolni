@@ -28,14 +28,16 @@ import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { runnerForm } from "@wydolni/core/runner-form";
 import { deltasForModules, observationAllowed, patternsForModules, trendsCardVisible, weekLoadColumns, type TrendsCard } from "@wydolni/core/trends-modules";
 import { TRENDS_SECTIONS } from "@wydolni/core/trends-sections";
-import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
+import { strengthWeekLine, strengthWeeksTable } from "@wydolni/core/strength-weeks";
+import { type TrainingKind, weekTimeByKind } from "@wydolni/core/week-time";
+import { createActivitiesRepo } from "@wydolni/data/activities";
 import { WEEK_LOAD_INTAKE, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { currentHrZones, loadWeeklyEasyShare } from "@wydolni/data/easy-share";
-import { strengthDatedSessions } from "@wydolni/data/strength-calendar";
+import { strengthDatedSessions, strengthLoadIn } from "@wydolni/data/strength-calendar";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useConsents } from "@/components/legal/useConsents";
-import { dayLabel } from "@/components/plan/format";
+import { dayLabel, durationLabel } from "@/components/plan/format";
 import { fmt, fmtSigned } from "@/components/nutrition/format";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
@@ -64,9 +66,20 @@ function loadStrength(today: string, on: boolean) {
   return strengthDatedSessions(getStore(), firstMonday, addDays(startOfWeek(today), 6)).catch(() => null);
 }
 
+const TIME_KEYS = { run: "goals.trends.week.timeRun", strength: "goals.trends.week.timeStrength", other: "goals.trends.week.timeOther" } as const satisfies Record<TrainingKind, MessageKey>;
+
+/** Journal rows for the training-time and strength lines. A failed read hides those lines, not the screen. */
+async function loadJournal() {
+  try {
+    return (await createActivitiesRepo(getStore()).list()).map((a) => ({ date: a.local_date, sport: a.sport, durationS: a.duration_s ?? 0 }));
+  } catch {
+    return null;
+  }
+}
+
 async function load(today: string, strengthOn: boolean) {
   const r = goalRepos();
-  const [trends, goal, runs, planRows, monthRuns, strength, strengthHistory, races, hrZones] = await Promise.all([
+  const [trends, goal, runs, planRows, monthRuns, strength, strengthHistory, races, hrZones, journal, strengthWeek] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     r.goals.activeOf("weight"),
     planRepos().plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
@@ -78,9 +91,13 @@ async function load(today: string, strengthOn: boolean) {
     // Race days do not count as a long-run jump (#2186).
     planRepos().races.list(),
     currentHrZones(getStore(), today),
+    loadJournal(),
+    // Module sessions of this week for the training-time line.
+    strengthOn ? strengthLoadIn(getStore(), startOfWeek(today), today).catch(() => null) : [],
   ]);
   const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
-  return { ...trends, runs, planRows, monthRuns, strength, strengthDays, raceDates: races.map((x) => x.race_date), hrZones, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  const weekTime = journal && strengthWeek && weekTimeByKind(journal, strengthWeek, startOfWeek(today));
+  return { ...trends, runs, planRows, monthRuns, strength, strengthDays, journal, weekTime, raceDates: races.map((x) => x.race_date), hrZones, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 
@@ -128,13 +145,15 @@ export function TrendsScreen() {
       ? { strengthDays: data.strengthDays, keyRuns: data.monthRuns.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm, rpe: r.rpe })) }
       : {}),
   });
+  const { weekTime } = data;
+  const gymWeek = data.strength && data.journal ? strengthWeekLine(data.strength, data.journal, startOfWeek(today)) : null;
   const missed = show("weekMissed") ? weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) }) : [];
   const deltas = deltasForModules(trendsWeekDeltas({ days, runs: runDays, today }), modules);
   const months = deltasForModules(monthDeltas({ days, runs: runDays, today }), modules);
   const patterns = patternsForModules(patternsCard(days, runDays), modules);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weekLoad = show("weekLoadIntake") ? weekLoadVsIntake(days, runDays, today) : [];
-  const strengthWeeks = data.strength && weekLoad[0] ? strengthWeeksTable(data.strength, weekLoad[0].weekStart, weekLoad.length) : null;
+  const strengthWeeks = data.strength && data.journal && weekLoad[0] ? strengthWeeksTable(data.strength, data.journal, weekLoad[0].weekStart, weekLoad.length) : null;
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
   const from = s.days[0]!;
@@ -327,6 +346,18 @@ export function TrendsScreen() {
         ) : (
           <EmptyState icon="trends" text={t("goals.trends.week.none")} />
         )}
+        {weekTime ? (
+          <p className="text-md text-ink" data-testid="week-time">
+            {t("goals.trends.week.time", { parts: weekTime.map((k) => t(TIME_KEYS[k.kind], { time: durationLabel(k.minutes * 60) })).join(", ") })}
+          </p>
+        ) : null}
+        {gymWeek ? (
+          <p className="text-md text-ink" data-testid="week-strength">
+            {t("goals.trends.week.strength", { done: gymWeek.done, planned: gymWeek.planned })}
+            {gymWeek.sets > 0 ? t("goals.trends.week.strengthSets", { sets: gymWeek.sets }) : null}
+            {gymWeek.skipped > 0 ? t("goals.trends.week.strengthSkipped", { skipped: gymWeek.skipped }) : null}
+          </p>
+        ) : null}
         <p className="text-sm text-muted">{t("goals.trends.week.note")}</p>
       </Card>
 

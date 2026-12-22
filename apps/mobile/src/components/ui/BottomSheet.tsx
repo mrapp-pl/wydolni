@@ -4,6 +4,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { layout, radius, space } from "@wydolni/ui-tokens";
 import { useAppTheme } from "@/theme";
 
+// Drag-to-dismiss on phones. RN-web runs "on-drag" on every scroll (also the one a focused field causes, or a mouse
+// wheel), which blurs the field being typed in (#2244); the web build has no software keyboard to dismiss.
+const KEYBOARD_DISMISS = Platform.OS === "ios" ? "interactive" : Platform.OS === "android" ? "on-drag" : "none";
+
 interface BottomSheetProps {
   visible: boolean;
   onClose: () => void;
@@ -34,7 +38,7 @@ export function BottomSheet({ visible, onClose, closeLabel, children, minHeight,
         >
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+            keyboardDismissMode={KEYBOARD_DISMISS}
             automaticallyAdjustKeyboardInsets
             contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + insets.bottom, gap: space.md }}>
             {children}
