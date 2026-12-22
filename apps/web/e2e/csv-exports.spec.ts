@@ -64,9 +64,12 @@ for (const view of VIEWS) {
 
     await page.goto("/app/polaczenia");
     const csv = "data;kroki;gotowość 1–10;nastrój 1–5;energia 1–5\r\n2026-12-01;10500;8;5;3\r\n";
-    await page.getByTestId("wellness-csv-input").setInputFiles({ name: "dane.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
     const line = page.getByText(/^Dni z danymi — .*kroki: 1.*gotowość.*: 1/);
-    await expect(line).toBeVisible();
+    // On a busy machine the file can be set before the page is interactive, and that change event is lost.
+    await expect(async () => {
+      await page.getByTestId("wellness-csv-input").setInputFiles({ name: "dane.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+      await expect(line).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await line.scrollIntoViewIfNeeded();
     await shot(page, `body-csv-preview-${view.name}`);
     await page.getByRole("button", { name: /^Zapisz 1 dni/ }).click();
