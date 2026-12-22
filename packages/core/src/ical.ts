@@ -112,6 +112,31 @@ function utcStamp(now: Date): string {
   return now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
+const MIN_MS = 60_000;
+
+/** Last Sunday of the month at 01:00 UTC (EU summer-time switch instant). */
+function euSwitchUtc(year: number, monthIndex: number): number {
+  const last = new Date(Date.UTC(year, monthIndex + 1, 0, 1, 0, 0));
+  return last.getTime() - last.getUTCDay() * 86_400_000;
+}
+
+function warsawOffsetMinAtUtc(utcMs: number): number {
+  const year = new Date(utcMs).getUTCFullYear();
+  return utcMs >= euSwitchUtc(year, 2) && utcMs < euSwitchUtc(year, 9) ? 120 : 60;
+}
+
+/** Wall-clock "YYYYMMDDTHHMMSS" of the real instant `durationMin` after a Warsaw local start (DST-safe). */
+function localEndDateTime(date: string, startMin: number, durationMin: number): string {
+  const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
+  const wall = Date.UTC(y, m - 1, d, 0, startMin);
+  const cet = wall - 60 * MIN_MS;
+  const startUtc = warsawOffsetMinAtUtc(cet) === 120 ? wall - 120 * MIN_MS : cet;
+  const endUtc = startUtc + durationMin * MIN_MS;
+  const local = new Date(endUtc + warsawOffsetMinAtUtc(endUtc) * MIN_MS);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${local.getUTCFullYear()}${pad(local.getUTCMonth() + 1)}${pad(local.getUTCDate())}T${pad(local.getUTCHours())}${pad(local.getUTCMinutes())}00`;
+}
+
 function localDateTime(date: string, minutesFromMidnight: number): string {
   const { time, dayOffset } = clockAt(minutesFromMidnight);
   return `${compactDate(addDays(date, dayOffset))}T${time.replace(":", "")}00`;
@@ -161,7 +186,7 @@ function render(
     if (options.feed) lines.push(`SEQUENCE:${safeSequence(e.sequence)}`, `LAST-MODIFIED:${stamp}`);
     if (start !== null) {
       const duration = safeDuration(e.durationMin);
-      lines.push(`DTSTART;TZID=${TZID}:${localDateTime(e.date, start)}`, `DTEND;TZID=${TZID}:${localDateTime(e.date, start + duration)}`);
+      lines.push(`DTSTART;TZID=${TZID}:${localDateTime(e.date, start)}`, `DTEND;TZID=${TZID}:${localEndDateTime(e.date, start, duration)}`);
     } else {
       lines.push(`DTSTART;VALUE=DATE:${compactDate(e.date)}`, `DTEND;VALUE=DATE:${compactDate(addDays(e.date, 1))}`);
     }
