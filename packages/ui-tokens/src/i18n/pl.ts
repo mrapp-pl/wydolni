@@ -28,6 +28,7 @@ import { plRecovery } from "./pl-recovery";
 import { plTrailGuide } from "./pl-trailguide";
 import { plPlansIcs } from "./pl-plans-ics";
 import { plRoadmap } from "./pl-roadmap";
+import { plStepTest } from "./pl-step-test";
 import { plStrength } from "./pl-strength";
 import { plCoachInvite } from "./pl-coach-invite";
 import { plCoachZones } from "./pl-coach-zones";
@@ -456,4 +457,5 @@ export const pl = {
   coachInvite: plCoachInvite,
   coachHub: plCoachHub,
   coachZones: plCoachZones,
+  stepTest: plStepTest,
 } as const;
