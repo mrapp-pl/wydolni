@@ -4,6 +4,8 @@
 
 import { addDays, addMonths, daysBetween, startOfMonth } from "./calendar";
 import { round1 } from "./round";
+import { withoutJournalDuplicates } from "./strength-load";
+import type { LoadActivity } from "./training-load";
 import type { TrendDay } from "./trends";
 import { weightTrend } from "./wellness";
 
@@ -115,4 +117,41 @@ export function monthDeltaParams(d: MonthDelta, fmt: (n: number, digits: number)
   const digits = d.key === "kcal" || d.key === "sessions" ? 0 : 1;
   const sign = (n: number, dg: number) => (n > 0 ? `+${fmt(n, dg)}` : n < 0 ? `−${fmt(Math.abs(n), dg)}` : fmt(0, dg));
   return { value: fmt(d.current, digits), delta: sign(d.diff, digits), pct: d.pct === null ? "" : `, ${sign(d.pct, 0)}%` };
+}
+
+export interface MonthStrengthInput {
+  /** today, local `YYYY-MM-DD` */
+  today: string;
+  /** strength-module sessions as estimated load rows (`strengthLoadActivities`; date = Warsaw day of the logs) */
+  module: readonly Pick<LoadActivity, "date" | "durationS">[];
+  /** journal activities of any sport (date = local day) */
+  journal: readonly Pick<LoadActivity, "date" | "durationS" | "sport">[];
+}
+
+export interface MonthStrength {
+  /** strength sessions this month so far (module + journal `strength`; a day logged in both counts the journal) */
+  sessions: number;
+  /** the same span of the previous month */
+  prevSessions: number;
+  /** all training this month so far, whole minutes (journal of any sport + module sessions not already in the journal) */
+  trainingMinutes: number;
+}
+
+/**
+ * Strength line for the month card (#2194): sessions vs the same span of last month and total training time.
+ * Uses the same windows as `monthDeltas`. Null when neither period has a strength session.
+ */
+export function monthStrength(input: MonthStrengthInput): MonthStrength | null {
+  const w = monthWindows(input.today);
+  const valid = <T extends { durationS: number }>(a: T) => num(a.durationS) && a.durationS > 0;
+  const journal = input.journal.filter(valid);
+  const module = withoutJournalDuplicates(input.module.filter(valid), journal);
+  const inW = (win: MonthWindow) => (a: { date: string }) => a.date >= win.start && a.date <= win.end;
+  const sessions = (win: MonthWindow) =>
+    module.filter(inW(win)).length + journal.filter((a) => a.sport === "strength").filter(inW(win)).length;
+  const cur = sessions(w.current);
+  const prev = sessions(w.previous);
+  if (cur === 0 && prev === 0) return null;
+  const seconds = [...journal, ...module].filter(inW(w.current)).reduce((sum, a) => sum + a.durationS, 0);
+  return { sessions: cur, prevSessions: prev, trainingMinutes: Math.round(seconds / 60) };
 }
