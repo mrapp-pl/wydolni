@@ -76,6 +76,16 @@ export function stravaFileKey(path: string): string {
   return base.replace(/\.gz$/i, "").toLowerCase();
 }
 
+// Strava translates the headers to the account language but keeps the column order: id, date, name, type, description…
+const FIXED_ORDER = { id: 0, date: 1, name: 2, type: 3 } as const;
+
+/** True when the rows look like Strava's own layout: numeric activity ids first and the file name well after the type. */
+function hasStravaLayout(body: readonly (readonly string[])[], fileCol: number): boolean {
+  if (fileCol <= FIXED_ORDER.type) return false;
+  const rows = body.filter((row) => FILE_CELL.test((row[fileCol] ?? "").trim()));
+  return rows.length > 0 && rows.every((row) => /^\d+$/.test((row[FIXED_ORDER.id] ?? "").trim()));
+}
+
 const FILE_CELL = /^(?:\.\/)?(?:[^/]+\/)*[^/]+\.(?:fit|gpx|tcx)(?:\.gz)?$/i;
 
 function columnIndex(header: readonly string[], aliases: readonly string[]): number {
@@ -87,7 +97,8 @@ function columnIndex(header: readonly string[], aliases: readonly string[]): num
 /**
  * Parses `activities.csv`. Returns rows that name an activity file (manual entries have none), keyed by `stravaFileKey`.
  * Tolerates quoted commas and line breaks in names and descriptions; when the filename header is not recognised
- * (a language we do not know), the column whose cells look like "activities/123.fit.gz" is used.
+ * (a language we do not know), the column whose cells look like "activities/123.fit.gz" is used, and the other columns
+ * are read by Strava's fixed order (when the name header is unknown too and the rows match that layout).
  */
 export function parseStravaActivitiesCsv(text: string): Map<string, StravaActivityMeta> {
   const out = new Map<string, StravaActivityMeta>();
@@ -106,12 +117,21 @@ export function parseStravaActivitiesCsv(text: string): Map<string, StravaActivi
     }
   }
   if (fileCol < 0) return out;
-  const col = {
+  const named = {
     id: columnIndex(header, HEADERS.id),
     date: columnIndex(header, HEADERS.date),
     name: columnIndex(header, HEADERS.name),
     type: columnIndex(header, HEADERS.type),
   };
+  const byOrder = named.name < 0 && hasStravaLayout(body, fileCol);
+  const col = byOrder
+    ? {
+        id: named.id < 0 ? FIXED_ORDER.id : named.id,
+        date: named.date < 0 ? FIXED_ORDER.date : named.date,
+        name: FIXED_ORDER.name,
+        type: named.type < 0 ? FIXED_ORDER.type : named.type,
+      }
+    : named;
   const cell = (row: readonly string[], i: number): string | null => {
     const v = i < 0 ? "" : (row[i] ?? "").trim();
     return v === "" ? null : v;
