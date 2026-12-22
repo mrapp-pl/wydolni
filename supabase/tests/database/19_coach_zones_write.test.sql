@@ -2,7 +2,7 @@
 -- A — sportowiec z istniejącym trenerem C (zakres sprzed zmiany), B — drugi sportowiec C, zaproszony przez trenera
 -- z propozycją zones_write, D — trzeci sportowiec (inny trener R), N — trener bez zaproszenia, S — trener tylko siłowy A.
 begin;
-select plan(76);
+select plan(77);
 
 select tests.create_user('a@test.pl');
 select tests.create_user('b@test.pl');
@@ -203,6 +203,8 @@ select public.allow_coach_zones_write(current_setting('tests.linkC')::uuid, 'ZGO
 update public.coach_links set permissions = array_remove(permissions, 'zones_read') where id = current_setting('tests.linkC')::uuid;
 select tests.authenticate_as('c@test.pl');
 select throws_ok($$ select pg_temp.add_zones('a', '2026-12-03', 188) $$, '42501', null, 'zones_write bez zones_read nie wystarcza');
+select is((select count(*)::int from public.athlete_zones where user_id = current_setting('tests.a')::uuid), 0,
+  'samo zones_write nie daje podglądu stref ani tętna progowego');
 select tests.authenticate_as('a@test.pl');
 update public.coach_links set status = 'revoked' where id = current_setting('tests.linkC')::uuid;
 select throws_ok(format('select public.allow_coach_zones_write(%L, %L, %L)', current_setting('tests.linkC'), 'ZGODA-TRENER-STREFY@0.1-beta', repeat('b', 64)),
