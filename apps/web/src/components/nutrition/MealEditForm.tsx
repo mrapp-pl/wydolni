@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { isFormDirty } from "@wydolni/core/form-dirty";
 import type { AmountUnit } from "@wydolni/core/meals";
+import { mealTimeInputOf, mealTimeToIso, parseMealTime } from "@wydolni/core/eating-window";
 import { mealDayChoices, parseMealDay, localDay } from "@wydolni/core/local-day";
 import { scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import { MEAL_TYPES, mealToItem, type Meal, type MealType } from "@wydolni/data/nutrition";
@@ -39,6 +40,8 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
     fat: toField(meal.fat_g),
   });
   const [dayText, setDayText] = useState(meal.day);
+  const initialTime = mealTimeInputOf(meal.day, meal.eaten_at);
+  const [timeText, setTimeText] = useState(initialTime);
   const [submitted, setSubmitted] = useState(false);
   const day = parseMealDay(dayText);
   // Niezapisane zmiany: Anuluj i zamknięcie karty pytają o potwierdzenie; nietknięty formularz zamyka się bez pytania.
@@ -51,6 +54,7 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
     carbs: toField(meal.carbs_g),
     fat: toField(meal.fat_g),
     day: meal.day,
+    time: initialTime,
     amount: toField(initialAmount ?? 0),
     unit,
   });
@@ -59,6 +63,7 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
     servings: servingsText,
     ...manual,
     day: dayText,
+    time: timeText,
     amount: food ? amount.amountText : initial.amount,
     unit: food ? amount.unit : initial.unit,
   });
@@ -83,8 +88,10 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    if (!day) return;
-    const base = { ...mealToItem(meal), day, meal_type: mealType };
+    if (!day || !parseMealTime(timeText).ok) return;
+    // Untouched time on the same day: keep the stored value as it is (it may be after midnight, which the field cannot show).
+    const eaten_at = timeText === initialTime && day === meal.day ? undefined : mealTimeToIso(day, timeText);
+    const base = { ...mealToItem(meal), day, meal_type: mealType, eaten_at };
     if (food) {
       if (!amount.entry) return;
       await repos.nutrition.updateMeal(meal.id, { ...base, name: food.name, ...amount.entry });
@@ -115,6 +122,16 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
           </option>
         ))}
       </Select>
+
+      <Field
+        label={t("nutrition.add.mealTime")}
+        hint={t("nutrition.add.mealTimeHint")}
+        type="time"
+        value={timeText}
+        onChange={(e) => setTimeText(e.target.value)}
+        error={submitted && !parseMealTime(timeText).ok ? t("nutrition.add.mealTimeInvalid") : undefined}
+        className="max-w-xs"
+      />
 
       <div className="flex flex-col gap-2">
         <Field

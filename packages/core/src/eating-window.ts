@@ -2,7 +2,7 @@
 // weekly nutrition card, no advice. Times are Europe/Warsaw (the shared helpers in activity-model.ts). A meal eaten
 // after midnight but logged for the previous day counts on that day (e.g. 0:30 → 24:30 of the logged day).
 
-import { warsawLocalDate, warsawLocalTime } from "./activity-model";
+import { warsawDateTimeToIso, warsawLocalDate, warsawLocalTime } from "./activity-model";
 import { daysBetween } from "./calendar";
 import { isOpenDay } from "./local-day";
 
@@ -76,4 +76,34 @@ export function eatingWindow(days: readonly EatingWindowDay[], today: string): E
   if (firsts.length < R.minDays) return null;
   const avg = (v: number[]) => Math.round(v.reduce((s, x) => s + x, 0) / v.length / R.roundToMin) * R.roundToMin;
   return { firstAvgMin: avg(firsts), lastAvgMin: avg(lasts), days: firsts.length, fromSaveTime };
+}
+
+// Meal time field (#2199): the optional "HH:MM" the user types in the add/edit meal forms, stored as `eaten_at`.
+
+/** `HH:MM` 00:00–23:59, or empty (no time). The form boundary check; the stored value comes from `mealTimeToIso`. */
+export function parseMealTime(text: string): { ok: true; time: string | null } | { ok: false } {
+  const trimmed = text.trim();
+  if (trimmed === "") return { ok: true, time: null };
+  const match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+  if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return { ok: false };
+  return { ok: true, time: `${match[1]!.padStart(2, "0")}:${match[2]}` };
+}
+
+/** The instant for "HH:MM" on `day` in Europe/Warsaw (DST-safe), as ISO UTC; null for an empty or invalid time. */
+export function mealTimeToIso(day: string, text: string): string | null {
+  const parsed = parseMealTime(text);
+  if (!parsed.ok || parsed.time === null) return null;
+  return warsawDateTimeToIso(day, parsed.time);
+}
+
+/** "HH:MM" for the edit form: the eating time when it falls on `day` itself; "" when missing or after midnight. */
+export function mealTimeInputOf(day: string, eatenAt: string | null): string {
+  if (eatenAt === null || !Number.isFinite(Date.parse(eatenAt)) || warsawLocalDate(eatenAt) !== day) return "";
+  return warsawLocalTime(eatenAt);
+}
+
+/** Prefill of the add form: the current Warsaw time when logging for today, empty for any other day. */
+export function defaultMealTimeInput(day: string, now: Date): string {
+  const iso = now.toISOString();
+  return warsawLocalDate(iso) === day ? warsawLocalTime(iso) : "";
 }

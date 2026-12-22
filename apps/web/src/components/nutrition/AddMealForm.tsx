@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
+import { defaultMealTimeInput, mealTimeToIso, parseMealTime } from "@wydolni/core/eating-window";
 import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
@@ -45,6 +46,7 @@ type Picked = { kind: "food"; food: Food } | { kind: "off"; food: OffFood } | nu
 export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }: Props) {
   const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
   const [typeTouched, setTypeTouched] = useState(false);
+  const [timeText, setTimeText] = useState(() => defaultMealTimeInput(data.day, new Date()));
   const [templateScale, setTemplateScale] = useState(1);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -138,19 +140,22 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
 
   async function persist() {
     const day = data.day;
+    const time = parseMealTime(timeText);
+    if (!time.ok) return;
+    const eaten_at = mealTimeToIso(day, timeText);
     // Panel „Opis lub zdjęcie” zapisuje sam (po zatwierdzeniu listy); Enter w jego polach nie dodaje posiłku.
     if (source === "ai" || source === "line" || source === "plate") return;
     if (source === "search") {
       if (picked?.kind === "food") {
         if (!amount.entry) return;
-        await repos.nutrition.addMeal({ day, meal_type: mealType, name: picked.food.name, ...amount.entry });
+        await repos.nutrition.addMeal({ day, meal_type: mealType, eaten_at, name: picked.food.name, ...amount.entry });
         done(picked.food.name, amount.entry.kcal);
       } else if (picked?.kind === "off") {
         if (offGrams.value === null) return;
         const saved = await repos.nutrition.addFood(offToFoodInput(picked.food));
         const entry = foodEntry(saved, offGrams.value, "g");
         if (!entry) return;
-        await repos.nutrition.addMeal({ day, meal_type: mealType, name: saved.name, ...entry });
+        await repos.nutrition.addMeal({ day, meal_type: mealType, eaten_at, name: saved.name, ...entry });
         done(saved.name, entry.kcal);
       }
     } else if (source === "recipe") {
@@ -158,6 +163,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       await repos.nutrition.addMeal({
         day,
         meal_type: mealType,
+        eaten_at,
         name: recipe.name,
         recipe_id: recipe.id,
         servings: servings.value,
@@ -172,6 +178,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
       await repos.nutrition.addMeal({
         day,
         meal_type: mealType,
+        eaten_at,
         name,
         kcal: quickChecks.kcal.value ?? 0,
         protein_g: quickChecks.protein.value,
@@ -229,6 +236,15 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
           </option>
         ))}
       </Select>
+      <Field
+        label={t("nutrition.add.mealTime")}
+        hint={t("nutrition.add.mealTimeHint")}
+        type="time"
+        value={timeText}
+        onChange={(e) => setTimeText(e.target.value)}
+        error={submitted && !parseMealTime(timeText).ok ? t("nutrition.add.mealTimeInvalid") : undefined}
+        className="max-w-xs"
+      />
 
       <Segmented
         label={t("nutrition.add.source")}
