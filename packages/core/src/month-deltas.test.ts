@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
-import { monthDeltas, monthWindows } from "./month-deltas";
+import { monthDeltas, monthStrength, monthWindows } from "./month-deltas";
+import type { StrengthExerciseLog, StrengthPrescription } from "./strength";
+import { strengthLoadActivities } from "./strength-load";
 import type { TrendDay } from "./trends";
 
 const run = (date: string, distanceKm: number) => ({ date, distanceKm });
@@ -85,5 +87,46 @@ describe("monthDeltaParams (#1569)", () => {
     expect(monthDeltaParams({ key: "runKm", current: 54, previous: 40, diff: 14, pct: 35 }, fmt)).toEqual({ value: "54,0", delta: "+14,0", pct: ", +35%" });
     expect(monthDeltaParams({ key: "sessions", current: 4, previous: 5, diff: -1, pct: -20 }, fmt)).toEqual({ value: "4", delta: "−1", pct: ", −20%" });
     expect(monthDeltaParams({ key: "weightKg", current: 71.4, previous: 72, diff: -0.6, pct: null }, fmt).pct).toBe("");
+  });
+});
+
+describe("monthStrength (#2194)", () => {
+  // today 2026-12-16: current 2026-12-01…12-16, previous 2026-11-01…11-16
+  const today = "2026-12-16";
+  const mod = (date: string, min = 50) => ({ date, durationS: min * 60 });
+  const jr = (date: string, min: number, sport = "run") => ({ date, durationS: min * 60, sport });
+
+  it("module sessions only: counts both months and sums training time", () => {
+    const out = monthStrength({ today, module: [mod("2026-12-02"), mod("2026-12-09"), mod("2026-11-05"), mod("2026-11-20")], journal: [jr("2026-12-04", 60)] });
+    // 2026-11-20 is after the same span of November → not counted
+    expect(out).toEqual({ sessions: 2, prevSessions: 1, trainingMinutes: 60 + 50 + 50 });
+  });
+
+  it("a day with a journal strength activity counts once (the journal entry), time too", () => {
+    const out = monthStrength({ today, module: [mod("2026-12-03", 55), mod("2026-12-10", 40)], journal: [jr("2026-12-03", 70, "strength")] });
+    expect(out).toEqual({ sessions: 2, prevSessions: 0, trainingMinutes: 70 + 40 });
+  });
+
+  it("no strength in either month → null (card unchanged)", () => {
+    expect(monthStrength({ today, module: [], journal: [jr("2026-12-04", 60), jr("2026-11-04", 60)] })).toBeNull();
+  });
+
+  it("month boundary in Warsaw time: a session logged 30 Nov 23:30 UTC belongs to 1 December", () => {
+    const rx: StrengthPrescription = {
+      id: "p1", sessionId: "s1", position: 1, exercise: "Hip thrust", catalogKey: null, repsText: "8", sets: 1, rir: "", tempo: "",
+      restText: "", loadText: "", coachComment: "", videoUrl: "", optional: false,
+    };
+    const log: StrengthExerciseLog = {
+      id: "l1", prescriptionId: "p1", athleteId: "a", status: "done", substitute: "", athleteNote: "", coachReply: "",
+      loggedAt: "2026-11-30T23:30:00Z",
+      sets: [{ id: "x", exerciseLogId: "l1", setNo: 1, side: null, repsDone: 8, distanceM: null, loadKg: 40, rir: 2, done: true }],
+    };
+    const module = strengthLoadActivities([{ session: { plannedOn: null }, items: [{ prescription: rx, log }] }]);
+    expect(module[0]?.date).toBe("2026-12-01");
+    expect(monthStrength({ today, module, journal: [] })).toMatchObject({ sessions: 1, prevSessions: 0 });
+  });
+
+  it("ignores rows without a positive duration", () => {
+    expect(monthStrength({ today, module: [mod("2026-12-02", 0)], journal: [jr("2026-12-02", Number.NaN, "strength")] })).toBeNull();
   });
 });

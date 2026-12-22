@@ -147,6 +147,19 @@ describe("athleteStore", () => {
     expect((await activeBackend(store))?.consents).toBeUndefined();
   });
 
+  it("refresh drops the cached rows of a table, so a coach's own write is visible at once", async () => {
+    const data = tables();
+    const { client, calls } = fakeClient(data);
+    const store = athleteStore(client, ATHLETE, { cacheMs: 60_000 });
+    const repo = createPlanRepo(store);
+    await repo.all();
+    data.plan_days[0]!.day = "2026-12-23";
+    expect((await repo.all())[0]?.day).toBe("2026-12-21");
+    expect(calls).toHaveLength(1);
+    store.refresh("plan_days");
+    expect((await repo.all())[0]?.day).toBe("2026-12-23");
+  });
+
   it("tables outside the coach scope stay empty and are never queried", async () => {
     const { client, calls } = fakeClient(tables());
     const store = athleteStore(client, ATHLETE);

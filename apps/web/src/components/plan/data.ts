@@ -67,9 +67,8 @@ export interface Athlete {
   level: Level;
 }
 
-/** Profil i obowiązujące strefy (tempa i tętno) na dany dzień. */
-export async function loadAthlete(today: string): Promise<Athlete> {
-  const { profile } = repos();
+/** Profil i obowiązujące strefy (tempa i tętno) na dany dzień; trener podaje repozytorium profilu podopiecznego. */
+export async function loadAthlete(today: string, profile: Repos["profile"] = repos().profile): Promise<Athlete> {
   const [row, zonesRow] = await Promise.all([profile.get(), profile.current(today)]);
   const input = athleteInputFromZones(zonesRow);
   return {

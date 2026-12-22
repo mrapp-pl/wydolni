@@ -55,18 +55,17 @@ function note(change: AdaptChange, row: PlanDayRow): string | null {
   return t(`plan.adapt.note.${change.reason}`, { date: dayLabel(change.date) }) || null;
 }
 
-/** Saves the changes (nothing for "keep"); returns how many days changed. */
+/** Saves the changes (nothing for "keep"); returns how many days changed. A plan changed meanwhile (e.g. by a coach) rejects with RowChangedError. */
 export async function applyChanges(changes: readonly AdaptChange[], rows: readonly PlanDayRow[]): Promise<number> {
   const byId = new Map(rows.map((r) => [r.id, r]));
-  let count = 0;
+  const items: { row: PlanDayRow; patch: NonNullable<ReturnType<typeof adaptChangePatch>> }[] = [];
   for (const change of changes) {
     const row = byId.get(change.id);
     if (!row || change.action === "keep") continue;
     const athlete_note = note(change, row);
     const patch = adaptChangePatch(change, row, { note: athlete_note, minimumTitle: t("plan.adapt.minimumTitle") });
-    if (!patch) continue;
-    await repos.plan.update(row.id, patch);
-    count += 1;
+    if (patch) items.push({ row, patch });
   }
-  return count;
+  if (items.length > 0) await repos.plan.applyPatches(items);
+  return items.length;
 }
