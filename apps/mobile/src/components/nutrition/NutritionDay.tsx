@@ -100,13 +100,13 @@ interface Loaded {
   week: NutritionWeek | null;
 }
 
-/** Wartość z profilu (tylko do odczytu) z przejściem do profilu — rok i wzrost wpisuje się w jednym miejscu. */
 /** "4,1 g/kg" for what has been eaten so far; undefined without a weight. */
 function perKgCaption(grams: number, weightKg: number | null): string | undefined {
   const value = gramsPerKg(grams, weightKg);
   return value === null ? undefined : t("nutrition.macros.perKg", { value: fmt(value, 1) });
 }
 
+/** Wartość z profilu (tylko do odczytu) z przejściem do profilu — rok i wzrost wpisuje się w jednym miejscu. */
 function ProfileValue({ label, value }: { label: string; value: string }) {
   const router = useRouter();
   return (

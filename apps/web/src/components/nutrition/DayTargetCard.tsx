@@ -65,13 +65,13 @@ export function ExtrasLine({ extras }: { extras: DayModel["extras"] }) {
 
 export const kindLabel = (kind: DayKind) => t(`nutrition.dayKind.${kind}`);
 
-/** Liczba kcal bez łamania linii: na wąskim ekranie mniejsza czcionka, jednostka drobniej obok. */
 /** "4,1 g/kg" for what has been eaten so far; undefined without a weight. */
 function perKgCaption(grams: number, weightKg: number | null): string | undefined {
   const value = gramsPerKg(grams, weightKg);
   return value === null ? undefined : t("nutrition.macros.perKg", { value: fmt(value, 1) });
 }
 
+/** Liczba kcal bez łamania linii: na wąskim ekranie mniejsza czcionka, jednostka drobniej obok. */
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "warn" }) {
   return (
     <div className="flex min-w-0 flex-col">

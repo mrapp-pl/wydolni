@@ -3,6 +3,7 @@
 import { isoWeekday } from "./calendar";
 import { addDays } from "./local-day";
 import { dayCompleteness } from "./nutrition-calendar";
+import { round1 } from "./round";
 
 /** One day of a week as the summary needs it. `logged` = at least one meal was entered that day. */
 export interface NutritionWeekDay {
@@ -255,7 +256,7 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
 export function gramsPerKg(grams: number, weightKg: number | null | undefined): number | null {
   if (typeof weightKg !== "number" || !Number.isFinite(weightKg) || weightKg <= 0) return null;
   if (!Number.isFinite(grams) || grams < 0) return null;
-  return Math.round((grams / weightKg) * 10) / 10;
+  return round1(grams / weightKg);
 }
 
 /** Carbohydrate periodisation needs this many finished logged days in each of the two groups. */
