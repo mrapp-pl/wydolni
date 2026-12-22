@@ -30,6 +30,7 @@ export async function loadWeekRampInfo(
     nutrition.planDaysBetween(weekStart, addDays(weekStart, 6)),
   ]);
   if (!activities || !plan) return null;
+  // No heart rate here on purpose: the planned week has only a guessed effort, so both sides must use the same basis.
   const finished = weeklyLoadTotals(
     activities.map((a) => ({ date: a.local_date, durationS: a.duration_s ?? 0, rpe: a.rpe, sport: a.sport })),
     first,
