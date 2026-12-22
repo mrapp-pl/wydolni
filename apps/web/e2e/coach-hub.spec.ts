@@ -141,10 +141,39 @@ test("coach: menu → athletes → hub sections → note on the plan → comment
   await page.goto(`/app/trener/podopieczni/${ANNA}?sekcja=plan`);
   await expect(page.getByText("Nogi ciężkie po pracy, skróciłam o 2 km.")).toBeVisible();
   const todayRow = db.plan_days!.find((d) => d.day === today) ?? db.plan_days!.find((d) => String(d.day) > today)!;
-  const noteField = page.getByLabel("Twoja notatka do dnia").nth(db.plan_days!.filter((d) => String(d.day) >= addDays(today, -7) && String(d.day) < String(todayRow.day)).length);
+  const dayIndex = db.plan_days!.filter((d) => String(d.day) >= addDays(today, -7) && String(d.day) < String(todayRow.day)).length;
+  const noteButtons = page.getByRole("button", { name: /^(Dodaj|Zmień) notatkę:/ });
+  const noteButton = noteButtons.nth(dayIndex);
+  const noteField = page.getByLabel("Twoja notatka do dnia");
+  // Closed by default: no field and no hint until the coach asks for one.
+  await expect(noteField).toHaveCount(0);
+  await expect(page.getByText("Sportowiec zobaczy ją", { exact: false })).toHaveCount(0);
+  await expect(noteButton).toHaveAttribute("aria-expanded", "false");
+  await shot(page, "05-hub-plan-notes-closed");
+  // Cancel drops the text and gives the focus back to the button.
+  await noteButton.click();
+  await expect(noteField).toBeFocused();
+  await expect(noteButton).toHaveAttribute("aria-expanded", "true");
+  await noteField.fill("Na brudno");
+  await noteField.locator("xpath=ancestor::form").getByRole("button", { name: "Anuluj" }).click();
+  await expect(noteField).toHaveCount(0);
+  await expect(noteButton).toBeFocused();
+  await noteButton.click();
+  await expect(noteField).toHaveValue("");
   await noteField.fill("Pierwsze 3 km spokojnie, potem tempo progowe. Łydka — jeśli boli, skróć.");
+  // An unsaved draft survives opening and closing another day.
+  await noteButtons.nth(dayIndex + 1).click();
+  await expect(noteField).toHaveCount(2);
+  await expect(noteField.nth(1)).toBeFocused();
+  await shot(page, "05-hub-plan-notes-open");
+  await noteField.nth(1).locator("xpath=ancestor::form").getByRole("button", { name: "Anuluj" }).click();
+  await expect(noteField).toHaveValue(/^Pierwsze 3 km spokojnie/);
   await noteField.locator("xpath=ancestor::form").getByRole("button", { name: "Zapisz notatkę" }).click();
   await expect(page.getByText("Notatka zapisana.")).toBeVisible();
+  await expect(noteField).toHaveCount(0);
+  await expect(noteButton).toBeFocused();
+  await expect(noteButton).toHaveText("Zmień notatkę");
+  await expect(page.getByText("Od trenera:")).toHaveCount(1);
   const planWrite = writes.find((w) => w.table === "plan_days");
   expect(Object.keys(planWrite?.body as object)).toEqual(["coach_note"]);
   expect(db.plan_days!.find((d) => d.id === todayRow.id)?.coach_note).toBe("Pierwsze 3 km spokojnie, potem tempo progowe. Łydka — jeśli boli, skróć.");
@@ -311,7 +340,7 @@ test("coach builds the athlete's plan: add, edit, move, delete, conflict; the at
   const sent = planWrites().length;
   await page.goto(`/app/trener/podopieczni/${BARTEK}?sekcja=plan`);
   await expect(page.getByText("Masz tylko podgląd planu.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Dodaj trening|Edytuj|Usuń|Zapisz notatkę/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Dodaj trening|Edytuj|Usuń|notatkę/ })).toHaveCount(0);
   expect(planWrites()).toHaveLength(sent);
   await shot(page, "25-coach-plan-read-only");
 
