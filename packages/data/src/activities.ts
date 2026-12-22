@@ -275,6 +275,6 @@ export async function loadActivityList(repo: Pick<ActivitiesRepo, "list">): Prom
 }
 
 /** Activity row -> input of the training-load maths in core (shared by web and phone). */
-export function toLoadActivity(a: Pick<ActivityRow, "local_date" | "duration_s" | "rpe" | "sport" | "catalog_unit_code">): LoadActivity {
-  return { date: a.local_date, durationS: a.duration_s ?? 0, rpe: a.rpe ?? null, sport: a.sport, unitCode: a.catalog_unit_code };
+export function toLoadActivity(a: Pick<ActivityRow, "local_date" | "duration_s" | "rpe" | "sport" | "catalog_unit_code" | "avg_hr">): LoadActivity {
+  return { date: a.local_date, durationS: a.duration_s ?? 0, rpe: a.rpe ?? null, sport: a.sport, unitCode: a.catalog_unit_code, avgHr: a.avg_hr ?? null };
 }

@@ -104,8 +104,8 @@ export function HubActivities({ client, store, athleteId, coachId }: { client: W
   );
 }
 
-/** "Analizy": the journal's regularity, load and week-effort cards on the athlete's activities. */
-export function HubAnalysis({ store }: { store: KeyValueStore }) {
+/** "Analizy": the journal's regularity, load and week-effort cards on the athlete's activities. `canReadHealth` = `wellness_read`. */
+export function HubAnalysis({ store, canReadHealth }: { store: KeyValueStore; canReadHealth: boolean }) {
   const { repo, rows, error, retry } = useAthleteActivities(store);
   const profile = useMemo(() => createProfileRepo(store), [store]);
   if (!rows) return <Loading text={t("coachHub.hub.loading")} error={error} onRetry={retry} />;
@@ -120,7 +120,7 @@ export function HubAnalysis({ store }: { store: KeyValueStore }) {
   return (
     <>
       <ConsistencyCard rows={rows} today={today} />
-      <LoadCard rows={rows} today={today} />
+      <LoadCard rows={rows} today={today} athlete={{ store, readResting: canReadHealth }} />
       <WeekEffortCard repo={repo} profile={profile} rows={rows} today={today} />
     </>
   );
