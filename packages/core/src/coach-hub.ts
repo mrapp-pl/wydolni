@@ -18,7 +18,7 @@ export const COACH_PERMISSIONS = [
 export type CoachPermission = (typeof COACH_PERMISSIONS)[number];
 
 /** Sections of the athlete hub, in display order. */
-export const COACH_HUB_SECTIONS = ["activities", "analysis", "plan", "health", "nutrition", "strength"] as const;
+export const COACH_HUB_SECTIONS = ["activities", "analysis", "plan", "zones", "health", "nutrition", "strength"] as const;
 export type CoachHubSection = (typeof COACH_HUB_SECTIONS)[number];
 
 const isPermission = (value: unknown): value is CoachPermission =>
@@ -36,6 +36,7 @@ const SECTION_NEEDS: Record<CoachHubSection, readonly CoachPermission[]> = {
   activities: ["activities"],
   analysis: ["activities"],
   plan: ["plan_read", "plan_write"],
+  zones: ["zones_read"],
   health: ["wellness_read"],
   nutrition: ["nutrition_read"],
   strength: ["strength_read", "strength_write"],
@@ -57,6 +58,10 @@ export const canWriteCoachNote = (permissions: readonly CoachPermission[]): bool
 
 /** Can the coach edit the strength plan (`strength_write`)? */
 export const canEditStrengthPlan = (permissions: readonly CoachPermission[]): boolean => permissions.includes("strength_write");
+
+/** Can the coach add a new version of the athlete's zones and test results (never edit or delete one)? */
+export const canAddZones = (permissions: readonly CoachPermission[]): boolean =>
+  permissions.includes("zones_read") && permissions.includes("zones_write");
 
 /** The section to open: the requested one when it is allowed, otherwise the first allowed, otherwise null. */
 export function pickCoachHubSection(requested: string | null | undefined, visible: readonly CoachHubSection[]): CoachHubSection | null {

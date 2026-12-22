@@ -187,3 +187,9 @@ export function athleteInputFromZones(row: ZonesRow | null | undefined) {
     lt2PaceSecPerKm: row.lt2_pace_s_per_km,
   };
 }
+
+/**
+ * Czy wersję stref dodał ktoś inny niż właściciel konta, czyli jego trener (`zones_write`). Własna wersja ma zawsze id
+ * właściciela; pusty autor = trener, który usunął swoje konto.
+ */
+export const isCoachVersion = (row: Pick<ZonesRow, "created_by">): boolean => row.created_by !== LOCAL_USER_ID;
