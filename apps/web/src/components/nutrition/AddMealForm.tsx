@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
-import { defaultMealTimeInput, mealTimeToIso, parseMealTime } from "@wydolni/core/eating-window";
+import { mealTimeToIso, parseMealTime } from "@wydolni/core/eating-window";
 import { TEMPLATE_SCALE_STEPS, scaleTemplateItems, templateTotals } from "@wydolni/core/meal-template";
+import { mealTimeFieldState, usualMealTime } from "@wydolni/core/meal-time";
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
@@ -46,7 +47,14 @@ type Picked = { kind: "food"; food: Food } | { kind: "off"; food: OffFood } | nu
 export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }: Props) {
   const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
   const [typeTouched, setTypeTouched] = useState(false);
-  const [timeText, setTimeText] = useState(() => defaultMealTimeInput(data.day, new Date()));
+  // "Godzina": null = not touched (now for today, the usual time of the type for another day), "" = "Bez godziny".
+  const [timeEdit, setTimeEdit] = useState<string | null>(null);
+  const [samples, setSamples] = useState<readonly MealTimeSample<MealType>[]>([]);
+  const timeState = () => mealTimeFieldState({ day: data.day, edited: timeEdit, usual: usualMealTime(samples, mealType) });
+  const time = timeState();
+  const isToday = mealTimeFieldState({ day: data.day, edited: null }).source === "now";
+  /** Eating time at the moment of saving (an untouched field on today means "now", not when the form was opened). */
+  const eatenAt = () => mealTimeToIso(data.day, timeState().text);
   const [templateScale, setTemplateScale] = useState(1);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -77,7 +85,11 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   // Default type learned from the user's own last 30 days; never overrides a choice made in the form.
   useEffect(() => {
     let active = true;
-    void repos.nutrition.mealTimeSamples(data.day).then((samples) => active && !typeTouched && setMealType(defaultMealType(samples)));
+    void repos.nutrition.mealTimeSamples(data.day).then((loaded) => {
+      if (!active) return;
+      setSamples(loaded);
+      if (!typeTouched) setMealType(defaultMealType(loaded));
+    });
     return () => {
       active = false;
     };
@@ -140,9 +152,8 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
 
   async function persist() {
     const day = data.day;
-    const time = parseMealTime(timeText);
-    if (!time.ok) return;
-    const eaten_at = mealTimeToIso(day, timeText);
+    if (!parseMealTime(timeState().text).ok) return;
+    const eaten_at = eatenAt();
     // Panel „Opis lub zdjęcie” zapisuje sam (po zatwierdzeniu listy); Enter w jego polach nie dodaje posiłku.
     if (source === "ai" || source === "line" || source === "plate") return;
     if (source === "search") {
@@ -190,7 +201,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   }
 
   async function applyTemplate(id: string, name: string) {
-    await repos.nutrition.applyTemplate(id, data.day, mealType, templateScale);
+    await repos.nutrition.applyTemplate(id, data.day, mealType, templateScale, eatenAt());
     setStatus(t("nutrition.add.templateAdded", { name }));
     onSaved();
   }
@@ -236,15 +247,26 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
           </option>
         ))}
       </Select>
-      <Field
-        label={t("nutrition.add.mealTime")}
-        hint={t("nutrition.add.mealTimeHint")}
-        type="time"
-        value={timeText}
-        onChange={(e) => setTimeText(e.target.value)}
-        error={submitted && !parseMealTime(timeText).ok ? t("nutrition.add.mealTimeInvalid") : undefined}
-        className="max-w-xs"
-      />
+      <div className="flex max-w-xs flex-col gap-2">
+        <Field
+          label={t("nutrition.add.mealTime")}
+          hint={t(time.source === "usual" ? "nutrition.add.mealTimeUsual" : "nutrition.add.mealTimeHint")}
+          type="time"
+          value={time.text}
+          onChange={(e) => setTimeEdit(e.target.value)}
+          error={submitted && !parseMealTime(time.text).ok ? t("nutrition.add.mealTimeInvalid") : undefined}
+        />
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("nutrition.add.mealTimeShortcuts")}>
+          {isToday ? (
+            <Button variant="secondary" size="sm" onClick={() => setTimeEdit(null)} aria-pressed={time.source === "now"}>
+              {t("nutrition.add.mealTimeNow")}
+            </Button>
+          ) : null}
+          <Button variant="secondary" size="sm" onClick={() => setTimeEdit("")} aria-pressed={time.text === ""}>
+            {t("nutrition.add.mealTimeNone")}
+          </Button>
+        </div>
+      </div>
 
       <Segmented
         label={t("nutrition.add.source")}
@@ -259,13 +281,13 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
 
       {source === "ai" && aiEnabled ? (
         <ConsentGate purpose="ai_features">
-          <AiMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} />
+          <AiMealPanel data={data} repos={repos} mealType={mealType} eatenAt={eatenAt} onSaved={onSaved} />
         </ConsentGate>
       ) : null}
 
-      {source === "line" ? <LineMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} /> : null}
+      {source === "line" ? <LineMealPanel data={data} repos={repos} mealType={mealType} eatenAt={eatenAt} onSaved={onSaved} /> : null}
 
-      {source === "plate" ? <PlateMealPanel data={data} repos={repos} mealType={mealType} onSaved={onSaved} /> : null}
+      {source === "plate" ? <PlateMealPanel data={data} repos={repos} mealType={mealType} eatenAt={eatenAt} onSaved={onSaved} /> : null}
 
       {source === "search" ? (
         picked ? (

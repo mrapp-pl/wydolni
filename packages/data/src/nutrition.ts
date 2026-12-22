@@ -5,6 +5,8 @@
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
+import { mealTimeOnDay } from "@wydolni/core/eating-window";
+import { copiedMealTime } from "@wydolni/core/meal-time";
 import { normalizeBarcode } from "@wydolni/core/own-food";
 import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import { FREQUENT_FOOD, foodUsageCounts } from "@wydolni/core/food-search-rank";
@@ -89,6 +91,15 @@ export interface MealInput {
   note?: string | null;
   /** czas zjedzenia (ISO UTC, z `mealTimeToIso`); null = bez godziny; brak pola przy edycji zostawia zapisaną godzinę (#2199) */
   eaten_at?: string | null;
+}
+
+export interface CopyMealsOptions {
+  /** only this meal type; none = the whole day */
+  fromType?: MealType | null;
+  /** another meal type on the target day */
+  toType?: MealType | null;
+  /** eating time of the copies (ISO UTC); none = the source's clock time moved to the target day */
+  eatenAt?: string | null;
 }
 
 /** Pozycja szablonu posiłku = posiłek bez dnia, pory i godziny (migawka wartości z chwili zapisu szablonu). */
@@ -368,17 +379,18 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     /**
      * Kopiuje posiłki z innego dnia (np. z wczoraj): cały dzień albo jedną porę (`fromType`), opcjonalnie
      * do innej pory (`toType`). Wartości to te same migawki co w oryginale. Zwraca liczbę skopiowanych wpisów.
+     * A copy keeps the source's Warsaw clock time on the target day (#2208), unless `eatenAt` sets one (#2239: "now").
      */
-    async copyMeals(fromDay: string, toDay: string, options: { fromType?: MealType | null; toType?: MealType | null } = {}) {
+    async copyMeals(fromDay: string, toDay: string, options: CopyMealsOptions = {}) {
       return (await this.copyMealsTracked(fromDay, toDay, options)).length;
     },
 
     /** Jak `copyMeals`, ale zwraca identyfikatory nowych wpisów (żeby dało się cofnąć dokładnie tę kopię). */
-    async copyMealsTracked(fromDay: string, toDay: string, options: { fromType?: MealType | null; toType?: MealType | null } = {}) {
+    async copyMealsTracked(fromDay: string, toDay: string, options: CopyMealsOptions = {}) {
       const source = await meals.list((m) => mine(m) && m.day === fromDay && (!options.fromType || m.meal_type === options.fromType));
       const ids: string[] = [];
       for (const m of source) {
-        const row = await meals.insert(mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type }));
+        const row = await meals.insert(mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type, eaten_at: options.eatenAt ?? copiedMealTime(fromDay, toDay, m.eaten_at) }));
         ids.push(row.id);
       }
       return ids;
@@ -400,11 +412,11 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       for (const id of ids) await meals.remove(id);
     },
 
-    /** Own meals of the 30 days up to `day` as (type, time) samples; feeds `learnedMealTypeForHour`. Nothing is stored. */
+    /** Own meals of the 30 days up to `day` as (type, time) samples; feeds `learnedMealTypeForHour` and `usualMealTime`. Nothing is stored. */
     async mealTimeSamples(day: string): Promise<MealTimeSample<Meal["meal_type"]>[]> {
       const from = addDays(day, -30);
       const rows = await meals.list((r) => mine(r) && r.day >= from && r.day <= day);
-      return rows.map((r) => ({ meal_type: r.meal_type, at: r.eaten_at ?? r.created_at }));
+      return rows.map((r) => ({ meal_type: r.meal_type, at: r.eaten_at ?? r.created_at, minutes: mealTimeOnDay(r.day, r)?.minutes ?? null }));
     },
 
     /** Ostatnio zapisane pory posiłków (z 14 dni przed `day`) — podpowiedź „jak ostatnio”. */
@@ -486,18 +498,21 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     },
 
     /** Dodaje pozycje szablonu do dnia (do pory szablonu albo wskazanej); zwraca liczbę dodanych wpisów. */
-    async applyTemplate(id: string, day: string, mealType?: MealType | null, scale = 1) {
-      return (await this.applyTemplateTracked(id, day, mealType, scale)).length;
+    async applyTemplate(id: string, day: string, mealType?: MealType | null, scale = 1, eatenAt: string | null = null) {
+      return (await this.applyTemplateTracked(id, day, mealType, scale, eatenAt)).length;
     },
 
-    /** Like `applyTemplate`, but returns the ids of the new entries so exactly this application can be undone. */
-    async applyTemplateTracked(id: string, day: string, mealType?: MealType | null, scale = 1) {
+    /**
+     * Like `applyTemplate`, but returns the ids of the new entries so exactly this application can be undone.
+     * `eatenAt` = when it was eaten (#2239; the callers pass now for today); none = without a time.
+     */
+    async applyTemplateTracked(id: string, day: string, mealType?: MealType | null, scale = 1, eatenAt: string | null = null) {
       const template = await templates.get(id);
       if (!template) return [];
       const items = scaleTemplateItems(parseTemplateItems(template.items), scale);
       const type = mealType ?? template.meal_type ?? "snack";
       const ids: string[] = [];
-      for (const item of items) ids.push((await meals.insert(mealRow({ ...item, day, meal_type: type }))).id);
+      for (const item of items) ids.push((await meals.insert(mealRow({ ...item, day, meal_type: type, eaten_at: eatenAt }))).id);
       return ids;
     },
 

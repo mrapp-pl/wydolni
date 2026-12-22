@@ -91,7 +91,7 @@ describe("meal time field (#2199)", () => {
     expect((await loadWeekSummary(plain, memoryStore(), input("2026-11-05"), false)).eatingWindow).toBeNull();
   });
 
-  it("an edit without a time keeps the stored one, an edit with a time or null changes it; copies carry no time", async () => {
+  it("an edit without a time keeps the stored one, an edit with a time or null changes it; copies keep the clock time (#2208)", async () => {
     const repo = createNutritionRepo(memoryStore());
     const day = "2026-11-02";
     const eaten = mealTimeToIso(day, "07:30");
@@ -104,7 +104,7 @@ describe("meal time field (#2199)", () => {
     expect((await repo.mealsForDay(day))[0]!.eaten_at).toBeNull();
     await repo.updateMeal(meal.id, { day, meal_type: "breakfast", name: "Owsianka", kcal: 500, eaten_at: eaten });
     await repo.copyMeals(day, "2026-11-03");
-    expect((await repo.mealsForDay("2026-11-03"))[0]!.eaten_at).toBeNull();
+    expect((await repo.mealsForDay("2026-11-03"))[0]!.eaten_at).toBe(mealTimeToIso("2026-11-03", "07:30"));
   });
 });
 

@@ -371,6 +371,7 @@ export async function logResolvedLineItems(
   day: string,
   mealType: MealType,
   items: readonly ResolvedLineItem[],
+  eatenAt: string | null = null,
 ): Promise<string[]> {
   const ids: string[] = [];
   try {
@@ -379,7 +380,7 @@ export async function logResolvedLineItems(
       if (!food) continue;
       const entry = foodEntry(food, resolved.grams, "g");
       if (!entry) continue;
-      const row = await repo.addMeal({ day, meal_type: mealType, name: food.name, ...entry });
+      const row = await repo.addMeal({ day, meal_type: mealType, eaten_at: eatenAt, name: food.name, ...entry });
       ids.push(row.id);
     }
   } catch (error) {

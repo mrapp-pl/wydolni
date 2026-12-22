@@ -1,3 +1,4 @@
+import { eatenNowIso } from "@wydolni/core/meal-time";
 import { describe, expect, it } from "vitest";
 import { LOCAL_USER_ID } from "./index";
 import { localCollection } from "./collection";
@@ -113,6 +114,45 @@ describe("Żywienie+ w repozytorium", () => {
     await repo.removeMeals(ids);
     expect((await repo.mealsForDay("2026-03-29")).map((m) => m.name)).toEqual(["Zupa"]);
     expect(await repo.mealsForDay("2026-03-28")).toHaveLength(1);
+  });
+
+  it("a copy keeps the Warsaw clock time across the DST change; undo removes only the copies (#2208, #2192)", async () => {
+    const { repo } = setup();
+    await repo.addMeal({ day: "2026-03-28", meal_type: "breakfast", name: "Owsianka", kcal: 400, eaten_at: "2026-03-28T06:30:00.000Z" }); // 07:30 CET
+    await repo.addMeal({ day: "2026-03-28", meal_type: "snack", name: "Jabłko", kcal: 80 });
+    const ids = await repo.copyMealsTracked("2026-03-28", "2026-03-29");
+    expect((await repo.mealsForDay("2026-03-29")).map((m) => [m.name, m.eaten_at])).toEqual([
+      ["Owsianka", "2026-03-29T05:30:00.000Z"], // 07:30 CEST
+      ["Jabłko", null],
+    ]);
+    await repo.addMeal({ day: "2026-03-29", meal_type: "lunch", name: "Zupa", kcal: 300 }); // added before the undo
+    await repo.removeMeals(ids);
+    expect((await repo.mealsForDay("2026-03-29")).map((m) => m.name)).toEqual(["Zupa"]);
+  });
+
+  it("one-tap adds take the given eating time: template and 'Jak ostatnio' (#2239)", async () => {
+    const { repo } = setup();
+    const { mealToItem } = await import("./nutrition");
+    await repo.addMeal({ day: "2026-12-15", meal_type: "breakfast", name: "Owsianka", kcal: 400, eaten_at: "2026-12-15T06:30:00.000Z" });
+    const tpl = await repo.saveTemplate("Śniadanie", "breakfast", (await repo.mealsForDay("2026-12-15")).map(mealToItem));
+    const now = new Date("2026-12-16T08:20:00Z");
+    const add = (day: string) => repo.applyTemplateTracked(tpl.id, day, null, 1, eatenNowIso(day, now));
+    const today = await add("2026-12-16");
+    await add("2026-12-14");
+    expect((await repo.mealsForDay("2026-12-16")).map((m) => m.eaten_at)).toEqual(["2026-12-16T08:20:00.000Z"]);
+    expect((await repo.mealsForDay("2026-12-14")).map((m) => m.eaten_at)).toEqual([null]);
+    await repo.removeMeals(today);
+    await repo.copyMealsTracked("2026-12-15", "2026-12-16", { fromType: "breakfast", eatenAt: eatenNowIso("2026-12-16", now) });
+    expect((await repo.mealsForDay("2026-12-16")).map((m) => m.eaten_at)).toEqual(["2026-12-16T08:20:00.000Z"]);
+  });
+
+  it("mealTimeSamples: minutes on the meal's own day; the save time of a back-filled meal does not count (#2206)", async () => {
+    let seq = 0;
+    const repo = createNutritionRepo(memoryStore(), { now: () => new Date("2026-12-10T20:00:00Z"), newId: () => `id-${seq++}` }); // all saved 10.12, 21:00
+    await repo.addMeal({ day: "2026-12-08", meal_type: "breakfast", name: "A", kcal: 1, eaten_at: "2026-12-08T06:30:00.000Z" });
+    await repo.addMeal({ day: "2026-12-09", meal_type: "breakfast", name: "B", kcal: 1 });
+    await repo.addMeal({ day: "2026-12-10", meal_type: "dinner", name: "C", kcal: 1 });
+    expect((await repo.mealTimeSamples("2026-12-10")).map((x) => x.minutes)).toEqual([450, null, 21 * 60]);
   });
 
   it("ostatnie produkty: najnowsze najpierw, bez powtórzeń i usuniętych", async () => {
