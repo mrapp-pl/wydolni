@@ -6,6 +6,7 @@ import { mealToItem, type Meal } from "@wydolni/data/nutrition";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
 import type { Repos } from "./model";
@@ -25,6 +26,7 @@ export function MealTimeQuickForm({ meal, repos, onSaved, onCancel }: Props) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (eatenAt === null) return;
     await run(async () => {
       await repos.nutrition.updateMeal(meal.id, { ...mealToItem(meal), day: meal.day, meal_type: meal.meal_type, eaten_at: eatenAt });
