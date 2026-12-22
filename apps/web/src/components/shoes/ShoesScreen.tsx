@@ -248,6 +248,7 @@ function ShoeItem({ shoe, repo, fromJournal, today, onSaved }: { shoe: Shoe & { 
         <p className="text-sm text-muted">
           {[
             summary.activityDistanceM > 0 ? t("shoes.fromJournal", { value: km(summary.activityDistanceM) }) : null,
+            summary.climbPerKm !== null ? t("shoes.climbPerKm", { value: fmt(summary.climbPerKm, 0) }) : null,
             shoe.purchased_on ? t("shoes.purchased", { date: dayLabel(shoe.purchased_on, { day: "numeric", month: "short", year: "numeric" }) }) : null,
             shoe.retired_on ? t("shoes.retiredOn", { date: dayLabel(shoe.retired_on, { day: "numeric", month: "short", year: "numeric" }) }) : null,
           ]

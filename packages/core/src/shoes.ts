@@ -3,6 +3,7 @@
 
 import { addDays, isIsoDate } from "./calendar";
 import { getUnit } from "./catalog";
+import { averageClimbPerKm } from "./climb";
 
 export const SHOE_DEFAULTS = {
   /** domyślny limit przebiegu (km) — jak `shoes.limit_distance_m` w bazie */
@@ -23,6 +24,9 @@ export interface ShoeLike {
 export interface ShoeActivity {
   shoe_id: string | null;
   distance_m: number | null;
+  elevation_gain_m?: number | null;
+  sport?: string;
+  source?: string;
 }
 
 export type ShoeWear = "ok" | "soon" | "replace" | "retired";
@@ -54,9 +58,11 @@ export interface ShoeSummary {
   /** przebieg / limit (0…, może przekroczyć 1) */
   progress: number;
   wear: ShoeWear;
+  /** średnio m w górę na km z treningów w tej parze (`averageClimbPerKm`, bez Stravy); null, gdy za mało danych */
+  climbPerKm: number | null;
 }
 
-export function shoeSummary(shoe: ShoeLike, activityDistanceM = 0): ShoeSummary {
+export function shoeSummary(shoe: ShoeLike, activityDistanceM = 0, climbPerKm: number | null = null): ShoeSummary {
   const nonNegative = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
   const activity = nonNegative(activityDistanceM);
   const distanceM = nonNegative(shoe.initial_distance_m) + activity;
@@ -67,13 +73,15 @@ export function shoeSummary(shoe: ShoeLike, activityDistanceM = 0): ShoeSummary 
     remainingM: Math.max(0, limit - distanceM),
     progress: distanceM / limit,
     wear: shoeWear(distanceM, limit, shoe.status),
+    climbPerKm,
   };
 }
 
-/** Podsumowanie wszystkich butów naraz (jedno przejście po aktywnościach). */
+/** Podsumowanie wszystkich butów naraz (przebieg i teren). */
 export function summarizeShoes<T extends ShoeLike>(shoes: T[], activities: ShoeActivity[] = []): (T & { summary: ShoeSummary })[] {
   const byShoe = activityDistanceByShoe(activities);
-  return shoes.map((s) => ({ ...s, summary: shoeSummary(s, byShoe.get(s.id) ?? 0) }));
+  const climbOf = (id: string) => averageClimbPerKm(activities.filter((a) => a.shoe_id === id && a.source !== "strava"));
+  return shoes.map((s) => ({ ...s, summary: shoeSummary(s, byShoe.get(s.id) ?? 0, climbOf(s.id)) }));
 }
 
 /** Aktywność z dziennika potrzebna do podpowiedzi butów. */

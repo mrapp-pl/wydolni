@@ -147,7 +147,7 @@ export function ShoesList() {
           <Bar value={s.summary.progress} tone={s.summary.wear === "replace" ? "bad" : s.summary.wear === "soon" ? "warn" : "ok"} />
           {s.summary.activityDistanceM > 0 ? (
             <AppText variant="caption" tone="muted">
-              {t("shoes.fromJournal", { value: km(s.summary.activityDistanceM) })}
+              {[t("shoes.fromJournal", { value: km(s.summary.activityDistanceM) }), s.summary.climbPerKm !== null ? t("shoes.climbPerKm", { value: fmt(s.summary.climbPerKm, 0) }) : null].filter(Boolean).join(" · ")}
             </AppText>
           ) : null}
         </Card>

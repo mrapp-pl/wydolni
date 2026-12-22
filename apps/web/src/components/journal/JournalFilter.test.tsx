@@ -30,3 +30,16 @@ describe("JournalFilter", () => {
     expect(without).not.toContain('type="search"');
   });
 });
+
+describe("JournalFilter hilly chip (#2221)", () => {
+  const noop = () => {};
+  const base = { sports: ["run"] as const, sport: null, period: "all" as const, shown: 5, onSport: noop, onPeriod: noop };
+
+  it("is a toggle that names its threshold", () => {
+    expect(renderToStaticMarkup(<JournalFilter {...base} hilly onHilly={noop} />)).toMatch(/aria-pressed="true"[^>]*>Pagórkowate \(od 15 m\/km\)/);
+    expect(renderToStaticMarkup(<JournalFilter {...base} onHilly={noop} />)).toMatch(/aria-pressed="false"[^>]*>Pagórkowate/);
+  });
+  it("is hidden when the journal has no hilly training", () => {
+    expect(renderToStaticMarkup(<JournalFilter {...base} />)).not.toContain("Pagórkowate");
+  });
+});
