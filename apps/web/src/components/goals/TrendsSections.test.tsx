@@ -56,6 +56,6 @@ describe("Trends sections (#2168)", () => {
     // the week notes open the page, charts close it
     expect(src.indexOf('data-testid="week-observations"')).toBeGreaterThan(at[0]!);
     expect(src.indexOf('data-testid="week-observations"')).toBeLessThan(at[1]!);
-    expect(src.indexOf("charts.map(")).toBeGreaterThan(at.at(-1)!);
+    expect(src.indexOf("{charts.filter(")).toBeGreaterThan(at.at(-1)!);
   });
 });
