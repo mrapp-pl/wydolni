@@ -13,6 +13,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseCoachPermissions, type CoachPermission } from "@wydolni/core/coach-hub";
 import type { BaseRow, Collection } from "./collection";
+import { LOCAL_USER_ID } from "./index";
 import type { CollectionBackend } from "./remote";
 import { withRemote } from "./remote";
 import { memoryStore, type KeyValueStore } from "./store";
@@ -35,7 +36,7 @@ export async function listCoachAthletes(client: WydolniClient, coachId: string):
   if (error) return coachErrorResult(error);
   const links = (data ?? []) as { id: string; athlete_id: string; permissions: unknown }[];
   if (links.length === 0) return { ok: true, data: [] };
-  const { data: profiles, error: profileError } = await db.from("profiles").select("id, display_name").in("id", links.map((l) => l.athlete_id));
+  const { data: profiles, error: profileError } = await db.from("linked_profiles").select("id, display_name").in("id", links.map((l) => l.athlete_id));
   if (profileError) return coachErrorResult(profileError);
   const names = new Map(((profiles ?? []) as { id: string; display_name: string | null }[]).map((p) => [p.id, p.display_name ?? ""]));
   return {
@@ -104,6 +105,28 @@ function readOnly<T extends BaseRow>(table: string, inner: Collection<T>): Colle
   };
 }
 
+/**
+ * The athlete's profile for the coach: name and level only (`linked_profiles`), under the id the repositories use for
+ * "me". The rest of the profile (birth year, height, goal, bio) stays with the athlete.
+ */
+function linkedProfile<T extends BaseRow>(client: WydolniClient, athleteId: string): Collection<T> {
+  const db = client as unknown as SupabaseClient;
+  const read = async (): Promise<T[]> => {
+    const { data, error } = await db.from("linked_profiles").select("id, display_name, level").eq("id", athleteId).maybeSingle();
+    if (error) throw new Error(`linked_profiles: ${error.code ?? "error"}`);
+    return data ? [{ ...(data as object), id: LOCAL_USER_ID } as unknown as T] : [];
+  };
+  return {
+    list: async (where) => (await read()).filter((row) => !where || where(row)),
+    get: async (id) => (await read()).find((row) => row.id === id) ?? null,
+    exportAll: read,
+    insert: () => readOnlyError("profiles"),
+    update: () => readOnlyError("profiles"),
+    remove: () => readOnlyError("profiles"),
+    clear: () => readOnlyError("profiles"),
+  };
+}
+
 export interface AthleteStoreOptions {
   /** How long (ms) a full table read is reused; the coach view never writes through this store. Default 60 s. */
   cacheMs?: number;
@@ -128,7 +151,10 @@ export function athleteStore(client: WydolniClient, athleteId: string, options: 
       if (!isReadable(name)) return null;
       let collection = collections.get(name);
       if (!collection) {
-        collection = readOnly(name, supabaseCollection<BaseRow>(client, name, { userId: athleteId, cacheMs: options.cacheMs ?? 60_000 }));
+        collection =
+          name === "profiles"
+            ? linkedProfile<BaseRow>(client, athleteId)
+            : readOnly(name, supabaseCollection<BaseRow>(client, name, { userId: athleteId, cacheMs: options.cacheMs ?? 60_000 }));
         collections.set(name, collection);
       }
       return collection as unknown as Collection<T>;

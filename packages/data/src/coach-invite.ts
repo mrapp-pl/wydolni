@@ -254,8 +254,8 @@ export function createCoachInviteRepo(client: WydolniClient): CoachInviteRepo {
         const coachIds = [...new Set(rows.map((r) => r.coach_id).filter((id): id is string => typeof id === "string"))];
         const names = new Map<string, string>();
         if (coachIds.length > 0) {
-          // Imię trenera widać tylko przy aktywnym połączeniu (RLS profiles: is_linked_with); brak = sam adres.
-          const { data: profiles } = await client.from("profiles").select("id, display_name").in("id", coachIds);
+          // Imię trenera widać tylko przy aktywnym połączeniu (widok linked_profiles); brak = sam adres.
+          const { data: profiles } = await client.from("linked_profiles").select("id, display_name").in("id", coachIds);
           for (const p of (profiles ?? []) as { id: string; display_name: string | null }[]) {
             if (p.display_name?.trim()) names.set(p.id, p.display_name.trim());
           }
