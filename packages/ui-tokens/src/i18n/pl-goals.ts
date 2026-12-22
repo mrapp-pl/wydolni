@@ -207,7 +207,6 @@ export const plGoals = {
         lower: "W stosunku do tętna biegasz o ok. {pct}% wolniej niż na początku tych 8 tygodni.",
         similar: "W stosunku do tętna biegasz podobnie szybko jak na początku tych 8 tygodni.",
         basis: "Porównanie pierwszych i ostatnich 3 tygodni z biegami; liczba spokojnych biegów z tętnem w 8 tygodniach: {count}.",
-        bars: "Prędkość na uderzenie serca, tydzień po tygodniu",
         note: "Bez biegów krótszych niż 20 minut, bieżni i trailu. Upał, podbiegi i zmęczenie też zmieniają tempo i tętno. To opis Twoich biegów, nie ocena.",
       },
       cadence: {
@@ -409,6 +408,7 @@ export const plGoals = {
     },
     insights: "Zależności w Twoich danych",
     empty: "Trendy pokażą się, gdy zapiszesz pierwsze dane — wagę, kroki, sen albo samopoczucie. Wystarczy kilka dni.",
+    emptyWellness: "Waga, sen, kroki i samopoczucie pokażą się tutaj po pierwszych wpisach z wybranego okresu.",
     emptyAction: "Wpisz dane na dziś",
     week: {
       title: "Ten tydzień",

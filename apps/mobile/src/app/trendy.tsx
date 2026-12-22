@@ -496,7 +496,7 @@ function TrendsScreen() {
         </>
       ) : (
         <Card>
-          <EmptyState icon="trends" text={t("goals.trends.empty")} action={<Button label={t("goals.trends.emptyAction")} onPress={() => router.push("/")} />} />
+          <EmptyState icon="trends" text={t("goals.trends.emptyWellness")} action={<Button label={t("goals.trends.emptyAction")} onPress={() => router.push("/")} />} />
         </Card>
       )}
       {runningOn ? <TextLink label={t("journal.year.open")} onPress={() => router.push("/rok")} /> : null}

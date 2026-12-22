@@ -591,7 +591,7 @@ export function TrendsScreen() {
         </>
       ) : (
         <Card>
-          <EmptyState icon="trends" text={t("goals.trends.empty")} action={<ButtonLink href="/app" size="sm">{t("goals.trends.emptyAction")}</ButtonLink>} />
+          <EmptyState icon="trends" text={t("goals.trends.emptyWellness")} action={<ButtonLink href="/app" size="sm">{t("goals.trends.emptyAction")}</ButtonLink>} />
         </Card>
       )}
       <GoalsFootnote />

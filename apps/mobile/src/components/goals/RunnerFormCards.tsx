@@ -6,7 +6,6 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { WeekBars } from "./WeekBars";
 
 const measured = (m: EasyRunsMeasured) => ({ pace: formatPace(m.paceSecPerKm), hr: m.heartRateBpm, count: m.runs });
 
@@ -22,7 +21,6 @@ function EasyRunsTrendCard({ efficiency, cadence }: Pick<RunnerForm, "efficiency
           <AppText variant="label">{t("goals.trends.form.efficiency.first", measured(efficiency.first))}</AppText>
           <AppText variant="label">{t("goals.trends.form.efficiency.last", measured(efficiency.last))}</AppText>
           <AppText>{t(`goals.trends.form.efficiency.${efficiency.kind}`, { pct: Math.abs(efficiency.changePercent) })}</AppText>
-          <WeekBars values={efficiency.weeks.map((w) => w.ef)} label={t("goals.trends.form.efficiency.bars")} />
         </>
       ) : null}
       {cadence ? <AppText>{t(`goals.trends.form.cadence.${cadenceKind}`, { spm: cadence.currentSpm, n: Math.abs(cadence.change) })}</AppText> : null}
