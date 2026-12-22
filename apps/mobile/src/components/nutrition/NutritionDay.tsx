@@ -570,7 +570,7 @@ export function NutritionDay() {
 
       {data.health ? <WellnessDayCard key={day} day={day} row={data.wellness.find((w) => w.day === day) ?? null} repo={repos.wellness} onSaved={reload} /> : null}
 
-      <WeekCard key={day} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
+      <WeekCard key={`week-${day}`} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
 
       <Disclosure label={t("nutrition.moreTitle")} hint={t("nutrition.moreHint")} testID="nutrition-more">
         {data.settings && editingSettings ? (
