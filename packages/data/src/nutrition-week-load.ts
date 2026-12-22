@@ -183,6 +183,7 @@ export async function loadWeekSummary(
   const pending = summaryPending(days.filter((d) => d.logged).length, days.filter((d) => d.logged && d.open !== true).length);
   const mealGap = await loadMealGap(nutrition, data, goal, to < today ? to : addDays(today, -1));
   return { week: from, mealGap, value, observations, water, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: value === null && pending.kind === "more" ? pending.n : 0, summaryTomorrow: pending.kind === "tomorrow", coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, carbsByDayType: carbsPerKgByDayType(days, weightKg), eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };
+}
 
 /**
  * Days for `mealGapObservation`: the `MEAL_GAP_RULES.windowDays` finished days ending `last`, each with its own target
