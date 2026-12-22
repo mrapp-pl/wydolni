@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { todayLocal } from "@wydolni/core/calendar";
@@ -27,6 +27,13 @@ import { Stat } from "@/components/ui/Stat";
 const monthName = (m: number) => t(`plan.monthName.m${m}` as MessageKey);
 /** Whole number with a sign: "+120", "−8". */
 const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v), 0)}`;
+
+/** Always half of the row, so a long comparison under a number wraps instead of breaking the two columns (320 px). */
+const Tile = (props: ComponentProps<typeof Stat>) => (
+  <View style={{ width: "50%" }}>
+    <Stat {...props} />
+  </View>
+);
 
 /** „Twój rok” na telefonie: tylko do odczytu, prywatne, bez udostępniania. Liczby z `@wydolni/core/year-review` (bez Stravy). */
 export default function YearRoute() {
@@ -74,13 +81,12 @@ export default function YearRoute() {
               </AppText>
             ) : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: space.md }}>
-              <Stat grid label={t("journal.year.runs")} value={String(r.runs)} />
-              <Stat grid label={t("journal.year.hours")} value={fmt(r.hours, 0)} />
-              <Stat grid label={t("journal.year.activeDays")} value={String(r.activeDays)} />
-              <Stat grid label={t("journal.year.streak")} value={String(r.longestWeekStreak)} />
+              <Tile label={t("journal.year.runs")} value={String(r.runs)} />
+              <Tile label={t("journal.year.hours")} value={fmt(r.hours, 0)} />
+              <Tile label={t("journal.year.activeDays")} value={String(r.activeDays)} />
+              <Tile label={t("journal.year.streak")} value={String(r.longestWeekStreak)} />
               {r.longestRun ? (
-                <Stat
-                  grid
+                <Tile
                   label={t("journal.year.longest")}
                   value={formatKm(r.longestRun.km)}
                   unit="km"
@@ -88,18 +94,16 @@ export default function YearRoute() {
                   onPress={r.longestRun.id ? openRun(r.longestRun.id) : undefined}
                 />
               ) : null}
-              {r.bestMonth ? <Stat grid label={t("journal.year.bestMonth")} value={monthName(r.bestMonth.month)} /> : null}
+              {r.bestMonth ? <Tile label={t("journal.year.bestMonth")} value={monthName(r.bestMonth.month)} /> : null}
               {r.elevationM > 0 ? (
-                <Stat
-                  grid
+                <Tile
                   label={t("journal.year.elevation")}
                   value={fmt(r.elevationM, 0)}
                   hint={r.previousElevationM === null ? undefined : t("journal.year.climbVsPrevious", { delta: signed(r.elevationM - r.previousElevationM), year: year - 1 })}
                 />
               ) : null}
               {r.biggestClimb ? (
-                <Stat
-                  grid
+                <Tile
                   label={t("journal.year.biggestClimb")}
                   value={fmt(r.biggestClimb.gainM, 0)}
                   unit="m"
