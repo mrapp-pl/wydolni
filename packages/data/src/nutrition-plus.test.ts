@@ -1,4 +1,4 @@
-import { eatenNowIso } from "@wydolni/core/meal-time";
+import { eatenNowIso, usualMealTime } from "@wydolni/core/meal-time";
 import { describe, expect, it } from "vitest";
 import { LOCAL_USER_ID } from "./index";
 import { localCollection } from "./collection";
@@ -146,13 +146,27 @@ describe("Żywienie+ w repozytorium", () => {
     expect((await repo.mealsForDay("2026-12-16")).map((m) => m.eaten_at)).toEqual(["2026-12-16T08:20:00.000Z"]);
   });
 
-  it("mealTimeSamples: minutes on the meal's own day; the save time of a back-filled meal does not count (#2206)", async () => {
+  it("mealTimeSamples: minutes only from a real eating time, never from the save time (#2206)", async () => {
     let seq = 0;
     const repo = createNutritionRepo(memoryStore(), { now: () => new Date("2026-12-10T20:00:00Z"), newId: () => `id-${seq++}` }); // all saved 10.12, 21:00
     await repo.addMeal({ day: "2026-12-08", meal_type: "breakfast", name: "A", kcal: 1, eaten_at: "2026-12-08T06:30:00.000Z" });
     await repo.addMeal({ day: "2026-12-09", meal_type: "breakfast", name: "B", kcal: 1 });
     await repo.addMeal({ day: "2026-12-10", meal_type: "dinner", name: "C", kcal: 1 });
-    expect((await repo.mealTimeSamples("2026-12-10")).map((x) => x.minutes)).toEqual([450, null, 21 * 60]);
+    expect((await repo.mealTimeSamples("2026-12-10")).map((x) => x.minutes)).toEqual([450, null, null]);
+  });
+
+  it("three breakfasts logged at 21:00 on their own day without a time suggest nothing; real times do (#2206)", async () => {
+    let now = "";
+    const repo = createNutritionRepo(memoryStore(), { now: () => new Date(now) });
+    for (const day of ["2026-12-07", "2026-12-08", "2026-12-09"]) {
+      now = `${day}T20:00:00Z`; // 21:00 in Warsaw
+      await repo.addMeal({ day, meal_type: "breakfast", name: "Owsianka", kcal: 400 });
+    }
+    expect(usualMealTime(await repo.mealTimeSamples("2026-12-10"), "breakfast")).toBe("");
+    for (const day of ["2026-12-07", "2026-12-08", "2026-12-09"]) {
+      await repo.addMeal({ day, meal_type: "breakfast", name: "Kawa", kcal: 50, eaten_at: `${day}T06:30:00.000Z` });
+    }
+    expect(usualMealTime(await repo.mealTimeSamples("2026-12-10"), "breakfast")).toBe("07:30");
   });
 
   it("ostatnie produkty: najnowsze najpierw, bez powtórzeń i usuniętych", async () => {

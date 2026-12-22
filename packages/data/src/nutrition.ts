@@ -5,7 +5,7 @@
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
-import { mealTimeOnDay } from "@wydolni/core/eating-window";
+import { mealMinutesOnDay } from "@wydolni/core/eating-window";
 import { copiedMealTime } from "@wydolni/core/meal-time";
 import { normalizeBarcode } from "@wydolni/core/own-food";
 import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
@@ -412,11 +412,11 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       for (const id of ids) await meals.remove(id);
     },
 
-    /** Own meals of the 30 days up to `day` as (type, time) samples; feeds `learnedMealTypeForHour` and `usualMealTime`. Nothing is stored. */
+    /** Own meals of the 30 days up to `day` as (type, time) samples; feeds `learnedMealTypeForHour` (`at`) and `usualMealTime` (`minutes`: only a real `eaten_at`, never the save time). Nothing is stored. */
     async mealTimeSamples(day: string): Promise<MealTimeSample<Meal["meal_type"]>[]> {
       const from = addDays(day, -30);
       const rows = await meals.list((r) => mine(r) && r.day >= from && r.day <= day);
-      return rows.map((r) => ({ meal_type: r.meal_type, at: r.eaten_at ?? r.created_at, minutes: mealTimeOnDay(r.day, r)?.minutes ?? null }));
+      return rows.map((r) => ({ meal_type: r.meal_type, at: r.eaten_at ?? r.created_at, minutes: mealMinutesOnDay(r.day, r.eaten_at) }));
     },
 
     /** Ostatnio zapisane pory posiłków (z 14 dni przed `day`) — podpowiedź „jak ostatnio”. */

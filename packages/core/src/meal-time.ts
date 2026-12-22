@@ -16,8 +16,8 @@ const MINUTES_PER_DAY = 1440;
 
 /**
  * The user's usual time ("HH:MM") for `mealType`: the median of their own meals of that type, rounded to 5 minutes; ""
- * with fewer than 3. Only samples with `minutes` count (a stored time, or the save time of a meal logged on its own
- * day), so meals back-filled in the evening do not pull breakfast towards 21:00. Callers pass the last 30 days.
+ * with fewer than 3. Only samples with `minutes` count, i.e. meals with a real eating time: the save time is never used,
+ * because breakfasts logged in the evening would make 21:00 the usual breakfast time. Callers pass the last 30 days.
  */
 export function usualMealTime<T extends string>(samples: readonly MealTimeSample<T>[], mealType: T): string {
   const minutes = samples.flatMap((s) => (s.meal_type === mealType && s.minutes != null ? [s.minutes] : [])).sort((a, b) => a - b);

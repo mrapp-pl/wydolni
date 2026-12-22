@@ -8,7 +8,7 @@ export interface MealTimeSample<T extends string = HabitMealType> {
   meal_type: T;
   /** ISO timestamp of the meal (`eaten_at`, else `created_at`). */
   at: string;
-  /** Minutes after local midnight of the meal's own day; null/absent when the real time is unknown (back-filled, #2206). */
+  /** Minutes after local midnight of the meal's own day; from `eaten_at` only; null/absent when the meal has no eating time (#2206). */
   minutes?: number | null;
 }
 
