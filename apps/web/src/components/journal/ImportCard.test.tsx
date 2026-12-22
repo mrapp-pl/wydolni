@@ -12,6 +12,7 @@ vi.mock("@/lib/data", () => ({ getStore: () => ({}) }));
 vi.mock("@wydolni/data/shoes", () => ({
   loadShoesForJournal: () => loadShoes(),
   suggestShoeId: () => null,
+  shoeChoices: () => [],
 }));
 
 import { ImportCard } from "./ImportCard";
@@ -82,6 +83,42 @@ describe("ImportCard announcements", () => {
     const polite = host.querySelector("[aria-live=polite]") as HTMLElement;
     expect(polite.className).toContain("empty:hidden");
     expect(polite.childElementCount).toBe(0);
+  });
+});
+
+describe("ImportCard — effort rating from the watch", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = "";
+  });
+
+  it.each([
+    [7, "Dodano: Podbiegi. Ocena wysiłku z zegarka: 7/10."],
+    [null, "Dodano: Podbiegi."],
+  ])("rating %s", async (rpe, message) => {
+    const fitHeader = new Uint8Array(16);
+    fitHeader.set([0x2e, 0x46, 0x49, 0x54], 8); // ".FIT"
+    const parsed = { format: "fit", sport: "ride", title: "Podbiegi", rpe, startedAt: "2026-12-01T07:00:00Z", samples: [], laps: [], device: { distanceM: 5000 } };
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(parsed), { status: 200 }));
+    const rowRepo = {
+      importActivity: async (data: { title: string | null; rpe: number | null }) => ({ status: "added", activity: { id: "f1", sport: "ride", local_date: "2026-12-01", distance_m: 5000, title: data.title, rpe: data.rpe } }),
+      list: async () => [],
+    } as unknown as ActivitiesRepo;
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => createRoot(host).render(<ImportCard repo={rowRepo} onImported={() => {}} />));
+    const input = host.querySelector('[data-testid="journal-file-input"]') as HTMLInputElement;
+    Object.defineProperty(input, "files", { value: [new File([fitHeader], "a.fit")], configurable: true });
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    for (let i = 0; i < 100 && !host.textContent?.includes("Dodano:"); i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+    }
+    expect(host.textContent).toContain(message);
+    expect(host.textContent?.includes("z zegarka:")).toBe(rpe !== null);
   });
 });
 

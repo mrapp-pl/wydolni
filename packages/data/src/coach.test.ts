@@ -175,6 +175,23 @@ describe("loadOwnContext", () => {
     expect(text).not.toContain("2026-11-11 bieg");
   });
 
+  it("wyniki badań wpisane przez trenera nie trafiają do AI (T10K jest sportowca i zostaje)", async () => {
+    const { store } = await seeded();
+    const profile = createProfileRepo(store);
+    const own = await loadOwnContext(store, TODAY);
+    expect(own).toContain("Tętno maksymalne: 186");
+    const byCoach = await profile.addVersion({ validFrom: "2026-11-01", source: "lab_test", hrMax: 191, lthr: 173, paceZones: { basis: null, t10k: 300 } });
+    await profile.zones.update(byCoach.id, { created_by: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" });
+    const text = await loadOwnContext(store, TODAY);
+    expect(text).not.toMatch(/191|173|Tętno maksymalne|Tętno progowe/);
+    expect(text).toContain("T10K");
+    // Przyjęty wynik startu: własna wersja z HRmax przeniesionym od trenera i własnym LTHR.
+    await profile.addVersion({ validFrom: "2026-11-05", source: "race", hrMax: 191, lthr: 169, paceZones: { basis: null, t10k: 298 } });
+    const later = await loadOwnContext(store, TODAY);
+    expect(later).not.toContain("191");
+    expect(later).toContain("Tętno progowe (LTHR): 169");
+  });
+
   it("bez zgody na Dane o zdrowiu: bez wagi, snu, tętna spoczynkowego i celów zdrowotnych", async () => {
     const { store } = await seeded();
     const withConsent = await loadOwnContext(store, TODAY, { granted: { health_data: true } });

@@ -83,7 +83,8 @@ describe("meal time field (#2199)", () => {
     expect(parseMealTime("  ")).toEqual({ ok: true, time: null });
     expect(parseMealTime("7:05")).toEqual({ ok: true, time: "07:05" });
     expect(parseMealTime("23:59")).toEqual({ ok: true, time: "23:59" });
-    for (const bad of ["24:00", "12:60", "abc", "12", "12:5", "-1:30"]) expect(parseMealTime(bad)).toEqual({ ok: false });
+    for (const quick of ["7.30", "730", "0730"]) expect(parseMealTime(quick)).toEqual({ ok: true, time: "07:30" });
+    for (const bad of ["24:00", "12:60", "2460", "12345", "abc", "12", "12:5", "-1:30"]) expect(parseMealTime(bad)).toEqual({ ok: false });
   });
 
   it("converts Warsaw clock time to ISO UTC, winter and summer", () => {

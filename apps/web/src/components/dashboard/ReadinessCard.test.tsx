@@ -52,22 +52,35 @@ describe("ReadinessCard (#1139)", () => {
     const long = { kind: "run", unit: "D1" } as const;
     const fine = [...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }];
     const bad = [...baseline, { day: TODAY, rhr: 70, hrv: 40, sleepHours: 8 }];
+    const worst = [...baseline.map((d, i) => (i < 3 ? { ...d, sleepHours: 5 } : d)), { day: TODAY, rhr: 70, hrv: 40, sleepHours: 5 }];
+    /** The hint block only (it ends where the "why" section starts). */
+    const hintOf = (html: string) => html.slice(html.indexOf("long-run-hint"), html.indexOf("<details"));
 
     it("is hidden when today is not a long-run day", () => {
       expect(renderToStaticMarkup(<ReadinessCard days={bad} today={TODAY} plannedToday={{ kind: "run", unit: "E4" }} />)).not.toContain("long-run-hint");
       expect(renderToStaticMarkup(<ReadinessCard days={bad} today={TODAY} />)).not.toContain("long-run-hint");
     });
 
-    it("says go as planned on a long-run day with fine signals", () => {
+    it("adds nothing on a normal day", () => {
       const html = renderToStaticMarkup(<ReadinessCard days={fine} today={TODAY} plannedToday={long} />);
-      expect(html).toContain("long-run-hint");
-      expect(html).toContain(t("dashboard.readiness.longRun.asPlanned"));
+      expect(html).toContain(t("dashboard.readiness.sentence.normal"));
+      expect(html).not.toContain("long-run-hint");
     });
 
-    it("suggests shortening with reasons when two signals deviate", () => {
+    it("easy: suggests a shorter or slower run with the reasons", () => {
       const html = renderToStaticMarkup(<ReadinessCard days={bad} today={TODAY} plannedToday={long} />);
-      expect(html).toContain(t("dashboard.readiness.longRun.considerShortening"));
-      expect(html).toContain(t("dashboard.readiness.reasons.RHR_HIGH", { value: 70, baseline: 50 }));
+      expect(html).toContain(t("dashboard.readiness.sentence.easy"));
+      expect(hintOf(html)).toContain(t("dashboard.readiness.longRun.considerShortening"));
+      expect(hintOf(html)).toContain(t("dashboard.readiness.reasons.RHR_HIGH", { value: 70, baseline: 50 }));
+    });
+
+    it("rest: suggests moving the run, without shortening advice or a second list of reasons", () => {
+      const html = renderToStaticMarkup(<ReadinessCard days={worst} today={TODAY} plannedToday={long} />);
+      expect(html).toContain(t("dashboard.readiness.sentence.rest"));
+      expect(hintOf(html)).toContain(t("dashboard.readiness.longRun.considerMoving"));
+      expect(html).not.toContain(t("dashboard.readiness.longRun.considerShortening"));
+      expect(hintOf(html)).not.toContain("<li>");
+      expect(html.split(t("dashboard.readiness.reasons.RHR_HIGH", { value: 70, baseline: 50 }))).toHaveLength(2);
     });
 
     it("is hidden with too little data", () => {

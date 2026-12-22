@@ -89,6 +89,28 @@ describe("createActivitiesRepo", () => {
     expect(await repo.findDuplicate("2026-11-02T06:00:00.000Z")).toBeNull();
   });
 
+  it("ocena wysiłku i nazwa z zegarka trafiają do wiersza; ponowny import nie zmienia tego, co wpisał użytkownik", async () => {
+    const { repo } = setup();
+    const file = prepareImport({ ...parsed("2026-11-01T06:00:00.000Z"), format: "fit", title: "Podbiegi", rpe: 7 });
+    const { activity } = await repo.addImported(file);
+    expect(activity).toMatchObject({ source: "fit", title: "Podbiegi", rpe: 7 });
+
+    await repo.update(activity.id, { rpe: 4, title: "Mój tytuł" });
+    const again = await repo.importActivity(file);
+    expect(again.status).toBe("duplicate");
+    expect(again.activity).toMatchObject({ id: activity.id, rpe: 4, title: "Mój tytuł" });
+    await repo.update(activity.id, { rpe: null });
+    await repo.importActivity(file);
+    expect(await repo.list()).toHaveLength(1);
+    expect((await repo.get(activity.id))!.rpe).toBeNull();
+  });
+
+  it("plik bez oceny → rpe null", async () => {
+    const { repo } = setup();
+    const { activity } = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    expect(activity.rpe).toBeNull();
+  });
+
   it("zmiana jednostki i notatki, usunięcie razem ze strumieniem", async () => {
     const { repo } = setup();
     const { activity } = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
@@ -176,17 +198,18 @@ describe("loadActivityList", () => {
 
 describe("toLoadActivity", () => {
   it("maps an activity row to the training-load input", () => {
-    expect(toLoadActivity({ local_date: "2026-12-01", duration_s: 3600, rpe: 6, sport: "run", catalog_unit_code: "easy" })).toEqual({
+    expect(toLoadActivity({ local_date: "2026-12-01", duration_s: 3600, rpe: 6, sport: "run", catalog_unit_code: "easy", avg_hr: 142 })).toEqual({
       date: "2026-12-01",
       durationS: 3600,
       rpe: 6,
       sport: "run",
       unitCode: "easy",
+      avgHr: 142,
     });
   });
 
   it("treats a missing duration as 0 and keeps a missing RPE as null", () => {
-    const a = toLoadActivity({ local_date: "2026-12-01", duration_s: null, rpe: null, sport: "ride", catalog_unit_code: null });
+    const a = toLoadActivity({ local_date: "2026-12-01", duration_s: null, rpe: null, sport: "ride", catalog_unit_code: null, avg_hr: null });
     expect(a.durationS).toBe(0);
     expect(a.rpe).toBeNull();
   });

@@ -340,7 +340,7 @@ export const plGoals = {
       line: "Ostatni pełny tydzień: {km} km ({minutes} min) biegania, średnio {kcal} kcal ({days} dni z zapisanym jedzeniem). Zestawienie, nie zalecenie.",
       legend: "* tydzień niepełny albo z mniej niż 6 dniami zapisanego jedzenia (bieżący tydzień jeszcze trwa). „—”: za mało zapisów (średnia od 3 dni z jedzeniem; waga od pomiarów po obu stronach tygodnia). Trend wagi: zmiana wygładzonej wagi od końca poprzedniego tygodnia.",
       note: "Zestawienie Twoich zapisów obok siebie. Nie mówi, co z czego wynika, i nie jest zaleceniem.",
-      strengthLegend: "Siłownia: treningi zrobione / zaplanowane na dany tydzień (tylko treningi z datą). Trening zaczęty, ale nie skończony, liczy się jako zaplanowany.",
+      strengthLegend: "Siłownia: treningi zrobione / zaplanowane na dany tydzień (tylko treningi z datą). Siłownia zapisana w dzienniku w dniu z planu też liczy się jako zrobiona. Trening zaczęty w aplikacji, ale nie skończony, liczy się jako zaplanowany.",
     },
     patterns: {
       title: "Wzorce",
@@ -378,6 +378,13 @@ export const plGoals = {
       title: "Ten tydzień",
       none: "Za mało danych na obserwacje. Zapisz coś z co najmniej 3 dni tygodnia (trening, wagę, sen albo kroki).",
       note: "To obserwacje z Twoich zapisów, nie ocena zdrowia.",
+      time: "Czas treningu: {parts}",
+      timeRun: "bieganie {time}",
+      timeStrength: "siłownia {time}",
+      timeOther: "inne {time}",
+      strength: "Siłownia: sesje {done} z {planned}",
+      strengthSets: " · serie {sets}",
+      strengthSkipped: " · pominięte ćwiczenia {skipped}",
     },
     deltas: {
       title: "Na tle poprzedniego tygodnia",

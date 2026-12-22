@@ -1,8 +1,10 @@
 // Analiza aktywności z SUROWYCH strumieni (nie z okrążeń): auto-pauza i ręczne „lap” przesuwają granice
-// okrążeń, więc odcinki, przerwy, dryf i splity wyznaczamy z czasu, dystansu i tętna próbek.
+// okrążeń, więc przerwy, dryf i splity wyznaczamy z czasu, dystansu i tętna próbek. Wyjątek: odcinki treningu,
+// którego strukturę zapisał zegarek (kroki treningu albo przycisk) — patrz ./lap-intervals.
 // Interwały mierzymy na zegarze ściennym — przerwa trwa tyle, ile naprawdę trwała, także gdy zegarek pauzował.
 
-import { prepareSamples, type ActivitySample, type PreparedSample } from "./activity-model";
+import { prepareSamples, type ActivityLap, type ActivitySample, type PreparedSample } from "./activity-model";
+import { indoorDistancesUsable, lapStructure, type LapBlock } from "./lap-intervals";
 import { mean } from "./stats";
 import { hrBands, type HrZoneSet } from "./zones";
 
@@ -252,7 +254,9 @@ export interface IntervalRep {
   startT: number;
   endT: number;
   durationS: number;
+  /** 0 = no usable distance (treadmill): show the time instead */
   distanceM: number;
+  /** 0 when the distance is unknown */
   paceSPerKm: number;
   avgHr: number | null;
   maxHr: number | null;
@@ -295,6 +299,8 @@ export interface RepSpread {
 }
 
 export interface IntervalAnalysis {
+  /** laps = structure recorded by the watch (workout steps, lap button); speed = guessed from the recording */
+  source: "laps" | "speed";
   /** próg prędkości odcinek/przerwa, m/s */
   thresholdSpeed: number;
   reps: IntervalRep[];
@@ -303,6 +309,8 @@ export interface IntervalAnalysis {
 }
 
 export interface IntervalOptions {
+  /** laps from the watch; used first when they clearly describe a structured session (not with `thresholdPaceSPerKm`) */
+  laps?: readonly ActivityLap[] | null;
   /** próg tempa odcinka (s/km); bez niego dzielimy prędkości automatycznie na dwie grupy */
   thresholdPaceSPerKm?: number;
   /** minimalna długość odcinka, s */
@@ -372,6 +380,7 @@ function twoMeans(values: readonly number[], weights: readonly number[]): { lo: 
 
 /** Wartość pola w chwili t (interpolacja liniowa dystansu). */
 function distanceAt(p: readonly PreparedSample[], t: number): number {
+  if (!p.length) return 0;
   if (t <= p[0]!.t) return p[0]!.d;
   for (let i = 1; i < p.length; i++) {
     const b = p[i]!;
@@ -410,8 +419,119 @@ function hrAtEnd(p: readonly PreparedSample[], from: number, to: number, mode: "
   return after?.hr ?? null;
 }
 
+/** Average (weighted by time) and highest heart rate of the samples in (from, to]. */
+function hrWithin(p: readonly PreparedSample[], from: number, to: number): { avgHr: number | null; maxHr: number | null } {
+  let hrSum = 0;
+  let hrW = 0;
+  let maxHr: number | null = null;
+  for (const s of p) {
+    if (s.t <= from || s.t > to || s.hr === undefined) continue;
+    hrSum += s.hr * s.dt;
+    hrW += s.dt;
+    maxHr = maxHr === null ? s.hr : Math.max(maxHr, s.hr);
+  }
+  return { avgHr: hrW > 0 ? hrSum / hrW : null, maxHr };
+}
+
+/** The rest between `rep` and the next one starting at `endT`: heart-rate recovery and pauses come from the samples. */
+function restAfter(p: readonly PreparedSample[], rep: IntervalRep, endT: number, durationS: number, distanceM: number): IntervalRest {
+  const startT = rep.endT;
+  let pausedS = 0;
+  for (const s of p) {
+    if (s.t > startT && s.t <= endT && s.dt > 15) pausedS += s.dt;
+  }
+  const hrStart = rep.hrEnd;
+  const hrEnd = hrAtEnd(p, startT, endT, "min");
+  const hr60 = durationS >= 60 ? hrNear(p, startT + 60, 5) : null;
+  return {
+    afterRep: rep.index,
+    startT,
+    endT,
+    durationS,
+    distanceM,
+    stationary: durationS > 0 && distanceM / durationS < 0.5,
+    pausedS: Math.min(pausedS, durationS),
+    hrStart,
+    hrEnd,
+    hrDrop: hrStart !== null && hrEnd !== null ? hrStart - hrEnd : null,
+    hrDrop60: hrStart !== null && hr60 !== null ? hrStart - hr60 : null,
+  };
+}
+
+/** Pace spread of the repetitions; zeros when none of them has a usable distance. */
+function repSpread(reps: readonly IntervalRep[]): RepSpread {
+  const paces = reps.map((r) => r.paceSPerKm).filter((v) => v > 0);
+  const first = reps[0]!.paceSPerKm;
+  const last = reps[reps.length - 1]!.paceSPerKm;
+  const fastest = paces.length ? Math.min(...paces) : 0;
+  const slowest = paces.length ? Math.max(...paces) : 0;
+  return {
+    avgPaceSPerKm: paces.length ? mean(paces) : 0,
+    fastestPaceSPerKm: fastest,
+    slowestPaceSPerKm: slowest,
+    rangeSPerKm: slowest - fastest,
+    paceCvPct: cvPct(paces),
+    lastVsFirstSPerKm: first > 0 && last > 0 ? last - first : 0,
+    distanceCvPct: cvPct(reps.map((r) => r.distanceM)),
+  };
+}
+
+/** Start times of laps are whole seconds and lap times are not: up to this difference the sum of laps is more exact. */
+const LAP_CLOCK_TOLERANCE_S = 3;
+
+/** Repetitions exactly as the watch recorded them; null when the laps do not describe a structured session. */
+function intervalsFromLaps(p: readonly PreparedSample[], laps: readonly ActivityLap[] | null | undefined): IntervalAnalysis | null {
+  const structure = lapStructure(laps);
+  if (!structure) return null;
+  const outdoors = p.some((s) => s.lat !== undefined);
+  const usable = outdoors || indoorDistancesUsable(structure);
+  const recorded = (from: number, to: number) => distanceAt(p, to) - distanceAt(p, from);
+
+  const reps = structure.reps.map((b, k): IntervalRep => {
+    // Without a lap distance the recording may still have one; indoors both come from the same wrong guess.
+    const fromSamples = outdoors ? recorded(b.startT, b.endT) : 0;
+    const distanceM = usable ? (b.distanceM ?? fromSamples) : 0;
+    return {
+      index: k + 1,
+      startT: b.startT,
+      endT: b.endT,
+      durationS: b.timerS,
+      distanceM,
+      paceSPerKm: distanceM > 0 ? b.timerS / (distanceM / 1000) : 0,
+      ...lapHr(p, b),
+      hrEnd: hrAtEnd(p, b.startT, b.endT, "max"),
+    };
+  });
+  const rests = structure.gaps.map((gap, k) => {
+    const rep = reps[k]!;
+    const endT = Math.max(rep.endT, reps[k + 1]!.startT);
+    const wall = endT - rep.endT;
+    const elapsed = gap.reduce((s, b) => s + b.elapsedS, 0);
+    const known = usable && gap.every((b) => b.distanceM !== null);
+    const distanceM = known ? gap.reduce((s, b) => s + b.distanceM!, 0) : outdoors ? recorded(rep.endT, endT) : 0;
+    const rest = restAfter(p, rep, endT, Math.abs(wall - elapsed) <= LAP_CLOCK_TOLERANCE_S ? elapsed : wall, distanceM);
+    // One repetition straight into the next: there is no rest to read recovery from.
+    if (!gap.length) return { ...rest, hrEnd: null, hrDrop: null, hrDrop60: null };
+    return known || outdoors ? rest : { ...rest, stationary: false };
+  });
+
+  const total = (list: readonly { distanceM: number; durationS: number }[]) => {
+    const time = list.reduce((s, x) => s + x.durationS, 0);
+    return time > 0 ? list.reduce((s, x) => s + x.distanceM, 0) / time : 0;
+  };
+  return { source: "laps", thresholdSpeed: (total(reps) + total(rests)) / 2, reps, rests, spread: repSpread(reps) };
+}
+
+/** Heart rate of a repetition: from its lap when the watch wrote both values, otherwise from the samples. */
+function lapHr(p: readonly PreparedSample[], b: LapBlock): { avgHr: number | null; maxHr: number | null } {
+  const lap = b.laps[0]!;
+  if (b.laps.length === 1 && lap.avgHr !== null && lap.maxHr !== null) return { avgHr: lap.avgHr, maxHr: lap.maxHr };
+  return hrWithin(p, b.startT, b.endT);
+}
+
 /**
- * Wykrywa odcinki i przerwy treningu interwałowego z surowych strumieni (prędkość z dystansu, tętno).
+ * Odcinki i przerwy treningu interwałowego. Najpierw struktura zapisana przez zegarek (`options.laps`: kroki treningu
+ * albo okrążenia z przycisku), a gdy jej nie ma — wykrywanie z surowych strumieni (prędkość z dystansu, tętno).
  * Zwraca null, gdy trening nie ma co najmniej dwóch wyraźnie szybszych odcinków.
  */
 export function detectIntervals(samples: readonly ActivitySample[], options: IntervalOptions = {}): IntervalAnalysis | null {
@@ -420,6 +540,8 @@ export function detectIntervals(samples: readonly ActivitySample[], options: Int
   const smoothS = options.smoothS ?? 10;
   const minSeparation = options.minSeparation ?? 1.2;
   const p = prepareSamples(samples);
+  const measured = options.thresholdPaceSPerKm ? null : intervalsFromLaps(p, options.laps);
+  if (measured) return measured;
   if (p.length < 4 || p[p.length - 1]!.d <= 0) return null;
 
   const speeds = smoothedSpeeds(p, smoothS / 2);
@@ -468,16 +590,6 @@ export function detectIntervals(samples: readonly ActivitySample[], options: Int
   if (repRuns.length < 2) return null;
 
   const reps: IntervalRep[] = repRuns.map((r, k) => {
-    const inside = p.filter((s) => s.t > r.startT && s.t <= r.endT);
-    let hrSum = 0;
-    let hrW = 0;
-    let maxHr: number | null = null;
-    for (const s of inside) {
-      if (s.hr === undefined) continue;
-      hrSum += s.hr * s.dt;
-      hrW += s.dt;
-      maxHr = maxHr === null ? s.hr : Math.max(maxHr, s.hr);
-    }
     const distanceM = distanceAt(p, r.endT) - distanceAt(p, r.startT);
     const durationS = r.endT - r.startT;
     return {
@@ -487,59 +599,16 @@ export function detectIntervals(samples: readonly ActivitySample[], options: Int
       durationS,
       distanceM,
       paceSPerKm: distanceM > 0 ? durationS / (distanceM / 1000) : 0,
-      avgHr: hrW > 0 ? hrSum / hrW : null,
-      maxHr,
+      ...hrWithin(p, r.startT, r.endT),
       hrEnd: hrAtEnd(p, r.startT, r.endT, "max"),
     };
   });
 
-  const rests: IntervalRest[] = [];
-  for (let k = 0; k < reps.length - 1; k++) {
+  const rests = reps.slice(1).map((next, k) => {
     const rep = reps[k]!;
-    const next = reps[k + 1]!;
-    const startT = rep.endT;
-    const endT = next.startT;
-    const durationS = endT - startT;
-    const distanceM = distanceAt(p, endT) - distanceAt(p, startT);
-    let pausedS = 0;
-    for (const s of p) {
-      if (s.t > startT && s.t <= endT && s.dt > 15) pausedS += s.dt;
-    }
-    const hrStart = rep.hrEnd;
-    const hrEnd = hrAtEnd(p, startT, endT, "min");
-    const hr60 = durationS >= 60 ? hrNear(p, startT + 60, 5) : null;
-    rests.push({
-      afterRep: rep.index,
-      startT,
-      endT,
-      durationS,
-      distanceM,
-      stationary: durationS > 0 && distanceM / durationS < 0.5,
-      pausedS: Math.min(pausedS, durationS),
-      hrStart,
-      hrEnd,
-      hrDrop: hrStart !== null && hrEnd !== null ? hrStart - hrEnd : null,
-      hrDrop60: hrStart !== null && hr60 !== null ? hrStart - hr60 : null,
-    });
-  }
-
-  const paces = reps.map((r) => r.paceSPerKm).filter((v) => v > 0);
-  const first = reps[0]!;
-  const last = reps[reps.length - 1]!;
-  return {
-    thresholdSpeed: threshold,
-    reps,
-    rests,
-    spread: {
-      avgPaceSPerKm: mean(paces),
-      fastestPaceSPerKm: Math.min(...paces),
-      slowestPaceSPerKm: Math.max(...paces),
-      rangeSPerKm: Math.max(...paces) - Math.min(...paces),
-      paceCvPct: cvPct(paces),
-      lastVsFirstSPerKm: last.paceSPerKm - first.paceSPerKm,
-      distanceCvPct: cvPct(reps.map((r) => r.distanceM)),
-    },
-  };
+    return restAfter(p, rep, next.startT, next.startT - rep.endT, distanceAt(p, next.startT) - distanceAt(p, rep.endT));
+  });
+  return { source: "speed", thresholdSpeed: threshold, reps, rests, spread: repSpread(reps) };
 }
 
 // ── Czas w strefach tętna ────────────────────────────────────────────────────

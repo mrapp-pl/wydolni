@@ -71,7 +71,7 @@ describe("createPlanRepo", () => {
       { day: "2026-11-04", unit: "E1", distanceKm: 7 },
       { day: "2026-12-05", unit: "E1", distanceKm: 7 },
     ]);
-    expect(res).toEqual({ removed: 1, added: 1 });
+    expect(res).toEqual({ removed: 1, added: 1, coachKept: 0 });
     const all = await plan.all();
     expect(all.map((d) => [d.day, d.status, catalogCodeFromId(d.catalog_unit_id)])).toEqual([
       ["2026-11-02", "done", "P4"],

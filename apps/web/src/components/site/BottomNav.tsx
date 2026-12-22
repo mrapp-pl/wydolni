@@ -4,7 +4,7 @@ import Link from "next/link";
 import { TAB_PRESSED } from "@/components/ui/card-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { isCurrentPath } from "@wydolni/core";
+import { isCurrentPath } from "@wydolni/core/nav-path";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ABOVE_BOTTOM_NAV } from "@/components/ui/layout";
 

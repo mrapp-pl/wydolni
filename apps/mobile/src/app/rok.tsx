@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { todayLocal } from "@wydolni/core/calendar";
@@ -25,10 +25,20 @@ import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { Stat } from "@/components/ui/Stat";
 
 const monthName = (m: number) => t(`plan.monthName.m${m}` as MessageKey);
+/** Whole number with a sign: "+120", "−8". */
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v), 0)}`;
+
+/** Always half of the row, so a long comparison under a number wraps instead of breaking the two columns (320 px). */
+const Tile = (props: ComponentProps<typeof Stat>) => (
+  <View style={{ width: "50%" }}>
+    <Stat {...props} />
+  </View>
+);
 
 /** „Twój rok” na telefonie: tylko do odczytu, prywatne, bez udostępniania. Liczby z `@wydolni/core/year-review` (bez Stravy). */
 export default function YearRoute() {
   const router = useRouter();
+  const openRun = (id: string) => () => router.push({ pathname: "/dziennik/[id]", params: { id } });
   const { rows, failed, retry, refresh, refreshing } = useActivities();
   const [picked, setPicked] = useState<number | null>(null);
   if (!rows) {
@@ -67,16 +77,40 @@ export default function YearRoute() {
             <Stat label={t("journal.year.km")} value={formatKm(r.runKm, 0)} unit="km" size="card" />
             {r.previousRunKm !== null ? (
               <AppText tone="muted">
-                {t("journal.year.vsPrevious", { delta: `${r.runKm - r.previousRunKm > 0 ? "+" : r.runKm - r.previousRunKm < 0 ? "−" : ""}${fmt(Math.abs(r.runKm - r.previousRunKm), 0)}`, year: year - 1 })}
+                {t("journal.year.vsPrevious", { delta: signed(r.runKm - r.previousRunKm), year: year - 1 })}
               </AppText>
             ) : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: space.md }}>
-              <Stat grid label={t("journal.year.runs")} value={String(r.runs)} />
-              <Stat grid label={t("journal.year.hours")} value={fmt(r.hours, 0)} />
-              {r.longestRun ? <Stat grid label={t("journal.year.longest")} value={formatKm(r.longestRun.km)} unit="km" hint={dayMonth(r.longestRun.date)} /> : null}
-              {r.bestMonth ? <Stat grid label={t("journal.year.bestMonth")} value={monthName(r.bestMonth.month)} /> : null}
-              <Stat grid label={t("journal.year.streak")} value={String(r.longestWeekStreak)} />
-              {r.elevationM > 0 ? <Stat grid label={t("journal.year.elevation")} value={fmt(r.elevationM, 0)} /> : <Stat grid label={t("journal.year.activeDays")} value={String(r.activeDays)} />}
+              <Tile label={t("journal.year.runs")} value={String(r.runs)} />
+              <Tile label={t("journal.year.hours")} value={fmt(r.hours, 0)} />
+              <Tile label={t("journal.year.activeDays")} value={String(r.activeDays)} />
+              <Tile label={t("journal.year.streak")} value={String(r.longestWeekStreak)} />
+              {r.longestRun ? (
+                <Tile
+                  label={t("journal.year.longest")}
+                  value={formatKm(r.longestRun.km)}
+                  unit="km"
+                  hint={dayMonth(r.longestRun.date)}
+                  onPress={r.longestRun.id ? openRun(r.longestRun.id) : undefined}
+                />
+              ) : null}
+              {r.bestMonth ? <Tile label={t("journal.year.bestMonth")} value={monthName(r.bestMonth.month)} /> : null}
+              {r.elevationM > 0 ? (
+                <Tile
+                  label={t("journal.year.elevation")}
+                  value={fmt(r.elevationM, 0)}
+                  hint={r.previousElevationM === null ? undefined : t("journal.year.climbVsPrevious", { delta: signed(r.elevationM - r.previousElevationM), year: year - 1 })}
+                />
+              ) : null}
+              {r.biggestClimb ? (
+                <Tile
+                  label={t("journal.year.biggestClimb")}
+                  value={fmt(r.biggestClimb.gainM, 0)}
+                  unit="m"
+                  hint={t("journal.year.biggestClimbHint", { date: dayMonth(r.biggestClimb.date) })}
+                  onPress={r.biggestClimb.id ? openRun(r.biggestClimb.id) : undefined}
+                />
+              ) : null}
             </View>
           </Card>
 
