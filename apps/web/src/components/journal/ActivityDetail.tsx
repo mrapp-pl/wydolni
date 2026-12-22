@@ -52,6 +52,7 @@ import {
 import { Loading } from "@/components/plan/ui";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { useActivitiesRepo, useJournalShoes } from "./useJournal";
+import { useClimbHint } from "./useClimbHint";
 import { ActivityComments } from "./ActivityComments";
 
 type Loaded = { activity: ActivityRow | null; stream: ActivityStreamRow | null };
@@ -148,6 +149,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
     };
   }, [repo, id, attempt]);
 
+  const climbHint = useClimbHint(repo, data?.activity ?? null);
   const samples = data?.stream?.samples;
   const watchLaps = data?.stream?.laps;
   const analysis = useMemo(() => {
@@ -293,7 +295,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
           <Metric label={t("journal.stat.pace")} value={paceText(a.duration_s, a.distance_m)} unit={t("journal.unitSuffix.pace")} />
           <Metric label={t("journal.stat.avgHr")} value={num(a.avg_hr)} unit={t("journal.unitSuffix.bpm")} />
           <Metric label={t("journal.stat.maxHr")} value={num(a.max_hr)} unit={t("journal.unitSuffix.bpm")} />
-          <Metric label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} unit={t("journal.unitSuffix.meter")} />
+          <Metric label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} unit={t("journal.unitSuffix.meter")} hint={climbHint} />
           <Metric label={t("journal.stat.cadence")} value={num(a.avg_cadence)} unit={t("journal.unitSuffix.spm")} />
           <Metric label={t("journal.stat.power")} value={num(a.avg_power)} unit={t("journal.unitSuffix.watt")} />
           {a.elapsed_s !== null && a.duration_s !== null && a.elapsed_s - a.duration_s >= 60 ? (

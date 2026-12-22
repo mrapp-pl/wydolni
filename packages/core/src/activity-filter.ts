@@ -1,7 +1,8 @@
-// Journal filter: by sport and by period. Pure, in-memory; the UI keeps the choice in component state.
+// Journal filter: by sport, period, text and hilly terrain. Pure, in-memory; the UI keeps the choice in component state.
 
 import type { ActivitySport } from "./activity-model";
 import { addDays, isIsoDate } from "./calendar";
+import { isHilly, type ClimbRow } from "./climb";
 import { normalizeSearchText } from "./search-text";
 
 /** Shorter text queries are ignored, so a single typed letter does not empty the list. */
@@ -24,6 +25,8 @@ export interface ActivityFilter {
   to?: string | null;
   /** Free text matched against title and note (case- and diacritics-insensitive); under 2 characters it is ignored. */
   query?: string | null;
+  /** Only hilly activities (`isHilly`); those without height data are left out. */
+  hilly?: boolean;
 }
 
 /** Local-date range of a period ending on `today`: last 28 days, the calendar year of `today`, or everything. */
@@ -33,8 +36,8 @@ export function periodRange(period: JournalPeriod, today: string): { from: strin
   return { from: `${today.slice(0, 4)}-01-01`, to: today };
 }
 
-/** Rows matching the sports, the inclusive date range and the text query; order is kept. */
-export function filterActivities<T extends { sport?: ActivitySport; local_date: string; title?: string | null; notes?: string | null }>(rows: readonly T[], filter: ActivityFilter): T[] {
+/** Rows matching the sports, the inclusive date range, the text query and the terrain; order is kept. */
+export function filterActivities<T extends ClimbRow & { sport?: ActivitySport; local_date: string; title?: string | null; notes?: string | null }>(rows: readonly T[], filter: ActivityFilter): T[] {
   const sports = filter.sports && filter.sports.length > 0 ? new Set<ActivitySport>(filter.sports) : null;
   const { from, to } = filter;
   const query = journalQuery(filter.query);
@@ -43,6 +46,7 @@ export function filterActivities<T extends { sport?: ActivitySport; local_date: 
     if (from && r.local_date < from) return false;
     if (to && r.local_date > to) return false;
     if (query && !normalizeSearchText(`${r.title ?? ""} ${r.notes ?? ""}`).includes(query)) return false;
+    if (filter.hilly && !isHilly(r)) return false;
     return true;
   });
 }
