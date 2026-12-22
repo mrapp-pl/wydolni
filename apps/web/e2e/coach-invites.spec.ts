@@ -154,7 +154,7 @@ test("athlete: settings card lists the coach with scope, creates a full-scope in
   await expect(card.getByText("Link dla trenera")).toBeVisible();
   const sent = calls.find((c) => c.name === "invite_coach")?.body as Record<string, unknown>;
   expect([...(sent.p_permissions as string[])].sort()).toEqual([...FULL].sort());
-  expect(sent.p_consent_version).toBe("ZGODA-TRENER-PELNA@0.1-beta");
+  expect(sent.p_consent_version).toBe("ZGODA-TRENER-PELNA@0.2-beta");
   expect(String(sent.p_consent_hash)).toMatch(/^[0-9a-f]{64}$/);
   await shot(page, "settings-card-link", card);
 });
