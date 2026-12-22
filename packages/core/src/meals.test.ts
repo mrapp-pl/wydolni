@@ -96,6 +96,15 @@ describe("typ dnia", () => {
 });
 
 describe("dayTarget", () => {
+  it("strength minutes raise the energy need; none or negative change nothing", () => {
+    const without = dayTarget({ body, kind: "rest" });
+    const withStrength = dayTarget({ body, kind: "rest", strengthMin: 60 });
+    expect(withStrength.energy.strength).toBe(dailyEnergy(body, { strengthMin: 60 }).strength);
+    expect(withStrength.energy.tdee - without.energy.tdee).toBeCloseTo(withStrength.energy.strength);
+    expect(withStrength.energy.strength).toBeGreaterThan(0);
+    expect(dayTarget({ body, kind: "rest", strengthMin: -10 }).energy.tdee).toBeCloseTo(without.energy.tdee);
+  });
+
   it("easy z deficytem 300 kcal", () => {
     const r = dayTarget({ body, kind: "easy", steps: 8000, runKm: 8, deficitPerDay: 300 });
     const tdee = dailyEnergy(body, { steps: 8000, runs: [{ distanceKm: 8 }] }).tdee;

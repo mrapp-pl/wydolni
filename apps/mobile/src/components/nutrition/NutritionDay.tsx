@@ -55,6 +55,9 @@ import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutritio
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
+import { useModules } from "@/lib/modules";
 import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal, type AddMealRequest, type AddMealSource } from "./AddMeal";
@@ -72,6 +75,8 @@ import { Chips, Note, dayLabel, fmt, readNumber } from "./parts";
 
 interface Loaded {
   day: string;
+  /** strength minutes of the day for the kcal target (null = strength module off) */
+  strength: { minutes: number; source: "logged" | "planned" | "none" } | null;
   meals: Meal[];
   foods: Food[];
   recent: Food[];
@@ -317,6 +322,7 @@ export function NutritionDay() {
     return () => clearTimeout(id);
   }, [loaded, focus]);
 
+  const strengthOn = isModuleOn(useModules().modules, "strength");
   const loadData = useCallback(
     async (d: string): Promise<Loaded> => {
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.
@@ -342,9 +348,10 @@ export function NutritionDay() {
       ]);
       const goalKcalChange = goalChangeOn(goal, d);
       const goalFrom = goal?.from ?? null;
-      return { day: d, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, health, goalKcalChange, goalFrom, week };
+      const strength = strengthOn ? await strengthDayMinutes(store, d, activities, true) : null;
+      return { day: d, strength, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, health, goalKcalChange, goalFrom, week };
     },
-    [repos],
+    [repos, strengthOn],
   );
 
   useEffect(() => {
@@ -473,7 +480,7 @@ export function NutritionDay() {
                 { key: "fat", label: t("nutrition.macros.fat"), value: eaten.fatG, target: target.macros.fatG, unit: "g" },
               ]}
             />
-            <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg }} />
+            <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg, strengthMin: resolved.strengthMin, strengthPlanned: resolved.strengthPlanned }} />
             {!target.reductionAllowed ? <Note text={t("nutrition.target.minor")} /> : null}
             {target.carbsReduced ? <Note text={t("nutrition.target.carbsReduced")} /> : null}
             {target.kcalFloor !== null ? <Note text={t("nutrition.target.kcalFloor", { kcal: fmt(target.kcalFloor, 0) })} /> : null}

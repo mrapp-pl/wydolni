@@ -33,9 +33,12 @@ import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
 import { createWellnessRepo, type WellnessDay } from "@wydolni/data/wellness";
 import type { KeyValueStore } from "@wydolni/data";
 import { getStore } from "@/lib/data";
+import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
 
 export interface DayData {
   day: string;
+  /** minuty siłowe dnia z modułu siłowego (null = moduł wyłączony) — do celu kcal */
+  strength: { minutes: number; source: "logged" | "planned" | "none" } | null;
   meals: Meal[];
   foods: Food[];
   recipes: Recipe[];
@@ -86,7 +89,7 @@ export function useRepos() {
 export type Repos = ReturnType<typeof nutritionReposFor>;
 
 /** `health` — zgoda na Dane o zdrowiu; bez niej waga i regeneracja nie są czytane (cel z „Danych do wyliczeń”). */
-export async function loadDayData(repos: Repos, day: string, health: boolean): Promise<DayData> {
+export async function loadDayData(repos: Repos, day: string, health: boolean, strengthOn: boolean): Promise<DayData> {
   const [meals, foods, recipes, templates, favorites, recent, lastMeals, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] =
     await Promise.all([
       repos.nutrition.mealsForDay(day),
@@ -113,9 +116,11 @@ export async function loadDayData(repos: Repos, day: string, health: boolean): P
     ]);
   const goalKcalChange = goalChangeOn(goal, day);
   const goalFrom = goal?.from ?? null;
-  const resolved = resolveNutritionDay({ day, settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week });
+  const strength = strengthOn ? await strengthDayMinutes(repos.store, day, activities, true) : null;
+  const resolved = resolveNutritionDay({ day, settings, profile, nutritionDay, planDays, activities, wellness, goalKcalChange, goalFrom, week, strength });
   return {
     day,
+    strength,
     meals,
     foods,
     recipes,
@@ -143,15 +148,15 @@ export async function loadDayData(repos: Repos, day: string, health: boolean): P
 }
 
 /** Dane dnia + funkcja odświeżenia po zapisie. */
-/** `health` — stan zgody zdrowotnej (null = jeszcze nieznany; zmiana wczytuje dzień od nowa). */
-export function useDayData(repos: Repos, day: string | null, health: boolean | null) {
+/** `health` — stan zgody zdrowotnej (null = jeszcze nieznany; zmiana wczytuje dzień od nowa). `strengthOn` — moduł siłowy włączony (dolicza siłownię do celu). */
+export function useDayData(repos: Repos, day: string | null, health: boolean | null, strengthOn = false) {
   const [state, setState] = useState<{ data: DayData | null; version: number; failed: boolean }>({ data: null, version: 0, failed: false });
   const { version } = state;
 
   useEffect(() => {
     if (!day || health === null) return;
     let cancelled = false;
-    void loadDayData(repos, day, health).then(
+    void loadDayData(repos, day, health, strengthOn).then(
       (data) => {
         if (!cancelled) setState((s) => ({ ...s, data, failed: false }));
       },
@@ -163,7 +168,7 @@ export function useDayData(repos: Repos, day: string | null, health: boolean | n
     return () => {
       cancelled = true;
     };
-  }, [repos, day, version, health]);
+  }, [repos, day, version, health, strengthOn]);
 
   const reload = () => setState((s) => ({ ...s, version: s.version + 1, failed: false }));
   // Dane innego dnia niż wybrany traktujemy jak wczytywanie (bez mignięcia starych wartości).
@@ -176,6 +181,9 @@ export interface DayModel {
   kindSource: "manual" | "plan" | "journal" | "default";
   runKm: number;
   runSource: "journal" | "manual" | "plan" | "none";
+  /** minuty siłowe doliczone do celu (0 = brak) i czy to tylko zaplanowana sesja */
+  strengthMin: number;
+  strengthPlanned: boolean;
   weightKg: number | null;
   ageYears: number | null;
   /** ustawienia użyte do wyliczeń (rok i wzrost z profilu, jeśli są) */
@@ -216,6 +224,8 @@ export function computeDay(data: DayData): DayModel {
     kindSource: r.kindSource,
     runKm: r.runKm,
     runSource: r.runSource,
+    strengthMin: r.strengthMin,
+    strengthPlanned: r.strengthPlanned,
     weightKg: r.weightKg,
     ageYears: r.ageYears,
     settings: r.settings,
