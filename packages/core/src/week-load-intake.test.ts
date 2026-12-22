@@ -129,5 +129,7 @@ describe("weekTableCsv (#2178)", () => {
     const clean = weekLoadVsIntake([], [own], TODAY);
     expect(weekLoadExportRows(clean, [], [own], TODAY)).toEqual(clean);
     expect(weekLoadExportRows(shown, [], [own, { ...strava, date: "2026-01-01" }], TODAY)).toEqual(shown);
+    // nothing but Strava: no rows, so the screens offer no file
+    expect(weekLoadExportRows(shown, [], [strava], TODAY)).toEqual([]);
   });
 });

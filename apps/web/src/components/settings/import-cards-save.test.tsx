@@ -38,11 +38,11 @@ async function importFile(card: ReactElement, inputId: string, file: File): Prom
 // What the preview shows is what gets saved (#2248).
 describe("health import cards save every previewed field", () => {
   it("wellness CSV: steps and the daily ratings too (#2233, #2235, #2240)", async () => {
-    const csv = "Data;Waga;Kroki;Gotowość (1–10);Jakość snu;Nastrój;Energia\n2026-12-10;74,25;10500;8;4;3;5\n";
+    const csv = "Data;Waga;Kroki;Gotowość (1–10);Nastrój;Energia\n2026-12-10;74,25;10500;8;3;5\n";
     const text = await importFile(<WellnessCsvImportCard />, "wellness-csv-input", new File([csv], "dane.csv", { type: "text/csv" }));
-    expect(text).toContain("Dni z danymi — waga: 1 · kroki: 1 · gotowość: 1 · jakość snu: 1 · nastrój: 1 · energia: 1.");
+    expect(text).toContain("Dni z danymi — waga: 1 · kroki: 1 · gotowość: 1 · nastrój: 1 · energia: 1.");
     const [row] = await createWellnessRepo(store).range("2026-12-10", "2026-12-10");
-    expect(row).toMatchObject({ weight_kg: 74.25, steps: 10500, readiness: 8, sleep_quality: 4, mood: 3, energy: 5, source: "health" });
+    expect(row).toMatchObject({ weight_kg: 74.25, steps: 10500, readiness: 8, mood: 3, energy: 5, source: "health" });
   });
 
   it("Garmin: the same mapping with its own source", async () => {

@@ -35,7 +35,7 @@ export function groupGarminFiles(files: ReadonlyArray<{ name: string; json: unkn
 }
 
 export type PreviewField = "weight_kg" | "sleep_minutes" | "resting_hr" | "hrv_ms" | "steps" | RatingKind;
-const FIELDS: PreviewField[] = ["weight_kg", "sleep_minutes", "resting_hr", "hrv_ms", "steps", "readiness", "sleep_quality", "mood", "energy"];
+const FIELDS: PreviewField[] = ["weight_kg", "sleep_minutes", "resting_hr", "hrv_ms", "steps", "readiness", "mood", "energy"];
 
 export interface PreviewOverwrite {
   day: string;
@@ -66,7 +66,6 @@ const KIND_FIELD: Partial<Record<HealthRecord["kind"], PreviewField>> = {
   hrv: "hrv_ms",
   steps: "steps",
   readiness: "readiness",
-  sleep_quality: "sleep_quality",
   mood: "mood",
   energy: "energy",
 };

@@ -93,7 +93,13 @@ export function WeekLoadIntakeCard({ rows, exportRows = rows, strength = null }:
           <AppText variant="caption" tone="muted">
             {t("goals.trends.weekLoad.note")}
           </AppText>
-          <Button label={t("goals.trends.weekLoad.share")} variant="secondary" onPress={() => void share()} />
+          {exportRows.length > 0 ? (
+            <Button label={t("goals.trends.weekLoad.share")} variant="secondary" onPress={() => void share()} />
+          ) : (
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.weekLoad.noFile")}
+            </AppText>
+          )}
           {shareFailed ? <ErrorText>{t("goals.trends.weekLoad.shareError")}</ErrorText> : null}
         </View>
       ) : null}

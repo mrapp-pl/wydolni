@@ -63,7 +63,7 @@ for (const view of VIEWS) {
     expect(table.name).toMatch(/^wydolni-8-tygodni-\d{4}-\d{2}-\d{2}\.csv$/);
 
     await page.goto("/app/polaczenia");
-    const csv = "data;kroki;gotowość 1–10;jakość snu 1–5;nastrój 1–5;energia 1–5\r\n2026-12-01;10500;8;4;5;3\r\n";
+    const csv = "data;kroki;gotowość 1–10;nastrój 1–5;energia 1–5\r\n2026-12-01;10500;8;5;3\r\n";
     await page.getByTestId("wellness-csv-input").setInputFiles({ name: "dane.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
     const line = page.getByText(/^Dni z danymi — .*kroki: 1.*gotowość.*: 1/);
     await expect(line).toBeVisible();
@@ -77,6 +77,6 @@ for (const view of VIEWS) {
     await body.scrollIntoViewIfNeeded();
     await shot(page, `settings-exports-${view.name}`);
     const out = await saved(page, () => body.click());
-    expect(out.text.split("\r\n").find((l) => l.startsWith("2026-12-01"))).toMatch(/;10500;8;4;5;3/);
+    expect(out.text.split("\r\n").find((l) => l.startsWith("2026-12-01"))).toMatch(/;10500;8;5;3/);
   });
 }

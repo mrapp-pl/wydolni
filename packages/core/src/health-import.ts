@@ -18,10 +18,10 @@ export type HealthRecord =
   // `exact`: the value was typed or stored in the app's own precision (0.1 ms, 0.01 kg), so it is kept, not rounded like a device reading
   | { kind: "hrv"; source: string; id: string; at: string; ms: number; exact?: boolean }
   | { kind: "weight"; source: string; id: string; at: string; value: number; unit: "kg" | "lb" | "g"; exact?: boolean }
-  /** the user's own daily ratings (readiness 1–10; sleep quality, mood, energy 1–5), e.g. from the app's wellness CSV (#2235, #2240) */
+  /** the user's own daily ratings (readiness 1–10; mood, energy 1–5), e.g. from the app's wellness CSV (#2235, #2240) */
   | { kind: RatingKind; source: string; id: string; at: string; value: number };
 
-export type RatingKind = "readiness" | "sleep_quality" | "mood" | "energy";
+export type RatingKind = "readiness" | "mood" | "energy";
 
 export type RejectReason =
   | "unknown_source"
@@ -217,7 +217,6 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
         break;
       }
       case "readiness":
-      case "sleep_quality":
       case "mood":
       case "energy": {
         const t = isoMs(r.at);

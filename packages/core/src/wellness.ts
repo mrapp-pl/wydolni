@@ -17,7 +17,6 @@ export interface WellnessRow {
   readiness?: number | null;
   steps?: number | null;
   /** własne oceny dnia w skali 1–5 */
-  sleep_quality?: number | null;
   mood?: number | null;
   energy?: number | null;
 }
@@ -124,7 +123,7 @@ export const WELLNESS_DAY_RANGES = {
   steps: { min: 0, max: 100_000 },
 } as const;
 
-/** Scale of the daily self-ratings (sleep quality, mood, energy): 1–5, same as the `wellness_days` constraints. */
+/** Scale of the daily self-ratings (mood, energy): 1–5, same as the `wellness_days` constraints. */
 export const WELLNESS_RATING = { min: 1, max: 5 } as const;
 
 export type WellnessDayField = keyof typeof WELLNESS_DAY_RANGES;

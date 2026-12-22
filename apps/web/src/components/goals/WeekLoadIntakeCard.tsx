@@ -60,14 +60,18 @@ export function WeekLoadIntakeCard({ rows, exportRows = rows, strength = null }:
       <p className="text-sm text-muted">{t("goals.trends.weekLoad.legend")}</p>
       {strength ? <p className="text-sm text-muted">{t("goals.trends.weekLoad.strengthLegend")}</p> : null}
       <p className="text-sm text-muted">{t("goals.trends.weekLoad.note")}</p>
-      <Button
-        variant="secondary"
-        size="sm"
-        className="self-start print:hidden"
-        onClick={() => downloadBlob(new Blob([weekTableCsv(exportRows, strength)], { type: "text/csv;charset=utf-8" }), weekTableCsvName(todayLocal()))}
-      >
-        {t("goals.trends.weekLoad.download")}
-      </Button>
+      {exportRows.length > 0 ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="self-start print:hidden"
+          onClick={() => downloadBlob(new Blob([weekTableCsv(exportRows, strength)], { type: "text/csv;charset=utf-8" }), weekTableCsvName(todayLocal()))}
+        >
+          {t("goals.trends.weekLoad.download")}
+        </Button>
+      ) : (
+        <p className="text-sm text-muted print:hidden">{t("goals.trends.weekLoad.noFile")}</p>
+      )}
     </Card>
   );
 }

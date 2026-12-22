@@ -45,8 +45,8 @@ export interface WellnessCsvOptions {
 }
 
 type Field = "day" | "weight" | "sleep" | "restingHr" | "hrv" | "steps" | RatingKind;
-const VALUE_FIELDS = ["weight", "sleep", "restingHr", "hrv", "steps", "readiness", "sleep_quality", "mood", "energy"] as const satisfies readonly Field[];
-const RATINGS = ["readiness", "sleep_quality", "mood", "energy"] as const satisfies readonly RatingKind[];
+const VALUE_FIELDS = ["weight", "sleep", "restingHr", "hrv", "steps", "readiness", "mood", "energy"] as const satisfies readonly Field[];
+const RATINGS = ["readiness", "mood", "energy"] as const satisfies readonly RatingKind[];
 
 // Order matters inside a list only for readability: the first header (left to right) matching any alias wins,
 // except `day`, where the aliases are tried in this order (a sleep export has both a start and an end time —
@@ -67,8 +67,6 @@ const ALIASES: Record<Field, readonly string[]> = {
   steps: ["kroki", "liczba krokow", "steps", "step count", "daily steps"],
   // Headers are compared after `norm`: "Gotowość (1–10)" → "gotowosc 1 10".
   readiness: ["gotowosc", "gotowosc 1 10", "readiness", "readiness 1 10"],
-  // A bare English "Sleep quality" is left out on purpose: sleep apps write it as a percentage, not as a 1–5 rating.
-  sleep_quality: ["jakosc snu", "jakosc snu 1 5", "sleep quality 1 5"],
   mood: ["nastroj", "nastroj 1 5", "mood", "mood 1 5"],
   energy: ["energia", "energia 1 5", "energy", "energy 1 5"],
 };
@@ -374,7 +372,7 @@ export function previewWellnessCsv(text: string, existing: readonly WellnessRow[
 }
 
 export const WELLNESS_CSV_HEADER = [
-  "data", "waga kg", "sen h", "tętno spoczynkowe bpm", "HRV ms", "kroki", "gotowość 1–10", "jakość snu 1–5", "nastrój 1–5", "energia 1–5",
+  "data", "waga kg", "sen h", "tętno spoczynkowe bpm", "HRV ms", "kroki", "gotowość 1–10", "nastrój 1–5", "energia 1–5",
 ] as const;
 
 const has = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);

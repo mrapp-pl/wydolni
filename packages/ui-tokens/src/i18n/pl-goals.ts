@@ -342,6 +342,7 @@ export const plGoals = {
       note: "Zestawienie Twoich zapisów obok siebie. Nie mówi, co z czego wynika, i nie jest zaleceniem.",
       download: "Pobierz tabelę (CSV)",
       share: "Udostępnij tabelę (CSV)",
+      noFile: "Tej tabeli nie można pobrać: są w niej tylko biegi ze Stravy, a tych nie zapisujemy do pliku.",
       shareError: "Nie udało się przygotować pliku. Spróbuj ponownie.",
       strengthLegend: "Siłownia: treningi zrobione / zaplanowane na dany tydzień (tylko treningi z datą). Trening zaczęty, ale nie skończony, liczy się jako zaplanowany.",
     },

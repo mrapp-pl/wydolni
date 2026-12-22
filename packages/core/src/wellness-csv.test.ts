@@ -82,15 +82,14 @@ describe("steps and self-ratings (#2233, #2235, #2240)", () => {
   });
 
   it("ratings: the form's scales, counts and overwrites; out-of-range cells are row errors", () => {
-    const text = "Data;Gotowość (1–10);Jakość snu (1–5);Nastrój;Energia\n2026-12-01;8;4;3;5\n2026-12-02;11;6;0;abc\n";
+    const text = "Data;Gotowość (1–10);Nastrój;Energia\n2026-12-01;8;3;5\n2026-12-02;11;0;abc\n";
     const p = previewWellnessCsv(text, [{ day: "2026-12-01", readiness: 4, mood: 3 }]);
     expect(p.ignoredColumns).toEqual([]);
-    expect(p.preview.rows).toEqual([{ day: "2026-12-01", source: "csv_import", readiness: 8, sleep_quality: 4, mood: 3, energy: 5 }]);
+    expect(p.preview.rows).toEqual([{ day: "2026-12-01", source: "csv_import", readiness: 8, mood: 3, energy: 5 }]);
     expect(p.preview.overwrites).toEqual([{ day: "2026-12-01", fields: ["readiness"] }]);
-    expect(p.preview.fieldCounts).toMatchObject({ readiness: 1, sleep_quality: 1, mood: 1, energy: 1, steps: 0 });
+    expect(p.preview.fieldCounts).toMatchObject({ readiness: 1, mood: 1, energy: 1, steps: 0 });
     expect(p.errors).toEqual([
       { line: 3, reason: "out_of_range", column: "readiness" },
-      { line: 3, reason: "out_of_range", column: "sleep_quality" },
       { line: 3, reason: "out_of_range", column: "mood" },
       { line: 3, reason: "bad_number", column: "energy" },
     ]);
@@ -105,9 +104,9 @@ describe("steps and self-ratings (#2233, #2235, #2240)", () => {
 });
 
 describe("wellnessToCsv", () => {
-  const HEADER = "data;waga kg;sen h;tętno spoczynkowe bpm;HRV ms;kroki;gotowość 1–10;jakość snu 1–5;nastrój 1–5;energia 1–5";
+  const HEADER = "data;waga kg;sen h;tętno spoczynkowe bpm;HRV ms;kroki;gotowość 1–10;nastrój 1–5;energia 1–5";
   const rows: WellnessRow[] = [
-    { day: "2026-12-02", weight_kg: 72.15, sleep_minutes: 405, resting_hr: 51, hrv_ms: 66.4, steps: 10500, readiness: 8, sleep_quality: 4, mood: 3, energy: 5 },
+    { day: "2026-12-02", weight_kg: 72.15, sleep_minutes: 405, resting_hr: 51, hrv_ms: 66.4, steps: 10500, readiness: 8, mood: 3, energy: 5 },
     { day: "2026-12-01", weight_kg: 72.4, sleep_minutes: null, resting_hr: null, hrv_ms: null },
     { day: "2026-12-03", steps: 9000 },
     { day: "2026-12-05", readiness: 7 },
@@ -118,11 +117,11 @@ describe("wellnessToCsv", () => {
     const csv = wellnessToCsv([...rows, { day: "2026-12-04", weight_kg: null, steps: null }]);
     expect(csv.startsWith(`\uFEFF${HEADER}\r\n`)).toBe(true);
     expect(csv.trim().split("\r\n").slice(1)).toEqual([
-      "2026-12-01;72,4;;;;;;;;",
-      "2026-12-02;72,15;6:45;51;66,4;10500;8;4;3;5",
-      "2026-12-03;;;;;9000;;;;",
-      "2026-12-05;;;;;;7;;;",
-      "2026-12-06;;;;;;;;2;",
+      "2026-12-01;72,4;;;;;;;",
+      "2026-12-02;72,15;6:45;51;66,4;10500;8;3;5",
+      "2026-12-03;;;;;9000;;;",
+      "2026-12-05;;;;;;7;;",
+      "2026-12-06;;;;;;;2;",
     ]);
   });
 

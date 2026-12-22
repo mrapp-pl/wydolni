@@ -56,7 +56,7 @@ export const plSettings = {
         csvLead: "Wszystkie treningi z dziennika w jednym pliku CSV — do arkusza kalkulacyjnego. Także kadencja, moc, przewyższenie na kilometr i buty.",
         csvEmpty: "Dziennik jest pusty, więc nie ma jeszcze czego pobrać.",
         bodyTitle: "Dane ciała (CSV)",
-        bodyLead: "Waga, sen, tętno spoczynkowe, HRV, kroki, gotowość, jakość snu, nastrój i energia dzień po dniu — w tym samym formacie, który przyjmuje import CSV. Plik powstaje na tym urządzeniu.",
+        bodyLead: "Waga, sen, tętno spoczynkowe, HRV, kroki, gotowość, nastrój i energia dzień po dniu — w tym samym formacie, który przyjmuje import CSV. Plik powstaje na tym urządzeniu.",
         bodyEmpty: "Nie ma jeszcze zapisanych pomiarów, więc nie ma czego pobrać.",
         bodyAction: "Pobierz dane ciała (CSV)",
         strengthTitle: "Dziennik siłowy (CSV)",
@@ -146,7 +146,7 @@ export const plSettings = {
       saved: "Zapisano {days} dni. Zobaczysz je w Żywieniu, na ekranie Dziś i w Trendach.",
       saveError: "Nie udało się zapisać danych w tym urządzeniu. Spróbuj ponownie.",
       implausible: "Pominięte jako nietypowe wartości — {field}: {count}",
-      field: { sleep_minutes: "sen", resting_hr: "tętno spoczynkowe", hrv_ms: "HRV", weight_kg: "waga", steps: "kroki", readiness: "gotowość", sleep_quality: "jakość snu", mood: "nastrój", energy: "energia" },
+      field: { sleep_minutes: "sen", resting_hr: "tętno spoczynkowe", hrv_ms: "HRV", weight_kg: "waga", steps: "kroki", readiness: "gotowość", mood: "nastrój", energy: "energia" },
       reason: {
         not_an_object: "wpis nie jest obiektem",
         missing_date: "brak daty",
