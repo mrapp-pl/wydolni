@@ -111,12 +111,12 @@ describe("meal time field (#2199)", () => {
 
 
 describe("protein on strength days (#2104)", () => {
-  const settings = { sex: "female", weight_kg: 60, height_cm: 168, birth_year: 1990, activity_factor: 1.4, deficit_kcal: 0 };
+  const settings = { sex: "female" as const, weight_kg: 60, height_cm: 168, birth_year: 1990, deficit_per_day: 0 };
 
   async function week() {
     const store = memoryStore();
     const repo = createNutritionRepo(store);
-    const saved = await repo.saveSettings({ ...settings } as Parameters<typeof repo.saveSettings>[0]);
+    const saved = await repo.saveSettings(settings);
     await repo.addMeal({ day: "2026-11-03", meal_type: "lunch", name: "Obiad", kcal: 1500, protein_g: 40, carbs_g: 200, fat_g: 40 });
     await createActivitiesRepo(store).addManual({ started_at: "2026-11-03T17:00:00Z", local_date: "2026-11-03", sport: "strength", duration_s: 3000 });
     return { store, repo, data: { ...input("2026-11-05"), settings: saved } };
