@@ -20,6 +20,7 @@ export function matches(row: Row, key: string, expr: string): boolean {
   const arg = rest.join(".");
   const value = row[key];
   if (op === "eq") return String(value) === arg;
+  if (op === "is") return arg === "null" ? value === null || value === undefined : String(value) === arg;
   if (op === "in") return arg.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, "")).includes(String(value));
   if (op === "cs") {
     const wanted = arg.replace(/^\{|\}$/g, "").split(",");
@@ -32,7 +33,7 @@ export function matches(row: Row, key: string, expr: string): boolean {
   return true;
 }
 
-/** In-memory stand-in for the few PostgREST calls the coach screens make (eq / in / ov filters, insert, update, delete). */
+/** In-memory stand-in for the few PostgREST calls the coach screens make (eq / is / in / ov filters, insert, update, delete). */
 export async function installFakeSupabase(context: BrowserContext, db: Db, writes: Write[], userId: string) {
   const cors = {
     "access-control-allow-origin": "*",
@@ -64,14 +65,21 @@ export async function installFakeSupabase(context: BrowserContext, db: Db, write
     if (req.method() === "POST") {
       // New rows get the current time (threads sort by it) and the column defaults the screens filter on.
       const now = new Date().toISOString();
-      const defaults = table === "comments" ? { status: "visible", edited_at: null } : {};
+      const defaults =
+        table === "comments"
+          ? { status: "visible", edited_at: null }
+          : table === "plan_days"
+            ? { status: "planned", position: 0, phase: null, race_id: null, athlete_note: null, coach_note: null, created_by: userId, updated_by: userId }
+            : {};
       const made = (Array.isArray(body) ? body : [body ?? {}]).map((r) => ({ ...base(`n${++counter}`), created_at: now, updated_at: now, ...defaults, ...r }) as Row);
       rows.push(...made);
       return wantsObject ? respond(made) : json(201, made);
     }
     if (req.method() === "PATCH") {
       const hit = selected();
-      for (const r of hit) Object.assign(r, body, { updated_at: new Date().toISOString() });
+      // The plan's trigger records who changed the day, whatever the client sent.
+      const author = table === "plan_days" ? { updated_by: userId } : {};
+      for (const r of hit) Object.assign(r, body, author, { updated_at: new Date().toISOString() });
       return respond(hit);
     }
     if (req.method() === "DELETE") {

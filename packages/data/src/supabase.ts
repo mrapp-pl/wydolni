@@ -8,7 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUnit } from "@wydolni/core/catalog";
 import type { Database } from "@wydolni/db";
-import type { BaseRow, Collection } from "./collection";
+import { RowChangedError, type BaseRow, type Collection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { catalogCodeFromId, catalogUnitId } from "./plan";
 import type { AccountConsents, CollectionBackend, RemoteSource } from "./remote";
@@ -235,28 +235,30 @@ export function supabaseCollection<T extends BaseRow>(
       return fromDb(saved, userId);
     },
 
-    async update(id, patch) {
+    async update(id, patch, seen) {
       const userId = await uid();
       cache = null;
-      const saved = await single(
-        db
-          .from(table)
-          .update(toDb(patch as unknown as Row, userId, false))
-          .eq("id", dbId(id, userId))
-          .eq(spec.owner, userId)
-          .select("*")
-          .maybeSingle(),
-      );
+      const query = db.from(table).update(toDb(patch as unknown as Row, userId, false)).eq("id", dbId(id, userId)).eq(spec.owner, userId);
+      // `updated_at` is set by the database on every update, so the version check and the write are one atomic statement.
+      const saved = await single((seen ? query.eq("updated_at", seen.updated_at) : query).select("*").maybeSingle());
+      if (!saved && seen) throw new RowChangedError(table);
       if (!saved) throw new Error(`Nie ma rekordu ${id} w kolekcji ${table}`);
       return fromDb(saved, userId);
     },
 
-    async remove(id) {
+    async remove(id, seen) {
       // Profilu nie usuwa się wierszem — tylko razem z kontem (delete_my_account).
       if (spec.owner === "id") return;
       const userId = await uid();
       cache = null;
-      const { error } = await db.from(table).delete().eq("id", dbId(id, userId)).eq(spec.owner, userId);
+      const query = db.from(table).delete().eq("id", dbId(id, userId)).eq(spec.owner, userId);
+      if (seen) {
+        const { data, error } = await query.eq("updated_at", seen.updated_at).select("id");
+        if (error) throw fail(error);
+        if (!data || data.length === 0) throw new RowChangedError(table);
+        return;
+      }
+      const { error } = await query;
       if (error) throw fail(error);
     },
 

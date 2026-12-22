@@ -55,6 +55,10 @@ export function coachSharedAreas(permissions: readonly CoachPermission[]): Coach
 /** Can the coach write the coach note on a plan day (`plan_write`)? */
 export const canWriteCoachNote = (permissions: readonly CoachPermission[]): boolean => permissions.includes("plan_write");
 
+/** Can the coach add, change, move and delete workouts of the running plan (`plan_write`, and `plan_read` to see what is there)? */
+export const canEditRunningPlan = (permissions: readonly CoachPermission[]): boolean =>
+  permissions.includes("plan_write") && permissions.includes("plan_read");
+
 /** Can the coach edit the strength plan (`strength_write`)? */
 export const canEditStrengthPlan = (permissions: readonly CoachPermission[]): boolean => permissions.includes("strength_write");
 

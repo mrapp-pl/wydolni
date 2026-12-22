@@ -54,7 +54,7 @@ export function RunWalkPanel({ today, onSaved }: { today: string; onSaved: (star
   const [days, setDays] = useState(daysKey(DEFAULT_TRAINING_DAYS));
   const [time, setTime] = useState("18:00");
   const [icsError, setIcsError] = useState(false);
-  const [saved, setSaved] = useState<{ count: number; date: string } | null>(null);
+  const [saved, setSaved] = useState<{ count: number; coachKept: number; date: string } | null>(null);
 
   const chosenDays = DAY_SETS.find((d) => daysKey(d) === days) ?? DEFAULT_TRAINING_DAYS;
   const plan = runWalkPlan({ start, today, days: chosenDays });
@@ -64,7 +64,7 @@ export function RunWalkPanel({ today, onSaved }: { today: string; onSaved: (star
 
   async function save() {
     const res = await repos().plan.replacePlanned(plan.start, plan.end, plan.sessions.map(runWalkDay));
-    setSaved({ count: res.added, date: dayMonth(first.date) });
+    setSaved({ count: res.added, coachKept: res.coachKept, date: dayMonth(first.date) });
     setOpen(false);
     onSaved(plan.start);
   }
@@ -84,6 +84,7 @@ export function RunWalkPanel({ today, onSaved }: { today: string; onSaved: (star
         {saved ? (
           <p className="text-md text-ok" role="status">
             {tp("plan.runWalk.saved", saved.count, { date: saved.date })}
+            {saved.coachKept > 0 ? ` ${tp("plan.generator.coachKept", saved.coachKept)}` : null}
           </p>
         ) : null}
       </div>

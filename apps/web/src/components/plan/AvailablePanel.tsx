@@ -7,7 +7,8 @@ import type { PlanDayRow } from "@wydolni/data/plan";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { applyChanges, changeText, toAdaptDay } from "./adapt";
+import { changeText, toAdaptDay } from "./adapt";
+import { useApplyChanges } from "./useApplyChanges";
 import { repos } from "./data";
 import { SectionTitle, Segmented } from "./ui";
 import { Notice } from "@/components/ui/Notice";
@@ -21,6 +22,8 @@ export function AvailablePanel({ today, onApplied }: { today: string; onApplied:
   const [sessions, setSessions] = useState<number>(2);
   const [rows, setRows] = useState<PlanDayRow[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const saving = useApplyChanges(() => setVersion((v) => v + 1));
 
   useEffect(() => {
     if (!open) return;
@@ -32,14 +35,15 @@ export function AvailablePanel({ today, onApplied }: { today: string; onApplied:
     return () => {
       alive = false;
     };
-  }, [open, today]);
+  }, [open, today, version]);
 
   const changes = rows ? adaptForAvailableSessions(rows.map(toAdaptDay), { today, sessions }) : [];
   const dropped = changes.filter((c) => c.action === "skip").length;
 
   async function apply() {
     if (!rows) return;
-    const count = await applyChanges(changes, rows);
+    const count = await saving.apply(changes, rows);
+    if (count === null) return;
     setMessage(tp("plan.adapt.applied", count));
     setOpen(false);
     setRows(null);
@@ -100,8 +104,9 @@ export function AvailablePanel({ today, onApplied }: { today: string; onApplied:
           </div>
         )
       ) : null}
+      {saving.error}
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => void apply()} disabled={changes.length === 0}>
+        <Button onClick={() => void apply()} disabled={changes.length === 0 || saving.busy}>
           {t("plan.adapt.apply")}
         </Button>
         <Button variant="ghost" onClick={() => setOpen(false)}>
