@@ -7,7 +7,8 @@
 //  - the athlete store is read-only and covers only tables a coach permission can open — any other collection
 //    (goals, habits, foods, AI…) is an empty in-memory one, so nothing of the coach's own device data leaks in;
 //  - the store has no consents: a coach never reads or writes the athlete's consents (fail-closed);
-//  - the only write is `plan_days.coach_note` (the database trigger refuses any athlete note change by the coach).
+//  - the only write here is `plan_days.coach_note` (the database trigger refuses any athlete note change by the
+//    coach); workouts of the running plan are written by `coach-plan.ts`.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseCoachPermissions, type CoachPermission } from "@wydolni/core/coach-hub";
@@ -108,12 +109,17 @@ export interface AthleteStoreOptions {
   cacheMs?: number;
 }
 
+export interface AthleteStore extends KeyValueStore {
+  /** Forgets the cached rows of a table: the next read is fresh. Call after a write that bypasses the store. */
+  refresh(table: ReadableTable): void;
+}
+
 /**
  * A store whose collections are the athlete's rows (read-only) for the existing repositories
  * (`createActivitiesRepo(store)`, `createPlanRepo(store)`, `createTrendsReader(store)`…). The repositories keep
  * writing `LOCAL_USER_ID` as "me"; the adapter maps it to the athlete, so they read the athlete's account unchanged.
  */
-export function athleteStore(client: WydolniClient, athleteId: string, options: AthleteStoreOptions = {}): KeyValueStore {
+export function athleteStore(client: WydolniClient, athleteId: string, options: AthleteStoreOptions = {}): AthleteStore {
   const collections = new Map<string, Collection<BaseRow>>();
   const backend: CollectionBackend = {
     userId: athleteId,
@@ -128,7 +134,7 @@ export function athleteStore(client: WydolniClient, athleteId: string, options: 
       return collection as unknown as Collection<T>;
     },
   };
-  return withRemote(memoryStore(), { current: async () => backend });
+  return { ...withRemote(memoryStore(), { current: async () => backend }), refresh: (table) => void collections.delete(table) };
 }
 
 /** Same limit as the athlete's own plan note field. */

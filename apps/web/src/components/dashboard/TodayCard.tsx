@@ -12,7 +12,8 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { fmt } from "@/components/nutrition/format";
 import type { Athlete } from "@/components/plan/data";
 import { repos } from "@/components/plan/data";
-import { applyChanges, toAdaptDay } from "@/components/plan/adapt";
+import { toAdaptDay } from "@/components/plan/adapt";
+import { useApplyChanges } from "@/components/plan/useApplyChanges";
 import { unitPaceText } from "@/components/plan/format";
 import { WorkoutExport } from "@/components/plan/WorkoutExport";
 import { isRaceDay } from "@/components/plan/PlanDayCard";
@@ -75,6 +76,7 @@ function Workout({
   const duration = approxDurationText(row.planned_duration_s ?? (race ? null : estimateDayDurationS(km, parseWorkKm(row.intensity), t10k, code)));
   const done = row.status === "done" || row.status === "changed";
   const minimumChange = minimumSession(toAdaptDay(row));
+  const saving = useApplyChanges(onChanged);
 
   return (
     <article className="flex flex-col gap-3">
@@ -119,13 +121,14 @@ function Workout({
             variant="ghost"
             size="sm"
             onClick={async () => {
-              await applyChanges([minimumChange], [row]);
-              onChanged();
+              if ((await saving.apply([minimumChange], [row])) !== null) onChanged();
             }}
+            disabled={saving.busy}
           >
             {t("dashboard.minimum.button")}
           </Button>
           <p className="text-xs text-muted">{t("dashboard.minimum.hint")}</p>
+          {saving.error}
         </div>
       ) : null}
       {row.status === "planned" && !race ? <WorkoutExport row={row} athlete={athlete} /> : null}

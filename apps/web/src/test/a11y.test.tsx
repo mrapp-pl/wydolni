@@ -20,6 +20,8 @@ import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { seriousViolations } from "./axe";
 import { CommentText } from "@/components/journal/ActivityComments";
 import { CoachNote } from "@/components/plan/CoachNote";
+import type { Athlete } from "@/components/plan/data";
+import { DayForm } from "@/components/plan/DayForm";
 
 // Automatyczna kontrola dostępności (axe-core): nowy komponent dopisz do tej listy — zob. apps/web/AGENTS.md.
 const CASES: [string, ReactElement][] = [
@@ -30,6 +32,18 @@ const CASES: [string, ReactElement][] = [
   ["ErrorSummary", <ErrorSummary key="es" count={2} />],
   ["CommentText (komentarz z linkiem)", <CommentText key="ct" body="Zobacz https://youtu.be/abc123 i daj znać." />],
   ["CoachNote (notatka trenera)", <CoachNote key="cn" text="Pierwsze 3 km spokojnie." />],
+  ["DayForm (trening, wersja sportowca)", <DayForm key="df" onSave={async () => "saved"} onCancel={() => {}} />],
+  [
+    "DayForm (trening, wersja trenera)",
+    <DayForm
+      key="dfc"
+      isNew
+      initial={{ day: "2026-12-22" }}
+      coach={{ today: "2026-12-22", zonesShared: true, athlete: { level: "B", zones: { t10k: 270, hr: null } } as unknown as Athlete }}
+      onSave={async () => "saved"}
+      onCancel={() => {}}
+    />,
+  ],
   ["Button i ButtonLink", <div key="b"><Button>Policz</Button><ButtonLink href="/">Wróć</ButtonLink></div>],
   ["PageHeader", <PageHeader key="ph" title="Kalkulator tempa" lead="Policz tempo z czasu i dystansu." />],
   [

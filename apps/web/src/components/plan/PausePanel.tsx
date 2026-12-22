@@ -7,7 +7,8 @@ import type { PlanDayRow } from "@wydolni/data/plan";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { applyChanges, changeText, toAdaptDay } from "./adapt";
+import { changeText, toAdaptDay } from "./adapt";
+import { useApplyChanges } from "./useApplyChanges";
 import { repos } from "./data";
 import { dayLabel } from "./format";
 import { SectionTitle, Select } from "./ui";
@@ -23,6 +24,8 @@ export function PausePanel({ today, onApplied }: { today: string; onApplied: () 
   const [days, setDays] = useState<number>(7);
   const [rows, setRows] = useState<PlanDayRow[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const saving = useApplyChanges(() => setVersion((v) => v + 1));
 
   useEffect(() => {
     if (!open) return;
@@ -33,7 +36,7 @@ export function PausePanel({ today, onApplied }: { today: string; onApplied: () 
     return () => {
       alive = false;
     };
-  }, [open, today]);
+  }, [open, today, version]);
 
   const proposal = rows ? pausePlan(rows.map(toAdaptDay), { from: today, days }) : null;
   const moved = proposal?.shifts.filter((c) => c.action === "move").length ?? 0;
@@ -42,7 +45,8 @@ export function PausePanel({ today, onApplied }: { today: string; onApplied: () 
 
   async function apply() {
     if (!rows || !proposal) return;
-    const count = await applyChanges([...proposal.shifts, ...comeback], rows);
+    const count = await saving.apply([...proposal.shifts, ...comeback], rows);
+    if (count === null) return;
     setMessage(tp("plan.pause.applied", count));
     setOpen(false);
     setRows(null);
@@ -111,8 +115,9 @@ export function PausePanel({ today, onApplied }: { today: string; onApplied: () 
           ) : null}
         </div>
       ) : null}
+      {saving.error}
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => void apply()} disabled={moved === 0}>
+        <Button onClick={() => void apply()} disabled={moved === 0 || saving.busy}>
           {t("plan.adapt.apply")}
         </Button>
         <Button variant="ghost" onClick={() => setOpen(false)}>

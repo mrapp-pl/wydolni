@@ -55,7 +55,7 @@ export function GeneratorPanel({
   const [days, setDays] = useState<"4" | "5" | "6">("5");
   const [level, setLevel] = useState<Level>(athlete.level);
   const [calmer, setCalmer] = useState(false);
-  const [saved, setSaved] = useState<number | null>(null);
+  const [saved, setSaved] = useState<{ added: number; coachKept: number } | null>(null);
 
   const race = targets.find((r) => r.id === raceId) ?? defaultRace;
   const base = parseDecimal(baseKm);
@@ -80,7 +80,7 @@ export function GeneratorPanel({
   async function save() {
     if (!block || !race || block.days.length === 0) return;
     const res = await repos().plan.replacePlanned(block.start, block.end, blockToDays(block, athlete, race.id));
-    setSaved(res.added);
+    setSaved(res);
     setOpen(false);
     onSaved(block.start);
   }
@@ -91,7 +91,8 @@ export function GeneratorPanel({
         <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>{t("plan.generator.open")}</Button>
         {saved !== null ? (
           <p className="text-md text-ok" role="status">
-            {tp("plan.generator.saved", saved)}
+            {tp("plan.generator.saved", saved.added)}
+            {saved.coachKept > 0 ? ` ${tp("plan.generator.coachKept", saved.coachKept)}` : null}
           </p>
         ) : null}
       </div>
