@@ -251,6 +251,41 @@ export function weeklyNutritionSummary(days: readonly NutritionWeekDay[], weight
   return { totalDays: days.length, loggedDays: logged.length, avgKcal, avgTargetKcal, avgDiffKcal, avgProteinGPerKg, hardDays, inRange: daysInRange(days), proteinDays: proteinConsistency(days), partialDays: partlyLoggedDays(days), micros: weeklyMicros(days), energyLeft: weekEnergyLeft(days) };
 }
 
+/** Grams per kilogram of body weight, one decimal; null without a finite, positive weight or with a negative/non-finite amount. */
+export function gramsPerKg(grams: number, weightKg: number | null | undefined): number | null {
+  if (typeof weightKg !== "number" || !Number.isFinite(weightKg) || weightKg <= 0) return null;
+  if (!Number.isFinite(grams) || grams < 0) return null;
+  return Math.round((grams / weightKg) * 10) / 10;
+}
+
+/** Carbohydrate periodisation needs this many finished logged days in each of the two groups. */
+export const MIN_DAYS_PER_CARB_GROUP = 2;
+
+export interface CarbsPerKgByDayType {
+  hardDays: number;
+  otherDays: number;
+  /** average carbohydrate intake in g/kg on hard days */
+  hardGPerKg: number;
+  /** average carbohydrate intake in g/kg on all other days */
+  otherGPerKg: number;
+}
+
+/**
+ * Average carbs in g/kg on hard days vs the other days of the week. Only finished, logged days count (`open` and
+ * unlogged days are left out, never zero). Null without a valid weight or with fewer than `MIN_DAYS_PER_CARB_GROUP`
+ * days in either group. A fact with no verdict: no threshold on the difference.
+ */
+export function carbsPerKgByDayType(days: readonly NutritionWeekDay[], weightKg: number | null | undefined): CarbsPerKgByDayType | null {
+  const counted = days.filter((d) => d.logged && d.open !== true);
+  const hard = counted.filter((d) => d.hard);
+  const other = counted.filter((d) => !d.hard);
+  if (hard.length < MIN_DAYS_PER_CARB_GROUP || other.length < MIN_DAYS_PER_CARB_GROUP) return null;
+  const hardG = gramsPerKg(mean(hard.map((d) => clean(d.eatenCarbsG))), weightKg);
+  const otherG = gramsPerKg(mean(other.map((d) => clean(d.eatenCarbsG))), weightKg);
+  if (hardG === null || otherG === null) return null;
+  return { hardDays: hard.length, otherDays: other.length, hardGPerKg: hardG, otherGPerKg: otherG };
+}
+
 /** One logged item as the protein-spread check needs it. `slot` = the meal it belongs to (breakfast, lunch, …). */
 export interface ProteinSpreadMeal {
   slot: string;

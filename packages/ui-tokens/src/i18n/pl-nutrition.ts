@@ -189,6 +189,7 @@ export const plNutrition = {
     fat: "Tłuszcz",
     progress: "{eaten} z {target} g",
     groupLabel: "Makroskładniki",
+    perKg: "{value} g/kg",
     referenceNote: "Białko, tłuszcz i węglowodany liczymy od masy {kg} kg (BMI 25), nie od całej masy ciała.",
   },
   extras: {
@@ -625,6 +626,7 @@ export const plNutrition = {
       other: "Pierwszy posiłek średnio {first}, ostatni {last} ({count} dnia)",
     },
     eatingWindowSaved: "Godziny z chwili zapisu posiłku (wpisy dodane tego samego dnia).",
+    carbsByDayType: "Węglowodany: śr. {hard} g/kg w dni mocnych treningów, {other} g/kg w pozostałe ({hardDays} i {otherDays} dni z wpisami).",
     runRest: {
       title: "Dni z bieganiem i bez",
       basis: "Średnio na dzień, ostatnie 4 tygodnie: {runDays} dni z bieganiem i {restDays} bez (tylko dni z wpisami)",
