@@ -116,7 +116,7 @@ export const plSettings = {
         samsung: "Samsung Health",
         fitbit: "Fitbit",
         ouraWithings: "Oura lub Withings",
-        otherWatch: "Inny zegarek (Polar, Suunto, Coros, Amazfit…)",
+        otherWatch: "Inny zegarek (Polar, Suunto…)",
         scale: "Waga łazienkowa",
         foodApp: "Aplikacja do jedzenia",
       },
@@ -134,7 +134,7 @@ export const plSettings = {
           "Pobierz dane Fitbit przez Google Takeout.\nWskaż archiwum ZIP albo pliki JSON z folderu Fitbit w karcie „Import z Fitbit”. Wczytamy sen, tętno spoczynkowe i wagę.",
         ouraWithings: "Pobierz swoje dane z konta Oura albo Withings jako plik CSV.\nWskaż plik w karcie „Import CSV”. Sami rozpoznamy, skąd jest.",
         otherWatch:
-          "W aplikacji zegarka zapisz trening do pliku .fit, .gpx lub .tcx, jeśli aplikacja na to pozwala.\nWczytaj plik w Dzienniku. Możesz wybrać wiele plików naraz.\nWagę, sen i tętno spoczynkowe wczytasz z pliku CSV w karcie „Import CSV”.",
+          "W aplikacji zegarka (np. Polar, Suunto, Coros, Amazfit) zapisz trening do pliku .fit, .gpx lub .tcx, jeśli aplikacja na to pozwala.\nWczytaj plik w Dzienniku. Możesz wybrać wiele plików naraz.\nWagę, sen i tętno spoczynkowe wczytasz z pliku CSV w karcie „Import CSV”.",
         scale: "W aplikacji wagi zapisz pomiary do pliku CSV (data i waga).\nWskaż plik w karcie „Import CSV”.",
         foodApp: "W aplikacji do jedzenia pobierz dziennik jako plik CSV.\nNa ekranie Jedzenie rozwiń na dole „Produkty i przepisy, dane do wyliczeń, eksport” i znajdź „Import dziennika jedzenia (CSV)”.",
       },
@@ -148,7 +148,7 @@ export const plSettings = {
         fitbit:
           "Pobierz dane Fitbit przez Google Takeout i rozpakuj archiwum.\nWskaż pliki JSON z folderu Fitbit w karcie „Import z Fitbit”. Wczytamy sen, tętno spoczynkowe i wagę.",
         otherWatch:
-          "W aplikacji zegarka zapisz trening do pliku .gpx lub .tcx, jeśli aplikacja na to pozwala.\nWczytaj plik w Dzienniku. Pliki .fit wczytasz w panelu Wydolni w przeglądarce.\nWagę, sen i tętno spoczynkowe wczytasz z pliku CSV w karcie „Import CSV”.",
+          "W aplikacji zegarka (np. Polar, Suunto, Coros, Amazfit) zapisz trening do pliku .gpx lub .tcx, jeśli aplikacja na to pozwala.\nWczytaj plik w Dzienniku. Pliki .fit wczytasz w panelu Wydolni w przeglądarce.\nWagę, sen i tętno spoczynkowe wczytasz z pliku CSV w karcie „Import CSV”.",
         foodApp: "W aplikacji do jedzenia pobierz dziennik jako plik CSV.\nWskaż plik w karcie „Import dziennika jedzenia (CSV)”.",
       },
       open: {
