@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { BottomTabBar, Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
-import { Text, View, type ColorValue } from "react-native";
+import { Text, View, useWindowDimensions, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fontSize, nativeFontFamily } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -55,6 +55,7 @@ function MeasuredTabBar(props: BottomTabBarProps) {
 export default function TabsLayout() {
   const { c } = useAppTheme();
   const { bottom } = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions(); // sideways the library keeps its own low bar with the label next to the icon
   const { modules, ready } = useModules();
   // Żywienie wyłączone w modułach = zakładka znika z paska (trasa i dane zostają).
   const nutritionTab = !ready || isModuleVisible(modules, "nutrition");
@@ -64,7 +65,7 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.muted,
-        tabBarStyle: { borderTopColor: c.line, height: TAB_BAR_HEIGHT + bottom },
+        tabBarStyle: { borderTopColor: c.line, ...(width > height ? {} : { height: TAB_BAR_HEIGHT + bottom }) },
         tabBarLabel: TabLabel,
         headerShadowVisible: false,
         headerTitleStyle: { fontFamily: nativeFontFamily.body.semibold },
