@@ -20,7 +20,7 @@ describe("nutrition quick-log row anchors", () => {
   }
 
   it("the meal chip asks for the add-meal form", () => {
-    expect(screen).toContain("href: MEAL_FOCUS_HREF");
+    expect(screen).toContain("quickActions(mealFocusHref(params.toString()))");
     expect(wantsMealFocus(new URL(MEAL_FOCUS_HREF, "https://example.test").searchParams.get("focus"))).toBe(true);
   });
 

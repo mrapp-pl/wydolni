@@ -76,7 +76,7 @@ export function HubNutrition({ store }: { store: KeyValueStore }) {
         )}
       </Card>
       {/* The summary is its own card (cards never nest). */}
-      {current?.value ? <WeekSummaryFull s={current.value} current={current} /> : null}
+      {current?.value ? <WeekSummaryFull open s={current.value} current={current} /> : null}
     </>
   );
 }

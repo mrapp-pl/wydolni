@@ -74,6 +74,21 @@ describe("PanelShortcuts", () => {
     m.unmount();
   });
 
+  it("n keeps the day that is open on the nutrition screen, and means today from elsewhere", () => {
+    push.mockClear();
+    window.history.replaceState(null, "", "/app/zywienie?day=2026-12-21#waga");
+    const m = mount(<PanelShortcuts />);
+    press("n");
+    expect(push).toHaveBeenLastCalledWith("/app/zywienie?day=2026-12-21&focus=meal");
+    press("w");
+    expect(window.location.search + window.location.hash).toBe("?day=2026-12-21#waga");
+    window.history.replaceState(null, "", "/app/kalendarz?day=2026-12-21");
+    press("n");
+    expect(push).toHaveBeenLastCalledWith("/app/zywienie?focus=meal");
+    window.history.replaceState(null, "", "/");
+    m.unmount();
+  });
+
   it("does nothing while typing in a field", () => {
     push.mockClear();
     const m = mount(

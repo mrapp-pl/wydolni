@@ -1,7 +1,7 @@
 // Panel keyboard shortcuts (#2175): one table and one decision function, shared by the listener, the help dialog
 // and the tests. Additive only — every target stays reachable with Tab and the menu.
 import { ADD_WORKOUT_HASH } from "@/components/journal/links";
-import { MEAL_FOCUS_HREF } from "@/components/nutrition/focus-link";
+import { MEAL_FOCUS_HREF, mealFocusHref } from "@/components/nutrition/focus-link";
 
 /** Event the quick jump (PanelJump) listens to, so "/" opens the same dialog as Ctrl/Cmd+K. */
 export const OPEN_JUMP_EVENT = "wydolni:open-jump";
@@ -59,4 +59,10 @@ export function panelKeyAction(e: KeyLike): { kind: "go"; href: string } | { kin
   if (e.key === "/") return { kind: "jump" };
   const hit = PANEL_SHORTCUTS.find((s) => s.key === e.key);
   return hit ? { kind: "go", href: hit.href } : null;
+}
+
+/** Where a shortcut leads from the current page: on the nutrition screen it stays on the day that is open there. */
+export function shortcutTarget(href: string, here: { pathname: string; search: string }): string {
+  const onNutrition = here.pathname === new URL(href, "https://panel.invalid").pathname;
+  return href === MEAL_FOCUS_HREF && onNutrition ? mealFocusHref(here.search) : href;
 }

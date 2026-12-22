@@ -94,10 +94,10 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
   return <WeekSummaryFull s={s} current={current} />;
 }
 
-type FullProps = { s: NonNullable<WeekSummaryResult["value"]>; current: WeekSummaryResult | null };
+type FullProps = { s: NonNullable<WeekSummaryResult["value"]>; current: WeekSummaryResult | null; /** unfolded from the start, where the summary is the main content */ open?: boolean };
 
 /** The full summary card. `print-area` makes Ctrl+P / the print button output only this card (no navigation chrome). */
-export function WeekSummaryFull({ s, current }: FullProps) {
+export function WeekSummaryFull({ s, current, open }: FullProps) {
   const diff = s.avgDiffKcal === null ? null : Math.round(s.avgDiffKcal);
   const lines = [
     s.avgTargetKcal !== null
@@ -118,7 +118,7 @@ export function WeekSummaryFull({ s, current }: FullProps) {
   ].filter((l): l is string => l !== null);
 
   return (
-    <FoldCard className="print-area" title={t("nutrition.weekSummary.title")} summary={t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}>
+    <FoldCard open={open} className="print-area" title={t("nutrition.weekSummary.title")} summary={t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}>
       <div className="flex flex-col gap-2">
         {current?.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
         <ul className="flex flex-col gap-1 text-sm text-ink">

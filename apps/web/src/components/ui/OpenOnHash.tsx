@@ -21,11 +21,11 @@ export function OpenOnHash() {
       if (field) target.focus({ preventScroll: true });
       return true;
     };
-    // Content behind a consent gate appears a moment later than this component: wait for the target, but not forever.
+    // Content that loads or sits behind a consent gate appears later than this component: wait for the target, but not forever.
     const late = new MutationObserver(() => {
       if (open()) late.disconnect();
     });
-    const giveUp = window.setTimeout(() => late.disconnect(), 5000);
+    const giveUp = window.setTimeout(() => late.disconnect(), 15_000);
     const onHashChange = () => void open();
     // Next's client-side navigation to `#id` uses pushState, which fires no `hashchange`.
     const onClick = (e: MouseEvent) => {

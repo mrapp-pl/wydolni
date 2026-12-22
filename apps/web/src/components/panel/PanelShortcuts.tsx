@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { CARD_SURFACE } from "@/components/ui/Card";
-import { OPEN_JUMP_EVENT, PANEL_SHORTCUTS, panelKeyAction, setShortcutsOff, shortcutsOff } from "./shortcuts";
+import { OPEN_JUMP_EVENT, PANEL_SHORTCUTS, panelKeyAction, setShortcutsOff, shortcutTarget, shortcutsOff } from "./shortcuts";
 
 /** On the target screen itself only the hash changes, and the router reports no `hashchange` for that — the screens listen to it. */
 function sameScreenHash(href: string): boolean {
@@ -33,7 +33,7 @@ export function PanelShortcuts() {
       if (!action || (offRef.current && action.kind !== "help")) return;
       e.preventDefault();
       if (action.kind === "go") {
-        if (!sameScreenHash(action.href)) router.push(action.href);
+        if (!sameScreenHash(action.href)) router.push(shortcutTarget(action.href, window.location));
       } else if (action.kind === "jump") {
         window.dispatchEvent(new Event(OPEN_JUMP_EVENT));
       } else {

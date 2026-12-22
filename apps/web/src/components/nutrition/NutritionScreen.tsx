@@ -15,7 +15,7 @@ import { OpenOnHash } from "@/components/ui/OpenOnHash";
 import { WeekStrip } from "@/components/dashboard/WeekStrip";
 import { QuickLogRow, type QuickLogAction } from "@/components/ui/QuickLogRow";
 import { PanelPage } from "@/components/panel/PanelPage";
-import { MEAL_FOCUS_HREF, wantsMealFocus } from "./focus-link";
+import { mealFocusHref, nutritionDayHref, wantsMealFocus } from "./focus-link";
 import { BackfillCard } from "./BackfillCard";
 import { DateNav } from "./DateNav";
 import { DayTargetCard, FuelHintLine } from "./DayTargetCard";
@@ -44,8 +44,8 @@ const UNDO_WINDOW_MS = 8000;
  * Dwie osobne zgody art. 9: dziennik żywienia (posiłki, woda, ulubione, szablony, dane do wyliczeń, eksport) za
  * `nutrition_data`, karta „Waga i regeneracja” za `health_data` — bez zgody karta pokazuje bramkę i nic nie zapisuje.
  */
-const quickActions: readonly QuickLogAction[] = [
-  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: MEAL_FOCUS_HREF },
+const quickActions = (mealHref: string): readonly QuickLogAction[] => [
+  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: mealHref },
   { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="plus" size={18} />, href: "#water" },
   { key: "weight", label: t("nutrition.quickLog.weight"), icon: <Icon name="scale" size={18} />, href: "#waga" },
   { key: "feeling", label: t("nutrition.quickLog.feeling"), icon: <Icon name="moon" size={18} />, href: "#sen" },
@@ -53,21 +53,28 @@ const quickActions: readonly QuickLogAction[] = [
 ];
 
 export function NutritionScreen() {
+  return (
+    <>
+      <NutritionDay />
+      {/* Outside the day, which unmounts while another day loads: a hash is acted on when it arrives, not on every day change. */}
+      <OpenOnHash />
+    </>
+  );
+}
+
+function NutritionDay() {
   const today = useToday();
   const params = useSearchParams();
   const fromLink = params.get("day");
   const focusMeal = wantsMealFocus(params.get("focus"));
-  const [picked, setPicked] = useState<string | null>(null);
-  const day = picked ?? (fromLink && isDay(fromLink) ? fromLink : today);
+  const day = fromLink && isDay(fromLink) ? fromLink : today;
   const repos = useRepos();
   const { states } = useConsents();
   const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null);
-  const [openAdd, setOpenAdd] = useState(0);
+  // A request to add a meal belongs to the day it was made on.
+  const [addRequest, setAddRequest] = useState<{ day: string; n: number } | null>(null);
   const [wellnessOpen, setWellnessOpen] = useState(false);
-  const pickDay = (next: string) => {
-    setPicked(next === today ? null : next);
-    setOpenAdd(0); // a request to add a meal belongs to the day it was made on
-  };
+  const pickDay = (next: string) => window.history.replaceState(null, "", nutritionDayHref(next, today));
   // Phone: swipe sideways to the next / previous day (the arrows stay); forms and sideways-scrolling rows are left alone.
   const swipe = useSwipeStep((dir) => {
     if (day) pickDay(addDays(day, dir));
@@ -77,13 +84,13 @@ export function NutritionScreen() {
   // The parameter is dropped once used, so the same link works again on this screen and a refresh does not reopen the form.
   const ready = Boolean(day && data) && Boolean(states?.nutrition_data.granted); // the form sits behind the consent gate
   useEffect(() => {
-    if (!focusMeal || !ready) return;
+    if (!focusMeal || !ready || !day) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the request comes from the address, known only here
-    setOpenAdd((n) => n + 1);
+    setAddRequest((r) => ({ day, n: (r?.n ?? 0) + 1 }));
     const url = new URL(window.location.href);
     url.searchParams.delete("focus");
     window.history.replaceState(null, "", `${url.pathname}${url.search}`);
-  }, [focusMeal, ready]);
+  }, [focusMeal, ready, day]);
 
   // Deleting a meal hides it at once; the real delete runs when the undo window ends, the day changes or the page is left.
   const pending = usePendingDelete((id) => repos.nutrition.removeMeal(id), reload, UNDO_WINDOW_MS);
@@ -107,7 +114,7 @@ export function NutritionScreen() {
     <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={pickDay} />} backToMore>
       {/* The chips jump to cards that sit behind the consents, so they only show once both are granted. */}
       {states?.nutrition_data.granted && states.health_data.granted ? (
-        <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions} />
+        <QuickLogRow ariaLabel={t("nutrition.quickLog.label")} actions={quickActions(mealFocusHref(params.toString()))} />
       ) : null}
 
       <WeekStrip />
@@ -127,7 +134,7 @@ export function NutritionScreen() {
               onRemove={pending.schedule}
               removed={lastRemoved ? { id: lastRemoved.id, name: lastRemoved.name } : null}
               onUndoRemove={pending.undo}
-              openAdd={openAdd}
+              openAdd={addRequest?.day === day ? addRequest.n : 0}
             />
             {/* First run: the day comes first; the profile form is one row under it, opened from the balance card. */}
             {!data.settings ? (
@@ -174,8 +181,6 @@ export function NutritionScreen() {
           </div>
         </details>
       </ConsentGate>
-
-      {states ? <OpenOnHash /> : null}
 
       <footer className="flex flex-col gap-1 text-xs text-muted">
         <p>{t("nutrition.disclaimer")}</p>
