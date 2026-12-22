@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { addDays, todayLocal } from "@wydolni/core/calendar";
 import { ACCEPTANCE_DOCUMENTS, RECORDED_DOCUMENTS } from "@wydolni/core/legal-documents";
 import { expect, test, type Page } from "@playwright/test";
-import { base, CONFIGURED, installFakeSupabase, signIn, stamp, SUPABASE, type Db } from "./fixtures/fake-supabase";
+import { base, CONFIGURED, installFakeSupabase, signIn, stamp, SUPABASE, type Db, type Write } from "./fixtures/fake-supabase";
 
 // Lab results and zones entered by a coach: the separate consent in the athlete's settings (off by default), the
 // "Strefy" section of the athlete's hub and the coach's version in the athlete's profile history (with removal).
@@ -118,6 +118,30 @@ test("coach: zones in force and the history, read-only without the separate perm
   await expect(page.getByRole("button", { name: /Usuń/ })).toHaveCount(0);
   await noHorizontalScroll(page);
   await shot(page, "05-hub-zones-readonly");
+});
+
+test("coach: adds lab results and zones copied from the report", async ({ page, context }) => {
+  test.setTimeout(90_000);
+  const today = todayLocal();
+  const db = seed(today, ["activities", "plan_read", "zones_read", "zones_write"]);
+  db.athlete_zones = db.athlete_zones!.filter((r) => r.id === "z1");
+  const writes: Write[] = [];
+  await installFakeSupabase(context, db, writes, COACH);
+  await signIn(context, COACH, ["running", "coach"]);
+  await page.goto(`/app/trener/podopieczni/${ANNA}?sekcja=strefy`);
+  await page.getByText("Mam wyniki badania (LT1, LT2, strefy)").click();
+  for (const [label, value] of [["HRmax", "188"], ["LT1 z badania", "152"], ["LT2 z badania", "172"], ["Tempo na LT2", "3:55"], ["Obowiązuje od", addDays(today, -7)],
+    ["Strefa 1 od", "110"], ["Strefa 1 do", "138"], ["Strefa 2 do", "152"], ["Strefa 3 do", "163"], ["Strefa 4 do", "174"], ["Strefa 5 do", "188"]] as const) await page.getByLabel(label).fill(value);
+  await noHorizontalScroll(page);
+  await shot(page, "07-hub-zones-form");
+  await page.getByRole("button", { name: "Dodaj wersję" }).click();
+  await expect(page.getByText(/Dodano nową wersję/)).toBeVisible();
+  await expect(page.getByText("od trenera", { exact: true })).toBeVisible();
+  const zoneWrites = writes.filter((w) => w.table === "athlete_zones");
+  expect(zoneWrites.map((w) => w.method)).toEqual(["POST"]);
+  expect(zoneWrites[0]?.body).toMatchObject({ user_id: ANNA, created_by: COACH, hr_max: 188, source: "lab_test" });
+  await noHorizontalScroll(page);
+  await shot(page, "08-hub-zones-saved");
 });
 
 test("athlete: a version from the coach is marked in the profile history and can be removed", async ({ page, context }) => {

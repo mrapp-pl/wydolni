@@ -11,23 +11,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Json } from "@wydolni/db";
 import { athleteStore } from "./coach-athletes";
-import { createProfileRepo, type ZoneSource, type ZonesRow } from "./profile";
+import { createProfileRepo, type ZonesInput, type ZonesRow } from "./profile";
 import { coachErrorResult, type CoachResult } from "./strength-coach";
 import type { WydolniClient } from "./supabase";
 
-/** What the coach copies from the lab report; the paces and the race result stay the athlete's. */
-export interface CoachZonesInput {
-  /** Test date, `YYYY-MM-DD`: today or earlier. */
-  validFrom: string;
-  source: ZoneSource;
-  hrMax: number | null;
-  lthr: number | null;
-  lt1Hr: number | null;
-  lt2Hr: number | null;
-  lt2PaceSecPerKm: number | null;
-  /** HR zones calculated by @wydolni/core from the values above. */
-  hrZones: unknown;
-}
+/** The part of a zones version a coach decides about; everything else in the form's `ZonesInput` is ignored here. */
+export type CoachZonesInput = Pick<ZonesInput, "validFrom" | "source" | "hrMax" | "lthr" | "lt1Hr" | "lt2Hr" | "lt2PaceSecPerKm" | "hrZones">;
 
 export interface AthleteZonesState {
   /** Every version, newest first. */
@@ -36,13 +25,16 @@ export interface AthleteZonesState {
   current: ZonesRow | null;
 }
 
-/** `changed` = the version in force is no longer the one the form was filled from (the athlete saved a new one). */
-export type AddZonesResult = CoachResult<{ id: string }> | { ok: false; reason: "changed" | "date" };
+/** `changed` = the version in force is no longer the one the form was filled from (the athlete saved a new one); `empty` = no result at all. */
+export type AddZonesResult = CoachResult<{ id: string }> | { ok: false; reason: "changed" | "date" | "empty" };
 
 export interface CoachZonesRepo {
   load(today: string): Promise<AthleteZonesState>;
   add(input: CoachZonesInput, basedOn: string | null, today: string): Promise<AddZonesResult>;
 }
+
+const hasResults = (input: CoachZonesInput) =>
+  [input.hrMax, input.lthr, input.lt1Hr, input.lt2Hr, input.lt2PaceSecPerKm, input.hrZones].some((v) => v !== null && v !== undefined);
 
 export function createCoachZonesRepo(client: WydolniClient, athleteId: string, coachId: string): CoachZonesRepo {
   // No cache: the coach must see the athlete's latest version before adding another one.
@@ -57,6 +49,7 @@ export function createCoachZonesRepo(client: WydolniClient, athleteId: string, c
     load,
 
     async add(input, basedOn, today) {
+      if (!hasResults(input)) return { ok: false, reason: "empty" };
       if (input.validFrom > today) return { ok: false, reason: "date" };
       try {
         const { current } = await load(today);
@@ -68,12 +61,13 @@ export function createCoachZonesRepo(client: WydolniClient, athleteId: string, c
             user_id: athleteId,
             created_by: coachId,
             valid_from: input.validFrom,
-            source: input.source,
-            hr_max: input.hrMax,
-            lthr: input.lthr,
-            lt1_hr: input.lt1Hr,
-            lt2_hr: input.lt2Hr,
-            lt2_pace_s_per_km: input.lt2PaceSecPerKm,
+            // "race"/"calculated" would describe the athlete's base result, which the coach does not enter.
+            source: input.source === "lab_test" ? "lab_test" : "manual",
+            hr_max: input.hrMax ?? null,
+            lthr: input.lthr ?? null,
+            lt1_hr: input.lt1Hr ?? null,
+            lt2_hr: input.lt2Hr ?? null,
+            lt2_pace_s_per_km: input.lt2PaceSecPerKm ?? null,
             hr_zones: input.hrZones === null || input.hrZones === undefined ? null : (JSON.parse(JSON.stringify(input.hrZones)) as Json),
           })
           .select("id")

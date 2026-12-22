@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createCoachZonesRepo, type CoachZonesInput } from "./coach-zones";
 import { LOCAL_USER_ID } from "./index";
-import { isCoachVersion } from "./profile";
+import { athleteInputFromZones, isCoachVersion, type ZonesRow } from "./profile";
 import type { WydolniClient } from "./supabase";
 
 const ATHLETE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -79,6 +79,15 @@ describe("createCoachZonesRepo", () => {
     expect(inserted).toEqual([]);
   });
 
+  it("a form without results is not sent; the athlete's base result never decides the source", async () => {
+    const { client, inserted } = fake([]);
+    const repo = createCoachZonesRepo(client, ATHLETE, COACH);
+    expect(await repo.add({ validFrom: TODAY, source: "race", hrZones: null }, null, TODAY)).toEqual({ ok: false, reason: "empty" });
+    expect(inserted).toEqual([]);
+    await repo.add({ validFrom: TODAY, source: "race", hrMax: 188 }, null, TODAY);
+    expect(inserted[0]).toMatchObject({ source: "manual", hr_max: 188, lthr: null, hr_zones: null });
+  });
+
   it("a future date is refused here and by the database; a withdrawn permission is no_access", async () => {
     const future = fake([]);
     expect(await createCoachZonesRepo(future.client, ATHLETE, COACH).add(input({ validFrom: "2026-12-23" }), null, TODAY)).toEqual({ ok: false, reason: "date" });
@@ -97,5 +106,16 @@ describe("isCoachVersion", () => {
     expect(isCoachVersion({ created_by: LOCAL_USER_ID })).toBe(false);
     expect(isCoachVersion({ created_by: COACH })).toBe(true);
     expect(isCoachVersion({ created_by: null })).toBe(true);
+  });
+});
+
+describe("hr_zones written by a coach is checked on read", () => {
+  it("only six ordered whole limits count; anything else falls back to calculated zones", () => {
+    const row = (hr_zones: unknown) => ({ ...version("v", TODAY), hr_zones }) as unknown as ZonesRow;
+    const limits = [110, 140, 152, 165, 176, 190];
+    expect(athleteInputFromZones(row({ report: limits }))?.hrReport).toEqual(limits);
+    for (const bad of [null, "x", [], { report: "110" }, { report: [110, 140] }, { report: [...limits].reverse() }, { report: [1, 2, 3, 4, 5, 6] }, { report: ["110", "140", "152", "165", "176", "190"] }, { report: { length: 6 } }]) {
+      expect(athleteInputFromZones(row(bad))?.hrReport).toBeUndefined();
+    }
   });
 });
