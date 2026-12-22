@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ErrorSummary, InlineError, useFocusFirstError } from "@/components/ui/FormErrors";
 import { APP_MODULES, defaultModules, toggleModule, type AppModule } from "@wydolni/core";
-import { birthYearProblem } from "@wydolni/core/account";
+import { birthYearProblem, safeRedirectPath } from "@wydolni/core/account";
 import { todayLocal } from "@wydolni/core/calendar";
 import { RECORDED_DOCUMENTS, type LegalDocument } from "@wydolni/core/legal-documents";
 import {
@@ -82,9 +82,11 @@ function Choice({ name, checked, label, hint, onChange }: { name: string; checke
 /**
  * Onboarding po rejestracji: wiek 16+ (warunek RLS), typ użytkownika, cel (opcjonalnie), osobne zgody z art. 9
  * i akceptacja Dokumentów (puste pole; zapis wersji i hasha). Tu wraca też konto po zmianie wersji Dokumentów.
+ * Po zapisie: `?dalej=` (tylko ścieżka w serwisie, np. strona zaproszenia trenera), inaczej /app.
  */
 export function OnboardingForm() {
   const router = useRouter();
+  const destination = safeRedirectPath(useSearchParams().get("dalej"));
   const account = useAccount();
   const [loaded, setLoaded] = useState(false);
   const [birthYear, setBirthYear] = useState("");
@@ -161,7 +163,7 @@ export function OnboardingForm() {
         if (consents[purpose]) await recordConsent(client, consentText(purpose), true, "web");
       }
       await saveModules(shownModules);
-      router.push("/app");
+      router.push(destination);
     } catch {
       setFailed(true);
     } finally {

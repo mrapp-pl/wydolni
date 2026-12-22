@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { welcomePath } from "@wydolni/core/account";
 import { onboardingComplete, pendingAcceptances } from "@wydolni/data/account-remote";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -59,10 +60,16 @@ function Gate() {
   const deleted = useSyncExternalStore(subscribeDeleted, () => deletedNotice.value, () => false);
   const shownAt = useRef<string | null>(null);
   const signedOut = account.status === "signedOut";
+  // Strona zaproszenia trenera: osoba bez konta widzi podgląd i prosi o link (bez przekierowania na logowanie).
+  // Zalogowany przechodzi /witaj (Regulamin, Polityka prywatności, 16+) jak wszędzie — z powrotem na zaproszenie,
+  // więc zgody z art. 9 dla trenera nie da się wyrazić przed akceptacją Dokumentów.
+  const onInvitePage = pathname?.startsWith("/app/zaproszenie/") ?? false;
+  // Zmienia się tylko przy wejściu na stronę zaproszenia i wyjściu z niej — sprawdzenie nie biegnie na każdym ekranie.
+  const welcome = welcomePath(pathname);
 
   useEffect(() => {
-    if (signedOut && panelRequiresLogin()) router.replace(`/logowanie?dalej=${encodeURIComponent(pathname ?? "/app")}`);
-  }, [signedOut, pathname, router]);
+    if (signedOut && !onInvitePage && panelRequiresLogin()) router.replace(`/logowanie?dalej=${encodeURIComponent(pathname ?? "/app")}`);
+  }, [signedOut, onInvitePage, pathname, router]);
 
   // Komunikat znika przy przejściu na inny ekran.
   useEffect(() => {
@@ -83,12 +90,12 @@ function Gate() {
       const client = browserClient();
       // Brak akceptacji bieżącej wersji Dokumentów (nowe konto albo zmiana Regulaminu) też prowadzi na /witaj.
       const docs = client ? await pendingAcceptances(client).catch(() => []) : [];
-      if (alive && (!onboardingComplete(profile) || docs.length > 0)) router.replace("/witaj");
+      if (alive && (!onboardingComplete(profile) || docs.length > 0)) router.replace(welcome);
     })().catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [userId, router]);
+  }, [userId, welcome, router]);
 
   const inSettings = pathname?.startsWith("/app/ustawienia") ?? false;
   const offer = userId && pending && pending.total > 0 && !pending.dismissed && !inSettings ? pending : null;

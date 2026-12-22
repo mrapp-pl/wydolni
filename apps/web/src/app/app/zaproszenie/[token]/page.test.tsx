@@ -6,6 +6,8 @@ const notFound = vi.hoisted(() =>
   }),
 );
 vi.mock("next/navigation", () => ({ notFound }));
+// Strona importuje (przez formularz konta) akcję serwera z klientem serwisowym — w teście bez niej.
+vi.mock("./actions", () => ({ createInvitedAccount: vi.fn() }));
 
 import CoachInvitePage from "./page";
 

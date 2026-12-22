@@ -43,8 +43,9 @@ select is((select count(*)::int from storage.objects), 0, 'trener bez zaproszeni
 select tests.accept_invite('c@test.pl', tests.invite_coach('a@test.pl', 'c@test.pl', '{plan_read}'));
 select is((select count(*)::int from storage.objects), 0, 'trener bez uprawnienia activities nie widzi pliku');
 
-select tests.authenticate_as('a@test.pl');
-update public.coach_links set permissions = '{activities}';
+-- Poszerzenie zakresu klient zrobić nie może (nowa zgoda) — tu zapisuje je serwer.
+select tests.clear_authentication();
+update public.coach_links set permissions = '{activities}' where athlete_id = tests.user_id('a@test.pl');
 select tests.authenticate_as('c@test.pl');
 select is((select count(*)::int from storage.objects), 1, 'trener z uprawnieniem activities widzi plik');
 

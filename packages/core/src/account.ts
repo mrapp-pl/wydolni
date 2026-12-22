@@ -67,6 +67,46 @@ export function validateRegistration(input: RegistrationInput, currentYear: numb
   return { ok: true, value: { email: normalizeEmail(input.email), password: input.password, birthYear: year } };
 }
 
+export interface InviteSignupInput {
+  email: string;
+  /** rok urodzenia jako tekst z pola formularza */
+  birthYear: string;
+  ageConfirmed: boolean;
+}
+
+export type InviteSignupErrors = Omit<RegistrationErrors, "password">;
+
+export type InviteSignupResult = { ok: true; value: { email: string; birthYear: number } } | { ok: false; errors: InviteSignupErrors };
+
+/**
+ * Konto z zaproszenia trenera: adres, rok urodzenia i oświadczenie 16+ jak przy rejestracji, ale BEZ hasła —
+ * konto powstaje dopiero po kliknięciu linku w e-mailu (dowód skrzynki); hasło można ustawić później.
+ */
+export function validateInviteSignup(input: InviteSignupInput, currentYear: number): InviteSignupResult {
+  const errors: InviteSignupErrors = {};
+  if (!isEmail(input.email)) errors.email = true;
+  const yearProblem = birthYearProblem(input.birthYear, currentYear);
+  if (yearProblem) errors.birthYear = yearProblem;
+  if (!input.ageConfirmed) errors.age = true;
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, value: { email: normalizeEmail(input.email), birthYear: Number(input.birthYear.trim()) } };
+}
+
+/**
+ * Zaufany adres serwisu do linków w e-mailach (z konfiguracji, nigdy z nagłówka Host): tylko http(s), sam origin.
+ * null = brak albo zły adres — wtedy wysyłki linku nie robimy (fail-closed).
+ */
+export function trustedSiteOrigin(raw: string | null | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Bezpieczny adres powrotu po linku z e-maila: tylko ścieżka w obrębie serwisu (bez `//host`, `\` i schematu),
  * inaczej `fallback`. Chroni przed otwartym przekierowaniem w /auth/callback.
@@ -76,6 +116,16 @@ export function safeRedirectPath(next: string | null | undefined, fallback = "/a
     return fallback;
   }
   return next;
+}
+
+const INVITE_PAGE = /^\/app\/zaproszenie\/[0-9a-f]{64}\/?$/;
+
+/**
+ * Dokąd odesłać zalogowanego bez onboardingu albo bez akceptacji bieżących Dokumentów: /witaj. Ze strony zaproszenia
+ * trenera z powrotem na nią (`?dalej=`), żeby po Regulaminie i Polityce prywatności przyjąć zaproszenie.
+ */
+export function welcomePath(currentPath: string | null | undefined): string {
+  return currentPath && INVITE_PAGE.test(currentPath) ? `/witaj?dalej=${encodeURIComponent(currentPath)}` : "/witaj";
 }
 
 /** Odstęp między kolejnymi wysyłkami linku z e-maila (ekran „Sprawdź skrzynkę”). */
