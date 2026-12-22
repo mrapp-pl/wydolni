@@ -13,7 +13,8 @@ function hrRange(min: number | null, max: number | null): string {
   return "—";
 }
 
-export function ZonesTable({ zones }: { zones: AthleteZones }) {
+/** `noPaces`: text when there is no base result; the default one tells the runner to enter it. */
+export function ZonesTable({ zones, noPaces = t("plan.profile.noPaces") }: { zones: AthleteZones; noPaces?: string }) {
   return (
     <div className="flex flex-col gap-3">
       {zones.t10k !== null ? (
@@ -29,7 +30,7 @@ export function ZonesTable({ zones }: { zones: AthleteZones }) {
           ) : null}
         </div>
       ) : (
-        <p className="text-md text-muted">{t("plan.profile.noPaces")}</p>
+        <p className="text-md text-muted">{noPaces}</p>
       )}
       {zones.hr ? (
         <p className="text-sm text-muted">{t("plan.profile.hrSource", { source: t(`plan.profile.hrZoneSource.${zones.hr.report ? "report" : zones.hr.source}` as MessageKey) })}</p>

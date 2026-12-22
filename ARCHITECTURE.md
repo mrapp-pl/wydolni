@@ -46,6 +46,9 @@ Schemat: `supabase/migrations/` (jedna migracja na gałąź, rollback w `supabas
 
 - **Kto co widzi:** właściciel wszystko swoje; trener tylko przy aktywnym `coach_links` i w zakresie `permissions`
   (`private.coach_can`); `meals` tylko właściciel; `wellness_days` trener wyłącznie z `wellness_read`.
+  Wyniki badań i strefy (`athlete_zones`): trener widzi je z `zones_read`, a dodaje nową wersję tylko z osobną zgodą
+  (`zones_write`, `allow_coach_zones_write` / `withdraw_coach_zones_write`); żadnej wersji nie zmienia ani nie usuwa,
+  a wynik bazowy i tempa sportowca kopiuje do niej baza (`private.guard_coach_zones_insert`).
 - **Publicznie:** tabele `catalog_units` i `posts`/`post_sources` (opublikowane) oraz widoki `public_*`
   (profil, starty, wyniki, buty, komentarze bloga) — tylko rekordy i pola oznaczone przez użytkownika, nigdy dane zdrowotne.
 - **Strava:** wiersze `source = 'strava'` widzi tylko właściciel (nigdy trener, inni, widoki ani AI); zapisuje je
@@ -89,7 +92,7 @@ Schemat: `supabase/migrations/` (jedna migracja na gałąź, rollback w `supabas
 | `workoutFormOf`, `readWorkoutAmount`, `sameWorkout`, `coachEditLock`, `coachRemoveLock`, `coachDayError`, `planSlot` | `packages/core/src/workout-form.ts` | formularz jednego treningu w planie (jednostka + km albo minuty) wspólny dla sportowca i trenera; co trener może zmienić, a co zostaje sportowca |
 | `workoutFields`, `workoutFormFields`, `isFromCoach`, `applyPatches` (repozytorium planu) | `packages/data/src/plan.ts` | formularz → kolumny dnia planu (zawsze z danych właściciela planu); rozpoznanie dnia od trenera, którego nowy blok nie usuwa; zapis propozycji zmian z kontrolą wersji |
 | `WriteGuard`, `RowChangedError` | `packages/data/src/collection.ts` | zapis tylko na wersji, którą widać na ekranie (`updated_at`) — dla wierszy, które zmienia też ktoś inny (trener ↔ sportowiec) |
-| `coachHubSections`, `coachSharedAreas`, `parseCoachPermissions`, `pickCoachHubSection`, `canWriteCoachNote`, `canEditRunningPlan`, `canEditStrengthPlan` | `packages/core/src/coach-hub.ts` | które sekcje karty podopiecznego pokazać trenerowi z uprawnień `coach_links` (bramą jest RLS; tu tylko widok) |
+| `coachHubSections`, `coachSharedAreas`, `parseCoachPermissions`, `pickCoachHubSection`, `canWriteCoachNote`, `canEditRunningPlan`, `canAddZones`, `canEditStrengthPlan` | `packages/core/src/coach-hub.ts` | które sekcje karty podopiecznego pokazać trenerowi z uprawnień `coach_links` (bramą jest RLS; tu tylko widok) |
 | `linkifyComment`, `safeHttpsUrl`, `commentBody`, `sortThread`, `commentAuthor`, `countUnreadComments`, `lastCommentAt` | `packages/core/src/activity-comments.ts` | prywatny wątek pod treningiem: tylko linki `https://` klikalne, limit 4000 znaków, kolejność i nieprzeczytane |
 | `PRERENDERED`, `prerenderSubset` | `apps/web/src/lib/prerender.ts` | które strony programowe (`/tempo`, `/tabela-tempa`, `/slownik`, `/katalog`, `/kalkulatory`, `/app/kalkulatory`) prerenderować przy budowie; reszta renderuje się przy pierwszym wejściu (ISR) — limit 10 GB wdrożeń na Vercel Hobby. Nowa długa lista stron z danych w kodzie → podzbiór tutaj, nie pełna lista w `generateStaticParams` |
 | `formatDayLong` | `apps/web/src/lib/format-day.ts` | `YYYY-MM-DD` → „18 kwietnia 2027” (UTC, bez przesunięcia dnia); używają `/starty`, `/starty/[slug]`, `/zmiany` |
