@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
+import { HILLY_MIN_CLIMB_PER_KM, isHilly } from "@wydolni/core/climb";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Badge } from "@/components/ui/Badge";
@@ -30,6 +31,7 @@ import { DuplicatesCard } from "./DuplicatesCard";
 import { ConsistencyCard } from "./ConsistencyCard";
 import { RemovedBanner } from "./RemovedBanner";
 import { useActivities } from "./useJournal";
+import { WeekClimb } from "./WeekClimb";
 import { Loading } from "@/components/plan/ui";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
@@ -87,8 +89,9 @@ export function JournalScreen() {
   const [sport, setSport] = useState<ActivitySport | null>(null);
   const [period, setPeriod] = useState<JournalPeriod>("all");
   const [query, setQuery] = useState("");
-  const filtered = rows ? filterActivities(rows, { sports: sport ? [sport] : [], query, ...periodRange(period, todayLocal()) }) : [];
-  const filterActive = sport !== null || period !== "all" || journalQuery(query) !== null;
+  const [hilly, setHilly] = useState(false);
+  const filtered = rows ? filterActivities(rows, { sports: sport ? [sport] : [], query, hilly, ...periodRange(period, todayLocal()) }) : [];
+  const filterActive = sport !== null || period !== "all" || hilly || journalQuery(query) !== null;
   const allWeeks = rows ? groupByWeek(filtered) : [];
   const [visibleWeeks, setVisibleWeeks] = useState(WEEKS_PER_PAGE);
   const [revealed, setRevealed] = useState(0);
@@ -183,13 +186,13 @@ export function JournalScreen() {
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
         <WeekEffortCard repo={repo} profile={profileRepo} rows={rows} today={todayLocal()} />
-        <JournalFilter sports={sportsInRows(rows)} sport={sport} period={period} shown={filtered.length} query={query} onQuery={(v) => { setQuery(v); resetPaging(); }} onSport={(v) => { setSport(v); resetPaging(); }} onPeriod={(v) => { setPeriod(v); resetPaging(); }} />
+        <JournalFilter sports={sportsInRows(rows)} sport={sport} period={period} shown={filtered.length} query={query} onQuery={(v) => { setQuery(v); resetPaging(); }} onSport={(v) => { setSport(v); resetPaging(); }} onPeriod={(v) => { setPeriod(v); resetPaging(); }} hilly={hilly} onHilly={rows.some(isHilly) ? (v) => { setHilly(v); resetPaging(); } : undefined} />
         {filtered.length === 0 && filterActive ? (
           <Card>
             <EmptyState
               title={t("journal.filter.emptyTitle")}
               icon="journal"
-              text={t("journal.filter.empty")}
+              text={hilly ? t("journal.filter.emptyHilly", { min: HILLY_MIN_CLIMB_PER_KM }) : t("journal.filter.empty")}
               action={
                 <Button
                   size="sm"
@@ -198,6 +201,7 @@ export function JournalScreen() {
                     setSport(null);
                     setPeriod("all");
                     setQuery("");
+                    setHilly(false);
                     resetPaging();
                   }}
                 >
@@ -219,6 +223,7 @@ export function JournalScreen() {
                 </span>
                 {" · "}
                 {tp("journal.workouts", week.count)}
+                <WeekClimb items={week.items} />
               </p>
             </header>
             <ul className="flex flex-col divide-y divide-line">
@@ -251,6 +256,8 @@ export function JournalFilter({
   onQuery,
   onSport,
   onPeriod,
+  hilly = false,
+  onHilly,
 }: {
   sports: readonly ActivitySport[];
   sport: ActivitySport | null;
@@ -261,6 +268,9 @@ export function JournalFilter({
   onQuery?: (q: string) => void;
   onSport: (s: ActivitySport | null) => void;
   onPeriod: (p: JournalPeriod) => void;
+  /** Hilly terrain only; pass `onHilly` only when the journal has hilly trainings, otherwise the chip is hidden. */
+  hilly?: boolean;
+  onHilly?: (on: boolean) => void;
 }) {
   const showSports = sports.length > 1;
   return (
@@ -294,12 +304,19 @@ export function JournalFilter({
           ))}
         </div>
       ) : null}
-      <div role="group" aria-label={t("journal.filter.period")} className="flex flex-wrap gap-2">
-        {JOURNAL_PERIODS.map((p) => (
-          <FilterChip key={p} pressed={period === p} onClick={() => onPeriod(p)}>
-            {t(`journal.filter.periods.${p}`)}
+      <div className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t("journal.filter.period")} className="flex flex-wrap gap-2">
+          {JOURNAL_PERIODS.map((p) => (
+            <FilterChip key={p} pressed={period === p} onClick={() => onPeriod(p)}>
+              {t(`journal.filter.periods.${p}`)}
+            </FilterChip>
+          ))}
+        </div>
+        {onHilly ? (
+          <FilterChip pressed={hilly} onClick={() => onHilly(!hilly)}>
+            {t("journal.filter.hilly", { min: HILLY_MIN_CLIMB_PER_KM })}
           </FilterChip>
-        ))}
+        ) : null}
       </div>
       <p role="status" className="sr-only">
         {tp("journal.filter.shown", shown)}

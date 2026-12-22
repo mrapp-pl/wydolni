@@ -2,7 +2,7 @@ import { isoWeekday } from "@wydolni/core/calendar";
 import { getUnit, unitPaces } from "@wydolni/core/catalog";
 import type { PaceZone } from "@wydolni/core/paces";
 import { formatPaceRange } from "@wydolni/core/plan-week";
-import { parseDuration } from "@wydolni/core/time";
+import { approxDuration, parseDuration } from "@wydolni/core/time";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 
 // Te same formaty co w apps/web/src/components/plan/format.ts (teksty z i18n, liczby z core).
@@ -11,6 +11,14 @@ export const weekdayShort = (date: string) => t(`plan.weekdayShort.d${isoWeekday
 export const weekdayLong = (date: string) => t(`plan.weekday.d${isoWeekday(date)}` as MessageKey);
 export const dayMonth = (date: string) => `${Number(date.slice(8, 10))} ${t(`plan.monthGenitive.m${Number(date.slice(5, 7))}` as MessageKey)}`;
 export const dayLabel = (date: string) => `${weekdayShort(date)} ${dayMonth(date)}`;
+
+/** „32 min” / „1 h 36 min” (approxDuration w core, co do minuty). */
+export function durationLabel(seconds: number): string {
+  const d = approxDuration(seconds, 1);
+  if (!d) return "";
+  if (d.hours === 0) return t("plan.week.minutes", { min: d.minutes });
+  return d.minutes === 0 ? t("plan.week.hours", { h: d.hours }) : t("plan.week.hoursMinutes", { h: d.hours, min: d.minutes });
+}
 
 /** Liczba z przecinkiem albo kropką; null dla pustego/niepoprawnego (jedna implementacja w core). */
 export { parseDecimal } from "@wydolni/core/calculators";

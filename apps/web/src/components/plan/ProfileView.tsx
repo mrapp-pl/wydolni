@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { isAllowedBirthYear, isAllowedHeightCm } from "@wydolni/core/athlete";
 import type { Level } from "@wydolni/core/catalog";
 import type { T10kSource } from "@wydolni/core/paces";
@@ -12,6 +12,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon, useFocusFirstError } from "@/components/ui/FormErrors";
 import { useSave } from "@/components/ui/useSave";
 import { loadAthlete, repos, useLocalData } from "./data";
 import { parseDecimal, parseIntOrNull, parseTime } from "./format";
@@ -70,6 +71,7 @@ export function BasicsForm({ profile, today, onSaved }: { profile: ProfileRow | 
   const heightError = (submitted || height.trim().length >= 3) && !heightOk ? t("plan.profile.heightError") : undefined;
   const levelError = submitted && level === "" ? t("plan.profile.levelError") : undefined;
   const confirmError = submitted && !confirmed ? t("plan.profile.ageConfirmError") : undefined;
+  const { ref, attempt } = useFocusFirstError<HTMLDivElement>([yearError, heightError, levelError, confirmError].filter(Boolean).length);
   const m = parseIntOrNull(months);
   const km = parseDecimal(weeklyKm);
   const suggestion = m !== null && km !== null ? trainingLevel({ monthsRunning: m, weeklyKm: km }) : null;
@@ -77,7 +79,7 @@ export function BasicsForm({ profile, today, onSaved }: { profile: ProfileRow | 
   async function save() {
     setSubmitted(true);
     setSaved(false);
-    if (by === null || !isAllowedBirthYear(by, year) || !confirmed || !heightOk || level === "") return;
+    if (by === null || !isAllowedBirthYear(by, year) || !confirmed || !heightOk || level === "") return attempt();
     const ok = await saving.run(() =>
       repos().profile.save({ birthYear: by, level, heightCm: height.trim() === "" ? null : heightCm, ageConfirmed: true }),
     );
@@ -87,7 +89,7 @@ export function BasicsForm({ profile, today, onSaved }: { profile: ProfileRow | 
   }
 
   return (
-    <Card className="flex flex-col gap-4">
+    <Card ref={ref} className="flex flex-col gap-4">
       <SectionTitle>{t("plan.profile.basics")}</SectionTitle>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
@@ -197,12 +199,13 @@ export function ZonesForm({ current, today, onSaved }: { current: ZonesRow | nul
     time: kind !== "none" && kind !== "test30" && (time.trim() !== "" || submitted) && !timeS ? t("plan.profile.basisTimeError") : undefined,
     distance: kind === "test30" && (distance.trim() !== "" || submitted) && !distKm ? t("plan.profile.basisDistanceError") : undefined,
   };
+  const card = useRef<HTMLDivElement>(null);
 
   async function save() {
     setSubmitted(true);
     setSaved(false);
     const input = kind === "none" || basis !== null ? labFormToZonesInput(lab, current, pace) : null;
-    if (!input) return;
+    if (!input) return focusInvalidSoon(card.current);
     const ok = await saving.run(() => repos().profile.addVersion(input));
     if (!ok) return;
     setSaved(true);
@@ -210,7 +213,7 @@ export function ZonesForm({ current, today, onSaved }: { current: ZonesRow | nul
   }
 
   return (
-    <Card className="flex flex-col gap-4">
+    <Card ref={card} className="flex flex-col gap-4">
       <SectionTitle>{t("plan.profile.zones")}</SectionTitle>
       <p className="max-w-prose text-md text-muted">{t("plan.profile.zonesLead")}</p>
       <div className="grid gap-4 sm:grid-cols-2">

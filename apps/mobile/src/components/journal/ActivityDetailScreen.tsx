@@ -35,6 +35,7 @@ import { ShoePicker } from "./ShoePicker";
 import { RpePicker } from "./RpePicker";
 import { useToast } from "@/components/ui/Toast";
 import { notifyJournalChanged, useActivitiesRepo, useJournalShoes } from "./useJournal";
+import { useClimbHint } from "./useClimbHint";
 
 
 const EFFORT_LABEL: Record<BestEffortKey, MessageKey> = {
@@ -44,11 +45,11 @@ const EFFORT_LABEL: Record<BestEffortKey, MessageKey> = {
   "30min": "journal.efforts.min30",
 };
 
-function Stat({ label, value, suffix }: { label: string; value: string | null; suffix?: string }) {
+function Stat({ label, value, suffix, hint }: { label: string; value: string | null; suffix?: string; hint?: string }) {
   if (value === null) return null;
   return (
     <View style={{ width: "50%", paddingVertical: space.xs }}>
-      <UiStat label={label} value={value} unit={suffix} />
+      <UiStat label={label} value={value} unit={suffix} hint={hint} />
     </View>
   );
 }
@@ -137,6 +138,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
     };
   }, [repo, id, attempt]);
 
+  const climbHint = useClimbHint(repo, data?.activity ?? null);
   const samples = data?.stream?.samples;
   const watchLaps = data?.stream?.laps;
   const analysis = useMemo(() => {
@@ -278,7 +280,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           <Stat label={t("journal.stat.pace")} value={paceText(a.duration_s, a.distance_m)} suffix={t("journal.unitSuffix.pace")} />
           <Stat label={t("journal.stat.avgHr")} value={num(a.avg_hr)} suffix={t("journal.unitSuffix.bpm")} />
           <Stat label={t("journal.stat.maxHr")} value={num(a.max_hr)} suffix={t("journal.unitSuffix.bpm")} />
-          <Stat label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} suffix={t("journal.unitSuffix.meter")} />
+          <Stat label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} suffix={t("journal.unitSuffix.meter")} hint={climbHint} />
           <Stat label={t("journal.stat.cadence")} value={num(a.avg_cadence)} suffix={t("journal.unitSuffix.spm")} />
           <Stat label={t("journal.stat.power")} value={num(a.avg_power)} suffix={t("journal.unitSuffix.watt")} />
         </View>
