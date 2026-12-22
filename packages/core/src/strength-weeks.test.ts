@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StrengthExerciseLog, StrengthPrescription, StrengthSetLog } from "./strength";
-import { strengthWeeksTable, type DatedSession } from "./strength-weeks";
+import { strengthMissedTwice, strengthWeekLine, strengthWeeksTable, type DatedSession } from "./strength-weeks";
+import { weekObservations } from "./week-observations";
 
 function rx(id: string, over: Partial<StrengthPrescription> = {}): StrengthPrescription {
   return {
@@ -56,5 +57,40 @@ describe("strengthWeeksTable", () => {
       ],
     };
     expect(strengthWeeksTable([s], "2026-11-30", 1)).toEqual([{ planned: 1, done: 1 }]);
+  });
+});
+
+describe("strengthWeekLine (#2101)", () => {
+  it("counts sessions, ticked sets and skipped exercises of the dated sessions in the week", () => {
+    const logged = (id: string, l: StrengthExerciseLog) => ({ prescription: rx(id), log: { ...l, prescriptionId: id } });
+    const full: DatedSession = { plannedOn: "2026-12-07", items: [logged("c", log("done"))] };
+    const skippedOne: DatedSession = { plannedOn: "2026-12-10", items: [logged("e", log("done", [set(), set({ setNo: 2 })])), logged("b", log("skipped", []))] };
+    expect(strengthWeekLine([full, skippedOne, untouched("2026-12-13"), done("2026-12-14"), done(null)], "2026-12-07")).toEqual({ planned: 3, done: 2, sets: 3, skipped: 1 });
+  });
+
+  it("is null for a week without a dated session", () => {
+    expect(strengthWeekLine([done(null), done("2026-12-14")], "2026-12-07")).toBeNull();
+  });
+});
+
+describe("strengthMissedTwice (#2101)", () => {
+  const today = "2026-12-16"; // finished weeks start on 2026-12-07 and 2026-11-30
+  const skipped = (plannedOn: string): DatedSession => ({ plannedOn, items: [{ prescription: rx("a"), log: log("skipped", []) }] });
+
+  it("needs a missed session in both finished weeks", () => {
+    expect(strengthMissedTwice([done("2026-12-01"), untouched("2026-12-03"), skipped("2026-12-09")], today)).toBe(true);
+    expect(strengthMissedTwice([done("2026-12-01"), untouched("2026-12-09")], today)).toBe(false);
+    expect(strengthMissedTwice([untouched("2026-12-09")], today)).toBe(false);
+  });
+
+  it("a partly done session is not missed, and the current week does not count", () => {
+    expect(strengthMissedTwice([untouched("2026-12-01"), partial("2026-12-09")], today)).toBe(false);
+    expect(strengthMissedTwice([untouched("2026-12-09"), untouched("2026-12-14")], today)).toBe(false);
+    expect(strengthMissedTwice([], today)).toBe(false);
+  });
+
+  it("gives one note in the weekly report", () => {
+    expect(weekObservations({ loggedDays: 4, strengthMissedTwice: true }).map((o) => o.rule)).toEqual(["STRENGTH_MISSED"]);
+    expect(weekObservations({ loggedDays: 4, strengthMissedTwice: false })).toEqual([]);
   });
 });

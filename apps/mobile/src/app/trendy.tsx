@@ -14,8 +14,9 @@ import { observationTextParams, trendsObservations } from "@wydolni/core/week-ob
 import { WEEK_LOAD_INTAKE, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
-import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
-import { strengthDatedSessions } from "@wydolni/data/strength-calendar";
+import { strengthMissedTwice, strengthWeekLine, strengthWeeksTable } from "@wydolni/core/strength-weeks";
+import { type TrainingKind, weekTimeByKind } from "@wydolni/core/week-time";
+import { strengthDatedSessions, strengthLoadIn } from "@wydolni/data/strength-calendar";
 import { strengthRepo } from "@/components/strength/data";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
@@ -39,7 +40,7 @@ import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { Chips, fmt } from "@/components/nutrition/parts";
 import { SleepNightsStrip } from "@/components/ui/SleepNightsStrip";
-import { dayLabel, dayMonth } from "@/components/plan/format";
+import { dayLabel, dayMonth, durationLabel } from "@/components/plan/format";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { AppText } from "@/components/ui/AppText";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -54,9 +55,11 @@ import { UpdatedLine } from "@/components/ui/UpdatedLine";
 
 const activitiesRepo = createActivitiesRepo(store);
 
+const TIME_KEYS = { run: "goals.trends.week.timeRun", strength: "goals.trends.week.timeStrength", other: "goals.trends.week.timeOther" } as const satisfies Record<TrainingKind, MessageKey>;
+
 async function load(today: string, strengthOn: boolean) {
   const weekStart = startOfWeek(today);
-  const [trends, goal, runs, planRows, activities, monthRuns, strength, strengthHistory] = await Promise.all([
+  const [trends, goal, runs, planRows, activities, monthRuns, strength, strengthHistory, strengthWeek] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
@@ -69,9 +72,12 @@ async function load(today: string, strengthOn: boolean) {
       : Promise.resolve(null),
     // Zapis serii — do obserwacji „ciężka siłownia dzień przed akcentem” (#2102).
     strengthRepo.history(),
+    // Module sessions of this week for the training-time line; a failed read hides the line, not the screen.
+    strengthOn ? strengthLoadIn(store, weekStart, today).catch(() => null) : [],
   ]);
   const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
-  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  const weekTime = strengthWeek && weekTimeByKind(activities.map((a) => ({ date: a.local_date, sport: a.sport, durationS: a.duration_s ?? 0 })), strengthWeek, weekStart);
+  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, weekTime, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -164,9 +170,11 @@ function TrendsScreen() {
     runs: runDays,
     today,
     ...(strengthOn
-      ? { strengthDays: data.strengthDays, keyRuns: data.monthRuns.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm, rpe: r.rpe })) }
+      ? { strengthDays: data.strengthDays, strengthMissedTwice: strengthMissedTwice(data.strength ?? [], today), keyRuns: data.monthRuns.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm, rpe: r.rpe })) }
       : {}),
   });
+  const { weekTime } = data;
+  const gymWeek = data.strength ? strengthWeekLine(data.strength, startOfWeek(today)) : null;
   const deltas = trendsWeekDeltas({ days, runs: runDays, today });
   const months = monthDeltas({ days, runs: runDays, today });
   const patterns = patternsCard(days, runDays);
@@ -205,6 +213,17 @@ function TrendsScreen() {
         ) : (
           <AppText tone="muted">{t("goals.trends.week.none")}</AppText>
         )}
+        {weekTime ? (
+          <AppText testID="week-time">
+            {t("goals.trends.week.time", { parts: weekTime.map((k) => t(TIME_KEYS[k.kind], { time: durationLabel(k.minutes * 60) })).join(", ") })}
+          </AppText>
+        ) : null}
+        {gymWeek ? (
+          <AppText testID="week-strength">
+            {t("goals.trends.week.strength", { done: gymWeek.done, planned: gymWeek.planned, sets: gymWeek.sets })}
+            {gymWeek.skipped > 0 ? t("goals.trends.week.strengthSkipped", { skipped: gymWeek.skipped }) : null}
+          </AppText>
+        ) : null}
         <AppText variant="caption" tone="muted">
           {t("goals.trends.week.note")}
         </AppText>

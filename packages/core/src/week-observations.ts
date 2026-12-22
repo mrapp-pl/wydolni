@@ -9,6 +9,8 @@ import { isLongOrHardSession } from "./recovery-meal";
 import { type DayTypeIntake, type WeekendPattern } from "./nutrition-week";
 import { formatDecimalTrim } from "./calculators";
 import { round1 } from "./round";
+import { hrvTrend, restingHrElevated, type RestingHrElevated } from "./signal-baseline";
+import { sleepBelowUsual, type SleepShort } from "./sleep-balance";
 import { type KeyRunCandidate, STRENGTH_KEY_RUN_RULES, strengthBeforeKeyRun, type StrengthDay } from "./strength-key-run";
 import { type LoadActivity, loadSeries, loadStatus, sessionLoad } from "./training-load";
 import type { TrendDay } from "./trends";
@@ -74,9 +76,13 @@ export type ObservationRule =
   | "LOAD_RAMP"
   | "HARD_DAYS_BACK_TO_BACK"
   | "NO_REST_DAYS"
+  | "RHR_ELEVATED_SLEEP"
+  | "RHR_ELEVATED_HRV"
+  | "RHR_ELEVATED_LOAD"
   | "LONG_RUN_DOMINATES"
   | "WEIGHT_LOSS_FAST"
   | "STRENGTH_BEFORE_KEY_RUN"
+  | "STRENGTH_MISSED"
   | "NUTRITION_UNDER"
   | "NUTRITION_OVER"
   | "VOLUME_UP"
@@ -104,9 +110,13 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "LOAD_RAMP",
   "HARD_DAYS_BACK_TO_BACK",
   "NO_REST_DAYS",
+  "RHR_ELEVATED_SLEEP",
+  "RHR_ELEVATED_HRV",
+  "RHR_ELEVATED_LOAD",
   "LONG_RUN_DOMINATES",
   "WEIGHT_LOSS_FAST",
   "STRENGTH_BEFORE_KEY_RUN",
+  "STRENGTH_MISSED",
   "NUTRITION_UNDER",
   "NUTRITION_OVER",
   "VOLUME_UP",
@@ -165,6 +175,12 @@ export interface WeekObservationsInput {
   trainingStreak?: number;
   /** from `strengthBeforeKeyRun()` (strength module on); below `STRENGTH_KEY_RUN_RULES.minClashes` = none */
   strengthBeforeKeyRun?: number;
+  /** from `strengthMissedTwice()` (strength module on) */
+  strengthMissedTwice?: boolean;
+  /** from `restingHrElevated()`; becomes a note only together with a second signal (short sleep, `hrvBelow`, load) */
+  rhrElevated?: RestingHrElevated | null;
+  /** the 7-day HRV mean is below the user's normal range (`hrvTrend`) */
+  hrvBelow?: boolean;
   /** from `longRunDominance()`; null/undefined = not applicable or the week is not over */
   longRunDominance?: LongRunDominance | null;
   /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
@@ -196,15 +212,6 @@ export function longRunDominance(runKm: readonly number[], weekOver: boolean): L
   return { sharePct: Math.min(99, Math.max(51, Math.round((longest / total) * 100))), longestKm: round1(longest), totalKm: round1(total) };
 }
 
-export interface SleepShort {
-  /** average sleep over the last 7 days, hours (one decimal) */
-  avgHours: number;
-  /** the user's own usual, hours (one decimal) */
-  usualHours: number;
-  /** how far below the usual, minutes */
-  diffMin: number;
-}
-
 /**
  * The last 7 days' average sleep against the user's own average over the 28 days before that window.
  * Needs `sleepMinNights` nights in the week and `sleepBaselineMinNights` in the baseline; fires only when the week is
@@ -215,17 +222,7 @@ export function sleepBelowBaseline(
   today: string,
 ): SleepShort | null {
   const R = OBSERVATION_RULES;
-  const week = new Set(dayRange(today, 7));
-  const base = new Set(dayRange(addDays(today, -7), 28));
-  const valid = (n: { sleepHours?: number | null }): n is { sleepHours: number } =>
-    typeof n.sleepHours === "number" && Number.isFinite(n.sleepHours) && n.sleepHours > 0;
-  const inWeek = nights.filter((n) => week.has(n.day) && valid(n)).map((n) => (n as { sleepHours: number }).sleepHours);
-  const inBase = nights.filter((n) => base.has(n.day) && valid(n)).map((n) => (n as { sleepHours: number }).sleepHours);
-  if (inWeek.length < R.sleepMinNights || inBase.length < R.sleepBaselineMinNights) return null;
-  const avg = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
-  const diffMin = Math.round((avg(inBase) - avg(inWeek)) * 60);
-  if (diffMin < R.sleepShortMin) return null;
-  return { avgHours: round1(avg(inWeek)), usualHours: round1(avg(inBase)), diffMin };
+  return sleepBelowUsual(nights, today, { days: 7, minNights: R.sleepMinNights, minBaselineNights: R.sleepBaselineMinNights, shortMin: R.sleepShortMin });
 }
 
 export interface StepsVsUsual {
@@ -432,7 +429,16 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
     else if (Math.abs(w.changeKg) >= R.weightChangeKg) found.push(obs("WEIGHT_CHANGE", { changeKg: dec(w.changeKg) }));
   }
 
-  if (input.sleepShort) {
+  // Resting HR alone is never a note: it needs a second signal, and the text names which one.
+  const rhr = input.rhrElevated;
+  const rhrBase = rhr ? { days: rhr.days, avgBpm: rhr.avgBpm, usualBpm: rhr.usualBpm } : null;
+  const loadHigh = found.some((o) => o.rule === "LOAD_SPIKE" || o.rule === "LOAD_RAMP");
+  if (rhrBase && input.sleepShort) found.push(obs("RHR_ELEVATED_SLEEP", { ...rhrBase, diffMin: input.sleepShort.diffMin }));
+  else if (rhrBase && input.hrvBelow) found.push(obs("RHR_ELEVATED_HRV", rhrBase));
+  else if (rhrBase && loadHigh) found.push(obs("RHR_ELEVATED_LOAD", rhrBase));
+
+  // The combined note above already says the sleep was shorter.
+  if (input.sleepShort && !rhrBase) {
     found.push(obs("SLEEP_SHORT", { avgHours: dec(input.sleepShort.avgHours), usualHours: dec(input.sleepShort.usualHours), diffMin: input.sleepShort.diffMin }));
   }
 
@@ -454,6 +460,8 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
 
   const clashes = input.strengthBeforeKeyRun ?? 0;
   if (clashes >= STRENGTH_KEY_RUN_RULES.minClashes) found.push(obs("STRENGTH_BEFORE_KEY_RUN", { count: clashes, days: STRENGTH_KEY_RUN_RULES.windowDays }));
+
+  if (input.strengthMissedTwice) found.push(obs("STRENGTH_MISSED", {}));
 
   if ((input.trainingStreak ?? 0) >= R.noRestStreakDays) found.push(obs("NO_REST_DAYS", { days: input.trainingStreak as number }));
 
@@ -534,6 +542,8 @@ export interface TrendsObservationsInput {
   today: string;
   /** strength days from `strengthDaysFromLogs()`; pass only when the strength module is on (omitted = no strength note) */
   strengthDays?: readonly StrengthDay[];
+  /** from `strengthMissedTwice()`; pass only when the strength module is on */
+  strengthMissedTwice?: boolean;
   /** single runs with RPE for the key-run check (intervals are short but hard); omitted = the daily `runs` without RPE */
   keyRuns?: readonly KeyRunCandidate[];
 }
@@ -589,6 +599,9 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       7,
     ),
     sleepShort: sleepBelowBaseline(input.days, input.today),
+    strengthMissedTwice: input.strengthMissedTwice,
+    rhrElevated: restingHrElevated(input.days.map((d) => ({ day: d.day, resting_hr: d.rhr })), input.today),
+    hrvBelow: hrvTrend(input.days.map((d) => ({ day: d.day, hrv_ms: d.hrv })), input.today).state === "below",
     steps: stepsVsUsual(input.days, input.today),
   });
 }

@@ -13,6 +13,7 @@ import { raceGoalCards } from "@wydolni/core/race-goal-cards";
 import { normalizeClockTime, type RaceDayItem } from "@wydolni/core/race-day";
 import { biggestLosses, raceBlockSummary, raceStrategy, splitsVsPlan } from "@wydolni/core/race-hub";
 import { raceTaperCard } from "@wydolni/core/taper";
+import { raceWeekSleep } from "@wydolni/core/race-week";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createFuelRepo, isValidFuelInput } from "@wydolni/data/fuel";
 import { loadRaceHub } from "@wydolni/data/race-hub";
@@ -129,6 +130,7 @@ export function RaceHubScreen({ id }: { id: string }) {
     weightKg: fuel?.weightKg ?? hub.latestWeightKg,
   });
   const block = raceBlockSummary({ raceDate: race.race_date, today, days: hub.planDays, executedKm: hub.executedKm, previousRaceDate: hub.previousRaceDate });
+  const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   const goalCards = raceGoalCards({
     priority: race.priority,
@@ -279,6 +281,12 @@ export function RaceHubScreen({ id }: { id: string }) {
       </Card>
 
       {!finished ? <RaceMorningCard startTime={pacing.startTime ?? null} /> : null}
+      {sleep ? (
+        <Card testID="race-sleep">
+          <AppText variant="title">{t("races.hub.sleep.title")}</AppText>
+          <AppText>{t("races.hub.sleep.line", { avg: formatKm(sleep.avgHours), usual: formatKm(sleep.usualHours), diff: sleep.diffMin })}</AppText>
+        </Card>
+      ) : null}
       {taper ? <TaperCard preview={taper} /> : null}
       {goalCards.readiness && race.goal_time_s ? <ReadinessCard readiness={goalCards.readiness} goalS={race.goal_time_s} /> : null}
       {goalCards.goalCheck && race.goal_time_s ? <GoalCheckCard check={goalCards.goalCheck} goalS={race.goal_time_s} /> : null}
