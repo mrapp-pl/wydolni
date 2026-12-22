@@ -127,6 +127,14 @@ test("coach: adds lab results and zones copied from the report", async ({ page, 
   db.athlete_zones = db.athlete_zones!.filter((r) => r.id === "z1");
   const writes: Write[] = [];
   await installFakeSupabase(context, db, writes, COACH);
+  // The database copies the athlete's base result into the coach's version (guard_coach_zones_insert); so does this.
+  const sent: Record<string, unknown>[] = [];
+  await context.route(`${SUPABASE}/rest/v1/athlete_zones*`, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    sent.push(body);
+    return route.fallback({ postData: { ...body, pace_zones: db.athlete_zones![0]!.pace_zones } });
+  });
   await signIn(context, COACH, ["running", "coach"]);
   await page.goto(`/app/trener/podopieczni/${ANNA}?sekcja=strefy`);
   await page.getByText("Mam wyniki badania (LT1, LT2, strefy)").click();
@@ -139,7 +147,9 @@ test("coach: adds lab results and zones copied from the report", async ({ page, 
   await expect(page.getByText("od trenera", { exact: true })).toBeVisible();
   const zoneWrites = writes.filter((w) => w.table === "athlete_zones");
   expect(zoneWrites.map((w) => w.method)).toEqual(["POST"]);
-  expect(zoneWrites[0]?.body).toMatchObject({ user_id: ANNA, created_by: COACH, hr_max: 188, source: "lab_test" });
+  expect(sent[0]).toMatchObject({ user_id: ANNA, created_by: COACH, hr_max: 188, source: "lab_test" });
+  expect(sent[0]).not.toHaveProperty("pace_zones");
+  await expect(page.getByText("Bez temp:")).toHaveCount(0);
   await noHorizontalScroll(page);
   await shot(page, "08-hub-zones-saved");
 });

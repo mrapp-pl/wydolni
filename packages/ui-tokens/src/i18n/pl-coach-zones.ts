@@ -6,7 +6,7 @@ export const plCoachZones = {
   note: "Strefy, których aplikacja używa dziś w treningach sportowca.",
   empty: "Sportowiec nie ma jeszcze zapisanych stref.",
   inForce: "Obowiązują od {date}",
-  results: "Wyniki",
+  noPaces: "Bez temp: sportowiec nie wpisał wyniku bazowego (np. startu na 10 km).",
   lt2Pace: "tempo na LT2 {pace}/km",
   readOnly: "Masz podgląd stref. Wpisywać je możesz, gdy sportowiec włączy to w swoich Ustawieniach, w części „Trener”.",
   form: {

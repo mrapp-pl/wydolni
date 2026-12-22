@@ -106,6 +106,8 @@ describe("trener dodaje wyniki badania i strefy", () => {
   it("błędne pole, data z przyszłości, brak wyników i cofnięta zgoda: komunikat zamiast zapisu", async () => {
     const { client, state } = fake([]);
     const host = await mount(client);
+    expect(host.textContent).toContain("sportowiec nie wpisał wyniku bazowego");
+    expect(host.textContent).not.toContain("Wpisz wynik bazowy");
     await save(host);
     expect(alertText(host)).toContain("Wpisz co najmniej jeden wynik.");
     await type(host, "HRmax", "300");

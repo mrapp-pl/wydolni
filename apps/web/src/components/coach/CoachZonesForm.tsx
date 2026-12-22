@@ -59,7 +59,7 @@ export function CoachZonesForm({ repo, current, onSaved, onChanged }: { repo: Co
         submitted={submitted}
         hints={{ hrmax: t("coachZones.form.hrmaxHint"), lthr: t("coachZones.form.lthrHint") }}
       />
-      <LabPreview form={form} pace={readPaceZones(current?.pace_zones)} />
+      <LabPreview form={form} pace={readPaceZones(current?.pace_zones)} noPaces={t("coachZones.noPaces")} />
       {failure ? <Notice tone="bad">{t(FAILURE_KEY[failure])}</Notice> : null}
       <div>
         <Button loading={busy} onClick={() => void save()}>

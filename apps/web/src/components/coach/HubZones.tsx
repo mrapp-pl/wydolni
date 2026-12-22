@@ -61,7 +61,7 @@ export function HubZones({ client, athleteId, coachId, canAdd }: { client: Wydol
               {t("coachZones.inForce", { date: `${dayMonth(current.valid_from)} ${current.valid_from.slice(0, 4)}` })}
               <span className="block font-numeric text-muted">{zoneResults(current)}</span>
             </p>
-            <ZonesTable zones={athleteZones(athleteInputFromZones(current) ?? {})} />
+            <ZonesTable zones={athleteZones(athleteInputFromZones(current) ?? {})} noPaces={t("coachZones.noPaces")} />
           </>
         ) : (
           <EmptyState icon="flame" text={t("coachZones.empty")} />
