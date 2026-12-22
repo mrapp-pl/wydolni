@@ -70,7 +70,7 @@ export function SearchField({
         autoComplete="off"
         className={SEARCH_INPUT_CLASS}
       />
-      <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted">
+      <p role="status" aria-live="polite" className="text-sm text-muted empty:-mt-2">
         {count === null ? "" : count === 0 ? emptyText : countTemplate.replace("{count}", String(count))}
       </p>
     </div>

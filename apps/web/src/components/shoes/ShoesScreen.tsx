@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { getStore } from "@/lib/data";
 import { checkNumber, dayLabel, fmt, toField, type NumberCheck } from "@/components/nutrition/format";
 import { Loading } from "@/components/plan/ui";
@@ -71,6 +72,7 @@ function AddShoeForm({ repo, onDone }: { repo: Repo; onDone: (saved: boolean) =>
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!v.brand.trim() || !v.model.trim() || initial.error || limit.error) return;
     const ok = await save.run(() =>
       repo.add({
@@ -151,6 +153,7 @@ function EditShoeForm({ shoe, repo, fromJournal, onDone }: { shoe: Shoe; repo: R
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (initial.error || add.error || limit.error) return;
     const ok = await save.run(() =>
       repo.update(shoe.id, {

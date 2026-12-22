@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { dayLabel, durationLabel } from "@/components/plan/format";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
 import { AddMealForm } from "./AddMealForm";
@@ -324,6 +325,7 @@ function TemplateForm({ group, repos, onDone }: { group: MealGroup; repos: Repos
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!name.trim()) return;
     await repos.nutrition.saveTemplate(name, group.type, group.meals.map(mealToItem));
     onDone(t("nutrition.meals.templateSaved", { name: name.trim() }));
@@ -368,7 +370,7 @@ function LastMeals({ items, day, onAdd }: { items: LastMeal[]; day: string; onAd
             <li key={item.type} className="flex items-center gap-2 border-b border-line py-2 last:border-b-0">
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="text-sm text-muted">{t("nutrition.meals.lastWhen", { meal, when })}</span>
-                <span className="truncate text-md text-ink">{names}</span>
+                <span className="line-clamp-2 text-md break-words text-ink">{names}</span>
               </div>
               <Kcal value={fmt(item.kcal, 0)} className="px-1 text-md text-muted" />
               <Button variant="secondary" size="sm" onClick={() => onAdd(item, when)} aria-label={t("nutrition.meals.lastAddLabel", { meal, when, names })}>

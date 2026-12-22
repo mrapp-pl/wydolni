@@ -54,3 +54,12 @@ describe("ElevationProfile", () => {
     expect(html).toContain("Profil wysokości");
   });
 });
+
+describe("Badge wrapping", () => {
+  it("stays on one line by default, and wraps when the caller asks for it", () => {
+    expect(renderToStaticMarkup(<Badge>E1</Badge>)).toContain("whitespace-nowrap");
+    const long = renderToStaticMarkup(<Badge className="whitespace-normal font-medium">Najdłuższy bieg: 15,6 km</Badge>);
+    expect(long).toContain("whitespace-normal");
+    expect(long).not.toContain("whitespace-nowrap");
+  });
+});
