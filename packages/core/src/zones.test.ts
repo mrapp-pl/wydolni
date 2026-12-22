@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { hrZonesFromHrmax, hrZonesFromLab, hrZonesFromLthr, karvonenZones, resolveHrZones } from "./zones";
+import { athleteZones, zoneSourceOf } from "./athlete";
+import { dayHrLimit } from "./plan-week";
+import { workoutFromPlanDay } from "./workout";
+import {
+  checkHrReportLimits,
+  hrBands,
+  hrReportZones,
+  hrZonesFromHrmax,
+  hrZonesFromLab,
+  hrZonesFromLthr,
+  type HrReportLimits,
+  karvonenZones,
+  readHrReportLimits,
+  resolveHrZones,
+} from "./zones";
 
 const byCode = <T extends { code: string }>(zones: T[], code: string) => zones.find((z) => z.code === code);
 
@@ -82,5 +96,81 @@ describe("karvonenZones", () => {
     expect(karvonenZones(150, 160)).toBeNull();
     expect(karvonenZones(0, 50)).toBeNull();
     expect(karvonenZones(190, Number.NaN)).toBeNull();
+  });
+});
+
+describe("five zones copied from a lab report", () => {
+  // Made-up report: 110–130, 130–150, 150–165, 165–178, 178–190.
+  const report: HrReportLimits = [110, 130, 150, 165, 178, 190];
+
+  it("a shared limit belongs to the lower zone; no gaps, no overlaps", () => {
+    expect(hrReportZones(report)).toEqual([
+      { zone: 1, min: 110, max: 130 },
+      { zone: 2, min: 131, max: 150 },
+      { zone: 3, min: 151, max: 165 },
+      { zone: 4, min: 166, max: 178 },
+      { zone: 5, min: 179, max: 190 },
+    ]);
+    for (let hr = 110; hr <= 190; hr++) expect(hrReportZones(report).filter((z) => hr >= z.min && hr <= z.max)).toHaveLength(1);
+  });
+
+  it("wins over LT1/LT2, LTHR and HRmax: 1–2 → E/L, 3 → Z2, 4 → Q, 5 → I; race paces stay calculated from HRmax", () => {
+    const set = resolveHrZones({ hrmax: 200, lthr: 175, lab: { lt1: 145, lt2: 180 }, report })!;
+    expect(set.source).toBe("lab");
+    expect(set.report).toEqual(report);
+    expect(byCode(set.zones, "E")).toEqual({ code: "E", min: 110, max: 150, source: "lab" });
+    expect(byCode(set.zones, "L")).toEqual({ code: "L", min: 110, max: 150, source: "lab" });
+    expect(byCode(set.zones, "Z2")).toEqual({ code: "Z2", min: 151, max: 165, source: "lab" });
+    expect(byCode(set.zones, "Q")).toEqual({ code: "Q", min: 166, max: 178, source: "lab" });
+    expect(byCode(set.zones, "I")).toEqual({ code: "I", min: 179, max: 190, source: "lab" });
+    // 90–95% of 200
+    expect(byCode(set.zones, "T10K")).toEqual({ code: "T10K", min: 180, max: 190, source: "hrmax" });
+    expect(set.zones.map((z) => z.code)).toEqual(["E", "L", "Z2", "Q", "THM", "T10K", "T5K", "I"]);
+  });
+
+  it("works alone, without HRmax or thresholds", () => {
+    expect(resolveHrZones({ report })!.zones.map((z) => z.code)).toEqual(["E", "L", "Z2", "Q", "I"]);
+  });
+
+  it("the threshold band ends where the report ends it, not at 102% of LT2", () => {
+    // LT2 178: Friel would give 95–102% = 169–182; the report says 166–178.
+    expect(hrBands(resolveHrZones({ lab: { lt1: 150, lt2: 178 } }))![2]).toEqual({ code: "threshold", min: 169, max: 182 });
+    expect(hrBands(resolveHrZones({ lab: { lt1: 150, lt2: 178 }, report }))).toEqual([
+      { code: "easy", min: null, max: 150 },
+      { code: "steady", min: 151, max: 165 },
+      { code: "threshold", min: 166, max: 178 },
+      { code: "hard", min: 179, max: null },
+    ]);
+  });
+
+  it("without report limits the result has no `report` key and is what it was", () => {
+    const before = resolveHrZones({ hrmax: 200, lab: { lt1: 150, lt2: 178 } });
+    expect(before).not.toHaveProperty("report");
+    expect(resolveHrZones({ hrmax: 200, lab: { lt1: 150, lt2: 178 }, report: null })).toEqual(before);
+    expect(resolveHrZones({ hrmax: 200, lab: { lt1: 150, lt2: 178 }, report: [110, 130, 130, 165, 178, 190] })).toEqual(before);
+  });
+
+  it("validation: empty, incomplete, out of range, not increasing", () => {
+    expect(checkHrReportLimits([null, null, null, null, null, null])).toEqual({ kind: "empty" });
+    expect(checkHrReportLimits([...report])).toEqual({ kind: "ok", limits: report });
+    expect(checkHrReportLimits([110, 130, null, 165, 178, 190])).toEqual({ kind: "error", errors: [null, null, "missing", null, null, null] });
+    expect(checkHrReportLimits([59, 130, NaN, 165.5, 178, 241])).toEqual({ kind: "error", errors: ["range", null, "range", "range", null, "range"] });
+    expect(checkHrReportLimits([110, 130, 130, 165, 160, 190])).toEqual({ kind: "error", errors: [null, null, "order", null, "order", null] });
+  });
+
+  it("reads stored JSON carefully: anything malformed → null", () => {
+    expect(readHrReportLimits({ source: "lab", zones: [], report: [...report] })).toEqual(report);
+    for (const bad of [null, undefined, "x", [], {}, { report: "110" }, { report: [110, 130] }, { report: [110, 130, 150, 165, 178, "190"] }, { report: [110, 130, 150, 150, 178, 190] }, { report: [...report, 200] }]) {
+      expect(readHrReportLimits(bad)).toBeNull();
+    }
+  });
+
+  it("athlete zones, version source, day limit and heart-rate targets on the watch use the report", () => {
+    const input = { t10k: 270, hrmax: 200, lt1: 145, lt2: 180, hrReport: report };
+    const zones = athleteZones(input).hr!.zones;
+    expect(zoneSourceOf({ hrReport: report })).toBe("lab_test");
+    expect(dayHrLimit("E1", zones)).toBe(150);
+    const workout = workoutFromPlanDay({ unitCode: "P1", title: "3×2 km", distanceKm: 12, t10k: 270, level: "C", target: "hr", hrZones: zones })!;
+    expect(JSON.stringify(workout)).toContain('"type":"hr","low":166,"high":178');
   });
 });
