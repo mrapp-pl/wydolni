@@ -15,8 +15,8 @@ select set_eq($$
 $$, array['record_consent', 'record_document_acceptance', 'delete_my_account',
           'create_strength_coach_invite', 'accept_strength_coach_invite',
           'invite_coach', 'invite_athlete', 'accept_invite_as_coach', 'accept_invite_as_athlete',
-          'coach_invite_details', 'coach_invite_preview'],
-  'zalogowany wywoła przez API tylko 11 znanych funkcji RPC (ogólne zaproszenia trenera zamknięte; otwarte ścieżki ze zgodą i warunkami)');
+          'coach_invite_details', 'coach_invite_preview', 'allow_coach_zones_write', 'withdraw_coach_zones_write'],
+  'zalogowany wywoła przez API tylko 13 znanych funkcji RPC (ogólne zaproszenia trenera zamknięte; otwarte ścieżki ze zgodą i warunkami)');
 
 select set_eq($$
   select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -26,7 +26,8 @@ $$, array['create_coach_invite', 'accept_coach_invite', 'record_consent', 'recor
           'check_comment_parent', 'idea_votable', 'has_consent', 'strength_has_logs',
           'create_strength_coach_invite', 'accept_strength_coach_invite',
           'invite_coach', 'invite_athlete', 'accept_invite_as_coach', 'accept_invite_as_athlete',
-          'coach_invite_details', 'coach_invite_preview', 'coach_invite_email_matches'],
+          'coach_invite_details', 'coach_invite_preview', 'coach_invite_email_matches',
+          'allow_coach_zones_write', 'withdraw_coach_zones_write'],
   'lista funkcji security definer jest znana (nowa = przegląd + test)');
 
 select ok(
