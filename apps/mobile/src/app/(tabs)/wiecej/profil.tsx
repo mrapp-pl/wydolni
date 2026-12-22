@@ -5,6 +5,7 @@ import type { Level } from "@wydolni/core/catalog";
 import { PACE_ZONES, type T10kSource } from "@wydolni/core/paces";
 import { formatPaceRange } from "@wydolni/core/plan-week";
 import { formatDuration, formatPace } from "@wydolni/core/time";
+import { readHrReportLimits } from "@wydolni/core/zones";
 import { attempt } from "@wydolni/data/attempt";
 import { readPaceZones, type ProfileRow, type ZonesRow } from "@wydolni/data/profile";
 import { space } from "@wydolni/ui-tokens";
@@ -106,11 +107,13 @@ function Zones({ current, today, onSaved }: { current: ZonesRow | null; today: s
   const [lt1, setLt1] = useState(current?.lt1_hr ? String(current.lt1_hr) : "");
   const [lt2, setLt2] = useState(current?.lt2_hr ? String(current.lt2_hr) : "");
   const [saved, setSaved] = useState(false);
+  // Granice stref z raportu wpisuje się w przeglądarce; telefon je zachowuje przy zapisie nowej wersji.
+  const hrReport = readHrReportLimits(current?.hr_zones);
   const timeS = parseTime(time);
   const km = parseDecimal(dist);
   const basis: T10kSource | null = kind === "test30" ? (km ? { kind, distanceKm: km } : null) : timeS ? { kind, timeSeconds: timeS } : null;
   const nums = { hrmax: parseIntOrNull(hrmax), lthr: parseIntOrNull(lthr), lt1: parseIntOrNull(lt1), lt2: parseIntOrNull(lt2) };
-  const input: AthleteInput = { basis, t10k: basis ? null : stored.t10k, ...nums, lt2PaceSecPerKm: current?.lt2_pace_s_per_km ?? null };
+  const input: AthleteInput = { basis, t10k: basis ? null : stored.t10k, ...nums, lt2PaceSecPerKm: current?.lt2_pace_s_per_km ?? null, hrReport };
   const zones = athleteZones(input);
   const hrBad = Object.values(nums).some((v) => v !== null && (v < 60 || v > 240)) || (nums.lt1 !== null && nums.lt2 !== null && nums.lt1 >= nums.lt2);
 
@@ -196,6 +199,11 @@ function Zones({ current, today, onSaved }: { current: ZonesRow | null; today: s
             );
           })}
         </View>
+      ) : null}
+      {hrReport ? (
+        <AppText variant="caption" tone="muted">
+          {t("plan.profile.report.mobileNote")}
+        </AppText>
       ) : null}
       <Button label={t("plan.profile.saveZones")} onPress={save} />
       {saved ? <AppText tone="ok" accessibilityLiveRegion="polite">{t("plan.profile.zonesSaved")}</AppText> : null}

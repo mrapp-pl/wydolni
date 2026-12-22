@@ -62,6 +62,8 @@ export function mergeActivities(x: ParsedActivity, y: ParsedActivity): ParsedAct
     format: a.format === b.format ? a.format : "gpx",
     sport: a.sport,
     title: a.title ?? b.title,
+    // The rating given after the last part is about the whole workout.
+    rpe: b.rpe ?? a.rpe ?? null,
     startedAt: a.startedAt,
     samples: [...aSamples, ...shifted],
     laps,

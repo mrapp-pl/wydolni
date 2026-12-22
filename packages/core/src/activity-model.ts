@@ -40,6 +40,13 @@ export interface ActivityLap {
   avgCadence: number | null;
   /** co zamknęło okrążenie: manual, distance, time, position, session_end… */
   trigger: string | null;
+  /**
+   * Role the watch gave the lap in a structured workout: active, interval, rest, recovery, warmup, cooldown, other.
+   * Missing in rows saved before 12.2026 and in files that do not carry it.
+   */
+  intensity?: string;
+  /** Index of the workout step the lap belongs to (a repeated step keeps its index); missing outside a workout. */
+  wktStep?: number;
 }
 
 export interface ActivityTotals {
@@ -62,8 +69,10 @@ export interface ActivityTotals {
 export interface ParsedActivity {
   format: ActivityFormat;
   sport: ActivitySport;
-  /** nazwa z pliku (GPX <name>), bez zmian */
+  /** nazwa z pliku (GPX <name>, nazwa treningu z zegarka w FIT) */
   title: string | null;
+  /** Effort rating the runner gave on the watch, already on the app's 1–10 scale; missing or null = not rated. */
+  rpe?: number | null;
   /** start w UTC, ISO 8601 */
   startedAt: string;
   samples: ActivitySample[];
@@ -338,6 +347,8 @@ export interface ActivityImport {
   format: ActivityFormat;
   sport: ActivitySport;
   title: string | null;
+  /** effort rating from the watch (1–10), null = not rated */
+  rpe: number | null;
   startedAt: string;
   localDate: string;
   totals: ActivityTotals;
@@ -358,6 +369,7 @@ export function prepareImport(parsed: ParsedActivity, stepS = STREAM_STEP_S): Ac
     format: parsed.format,
     sport: parsed.sport,
     title: parsed.title,
+    rpe: parsed.rpe ?? null,
     startedAt: parsed.startedAt,
     localDate: warsawLocalDate(parsed.startedAt),
     totals,

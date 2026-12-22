@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
 import { formatDayLabel } from "@wydolni/core/calendar";
-import { ALL_COACH_SCOPE_GROUPS, coachSharingConsent, type CoachScopeGroup } from "@wydolni/core/coach-invite";
+import { ALL_COACH_SCOPE_GROUPS, COACH_ZONES_WRITE_CONSENT, coachSharingConsent, DEFAULT_COACH_SCOPE_GROUPS, type CoachScopeGroup } from "@wydolni/core/coach-invite";
 import { coachInvitePath, coachLinkRevocable } from "@wydolni/core/strength-coach-invite";
 import { createCoachInviteRepo, type AthleteSideLink, type CoachInviteRepo, type InviteCreateError } from "@wydolni/data/coach-invite";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -92,14 +92,14 @@ type FormError = InviteCreateError | null;
 /** Formularz zaproszenia (adres, zakres, zgoda), link do skopiowania i lista trenerów. `now` tylko do testów. */
 export function CoachInvitePanel({ repo, origin, now }: { repo: CoachInviteRepo; origin: string; now?: () => Date }) {
   const [email, setEmail] = useState("");
-  const [groups, setGroups] = useState<CoachScopeGroup[]>([...ALL_COACH_SCOPE_GROUPS]);
+  const [groups, setGroups] = useState<CoachScopeGroup[]>([...DEFAULT_COACH_SCOPE_GROUPS]);
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<FormError>(null);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const [links, setLinks] = useState<AthleteSideLink[] | null>(null);
   const [listError, setListError] = useState<"list" | "revoke" | null>(null);
-  const [revokedNote, setRevokedNote] = useState(false);
+  const [note, setNote] = useState<"revoked" | "allowed" | "withdrawn" | null>(null);
   const listHeadingRef = useRef<HTMLHeadingElement>(null);
   const consent = coachSharingConsent(groups);
 
@@ -135,20 +135,34 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: CoachInviteRepo;
     setLink(`${origin}${coachInvitePath(result.token)}`);
     setEmail("");
     setChecked(false);
-    setGroups([...ALL_COACH_SCOPE_GROUPS]);
+    setGroups([...DEFAULT_COACH_SCOPE_GROUPS]);
     setError(null);
     reload();
   };
 
   const revoke = async (id: string) => {
     setListError(null);
-    setRevokedNote(false);
+    setNote(null);
     const result = await repo.revoke(id);
     if (!result.ok) return setListError("revoke");
-    setRevokedNote(true);
+    setNote("revoked");
     listHeadingRef.current?.focus();
     reload();
   };
+
+  /** Wpisywanie stref na istniejącym połączeniu: włączenie po osobnej zgodzie, wyłączenie od razu. */
+  const setZonesWrite = async (id: string, on: boolean): Promise<boolean> => {
+    setListError(null);
+    setNote(null);
+    const result = on ? await repo.allowZonesWrite(id) : await repo.withdrawZonesWrite(id);
+    if (!result.ok) return false;
+    setNote(on ? "allowed" : "withdrawn");
+    listHeadingRef.current?.focus();
+    reload();
+    return true;
+  };
+
+  const noteText = note === null ? "" : note === "revoked" ? t("coachInvite.settings.revoked") : t(`coachInvite.settings.zonesWrite.${note}`);
 
   return (
     <CoachCard>
@@ -198,7 +212,7 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: CoachInviteRepo;
               text={consent.text}
               checkbox={consent.checkbox}
               checked={checked}
-              draft
+              draftVersion={consent.version}
               error={error === "consent" ? t("coachInvite.settings.error.consent") : undefined}
               onChange={(value) => {
                 setChecked(value);
@@ -220,7 +234,7 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: CoachInviteRepo;
           {t("coachInvite.settings.listTitle")}
         </h3>
         <p role="status" className="text-sm text-muted empty:hidden">
-          {links === null ? t("coachInvite.settings.loading") : revokedNote ? t("coachInvite.settings.revoked") : ""}
+          {links === null ? t("coachInvite.settings.loading") : noteText}
         </p>
         {listError ? <Notice tone="bad">{t(`coachInvite.settings.error.${listError}`)}</Notice> : null}
         {links !== null && links.length === 0 && !listError ? <p className="text-sm text-muted">{t("coachInvite.settings.empty")}</p> : null}
@@ -241,11 +255,82 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: CoachInviteRepo;
                     {t("coachInvite.settings.revoke")}
                   </Button>
                 ) : null}
+                {item.zonesWrite !== null ? <ZonesWriteSwitch key={item.zonesWrite} link={item} onChange={(on) => setZonesWrite(item.id, on)} /> : null}
               </li>
             ))}
           </ul>
         ) : null}
       </div>
     </CoachCard>
+  );
+}
+
+/** Wpisywanie wyników badań i stref przez trenera z aktywnego połączenia: stan, zgoda przy włączaniu, wyłączenie. */
+function ZonesWriteSwitch({ link, onChange }: { link: AthleteSideLink; onChange: (on: boolean) => Promise<boolean> }) {
+  const [open, setOpen] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [error, setError] = useState<"consent" | "failed" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const on = link.zonesWrite === "on";
+
+  const change = async (next: boolean) => {
+    if (next && !checked) return setError("consent");
+    setBusy(true);
+    const saved = await onChange(next);
+    setBusy(false);
+    // Po udanej zmianie lista wczytuje się od nowa, a przełącznik montuje się w nowym stanie.
+    if (!saved) setError("failed");
+  };
+
+  return (
+    <div className="flex basis-full flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm text-ink">{t(on ? "coachInvite.settings.zonesWrite.on" : "coachInvite.settings.zonesWrite.off")}</span>
+        {on || !open ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={busy}
+            aria-label={`${t(on ? "coachInvite.settings.zonesWrite.withdraw" : "coachInvite.settings.zonesWrite.allow")}: ${coachLabel(link)}`}
+            onClick={() => (on ? void change(false) : setOpen(true))}
+          >
+            {t(on ? "coachInvite.settings.zonesWrite.withdraw" : "coachInvite.settings.zonesWrite.allow")}
+          </Button>
+        ) : null}
+      </div>
+      {!on && open ? (
+        <>
+          <ConfirmText
+            title={t("coachInvite.settings.zonesWrite.consentTitle")}
+            text={COACH_ZONES_WRITE_CONSENT.text}
+            checkbox={COACH_ZONES_WRITE_CONSENT.checkbox}
+            checked={checked}
+            draftVersion={COACH_ZONES_WRITE_CONSENT.version}
+            error={error === "consent" ? t("coachInvite.settings.zonesWrite.consentRequired") : undefined}
+            onChange={(value) => {
+              setChecked(value);
+              setError(null);
+            }}
+          />
+          <div className="flex flex-wrap gap-3">
+            <Button size="sm" loading={busy} onClick={() => void change(true)}>
+              {t("coachInvite.settings.zonesWrite.confirm")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setOpen(false);
+                setChecked(false);
+                setError(null);
+              }}
+            >
+              {t("coachInvite.settings.zonesWrite.cancel")}
+            </Button>
+          </div>
+        </>
+      ) : null}
+      {error === "failed" ? <Notice tone="bad">{t("coachInvite.settings.zonesWrite.error")}</Notice> : null}
+    </div>
   );
 }
