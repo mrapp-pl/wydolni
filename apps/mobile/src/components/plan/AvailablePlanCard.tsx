@@ -29,6 +29,7 @@ export function AvailablePlanCard({ today, plannedDays, onApplied }: { today: st
   const [rows, setRows] = useState<PlanDayRow[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -45,7 +46,7 @@ export function AvailablePlanCard({ today, plannedDays, onApplied }: { today: st
     return () => {
       alive = false;
     };
-  }, [open, today]);
+  }, [open, today, version]);
 
   if (plannedDays < AVAILABLE_MIN_PLANNED_DAYS) return null;
 
@@ -68,6 +69,7 @@ export function AvailablePlanCard({ today, plannedDays, onApplied }: { today: st
       onApplied();
     } catch {
       setError(true);
+      setVersion((v) => v + 1); // the plan may have changed (e.g. a coach): propose again from the current one
     }
   }
 

@@ -18,7 +18,7 @@ const ANNA = "00000000-0000-4000-8000-0000000000a1";
 const BARTEK = "00000000-0000-4000-8000-0000000000a2";
 
 test.skip(!CONFIGURED, "needs the web build with the dummy Supabase URL (see fixtures/fake-supabase.ts)");
-test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
 
 const FULL = ["activities", "plan_read", "plan_write", "zones_read", "races_read", "wellness_read", "strength_read", "strength_write", "nutrition_read"];
 
@@ -67,7 +67,7 @@ async function noHorizontalScroll(page: Page) {
 }
 
 async function openAsAthlete(browser: Browser, db: Db): Promise<{ page: Page; close: () => Promise<void> }> {
-  const context = await browser.newContext({ baseURL: "http://127.0.0.1:3100", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const context = await browser.newContext({ baseURL: "http://127.0.0.1:3100", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   await installFakeSupabase(context, db, [], ANNA);
   await signIn(context, ANNA, ["running", "nutrition"]);
   const page = await context.newPage();
@@ -190,5 +190,145 @@ test("coach: menu → athletes → hub sections → note on the plan → comment
   await shot(athlete.page, "10-athlete-activity-thread");
   await athlete.page.goto("/app");
   await shot(athlete.page, "11-athlete-today");
+  await athlete.close();
+});
+
+/** Zones from the athlete's own result (10 km in 45:00); the coach has a much faster one that must never be used. */
+const zonesRow = (id: string, userId: string, today: string, t10k: number) => ({
+  ...base(id), user_id: userId, valid_from: addDays(today, -30), source: "race_result", race_result_id: null, hr_max: 188, hr_rest: null, lthr: 168, lt1_hr: null, lt2_hr: null,
+  lt1_pace_s_per_km: null, lt2_pace_s_per_km: null, threshold_power: null, hr_zones: null, pace_zones: { t10k, basis: { kind: "10k", timeSeconds: t10k * 10 } }, note: null, created_by: userId,
+});
+
+test("coach builds the athlete's plan: add, edit, move, delete, conflict; the athlete's data stays theirs", async ({ page, context, browser }) => {
+  test.setTimeout(120_000);
+  const today = todayLocal();
+  const db = await seed(today);
+  db.athlete_zones = [zonesRow("z1", ANNA, today, 270), zonesRow("z2", COACH, today, 180)];
+  db.plan_days!.push({ ...db.plan_days![0]!, id: "bartek-1", user_id: BARTEK, day: addDays(today, 1), title: "Bieg Bartka", athlete_note: null });
+  const writes: Write[] = [];
+  await installFakeSupabase(context, db, writes, COACH);
+  await signIn(context, COACH, ["running"]);
+  const annaDays = () => db.plan_days!.filter((d) => d.user_id === ANNA);
+  const planWrites = () => writes.filter((w) => w.table === "plan_days");
+  const day = (iso: string) => page.getByRole("listitem").filter({ has: page.getByRole("article") }).filter({ hasText: new RegExp(`(^|\\D)${Number(iso.slice(8))} `) });
+
+  await page.goto(`/app/trener/podopieczni/${ANNA}?sekcja=plan`);
+  await expect(page.getByText("Nogi ciężkie po pracy, skróciłam o 2 km.")).toBeVisible();
+  const before = annaDays().map((d) => d.id);
+
+  // Add: a free day, the athlete's paces for the unit, own description.
+  const free = Array.from({ length: 14 }, (_, i) => addDays(today, i + 1)).find((d) => !annaDays().some((p) => p.day === d))!;
+  await page.getByRole("button", { name: "Dodaj trening" }).click();
+  const form = page.getByRole("form", { name: "Dodaj trening" });
+  await form.getByLabel("Jednostka z katalogu").selectOption("P4");
+  await expect(form.getByText("Tempa sportowca:")).toBeVisible();
+  const paces = await form.getByText("Tempa sportowca:").locator("..").innerText();
+  await noHorizontalScroll(page);
+  await form.getByLabel("Dzień").fill(addDays(today, -1));
+  await form.getByRole("button", { name: "Zapisz" }).click();
+  await expect(form.getByText("Wybierz dzisiejszy albo późniejszy dzień.")).toBeVisible();
+  expect(planWrites()).toHaveLength(0);
+  await form.getByLabel("Dzień").fill(free);
+  await form.getByLabel("Kilometry").fill("12");
+  await form.getByLabel("Opis treningu (opcjonalnie)").fill("Rozgrzewka 3 km, potem 4×2 km, przerwa 2 min trucht.");
+  await shot(page, "20-coach-plan-add");
+  await form.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.getByText(/^Dodano do planu:/)).toBeVisible();
+  const added = annaDays().find((d) => !before.includes(d.id))!;
+  expect(added).toMatchObject({ day: free, planned_distance_m: 12_000, status: "planned", athlete_note: null, created_by: COACH });
+  for (const key of ["status", "athlete_note", "race_id", "created_by"]) expect(planWrites()[0]!.body).not.toHaveProperty(key);
+  await noHorizontalScroll(page);
+  await shot(page, "21-coach-plan-added");
+
+  // Edit: time instead of distance. Only the workout columns go out.
+  const addedRow = () => page.getByRole("listitem").filter({ hasText: "Rozgrzewka 3 km, potem 4×2 km" });
+  await addedRow().getByRole("button", { name: /^Edytuj lub przenieś/ }).click();
+  const edit = page.getByRole("form", { name: "Edytuj" });
+  await edit.getByText("Czas", { exact: true }).click();
+  await edit.getByLabel("Minuty").fill("75");
+  await shot(page, "22-coach-plan-edit");
+  await edit.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.getByText(/^Zapisano zmiany:/)).toBeVisible();
+  expect(annaDays().find((d) => d.id === added.id)).toMatchObject({ planned_duration_s: 4500, planned_distance_m: null, description: "Rozgrzewka 3 km, potem 4×2 km, przerwa 2 min trucht." });
+
+  // Move beyond the visible weeks: the list grows, only the date and position are written.
+  const later = addDays(today, 40);
+  await addedRow().getByRole("button", { name: /^Edytuj lub przenieś/ }).click();
+  await edit.getByLabel("Dzień").fill(later);
+  await edit.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.getByText(/^Przeniesiono:/)).toBeVisible();
+  expect(Object.keys(planWrites().at(-1)!.body as object).sort()).toEqual(["day", "position"]);
+  expect(annaDays().find((d) => d.id === added.id)?.day).toBe(later);
+
+  // Conflict: the athlete shortens a run while the coach has the form open. Nothing is overwritten without a decision.
+  const target = annaDays().filter((d) => String(d.day) > today && d.status === "planned" && d.id !== added.id).sort((a, b) => String(a.day).localeCompare(String(b.day)))[0]!;
+  await day(String(target.day)).first().getByRole("button", { name: /^Edytuj lub przenieś/ }).click();
+  await edit.getByLabel("Kilometry").fill("9");
+  Object.assign(target, { planned_distance_m: 5000, updated_by: ANNA, updated_at: new Date().toISOString() });
+  await edit.getByRole("button", { name: "Zapisz" }).click();
+  await expect(edit.getByText(/Ten trening zmienił się w międzyczasie\. Teraz w planie: .*5 km/)).toBeVisible();
+  expect(target.planned_distance_m).toBe(5000);
+  await noHorizontalScroll(page);
+  await shot(page, "23-coach-plan-conflict");
+  await edit.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.getByText(/^Zapisano zmiany:/)).toBeVisible();
+  expect(target.planned_distance_m).toBe(9000);
+
+  // The athlete finishes the day while the form is open: the coach's change is dropped, the status stays.
+  await day(String(target.day)).first().getByRole("button", { name: /^Edytuj lub przenieś/ }).click();
+  await edit.getByLabel("Kilometry").fill("14");
+  Object.assign(target, { status: "done", updated_by: ANNA, updated_at: new Date().toISOString() });
+  await edit.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.getByText("Nic nie zmieniliśmy: sportowiec w międzyczasie oznaczył ten trening.")).toBeVisible();
+  expect(target).toMatchObject({ status: "done", planned_distance_m: 9000 });
+  await expect(day(String(target.day)).first().getByRole("button", { name: /^Edytuj/ })).toHaveCount(0);
+
+  // A planned day with the athlete's note can be edited, not deleted (the note would go with it).
+  const next = annaDays().filter((d) => String(d.day) > String(target.day) && d.id !== added.id).sort((a, b) => String(a.day).localeCompare(String(b.day)))[0]!;
+  Object.assign(next, { athlete_note: "Tu mam wyjazd.", updated_at: new Date().toISOString() });
+  await page.reload();
+  await expect(day(String(next.day)).first().getByRole("button", { name: /^Edytuj/ })).toBeVisible();
+  await expect(day(String(next.day)).first().getByText("usunąć go może tylko sportowiec", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Pokaż kolejne 4 tygodnie" }).click();
+
+  // Delete with confirmation.
+  await addedRow().getByRole("button", { name: /^Usuń:/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Tego nie da się cofnąć.");
+  await shot(page, "24-coach-plan-delete");
+  await dialog.getByRole("button", { name: "Anuluj" }).click();
+  expect(annaDays().some((d) => d.id === added.id)).toBe(true);
+  await addedRow().getByRole("button", { name: /^Usuń:/ }).click();
+  await dialog.getByRole("button", { name: "Usuń trening" }).click();
+  await expect(page.getByText(/^Usunięto z planu:/)).toBeVisible();
+  expect(annaDays().map((d) => d.id).sort()).toEqual([...before].sort());
+  // Yesterday has a run in the journal and the athlete's note: it already happened, so nothing to edit there.
+  const noted = page.getByRole("listitem").filter({ hasText: "Nogi ciężkie po pracy" });
+  await expect(noted.getByRole("button", { name: /^(Usuń|Edytuj lub przenieś):/ })).toHaveCount(0);
+  expect(annaDays().find((d) => d.athlete_note && String(d.day) < today)?.athlete_note).toBe("Nogi ciężkie po pracy, skróciłam o 2 km.");
+
+  // Without plan_write the section is read-only.
+  const sent = planWrites().length;
+  await page.goto(`/app/trener/podopieczni/${BARTEK}?sekcja=plan`);
+  await expect(page.getByText("Masz tylko podgląd planu.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Dodaj trening|Edytuj|Usuń|Zapisz notatkę/ })).toHaveCount(0);
+  expect(planWrites()).toHaveLength(sent);
+  await shot(page, "25-coach-plan-read-only");
+
+  // Same paces on the athlete's own screen as in the coach's form (never the coach's 3:00/km result).
+  const mine = annaDays().find((d) => d.id === target.id)!;
+  Object.assign(mine, { status: "planned", day: today, coach_note: "Równe tempo." });
+  const athlete = await openAsAthlete(browser, db);
+  await athlete.page.goto("/app/plan");
+  await expect(athlete.page.getByText("Od trenera:").first()).toBeVisible();
+  await athlete.page.getByRole("button", { name: "Dodaj trening" }).first().click();
+  await athlete.page.getByLabel("Jednostka z katalogu").selectOption("P4");
+  await athlete.page.getByLabel("Kilometry").fill("12");
+  await athlete.page.getByRole("button", { name: "Zapisz", exact: true }).click();
+  const shown = paces.replace("Tempa sportowca:", "").split("·")[0]!.trim();
+  expect(shown).toMatch(/\d:\d\d/);
+  await expect(athlete.page.getByText(shown, { exact: false }).first()).toBeVisible();
+  await noHorizontalScroll(athlete.page);
+  await shot(athlete.page, "26-athlete-plan");
   await athlete.close();
 });

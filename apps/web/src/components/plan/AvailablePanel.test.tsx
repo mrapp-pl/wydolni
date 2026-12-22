@@ -8,7 +8,7 @@ const update = vi.fn(async () => ({}));
 const row = (id: string, day: string, km: number) => ({ id, day, status: "planned", race_id: null, catalog_unit_id: null, athlete_note: null, title: "Bieg", planned_distance_m: km * 1000, planned_duration_s: null });
 // 2026-12-02 to środa; tydzień: wt, czw, sob, nd.
 const rows = [row("a", "2026-12-03", 6), row("b", "2026-12-05", 8), row("c", "2026-12-06", 14)] as unknown as PlanDayRow[];
-vi.mock("./data", () => ({ repos: () => ({ plan: { listRange: async () => rows, update } }) }));
+vi.mock("./data", () => ({ repos: () => ({ plan: { listRange: async () => rows, applyPatches: async (items: { row: { id: string }; patch: object }[]) => items.forEach((i) => void (update as (id: string, patch: object) => unknown)(i.row.id, i.patch)) } }) }));
 
 import { AvailablePanel } from "./AvailablePanel";
 
