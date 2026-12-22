@@ -4,6 +4,7 @@
 
 import { addDays } from "./calendar";
 import { clockAt, parseClockTime } from "./race-day";
+import { warsawDateTimeToIso, warsawOffsetMinutes } from "./warsaw-time";
 
 export interface ICalEvent {
   /** stały identyfikator (bez domeny — dokleja ją `buildICalendar`) */
@@ -112,27 +113,13 @@ function utcStamp(now: Date): string {
   return now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
-const MIN_MS = 60_000;
-
-/** Last Sunday of the month at 01:00 UTC (EU summer-time switch instant). */
-function euSwitchUtc(year: number, monthIndex: number): number {
-  const last = new Date(Date.UTC(year, monthIndex + 1, 0, 1, 0, 0));
-  return last.getTime() - last.getUTCDay() * 86_400_000;
-}
-
-function warsawOffsetMinAtUtc(utcMs: number): number {
-  const year = new Date(utcMs).getUTCFullYear();
-  return utcMs >= euSwitchUtc(year, 2) && utcMs < euSwitchUtc(year, 9) ? 120 : 60;
-}
-
 /** Wall-clock "YYYYMMDDTHHMMSS" of the real instant `durationMin` after a Warsaw local start (DST-safe). */
 function localEndDateTime(date: string, startMin: number, durationMin: number): string {
-  const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
-  const wall = Date.UTC(y, m - 1, d, 0, startMin);
-  const cet = wall - 60 * MIN_MS;
-  const startUtc = warsawOffsetMinAtUtc(cet) === 120 ? wall - 120 * MIN_MS : cet;
-  const endUtc = startUtc + durationMin * MIN_MS;
-  const local = new Date(endUtc + warsawOffsetMinAtUtc(endUtc) * MIN_MS);
+  const { time, dayOffset } = clockAt(startMin);
+  const startIso = warsawDateTimeToIso(addDays(date, dayOffset), time);
+  if (startIso === null) return localDateTime(date, startMin + durationMin);
+  const endUtc = Date.parse(startIso) + durationMin * 60_000;
+  const local = new Date(endUtc + warsawOffsetMinutes(endUtc) * 60_000);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${local.getUTCFullYear()}${pad(local.getUTCMonth() + 1)}${pad(local.getUTCDate())}T${pad(local.getUTCHours())}${pad(local.getUTCMinutes())}00`;
 }
