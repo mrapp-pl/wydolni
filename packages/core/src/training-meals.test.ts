@@ -28,6 +28,39 @@ describe("recoveryWindows", () => {
   });
 });
 
+describe("recoveryWindows: overlapping sessions are one block", () => {
+  const manual = { startMin: 480, durationMin: 90 }; // 8:00-9:30
+  const both = (...s: Parameters<typeof recoveryWindows>[0]) => [recoveryWindows(s), recoveryWindows([...s].reverse())];
+
+  it("overlap: a manual entry and the watch file of the same run", () => {
+    for (const w of both(manual, { startMin: 485, durationMin: 88 })) {
+      expect(w).toEqual([{ session: manual, startMin: 480, sessionEndMin: 573, windowEndMin: 813, shownEndMin: 813 }]);
+    }
+  });
+  it("identical start: one window after the later end, so starts stay unique", () => {
+    for (const w of both(manual, { startMin: 480, durationMin: 95 })) expect(w).toMatchObject([{ startMin: 480, sessionEndMin: 575, shownEndMin: 815 }]);
+  });
+  it("one session inside another, long or easy", () => {
+    for (const inner of [{ startMin: 500, durationMin: 30, rpe: 2 }, { startMin: 500, durationMin: 40, rpe: 9 }]) {
+      for (const w of both(manual, inner)) expect(w).toEqual([{ session: manual, startMin: 480, sessionEndMin: 570, windowEndMin: 810, shownEndMin: 810 }]);
+    }
+  });
+  it("an easy session that outlasts the long one moves the window after its end", () => {
+    expect(recoveryWindows([manual, { startMin: 560, durationMin: 30, rpe: 2 }])).toMatchObject([{ session: manual, sessionEndMin: 590, windowEndMin: 830 }]);
+  });
+  it("sessions back to back are one block, with a break they are two", () => {
+    expect(recoveryWindows([manual, { startMin: 570, durationMin: 80 }])).toMatchObject([{ startMin: 480, sessionEndMin: 650 }]);
+    expect(recoveryWindows([manual, { startMin: 571, durationMin: 80 }])).toMatchObject([{ sessionEndMin: 570, windowEndMin: 571 }, { startMin: 571, sessionEndMin: 651 }]);
+  });
+  it("is empty when no session of the block is long or hard", () => {
+    expect(recoveryWindows([{ startMin: 480, durationMin: 40, rpe: 3 }, { startMin: 500, durationMin: 60, rpe: 3 }])).toEqual([]);
+  });
+  it("the timeline then shows one session and marks the meal after it", () => {
+    const w = recoveryWindows([manual, { startMin: 485, durationMin: 88 }]);
+    expect(trainingTimeline(DAY, mealTimeline([meal(at("07:00")), meal(at("10:00"))]), w).map((i) => (i.kind === "session" ? "session" : i.afterTraining))).toEqual([false, "session", true]);
+  });
+});
+
 describe("trainingTimeline", () => {
   const long = recoveryWindows([{ startMin: 480, durationMin: 90 }]); // 8:00–9:30, window to 13:30
   const items = (meals: ReturnType<typeof meal>[]) => trainingTimeline(DAY, mealTimeline(meals), long).map((i) => (i.kind === "session" ? "session" : `${i.block.time}${i.afterTraining ? "*" : ""}${i.sessionBefore ? "|" : ""}`));

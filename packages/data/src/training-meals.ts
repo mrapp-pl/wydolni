@@ -3,7 +3,7 @@
 
 import { hasKnownStartTime, warsawLocalTime } from "@wydolni/core/activity-model";
 import { addDays, localDay } from "@wydolni/core/local-day";
-import { type RecoverySession, type RecoveryWindow, isLongOrHardSession, recoveryWindows } from "@wydolni/core/recovery-meal";
+import { type RecoverySession, type RecoveryWindow, recoveryWindows } from "@wydolni/core/recovery-meal";
 import { type LastMealBefore, type PreSessionCarbs, lastMealBefore, preSessionCarbs } from "@wydolni/core/training-meals";
 import type { ActivityRow } from "./activities";
 import { createConsentsRepo } from "./consents";
@@ -40,9 +40,13 @@ export function trainingMealsForDay(
 ): TrainingMeals {
   if (input.day > today) return { windows: [], preSession: null };
   const sessions = daySessions(input);
-  const latest = sessions.filter(isLongOrHardSession).sort((a, b) => b.startMin - a.startMin)[0];
+  const windows = recoveryWindows(sessions);
+  // The food before the latest block of sessions counts back from where the block starts, as on the timeline.
+  const block = windows.at(-1);
+  const first = block && sessions.find((s) => s.startMin === block.startMin);
+  const latest = block && first ? { ...block.session, startMin: first.startMin, startIso: first.startIso } : undefined;
   const carbs = latest ? preSessionCarbs(input.day, meals, latest) : null;
-  return { windows: recoveryWindows(sessions), preSession: latest && carbs ? { ...carbs, session: latest } : null };
+  return { windows, preSession: latest && carbs ? { ...carbs, session: latest } : null };
 }
 
 /**

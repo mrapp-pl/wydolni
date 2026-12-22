@@ -23,6 +23,13 @@ describe("trainingMealsForDay", () => {
     expect(r.windows).toHaveLength(2);
     expect(r.preSession?.carbsG).toBe(70);
   });
+  it("treats a manual entry and the watch file of the same run as one session", () => {
+    const watch = run({ started_at: "2026-12-07T15:35:00Z", duration_s: 3480 });
+    const r = trainingMealsForDay(input([watch, run({ source: "manual", rpe: 8 })]), [meal("12:32", 70), meal("18:00", 90)], DAY);
+    expect(r.windows).toMatchObject([{ startMin: 990, sessionEndMin: 1053, shownEndMin: 1293 }]);
+    // 12:32 is inside the 4 h before 16:30; the line names the start the timeline shows
+    expect(r.preSession).toMatchObject({ status: "logged", carbsG: 70, session: { startMin: 990 } });
+  });
   it("says nothing for easy runs, a manual entry without a time, other days, a future day or no journal", () => {
     const nothing = { windows: [], preSession: null };
     const meals = [meal("10:00")];
