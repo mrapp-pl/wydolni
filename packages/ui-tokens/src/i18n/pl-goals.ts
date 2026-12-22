@@ -394,7 +394,7 @@ export const plGoals = {
       longRunKm: "Najdłuższy bieg: {value} km ({delta} km{pct})",
       kcal: "Średnio kcal: {value} ({delta} kcal{pct})",
       weightKg: "Waga (średnia): {value} kg ({delta} kg{pct})",
-      strength: "Siłownia: sesje {sessions} (poprzedni miesiąc: {prev}) · czas treningu łącznie {time}",
+      strength: "Siłownia: sesje {sessions} (poprzedni miesiąc: {prev}). Wszystkie treningi razem: {time}.",
       timeHm: "{hours} h {minutes} min",
       timeM: "{minutes} min",
       note: "Dotychczasowe dni tego miesiąca wobec tylu samych dni poprzedniego, tylko tam, gdzie w obu okresach jest dość zapisów.",
