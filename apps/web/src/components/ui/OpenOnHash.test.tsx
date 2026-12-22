@@ -49,3 +49,22 @@ describe("OpenOnHash", () => {
     expect(document.activeElement?.id).not.toBe("pole");
   });
 });
+
+it("waits for a target that appears later (content behind a consent gate)", async () => {
+  unmount();
+  window.history.replaceState(null, "", "/#pozniej");
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  act(() => root.render(<OpenOnHash />));
+  const input = document.createElement("input");
+  input.id = "pozniej";
+  document.body.append(input);
+  await new Promise((r) => setTimeout(r, 0));
+  expect(document.activeElement).toBe(input);
+  input.remove();
+  unmount = () => {
+    act(() => root.unmount());
+    host.remove();
+  };
+});

@@ -63,6 +63,7 @@ export function NutritionScreen() {
   const { states } = useConsents();
   const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null);
   const [openAdd, setOpenAdd] = useState(0);
+  const [wellnessOpen, setWellnessOpen] = useState(false);
   const pickDay = (next: string) => {
     setPicked(next === today ? null : next);
     setOpenAdd(0); // a request to add a meal belongs to the day it was made on
@@ -147,7 +148,7 @@ export function NutritionScreen() {
           {/* The anchor is outside the gate, so a link to it also works before the health consent. The fold keeps its state across days. */}
           <div id="wellness" className="scroll-mt-20">
             <ConsentGate purpose="health_data">
-              <FoldCard title={t("nutrition.wellness.title")} summary={wellnessSummary(data.wellness.find((w) => w.day === day), model.recovery?.flags.length ?? 0)}>
+              <FoldCard title={t("nutrition.wellness.title")} open={wellnessOpen} onToggle={setWellnessOpen} summary={wellnessSummary(data.wellness.find((w) => w.day === day), model.recovery?.flags.length ?? 0)}>
                 <WellnessCard key={`wellness-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
               </FoldCard>
             </ConsentGate>

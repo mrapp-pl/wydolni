@@ -10,27 +10,35 @@ export function OpenOnHash() {
   useEffect(() => {
     const open = (hash: string = window.location.hash) => {
       const id = decodeURIComponent(hash.slice(1));
-      if (!id) return;
+      if (!id) return true;
       const target = document.getElementById(id);
-      if (!target) return;
+      if (!target) return false;
       const details = target.matches("details") ? target : target.querySelector("details");
       if (details instanceof HTMLDetailsElement) details.open = true;
       for (let d = target.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
       const field = target.matches("input, select, textarea");
       target.scrollIntoView({ block: field ? "center" : "start" });
       if (field) target.focus({ preventScroll: true });
+      return true;
     };
-    const onHashChange = () => open();
+    // Content behind a consent gate appears a moment later than this component: wait for the target, but not forever.
+    const late = new MutationObserver(() => {
+      if (open()) late.disconnect();
+    });
+    const giveUp = window.setTimeout(() => late.disconnect(), 5000);
+    const onHashChange = () => void open();
     // Next's client-side navigation to `#id` uses pushState, which fires no `hashchange`.
     const onClick = (e: MouseEvent) => {
       const a = e.target instanceof Element ? e.target.closest("a") : null;
       const href = a?.getAttribute("href");
       if (href?.startsWith("#")) open(href);
     };
-    open();
+    if (!open()) late.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("hashchange", onHashChange);
     document.addEventListener("click", onClick);
     return () => {
+      late.disconnect();
+      window.clearTimeout(giveUp);
       window.removeEventListener("hashchange", onHashChange);
       document.removeEventListener("click", onClick);
     };

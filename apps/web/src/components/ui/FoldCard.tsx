@@ -9,14 +9,17 @@ type FoldCardProps = {
   title: string;
   /** One short value on the closed row ("66,4 kg · sen 7 h"), so nobody has to open the card just to read it. */
   summary?: ReactNode;
+  /** For a screen that unmounts the card (e.g. while another day loads) and wants to keep it open. */
+  open?: boolean;
+  onToggle?: (open: boolean) => void;
   className?: string;
   children: ReactNode;
 };
 
 /** A card folded to one row: name and value on the row, details inside. Native `<details>`, so keyboard and screen readers work as usual. */
-export function FoldCard({ id, title, summary, className, children }: FoldCardProps) {
+export function FoldCard({ id, title, summary, open, onToggle, className, children }: FoldCardProps) {
   return (
-    <details id={id} className={["group/fold scroll-mt-20", CARD_SURFACE, className].filter(Boolean).join(" ")}>
+    <details id={id} open={open} onToggle={onToggle ? (e) => onToggle(e.currentTarget.open) : undefined} className={["group/fold scroll-mt-20", CARD_SURFACE, className].filter(Boolean).join(" ")}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-card px-4 py-2 sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
           <SectionTitle>{title}</SectionTitle>
