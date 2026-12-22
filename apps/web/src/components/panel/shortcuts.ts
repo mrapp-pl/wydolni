@@ -11,7 +11,7 @@ export type ShortcutId = "meal" | "workout" | "weight";
 export const PANEL_SHORTCUTS: readonly { key: string; id: ShortcutId; href: string }[] = [
   { key: "n", id: "meal", href: MEAL_FOCUS_HREF },
   { key: "t", id: "workout", href: `/app/dziennik${ADD_WORKOUT_HASH}` },
-  { key: "w", id: "weight", href: "/app/zywienie#wellness" },
+  { key: "w", id: "weight", href: "/app/zywienie#waga" },
 ];
 
 export interface KeyLike {
@@ -30,6 +30,26 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement;
   if (el.isContentEditable) return true;
   return el.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']") !== null;
+}
+
+/** Device preference: single-key shortcuts can be turned off (WCAG 2.1.4, e.g. for speech input). Stored only when off. */
+export const SHORTCUTS_OFF_KEY = "wydolni:shortcuts-off";
+
+export function shortcutsOff(): boolean {
+  try {
+    return window.localStorage.getItem(SHORTCUTS_OFF_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setShortcutsOff(off: boolean): void {
+  try {
+    if (off) window.localStorage.setItem(SHORTCUTS_OFF_KEY, "1");
+    else window.localStorage.removeItem(SHORTCUTS_OFF_KEY);
+  } catch {
+    // blocked storage: the choice lasts until the page is reloaded
+  }
 }
 
 /** What a key press means in the panel: a shortcut, the help list ("?"), the quick jump ("/") or nothing. */

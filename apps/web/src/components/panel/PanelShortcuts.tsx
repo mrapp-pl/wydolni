@@ -5,7 +5,16 @@ import { useRouter } from "next/navigation";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { CARD_SURFACE } from "@/components/ui/Card";
-import { OPEN_JUMP_EVENT, PANEL_SHORTCUTS, panelKeyAction } from "./shortcuts";
+import { OPEN_JUMP_EVENT, PANEL_SHORTCUTS, panelKeyAction, setShortcutsOff, shortcutsOff } from "./shortcuts";
+
+/** On the target screen itself only the hash changes, and the router reports no `hashchange` for that — the screens listen to it. */
+function sameScreenHash(href: string): boolean {
+  const url = new URL(href, window.location.origin);
+  if (!url.hash || url.pathname !== window.location.pathname) return false;
+  if (window.location.hash === url.hash) window.dispatchEvent(new HashChangeEvent("hashchange"));
+  else window.location.hash = url.hash;
+  return true;
+}
 
 /** Keyboard shortcuts in the panel (#2175): n / t / w go to the add-meal, add-workout and weight forms; "?" lists them. */
 export function PanelShortcuts() {
@@ -13,20 +22,27 @@ export function PanelShortcuts() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [off, setOff] = useState(false);
+  const offRef = useRef(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (dialogRef.current?.open || document.querySelector("dialog[open]")) return;
       const action = panelKeyAction(e);
-      if (!action) return;
+      // "?" still answers when the shortcuts are off: it is the way back to the switch.
+      if (!action || (offRef.current && action.kind !== "help")) return;
       e.preventDefault();
-      if (action.kind === "go") router.push(action.href);
-      else if (action.kind === "jump") window.dispatchEvent(new Event(OPEN_JUMP_EVENT));
-      else {
+      if (action.kind === "go") {
+        if (!sameScreenHash(action.href)) router.push(action.href);
+      } else if (action.kind === "jump") {
+        window.dispatchEvent(new Event(OPEN_JUMP_EVENT));
+      } else {
+        setOff(offRef.current);
         openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setOpen(true);
       }
     };
+    offRef.current = shortcutsOff();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [router]);
@@ -60,7 +76,21 @@ export function PanelShortcuts() {
         ))}
       </dl>
       <p className="mt-3 text-sm text-muted">{t("panel.shortcuts.note")}</p>
-      <div className="mt-4">
+      <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-md">
+        <input
+          type="checkbox"
+          className="size-5 accent-[var(--accent)]"
+          checked={!off}
+          onChange={(e) => {
+            const next = !e.target.checked;
+            offRef.current = next;
+            setOff(next);
+            setShortcutsOff(next);
+          }}
+        />
+        {t("panel.shortcuts.enabled")}
+      </label>
+      <div className="mt-2">
         <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
           {t("panel.shortcuts.close")}
         </Button>

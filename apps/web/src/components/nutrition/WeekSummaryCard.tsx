@@ -9,6 +9,7 @@ import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition
 import { formatClockMinutes } from "@wydolni/core/daylight";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
+import { FoldCard } from "@/components/ui/FoldCard";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { dayLabel, fmt } from "./format";
 import type { DayData, Repos } from "./model";
@@ -117,39 +118,39 @@ export function WeekSummaryFull({ s, current }: FullProps) {
   ].filter((l): l is string => l !== null);
 
   return (
-    <Card className="print-area flex flex-col gap-2" aria-labelledby="week-summary-title">
-      <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
-      <p className="text-xl font-semibold text-ink">{t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}</p>
-      {current?.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
-      <ul className="flex flex-col gap-1 text-sm text-ink">
-        {lines.map((l) => (
-          <li key={l}>{l}</li>
-        ))}
-      </ul>
-      {current?.runRest ? <RunRestRows data={current.runRest} /> : null}
-      {current && current.fuel.length > 0 ? <FuelRows rows={current.fuel} /> : null}
-      {current && current.observations.length > 0 ? (
-        <>
-          <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.observations")}</h3>
-          <ul className="flex flex-col gap-1 text-sm text-ink">
-            {current.observations.map((o) => (
-              <li key={o.rule}>{t(`nutrition.weekSummary.obs.${o.rule}`, o.params)}</li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {current?.water ? (
-        <p className="text-sm text-ink">
-          {current.water.targetMl > 0
-            ? t("nutrition.weekSummary.water.line", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0), target: fmt(current.water.targetMl, 0), reached: current.water.daysReached })
-            : t("nutrition.weekSummary.water.lineNoTarget", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0) })}
-          {current.water.longRunBelowMl !== null ? ` ${t("nutrition.weekSummary.water.longRun", { avg: fmt(current.water.longRunBelowMl, 0) })}` : ""}
-        </p>
-      ) : null}
-      <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>
-      <div>
-        <PrintButton label={t("nutrition.weekSummary.print")} />
+    <FoldCard className="print-area" title={t("nutrition.weekSummary.title")} summary={t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}>
+      <div className="flex flex-col gap-2">
+        {current?.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
+        <ul className="flex flex-col gap-1 text-sm text-ink">
+          {lines.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        {current?.runRest ? <RunRestRows data={current.runRest} /> : null}
+        {current && current.fuel.length > 0 ? <FuelRows rows={current.fuel} /> : null}
+        {current && current.observations.length > 0 ? (
+          <>
+            <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.observations")}</h3>
+            <ul className="flex flex-col gap-1 text-sm text-ink">
+              {current.observations.map((o) => (
+                <li key={o.rule}>{t(`nutrition.weekSummary.obs.${o.rule}`, o.params)}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {current?.water ? (
+          <p className="text-sm text-ink">
+            {current.water.targetMl > 0
+              ? t("nutrition.weekSummary.water.line", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0), target: fmt(current.water.targetMl, 0), reached: current.water.daysReached })
+              : t("nutrition.weekSummary.water.lineNoTarget", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0) })}
+            {current.water.longRunBelowMl !== null ? ` ${t("nutrition.weekSummary.water.longRun", { avg: fmt(current.water.longRunBelowMl, 0) })}` : ""}
+          </p>
+        ) : null}
+        <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>
+        <div>
+          <PrintButton label={t("nutrition.weekSummary.print")} />
+        </div>
       </div>
-    </Card>
+    </FoldCard>
   );
 }

@@ -292,6 +292,7 @@ export const pl = {
       jump: "Szybkie przejście (jak Ctrl+K)",
       help: "Ta lista",
       note: "Skróty nie działają podczas pisania w polu tekstowym. Wszystko jest też dostępne z menu i klawiszem Tab.",
+      enabled: "Skróty włączone na tym urządzeniu",
       close: "Zamknij",
     },
     today: {

@@ -9,7 +9,7 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { PanelShortcuts } from "./PanelShortcuts";
-import { OPEN_JUMP_EVENT, panelKeyAction } from "./shortcuts";
+import { OPEN_JUMP_EVENT, SHORTCUTS_OFF_KEY, panelKeyAction } from "./shortcuts";
 
 const key = (k: string, over: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; target: EventTarget | null }> = {}) => ({
   key: k, ctrlKey: false, metaKey: false, altKey: false, target: document.body, ...over,
@@ -19,7 +19,7 @@ describe("panelKeyAction (#2175)", () => {
   it("maps n / t / w to the add forms, ? to help and / to the quick jump", () => {
     expect(panelKeyAction(key("n"))).toEqual({ kind: "go", href: "/app/zywienie?focus=meal" });
     expect(panelKeyAction(key("t"))).toEqual({ kind: "go", href: "/app/dziennik#dodaj" });
-    expect(panelKeyAction(key("w"))).toEqual({ kind: "go", href: "/app/zywienie#wellness" });
+    expect(panelKeyAction(key("w"))).toEqual({ kind: "go", href: "/app/zywienie#waga" });
     expect(panelKeyAction(key("?"))).toEqual({ kind: "help" });
     expect(panelKeyAction(key("/"))).toEqual({ kind: "jump" });
     expect(panelKeyAction(key("x"))).toBeNull();
@@ -53,6 +53,13 @@ const press = (k: string, target: EventTarget = window) =>
     target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
   });
 
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.setAttribute("open", "");
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.removeAttribute("open");
+};
+
 describe("PanelShortcuts", () => {
   it("navigates on a shortcut and fires the jump event on /", () => {
     push.mockClear();
@@ -80,13 +87,41 @@ describe("PanelShortcuts", () => {
     m.unmount();
   });
 
+  it("on the target screen it changes only the hash, and a second press announces it again", () => {
+    push.mockClear();
+    window.history.replaceState(null, "", "/app/dziennik");
+    const m = mount(<PanelShortcuts />);
+    press("t");
+    expect(window.location.hash).toBe("#dodaj");
+    const onHash = vi.fn();
+    window.addEventListener("hashchange", onHash);
+    onHash.mockClear();
+    press("t");
+    expect(onHash).toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    window.removeEventListener("hashchange", onHash);
+    window.history.replaceState(null, "", "/");
+    m.unmount();
+  });
+
+  it("can be turned off on the device (WCAG 2.1.4) and back on from the ? list", () => {
+    push.mockClear();
+    window.localStorage.setItem(SHORTCUTS_OFF_KEY, "1");
+    const m = mount(<PanelShortcuts />);
+    press("t");
+    expect(push).not.toHaveBeenCalled();
+    press("?");
+    const box = m.host.querySelector<HTMLInputElement>("dialog input[type=checkbox]");
+    expect(box?.checked).toBe(false);
+    act(() => box?.click());
+    expect(window.localStorage.getItem(SHORTCUTS_OFF_KEY)).toBeNull();
+    act(() => m.host.querySelector("dialog")?.removeAttribute("open"));
+    press("t");
+    expect(push).toHaveBeenCalledWith("/app/dziennik#dodaj");
+    m.unmount();
+  });
+
   it("? opens the list of shortcuts", () => {
-    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    };
-    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
-      this.removeAttribute("open");
-    };
     const m = mount(<PanelShortcuts />);
     press("?");
     const dialog = m.host.querySelector("dialog");
