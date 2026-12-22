@@ -44,19 +44,22 @@ export async function strengthLoadIn(store: KeyValueStore, from: string, to: str
   return strengthLoadActivities(await loadSessions(store)).filter((a) => a.date >= from && a.date <= to);
 }
 
+type JournalRows = readonly { local_date: string; sport: string; duration_s: number | null }[] | null;
+
 /**
- * Strength minutes of one day for the kcal target (`strengthMinutesOn` in core). With the module off nothing is read
- * and the result is zero, so targets stay exactly as before for users without the module (#2103).
+ * Strength minutes for the kcal target (`strengthMinutesOn` in core): programs are read once, then any day is computed
+ * without another read. With the module off nothing is read and every day is zero, so targets stay as before for users
+ * without the module (#2103). A failed read never fails the caller: the days then count only the journal's sessions.
  */
-export async function strengthDayMinutes(
-  store: KeyValueStore,
-  day: string,
-  journal: readonly { local_date: string; sport: string }[] | null,
-  moduleOn: boolean,
-): Promise<StrengthDayMinutes> {
-  if (!moduleOn) return { minutes: 0, source: "none" };
-  const rows = (journal ?? []).map((a) => ({ date: a.local_date, sport: a.sport }));
-  return strengthMinutesOn(day, await loadSessions(store), rows);
+export async function strengthMinutesReader(store: KeyValueStore, moduleOn: boolean): Promise<(day: string, journal: JournalRows) => StrengthDayMinutes> {
+  if (!moduleOn) return () => ({ minutes: 0, source: "none" });
+  const sessions = await loadSessions(store).catch((): StrengthLoadSession[] => []);
+  return (day, journal) => strengthMinutesOn(day, sessions, (journal ?? []).map((a) => ({ date: a.local_date, sport: a.sport, durationS: a.duration_s ?? 0 })));
+}
+
+/** One day of `strengthMinutesReader`. */
+export async function strengthDayMinutes(store: KeyValueStore, day: string, journal: JournalRows, moduleOn: boolean): Promise<StrengthDayMinutes> {
+  return (await strengthMinutesReader(store, moduleOn))(day, journal);
 }
 
 async function loadSessions(store: KeyValueStore): Promise<StrengthLoadSession[]> {

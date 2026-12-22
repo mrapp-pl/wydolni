@@ -14,6 +14,7 @@ import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import type { NutritionRepo } from "./nutrition";
 import { RUN_SPORTS, type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
 import type { KeyValueStore } from "./store";
+import { strengthMinutesReader } from "./strength-calendar";
 
 /** Fibre and sodium of a day's meals: summed over meals that know them, null when none does (never zero). */
 function microsOf(meals: readonly { fiber_g?: number | null; sodium_mg?: number | null }[]): { fiberG: number | null; sodiumMg: number | null } {
@@ -63,12 +64,14 @@ export async function loadWeekSummary(
   store: KeyValueStore,
   data: WeekSummaryInput,
   health: boolean,
+  /** `strength`: the viewer's own strength module is on. Off by default, so the coach hub never gets strength days. */
+  options: { strength?: boolean } = {},
 ): Promise<WeekSummaryResult> {
   const dates = weekDates(data.day);
   const [from, to] = [dates[0] ?? data.day, dates[6] ?? data.day];
   // Weekend vs weekday needs ~4 weeks of meals: the 3 weeks before the shown one, then the shown week itself.
   const earlierDates = Array.from({ length: 21 }, (_, i) => addDays(from, i - 21));
-  const [earlierMeals, mealsByDay, activities, prevActivities, rampActivities, goal, waterRows] = await Promise.all([
+  const [earlierMeals, mealsByDay, activities, prevActivities, rampActivities, goal, waterRows, strengthMinutes] = await Promise.all([
     Promise.all(earlierDates.map((d) => nutrition.mealsForDay(d))),
     Promise.all(dates.map((d) => nutrition.mealsForDay(d))),
     nutrition.activitiesBetween(from, to),
@@ -76,6 +79,7 @@ export async function loadWeekSummary(
     nutrition.activitiesBetween(addDays(from, -28), addDays(from, -1)),
     health && data.goalFrom !== null ? activeGoalEnergy(store, localDay()) : Promise.resolve(null),
     nutrition.waterBetween(from, to),
+    strengthMinutesReader(store, options.strength === true),
   ]);
   const today = localDay();
   // The last 7 days ending today can start in the previous week: read those meals separately (local reads only).
@@ -105,6 +109,7 @@ export async function loadWeekSummary(
       goalKcalChange: goalChangeOn(goal, date),
       goalFrom: goal?.from ?? null,
       week: data.week,
+      strength: strengthMinutes(date, activities), // same target as the day card (#2103)
     });
     if (resolved.waterTargetMl > 0) waterTargetMl = resolved.waterTargetMl;
     if (resolved.kind === "long") longRunDates.push(date);

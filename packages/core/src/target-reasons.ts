@@ -9,9 +9,9 @@ export type TargetReason =
   | { code: "noData" }
   /** Energy need of the day (kcal) and how much of it came from the run. */
   | { code: "energy"; tdeeKcal: number; runKcal: number }
-  /** The day type (rest, easy, quality, long, race) that sets the carbohydrate range. */
   /** Minutes of a strength session counted into the energy need; `planned` = not trained yet. */
   | { code: "strength"; minutes: number; kcal: number; planned: boolean }
+  /** The day type (rest, easy, quality, long, race) that sets the carbohydrate range. */
   | { code: "dayKind"; kind: DayKind; source: "manual" | "plan" | "journal" | "default" }
   /** A run of the day with its distance, taken from the journal, the plan or typed in by the user. */
   | { code: "run"; km: number; source: "journal" | "manual" | "plan" }

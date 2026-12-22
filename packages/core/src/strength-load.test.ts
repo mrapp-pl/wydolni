@@ -189,9 +189,26 @@ describe("strengthMinutesOn", () => {
     expect(strengthMinutesOn("2026-12-05", [optionalOnly])).toEqual({ minutes: 0, source: "none" });
   });
 
-  it("is zero on other days and when the journal already has a strength activity (journal wins)", () => {
+  it("is zero on other days", () => {
     expect(strengthMinutesOn("2026-12-02", [trained, planned])).toEqual({ minutes: 0, source: "none" });
-    expect(strengthMinutesOn("2026-12-01", [trained], [{ date: "2026-12-01", sport: "strength" }])).toEqual({ minutes: 0, source: "none" });
-    expect(strengthMinutesOn("2026-12-01", [trained], [{ date: "2026-12-01", sport: "run" }]).minutes).toBe(8);
+  });
+
+  it("counts nothing for a session whose exercises are all skipped, and only the rest when some are", () => {
+    const skipped: SessionItem = { prescription: rx(), log: log([], { status: "skipped" }) };
+    expect(strengthMinutesOn("2026-12-05", [{ session: { plannedOn: "2026-12-05" }, items: [skipped] }])).toEqual({ minutes: 0, source: "none" });
+    const partly = [skipped, { prescription: rx({ id: "p2" }), log: null }];
+    expect(strengthMinutesOn("2026-12-05", [{ session: { plannedOn: "2026-12-05" }, items: partly }])).toEqual({ minutes: 8, source: "planned" });
+  });
+
+  it("the journal's measured duration wins over the module, for a trained and for a planned session", () => {
+    const journal = (date: string, durationS: number, sport = "strength") => [{ date, sport, durationS }];
+    expect(strengthMinutesOn("2026-12-01", [trained], journal("2026-12-01", 3300))).toEqual({ minutes: 55, source: "logged" });
+    expect(strengthMinutesOn("2026-12-05", [planned], journal("2026-12-05", 3300))).toEqual({ minutes: 55, source: "logged" });
+    expect(strengthMinutesOn("2026-12-05", [], [...journal("2026-12-05", 1800), ...journal("2026-12-05", 1200)]).minutes).toBe(50);
+    expect(strengthMinutesOn("2026-12-01", [trained], journal("2026-12-01", 3300, "run")).minutes).toBe(8);
+  });
+
+  it("a journal entry without a duration does not drop the module's minutes", () => {
+    expect(strengthMinutesOn("2026-12-01", [trained], [{ date: "2026-12-01", sport: "strength", durationS: 0 }])).toEqual({ minutes: 8, source: "logged" });
   });
 });

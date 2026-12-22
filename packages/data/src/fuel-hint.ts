@@ -24,6 +24,7 @@ export function fuelHintForDay(input: NutritionDayInput, resolved: ResolvedNutri
         planDays: input.planDays === null ? null : (input.week?.planDays ?? input.planDays),
         activities: [],
         steps: null,
+        strength: null, // the input carries today's strength minutes, not tomorrow's
       })
     : null;
   return fuelHint({

@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { useModuleOn } from "@/lib/modules";
 import { dayLabel, dayShort, fmt } from "./parts";
 
 interface Props {
@@ -54,6 +55,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
   const [result, setResult] = useState<WeekSummaryResult | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const { on: strength } = useModuleOn("strength");
 
   const dates = weekDates(anchor);
   const first = dates[0] ?? anchor;
@@ -61,7 +63,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    loadWeekSummary(nutrition, store, { ...input, day: anchor }, health)
+    loadWeekSummary(nutrition, store, { ...input, day: anchor }, health, { strength })
       .then((r) => {
         if (cancelled) return;
         setFailed(false);
@@ -74,7 +76,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [nutrition, store, input, anchor, health, attempt]);
+  }, [nutrition, store, input, anchor, health, strength, attempt]);
   const retry = useCallback(() => {
     setFailed(false);
     setAttempt((n) => n + 1);

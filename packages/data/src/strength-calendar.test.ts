@@ -122,8 +122,15 @@ describe("strengthDayMinutes (#2103)", () => {
     const on = await strengthDayMinutes(store, "2026-12-10", [], true);
     expect(on.source).toBe("planned");
     expect(on.minutes).toBeGreaterThan(0);
-    expect(await strengthDayMinutes(store, "2026-12-10", [{ local_date: "2026-12-10", sport: "strength" }], true)).toEqual({ minutes: 0, source: "none" });
+    expect(await strengthDayMinutes(store, "2026-12-10", [{ local_date: "2026-12-10", sport: "strength", duration_s: 3000 }], true)).toEqual({ minutes: 50, source: "logged" });
+    expect(await strengthDayMinutes(store, "2026-12-10", [{ local_date: "2026-12-10", sport: "strength", duration_s: 3000 }], false)).toEqual({ minutes: 0, source: "none" });
     expect(await strengthDayMinutes(store, "2026-12-11", [], true)).toEqual({ minutes: 0, source: "none" });
+  });
+
+  it("a failed read of the strength data leaves the day without module minutes instead of throwing", async () => {
+    const broken = { ...memoryStore(), getItem: () => Promise.reject(new Error("storage unavailable")) };
+    expect(await strengthDayMinutes(broken, "2026-12-10", [], true)).toEqual({ minutes: 0, source: "none" });
+    expect(await strengthDayMinutes(broken, "2026-12-10", [{ local_date: "2026-12-10", sport: "strength", duration_s: 1800 }], true)).toEqual({ minutes: 30, source: "logged" });
   });
 
   it("raises the kcal target only when minutes are passed in (module off = unchanged target)", async () => {
