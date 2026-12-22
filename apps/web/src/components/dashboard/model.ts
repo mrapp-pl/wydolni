@@ -6,13 +6,13 @@
 import { addDays, dayRange, weekDates } from "@wydolni/core/calendar";
 import { consentScopedDays, type GrantedConsents } from "@wydolni/core/consent-scope";
 import { energyPicture } from "@wydolni/core/goal-plan";
-import { dailyGoalProgress, raceGoalGap, weeklyKmProgress } from "@wydolni/core/goals";
+import { dailyGoalProgress, weeklyKmProgress } from "@wydolni/core/goals";
 import { HABIT_DEFAULTS } from "@wydolni/core/habits";
 import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
 import { isRecapWindow, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
-import { GOAL_KIND_DB, userTypeFrom } from "@wydolni/data/goals";
+import { GOAL_KIND_DB, raceTargetS, userTypeFrom } from "@wydolni/data/goals";
 import { catalogCodeFromId, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import type { LongRunPlannedSession } from "@wydolni/core/long-run-day-hint";
 import type { UserType } from "@wydolni/data/profile";
@@ -278,26 +278,17 @@ export function buildTiles(data: DashboardData, today: string, granted: GrantedC
 
     const next = goals.races[0] ?? null;
     if (next) {
-      const days = daysTo(today, next.race.race_date);
-      const timeGoal = goals.active.find((g) => g.kind === GOAL_KIND_DB.raceTime && g.race_id === next.race.id) ?? null;
-      const gap = timeGoal ? raceGoalGap(timeGoal.target_value, next.predictedS) : null;
-      const parts = [next.race.name];
-      if (timeGoal) parts.push(t("dashboard.tiles.race.goal", { time: formatDuration(timeGoal.target_value) }));
-      if (gap && gap.gapS !== null) {
-        parts.push(gap.onTrack ? t("dashboard.tiles.race.onTrack") : t("dashboard.tiles.race.gap", { time: formatDuration(gap.gapS) }));
-      } else if (next.predictedS !== null) {
-        parts.push(t("dashboard.tiles.race.prediction", { time: formatDuration(next.predictedS) }));
-      }
+      const days = daysTo(today, next.race_date);
+      const targetS = raceTargetS(next, goals.active);
       tiles.push({
         key: "race",
         domain: "move",
         icon: "races",
         label: t("dashboard.tiles.race.label"),
         value: days <= 0 ? t("dashboard.tiles.race.today") : tp("dashboard.tiles.race.days", days),
-        sub: parts.join(" · "),
+        sub: targetS === null ? next.name : `${next.name} · ${t("dashboard.tiles.race.goal", { time: formatDuration(targetS) })}`,
         fraction: null,
-        href: `/app/starty/${next.race.id}`,
-        ...(gap && gap.onTrack !== null ? { status: gap.onTrack ? ("ok" as const) : ("warn" as const) } : {}),
+        href: `/app/starty/${next.id}`,
       });
     } else {
       tiles.push({

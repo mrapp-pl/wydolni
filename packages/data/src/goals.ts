@@ -6,6 +6,7 @@ import { type GoalIssue, type GoalKind, type WeightDirection, validateSimpleGoal
 import type { Tables } from "@wydolni/db";
 import { type CollectionOptions, localCollection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
+import type { RaceRow } from "./races";
 import type { KeyValueStore } from "./store";
 import { round2 } from "@wydolni/core/round";
 
@@ -160,6 +161,16 @@ export function createGoalsRepo(store: KeyValueStore, options: CollectionOptions
       return goals.clear();
     },
   };
+}
+
+/**
+ * Czas docelowy, który biegacz sam wpisał dla startu (s): z formularza startu albo z celu „Czas na start”.
+ * Null = brak celu; prognozy tu nie ma.
+ */
+export function raceTargetS(race: Pick<RaceRow, "id" | "goal_time_s">, active: readonly GoalRow[]): number | null {
+  if (race.goal_time_s && race.goal_time_s > 0) return race.goal_time_s;
+  const goal = active.find((g) => g.kind === GOAL_KIND_DB.raceTime && g.race_id === race.id);
+  return goal && goal.target_value > 0 ? Math.round(goal.target_value) : null;
 }
 
 export type GoalsRepo = ReturnType<typeof createGoalsRepo>;

@@ -3,18 +3,19 @@
 import { useState, type FormEvent } from "react";
 import { dayRange } from "@wydolni/core/calendar";
 import { HEALTH_GOAL_KINDS } from "@wydolni/core/consent-scope";
-import { type GoalKind, dailyGoalProgress, raceGoalGap, validateSimpleGoal, weeklyKmProgress } from "@wydolni/core/goals";
+import { type GoalKind, dailyGoalProgress, validateSimpleGoal, weeklyKmProgress } from "@wydolni/core/goals";
 import { formatDuration } from "@wydolni/core/time";
-import { GOAL_KIND_DB, GoalValidationError, type GoalRow } from "@wydolni/data/goals";
+import { GOAL_KIND_DB, GoalValidationError, raceTargetS, type GoalRow } from "@wydolni/data/goals";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { fmt, parseFieldNumber, toField } from "@/components/nutrition/format";
+import { repos as planRepos } from "@/components/plan/data";
 import { parseTime } from "@/components/plan/format";
+import { countdownText } from "@/components/plan/race-logic";
 import { SectionTitle, Select } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
-import { Icon } from "@/components/ui/Icon";
 import { goalRepos, type GoalsData } from "./model";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 
@@ -34,10 +35,9 @@ type Props = {
 interface Progress {
   fraction: number | null;
   text: string;
-  ok?: boolean;
 }
 
-function progressOf(kind: SimpleKind, row: GoalRow, goals: GoalsData, today: string): Progress {
+function progressOf(kind: SimpleKind, row: GoalRow, goals: GoalsData, today: string): Progress | null {
   const week = new Set(dayRange(today, 7));
   const recent = goals.data.days.filter((d) => week.has(d.day));
   if (kind === "steps" || kind === "sleep") {
@@ -53,28 +53,30 @@ function progressOf(kind: SimpleKind, row: GoalRow, goals: GoalsData, today: str
     const p = weeklyKmProgress(goals.weekKm, row.target_value);
     return { fraction: p.fraction, text: t("goals.simple.weekDone", { value: fmt(p.doneKm, 1) }) };
   }
-  const race = goals.races.find((r) => r.race.id === row.race_id);
-  const gap = raceGoalGap(row.target_value, race?.predictedS ?? null);
-  if (gap.gapS === null) return { fraction: null, text: t("goals.simple.noPrediction") };
-  const predicted = t("goals.simple.predicted", { value: formatDuration(race!.predictedS!) });
-  return gap.onTrack
-    ? { fraction: null, text: `${predicted} · ${t("goals.simple.raceOnTrack")}`, ok: true }
-    : { fraction: null, text: `${predicted} · ${t("goals.simple.raceGap", { value: formatDuration(gap.gapS) })}`, ok: false };
+  const race = raceOf(row, goals);
+  return race ? { fraction: null, text: countdownText(today, race.race_date) } : null;
+}
+
+const raceOf = (row: GoalRow | null, goals: GoalsData) => goals.races.find((r) => r.id === row?.race_id) ?? null;
+
+/** Zapisany cel; czas na start z tego samego miejsca co w Startach, gdy biegacz zmienił go później przy starcie. */
+function targetValue(kind: SimpleKind, row: GoalRow, goals: GoalsData): number {
+  const race = kind === "raceTime" ? raceOf(row, goals) : null;
+  return (race && raceTargetS(race, goals.active)) ?? row.target_value;
 }
 
 function targetText(kind: SimpleKind, row: GoalRow, goals: GoalsData): string {
   if (kind === "raceTime") {
-    const race = goals.races.find((r) => r.race.id === row.race_id)?.race.name ?? "—";
-    return t("goals.simple.target.raceTime", { value: formatDuration(row.target_value), race });
+    return t("goals.simple.target.raceTime", { value: formatDuration(targetValue(kind, row, goals)), race: raceOf(row, goals)?.name ?? "—" });
   }
   return t(`goals.simple.target.${kind}` as MessageKey, { value: fmt(row.target_value, DIGITS[kind]) });
 }
 
 function SimpleGoalForm({ kind, row, goals, today, onDone }: { kind: SimpleKind; row: GoalRow | null; goals: GoalsData; today: string; onDone: (saved: boolean) => void }) {
   const [value, setValue] = useState(
-    row ? (kind === "raceTime" ? formatDuration(row.target_value) : toField(row.target_value, kind === "steps" ? 0 : 1)) : "",
+    row ? (kind === "raceTime" ? formatDuration(targetValue(kind, row, goals)) : toField(row.target_value, kind === "steps" ? 0 : 1)) : "",
   );
-  const [raceId, setRaceId] = useState(row?.race_id ?? goals.races[0]?.race.id ?? "");
+  const [raceId, setRaceId] = useState(row?.race_id ?? goals.races[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
 
   async function save(e: FormEvent) {
@@ -87,6 +89,8 @@ function SimpleGoalForm({ kind, row, goals, today, onDone }: { kind: SimpleKind;
     if (issue || target === null) return setError(issue?.message ?? t("goals.simple.errors.time"));
     try {
       await goalRepos().goals.saveSimple({ kind, target, startDate: today, raceId: kind === "raceTime" ? raceId : null });
+      // Jeden czas docelowy na start: plan tempa, fueling i Pulpit czytają go ze startu.
+      if (kind === "raceTime") await planRepos().races.update(raceId, { goal_time_s: Math.round(target) });
       onDone(true);
     } catch (err) {
       setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
@@ -109,7 +113,7 @@ function SimpleGoalForm({ kind, row, goals, today, onDone }: { kind: SimpleKind;
       <div className="flex flex-wrap items-end gap-3">
         {kind === "raceTime" ? (
           <Select label={t("goals.simple.race")} value={raceId} onChange={(e) => setRaceId(e.target.value)} className="min-w-48">
-            {goals.races.map(({ race }) => (
+            {goals.races.map((race) => (
               <option key={race.id} value={race.id}>
                 {race.name}
               </option>
@@ -204,12 +208,7 @@ export function SimpleGoals({ goals, today, onChanged, health }: Props) {
               {progress ? (
                 <div className="flex flex-col gap-2">
                   {progress.fraction !== null ? <ProgressBar fraction={progress.fraction} label={t(`goals.kinds.${kind}`)} domain={kind === "sleep" ? "rest" : "move"} /> : null}
-                  <p className="flex items-center gap-1 text-sm text-muted">
-                    {progress.ok !== undefined ? (
-                      <Icon name={progress.ok ? "check" : "alert"} size={16} className={progress.ok ? "text-ok" : "text-warn"} />
-                    ) : null}
-                    <span className="font-numeric">{progress.text}</span>
-                  </p>
+                  <p className="font-numeric text-sm text-muted">{progress.text}</p>
                 </div>
               ) : null}
               {editing === kind ? (

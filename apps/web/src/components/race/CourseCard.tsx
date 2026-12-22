@@ -25,7 +25,6 @@ export function CourseCard({
   distanceKm,
   course,
   profile,
-  courseS,
   intakes,
   aidStationsKm,
   intakeLabel,
@@ -36,8 +35,6 @@ export function CourseCard({
   course: RaceCourseData | undefined;
   /** profil przeskalowany do dystansu oficjalnego */
   profile: CourseProfile | null;
-  /** korekta czasu za teren (s) */
-  courseS: number | null;
   intakes: readonly FuelIntake[];
   aidStationsKm: readonly number[];
   intakeLabel: (intake: FuelIntake) => string;
@@ -111,9 +108,6 @@ export function CourseCard({
           <p className="text-sm text-muted">
             {course.name ? `${course.name} · ` : ""}
             {t("races.course.scaled", { km: formatKm(distanceKm, 2) })}
-            {courseS !== null && Math.round(courseS) !== 0
-              ? ` ${t("races.course.correction", { sign: courseS > 0 ? "+" : "−", s: Math.abs(Math.round(courseS)) })}`
-              : ""}
           </p>
         </>
       ) : (

@@ -204,7 +204,7 @@ export function DashboardScreen() {
   const executedToday =
     data.executed.find((e) => e.date === today)?.distanceKm ?? null;
   const raceName = (id: string | null) =>
-    goals.races.find((r) => r.race.id === id)?.race.name;
+    goals.races.find((r) => r.id === id)?.name;
   const steps = stepsWeek(goals, today);
   const showMood = showLife && Boolean(granted.health_data);
   const lastWeek = showRun

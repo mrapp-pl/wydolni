@@ -4,6 +4,7 @@ import { localCollection, type NewRow } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { buildMonthlyExport, type ExportLabels, monthDays, monthlyExportFileName } from "./monthly-export";
 import { createNutritionRepo } from "./nutrition";
+import { createRacesRepo } from "./races";
 import { memoryStore } from "./store";
 import { readStoredZip } from "./xlsx-read";
 
@@ -166,5 +167,19 @@ describe("buildMonthlyExport", () => {
     const { sheets } = await buildMonthlyExport(store, "2026-11", labels);
     expect(sheets.every((s) => s.rows.length === 0)).toBe(true);
     await expect(buildMonthlyExport(store, "listopad", labels)).rejects.toThrow();
+  });
+
+  it("starty: panel eksportuje bez kolumny prognozy, telefon z nią; liczba kolumn zgadza się z wierszem", async () => {
+    const store = memoryStore();
+    await createRacesRepo(store).add({ name: "Dycha", raceDate: "2026-11-15", distanceKm: 10, priority: "A", goalTimeS: 3000, predictedTimeS: 2900 });
+    const races = async (options?: { raceForecast: boolean }) => (await buildMonthlyExport(store, "2026-11", labels, options)).sheets.find((x) => x.name === "S:races")!;
+    const phone = await races();
+    expect(phone.columns.map((c) => c.header)).toContain("prediction");
+    expect(phone.rows[0]).toContain("48:20");
+    const web = await races({ raceForecast: false });
+    expect(web.columns.map((c) => c.header)).not.toContain("prediction");
+    expect(web.rows[0]).not.toContain("48:20");
+    expect(web.rows[0]).toContain("50:00");
+    expect(web.rows[0]).toHaveLength(web.columns.length);
   });
 });
