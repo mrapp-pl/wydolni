@@ -2,7 +2,7 @@
 // Czysta logika: bez importów natywnych i sieciowych. Natywny odczyt (pakiet) to osobna decyzja właściciela.
 // Walidacja ręczna (core nie ma Zod); każdy odrzucony rekord dostaje powód. Dane ze Stravy nigdy tu nie trafiają.
 
-import { type ActivitySport, warsawLocalDate } from "./activity-model";
+import { type ActivitySport, warsawInstantIso, warsawLocalDate } from "./activity-model";
 import { type WellnessRow } from "./wellness";
 import { sportFromKey } from "./sport-map";
 
@@ -78,6 +78,16 @@ const isoMs = (iso: string): number | null => {
   return Number.isFinite(ms) ? ms : null;
 };
 
+/** Rewrites `start` / `end` / `at` to explicit UTC instants (`warsawInstantIso`); unreadable values stay as they are. */
+function withInstants(r: HealthRecord): HealthRecord {
+  const fix = (v: unknown) => (typeof v === "string" && !/(Z|[+-]\d{2}(:?\d{2})?)$/.test(v.trim()) ? (warsawInstantIso(v) ?? v) : v);
+  const o = r as unknown as Record<string, unknown>;
+  if (!("start" in o) && !("end" in o) && !("at" in o)) return r;
+  const out: Record<string, unknown> = { ...o };
+  for (const k of ["start", "end", "at"] as const) if (k in o) out[k] = fix(o[k]);
+  return out as unknown as HealthRecord;
+}
+
 const within = (v: number, r: { min: number; max: number }) => Number.isFinite(v) && v >= r.min && v <= r.max;
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -133,7 +143,9 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
     }
   };
 
-  for (const r of records) {
+  for (const raw of records) {
+    // Zoneless timestamps are Warsaw local time on every device (Date.parse would use the device's zone).
+    const r = withInstants(raw);
     const source = String(r.source ?? "");
     if (source.toLowerCase().includes("strava")) { reject(r, "strava_not_allowed"); continue; }
     if (!(HEALTH_SOURCES as readonly string[]).includes(source)) { reject(r, "unknown_source"); continue; }

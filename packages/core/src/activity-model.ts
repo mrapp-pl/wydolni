@@ -431,6 +431,19 @@ export function warsawDateTimeToIso(date: string, time = "12:00"): string | null
   return new Date(ms).toISOString();
 }
 
+/**
+ * Timestamp → ISO UTC instant. With a zone (`Z`, `+01:00`, `+0100`, `+01`) it is that instant; without one it is read
+ * as Warsaw local time (never as the device's zone, so every device gets the same answer). Null when unreadable.
+ */
+export function warsawInstantIso(raw: string): string | null {
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}(?::?\d{2})?)?$/.exec(raw.trim());
+  if (!m) return null;
+  const sec = m[3] ?? ":00";
+  const zone = m[4];
+  const ms = zone ? Date.parse(`${m[1]}T${m[2]}${sec}${/^.\d{2}$/.test(zone) ? `${zone}:00` : zone}`) : Date.parse(warsawDateTimeToIso(m[1] as string, m[2]) ?? "") + Number(sec.slice(1)) * 1000;
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
 /** Poniedziałek tygodnia i dodawanie dni — z ./calendar (jedno źródło dat dnia). */
 export { addDays, startOfWeek as weekStartOf } from "./calendar";
 
