@@ -95,14 +95,18 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
       document_hash: String(hash).toLowerCase(),
       metadata,
     });
-  const ALLOWED = ["activities", "plan_read", "plan_write", "zones_read", "races_read", "wellness_read", "strength_read", "strength_write", "nutrition_read"];
+  const ALLOWED = ["activities", "plan_read", "plan_write", "zones_read", "zones_write", "races_read", "wellness_read", "strength_read", "strength_write", "nutrition_read"];
   const scopeOf = (value: unknown): string[] | null => {
     const list = Array.isArray(value) ? ALLOWED.filter((p) => (value as unknown[]).includes(p)) : [];
     if (!Array.isArray(value) || list.length === 0 || (value as unknown[]).some((p) => !ALLOWED.includes(String(p)))) return null;
     if (list.includes("plan_write") && !list.includes("plan_read")) return null;
+    if (list.includes("zones_write") && !list.includes("zones_read")) return null;
     if (list.includes("strength_write") && !list.includes("strength_read")) return null;
     return list;
   };
+  // Jak private.consent_covers_scope: stara wersja zgody nigdy nie daje zones_write.
+  const consentCovers = (version: unknown, scope: string[]) => !scope.includes("zones_write") || version === "ZGODA-TRENER-PELNA@0.2-beta";
+  const notCovered: Result = { data: null, error: { code: "22023", message: "sharing consent does not cover zones_write" } };
   const newLink = (fields: Row): { id: string; token: string } => {
     const id = serverId();
     const token = sha256Hex(`token-${id}`);
@@ -296,6 +300,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
         }
         const scope = scopeOf(args.p_permissions);
         if (!scope) return { data: null, error: { code: "22023", message: "invalid scope" } };
+        if (!coachSide && !consentCovers(args.p_consent_version, scope)) return notCovered;
         const email = String(args.p_email ?? "").trim().toLowerCase();
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { data: null, error: { code: "22023", message: "invalid email" } };
         if (email === myEmail) return { data: null, error: { code: "22023", message: "cannot invite yourself" } };
@@ -340,6 +345,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
         if (!link || link.invited_email !== myEmail || link.coach_id === userId) return invalidInvite;
         const scope = scopeOf(args.p_permissions);
         if (!scope || scope.some((p) => !(link.permissions as string[]).includes(p))) return { data: null, error: { code: "22023", message: "invalid scope" } };
+        if (!consentCovers(args.p_consent_version, scope)) return notCovered;
         const now = serverTime();
         for (const r of rows("coach_links")) {
           if (r.athlete_id === userId && r.coach_id === link.coach_id && r.status === "active") Object.assign(r, { status: "revoked", revoked_at: now });
@@ -347,6 +353,21 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
         Object.assign(link, { athlete_id: userId, permissions: scope, status: "active", accepted_at: now, invite_token_hash: null, updated_at: now });
         legalEvent("coach_sharing_consented", args.p_consent_version, args.p_consent_hash, { coach_link_id: link.id, permissions: scope, direction: "coach_invites_athlete" });
         return { data: link.id, error: null };
+      }
+      if (fn === "allow_coach_zones_write" || fn === "withdraw_coach_zones_write") {
+        const allow = fn === "allow_coach_zones_write";
+        if (allow && (args.p_consent_version !== "ZGODA-TRENER-STREFY@0.1-beta" || !proofOk(args.p_consent_version, args.p_consent_hash))) {
+          return { data: null, error: { code: "22023", message: "zones consent not confirmed" } };
+        }
+        const link = rows("coach_links").find((r) => r.id === args.p_link_id && r.athlete_id === userId && r.status === "active");
+        if (!link) return { data: null, error: { code: "22023", message: "invalid link" } };
+        const before = link.permissions as string[];
+        if (allow && !before.includes("zones_read")) return { data: null, error: { code: "22023", message: "invalid scope" } };
+        if (before.includes("zones_write") === allow) return { data: null, error: null };
+        link.permissions = allow ? ALLOWED.filter((p) => p === "zones_write" || before.includes(p)) : before.filter((p) => p !== "zones_write");
+        if (allow) legalEvent("coach_sharing_consented", args.p_consent_version, args.p_consent_hash, { coach_link_id: link.id, permissions: link.permissions, added: ["zones_write"] });
+        else rows("legal_events").push({ id: serverId(), created_at: serverTime(), user_id: userId, event_type: "coach_sharing_withdrawn", metadata: { coach_link_id: link.id, permissions: link.permissions, removed: ["zones_write"] } });
+        return { data: null, error: null };
       }
       if (fn === "record_consent") {
         const id = serverId();

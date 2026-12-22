@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canAddZones,
   canEditStrengthPlan,
   canEditRunningPlan,
   canWriteCoachNote,
@@ -24,17 +25,18 @@ describe("parseCoachPermissions", () => {
 describe("coachHubSections", () => {
   it("full scope opens every section in display order", () => {
     expect(
-      coachHubSections(["activities", "plan_read", "plan_write", "wellness_read", "strength_read", "strength_write", "nutrition_read"]),
-    ).toEqual(["activities", "analysis", "plan", "health", "nutrition", "strength"]);
+      coachHubSections(["activities", "plan_read", "plan_write", "zones_read", "wellness_read", "strength_read", "strength_write", "nutrition_read"]),
+    ).toEqual(["activities", "analysis", "plan", "zones", "health", "nutrition", "strength"]);
   });
 
   it("a strength-only link shows only the strength section", () => {
     expect(coachHubSections(["strength_read"])).toEqual(["strength"]);
   });
 
-  it("plan_write alone is enough for the plan; zones and races open no section", () => {
+  it("plan_write alone is enough for the plan; zones need zones_read; races open no section", () => {
     expect(coachHubSections(["plan_write"])).toEqual(["plan"]);
-    expect(coachHubSections(["zones_read", "races_read"])).toEqual([]);
+    expect(coachHubSections(["zones_read", "races_read"])).toEqual(["zones"]);
+    expect(coachHubSections(["zones_write", "races_read"])).toEqual([]);
   });
 
   it("health and nutrition need their own permissions (health data never by default)", () => {
@@ -64,6 +66,14 @@ describe("write permissions", () => {
     expect(canEditRunningPlan(["plan_read", "plan_write"])).toBe(true);
     expect(canEditStrengthPlan(["strength_read"])).toBe(false);
     expect(canEditStrengthPlan(["strength_write"])).toBe(true);
+  });
+});
+
+describe("canAddZones", () => {
+  it("needs both the view and the separate write permission", () => {
+    expect(canAddZones(["zones_read"])).toBe(false);
+    expect(canAddZones(["zones_write"])).toBe(false);
+    expect(canAddZones(["zones_read", "zones_write"])).toBe(true);
   });
 });
 

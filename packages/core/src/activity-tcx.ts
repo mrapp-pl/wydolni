@@ -113,6 +113,7 @@ export function parseTcx(xml: string): ParsedActivity {
       return Number.isFinite(n) && n > 0 ? n : null;
     };
     const trigger = tagText(lapXml, "TriggerMethod");
+    const intensity = tagText(lapXml, "Intensity");
     if (Number.isFinite(startMs) && timerS !== undefined && timerS >= 0) {
       lapRaw.push({
         startMs,
@@ -125,6 +126,8 @@ export function parseTcx(xml: string): ParsedActivity {
           avgPower: null,
           avgCadence: null,
           trigger: trigger ? trigger.toLowerCase() : null,
+          // TCX knows two roles: Active and Resting
+          ...(intensity ? { intensity: /^rest/i.test(intensity) ? "rest" : "active" } : {}),
         },
       });
     }

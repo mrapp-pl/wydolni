@@ -17,7 +17,7 @@ import type { CollectionOptions } from "./collection";
 import { createGoalsRepo, type GoalRow } from "./goals";
 import { hasCollection } from "./optional";
 import { createPlanRepo, planDayHeadline, type PlanDayRow } from "./plan";
-import { createProfileRepo, readPaceZones } from "./profile";
+import { createProfileRepo, isCoachVersion, readPaceZones } from "./profile";
 import { createRacesRepo, type RaceRow } from "./races";
 import type { KeyValueStore } from "./store";
 import { createWellnessRepo, type WellnessDay } from "./wellness";
@@ -145,8 +145,14 @@ export async function loadOwnContext(store: KeyValueStore, today: string, option
     if (profile?.level) lines.push(`- Poziom treningowy w aplikacji: ${profile.level}`);
     const t10k = zones ? readPaceZones(zones.pace_zones).t10k : null;
     if (t10k) lines.push(`- Tempo na 10 km z profilu (T10K): ${formatPace(t10k)}/km`);
-    if (zones?.hr_max) lines.push(`- Tętno maksymalne: ${zones.hr_max}`);
-    if (zones?.lthr) lines.push(`- Tętno progowe (LTHR): ${zones.lthr}`);
+    // Wyniki badań wpisane przez trenera (zones_write) nie trafiają do AI: zgoda sportowca obejmuje tylko trenera.
+    // Własna wersja po starcie przenosi wartości z poprzedniej, więc odpada też liczba taka sama jak w wersji od trenera.
+    const byCoach = zones ? (await profiles.history()).filter(isCoachVersion) : [];
+    const own = (key: "hr_max" | "lthr") => (zones && !isCoachVersion(zones) && !byCoach.some((row) => row[key] === zones[key]) ? zones[key] : null);
+    const hrMax = own("hr_max");
+    const lthr = own("lthr");
+    if (hrMax) lines.push(`- Tętno maksymalne: ${hrMax}`);
+    if (lthr) lines.push(`- Tętno progowe (LTHR): ${lthr}`);
     if (lines.length) sections.push(`Profil\n${lines.join("\n")}`);
   }
 

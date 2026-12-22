@@ -14,7 +14,8 @@ function build(link: "linked" | "flat" | "few") {
     const sleep = 6 + ((i * 7) % 5) * 0.5; // 6..8 in a non-monotone order
     days.push({ day, sleepHours: sleep });
     const pace = link === "linked" ? 360 - (sleep - 6) * 10 : 330 + ((i * 3) % 4);
-    runs.push({ date: addDays(day, 1), distanceKm: 5, durationS: pace * 5 });
+    // the run after the night logged on `day` (sleep belongs to the wake-up day, #2161)
+    runs.push({ date: day, distanceKm: 5, durationS: pace * 5 });
   }
   return { days, runs };
 }

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
 vi.mock("@/app/app/zaproszenie/[token]/actions", () => ({ createInvitedAccount: vi.fn() }));
-import { ALL_COACH_SCOPE_GROUPS, coachSharingConsent, coachSharingConsentHash, COACH_TERMS, permissionsForGroups } from "@wydolni/core/coach-invite";
+import { ALL_COACH_SCOPE_GROUPS, COACH_TERMS, COACH_ZONES_WRITE_CONSENT, coachSharingConsent, coachSharingConsentHash, DEFAULT_COACH_SCOPE_GROUPS, permissionsForGroups } from "@wydolni/core/coach-invite";
 import { coachInviteDetails, createCoachInviteRepo, type InviteDetails } from "@wydolni/data/coach-invite";
 import { createStrengthCoachInviteRepo } from "@wydolni/data/strength-coach-invite";
 import { fakeSupabase, seedProfile } from "@wydolni/data/testing/fake-supabase";
@@ -82,8 +82,8 @@ describe("karta „Trener” (sportowiec zaprasza trenera)", () => {
     const host = await mount(<CoachInvitePanel repo={createCoachInviteRepo(f.client)} origin="https://wydolni.pl" now={NOW} />);
     expect(checkbox(host, "Dieta (podgląd)").checked).toBe(true);
     expect(checkbox(host, "Treningi i analizy z tętnem").checked).toBe(true);
-    expect(host.textContent).toContain(coachSharingConsent(ALL_COACH_SCOPE_GROUPS).text);
-    expect(host.textContent).toContain("0.1-beta");
+    expect(host.textContent).toContain(coachSharingConsent(DEFAULT_COACH_SCOPE_GROUPS).text);
+    expect(host.textContent).toContain("0.2-beta");
     expect(host.textContent).toContain("Nikt nie ma jeszcze dostępu");
 
     await type(host.querySelector<HTMLInputElement>('input[type="email"]')!, "Trener@Example.pl");
@@ -100,9 +100,9 @@ describe("karta „Trener” (sportowiec zaprasza trenera)", () => {
       fn: "invite_coach",
       args: {
         p_email: "trener@example.pl",
-        p_permissions: permissionsForGroups(ALL_COACH_SCOPE_GROUPS),
-        p_consent_version: "ZGODA-TRENER-PELNA@0.1-beta",
-        p_consent_hash: coachSharingConsentHash(ALL_COACH_SCOPE_GROUPS),
+        p_permissions: permissionsForGroups(DEFAULT_COACH_SCOPE_GROUPS),
+        p_consent_version: "ZGODA-TRENER-PELNA@0.2-beta",
+        p_consent_hash: coachSharingConsentHash(DEFAULT_COACH_SCOPE_GROUPS),
       },
     });
     expect(host.textContent).toContain("trener@example.pl");
@@ -146,6 +146,91 @@ describe("karta „Trener” (sportowiec zaprasza trenera)", () => {
     await type(host.querySelector<HTMLInputElement>('input[type="email"]')!, "zawodnik@example.pl");
     await click(button(host, "Utwórz link"));
     expect(host.textContent).toContain("To Twój własny adres.");
+  });
+});
+
+describe("wpisywanie wyników badań i stref: osobna decyzja sportowca", () => {
+  const LABEL = "Wpisywanie wyników badań i stref";
+
+  it("w zaproszeniu: odznaczone na start, osobny akapit zgody dopiero po zaznaczeniu, tylko razem z podglądem stref", async () => {
+    const f = fake();
+    const host = await mount(<CoachInvitePanel repo={createCoachInviteRepo(f.client)} origin="https://wydolni.pl" now={NOW} />);
+    expect(checkbox(host, LABEL).checked).toBe(false);
+    expect(host.textContent).not.toContain("Osobno pozwalam temu trenerowi");
+    await click(checkbox(host, "Wyrażam zgodę i udostępniam"));
+    await click(checkbox(host, LABEL));
+    expect(host.textContent).toContain(coachSharingConsent(ALL_COACH_SCOPE_GROUPS).text);
+    // Inna treść = zgoda od nowa.
+    expect(checkbox(host, "Wyrażam zgodę i udostępniam").checked).toBe(false);
+    await click(checkbox(host, "Strefy i wyniki badań"));
+    expect(checkbox(host, LABEL).checked).toBe(false);
+    expect(checkbox(host, LABEL).disabled).toBe(true);
+    expect(host.textContent).toContain("Najpierw zaznacz „Strefy i wyniki badań”.");
+    expect(host.textContent).not.toContain("Osobno pozwalam temu trenerowi");
+  });
+
+  it("trener prosi o to osobno; sportowiec widzi pozycję odznaczoną i bez zaznaczenia jej nie udostępnia", async () => {
+    const f = fake(COACH);
+    const host = await mount(<InviteAthletePanel repo={createCoachInviteRepo(f.client)} origin="https://wydolni.pl" now={NOW} />);
+    expect(checkbox(host, "Poproś też o wpisywanie").checked).toBe(false);
+    await type(host.querySelector<HTMLInputElement>('input[type="email"]')!, "zawodnik@example.pl");
+    await click(checkbox(host, "Poproś też o wpisywanie"));
+    await click(checkbox(host, "Potwierdzam"));
+    await click(button(host, "Utwórz link"));
+    expect(f.rpcCalls[0]?.args.p_permissions).toContain("zones_write");
+    const token = host.querySelector<HTMLInputElement>("input[readonly]")!.value.split("/").at(-1)!;
+
+    f.setUser(ATHLETE);
+    const details = await coachInviteDetails(f.client, token);
+    if (!details.ok) throw new Error("details");
+    const accept = await mount(<CoachInviteAcceptForm repo={createCoachInviteRepo(f.client)} token={token} invite={details.invite} />);
+    expect(checkbox(accept, LABEL).checked).toBe(false);
+    await click(checkbox(accept, "Wyrażam zgodę i udostępniam"));
+    await click(button(accept, "Przyjmij zaproszenie"));
+    expect(f.rpcCalls.at(-1)?.args.p_permissions).toEqual(permissionsForGroups(DEFAULT_COACH_SCOPE_GROUPS));
+    expect(f.rows("coach_links")[0]?.permissions).not.toContain("zones_write");
+  });
+
+  it("istniejący trener: włączenie wymaga osobnej zgody, wyłączenie to jedno kliknięcie", async () => {
+    const f = fake();
+    const repo = createCoachInviteRepo(f.client);
+    const invite = await repo.inviteCoach("trener@example.pl", ["zones"]);
+    if (!invite.ok) throw new Error("invite");
+    f.setUser(COACH);
+    await repo.acceptAsCoach(invite.token);
+    f.setUser(ATHLETE);
+    const host = await mount(<CoachInvitePanel repo={repo} origin="https://wydolni.pl" now={NOW} />);
+    expect(host.textContent).toContain("Trener widzi Twoje strefy, ale ich nie wpisuje.");
+    await click(button(host, "Pozwól wpisywać strefy"));
+    expect(host.textContent).toContain(COACH_ZONES_WRITE_CONSENT.text);
+    await click(button(host, "Zapisz zgodę"));
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Zaznacz pole pod tekstem zgody");
+    expect(f.rows("coach_links")[0]?.permissions).toEqual(["zones_read"]);
+
+    await click(checkbox(host, COACH_ZONES_WRITE_CONSENT.checkbox));
+    await click(button(host, "Zapisz zgodę"));
+    expect(f.rows("coach_links")[0]?.permissions).toEqual(["zones_read", "zones_write"]);
+    expect(host.querySelector('[role="status"]')?.textContent).toContain("Zgoda zapisana.");
+
+    await click(button(host, "Wyłącz wpisywanie stref"));
+    expect(f.rows("coach_links")[0]?.permissions).toEqual(["zones_read"]);
+    expect(f.rows("coach_links")[0]?.status).toBe("active");
+    expect(host.querySelector('[role="status"]')?.textContent).toContain("Wyłączone.");
+  });
+
+  it("nieudany zapis: komunikat, stan bez zmian", async () => {
+    const f = fake();
+    const repo = createCoachInviteRepo(f.client);
+    const invite = await repo.inviteCoach("trener@example.pl", ["zones", "zonesWrite"]);
+    if (!invite.ok) throw new Error("invite");
+    f.setUser(COACH);
+    await repo.acceptAsCoach(invite.token);
+    f.setUser(ATHLETE);
+    const broken = { ...repo, withdrawZonesWrite: async () => ({ ok: false, reason: "failed" }) as const };
+    const host = await mount(<CoachInvitePanel repo={broken} origin="https://wydolni.pl" now={NOW} />);
+    await click(button(host, "Wyłącz wpisywanie stref"));
+    expect(host.textContent).toContain("Nie udało się zapisać zmiany.");
+    expect(host.textContent).toContain("Trener może wpisywać wyniki badań i strefy.");
   });
 });
 
@@ -274,7 +359,7 @@ describe("dostępność (axe, serious/critical)", () => {
     linkId: "l1",
     direction,
     inviterName: "Ola",
-    permissions: permissionsForGroups(ALL_COACH_SCOPE_GROUPS),
+    permissions: permissionsForGroups(DEFAULT_COACH_SCOPE_GROUPS),
     expiresAt: "2026-11-10T12:00:00Z",
   });
   const cases: [string, React.ReactElement][] = [
