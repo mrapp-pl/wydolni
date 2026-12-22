@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
@@ -18,7 +17,7 @@ import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { Icon } from "@/components/ui/Icon";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { useStorageNote } from "@/lib/account";
-import { downloadBlob } from "@/lib/download";
+import { downloadCsvExport } from "@/lib/csv-download";
 import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
 import { showHeaderManualButton, wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
@@ -130,12 +129,7 @@ export function JournalScreen() {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() =>
-                  downloadBlob(
-                    new Blob([activitiesToCsv(rows)], { type: "text/csv;charset=utf-8" }),
-                    `wydolni-treningi-${todayLocal()}.csv`,
-                  )
-                }
+                onClick={() => void downloadCsvExport("training")}
               >
                 {t("journal.exportCsv")}
               </Button>

@@ -3,7 +3,7 @@
 // Walidacja ręczna (core nie ma Zod); każdy odrzucony rekord dostaje powód. Dane ze Stravy nigdy tu nie trafiają.
 
 import { type ActivitySport, warsawInstantIso, warsawLocalDate } from "./activity-model";
-import { type WellnessRow } from "./wellness";
+import { WELLNESS_DAY_RANGES, WELLNESS_RATING, type WellnessRow } from "./wellness";
 import { sportFromKey } from "./sport-map";
 
 // Code-level tags of where a record came from; never stored (saved days use the existing `data_source` values).
@@ -15,8 +15,13 @@ export type HealthRecord =
   | { kind: "steps"; source: string; id: string; start: string; end: string; count: number }
   | { kind: "sleep"; source: string; id: string; start: string; end: string }
   | { kind: "resting_hr"; source: string; id: string; at: string; bpm: number }
-  | { kind: "hrv"; source: string; id: string; at: string; ms: number }
-  | { kind: "weight"; source: string; id: string; at: string; value: number; unit: "kg" | "lb" | "g" };
+  // `exact`: the value was typed or stored in the app's own precision (0.1 ms, 0.01 kg), so it is kept, not rounded like a device reading
+  | { kind: "hrv"; source: string; id: string; at: string; ms: number; exact?: boolean }
+  | { kind: "weight"; source: string; id: string; at: string; value: number; unit: "kg" | "lb" | "g"; exact?: boolean }
+  /** the user's own daily ratings (readiness 1–10; sleep quality, mood, energy 1–5), e.g. from the app's wellness CSV (#2235, #2240) */
+  | { kind: RatingKind; source: string; id: string; at: string; value: number };
+
+export type RatingKind = "readiness" | "sleep_quality" | "mood" | "energy";
 
 export type RejectReason =
   | "unknown_source"
@@ -59,6 +64,9 @@ export const HEALTH_LIMITS = {
   restingHr: { min: 25, max: 130 },
   hrvMs: { min: 5, max: 300 },
   avgHr: { min: 30, max: 230 },
+  // self-ratings: the wellness form's and database's own scales
+  readiness: WELLNESS_DAY_RANGES.readiness,
+  rating: WELLNESS_RATING,
   stepsPerRecord: { min: 0, max: 100_000 },
   sleepMinutesPerSession: { min: 20, max: 20 * 60 },
   workoutSeconds: { min: 60, max: 48 * 3600 },
@@ -90,6 +98,7 @@ function withInstants(r: HealthRecord): HealthRecord {
 
 const within = (v: number, r: { min: number; max: number }) => Number.isFinite(v) && v >= r.min && v <= r.max;
 const round1 = (v: number) => Math.round(v * 10) / 10;
+const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Dzień snu = dzień (Europe/Warsaw) przebudzenia, więc sen przez północ trafia do dnia, w którym się budzimy. */
 export function sleepDay(endIso: string): string {
@@ -135,7 +144,7 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
     return e;
   };
   /** Pole „ostatni pomiar dnia wygrywa”. */
-  const setLatest = (day: string, source: HealthSource, key: "weight_kg" | "resting_hr" | "hrv_ms", value: number, ms: number) => {
+  const setLatest = (day: string, source: HealthSource, key: "weight_kg" | "resting_hr" | "hrv_ms" | RatingKind, value: number, ms: number) => {
     const e = dayEntry(day, source);
     if ((e.stamp[key] ?? -Infinity) <= ms) {
       e.row[key] = value;
@@ -204,7 +213,17 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
         const t = isoMs(r.at);
         if (t === null) { reject(r, "bad_time"); continue; }
         if (!within(r.ms, HEALTH_LIMITS.hrvMs)) { reject(r, "out_of_range"); continue; }
-        setLatest(warsawLocalDate(r.at), src, "hrv_ms", Math.round(r.ms), t);
+        setLatest(warsawLocalDate(r.at), src, "hrv_ms", r.exact ? round1(r.ms) : Math.round(r.ms), t);
+        break;
+      }
+      case "readiness":
+      case "sleep_quality":
+      case "mood":
+      case "energy": {
+        const t = isoMs(r.at);
+        if (t === null) { reject(r, "bad_time"); continue; }
+        if (!within(r.value, r.kind === "readiness" ? HEALTH_LIMITS.readiness : HEALTH_LIMITS.rating)) { reject(r, "out_of_range"); continue; }
+        setLatest(warsawLocalDate(r.at), src, r.kind, Math.round(r.value), t);
         break;
       }
       case "weight": {
@@ -213,7 +232,7 @@ export function mapHealthRecords(records: readonly HealthRecord[]): HealthImport
         if (r.unit !== "kg" && r.unit !== "lb" && r.unit !== "g") { reject(r, "bad_unit"); continue; }
         const kg = r.unit === "lb" ? r.value * LB_TO_KG : r.unit === "g" ? r.value / 1000 : r.value;
         if (!within(kg, HEALTH_LIMITS.weightKg)) { reject(r, "out_of_range"); continue; }
-        setLatest(warsawLocalDate(r.at), src, "weight_kg", round1(kg), t);
+        setLatest(warsawLocalDate(r.at), src, "weight_kg", r.exact ? round2(kg) : round1(kg), t);
         break;
       }
       default:

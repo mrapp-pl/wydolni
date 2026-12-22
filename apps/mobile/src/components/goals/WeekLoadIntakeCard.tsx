@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 import type { StrengthWeekCount } from "@wydolni/core/strength-weeks";
-import type { WeekLoadRow } from "@wydolni/core/week-load-intake";
+import { todayLocal } from "@wydolni/core/calendar";
+import { weekTableCsv, weekTableCsvName, type WeekLoadRow } from "@wydolni/core/week-load-intake";
 import { borderWidth, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
@@ -9,6 +10,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { fmt } from "@/components/nutrition/parts";
 import { dayMonth } from "@/components/plan/format";
+import { shareCsvText } from "@/components/settings/exportFile";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { useAppTheme } from "@/theme";
 
 const signed = (v: number) =>
@@ -19,10 +22,17 @@ const signed = (v: number) =>
  * default; each week is a stacked block (no columns), so nothing overflows at 360 px or large font. Own data only.
  * With the strength module on, `strength` (same week order as `rows`) adds a "Siłownia: done/planned" line.
  */
-export function WeekLoadIntakeCard({ rows, strength = null }: { rows: WeekLoadRow[]; strength?: readonly (StrengthWeekCount | null)[] | null }) {
+type Props = { rows: WeekLoadRow[]; exportRows?: WeekLoadRow[]; strength?: readonly (StrengthWeekCount | null)[] | null };
+
+export function WeekLoadIntakeCard({ rows, exportRows = rows, strength = null }: Props) {
   const { c } = useAppTheme();
   const [open, setOpen] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
   if (rows.length < 2) return null;
+  async function share() {
+    const result = await shareCsvText(weekTableCsvName(todayLocal()), weekTableCsv(exportRows, strength));
+    setShareFailed(result.kind !== "shared");
+  }
   const dash = t("goals.trends.weekLoad.none");
   return (
     <Card testID="week-load-table">
@@ -83,6 +93,8 @@ export function WeekLoadIntakeCard({ rows, strength = null }: { rows: WeekLoadRo
           <AppText variant="caption" tone="muted">
             {t("goals.trends.weekLoad.note")}
           </AppText>
+          <Button label={t("goals.trends.weekLoad.share")} variant="secondary" onPress={() => void share()} />
+          {shareFailed ? <ErrorText>{t("goals.trends.weekLoad.shareError")}</ErrorText> : null}
         </View>
       ) : null}
     </Card>

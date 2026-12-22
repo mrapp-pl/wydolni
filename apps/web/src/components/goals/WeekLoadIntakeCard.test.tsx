@@ -57,3 +57,9 @@ describe("WeekLoadIntakeCard strength column (#2111)", () => {
     expect(html.match(/<tr/g)!.length).toBe(3);
   });
 });
+
+describe("WeekLoadIntakeCard download (#2178)", () => {
+  it("offers the table as CSV", () => {
+    expect(renderToStaticMarkup(<WeekLoadIntakeCard rows={[row({})]} />)).toContain("Pobierz tabelę (CSV)");
+  });
+});

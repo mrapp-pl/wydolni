@@ -1,10 +1,8 @@
 "use client";
 
-import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { wellnessToCsv } from "@wydolni/core/wellness-csv";
 import { todayLocal } from "@wydolni/core/calendar";
 import { isModuleOn } from "@wydolni/core/app-modules";
-import { loadCsvExport } from "@wydolni/data/csv-export";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useEffect, useMemo, useState } from "react";
@@ -15,6 +13,7 @@ import { useRepos } from "@/components/nutrition/model";
 import { useToday } from "@/components/nutrition/ui";
 import { Button } from "@/components/ui/Button";
 import { DailyExportCard } from "@/components/settings/DailyExportCard";
+import { downloadCsvExport } from "@/lib/csv-download";
 import { downloadBlob } from "@/lib/download";
 import { getStore } from "@/lib/data";
 import { useModules } from "@/lib/modules";
@@ -30,9 +29,7 @@ export function MoreExports() {
   const [strengthEmpty, setStrengthEmpty] = useState(false);
 
   async function downloadStrength() {
-    const out = await loadCsvExport(getStore(), "strength", todayLocal()).catch(() => null);
-    setStrengthEmpty(out === null);
-    if (out) downloadBlob(new Blob([out.text], { type: "text/csv;charset=utf-8" }), out.name);
+    setStrengthEmpty(!(await downloadCsvExport("strength")));
   }
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +56,7 @@ export function MoreExports() {
           variant="secondary"
           className="self-start"
           disabled={!rows || rows.length === 0}
-          onClick={() => rows && downloadBlob(new Blob([activitiesToCsv(rows)], { type: "text/csv;charset=utf-8" }), `wydolni-treningi-${todayLocal()}.csv`)}
+          onClick={() => void downloadCsvExport("training")}
         >
           {t("journal.exportCsv")}
         </Button>

@@ -19,6 +19,7 @@ import { Field } from "@/components/ui/Field";
 import { ErrorSummary, useFocusFirstError } from "@/components/ui/FormErrors";
 import { downloadCalendar } from "@/components/race/ical";
 import { useSave } from "@/components/ui/useSave";
+import { downloadCsvExport } from "@/lib/csv-download";
 import { getStore } from "@/lib/data";
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
 import { dayLabel, parseDecimal, parseIntOrNull, parseTime } from "./format";
@@ -95,6 +96,9 @@ export function RacesView() {
                 setWithPlan(e.target.checked);
                 setExported(null);
               }} />
+            <Button variant="secondary" onClick={() => void downloadCsvExport("races")}>
+              {t("races.exportCsv")}
+            </Button>
           </>
         ) : null}
       </div>
