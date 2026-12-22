@@ -24,6 +24,7 @@ import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { rememberRemoved } from "./removed-activity";
 import { HrZonesCard } from "./HrZonesCard";
+import { StepTestCard } from "./StepTestCard";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { getStore } from "@/lib/data";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
@@ -324,6 +325,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
       ) : null}
 
       <HrZonesCard samples={samples} profile={profileRepo} />
+      <StepTestCard repo={repo} activity={a} samples={samples} profile={profileRepo} />
       <EfficiencyLineCard repo={repo} activity={a} />
       <BestEffortsCard source={a.source} samples={samples} />
       <CompareCard repo={repo} activity={a} samplesPresent={Boolean(samples?.length)} />

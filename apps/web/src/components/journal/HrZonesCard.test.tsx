@@ -49,4 +49,15 @@ describe("HrZonesCard (#1550)", () => {
     expect(rows[3]).toContain("Mocno");
     expect(rows[3]).toContain("od 177");
   });
+
+  it("uses the limits copied from a lab report and says which report zones make each band", async () => {
+    const row = { ...zonesRow, hr_zones: { source: "lab", zones: [], report: [110, 125, 140, 160, 175, 190] } } as unknown as ZonesRow;
+    const host = await mount(withHr, row);
+    const rows = [...host.querySelectorAll("tbody tr")].map((r) => r.textContent ?? "");
+    expect(rows[0]).toContain("do 140");
+    expect(rows[1]).toContain("141–160");
+    expect(rows[2]).toContain("161–175");
+    expect(rows[3]).toContain("od 176");
+    expect(host.textContent).toContain("spokojnie to strefy 1 i 2");
+  });
 });

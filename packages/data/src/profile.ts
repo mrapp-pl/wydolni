@@ -3,6 +3,7 @@
 
 import type { AppModule } from "@wydolni/core/app-modules";
 import { isAllowedHeightCm } from "@wydolni/core/athlete";
+import { readHrReportLimits } from "@wydolni/core/zones";
 import type { Json, Tables } from "@wydolni/db";
 import { type CollectionOptions, localCollection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -69,7 +70,10 @@ export interface ZonesInput {
   lt1PaceSecPerKm?: number | null;
   lt2PaceSecPerKm?: number | null;
   paceZones: StoredPaceZones;
-  /** wynik resolveHrZones z core (do podglądu historii); zapisywany jako JSON */
+  /**
+   * wynik resolveHrZones z core, zapisywany jako JSON. Strefy to migawka do podglądu historii; `report` (granice
+   * przepisane z raportu z badania) to dane wejściowe — czyta je `athleteInputFromZones`.
+   */
   hrZones?: unknown;
   raceResultId?: string | null;
   note?: string | null;
@@ -177,6 +181,7 @@ export type ProfileRepo = ReturnType<typeof createProfileRepo>;
 export function athleteInputFromZones(row: ZonesRow | null | undefined) {
   if (!row) return null;
   const pace = readPaceZones(row.pace_zones);
+  const hrReport = readHrReportLimits(row.hr_zones);
   return {
     basis: pace.basis,
     t10k: pace.t10k,
@@ -185,5 +190,6 @@ export function athleteInputFromZones(row: ZonesRow | null | undefined) {
     lt1: row.lt1_hr,
     lt2: row.lt2_hr,
     lt2PaceSecPerKm: row.lt2_pace_s_per_km,
+    ...(hrReport ? { hrReport } : {}),
   };
 }
