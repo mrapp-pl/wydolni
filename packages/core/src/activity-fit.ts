@@ -48,6 +48,32 @@ function cadence(whole: unknown, fraction: unknown, runLike: boolean): number | 
   return runLike ? value * 2 : value;
 }
 
+/** Longest workout name kept as a title (the journal shows one line). */
+const TITLE_MAX = 200;
+
+/**
+ * FIT `workout_rpe` (0–100 in steps of 10) → the app's 1–10 scale. The watch writes 0 when the runner skipped the
+ * question, so 0, a missing field and values outside the scale all mean "not rated".
+ */
+export function fitRpe(value: unknown): number | null {
+  const v = num(value);
+  if (v === undefined || v <= 0 || v > 100) return null;
+  return Math.max(1, Math.round(v / 10));
+}
+
+/** Workout name from the watch as a one-line title; null when empty. */
+function workoutTitle(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  return value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, TITLE_MAX).trim() || null;
+}
+
+/** Lap role: what the lap says, unless it only says the default "active" and the workout step is more precise. */
+function lapIntensity(lap: unknown, step: unknown): string | undefined {
+  const own = typeof lap === "string" ? lap : undefined;
+  const planned = typeof step === "string" ? step : undefined;
+  return own === undefined || own === "active" ? (planned ?? own) : own;
+}
+
 function toBytes(data: ArrayBuffer | Uint8Array): Uint8Array {
   return data instanceof Uint8Array ? data : new Uint8Array(data);
 }
@@ -117,8 +143,11 @@ export function parseFit(data: ArrayBuffer | Uint8Array): ParsedActivity {
     return sample;
   });
 
+  const stepIntensity = new Map(list("workoutStepMesgs").map((s, i) => [num(s.messageIndex) ?? i, s.intensity]));
   const laps: ActivityLap[] = list("lapMesgs").map((lap) => {
     const lapStart = ms(lap.startTime);
+    const wktStep = num(lap.wktStepIndex);
+    const intensity = lapIntensity(lap.intensity, wktStep === undefined ? undefined : stepIntensity.get(wktStep));
     return {
       startT: lapStart !== undefined ? (lapStart - startMs) / 1000 : 0,
       elapsedS: num(lap.totalElapsedTime) ?? 0,
@@ -129,6 +158,8 @@ export function parseFit(data: ArrayBuffer | Uint8Array): ParsedActivity {
       avgPower: num(lap.avgPower) ?? null,
       avgCadence: cadence(lap.avgRunningCadence ?? lap.avgCadence, lap.avgFractionalCadence, runLike) ?? null,
       trigger: typeof lap.lapTrigger === "string" ? lap.lapTrigger : null,
+      ...(intensity !== undefined ? { intensity } : {}),
+      ...(wktStep !== undefined ? { wktStep } : {}),
     };
   });
 
@@ -153,7 +184,8 @@ export function parseFit(data: ArrayBuffer | Uint8Array): ParsedActivity {
   return {
     format: "fit",
     sport,
-    title: null,
+    title: workoutTitle(list("workoutMesgs")[0]?.wktName),
+    rpe: fitRpe(session?.workoutRpe),
     startedAt: new Date(startMs).toISOString(),
     samples,
     laps,

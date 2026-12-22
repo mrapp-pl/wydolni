@@ -8,6 +8,7 @@ import { raceBlockSummary, raceStrategy } from "@wydolni/core/race-hub";
 import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
 import { raceTaperCard } from "@wydolni/core/taper";
 import { formatDuration } from "@wydolni/core/time";
+import { courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
 import { loadRaceHub } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -237,6 +238,7 @@ export function RaceHub({ id }: { id: string }) {
         aidStationsKm={strategy.fuel && strategy.fuel.cls !== "none" ? strategy.aidStationsKm : []}
         intakeLabel={intakeLabel}
         onChanged={reload}
+        vsTraining={finished || days < 0 ? null : courseVsTrainingClimb({ distanceKm: km, gainM: pacing.elevationGainM }, hub.recentRuns, today)}
       />
 
       {strategy.pacing ? <PacingCard plan={strategy.pacing} /> : null}

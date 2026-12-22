@@ -3,6 +3,7 @@
 // w interwałach ma prawdziwą długość nawet wtedy, gdy auto-pauza zatrzymała zapis.
 // „Czas ruchu” liczymy osobno: odcinek między próbkami jest ruchem, gdy prędkość ≥ MOVING_SPEED_MIN.
 import { addDays, startOfWeek as weekStartOf } from "./calendar";
+import { warsawDateTimeToIso, warsawOffsetMinutes } from "./warsaw-time";
 
 export type ActivitySport = "run" | "trail_run" | "treadmill" | "walk" | "hike" | "ride" | "swim" | "strength" | "other";
 export type ActivityFormat = "fit" | "gpx" | "tcx";
@@ -40,6 +41,13 @@ export interface ActivityLap {
   avgCadence: number | null;
   /** co zamknęło okrążenie: manual, distance, time, position, session_end… */
   trigger: string | null;
+  /**
+   * Role the watch gave the lap in a structured workout: active, interval, rest, recovery, warmup, cooldown, other.
+   * Missing in rows saved before 12.2026 and in files that do not carry it.
+   */
+  intensity?: string;
+  /** Index of the workout step the lap belongs to (a repeated step keeps its index); missing outside a workout. */
+  wktStep?: number;
 }
 
 export interface ActivityTotals {
@@ -62,8 +70,10 @@ export interface ActivityTotals {
 export interface ParsedActivity {
   format: ActivityFormat;
   sport: ActivitySport;
-  /** nazwa z pliku (GPX <name>), bez zmian */
+  /** nazwa z pliku (GPX <name>, nazwa treningu z zegarka w FIT) */
   title: string | null;
+  /** Effort rating the runner gave on the watch, already on the app's 1–10 scale; missing or null = not rated. */
+  rpe?: number | null;
   /** start w UTC, ISO 8601 */
   startedAt: string;
   samples: ActivitySample[];
@@ -338,6 +348,8 @@ export interface ActivityImport {
   format: ActivityFormat;
   sport: ActivitySport;
   title: string | null;
+  /** effort rating from the watch (1–10), null = not rated */
+  rpe: number | null;
   startedAt: string;
   localDate: string;
   totals: ActivityTotals;
@@ -358,6 +370,7 @@ export function prepareImport(parsed: ParsedActivity, stepS = STREAM_STEP_S): Ac
     format: parsed.format,
     sport: parsed.sport,
     title: parsed.title,
+    rpe: parsed.rpe ?? null,
     startedAt: parsed.startedAt,
     localDate: warsawLocalDate(parsed.startedAt),
     totals,
@@ -375,18 +388,7 @@ export function prepareImport(parsed: ParsedActivity, stepS = STREAM_STEP_S): Ac
 // Reguła UE: czas letni od ostatniej niedzieli marca 01:00 UTC do ostatniej niedzieli października 01:00 UTC.
 // Liczone ręcznie, żeby nie zależeć od danych stref w Intl (Hermes na starszych Androidach).
 
-function lastSundayUtc(year: number, monthIndex: number): number {
-  const lastDay = new Date(Date.UTC(year, monthIndex + 1, 0));
-  const back = lastDay.getUTCDay();
-  return Date.UTC(year, monthIndex, lastDay.getUTCDate() - back, 1, 0, 0);
-}
-
-/** Przesunięcie Europe/Warsaw względem UTC w minutach (60 zimą, 120 latem) dla chwili UTC. */
-export function warsawOffsetMinutes(utcMs: number): number {
-  const year = new Date(utcMs).getUTCFullYear();
-  const summer = utcMs >= lastSundayUtc(year, 2) && utcMs < lastSundayUtc(year, 9);
-  return summer ? 120 : 60;
-}
+export { warsawOffsetMinutes, warsawDateTimeToIso } from "./warsaw-time";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -411,24 +413,6 @@ export function warsawHour(at: Date): number | null {
   const ms = at.getTime();
   if (!Number.isFinite(ms)) return null;
   return new Date(ms + warsawOffsetMinutes(ms) * 60_000).getUTCHours();
-}
-
-const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const TIME_RE = /^(\d{1,2}):(\d{2})$/;
-
-/** Data i godzina wpisane w Polsce → ISO UTC; null dla niepoprawnych wartości. */
-export function warsawDateTimeToIso(date: string, time = "12:00"): string | null {
-  const d = DATE_RE.exec(date.trim());
-  const tm = TIME_RE.exec(time.trim());
-  if (!d || !tm) return null;
-  const [y, mo, da, h, mi] = [Number(d[1]), Number(d[2]), Number(d[3]), Number(tm[1]), Number(tm[2])];
-  if (mo < 1 || mo > 12 || da < 1 || da > 31 || h > 23 || mi > 59) return null;
-  const asUtc = Date.UTC(y, mo - 1, da, h, mi);
-  if (new Date(asUtc).getUTCDate() !== da) return null;
-  // Najpierw zgadujemy offset z czasu „jakby UTC”, potem poprawiamy (zmiana czasu w nocy).
-  let ms = asUtc - warsawOffsetMinutes(asUtc) * 60_000;
-  ms = asUtc - warsawOffsetMinutes(ms) * 60_000;
-  return new Date(ms).toISOString();
 }
 
 /**
