@@ -37,7 +37,7 @@ export interface NutritionCsvResult {
   energyUnit: "kcal" | "kJ" | null;
   /** Recognised column layout (by header names only); `null` on a file error. */
   layout: NutritionCsvLayout | null;
-  /** the file has a meal-time column (its readable values become `eatenAt`) */
+  /** the file has a meal-time column with real times (they become `eatenAt`); false when every time is the 00:00 placeholder */
   timeColumn: boolean;
 }
 
@@ -155,6 +155,7 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
   const energyUnit: "kcal" | "kJ" = /\bkj\b/.test(normalized[index.energy] ?? "") ? "kJ" : "kcal";
 
   const entries: FoodLogEntry[] = [];
+  const clocks: string[] = []; // readable times of the imported entries
   const errors: NutritionCsvRowError[] = [];
   const cell = (r: string[], field: Field): string | undefined => (index[field] === undefined ? undefined : r[index[field] as number]);
 
@@ -217,6 +218,7 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
     // The time is optional: an unreadable cell keeps the row, just without `eatenAt` (Warsaw local time → UTC).
     const clock = parseMealClock(cell(r, "time"));
     const eatenAt = clock ? mealTimeToIso(day, clock) : null;
+    if (clock) clocks.push(clock);
     entries.push({
       day,
       ...(eatenAt ? { eatenAt } : {}),
@@ -231,7 +233,12 @@ export function mapNutritionCsv(text: string): NutritionCsvResult {
     });
   }
 
-  return { entries, errors, fileError: null, delimiter, energyUnit, layout, timeColumn: index.time !== undefined };
+  // Some diaries write 00:00 when no time is known. If that is the only time in the file, it is a placeholder: import
+  // without times. Next to other times a midnight snack is plausible, so 00:00 stays.
+  const placeholder = clocks.length > 0 && clocks.every((c) => c === "00:00");
+  if (placeholder) for (const e of entries) delete e.eatenAt;
+
+  return { entries, errors, fileError: null, delimiter, energyUnit, layout, timeColumn: index.time !== undefined && !placeholder };
 }
 
 /** Maximum accepted CSV file size (bytes); larger files are refused before parsing. */

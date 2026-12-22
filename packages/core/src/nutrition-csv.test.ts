@@ -227,6 +227,20 @@ describe("meal time column (#2204)", () => {
     expect(mapNutritionCsv("Data;Nazwa;Kcal\n2026-12-03;Jabłko;80\n").timeColumn).toBe(false);
   });
 
+  it("00:00 everywhere is a placeholder: entries without a time and no time column in the preview", () => {
+    const r = mapNutritionCsv("Date,Time,Food,Calories\n2026-12-01,00:00,A,100\n2026-12-01,12:00 AM,B,200\n2026-12-02,,C,300\n2026-12-02,00:00:00,D,400\n");
+    expect(r.entries.map((e) => e.name)).toEqual(["A", "B", "C", "D"]);
+    expect(r.entries.every((e) => (e.eatenAt ?? null) === null)).toBe(true);
+    expect(r.timeColumn).toBe(false);
+  });
+
+  it("00:00 next to other times is a real midnight entry and stays on its day", () => {
+    const r = mapNutritionCsv("Date,Time,Food,Calories\n2026-12-01,00:00,A,100\n2026-12-01,07:30,B,200\n");
+    expect(r.entries.map((e) => e.eatenAt)).toEqual(["2026-11-30T23:00:00.000Z", "2026-12-01T06:30:00.000Z"]); // 00:00 and 07:30 Warsaw on 1.12
+    expect(r.entries.map((e) => e.day)).toEqual(["2026-12-01", "2026-12-01"]);
+    expect(r.timeColumn).toBe(true);
+  });
+
   it("uses the right offset around the switch to summer time", () => {
     const r = mapNutritionCsv("Date,Time,Food,Calories\n2026-03-28,08:00,A,100\n2026-03-29,08:00,B,100\n");
     expect(r.entries.map((e) => e.eatenAt)).toEqual(["2026-03-28T07:00:00.000Z", "2026-03-29T06:00:00.000Z"]);
