@@ -104,7 +104,7 @@ test("coach: menu → athletes → hub sections → note on the plan → comment
   // Hub → Treningi (newest first, with the athlete's new comment counted).
   await page.getByRole("link", { name: "Otwórz: Anna Kowalska" }).click();
   const nav = page.getByRole("navigation", { name: "Sekcje podopiecznego" });
-  await expect(nav.getByRole("link")).toHaveCount(6);
+  await expect(nav.getByRole("link")).toHaveCount(7);
   await expect(page.getByRole("heading", { name: "Treningi" })).toBeVisible();
   await expect(page.getByText("1 nowy komentarz")).toBeVisible();
   await noHorizontalScroll(page);

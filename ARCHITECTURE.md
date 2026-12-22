@@ -46,6 +46,9 @@ Schemat: `supabase/migrations/` (jedna migracja na gałąź, rollback w `supabas
 
 - **Kto co widzi:** właściciel wszystko swoje; trener tylko przy aktywnym `coach_links` i w zakresie `permissions`
   (`private.coach_can`); `meals` tylko właściciel; `wellness_days` trener wyłącznie z `wellness_read`.
+  Wyniki badań i strefy (`athlete_zones`): trener widzi je z `zones_read`, a dodaje nową wersję tylko z osobną zgodą
+  (`zones_write`, `allow_coach_zones_write` / `withdraw_coach_zones_write`); żadnej wersji nie zmienia ani nie usuwa,
+  a wynik bazowy i tempa sportowca kopiuje do niej baza (`private.guard_coach_zones_insert`).
 - **Publicznie:** tabele `catalog_units` i `posts`/`post_sources` (opublikowane) oraz widoki `public_*`
   (profil, starty, wyniki, buty, komentarze bloga) — tylko rekordy i pola oznaczone przez użytkownika, nigdy dane zdrowotne.
 - **Strava:** wiersze `source = 'strava'` widzi tylko właściciel (nigdy trener, inni, widoki ani AI); zapisuje je
@@ -86,7 +89,7 @@ Schemat: `supabase/migrations/` (jedna migracja na gałąź, rollback w `supabas
 | `assessRecovery`, `isQualityDeclined` | `packages/core/src/recovery.ts` | flagi RHR/HRV/sen/gotowość/infekcja/spadek akcentów; progi indywidualne w parametrach |
 | `todayLocal`, `addDays`, `daysBetween`, `dayRange`, `isoWeekday`, `startOfWeek`, `weekDates`, `monthGrid`, `isIsoDate` | `packages/core/src/calendar.ts` | **jedyne** źródło dat dnia Europe/Warsaw (`local-day.ts`, `activity-model.ts`, `agents/date.ts` tylko re-eksportują) |
 | `sha256Hex`, `sha256HexBytes`, `utf8Bytes` | `packages/core/src/sha256.ts` | **jedyna** implementacja SHA-256 i UTF-8 (hash zgód/dokumentów, długość hasła); `hash.ts` tylko re-eksportuje — nie pisz trzeciej |
-| `coachHubSections`, `coachSharedAreas`, `parseCoachPermissions`, `pickCoachHubSection`, `canWriteCoachNote`, `canEditStrengthPlan` | `packages/core/src/coach-hub.ts` | które sekcje karty podopiecznego pokazać trenerowi z uprawnień `coach_links` (bramą jest RLS; tu tylko widok) |
+| `coachHubSections`, `coachSharedAreas`, `parseCoachPermissions`, `pickCoachHubSection`, `canWriteCoachNote`, `canAddZones`, `canEditStrengthPlan` | `packages/core/src/coach-hub.ts` | które sekcje karty podopiecznego pokazać trenerowi z uprawnień `coach_links` (bramą jest RLS; tu tylko widok) |
 | `linkifyComment`, `safeHttpsUrl`, `commentBody`, `sortThread`, `commentAuthor`, `countUnreadComments`, `lastCommentAt` | `packages/core/src/activity-comments.ts` | prywatny wątek pod treningiem: tylko linki `https://` klikalne, limit 4000 znaków, kolejność i nieprzeczytane |
 | `PRERENDERED`, `prerenderSubset` | `apps/web/src/lib/prerender.ts` | które strony programowe (`/tempo`, `/tabela-tempa`, `/slownik`, `/katalog`, `/kalkulatory`, `/app/kalkulatory`) prerenderować przy budowie; reszta renderuje się przy pierwszym wejściu (ISR) — limit 10 GB wdrożeń na Vercel Hobby. Nowa długa lista stron z danych w kodzie → podzbiór tutaj, nie pełna lista w `generateStaticParams` |
 | `formatDayLong` | `apps/web/src/lib/format-day.ts` | `YYYY-MM-DD` → „18 kwietnia 2027” (UTC, bez przesunięcia dnia); używają `/starty`, `/starty/[slug]`, `/zmiany` |

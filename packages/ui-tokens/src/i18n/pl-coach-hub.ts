@@ -22,6 +22,7 @@ export const plCoachHub = {
     activities: "Treningi",
     analysis: "Analizy",
     plan: "Plan",
+    zones: "Strefy",
     health: "Zdrowie",
     nutrition: "Dieta",
     strength: "Siłownia",

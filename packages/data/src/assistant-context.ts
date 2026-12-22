@@ -146,9 +146,13 @@ export async function loadOwnContext(store: KeyValueStore, today: string, option
     const t10k = zones ? readPaceZones(zones.pace_zones).t10k : null;
     if (t10k) lines.push(`- Tempo na 10 km z profilu (T10K): ${formatPace(t10k)}/km`);
     // Wyniki badań wpisane przez trenera (zones_write) nie trafiają do AI: zgoda sportowca obejmuje tylko trenera.
-    const ownZones = zones && !isCoachVersion(zones) ? zones : null;
-    if (ownZones?.hr_max) lines.push(`- Tętno maksymalne: ${ownZones.hr_max}`);
-    if (ownZones?.lthr) lines.push(`- Tętno progowe (LTHR): ${ownZones.lthr}`);
+    // Własna wersja po starcie przenosi wartości z poprzedniej, więc odpada też liczba taka sama jak w wersji od trenera.
+    const byCoach = zones ? (await profiles.history()).filter(isCoachVersion) : [];
+    const own = (key: "hr_max" | "lthr") => (zones && !isCoachVersion(zones) && !byCoach.some((row) => row[key] === zones[key]) ? zones[key] : null);
+    const hrMax = own("hr_max");
+    const lthr = own("lthr");
+    if (hrMax) lines.push(`- Tętno maksymalne: ${hrMax}`);
+    if (lthr) lines.push(`- Tętno progowe (LTHR): ${lthr}`);
     if (lines.length) sections.push(`Profil\n${lines.join("\n")}`);
   }
 

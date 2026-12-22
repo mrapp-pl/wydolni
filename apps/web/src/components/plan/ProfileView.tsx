@@ -13,13 +13,13 @@ import { readPaceZones } from "@wydolni/data/profile";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { useSave } from "@/components/ui/useSave";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { loadAthlete, repos, useLocalData } from "./data";
-import { dayMonth, parseDecimal, parseIntOrNull, parseTime } from "./format";
-import { Badge, Checkbox, Loading, SectionTitle, Select } from "./ui";
+import { parseDecimal, parseIntOrNull, parseTime } from "./format";
+import { Checkbox, Loading, SectionTitle, Select } from "./ui";
+import { ZoneHistory } from "./ZoneHistory";
 import { formatDecimalTrim } from "@wydolni/core/calculators";
 
 export function ProfileView() {
@@ -32,7 +32,14 @@ export function ProfileView() {
     <>
       <BasicsForm key={data.profile ? "saved" : "new"} profile={data.profile} today={today} onSaved={reload} />
       <ZonesForm key={data.zonesRow?.id ?? "none"} current={data.zonesRow} today={today} onSaved={reload} />
-      <ZoneHistory history={data.history} current={data.zonesRow} />
+      <ZoneHistory
+        history={data.history}
+        current={data.zonesRow}
+        onRemove={async (id) => {
+          await repos().profile.zones.remove(id);
+          reload();
+        }}
+      />
     </>
   );
 }
@@ -371,40 +378,5 @@ export function ZonesTable({ zones }: { zones: AthleteZones }) {
         </ScrollRegion>
       ) : null}
     </div>
-  );
-}
-
-// --- historia -----------------------------------------------------------------------------
-
-function ZoneHistory({ history, current }: { history: ZonesRow[]; current: ZonesRow | null }) {
-  return (
-    <Card className="flex flex-col gap-3">
-      <SectionTitle>{t("plan.profile.history")}</SectionTitle>
-      {history.length === 0 ? (
-        <EmptyState icon="clock" text={t("plan.profile.historyEmpty")} />
-      ) : (
-        <ul className="flex flex-col">
-          {history.map((row) => {
-            const pace = readPaceZones(row.pace_zones);
-            const parts = [
-              pace.t10k ? `T10K ${formatPace(pace.t10k)}` : null,
-              row.hr_max ? `HRmax ${row.hr_max}` : null,
-              row.lthr ? `LTHR ${row.lthr}` : null,
-              row.lt1_hr && row.lt2_hr ? `LT1/LT2 ${row.lt1_hr}/${row.lt2_hr}` : null,
-            ].filter(Boolean);
-            return (
-              <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-3 last:border-0">
-                <span className="font-numeric font-semibold text-ink">
-                  {dayMonth(row.valid_from)} {row.valid_from.slice(0, 4)}
-                </span>
-                <Badge>{t(`plan.profile.source.${row.source}` as MessageKey)}</Badge>
-                {current?.id === row.id ? <Badge tone="ok">{t("plan.profile.current")}</Badge> : null}
-                <span className="font-numeric text-md text-muted">{parts.join(" · ")}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Card>
   );
 }

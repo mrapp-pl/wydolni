@@ -185,6 +185,11 @@ describe("loadOwnContext", () => {
     const text = await loadOwnContext(store, TODAY);
     expect(text).not.toMatch(/191|173|Tętno maksymalne|Tętno progowe/);
     expect(text).toContain("T10K");
+    // Przyjęty wynik startu: własna wersja z HRmax przeniesionym od trenera i własnym LTHR.
+    await profile.addVersion({ validFrom: "2026-11-05", source: "race", hrMax: 191, lthr: 169, paceZones: { basis: null, t10k: 298 } });
+    const later = await loadOwnContext(store, TODAY);
+    expect(later).not.toContain("191");
+    expect(later).toContain("Tętno progowe (LTHR): 169");
   });
 
   it("bez zgody na Dane o zdrowiu: bez wagi, snu, tętna spoczynkowego i celów zdrowotnych", async () => {
