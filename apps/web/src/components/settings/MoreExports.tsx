@@ -13,6 +13,7 @@ import { useRepos } from "@/components/nutrition/model";
 import { useToday } from "@/components/nutrition/ui";
 import { Button } from "@/components/ui/Button";
 import { DailyExportCard } from "@/components/settings/DailyExportCard";
+import { CsvDownloadButton } from "@/components/ui/CsvDownloadButton";
 import { downloadCsvExport } from "@/lib/csv-download";
 import { downloadBlob } from "@/lib/download";
 import { getStore } from "@/lib/data";
@@ -26,10 +27,11 @@ export function MoreExports() {
   const wellness = useMemo(() => createWellnessRepo(getStore()), []);
   const [bodyCsv, setBodyCsv] = useState<string | null | undefined>(undefined);
   const strengthOn = isModuleOn(useModules(), "strength");
-  const [strengthEmpty, setStrengthEmpty] = useState(false);
+  const [strengthNote, setStrengthNote] = useState<string | null>(null);
 
   async function downloadStrength() {
-    setStrengthEmpty(!(await downloadCsvExport("strength")));
+    const result = await downloadCsvExport("strength");
+    setStrengthNote(result === "saved" ? null : result === "empty" ? t("settings.data.export.more.strengthEmpty") : t("settings.data.export.error"));
   }
   useEffect(() => {
     let cancelled = false;
@@ -52,14 +54,9 @@ export function MoreExports() {
         <h5 className="text-sm font-semibold text-ink">{t("settings.data.export.more.csvTitle")}</h5>
         <p className="max-w-prose text-sm text-muted">{t("settings.data.export.more.csvLead")}</p>
         {rows && rows.length === 0 ? <p className="text-sm text-muted">{t("settings.data.export.more.csvEmpty")}</p> : null}
-        <Button
-          variant="secondary"
-          className="self-start"
-          disabled={!rows || rows.length === 0}
-          onClick={() => void downloadCsvExport("training")}
-        >
+        <CsvDownloadButton kind="training" disabled={!rows || rows.length === 0}>
           {t("journal.exportCsv")}
-        </Button>
+        </CsvDownloadButton>
       </div>
       <div className="flex flex-col gap-2" data-testid="body-export">
         <h5 className="text-sm font-semibold text-ink">{t("settings.data.export.more.bodyTitle")}</h5>
@@ -78,7 +75,7 @@ export function MoreExports() {
         <div className="flex flex-col gap-2" data-testid="strength-export">
           <h5 className="text-sm font-semibold text-ink">{t("settings.data.export.more.strengthTitle")}</h5>
           <p className="max-w-prose text-sm text-muted">{t("settings.data.export.more.strengthLead")}</p>
-          {strengthEmpty ? <p role="status" className="text-sm text-muted">{t("settings.data.export.more.strengthEmpty")}</p> : null}
+          {strengthNote ? <p role="status" className="text-sm text-muted">{strengthNote}</p> : null}
           <Button variant="secondary" className="self-start" onClick={() => void downloadStrength()}>
             {t("settings.data.export.more.strengthAction")}
           </Button>

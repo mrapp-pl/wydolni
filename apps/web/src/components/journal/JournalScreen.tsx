@@ -17,7 +17,7 @@ import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { Icon } from "@/components/ui/Icon";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { useStorageNote } from "@/lib/account";
-import { downloadCsvExport } from "@/lib/csv-download";
+import { CsvDownloadButton } from "@/components/ui/CsvDownloadButton";
 import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
 import { showHeaderManualButton, wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
@@ -126,13 +126,9 @@ export function JournalScreen() {
               </ButtonLink>
             ) : null}
             {rows && rows.length > 0 ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void downloadCsvExport("training")}
-              >
+              <CsvDownloadButton kind="training" size="sm">
                 {t("journal.exportCsv")}
-              </Button>
+              </CsvDownloadButton>
             ) : null}
             {showHeaderManualButton(manual, rows ? rows.length : null) ? (
               <Button variant="secondary" size="sm" onClick={() => setManual(true)}>
