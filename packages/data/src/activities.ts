@@ -161,6 +161,7 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
         ...baseRow(importSource(data.format), data.startedAt, data.localDate),
         sport: data.sport,
         title: data.title,
+        rpe: data.rpe,
         duration_s: t.durationS,
         elapsed_s: t.elapsedS,
         distance_m: t.distanceM,
