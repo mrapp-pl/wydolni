@@ -198,17 +198,18 @@ describe("loadActivityList", () => {
 
 describe("toLoadActivity", () => {
   it("maps an activity row to the training-load input", () => {
-    expect(toLoadActivity({ local_date: "2026-12-01", duration_s: 3600, rpe: 6, sport: "run", catalog_unit_code: "easy" })).toEqual({
+    expect(toLoadActivity({ local_date: "2026-12-01", duration_s: 3600, rpe: 6, sport: "run", catalog_unit_code: "easy", avg_hr: 142 })).toEqual({
       date: "2026-12-01",
       durationS: 3600,
       rpe: 6,
       sport: "run",
       unitCode: "easy",
+      avgHr: 142,
     });
   });
 
   it("treats a missing duration as 0 and keeps a missing RPE as null", () => {
-    const a = toLoadActivity({ local_date: "2026-12-01", duration_s: null, rpe: null, sport: "ride", catalog_unit_code: null });
+    const a = toLoadActivity({ local_date: "2026-12-01", duration_s: null, rpe: null, sport: "ride", catalog_unit_code: null, avg_hr: null });
     expect(a.durationS).toBe(0);
     expect(a.rpe).toBeNull();
   });

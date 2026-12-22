@@ -166,6 +166,9 @@ Schemat: `supabase/migrations/` (jedna migracja na gałąź, rollback w `supabas
 | `windPaceAdjust`, `WIND_RANGE` | `packages/core/src/wind-pace.ts` | korekta tempa na wiatr: składowa czołowa/tylna, ten sam wysiłek, 0–20 m/s, `null` poza zakresem; kalkulator `/kalkulatory/tempo-na-wietrze` |
 | `heatPaceAdjust`, `dewPointC`, `HEAT_RANGE` | `packages/core/src/heat-pace.ts` | korekta tempa na upał: reguła „temperatura + punkt rosy”, 5–35 °C, wilgotność 1–100%, `null` poza zakresem; tylko tempo, bez porad zdrowotnych; kalkulator `/kalkulatory/tempo-upal` |
 | `PLAN_PAGES`, `samplePlan`, `PUBLISHED_PLAN_SLUGS` | `packages/core/src/plan-page.ts` | strony `/plany/<dystans>`: przykładowy tydzień z `generateBlock` na stałym wejściu (deterministyczny, bez AI) |
+| `sessionLoad`, `loadSeries`, `loadStatus` | `packages/core/src/training-load.ts` | obciążenie = minuty × wysiłek (1–10) ze źródłem: tętno → ocena RPE → szacunek; kondycja, zmęczenie, świeżość |
+| `resolveHrLoadInputs`, `hrEffort` | `packages/core/src/hr-load.ts` | wysiłek z tętna na skali RPE (Banister, rezerwa tętna); odczyt danych: `loadHrLoadInputs` w `packages/data/src/hr-load.ts` |
+| `loadBasis` | `packages/core/src/load-basis.ts` | opis źródeł i założeń pod kartą „Forma i zmęczenie” (web, telefon, trener) |
 | `racePrediction`, `pacingPlan`, `t10kFromRace`, `proposeZonesFromRace`, `resultVsPrediction` | `packages/core/src/race-plan.ts` | prognoza startu, plan tempa km po km, kalibracja po wyniku |
 | `startCard` | `packages/core/src/start-card.ts` | karta startu: tabela co 5 km (tempo, czas, żele) + plan dnia, z pacingPlan/fuelPlan/raceDayPlan |
 | `weekShareCard`, `WEEK_SHARE_FIELDS` | `packages/core/src/week-share.ts` | karta „Mój tydzień” do udostępnienia: zamknięta lista pól (km, treningi, najdłuższy bieg, seria), bez danych zdrowotnych; obraz: `journal/weekImage.ts`, udostępnianie: `journal/shareImage.ts` |
