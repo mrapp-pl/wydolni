@@ -103,12 +103,12 @@ describe("strengthDatedSessions (#2111)", () => {
     const inDecember = await strengthDatedSessions(store, "2026-12-01", "2026-12-31");
     expect(inDecember.map((s) => s.plannedOn)).toEqual(["2026-12-10"]);
     expect(inDecember[0]?.items.map((i) => i.prescription.id)).toEqual([hip.id]);
-    expect(strengthWeeksTable(inDecember, "2026-12-07", 2)).toEqual([{ planned: 1, done: 0 }, null]);
+    expect(strengthWeeksTable(inDecember, [], "2026-12-07", 2)).toEqual([{ planned: 1, done: 0 }, null]);
 
     await repo.logSet(hip.id, { set_no: 1 });
     await repo.logSet(hip.id, { set_no: 2 });
     await repo.setExerciseStatus(hip.id, "done");
-    expect(strengthWeeksTable(await strengthDatedSessions(store, "2026-12-01", "2026-12-31"), "2026-12-07", 1)).toEqual([{ planned: 1, done: 1 }]);
+    expect(strengthWeeksTable(await strengthDatedSessions(store, "2026-12-01", "2026-12-31"), [], "2026-12-07", 1)).toEqual([{ planned: 1, done: 1 }]);
 
     await repo.updateProgram(program.id, { status: "archived" });
     expect(await strengthDatedSessions(store, "2026-12-01", "2026-12-31")).toEqual([]);
