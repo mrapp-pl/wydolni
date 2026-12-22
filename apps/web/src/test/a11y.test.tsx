@@ -24,6 +24,8 @@ import { ZoneHistory } from "@/components/plan/ZoneHistory";
 import { ScopeChecklist } from "@/components/coach-invite/parts";
 import { ALL_COACH_SCOPE_GROUPS } from "@wydolni/core/coach-invite";
 import type { ZonesRow } from "@wydolni/data/profile";
+import type { Athlete } from "@/components/plan/data";
+import { DayForm } from "@/components/plan/DayForm";
 
 // Automatyczna kontrola dostępności (axe-core): nowy komponent dopisz do tej listy — zob. apps/web/AGENTS.md.
 const COACH_ZONES: ZonesRow = {
@@ -41,6 +43,18 @@ const CASES: [string, ReactElement][] = [
   ["CoachNote (notatka trenera)", <CoachNote key="cn" text="Pierwsze 3 km spokojnie." />],
   ["ZoneHistory (wersja stref od trenera)", <ZoneHistory key="zh" history={[COACH_ZONES]} current={COACH_ZONES} onRemove={async () => undefined} />],
   ["ScopeChecklist (zakres i osobna pozycja wpisywania stref)", <ScopeChecklist key="sc" legend="Zakres" hint="Odznacz, czego trener ma nie widzieć." groups={ALL_COACH_SCOPE_GROUPS} selected={["plan"]} onChange={() => undefined} />],
+  ["DayForm (trening, wersja sportowca)", <DayForm key="df" onSave={async () => "saved"} onCancel={() => {}} />],
+  [
+    "DayForm (trening, wersja trenera)",
+    <DayForm
+      key="dfc"
+      isNew
+      initial={{ day: "2026-12-22" }}
+      coach={{ today: "2026-12-22", zonesShared: true, athlete: { level: "B", zones: { t10k: 270, hr: null } } as unknown as Athlete }}
+      onSave={async () => "saved"}
+      onCancel={() => {}}
+    />,
+  ],
   ["Button i ButtonLink", <div key="b"><Button>Policz</Button><ButtonLink href="/">Wróć</ButtonLink></div>],
   ["PageHeader", <PageHeader key="ph" title="Kalkulator tempa" lead="Policz tempo z czasu i dystansu." />],
   [

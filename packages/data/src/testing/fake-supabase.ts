@@ -131,6 +131,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
   class Query implements PromiseLike<Result> {
     private op: "select" | "insert" | "update" | "delete" | null = null;
     private payload: Row = {};
+    private returning = false;
     private filters: [string, (value: unknown) => boolean][] = [];
     private orders: [string, boolean][] = [];
     private window: [number, number] | null = null;
@@ -139,6 +140,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     constructor(private readonly table: string) {}
 
     select() {
+      if (this.op !== null) this.returning = true;
       this.op ??= "select";
       return this;
     }
@@ -247,8 +249,9 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
         return this.shape(found.map((row) => ({ ...row })));
       }
       if (this.op === "delete") {
-        tables.set(this.table, list.filter((row) => !this.matches(row)));
-        return { data: null, error: null };
+        const removed = list.filter((row) => this.matches(row));
+        tables.set(this.table, list.filter((row) => !removed.includes(row)));
+        return this.returning ? this.shape(removed) : { data: null, error: null };
       }
       let found = list.filter((row) => this.matches(row));
       for (const [column, asc] of [...this.orders].reverse()) {

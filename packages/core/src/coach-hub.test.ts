@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canAddZones,
   canEditStrengthPlan,
+  canEditRunningPlan,
   canWriteCoachNote,
   coachHubSections,
   coachSharedAreas,
@@ -57,9 +58,12 @@ describe("coachSharedAreas", () => {
 });
 
 describe("write permissions", () => {
-  it("coach note needs plan_write; strength editing needs strength_write", () => {
+  it("coach note needs plan_write; editing the running plan also plan_read; strength editing needs strength_write", () => {
     expect(canWriteCoachNote(["plan_read"])).toBe(false);
     expect(canWriteCoachNote(["plan_read", "plan_write"])).toBe(true);
+    expect(canEditRunningPlan(["plan_read"])).toBe(false);
+    expect(canEditRunningPlan(["plan_write"])).toBe(false);
+    expect(canEditRunningPlan(["plan_read", "plan_write"])).toBe(true);
     expect(canEditStrengthPlan(["strength_read"])).toBe(false);
     expect(canEditStrengthPlan(["strength_write"])).toBe(true);
   });

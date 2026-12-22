@@ -9,7 +9,8 @@ import { planDayHeadline, type ExecutedDay, type PlanDayRow } from "@wydolni/dat
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { applyChanges, changeText, toAdaptDay } from "./adapt";
+import { changeText, toAdaptDay } from "./adapt";
+import { useApplyChanges } from "./useApplyChanges";
 import { repos } from "./data";
 import { dayLabel } from "./format";
 import { SectionTitle, Segmented, Select } from "./ui";
@@ -52,6 +53,8 @@ export function FeelingPanel({ today, onApplied }: { today: string; onApplied: (
   const [days, setDays] = useState(DEFAULT_DAYS.tired);
   const [data, setData] = useState<{ rows: PlanDayRow[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const saving = useApplyChanges(() => setVersion((v) => v + 1));
 
   useEffect(() => {
     if (!open) return;
@@ -60,14 +63,15 @@ export function FeelingPanel({ today, onApplied }: { today: string; onApplied: (
     return () => {
       alive = false;
     };
-  }, [open, today]);
+  }, [open, today, version]);
 
   const changes = data ? adaptForFeeling(data.rows.map(toAdaptDay), { reason, today, days }) : [];
   const applicable = changes.filter((c) => c.action !== "keep");
 
   async function apply() {
     if (!data) return;
-    const count = await applyChanges(changes, data.rows);
+    const count = await saving.apply(changes, data.rows);
+    if (count === null) return;
     setMessage(tp("plan.adapt.applied", count));
     setOpen(false);
     setData(null);
@@ -137,8 +141,9 @@ export function FeelingPanel({ today, onApplied }: { today: string; onApplied: (
           </div>
         )
       ) : null}
+      {saving.error}
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => void apply()} disabled={applicable.length === 0}>
+        <Button onClick={() => void apply()} disabled={applicable.length === 0 || saving.busy}>
           {t("plan.adapt.apply")}
         </Button>
         <Button variant="ghost" onClick={() => setOpen(false)}>
@@ -154,6 +159,7 @@ export function MissedCard({ today, onApplied }: { today: string; onApplied: () 
   const [data, setData] = useState<{ rows: PlanDayRow[]; doneDates: string[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const saving = useApplyChanges(() => setVersion((v) => v + 1));
 
   useEffect(() => {
     let alive = true;
@@ -169,7 +175,8 @@ export function MissedCard({ today, onApplied }: { today: string; onApplied: () 
 
   async function apply() {
     if (!data) return;
-    const count = await applyChanges(changes, data.rows);
+    const count = await saving.apply(changes, data.rows);
+    if (count === null) return;
     setMessage(tp("plan.adapt.applied", count));
     setVersion((v) => v + 1);
     onApplied();
@@ -178,7 +185,8 @@ export function MissedCard({ today, onApplied }: { today: string; onApplied: () 
   async function moveTo(change: AdaptChange, toDate: string) {
     const chosen = chosenMoveChange(change.id, change.date, toDate, options);
     if (!data || !chosen) return;
-    const count = await applyChanges([chosen], data.rows);
+    const count = await saving.apply([chosen], data.rows);
+    if (count === null) return;
     setMessage(tp("plan.adapt.applied", count));
     setVersion((v) => v + 1);
     onApplied();
@@ -196,8 +204,9 @@ export function MissedCard({ today, onApplied }: { today: string; onApplied: () 
       <SectionTitle>{t("plan.adapt.missedTitle")}</SectionTitle>
       <p className="max-w-prose text-md text-muted">{t("plan.adapt.missedLead")}</p>
       <ChangeList changes={changes} rows={data?.rows ?? []} />
+      {saving.error}
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => void apply()}>{t("plan.adapt.apply")}</Button>
+        <Button onClick={() => void apply()} disabled={saving.busy}>{t("plan.adapt.apply")}</Button>
       </div>
       {options.length > 0
         ? changes
@@ -253,6 +262,7 @@ export function BreakReturnCard({ today, onApplied, onVisible }: { today: string
   const [data, setData] = useState<{ rows: PlanDayRow[]; activeDates: string[] } | null>(null);
   const [hidden, setHidden] = useState(false);
   const [version, setVersion] = useState(0);
+  const saving = useApplyChanges(() => setVersion((v) => v + 1));
 
   useEffect(() => {
     let alive = true;
@@ -281,7 +291,7 @@ export function BreakReturnCard({ today, onApplied, onVisible }: { today: string
 
   async function apply() {
     if (!data || !proposal) return;
-    await applyChanges(proposal.changes, data.rows);
+    if ((await saving.apply(proposal.changes, data.rows)) === null) return;
     setVersion((v) => v + 1);
     onApplied();
   }
@@ -300,8 +310,9 @@ export function BreakReturnCard({ today, onApplied, onVisible }: { today: string
       <SectionTitle>{t("plan.adapt.breakTitle")}</SectionTitle>
       <p className="max-w-prose text-md text-muted">{t("plan.adapt.breakLead", { days: tp("plan.adapt.breakDays", proposal.skippedDays) })}</p>
       <ChangeList changes={proposal.changes.filter((c) => c.action !== "keep")} rows={data.rows} />
+      {saving.error}
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => void apply()}>{t("plan.adapt.apply")}</Button>
+        <Button onClick={() => void apply()} disabled={saving.busy}>{t("plan.adapt.apply")}</Button>
         <Button variant="ghost" onClick={dismiss}>
           {t("plan.adapt.breakDismiss")}
         </Button>
@@ -330,6 +341,7 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
   const [data, setData] = useState<{ rows: PlanDayRow[]; runs: ExecutedDay[] } | null>(null);
   const [hidden, setHidden] = useState(true);
   const [version, setVersion] = useState(0);
+  const saving = useApplyChanges(() => setVersion((v) => v + 1));
 
   useEffect(() => {
     let alive = true;
@@ -363,7 +375,7 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
   }
 
   async function apply() {
-    await applyChanges(changes, data?.rows ?? []);
+    if ((await saving.apply(changes, data?.rows ?? [])) === null) return;
     setVersion((v) => v + 1);
     onApplied();
   }
@@ -373,6 +385,7 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
       <SectionTitle>{t("plan.adapt.adherence.title")}</SectionTitle>
       <p className="max-w-prose text-md text-muted">{t(info ? "plan.adapt.adherence.repeat" : "plan.adapt.adherence.reduce")}</p>
       {info ? null : <ChangeList changes={changes} rows={data.rows} />}
+      {saving.error}
       <div className="flex flex-wrap gap-3">
         {info ? (
           <Button variant="secondary" onClick={dismiss}>
@@ -380,7 +393,7 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
           </Button>
         ) : (
           <>
-            <Button onClick={() => void apply()}>{t("plan.adapt.apply")}</Button>
+            <Button onClick={() => void apply()} disabled={saving.busy}>{t("plan.adapt.apply")}</Button>
             <Button variant="ghost" onClick={dismiss}>
               {t("plan.adapt.adherence.dismiss")}
             </Button>

@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { KeyValueStore } from "@wydolni/data";
-import { athleteStore, listCoachAthletes, type CoachAthleteLink } from "@wydolni/data/coach-athletes";
+import { athleteStore, listCoachAthletes, type AthleteStore, type CoachAthleteLink } from "@wydolni/data/coach-athletes";
 import type { WydolniClient } from "@wydolni/data/supabase";
 import { browserClient } from "@/lib/supabase/client";
 
@@ -55,7 +54,7 @@ export type AthleteAccess =
   | { kind: "signed-out" }
   | { kind: "no-access" }
   | { kind: "error" }
-  | { kind: "ok"; coachId: string; link: CoachAthleteLink; client: WydolniClient; store: KeyValueStore };
+  | { kind: "ok"; coachId: string; link: CoachAthleteLink; client: WydolniClient; store: AthleteStore };
 
 /** One linked athlete: the link (what is shared) and a read-only store over their rows. */
 export function useAthleteAccess(athleteId: string): { access: AthleteAccess; reload: () => void } {

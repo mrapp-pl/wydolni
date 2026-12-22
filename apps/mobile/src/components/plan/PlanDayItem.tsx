@@ -72,15 +72,18 @@ export function PlanDayItem({
     if (!chosen || chosen.action !== "move") return;
     const date = chosen.toDate;
     const from = row.day;
-    const result = await attempt(() => repos.plan.update(row.id, { day: date }));
+    const result = await attempt(() => repos.plan.update(row.id, { day: date }, row));
     setMoveError(!result.ok);
-    if (!result.ok) return;
+    if (!result.ok) {
+      onChanged(); // the day may have changed meanwhile (e.g. a coach moved it): show the current one
+      return;
+    }
     setPicking(false);
     toast.show({
       message: t("plan.adapt.moved", { day: dayLabel(date) }),
       undoLabel: t("common.undo"),
       onUndo: () => {
-        void attempt(() => repos.plan.update(row.id, { day: from })).then((undone) => {
+        void attempt(() => repos.plan.update(row.id, { day: from }, result.value)).then((undone) => {
           if (undone.ok) toast.show({ message: t("plan.adapt.movedUndone") });
           onChanged();
         });
