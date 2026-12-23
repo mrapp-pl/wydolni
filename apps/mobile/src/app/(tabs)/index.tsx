@@ -119,6 +119,9 @@ export default function TodayScreen() {
     );
   }
   const todays = data.days.filter((d) => d.day === today);
+  // A still-planned run today (race days and finished or skipped days are not judged), as on the web Today card.
+  const plannedRow = todays.find((d) => d.status === "planned" && d.catalog_unit_id !== null);
+  const plannedToday = plannedRow ? { kind: "run" as const, unit: catalogCodeFromId(plannedRow.catalog_unit_id) } : null;
   const doneToday = data.executed.find((e) => e.date === today);
   const tomorrow = updatedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(updatedAt))) : null;
   const icsCandidates = todays.filter((d) => !isRaceDay(d) && !doneToday);
@@ -266,7 +269,7 @@ export default function TodayScreen() {
       </View>
       {firstRun ? <FirstRunCard userType={mode} onDismiss={() => setFirstRunSkipped(true)} /> : null}
       {/* Order by moment (ux-kierunek §5.1, #2160, as on the web home #925): state, plan, food, then the rest. */}
-      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)} /> : null}
+      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)} plannedToday={plannedToday} /> : null}
       {/* Lifestyle mode: the meal is the primary action (decision 70), so food comes before the plan. */}
       {mode === "lifestyle" ? foodBlock : planBlock}
       {mode === "lifestyle" ? planBlock : foodBlock}

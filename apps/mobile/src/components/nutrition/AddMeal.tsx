@@ -11,7 +11,7 @@ import { fitsOwnFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealTimeFieldState, usualMealTime } from "@wydolni/core/meal-time";
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { type AmountUnit, amountUnits, scaleFood } from "@wydolni/core/meals";
-import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
+import { portionChips, portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { isBarcode } from "@wydolni/core/off";
 import { isFrequentFood, rankFoodResults } from "@wydolni/core/food-search-rank";
 import { filterFoods, MEAL_TYPES, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
@@ -172,6 +172,7 @@ export function AddMeal({
   const generic = q.length >= 2 && !isBarcode(q) ? searchGenericFoods(q, ownNames) : [];
   const favorites = data.foods.filter((f) => data.favorites.has(f.id));
   const usualRange = picked?.kind === "food" ? rangeFor(data.portions, picked.food.id, "g") : undefined;
+  const usualChips = picked?.kind === "food" ? portionChips(data.portions, picked.food.id, "g") : [];
   const a = readNumber(amount, 0.1, 5000);
   const entry = picked?.kind === "food" && a !== null && !Number.isNaN(a) ? foodEntry(picked.food, a, unit) : null;
   const offPreview =
@@ -379,6 +380,11 @@ export function AddMeal({
           entry={entry}
           offPreview={offPreview}
           usualRange={usualRange}
+          usualChips={usualChips}
+          onUsualChip={(g) => {
+            setUnit("g");
+            setAmount(String(g));
+          }}
           sizes={sizes}
           amountError={bad(amount, 0.1, 5000, true)}
           saving={saving}

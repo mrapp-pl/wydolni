@@ -49,7 +49,7 @@ describe("week summary print", () => {
 });
 
 describe("carbs by day type (#2241)", () => {
-  const current = { fuel: [], observations: [], carbsByDayType: { hardDays: 2, otherDays: 3, hardGPerKg: 5.8, otherGPerKg: 3.9 } } as unknown as WeekSummaryResult;
+  const current = { fuel: [], strengthFuel: [], observations: [], carbsByDayType: { hardDays: 2, otherDays: 3, hardGPerKg: 5.8, otherGPerKg: 3.9 } } as unknown as WeekSummaryResult;
   const text = "5,8 g/kg w dni mocnych treningów, 3,9 g/kg w pozostałe (2 i 3 dni";
   it("is shown on the user's own card", () => {
     expect(renderToStaticMarkup(<WeekSummaryFull s={summary} current={current} own />)).toContain(text);
