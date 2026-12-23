@@ -100,8 +100,10 @@ function readOnly<T extends BaseRow>(table: string, inner: Collection<T>): Colle
     get: (id) => inner.get(id),
     exportAll: () => inner.exportAll(),
     insert: () => readOnlyError(table),
+    insertMany: () => readOnlyError(table),
     update: () => readOnlyError(table),
     remove: () => readOnlyError(table),
+    removeIn: () => readOnlyError(table),
     clear: () => readOnlyError(table),
   };
 }
@@ -123,8 +125,10 @@ function linkedProfile<T extends BaseRow>(client: WydolniClient, athleteId: stri
     get: async (id) => (await read()).find((row) => row.id === id) ?? null,
     exportAll: read,
     insert: () => readOnlyError("profiles"),
+    insertMany: () => readOnlyError("profiles"),
     update: () => readOnlyError("profiles"),
     remove: () => readOnlyError("profiles"),
+    removeIn: () => readOnlyError("profiles"),
     clear: () => readOnlyError("profiles"),
   };
 }

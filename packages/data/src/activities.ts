@@ -124,6 +124,7 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
     get: (id: string) => activities.get(id),
 
     async getStream(activityId: string): Promise<ActivityStreamRow | null> {
+      // Filtered by the database: reading every stream to find one is tens of megabytes for a long history.
       return (await streams.listIn("activity_id", [activityId]))[0] ?? null;
     },
 
@@ -221,9 +222,13 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
 
     /** Usuwa aktywność razem z jej strumieniem. */
     async remove(id: string): Promise<void> {
-      const own = await streams.listIn("activity_id", [id]);
-      for (const s of own) await streams.remove(s.id);
-      await activities.remove(id);
+      await repo.removeMany([id]);
+    },
+
+    /** Usuwa wiele aktywności naraz (cofnięcie importu całej historii), razem ze strumieniami. */
+    async removeMany(ids: readonly string[]): Promise<void> {
+      await streams.removeIn("activity_id", ids);
+      await activities.removeIn("id", ids);
     },
 
     /**
