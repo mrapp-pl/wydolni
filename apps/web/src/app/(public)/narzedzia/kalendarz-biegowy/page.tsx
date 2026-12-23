@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { ToolSpace } from "@/components/calc/ToolSpace";
 import { YearCalendarTool } from "@/components/calc/YearCalendarTool";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
 import { Card } from "@/components/ui/Card";
@@ -34,7 +35,7 @@ export default function YearCalendarPage() {
       <PageHeader title={t("calc.yearCalendar.title")} lead={t("calc.yearCalendar.lead")} />
       <Card>
         {/* Rok liczymy z dzisiejszej daty w przeglądarce, więc narzędzie jest za Suspense (bez zamrożenia roku w buildzie). */}
-        <Suspense>
+        <Suspense fallback={<ToolSpace size="yearCalendar" />}>
           <YearCalendarTool />
         </Suspense>
       </Card>
