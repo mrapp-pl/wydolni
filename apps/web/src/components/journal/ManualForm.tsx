@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { parseDecimal, parseManualDuration, parseWholeNumber } from "@wydolni/core/activity-format";
 import { todayLocal } from "@wydolni/core/calendar";
 import { isFormDirty } from "@wydolni/core/form-dirty";
-import { warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
+import { isRunLike, warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
 import { suggestShoeId } from "@wydolni/data/shoes";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -55,7 +55,11 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
   const { shoes, history } = useJournalShoes(repo);
   // Para podpowiadana wg sportu i jednostki, dopóki biegacz sam jej nie wybierze.
   const [pickedShoe, setPickedShoe] = useState<{ id: string | null } | null>(null);
-  const shoeId = pickedShoe
+  // Catalogue units and shoes belong to runs, walks and hikes; a ride must not add its kilometres to a pair of shoes.
+  const onFoot = isRunLike(values.sport);
+  const shoeId = !onFoot
+    ? null
+    : pickedShoe
     ? pickedShoe.id
     : shoes
       ? suggestShoeId(shoes, history, { sport: values.sport, catalog_unit_code: values.unit || null })
@@ -79,6 +83,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(values.date)) next.date = t("journal.manual.errors.date");
     else if (values.date > todayLocal()) next.date = t("journal.manual.errors.future");
     else if (!startedAt) next.time = t("journal.manual.errors.time");
+    else if (values.time && Date.parse(startedAt) > Date.now()) next.time = t("journal.manual.errors.futureTime");
     const km = values.distance.trim() ? parseDecimal(values.distance) : null;
     if (values.distance.trim() && (km === null || km <= 0 || km > 1000)) next.distance = t("journal.manual.errors.distance");
     const parsed = values.duration.trim() ? parseManualDuration(values.duration) : null;
@@ -113,7 +118,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
         avg_hr: hr ?? null,
         rpe: rpe ?? null,
         notes: values.notes.trim() || null,
-        catalog_unit_code: values.unit || null,
+        catalog_unit_code: onFoot ? values.unit || null : null,
         shoe_id: shoeId,
       });
     } catch {
@@ -182,10 +187,12 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
                 onChange={(v) => setValues((s) => ({ ...s, rpe: v === null ? "" : String(v) }))}
               />
             </div>
-            <SelectField label={t("journal.manual.unitLabel")} value={values.unit} onChange={set("unit")} className="sm:col-span-2">
-              <CatalogUnitOptions />
-            </SelectField>
-            {shoes ? (
+            {onFoot ? (
+              <SelectField label={t("journal.manual.unitLabel")} value={values.unit} onChange={set("unit")} className="sm:col-span-2">
+                <CatalogUnitOptions />
+              </SelectField>
+            ) : null}
+            {shoes && onFoot ? (
               <ShoeSelect shoes={shoes} value={shoeId} onChange={(id) => setPickedShoe({ id })} hint className="sm:col-span-2" />
             ) : null}
             <TextAreaField label={t("journal.manual.notes")} value={values.notes} onChange={set("notes")} className="sm:col-span-2" maxLength={2000} />
