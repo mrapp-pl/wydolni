@@ -644,7 +644,10 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
 
     async saveSettings(input: SettingsInput): Promise<NutritionSettings> {
       const current = (await settings.list(mine))[0];
-      return current ? settings.update(current.id, input) : settings.insert({ user_id: LOCAL_USER_ID, ...input });
+      // The profile is the source of truth; the copy here is what a coach with access to the diet reads.
+      const body = await this.profileBody();
+      const values = { ...input, birth_year: body?.birth_year ?? input.birth_year, height_cm: body?.height_cm ?? input.height_cm };
+      return current ? settings.update(current.id, values) : settings.insert({ user_id: LOCAL_USER_ID, ...values });
     },
 
     async getDay(day: string): Promise<NutritionDay | null> {

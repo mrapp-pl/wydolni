@@ -195,6 +195,12 @@ export interface ExecutedRun {
   /** RPE 1–10 and catalog unit code of the logged run (for the easy-run effort observation) */
   rpe?: number | null;
   unitCode?: string | null;
+  /** `treadmill` and `trail_run` are left out where pace against heart rate is compared */
+  sport?: string;
+  /** average heart rate of the run, bpm (for the aerobic efficiency trend) */
+  avgHr?: number | null;
+  /** average cadence, steps per minute (for the easy-run cadence trend) */
+  avgCadence?: number | null;
 }
 
 const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
@@ -308,7 +314,7 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
         (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && RUN_SPORTS.has(a.sport),
       );
       return rows
-        .map((a) => ({ date: a.local_date, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, source: a.source ?? null, rpe: a.rpe ?? null, unitCode: a.catalog_unit_code ?? null }))
+        .map((a) => ({ date: a.local_date, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, source: a.source ?? null, rpe: a.rpe ?? null, unitCode: a.catalog_unit_code ?? null, sport: a.sport, avgHr: a.avg_hr ?? null, avgCadence: a.avg_cadence ?? null }))
         .sort((a, b) => a.date.localeCompare(b.date));
     },
 
