@@ -77,3 +77,26 @@ export function copyWeekForward<D extends CoachWeekDay>(days: readonly D[], date
   const copies = sources.map((source) => ({ source, day: addDays(source.day, 7) })).filter((c) => c.day >= today && !taken.has(c.day));
   return { copies, skipped: sources.length - copies.length };
 }
+
+export interface SessionRun {
+  id: string;
+  day: string;
+  km: number;
+  /** The planned session the athlete linked this run to. */
+  sessionId: string | null;
+}
+
+/**
+ * What was run for each planned session: the runs linked to it, also from another day, and the runs of its day that are
+ * not linked to a different session. `runId` = the longest one, where the coach reads how it went.
+ */
+export function runsOfSessions(sessions: readonly { id: string; day: string }[], runs: readonly SessionRun[]): Map<string, { km: number; runId: string }> {
+  const known = new Set(sessions.map((s) => s.id));
+  const out = new Map<string, { km: number; runId: string }>();
+  for (const { id, day } of sessions) {
+    const own = runs.filter((r) => (r.sessionId !== null && known.has(r.sessionId) ? r.sessionId === id : r.day === day));
+    const longest = own.reduce<SessionRun | null>((best, r) => (best && best.km >= r.km ? best : r), null);
+    if (longest) out.set(id, { km: own.reduce((sum, r) => sum + r.km, 0), runId: longest.id });
+  }
+  return out;
+}
