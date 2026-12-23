@@ -423,7 +423,8 @@ export function supabaseCollection<T extends BaseRow>(
         if (spec.owner === "id") return seen.map((row) => row.id);
         const userId = await uid();
         const gone = new Set<string>();
-        for (const part of chunks(seen, FILTER_CHUNK)) {
+        // Half of the usual number of ids: the address also carries the versions, up to one per row.
+        for (const part of chunks(seen, FILTER_CHUNK / 2)) {
           // A row changed since has a newer `updated_at` than any in the list, so the version check and the delete are one statement.
           const versions = [...new Set(part.map((row) => row.updated_at))];
           const { data, error } = await db
