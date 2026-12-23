@@ -36,6 +36,9 @@ export const minutesShort = (seconds: number) => `${totalMinutes(seconds)}′`;
 
 export const dayLabel = (date: string) => `${weekdayShort(date)} ${dayMonth(date)}`;
 
+/** "28 grudnia – 3 stycznia" or, within one month, "14–20 grudnia" */
+export const daySpan = (from: string, to: string) => (from.slice(0, 7) === to.slice(0, 7) ? `${day(from)}–${dayMonth(to)}` : `${dayMonth(from)} – ${dayMonth(to)}`);
+
 /** "2.11" */
 export const shortDate = dayDotMonth;
 

@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Exercise history on the athlete card (#2023), local mode: session A is ticked, session B (a copy with the same
 // exercise) shows the "Historia" toggle with a trend, a text list and the suggested load. Screenshots light/dark/390

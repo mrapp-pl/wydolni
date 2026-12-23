@@ -16,8 +16,8 @@ export const plRaces = {
   status: {
     planned: "Zaplanowany",
     finished: "Ukończony",
-    dns: "Nie wystartowałem",
-    dnf: "Nie ukończyłem",
+    dns: "Bez startu",
+    dnf: "Nieukończony",
   },
   form: {
     titleNew: "Nowy start",
@@ -375,7 +375,7 @@ export const plRaces = {
   after: {
     title: "Po starcie",
     activity: "Z dziennika: {title}, {km} km, {time}",
-    noActivity: "Nie znalazłem w dzienniku biegu z dnia startu. Zaimportuj plik z zegarka, a porównam splity z planem.",
+    noActivity: "W dzienniku nie ma biegu z dnia startu. Zaimportuj plik z zegarka, a porównam splity z planem.",
     openActivity: "Otwórz trening",
     useTime: "Wpisz czas z zegarka: {time}",
     splits: "Splity: plan i wykonanie",

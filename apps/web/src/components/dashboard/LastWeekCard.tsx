@@ -21,7 +21,7 @@ const signed = (n: number, digits = 1) => (n > 0 ? `+${fmt(n, digits)}` : n < 0 
  * „Ostatni tydzień” (pon.–śr.): liczby poprzedniego tygodnia na tle planu i tygodnia wcześniej, seria tygodni,
  * regeneracja na tle norm osobistych (tylko po zgodzie) i jedna wskazówka z prostych reguł — bez AI.
  */
-export function LastWeekCard({ view }: { view: LastWeekView }) {
+export function LastWeekCard({ view, showHint = true }: { view: LastWeekView; /** off when today's readiness speaks (core `todayAdvice`) */ showHint?: boolean }) {
   const { recap, streak, recovery, weightChangeKg } = view;
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const card = weekShareCard(recap, streak);
@@ -130,7 +130,7 @@ export function LastWeekCard({ view }: { view: LastWeekView }) {
           </div>
         </details>
       ) : null}
-      {hint ? (
+      {hint && showHint ? (
         <p className="flex items-start gap-2 text-sm text-ink">
           <Icon name="info" size={18} className="mt-0.5 shrink-0 text-muted" />
           {hint}

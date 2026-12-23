@@ -46,10 +46,10 @@ afterEach(() => {
 });
 
 describe("DayForm for a coach", () => {
-  async function open(onSave: (v: DayFormValue) => Promise<DayFormOutcome>, zonesShared = true, who = athlete) {
+  async function open(onSave: (v: DayFormValue, another: boolean) => Promise<DayFormOutcome>, zonesShared = true, who = athlete, freeDays?: (day: string) => string[]) {
     await act(async () =>
       createRoot(host).render(
-        <DayForm isNew initial={{ day: "2026-12-22" }} coach={{ today: "2026-12-22", athlete: who, zonesShared }} currentText="Bieg 12 km" onSave={onSave} onCancel={() => {}} />,
+        <DayForm isNew initial={{ day: "2026-12-22" }} coach={{ today: "2026-12-22", athlete: who, zonesShared, freeDays }} currentText="Bieg 12 km" onSave={onSave} onCancel={() => {}} />,
       ),
     );
   }
@@ -75,14 +75,35 @@ describe("DayForm for a coach", () => {
   });
 
   it("saves time instead of distance, date and own description", async () => {
-    const onSave = vi.fn<(v: DayFormValue) => Promise<DayFormOutcome>>(async () => "saved");
+    const onSave = vi.fn<(v: DayFormValue, another: boolean) => Promise<DayFormOutcome>>(async () => "saved");
     await open(onSave);
     await act(async () => [...host.querySelectorAll<HTMLElement>("button, input[type=radio], [role=radio]")].find((b) => (b.textContent || b.closest("label")?.textContent) === "Czas")!.click());
     await type(field("Minuty"), "45");
     await type(field("Dzień"), "2026-12-24");
     await type(field("Opis treningu"), " 3×10 min ");
     await submit();
-    expect(onSave).toHaveBeenCalledWith({ workout: { unit: "E1", kind: "min", amount: "45" }, note: "", day: "2026-12-24", description: "3×10 min" });
+    expect(onSave).toHaveBeenCalledWith({ workout: { unit: "E1", kind: "min", amount: "45" }, note: "", day: "2026-12-24", description: "3×10 min" }, true);
+  });
+
+  it("typing sessions one after another: focus on the unit, then the distance; Enter asks for the next one", async () => {
+    const onSave = vi.fn<(v: DayFormValue, another: boolean) => Promise<DayFormOutcome>>(async () => "saved");
+    await open(onSave);
+    expect(document.activeElement).toBe(field("Jednostka"));
+    const stops = [...host.querySelectorAll("select, input, textarea, button")];
+    expect(stops.indexOf(field("Kilometry"))).toBe(stops.indexOf(field("Jednostka")) + 1);
+    await type(field("Kilometry"), "9");
+    await act(async () => button("Zapisz i zamknij").click());
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ day: "2026-12-22" }), false);
+    await submit();
+    expect(onSave).toHaveBeenLastCalledWith(expect.anything(), true);
+  });
+
+  it("free days of the week are one tap away", async () => {
+    await open(async () => "saved", true, athlete, () => ["2026-12-23", "2026-12-26"]);
+    const chips = [...host.querySelectorAll<HTMLElement>('[role="group"][aria-label="Wolne dni tego tygodnia"] button')];
+    expect(chips.map((c) => c.textContent)).toEqual(["wt. 22", "śr. 23", "sob. 26"]);
+    await act(async () => chips[2]!.click());
+    expect(field("Dzień").value).toBe("2026-12-26");
   });
 
   it("a day changed meanwhile: the form stays with the typed values and shows the current version", async () => {

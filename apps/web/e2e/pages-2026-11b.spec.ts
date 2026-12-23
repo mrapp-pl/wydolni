@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // /dla-klubow oraz kalkulatory „Czas netto a brutto” i „Tempo na krótkich dystansach”.
 // Bez logowania, sieci i sekretów. Telefon (375 px) i desktop (1280 px).

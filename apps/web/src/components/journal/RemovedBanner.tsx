@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
+import type { PlanLinks } from "@wydolni/data/plan-link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -10,7 +11,7 @@ import { takeRemoved } from "./removed-activity";
 type Pending = NonNullable<ReturnType<typeof takeRemoved>>;
 
 /** "Workout deleted — Undo" on the journal list after deleting from the detail page; a live region for the window. */
-export function RemovedBanner({ repo, onRestored }: { repo: Pick<ActivitiesRepo, "restore">; onRestored: () => void }) {
+export function RemovedBanner({ repo, links, onRestored }: { repo: Pick<ActivitiesRepo, "restore">; links?: Pick<PlanLinks, "restore">; onRestored: () => void }) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -29,6 +30,7 @@ export function RemovedBanner({ repo, onRestored }: { repo: Pick<ActivitiesRepo,
     setPending(null);
     try {
       await repo.restore(activity, stream);
+      await links?.restore(activity).catch(() => undefined);
       setMessage(t("journal.detail.removedRestored"));
       onRestored();
     } catch {

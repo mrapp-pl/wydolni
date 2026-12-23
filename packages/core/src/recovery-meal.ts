@@ -27,6 +27,7 @@ export interface RecoverySession {
   distanceKm?: number | null;
   /** perceived effort 1–10 */
   rpe?: number | null;
+  sport?: string;
 }
 
 export interface RecoveryMeal {
@@ -107,6 +108,8 @@ function nutrient(values: Array<number | null>, targetG: number): RecoveryNutrie
 export interface RecoveryWindow<T extends RecoverySession = RecoverySession> {
   /** the block's longest long or hard session */
   session: T;
+  /** the block's sessions as the user did them, in time order: a run and the weights right after it are two parts */
+  parts: RecoveryPart<T>[];
   startMin: number;
   /** when the block ended = when the window opens; can pass 1440 */
   sessionEndMin: number;
@@ -114,6 +117,34 @@ export interface RecoveryWindow<T extends RecoverySession = RecoverySession> {
   windowEndMin: number;
   /** `windowEndMin` cut at 24:00 for the day's timeline; null when the block itself ended at or after midnight */
   shownEndMin: number | null;
+}
+
+/** One training inside a block; two records of the same training (or a run split in two) are one part. */
+export interface RecoveryPart<T extends RecoverySession = RecoverySession> {
+  session: T;
+  startMin: number;
+  endMin: number;
+}
+
+/**
+ * Another sport starts a new part, unless it mostly overlaps the previous one (the same training saved twice under two
+ * sports). Start times are whole minutes, so a small overlap between back-to-back sessions is normal.
+ */
+function blockParts<T extends RecoverySession>(sessions: readonly T[]): RecoveryPart<T>[] {
+  const parts: RecoveryPart<T>[] = [];
+  for (const s of sessions) {
+    const endMin = s.startMin + s.durationMin;
+    const last = parts.at(-1);
+    const overlap = last ? Math.min(last.endMin, endMin) - s.startMin : 0;
+    if (last && (last.session.sport === s.sport || overlap > Math.min(s.durationMin, last.endMin - last.startMin) / 2)) {
+      if (s.durationMin > last.session.durationMin) last.session = s;
+      last.endMin = Math.max(last.endMin, endMin);
+    } else {
+      const startMin = last ? Math.max(s.startMin, last.endMin) : s.startMin;
+      parts.push({ session: s, startMin, endMin: Math.max(startMin, endMin) });
+    }
+  }
+  return parts;
 }
 
 /** Windows of a day's long and hard sessions in time order, each with its own start — the one rule for the recovery note and the timeline. */
@@ -132,7 +163,7 @@ export function recoveryWindows<T extends RecoverySession>(sessions: readonly T[
     const session = b.sessions.filter(isLongOrHardSession).reduce<T | null>((best, s) => (best && best.durationMin >= s.durationMin ? best : s), null);
     if (!session) return [];
     const windowEndMin = Math.min(b.endMin + RECOVERY_MEAL.windowMin, blocks[i + 1]?.startMin ?? Infinity);
-    return [{ session, startMin: b.startMin, sessionEndMin: b.endMin, windowEndMin, shownEndMin: b.endMin >= 1440 ? null : Math.min(windowEndMin, 1440) }];
+    return [{ session, parts: blockParts(b.sessions), startMin: b.startMin, sessionEndMin: b.endMin, windowEndMin, shownEndMin: b.endMin >= 1440 ? null : Math.min(windowEndMin, 1440) }];
   });
 }
 

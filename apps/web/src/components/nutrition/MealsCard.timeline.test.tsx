@@ -70,7 +70,8 @@ describe("MealsCard timeline view", () => {
   });
 
   it("places a hard session between the meals and marks the meal eaten after it in words", async () => {
-    const window = { session: { sport: "run", startIso: "2026-12-08T14:30:00Z", startMin: 930, durationMin: 90 }, startMin: 930, sessionEndMin: 1020, windowEndMin: 1260, shownEndMin: 1260 };
+    const session = { sport: "run", startIso: "2026-12-08T14:30:00Z", startMin: 930, durationMin: 90 };
+    const window = { session, parts: [{ session, startMin: 930, endMin: 1020 }], startMin: 930, sessionEndMin: 1020, windowEndMin: 1260, shownEndMin: 1260 };
     const host = await mount({ ...model, training: { windows: [window], preSession: null } } as unknown as DayModel);
     const radio = [...host.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find((r) => r.value === "timeline")!;
     await act(async () => void radio.click());

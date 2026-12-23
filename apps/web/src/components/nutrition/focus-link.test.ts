@@ -12,10 +12,10 @@ describe("meal focus link", () => {
     expect(MEAL_FOCUS_HREF).toBe("/app/zywienie?focus=meal");
   });
 
-  it("the Today quick action uses it and the nutrition screen reads it", () => {
-    const today = readFileSync(new URL("../dashboard/DashboardScreen.tsx", import.meta.url), "utf8");
+  it("the Today meal action uses it and the nutrition screen reads it", () => {
+    const today = readFileSync(new URL("../dashboard/TodayActions.tsx", import.meta.url), "utf8");
     const nutrition = readFileSync(new URL("./NutritionScreen.tsx", import.meta.url), "utf8");
-    expect(today).toContain("href={MEAL_FOCUS_HREF}");
+    expect(today).toContain("meal: MEAL_FOCUS_HREF");
     expect(nutrition).toContain("wantsMealFocus(params.get(\"focus\"))");
   });
 });
