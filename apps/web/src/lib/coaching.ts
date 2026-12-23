@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { isStrengthOn } from "@wydolni/core/app-modules";
 import { accountFact } from "@wydolni/data/account-fact";
 import { hasActiveAthletes } from "@wydolni/data/coach-athletes";
-import { hasPlanCoach, hasProgramFromCoach } from "@wydolni/data/coach-program";
+import { hasCoach, hasPlanCoach, hasProgramFromCoach } from "@wydolni/data/coach-program";
 import { useModules } from "./modules";
 import { browserClient } from "./supabase/client";
 
@@ -15,6 +15,7 @@ import { browserClient } from "./supabase/client";
 const coachesAnyone = accountFact(browserClient, hasActiveAthletes);
 const programFromCoach = accountFact(browserClient, hasProgramFromCoach);
 const planCoach = accountFact(browserClient, hasPlanCoach);
+const anyCoach = accountFact(browserClient, hasCoach);
 
 /** null = not answered yet. */
 function useFactOrPending(check: () => Promise<boolean>): boolean | null {
@@ -56,6 +57,11 @@ export function useProgramFromCoach(): boolean {
 /** True when an active coach may write this account's running plan (false without an account). */
 export function usePlanCoach(): boolean {
   return useFact(planCoach);
+}
+
+/** True when someone coaches this account (at least one active link as athlete; false without an account). */
+export function useHasCoach(): boolean {
+  return useFact(anyCoach);
 }
 
 /** Is strength training part of this user's app: the module they chose, or a plan their coach wrote for them? */
