@@ -68,12 +68,16 @@ export function createPlanLinks(store: KeyValueStore, options: CollectionOptions
     return saved;
   }
 
-  /** The session goes back to "planned" unless another run is linked to it or was done that day. */
-  async function untick(sessionId: string, activityId: string): Promise<void> {
-    const row = (await plan.all()).find((d) => d.id === sessionId);
-    if (row?.status !== "done") return;
-    const covered = (await runs()).some((a) => a.id !== activityId && (a.plan_day_id === row.id || (!a.plan_day_id && a.local_date === row.day)));
-    if (!covered) await plan.setStatus(row.id, "planned");
+  /** The sessions of these runs go back to "planned", unless another run is linked to them or was done that day. */
+  async function untick(links: readonly { id: string; plan_day_id: string }[]): Promise<void> {
+    if (links.length === 0) return;
+    const leaving = new Set(links.map((l) => l.id));
+    const sessions = new Set(links.map((l) => l.plan_day_id));
+    const [rows, staying] = await Promise.all([plan.all(), runs().then((all) => all.filter((a) => !leaving.has(a.id)))]);
+    for (const row of rows) {
+      if (!sessions.has(row.id) || row.status !== "done") continue;
+      if (!staying.some((a) => a.plan_day_id === row.id || (!a.plan_day_id && a.local_date === row.day))) await plan.setStatus(row.id, "planned");
+    }
   }
 
   return {
@@ -115,22 +119,29 @@ export function createPlanLinks(store: KeyValueStore, options: CollectionOptions
 
     /**
      * Same-day links for a whole batch import: how many runs were linked, and which of them ticked their session (for the
-     * undo — a session the runner had ticked before stays ticked).
+     * undo — a session the runner had ticked before stays ticked). When the connection is lost on the way, it returns
+     * what was done until then.
      */
-    async afterBatch(ids: readonly string[]): Promise<{ linked: number; ticked: Pick<ActivityRow, "id" | "plan_day_id">[] }> {
+    async afterBatch(ids: readonly string[]): Promise<{ linked: number; ticked: { id: string; plan_day_id: string }[] }> {
       const added = new Set(ids);
       const [all, rows] = await Promise.all([runs(), plan.all()]);
       const fresh = all.filter((a) => added.has(a.id) && canLinkToPlan(a) && !a.plan_day_id);
       const taken = new Set(all.flatMap((a) => (a.plan_day_id ? [a.plan_day_id] : [])));
       const byId = new Map(rows.map((r) => [r.id, r]));
       const hits = matchRunsToPlan(fresh.map(toMatchRun), rows.map(toMatchDay), taken);
-      const out: Pick<ActivityRow, "id" | "plan_day_id">[] = [];
+      const out: { id: string; plan_day_id: string }[] = [];
+      let linked = 0;
       for (const [runId, session] of hits) {
         const row = byId.get(session.id)!;
-        await link(runId, row);
+        try {
+          await link(runId, row);
+        } catch {
+          break;
+        }
+        linked++;
         if (!ticked(row)) out.push({ id: runId, plan_day_id: row.id });
       }
-      return { linked: hits.size, ticked: out };
+      return { linked, ticked: out };
     },
 
     /**
@@ -140,19 +151,19 @@ export function createPlanLinks(store: KeyValueStore, options: CollectionOptions
     async change(run: LinkableRun, row: Pick<PlanDayRow, "id" | "status"> | null, keepTick = false): Promise<ActivityRow> {
       const before = run.plan_day_id;
       const saved = row ? await link(run.id, row) : await activities.update(run.id, { plan_day_id: null });
-      if (before && before !== row?.id && !keepTick) await untick(before, run.id);
+      if (before && before !== row?.id && !keepTick) await untick([{ id: run.id, plan_day_id: before }]);
       return saved;
     },
 
-    /** Before deleting a run (or undoing an import): its session is planned again. */
-    async release(run: Pick<ActivityRow, "id" | "plan_day_id">): Promise<void> {
-      if (run.plan_day_id) await untick(run.plan_day_id, run.id);
+    /** Together with deleting runs (or undoing an import): their sessions are planned again. */
+    async release(deleted: readonly Pick<ActivityRow, "id" | "plan_day_id">[]): Promise<void> {
+      await untick(deleted.flatMap((a) => (a.plan_day_id ? [{ id: a.id, plan_day_id: a.plan_day_id }] : [])));
     },
 
     /** One of two copies of the same run was deleted: the kept one takes over its link. */
     async handOver(dropped: Pick<ActivityRow, "id" | "plan_day_id">, kept: LinkableRun): Promise<void> {
       if (!dropped.plan_day_id) return;
-      if (kept.plan_day_id || !canLinkToPlan(kept)) await untick(dropped.plan_day_id, dropped.id);
+      if (kept.plan_day_id || !canLinkToPlan(kept)) await untick([{ id: dropped.id, plan_day_id: dropped.plan_day_id }]);
       else await activities.update(kept.id, { plan_day_id: dropped.plan_day_id });
     },
 

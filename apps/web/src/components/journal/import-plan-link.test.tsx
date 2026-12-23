@@ -22,18 +22,26 @@ function gpx(start: string): string {
   return `<gpx version="1.1"><trk><type>running</type><trkseg>${points.join("")}</trkseg></trk></gpx>`;
 }
 
-async function importFiles(...starts: string[]) {
+async function start(starts: string[]) {
   const host = document.createElement("div");
   document.body.append(host);
-  await act(async () => createRoot(host).render(<ImportCard repo={repo} onImported={() => {}} />));
+  const root = createRoot(host);
+  await act(async () => root.render(<ImportCard repo={repo} onImported={() => {}} />));
   const input = host.querySelector('[data-testid="journal-file-input"]') as HTMLInputElement;
   Object.defineProperty(input, "files", { value: starts.map((s, i) => new File([gpx(s)], `${i}.gpx`)), configurable: true });
   await act(async () => void input.dispatchEvent(new Event("change", { bubbles: true })));
-  for (let i = 0; i < 60 && !/Zapisano|Zaimportowano|planu/.test(host.textContent?.replace(/Zapisane treningi/, "") ?? ""); i++) await act(async () => new Promise((r) => setTimeout(r, 50)));
+  return { host, root };
+}
+
+const pause = (ms: number) => act(async () => new Promise((r) => setTimeout(r, ms)));
+
+async function importFiles(...starts: string[]) {
+  const { host } = await start(starts);
+  for (let i = 0; i < 60 && !/Zapisano|Zaimportowano|planu/.test(host.textContent?.replace(/Zapisane treningi/, "") ?? ""); i++) await pause(50);
   const press = async (label: string) => {
     const button = Array.from(host.querySelectorAll("button")).find((b) => b.textContent === label);
     await act(async () => button!.click());
-    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    await pause(20);
   };
   return { text: () => host.textContent ?? "", press };
 }
@@ -96,5 +104,21 @@ describe("import and the plan", () => {
     expect(text()).toContain("Połączono z planem: 2.");
     await press("Cofnij import");
     expect(await Promise.all(days.map((d) => status(d.id)))).toEqual(["planned", "planned"]);
+  });
+
+  it("links the runs also when the user leaves the journal during the import", async () => {
+    const days = [await session("2026-12-08"), await session("2026-12-10")];
+    let leave = () => {};
+    const left = new Promise<void>((resolve) => (leave = resolve));
+    const add = repo.addImported;
+    const slow = vi.spyOn(repo, "addImported").mockImplementation(async (data) => (await left, add(data)));
+    const { root } = await start(["2026-12-08T08:00:00.000Z", "2026-12-10T08:00:00.000Z"]);
+    await act(async () => root.unmount());
+    expect(await repo.list()).toEqual([]);
+    leave();
+    for (let i = 0; i < 60 && (await status(days[1]!.id)) !== "done"; i++) await pause(50);
+    expect(await Promise.all(days.map((d) => status(d.id)))).toEqual(["done", "done"]);
+    expect((await repo.list()).map((a) => a.plan_day_id).sort()).toEqual(days.map((d) => d.id).sort());
+    slow.mockRestore();
   });
 });

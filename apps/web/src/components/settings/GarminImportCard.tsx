@@ -2,7 +2,7 @@
 
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useMemo, useRef, useState } from "react";
-import { groupGarminFiles, previewedFields, previewGarminWellness, wellnessValuesFromRow, type HealthImportPreview, type PreviewField } from "@wydolni/core/health-import-preview";
+import { previewedFields, previewGarminTexts, wellnessValuesFromRow, type HealthImportPreview, type PreviewField } from "@wydolni/core/health-import-preview";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t, tp, type MessageKey, type PluralKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -14,7 +14,8 @@ const MAX_LISTED_DAYS = 5;
 
 type State =
   | { kind: "idle" }
-  | { kind: "preview"; preview: HealthImportPreview; unrecognized: string[] }
+  | { kind: "reading" }
+  | { kind: "preview"; preview: HealthImportPreview; unrecognized: string[]; unreadable: string[] }
   | { kind: "saving" }
   | { kind: "saved"; days: number }
   | { kind: "error"; message: string };
@@ -39,32 +40,39 @@ export function GarminImportCard() {
 
   async function pick(files: File[]) {
     if (files.length === 0) return;
-    const parsed: Array<{ name: string; json: unknown }> = [];
-    for (const file of files) {
-      try {
-        parsed.push({ name: file.name, json: JSON.parse(await readText(file)) as unknown });
-      } catch {
-        setState({ kind: "error", message: t("settings.connections.garminImport.badFile", { name: file.name }) });
-        return;
+    setState({ kind: "reading" });
+    try {
+      const texts: { name: string; text: string }[] = [];
+      const damaged: string[] = [];
+      for (const file of files) {
+        if (!/\.zip$/i.test(file.name)) texts.push({ name: file.name, text: await readText(file) });
+        else {
+          const [{ garminTextsFromZip }, { pickedFromFile }] = await Promise.all([import("./garmin-archive"), import("../journal/batch-import")]);
+          const archive = await garminTextsFromZip(pickedFromFile(file));
+          texts.push(...archive.texts);
+          damaged.push(...archive.unreadable);
+        }
       }
+      const existing = await repo.range("0000-01-01", "9999-12-31");
+      const read = previewGarminTexts(texts, existing);
+      setState({ kind: "preview", ...read, unreadable: [...damaged, ...read.unreadable] });
+    } catch {
+      setState({ kind: "error", message: t("settings.connections.garminImport.readError") });
     }
-    const { grouped, unrecognized } = groupGarminFiles(parsed);
-    const existing = await repo.range("0000-01-01", "9999-12-31");
-    setState({ kind: "preview", preview: previewGarminWellness(grouped, existing), unrecognized });
   }
 
   async function confirm(preview: HealthImportPreview) {
     setState({ kind: "saving" });
     try {
       // Everything the preview shows is saved (#2248). 'garmin' is the existing data_source value for Garmin-origin data (no schema change).
-      for (const row of preview.rows) await repo.saveDay(row.day, wellnessValuesFromRow(row), "garmin");
+      await repo.saveDays(preview.rows.map((row) => ({ day: row.day, values: wellnessValuesFromRow(row) })), "garmin");
       setState({ kind: "saved", days: preview.days });
     } catch {
       setState({ kind: "error", message: t("settings.connections.garminImport.saveError") });
     }
   }
 
-  const busy = state.kind === "saving";
+  const busy = state.kind === "saving" || state.kind === "reading";
   return (
     <Card aria-labelledby="garmin-import-title">
       <div className="flex flex-col gap-3 p-4">
@@ -77,7 +85,7 @@ export function GarminImportCard() {
           <input
             ref={input}
             type="file"
-            accept=".json,application/json"
+            accept=".zip,.json,application/zip,application/json"
             multiple
             className="sr-only"
             tabIndex={-1}
@@ -91,6 +99,10 @@ export function GarminImportCard() {
           />
         </div>
         <div aria-live="polite" className="flex flex-col gap-3">
+          {busy ? <p className="text-sm text-muted">{t(state.kind === "saving" ? "settings.connections.garminImport.saving" : "settings.connections.garminImport.reading")}</p> : null}
+          {state.kind === "preview" && state.unreadable.length > 0 ? (
+            <Notice tone="warn">{t("settings.connections.garminImport.unreadable", { names: state.unreadable.join(", ") })}</Notice>
+          ) : null}
           {state.kind === "error" ? <Notice tone="bad">{state.message}</Notice> : null}
           {state.kind === "saved" ? <Notice tone="ok">{t("settings.connections.garminImport.saved", { days: state.days })}</Notice> : null}
           {state.kind === "preview" ? <ImportPreview preview={state.preview} unrecognized={state.unrecognized} onConfirm={() => void confirm(state.preview)} onCancel={() => setState({ kind: "idle" })} /> : null}

@@ -13,6 +13,7 @@ function setup() {
   const journal = createActivitiesRepo(store);
   const plan = createPlanRepo(store);
   return {
+    store,
     journal,
     plan,
     links: createPlanLinks(store),
@@ -63,7 +64,7 @@ describe("createPlanLinks — batch, correction and undo", () => {
     expect(await links.afterBatch([a.id, b.id])).toEqual({ linked: 1, ticked: [{ id: a.id, plan_day_id: mon.id }] });
     expect((await journal.get(a.id))?.plan_day_id).toBe(mon.id);
     expect(await status(wed.id)).toBe("planned");
-    await links.release((await journal.get(a.id))!);
+    await links.release([(await journal.get(a.id))!]);
     expect(await status(mon.id)).toBe("planned");
     await links.restore({ plan_day_id: mon.id });
     expect(await status(mon.id)).toBe("done");
@@ -88,7 +89,7 @@ describe("createPlanLinks — batch, correction and undo", () => {
     const a = await run(TUE, 8);
     await links.afterSave(a);
     await run(TUE, 7.9);
-    await links.release({ id: a.id, plan_day_id: tue.id });
+    await links.release([{ id: a.id, plan_day_id: tue.id }]);
     expect(await status(tue.id)).toBe("done");
   });
 
@@ -103,8 +104,21 @@ describe("createPlanLinks — batch, correction and undo", () => {
     expect(result).toEqual({ linked: 2, ticked: [{ id: a.id, plan_day_id: mon.id }] });
     await journal.remove(a.id);
     await journal.remove(b.id);
-    for (const r of result.ticked) await links.release(r);
+    await links.release(result.ticked);
     expect([await status(mon.id), await status(tue.id)]).toEqual(["planned", "done"]);
+  });
+
+  it("a batch cut off by a lost connection reports what it had linked until then", async () => {
+    const { links, store, session, run, status } = setup();
+    const [mon, tue] = [await session(MON, 8), await session(TUE, 8)];
+    const [a, b] = [await run(MON, 8), await run(TUE, 8)];
+    const setItem = store.setItem.bind(store);
+    let writes = 0;
+    store.setItem = (key, value) => (++writes > 2 ? Promise.reject(new Error("offline")) : setItem(key, value));
+    const result = await links.afterBatch([a.id, b.id]);
+    store.setItem = setItem;
+    expect(result).toEqual({ linked: 1, ticked: [{ id: a.id, plan_day_id: mon.id }] });
+    expect([await status(mon.id), await status(tue.id)]).toEqual(["done", "planned"]);
   });
 
   it("keeps the runner's own 'changed' when a run is linked and when the link is undone", async () => {
@@ -114,7 +128,7 @@ describe("createPlanLinks — batch, correction and undo", () => {
     const a = await run(TUE, 8);
     expect(await links.afterSave(a)).toMatchObject({ linked: true, row: { status: "changed" } });
     expect(await status(tue.id)).toBe("changed");
-    await links.release({ id: a.id, plan_day_id: tue.id });
+    await links.release([{ id: a.id, plan_day_id: tue.id }]);
     expect(await status(tue.id)).toBe("changed");
     await links.change({ ...a, plan_day_id: tue.id }, null);
     expect(await status(tue.id)).toBe("changed");
