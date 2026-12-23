@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Formularze i klawiatura na stronach z sitemap: nazwy pól i przycisków, cele dotykowe (WCAG 2.2 SC 2.5.8),
 // kolejność Tab, komunikaty błędów i Enter w polu kalkulatora. Bez sieci i bez kont.
@@ -115,21 +116,28 @@ for (const v of variants) {
   test.describe(`formularze i klawiatura (${v.name})`, () => {
     test.use({ viewport: v.viewport });
 
-    test("strony z sitemap: nazwy pól i przycisków, unikalne id, cele dotykowe", async ({ page, request }) => {
+    test("strony z sitemap: nazwy pól i przycisków, unikalne id, cele dotykowe", async ({ context, request }) => {
       test.setTimeout(150_000);
       const problems: string[] = [];
-      for (const path of await sitemapPaths(request)) {
-        await page.goto(path, { waitUntil: "load" });
-        const a = await audit(page);
-        const checks: [string, string[]][] = [
-          ["pola", a.fields],
-          ["nazwy", a.names],
-          ...(v.name === "telefon" ? ([["cele", a.targets]] as [string, string[]][]) : []),
-        ];
-        for (const [kind, list] of checks) {
-          if (list.length && !KNOWN.has(`${path}|${kind}`)) problems.push(`${path} [${kind}]: ${list.slice(0, 4).join(" ; ")}`);
+      const queue = await sitemapPaths(request);
+      // Only reads the markup of several hundred pages, so four plain pages share the list: no wait for the handlers, and
+      // one after another they no longer fit the time limit on a busy machine.
+      const scan = async () => {
+        const page = await context.newPage();
+        for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+          await page.goto(path, { waitUntil: "load" });
+          const a = await audit(page);
+          const checks: [string, string[]][] = [
+            ["pola", a.fields],
+            ["nazwy", a.names],
+            ...(v.name === "telefon" ? ([["cele", a.targets]] as [string, string[]][]) : []),
+          ];
+          for (const [kind, list] of checks) {
+            if (list.length && !KNOWN.has(`${path}|${kind}`)) problems.push(`${path} [${kind}]: ${list.slice(0, 4).join(" ; ")}`);
+          }
         }
-      }
+      };
+      await Promise.all(Array.from({ length: 4 }, scan));
       expect(problems, problems.join("\n")).toEqual([]);
     });
 

@@ -18,6 +18,7 @@ import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { dismissKey, dismissMissed, readMissedDismissed } from "@/lib/strength-missed-dismissed";
 import { useStrengthOn } from "@/lib/coaching";
+import { programForAthlete } from "@wydolni/data/strength";
 import { strengthRepo } from "./data";
 
 /** Running days from today through the move window (+1 for "the day before a key run"); none when there is no plan. */
@@ -33,7 +34,8 @@ async function load(today: string) {
   const repo = strengthRepo();
   const program = (await repo.listPrograms())[0];
   if (!program) return { title: "", session: null, progress: null, today, empty: true, sessions: [], runPlan: [], heavyToday: false };
-  const [loaded, runPlan] = await Promise.all([repo.load(program.id), runWindow(today)]);
+  const [full, runPlan] = await Promise.all([repo.load(program.id), runWindow(today)]);
+  const loaded = full && programForAthlete(full);
   const sessions: StrengthSessionWithItems[] = loaded?.sessions ?? [];
   const chosen = loaded ? pickSession(loaded.sessions, today) : null;
   // Ciężka sesja zaplanowana na dziś (do podpowiedzi przy gorszej gotowości, #2115).

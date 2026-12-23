@@ -129,6 +129,8 @@ export const plPlan = {
     note: "Notatka",
     statusLabel: "Status",
     kmError: "Wpisz liczbę km od 0 do 100.",
+    fitMin: "„{session}” z rozgrzewką i schłodzeniem potrzebuje co najmniej {min} km. Zapis z mniejszym dystansem zastąpi ten trening innym, z katalogu: {unit}.",
+    fitOther: "Ten zapis zastąpi „{session}” innym treningiem, z katalogu: {unit}. Tempa z planu znikną.",
     min: "Minuty",
     minError: "Wpisz pełne minuty od 1 do {max}.",
     amountKind: "Zaplanuj przez",

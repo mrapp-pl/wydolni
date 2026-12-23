@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // "Czym mierzysz?" on Połączenia (#2190): device → steps → the right import. SHOTS=<directory> also saves screenshots.
 const VIEWS = [

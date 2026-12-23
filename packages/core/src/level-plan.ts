@@ -507,13 +507,17 @@ export const RACE_WEEK_KM_SHARE = 0.7;
 /** Long run moved to the middle of the week by a race at its end, as a part of the usual one (whole with 3 running days: no other run could take its km). */
 const MOVED_LONG = 0.85;
 
+/** Monday run in a week without a long run, as a part of the usual one: not another long run right after Sunday's. */
+const MONDAY_SHARE = 0.6;
+
 /**
  * Weekday of the long run: Sunday, or the middle of the week when a race comes on Friday or later (or right after the
- * week). It never falls on a race day, the day before a race, or two days before the race that moved it.
+ * week). It never falls on a race day, the day before a race, or two days before the race that moved it,
+ * nor on Monday, the day after the long run of the week before; null = no long run this week, its km go to easy runs.
  */
 function longDay(races: readonly number[]): number | null {
   if (!races.some((d) => d >= 5)) return LONG_DAY;
-  return [3, 2, 4, 1].find((d) => races.every((r) => r < d || r - d > 2)) ?? null;
+  return [3, 2, 4].find((d) => races.every((r) => r < d || r - d > 2)) ?? null;
 }
 
 /** Hard sessions leave room for easy running: without it the week gets one hard session less. */
@@ -668,7 +672,8 @@ function weekOf(w: WeekPlanInput, weekKm: number, allowedHard: number): LevelDay
     const used = new Set([...slots, ...out.map((d) => isoWeekday(d.date))]);
     for (const d of raceWeekdays) used.delete(d);
     const beside = moved && longKm > 0 ? [longOn! - 1, longOn! + 1, 1] : [];
-    const rest = [...raceAhead.map((d) => d - 1), ...(moved ? raceAhead.map((d) => d - 2) : []), ...beside, ...raceAhead.map((d) => d + 1), 6, 3, 1, 4, 2, 5, 7];
+    // without a long run this week Monday rests early: Sunday's long run was the day before
+    const rest = [...raceAhead.map((d) => d - 1), ...(longOn === null ? [1] : []), ...(moved ? raceAhead.map((d) => d - 2) : []), ...beside, ...raceAhead.map((d) => d + 1), 6, 3, 1, 4, 2, 5, 7];
     for (const near of rest) if (used.size + w.races.length > w.days && slots.delete(near)) used.delete(near);
     const raceDates = new Set(w.races.map((r) => r.date));
     for (let i = out.length - 1; i >= 0; i--) if (raceDates.has(out[i]!.date)) out.splice(i, 1);
@@ -687,6 +692,7 @@ function weekOf(w: WeekPlanInput, weekKm: number, allowedHard: number): LevelDay
   const stridesDay = !strides || easy.length === 0 ? null : layout.second !== null && easy.includes(layout.second) && w.days < 6 ? layout.second : easy.includes(6) ? 6 : easy[easy.length - 1]!;
   spread(rest, easy.length, longest).forEach((km, i) => {
     const wd = easy[i]!;
+    if (longOn === null && wd === 1) km = Math.max(MIN_EASY, Math.min(km, Math.floor(usualLong * MONDAY_SHARE)));
     out.push(easyRun(dateOf(wd), index, phase, km, paces, wd === stridesDay && km >= 4, w.days >= 6));
   });
   return out.sort((a, b) => a.date.localeCompare(b.date));
