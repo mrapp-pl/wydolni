@@ -7,7 +7,8 @@ import type { PlanDayEntry } from "@wydolni/core/meals";
 import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm, isFittedDay, parseWorkKm } from "@wydolni/core/plan-week";
 import { easyPacesOnly, shortenWarmUp } from "@wydolni/core/plan-paces";
 import type { HrZone } from "@wydolni/core/zones";
-import { readWorkoutAmount, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
+import { resizeFittedSession, type ResizedSession } from "@wydolni/core/fitted-session";
+import { readWorkoutAmount, sameWorkout, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
 import type { Tables } from "@wydolni/db";
 import { type CollectionOptions, type NewRow, RowChangedError, type RowPatch, type WriteGuard, localCollection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -165,6 +166,29 @@ export function workoutFormFields(form: WorkoutForm, athlete: WorkoutAthlete, ti
   return "km" in amount
     ? { planned_distance_m: Math.round(amount.km * 1000), planned_duration_s: null }
     : { planned_distance_m: null, planned_duration_s: amount.durationS };
+}
+
+/**
+ * New km for a session of a level-based plan (same unit): the session with a longer or shorter easy part, or why it
+ * does not fit. null = nothing changed, another workout, or not such a day.
+ */
+export function resizedPlanDay(form: WorkoutForm, row: Pick<PlanDayRow, "catalog_unit_id" | "planned_distance_m" | "planned_duration_s" | "title" | "description" | "intensity">): ResizedSession | null {
+  const saved = workoutFormOfRow(row);
+  const amount = readWorkoutAmount(form);
+  if (!isFittedDay(row.intensity) || form.unit !== saved.unit || sameWorkout(form, saved) || !amount || !("km" in amount)) return null;
+  return resizeFittedSession({ title: row.title, description: row.description, km: planDayKm(row) }, amount.km);
+}
+
+/**
+ * Columns to save when the workout of an existing day was edited; null = the amount cannot be read. A session of a
+ * level-based plan stays that session, with its paces, as long as the new km hold it; any other change takes the
+ * catalog's workout (`workoutFormFields`).
+ */
+export function editedWorkoutFields(form: WorkoutForm, row: PlanDayRow, athlete: WorkoutAthlete, timeTitle: (seconds: number) => string): RowPatch<PlanDayRow> | null {
+  const resized = resizedPlanDay(form, row);
+  const fields = workoutFormFields(form, athlete, timeTitle);
+  if (!resized?.fits || !fields) return fields;
+  return { title: resized.title, description: resized.description, planned_distance_m: fields.planned_distance_m, planned_duration_s: null };
 }
 
 /**
