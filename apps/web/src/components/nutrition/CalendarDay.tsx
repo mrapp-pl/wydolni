@@ -34,16 +34,25 @@ export function usualLines(c: Pick<NutritionCalendarCell, "usual">): string[] {
     });
 }
 
-/** Weight and sleep in words; a value that has a "usual" next to it is said once, in that line. */
+/**
+ * Weight and sleep in words; a value that has a "usual" next to it is said once, in that line. The value itself always
+ * comes from `body`: the cell is from the month's last read, which can be older than a save made in the sheet.
+ */
 export function bodyLines(c: Pick<NutritionCalendarCell, "usual">, body: { weightKg: number | null; sleepMinutes: number | null }): string[] {
-  const covered = new Set((c.usual ?? []).filter((u) => u.usual !== undefined).map((u) => u.key));
+  const now = { weight: body.weightKg, sleep: body.sleepMinutes === null ? null : body.sleepMinutes / 60 };
+  const usual = (c.usual ?? []).flatMap((u) => {
+    if (u.key !== "weight" && u.key !== "sleep") return [u];
+    const value = now[u.key];
+    return value === null ? [] : [{ ...u, value }];
+  });
+  const covered = new Set(usual.filter((u) => u.usual !== undefined).map((u) => u.key));
   const lines: string[] = [];
   if (body.weightKg !== null && !covered.has("weight")) lines.push(t("nutrition.calendar.day.weight", { value: fmt(body.weightKg, 1) }));
   if (body.sleepMinutes !== null && !covered.has("sleep")) {
     const m = Math.round(body.sleepMinutes);
     lines.push(t("nutrition.calendar.day.sleep", { h: String(Math.floor(m / 60)), m: String(m % 60) }));
   }
-  return [...lines, ...usualLines(c)];
+  return [...lines, ...usualLines({ usual })];
 }
 
 const ROW = "flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm text-ink hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent";
@@ -73,7 +82,7 @@ function PlannedSession({ row, raceName }: { row: PlanDayRow; raceName?: string 
 
 /** Content of the calendar day sheet: training, food, weight and sleep of one day, each with the way to add or change it. */
 export function CalendarDay({ cell, repos, health, today, onChanged }: { cell: NutritionCalendarCell; repos: Repos; health: boolean; today: string | null; onChanged: () => void }) {
-  const { data, error, reload } = useCalendarDay(repos, cell.date, health);
+  const { data, error, reload, showBody } = useCalendarDay(repos, cell.date, health);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const editRef = useRef<HTMLButtonElement>(null);
@@ -173,7 +182,8 @@ export function CalendarDay({ cell, repos, health, today, onChanged }: { cell: N
               day={cell.date}
               body={data.body}
               onCancel={closeForm}
-              onSaved={() => {
+              onSaved={(stored) => {
+                showBody(stored);
                 setSaved(true);
                 closeForm();
                 reload();

@@ -6,6 +6,7 @@ import { formatKg, formatLoad, formatPrescription } from "@wydolni/core/strength
 import { countUnseenReplies, isReplyUnseen, markRepliesSeen, type SeenReplies } from "@wydolni/core/strength-reply";
 import { lastTime, type ExerciseHistoryEntry, type PlannedSet, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core/strength";
 import { parseDecimalInRange } from "@wydolni/core/calculators";
+import { linkedDay } from "@wydolni/core/calendar";
 import {
   isAsPlanned,
   pickSession,
@@ -85,11 +86,7 @@ export function AthleteSession() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
   // `?dzien=YYYY-MM-DD` (link from the calendar): open the session planned for that day. Read once; the screen renders after load.
-  const [dayParam] = useState(() => {
-    if (typeof window === "undefined") return null;
-    const v = new URLSearchParams(window.location.search).get("dzien");
-    return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
-  });
+  const [dayParam] = useState(() => (typeof window === "undefined" ? null : linkedDay(new URLSearchParams(window.location.search).get("dzien"))));
   const { data, today, error, reload, loadedAt } = useLocalData(() => loadAll(programId), programId ?? "");
   const signedIn = useAccount().status === "signedIn";
   // Coach replies the athlete has already seen (this browser only); the rule is in @wydolni/core.
