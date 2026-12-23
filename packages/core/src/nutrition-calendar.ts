@@ -4,6 +4,7 @@ import { FUEL_CHECK_KINDS, fuelCheck } from "./fuel-check";
 import { type BalanceStatus, type DayKind, dayBalance } from "./meals";
 import { CARBS_G_PER_KG } from "./nutrition";
 import type { DaySignalVsUsual } from "./signal-baseline";
+import type { TrainingKind } from "./week-time";
 
 /** What the log knows about one day; `targetKcal` is null when the day target cannot be computed (no profile). */
 export interface NutritionDayFacts {
@@ -14,6 +15,8 @@ export interface NutritionDayFacts {
   trained?: boolean;
   /** a planned workout exists for the day (done or not); with `trained` false and a past date it counts as missed */
   trainingPlanned?: boolean;
+  /** the same day split by kind of training (run, strength, other): what was planned and what was done */
+  sessions?: readonly DaySessionFact[];
   weightKg?: number | null;
   /** a sleep entry exists for the day (marker only; no value is shown) */
   sleepLogged?: boolean;
@@ -114,6 +117,8 @@ export interface NutritionCalendarCell {
   trained: boolean;
   /** done = trained, missed = planned in the past and not done, planned = planned today or later, null = no plan */
   training: TrainingMarker | null;
+  /** one mark per kind of training that was planned or done, run first; absent when the day has none */
+  sessions?: DaySessionMark[];
   weightKg: number | null;
   sleepLogged: boolean;
   /** the day's wellness values vs the user's usual; only present when there is something to show */
@@ -137,6 +142,30 @@ export function trainingMarker(date: string, facts: Pick<NutritionDayFacts, "tra
   if (facts?.trained === true) return "done";
   if (facts?.trainingPlanned !== true) return null;
   return today !== null && date < today ? "missed" : "planned";
+}
+
+/** One kind of training on a day: was it in the plan, was it done. */
+export interface DaySessionFact {
+  kind: TrainingKind;
+  planned: boolean;
+  done: boolean;
+}
+
+export interface DaySessionMark {
+  kind: TrainingKind;
+  state: TrainingMarker;
+}
+
+const KIND_ORDER = ["run", "strength", "other"] as const satisfies readonly TrainingKind[];
+
+/** At most one mark per kind, in a fixed order; any done session of a kind marks the kind as done. */
+export function daySessionMarks(date: string, sessions: readonly DaySessionFact[] | undefined, today: string | null): DaySessionMark[] {
+  if (!sessions) return [];
+  return KIND_ORDER.flatMap((kind) => {
+    const own = sessions.filter((s) => s.kind === kind);
+    const state = trainingMarker(date, { trained: own.some((s) => s.done), trainingPlanned: own.some((s) => s.planned) }, today);
+    return state ? [{ kind, state }] : [];
+  });
 }
 
 /** Clean the races of one day: drop nameless ones, keep a finite positive distance, order planned first. */
@@ -209,6 +238,7 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         keyTotal += 1;
         if (keyDayCarbs === "met") keyMet += 1;
       }
+      const sessions = daySessionMarks(d, f?.sessions, today);
       return {
         date: d,
         inMonth,
@@ -221,6 +251,7 @@ export function nutritionCalendarMonth(date: string, facts: ReadonlyMap<string, 
         ratio,
         trained: f?.trained === true,
         training: trainingMarker(d, f, today),
+        ...(sessions.length > 0 ? { sessions } : {}),
         weightKg: f?.weightKg != null && Number.isFinite(f.weightKg) ? f.weightKg : null,
         sleepLogged: f?.sleepLogged === true,
         plannedTitle: f?.plannedTitle?.trim() ? f.plannedTitle.trim() : null,

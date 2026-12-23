@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADD_WORKOUT_HASH, showHeaderManualButton, wantsManualForm } from "./links";
+import { ADD_WORKOUT_HASH, addWorkoutHref, manualFormDay, showHeaderManualButton, wantsManualForm } from "./links";
 
 describe("wantsManualForm", () => {
   it("rozpoznaje hash skrótu z pulpitu", () => {
@@ -9,6 +9,13 @@ describe("wantsManualForm", () => {
     expect(wantsManualForm("")).toBe(false);
     expect(wantsManualForm("#samopoczucie")).toBe(false);
     expect(wantsManualForm("#dodaj-cos")).toBe(false);
+    expect(wantsManualForm("#dodaj=jutro")).toBe(false);
+  });
+  it("opens the form with the day from a calendar link", () => {
+    const hash = new URL(addWorkoutHref("2026-12-01"), "https://example.test").hash;
+    expect(wantsManualForm(hash)).toBe(true);
+    expect(manualFormDay(hash)).toBe("2026-12-01");
+    expect(manualFormDay(ADD_WORKOUT_HASH)).toBeNull();
   });
 });
 

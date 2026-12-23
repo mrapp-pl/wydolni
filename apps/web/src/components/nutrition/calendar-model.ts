@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { type CalendarDayDetail, loadCalendarDay } from "@wydolni/data/calendar-day-load";
 import { loadMonth } from "@wydolni/data/nutrition-calendar-load";
 import type { NutritionCalendarMonth } from "@wydolni/core/nutrition-calendar";
 import { isModuleOn } from "@wydolni/core/app-modules";
@@ -21,7 +22,8 @@ export function useMonthData(repos: Repos, month: string | null, health: boolean
         if (!cancelled) setState({ month, data, failed: false });
       },
       () => {
-        if (!cancelled) setState({ month, data: null, failed: true });
+        // A failed reload (after a save in the day sheet) keeps the month already on screen.
+        if (!cancelled) setState((prev) => (prev?.month === month && prev.data ? prev : { month, data: null, failed: true }));
       },
     );
     return () => {
@@ -33,5 +35,35 @@ export function useMonthData(repos: Repos, month: string | null, health: boolean
     setState(null);
     setVersion((v) => v + 1);
   };
-  return { data: current?.data ?? null, error: current?.failed ?? false, retry };
+  /** Reads the month again without clearing it (after a save). */
+  const reload = () => setVersion((v) => v + 1);
+  return { data: current?.data ?? null, error: current?.failed ?? false, retry, reload };
+}
+
+/** What the day sheet shows beyond the calendar cell; read only when a sheet opens. `data` keeps its value during a reload. */
+export function useCalendarDay(repos: Repos, day: string, health: boolean) {
+  const [data, setData] = useState<CalendarDayDetail | null>(null);
+  const [error, setError] = useState(false);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    void loadCalendarDay(repos, day, health).then(
+      (next) => {
+        if (cancelled) return;
+        setData(next);
+        setError(false);
+      },
+      () => {
+        if (!cancelled) setError(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [repos, day, health, version]);
+  const reload = () => {
+    setError(false);
+    setVersion((v) => v + 1);
+  };
+  return { data: data?.day === day ? data : null, error, reload };
 }

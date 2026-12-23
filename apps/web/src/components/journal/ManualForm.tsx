@@ -22,7 +22,7 @@ const SPORTS: ActivitySport[] = ["run", "trail_run", "treadmill", "walk", "hike"
 
 type Errors = Partial<Record<"date" | "time" | "distance" | "duration" | "hr" | "rpe", string>>;
 
-export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; onSaved: (id: string) => void; onCancel: () => void }) {
+export function ManualForm({ repo, day = null, onSaved, onCancel }: { repo: ActivitiesRepo; /** date to start with; today when omitted */ day?: string | null; onSaved: (id: string) => void; onCancel: () => void }) {
   const now = new Date().toISOString();
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Formularz otwiera się po kliknięciu — przenieś fokus na jego nagłówek (czytnik i klawiatura).
@@ -30,7 +30,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
     headingRef.current?.focus();
   }, []);
   const [initialValues] = useState(() => ({
-    date: warsawLocalDate(now),
+    date: day ?? warsawLocalDate(now),
     time: warsawLocalTime(now),
     sport: "run" as ActivitySport,
     title: "",

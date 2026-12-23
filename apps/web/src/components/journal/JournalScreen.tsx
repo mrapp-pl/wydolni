@@ -21,7 +21,7 @@ import { PanelPage } from "@/components/panel/PanelPage";
 import { useStorageNote } from "@/lib/account";
 import { downloadBlob } from "@/lib/download";
 import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
-import { showHeaderManualButton, wantsManualForm } from "./links";
+import { manualFormDay, showHeaderManualButton, wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
 import { LoadCard } from "./LoadCard";
 import { WeekEffortCard } from "./WeekEffortCard";
@@ -83,6 +83,7 @@ export function JournalScreen() {
   const profileRepo = useMemo(() => createProfileRepo(getStore()), []);
   // Skrót z pulpitu (`/app/dziennik#dodaj`) otwiera formularz; hash znamy dopiero w przeglądarce (prerender: zamknięty).
   const linked = useSyncExternalStore(noSubscription, () => wantsManualForm(window.location.hash), () => false);
+  const linkedDay = useSyncExternalStore(noSubscription, () => manualFormDay(window.location.hash), () => null);
   const [manualChoice, setManual] = useState<boolean | null>(null);
   const manual = manualChoice ?? linked;
   const storageNote = useStorageNote();
@@ -156,6 +157,7 @@ export function JournalScreen() {
       {manual ? (
         <ManualForm
           repo={repo}
+          day={linkedDay}
           onCancel={() => setManual(false)}
           onSaved={(id) => {
             setManual(false);

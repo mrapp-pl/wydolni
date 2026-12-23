@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePinnedFlag } from "./usePinnedFlag";
-import { addDays, addMonths, monthGrid, startOfWeek, weekDates } from "@wydolni/core/calendar";
+import { addDays, addMonths, isIsoDate, monthGrid, startOfWeek, weekDates } from "@wydolni/core/calendar";
 import { getUnit } from "@wydolni/core/catalog";
 import { plannedMoveChange, plannedMoveOptions } from "@wydolni/core/week-missed";
 import { weekWithAvailableSessions } from "@wydolni/core/plan-availability";
@@ -21,6 +21,7 @@ import { choiceToSessions, loadSessionsChoice, saveSessionsChoice, type Sessions
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
 import { dayButtonLabel, dayLabel, dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
 import { GeneratorPanel } from "./GeneratorPanel";
+import { useSearchParams } from "next/navigation";
 import { FeelingPanel, MissedCard } from "./AdaptPanel";
 import { AvailablePanel } from "./AvailablePanel";
 import { PausePanel } from "./PausePanel";
@@ -68,7 +69,12 @@ function amount(row: PlanDayRow, short: boolean): string {
 
 export function PlanView() {
   const [view, setView] = useState<View>("week");
-  const [anchor, setAnchor] = useState<string | null>(null);
+  // The calendar day sheet links here with `?dzien=YYYY-MM-DD`: that week opens with that day selected.
+  const linkedDay = useSearchParams().get("dzien");
+  const startDay = linkedDay && isIsoDate(linkedDay) ? linkedDay : null;
+  const [anchor, setAnchor] = useState<string | null>(startDay);
+  // Day the week view opens on: from the link, or the one picked in the month view.
+  const [openDay, setOpenDay] = useState<string | null>(startDay);
 
   const { data, today, error, reload } = useLocalData(async (day): Promise<PlanData> => {
     const a = anchor ?? day;
@@ -201,7 +207,7 @@ export function PlanView() {
 
       {view === "week" ? (
         <>
-          <WeekView data={data} today={today} onChanged={reload} />
+          <WeekView data={data} today={today} startDay={openDay} onChanged={reload} />
           <div className="flex print:hidden">
             <Button variant="secondary" size="sm" onClick={() => window.print()}>
               {t("plan.week.print")}
@@ -217,6 +223,7 @@ export function PlanView() {
           today={today}
           month={addDays(data.from, 7).slice(0, 7)}
           onPick={(date) => {
+            setOpenDay(date);
             setView("week");
             setAnchor(date);
           }}
@@ -244,9 +251,9 @@ function unitBadgeTone(row: PlanDayRow): BadgeTone {
  * Tydzień jako siatka 7 dni (na telefonie wąski pasek dni): w komórce jednostka, km i stan, a pełne szczegóły
  * i akcje wybranego dnia są pod siatką. Dzięki temu cały tydzień widać naraz, bez przewijania listy.
  */
-function WeekView({ data, today, onChanged }: { data: PlanData; today: string; onChanged: () => void }) {
+function WeekView({ data, today, startDay, onChanged }: { data: PlanData; today: string; startDay: string | null; onChanged: () => void }) {
   const [adding, setAdding] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(startDay);
   const [moved, setMoved] = useState<{ id: string; from: string; to: string; text: string } | null>(null);
   const [moveError, setMoveError] = useState(false);
   const [undone, setUndone] = useState(false);

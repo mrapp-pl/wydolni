@@ -10,6 +10,11 @@ const RUNNING: ReadonlySet<string> = new Set(["run", "trail_run", "treadmill"]);
 
 export type TrainingKind = "run" | "strength" | "other";
 
+/** Kind of a journal activity by its sport (walks and hikes are "other"). */
+export function trainingKindOf(sport: string): TrainingKind {
+  return RUNNING.has(sport) ? "run" : sport === "strength" ? "strength" : "other";
+}
+
 /**
  * Whole minutes per kind in the week starting on `weekStart`, in a fixed order, only kinds that occurred. A strength
  * session logged both in the journal and in the module counts once (`withoutJournalDuplicates`). Null when fewer than
@@ -24,7 +29,7 @@ export function weekTimeByKind(
   const valid = (r: { date: string; durationS: number }) => r.date >= weekStart && r.date <= end && Number.isFinite(r.durationS) && r.durationS > 0;
   const seconds: Record<TrainingKind, number> = { run: 0, strength: 0, other: 0 };
   const week = journal.filter(valid);
-  for (const a of week) seconds[RUNNING.has(a.sport) ? "run" : a.sport === "strength" ? "strength" : "other"] += a.durationS;
+  for (const a of week) seconds[trainingKindOf(a.sport)] += a.durationS;
   for (const s of withoutJournalDuplicates(strengthModule.filter(valid), week)) seconds.strength += s.durationS;
   const kinds = (["run", "strength", "other"] as const).map((kind) => ({ kind, minutes: Math.round(seconds[kind] / 60) })).filter((k) => k.minutes > 0);
   return kinds.length >= 2 ? kinds : null;
