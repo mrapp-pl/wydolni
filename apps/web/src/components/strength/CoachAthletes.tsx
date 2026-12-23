@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { countAwaitingReply, isModuleOn } from "@wydolni/core";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { countAwaitingReply } from "@wydolni/core/strength-execution";
 import type { StrengthAthleteLink } from "@wydolni/data/strength-coach";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { readCoachSeenNotes } from "@/lib/strength-coach-seen";

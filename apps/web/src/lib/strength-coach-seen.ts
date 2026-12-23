@@ -1,6 +1,6 @@
 // Which athlete notes the coach has already opened — kept only in this browser (no server field for it).
 // The rule itself lives in @wydolni/core (strength-execution.ts); this file only reads and writes localStorage.
-import { parseCoachSeenNotes, type CoachSeenNotes } from "@wydolni/core";
+import { parseCoachSeenNotes, type CoachSeenNotes } from "@wydolni/core/strength-execution";
 
 // `wydolni:` prefix: "Usuń wszystkie dane" removes it (account.ts wipes that prefix).
 const KEY = "wydolni:strengthCoachSeenNotes";

@@ -1,23 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  formatDuration,
-  formatKg,
-  formatLoad,
-  formatPrescription,
-  countUnseenReplies,
-  isReplyUnseen,
-  lastTime,
-  markRepliesSeen,
-  type SeenReplies,
-  type ExerciseHistoryEntry,
-  type PlannedSet,
-  type StrengthExerciseLog,
-  type StrengthPrescription,
-  type StrengthProgram,
-  type StrengthSetLog,
-} from "@wydolni/core";
+import { formatDuration } from "@wydolni/core/time";
+import { formatKg, formatLoad, formatPrescription } from "@wydolni/core/strength-notation";
+import { countUnseenReplies, isReplyUnseen, markRepliesSeen, type SeenReplies } from "@wydolni/core/strength-reply";
+import { lastTime, type ExerciseHistoryEntry, type PlannedSet, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core/strength";
 import { parseDecimalInRange } from "@wydolni/core/calculators";
 import {
   isAsPlanned,
