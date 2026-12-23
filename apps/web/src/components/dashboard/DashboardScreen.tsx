@@ -35,6 +35,8 @@ import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { runLoadStatus } from "@wydolni/core/training-load";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { useModules } from "@/lib/modules";
 import { ReadinessCard } from "./ReadinessCard";
 import { readinessView } from "./readiness-model";
 import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
@@ -148,7 +150,7 @@ function useGreeting(): string {
  * i kilometry; „lifestyle” — kalorie, wagę, sen i kroki; „oba” — wszystko. Dane o zdrowiu tylko po zgodzie.
  */
 const QUICK_LOG: readonly QuickLogAction[] = [
-  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: "/app/zywienie#meals" },
+  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: MEAL_FOCUS_HREF },
   { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="plus" size={18} />, href: "/app/zywienie#water" },
 ];
 
@@ -175,6 +177,7 @@ export function DashboardScreen() {
     nutritionRepos,
     wantFood ? today : null,
     states ? states.health_data.granted : null,
+    isModuleOn(useModules(), "strength"),
   );
 
   if (!data || !today || !states)

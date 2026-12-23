@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
 import type { AddZonesResult, CoachZonesRepo } from "@wydolni/data/coach-zones";
 import { readPaceZones, type ZonesRow } from "@wydolni/data/profile";
@@ -9,6 +9,7 @@ import { labFormFromZones, labFormToZonesInput } from "@/components/plan/lab-for
 import { LabFields, LabPreview } from "@/components/plan/LabFields";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { Notice } from "@/components/ui/Notice";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 
@@ -31,11 +32,15 @@ export function CoachZonesForm({ repo, current, onSaved, onChanged }: { repo: Co
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
+  const card = useRef<HTMLDivElement>(null);
 
   async function save() {
     setSubmitted(true);
     const input = labFormToZonesInput(form, current);
-    if (!input) return setFailure("check");
+    if (!input) {
+      focusInvalidSoon(card.current);
+      return setFailure("check");
+    }
     setFailure(null);
     setBusy(true);
     const result = await repo.add(input, current?.id ?? null, todayLocal());
@@ -46,7 +51,7 @@ export function CoachZonesForm({ repo, current, onSaved, onChanged }: { repo: Co
   }
 
   return (
-    <Card className="flex flex-col gap-4">
+    <Card ref={card} className="flex flex-col gap-4">
       <SectionTitle>{t("coachZones.form.title")}</SectionTitle>
       <p className="max-w-prose text-md text-muted">{t("coachZones.form.lead")}</p>
       <LabFields

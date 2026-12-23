@@ -5,7 +5,8 @@ import { createStrengthRepo } from "./strength";
 import { planRangeToIcs } from "./plan-ics";
 import type { PlanDayRow } from "./plan";
 import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
-import { strengthCalendarDays, strengthDatedSessions, strengthIcsEvents, strengthLoadIn } from "./strength-calendar";
+import { strengthCalendarDays, strengthDatedSessions, strengthDayMinutes, strengthIcsEvents, strengthLoadIn } from "./strength-calendar";
+import { resolveNutritionDay } from "./nutrition-day";
 
 async function seeded() {
   const store = memoryStore();
@@ -102,14 +103,46 @@ describe("strengthDatedSessions (#2111)", () => {
     const inDecember = await strengthDatedSessions(store, "2026-12-01", "2026-12-31");
     expect(inDecember.map((s) => s.plannedOn)).toEqual(["2026-12-10"]);
     expect(inDecember[0]?.items.map((i) => i.prescription.id)).toEqual([hip.id]);
-    expect(strengthWeeksTable(inDecember, "2026-12-07", 2)).toEqual([{ planned: 1, done: 0 }, null]);
+    expect(strengthWeeksTable(inDecember, [], "2026-12-07", 2)).toEqual([{ planned: 1, done: 0 }, null]);
 
     await repo.logSet(hip.id, { set_no: 1 });
     await repo.logSet(hip.id, { set_no: 2 });
     await repo.setExerciseStatus(hip.id, "done");
-    expect(strengthWeeksTable(await strengthDatedSessions(store, "2026-12-01", "2026-12-31"), "2026-12-07", 1)).toEqual([{ planned: 1, done: 1 }]);
+    expect(strengthWeeksTable(await strengthDatedSessions(store, "2026-12-01", "2026-12-31"), [], "2026-12-07", 1)).toEqual([{ planned: 1, done: 1 }]);
 
     await repo.updateProgram(program.id, { status: "archived" });
     expect(await strengthDatedSessions(store, "2026-12-01", "2026-12-31")).toEqual([]);
+  });
+});
+
+describe("strengthDayMinutes (#2103)", () => {
+  it("is zero with the module off, minutes (planned) with it on, and the journal wins", async () => {
+    const { store } = await seeded();
+    expect(await strengthDayMinutes(store, "2026-12-10", [], false)).toEqual({ minutes: 0, source: "none" });
+    const on = await strengthDayMinutes(store, "2026-12-10", [], true);
+    expect(on.source).toBe("planned");
+    expect(on.minutes).toBeGreaterThan(0);
+    expect(await strengthDayMinutes(store, "2026-12-10", [{ local_date: "2026-12-10", sport: "strength", duration_s: 3000 }], true)).toEqual({ minutes: 50, source: "logged" });
+    expect(await strengthDayMinutes(store, "2026-12-10", [{ local_date: "2026-12-10", sport: "strength", duration_s: 3000 }], false)).toEqual({ minutes: 0, source: "none" });
+    expect(await strengthDayMinutes(store, "2026-12-11", [], true)).toEqual({ minutes: 0, source: "none" });
+  });
+
+  it("a failed read of the strength data leaves the day without module minutes instead of throwing", async () => {
+    const broken = { ...memoryStore(), getItem: () => Promise.reject(new Error("storage unavailable")) };
+    expect(await strengthDayMinutes(broken, "2026-12-10", [], true)).toEqual({ minutes: 0, source: "none" });
+    expect(await strengthDayMinutes(broken, "2026-12-10", [{ local_date: "2026-12-10", sport: "strength", duration_s: 1800 }], true)).toEqual({ minutes: 30, source: "logged" });
+  });
+
+  it("raises the kcal target only when minutes are passed in (module off = unchanged target)", async () => {
+    const { store } = await seeded();
+    const settings = { id: "s", user_id: "u", created_at: "", updated_at: null, sex: "male" as const, birth_year: 1990, height_cm: 180, weight_kg: 74, deficit_per_day: 0 };
+    const base = { day: "2026-12-10", settings, profile: null, nutritionDay: null, planDays: null, activities: null, wellness: [] };
+    const off = resolveNutritionDay({ ...base, strength: await strengthDayMinutes(store, "2026-12-10", [], false) });
+    const on = resolveNutritionDay({ ...base, strength: await strengthDayMinutes(store, "2026-12-10", [], true) });
+    expect(off.target?.kcal).toBe(resolveNutritionDay(base).target?.kcal);
+    expect(off.strengthMin).toBe(0);
+    expect(on.strengthMin).toBeGreaterThan(0);
+    expect(on.strengthPlanned).toBe(true);
+    expect(on.target!.kcal).toBeGreaterThan(off.target!.kcal);
   });
 });

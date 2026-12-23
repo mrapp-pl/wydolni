@@ -7,6 +7,7 @@ import { createNutritionRepo } from "./nutrition";
 import { createRacesRepo } from "./races";
 import { memoryStore } from "./store";
 import { readStoredZip } from "./xlsx-read";
+import { mealTimeToIso } from "@wydolni/core/eating-window";
 
 const labels: ExportLabels = {
   sheet: (k) => `S:${k}`,
@@ -130,8 +131,8 @@ describe("buildMonthlyExport", () => {
     const [calories, body, training, plan, races, shoeSheet, foods] = sheets;
 
     expect(calories!.rows).toHaveLength(2);
-    const egg = calories!.rows.find((r) => r[2] === "Jajko")!;
-    const oatsRow = calories!.rows.find((r) => r[2] === "Płatki owsiane")!;
+    const egg = calories!.rows.find((r) => r[3] === "Jajko")!;
+    const oatsRow = calories!.rows.find((r) => r[3] === "Płatki owsiane")!;
     expect(egg).toEqual(expect.arrayContaining([{ date: "2026-11-03" }, "M:breakfast", "2 piece", 120, 168]));
     expect(oatsRow).toEqual(expect.arrayContaining(["80 g", 80, 297.6]));
     const score = egg.at(-1);
@@ -181,5 +182,23 @@ describe("buildMonthlyExport", () => {
     expect(web.rows[0]).not.toContain("48:20");
     expect(web.rows[0]).toContain("50:00");
     expect(web.rows[0]).toHaveLength(web.columns.length);
+  });
+
+  it("kolumna Godzina (#2205): czas jedzenia w strefie Warszawy, w porze dnia najpierw wpisy z godziną", async () => {
+    const store = memoryStore();
+    const repo = createNutritionRepo(store);
+    await repo.addMeal({ day: "2026-11-03", meal_type: "breakfast", name: "Bez godziny", kcal: 100 });
+    await repo.addMeal({ day: "2026-11-03", meal_type: "breakfast", name: "Kawa", kcal: 50, eaten_at: mealTimeToIso("2026-11-03", "9:15") });
+    await repo.addMeal({ day: "2026-11-03", meal_type: "breakfast", name: "Owsianka", kcal: 400, eaten_at: mealTimeToIso("2026-11-03", "7:30") });
+    await repo.addMeal({ day: "2026-11-03", meal_type: "lunch", name: "Obiad", kcal: 700, eaten_at: mealTimeToIso("2026-11-03", "13:05") });
+    const { sheets } = await buildMonthlyExport(store, "2026-11", labels);
+    const calories = sheets[0]!;
+    expect(calories.columns.map((c) => c.header).slice(0, 4)).toEqual(["date", "meal", "mealTime", "name"]);
+    expect(calories.rows.map((r) => [r[1], r[2], r[3]])).toEqual([
+      ["M:breakfast", "07:30", "Owsianka"],
+      ["M:breakfast", "09:15", "Kawa"],
+      ["M:breakfast", null, "Bez godziny"],
+      ["M:lunch", "13:05", "Obiad"],
+    ]);
   });
 });

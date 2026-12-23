@@ -291,8 +291,8 @@ export const plDashboard = {
       link: "Dodaj wpis",
     },
     longRun: {
-      asPlanned: "Dziś długie wybieganie — sygnały w normie, biegnij według planu.",
-      considerShortening: "Dziś długie wybieganie, ale kilka sygnałów odbiega od normy — rozważ krótszy lub wolniejszy bieg.",
+      considerMoving: "W planie masz dziś długie wybieganie. Rozważ przełożenie go na inny dzień.",
+      considerShortening: "Dotyczy to też dzisiejszego długiego wybiegania: rozważ krótszy lub wolniejszy bieg.",
     },
     why: "Dlaczego?",
     noReasons: "Brak sygnałów odbiegających od Twojej normy.",

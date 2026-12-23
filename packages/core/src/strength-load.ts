@@ -199,3 +199,53 @@ export function withoutJournalDuplicates<T extends Pick<LoadActivity, "date">>(
   const journalStrengthDays = new Set(journal.filter((a) => a.sport === "strength").map((a) => a.date));
   return moduleRows.filter((r) => !journalStrengthDays.has(r.date));
 }
+
+/**
+ * Estimated minutes of a session that has not been trained yet: every exercise still to do counts as its planned sets.
+ * Optional and skipped exercises are left out, so a session skipped as a whole is 0.
+ */
+export function estimatePlannedStrengthMinutes(items: readonly SessionItem[]): number {
+  const asDone = items
+    .filter(({ prescription, log }) => !prescription.optional && log?.status !== "skipped")
+    .map(({ prescription }): SessionItem => ({
+      prescription,
+      log: { id: "", prescriptionId: prescription.id, athleteId: "", status: "done", substitute: "", athleteNote: "", coachReply: "", loggedAt: "", sets: [] },
+    }));
+  return estimateStrengthSession(asDone).minutes;
+}
+
+export interface StrengthDayMinutes {
+  /** Minutes to add to the day's energy need (0 = nothing). */
+  minutes: number;
+  /** `logged`: done (journal entry or ticked sets); `planned`: a session planned for the day and not trained yet; `none`. */
+  source: "logged" | "planned" | "none";
+}
+
+/**
+ * Strength minutes of one local day for the kcal target. A journal activity with sport `strength` wins with its measured
+ * duration, so the target does not drop when the watch imports the finished session, and nothing is counted twice; an
+ * entry without a duration leaves the estimate below in place. Otherwise trained sessions count by their done sets, and
+ * a session planned for the day with nothing done counts by its planned sets.
+ */
+export function strengthMinutesOn(
+  day: string,
+  sessions: readonly StrengthLoadSession[],
+  journal: readonly Pick<LoadActivity, "date" | "sport" | "durationS">[] = [],
+): StrengthDayMinutes {
+  const measuredS = journal.reduce((sum, a) => (a.sport === "strength" && a.date === day && Number.isFinite(a.durationS) && a.durationS > 0 ? sum + a.durationS : sum), 0);
+  const measured = Math.round(measuredS / 60);
+  if (measured > 0) return { minutes: measured, source: "logged" };
+  let logged = 0;
+  let planned = 0;
+  for (const { session, items } of sessions) {
+    const est = estimateStrengthSession(items);
+    if (est.sets > 0) {
+      if (strengthSessionDay(session, items) === day) logged += est.minutes;
+    } else if (session.plannedOn === day) {
+      planned += estimatePlannedStrengthMinutes(items);
+    }
+  }
+  if (logged > 0) return { minutes: logged, source: "logged" };
+  if (planned > 0) return { minutes: planned, source: "planned" };
+  return { minutes: 0, source: "none" };
+}

@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { useModuleOn } from "@/lib/modules";
 import { dayLabel, dayShort, fmt } from "./parts";
 
 interface Props {
@@ -31,6 +32,9 @@ interface Props {
 }
 
 const runRestLine = (a: RunRestIntake["run"]) => ({ kcal: fmt(a.kcal, 0), carbs: fmt(a.carbsG, 0), protein: fmt(a.proteinG, 0) });
+
+const fuelAmount = (n: { loggedG: number | null; targetG: number }) =>
+  n.loggedG === null || n.loggedG <= 0 ? t("nutrition.weekSummary.fuel.none") : t("nutrition.weekSummary.fuel.amount", { logged: fmt(n.loggedG, 0), target: fmt(n.targetG, 0) });
 
 /** Run days vs rest days (same numbers and wording as the web card); only rendered when core returned a result. */
 function RunRestBlock({ data }: { data: RunRestIntake }) {
@@ -54,6 +58,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
   const [result, setResult] = useState<WeekSummaryResult | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const { on: strength } = useModuleOn("strength");
 
   const dates = weekDates(anchor);
   const first = dates[0] ?? anchor;
@@ -61,7 +66,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    loadWeekSummary(nutrition, store, { ...input, day: anchor }, health)
+    loadWeekSummary(nutrition, store, { ...input, day: anchor }, health, { strength })
       .then((r) => {
         if (cancelled) return;
         setFailed(false);
@@ -74,7 +79,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [nutrition, store, input, anchor, health, attempt]);
+  }, [nutrition, store, input, anchor, health, strength, attempt]);
   const retry = useCallback(() => {
     setFailed(false);
     setAttempt((n) => n + 1);
@@ -94,6 +99,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
         s.avgProteinGPerKg === null ? null : t("nutrition.weekSummary.protein", { value: fmt(s.avgProteinGPerKg, 1) }),
         s.proteinDays === null ? null : t("nutrition.weekSummary.proteinDays", { met: s.proteinDays.met, total: s.proteinDays.total }),
         s.hardDays === null ? null : t("nutrition.weekSummary.hardDays", { met: s.hardDays.met, total: s.hardDays.total }),
+        current?.carbsByDayType ? t("nutrition.weekSummary.carbsByDayType", { hard: fmt(current.carbsByDayType.hardGPerKg, 1), other: fmt(current.carbsByDayType.otherGPerKg, 1), hardDays: current.carbsByDayType.hardDays, otherDays: current.carbsByDayType.otherDays }) : null,
         s.micros.fiber === null ? null : s.micros.fiber.per1000Kcal === null ? t("nutrition.weekSummary.fiber", { g: s.micros.fiber.avgG, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }) : t("nutrition.weekSummary.fiberDensity", { g: s.micros.fiber.avgG, per1000: s.micros.fiber.per1000Kcal, days: s.micros.fiber.days, total: s.totalDays, ref: s.micros.fiber.referenceG }),
         s.micros.sodium === null ? null : t("nutrition.weekSummary.sodium", { mg: s.micros.sodium.avgMg, days: s.micros.sodium.days, total: s.totalDays, ref: s.micros.sodium.referenceMg }),
         current?.eatingWindow
@@ -137,17 +143,31 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
                 {t("nutrition.weekSummary.fuel.title")}
               </AppText>
               {current.fuel.map((r) => {
-                const amount = (n: { loggedG: number | null; targetG: number }) =>
-                  n.loggedG === null || n.loggedG <= 0 ? t("nutrition.weekSummary.fuel.none") : t("nutrition.weekSummary.fuel.amount", { logged: fmt(n.loggedG, 0), target: fmt(n.targetG, 0) });
+                const kind = t(`nutrition.dayKind.${r.kind}`).toLowerCase();
                 return (
                   <AppText key={r.day}>
-                    {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day), kind: t(`nutrition.dayKind.${r.kind}`).toLowerCase(), carbs: amount(r.carbs), protein: amount(r.protein) })}
+                    {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day), kind: r.strength ? t("nutrition.weekSummary.fuel.withStrength", { kind }) : kind, carbs: fuelAmount(r.carbs), protein: fuelAmount(r.protein) })}
                   </AppText>
                 );
               })}
               <AppText variant="caption" tone="muted">
                 {t(`nutrition.weekSummary.fuel.${fuelHintKey(current.fuel)}`)}
               </AppText>
+            </>
+          ) : null}
+          {current.strengthFuel.length > 0 ? (
+            <>
+              <AppText variant="label" accessibilityRole="header">
+                {t("nutrition.weekSummary.fuel.strengthTitle")}
+              </AppText>
+              {current.strengthFuel.map((r) => (
+                <AppText key={r.day}>{t("nutrition.weekSummary.fuel.strengthLine", { day: dayLabel(r.day), protein: fuelAmount(r.protein) })}</AppText>
+              ))}
+              {current.strengthFuel.some((r) => r.status === "low") ? (
+                <AppText variant="caption" tone="muted">
+                  {t("nutrition.weekSummary.fuel.strengthLow")}
+                </AppText>
+              ) : null}
             </>
           ) : null}
           {current.observations.map((o) => (

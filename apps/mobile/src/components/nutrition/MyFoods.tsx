@@ -1,8 +1,8 @@
 // "Moje produkty" na telefonie: dodawanie i usuwanie własnych produktów (wartości na 100 g).
 // Walidacja i mapowanie formularza są w @wydolni/core/own-food (te same zakresy co w panelu).
 
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { type TextInput, View } from "react-native";
 import { OWN_FOOD_RANGES, ownFoodFromForm, type OwnFoodError, type OwnFoodField, type OwnFoodForm } from "@wydolni/core/own-food";
 import type { Food, NutritionRepo } from "@wydolni/data/nutrition";
 import { borderWidth, space } from "@wydolni/ui-tokens";
@@ -10,9 +10,13 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { useAppTheme } from "@/theme";
 import { CookedDish } from "./CookedDish";
 import { Note, fmt } from "./parts";
+
+/** Fields in screen order: after a failed save the first invalid one takes focus (#2244). */
+const FIELD_ORDER: readonly OwnFoodField[] = ["name", "kcal", "protein", "carbs", "fat", "serving", "piece"];
 
 const EMPTY: Required<OwnFoodForm> = { name: "", brand: "", kcal: "", protein: "", carbs: "", fat: "", serving: "", piece: "", gi: "" };
 
@@ -36,11 +40,19 @@ export function MyFoods({ foods, repo, onChanged }: { foods: Food[]; repo: Nutri
   const [confirming, setConfirming] = useState<string | null>(null);
 
   const set = (key: keyof OwnFoodForm) => (v: string) => setForm((f) => ({ ...f, [key]: v }));
+  const inputs = useRef<Partial<Record<OwnFoodField, { current: ComponentRef<typeof TextInput> | null }>>>({});
+  const focusAfterErrors = useRef(false);
+  useEffect(() => {
+    if (!focusAfterErrors.current) return;
+    focusAfterErrors.current = false;
+    focusFirstInvalid(FIELD_ORDER, errors, inputs.current);
+  }, [errors]);
 
   async function save() {
     if (busy) return;
     const r = ownFoodFromForm(form);
     if (!r.ok) {
+      focusAfterErrors.current = true;
       setErrors(r.errors);
       return;
     }
@@ -85,6 +97,9 @@ export function MyFoods({ foods, repo, onChanged }: { foods: Food[]; repo: Nutri
       numeric={extra.numeric}
       marker={extra.optional ? "optional" : undefined}
       error={errorText(key, errors[key])}
+      inputRef={(el) => {
+        (inputs.current[key] ??= { current: null }).current = el;
+      }}
     />
   );
 

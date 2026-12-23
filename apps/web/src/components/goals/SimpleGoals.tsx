@@ -16,6 +16,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { goalRepos, type GoalsData } from "./model";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 
@@ -81,6 +82,7 @@ function SimpleGoalForm({ kind, row, goals, today, onDone }: { kind: SimpleKind;
 
   async function save(e: FormEvent) {
     e.preventDefault();
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     const target = kind === "raceTime" ? parseTime(value) : parseFieldNumber(value);
     if (kind === "raceTime" && target === null) return setError(t("goals.simple.errors.time"));
     if (kind === "raceTime" && !raceId) return setError(t("goals.simple.errors.race"));

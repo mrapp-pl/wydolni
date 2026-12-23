@@ -5,6 +5,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { space } from "@wydolni/ui-tokens";
 import { useAppTheme } from "@/theme";
 
+// Drag-to-dismiss on phones. RN-web runs "on-drag" on every scroll (also the one a focused field causes, or a mouse
+// wheel), which blurs the field being typed in (#2244); the web build has no software keyboard to dismiss.
+const KEYBOARD_DISMISS = Platform.OS === "ios" ? "interactive" : Platform.OS === "android" ? "on-drag" : "none";
+
 /** Przewijany ekran z tłem i odstępami z tokenów. Nagłówek i zakładki dają nawigacja. */
 export type ScreenHandle = ComponentRef<typeof ScrollView>;
 
@@ -26,7 +30,7 @@ export function Screen({ contentContainerStyle, scrollRef, ...props }: ScrollVie
       // iOS: przy otwartej klawiaturze przewiń zawartość tak, by aktywne pole nie chowało się pod nią (Android robi to sam: adjustResize).
       automaticallyAdjustKeyboardInsets
       // Klawiatury numeryczne na iOS nie mają Return — przewinięcie ma ją zamknąć, by nie zasłaniała „Zapisz”.
-      keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+      keyboardDismissMode={KEYBOARD_DISMISS}
       {...props}
     />
   );

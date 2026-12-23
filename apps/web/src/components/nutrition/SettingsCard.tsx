@@ -13,7 +13,7 @@ import { Field } from "@/components/ui/Field";
 import { checkNumber, fmt, toField } from "./format";
 import type { Repos } from "./model";
 import { SectionTitle, Segmented, Select } from "./ui";
-import { InlineError } from "@/components/ui/FormErrors";
+import { InlineError, focusInvalidSoon } from "@/components/ui/FormErrors";
 import { Notice } from "@/components/ui/Notice";
 
 type Props = {
@@ -24,6 +24,8 @@ type Props = {
   onSaved: () => void;
   /** aktywny cel wagowy ustawia kalorie — ręczny wybór celu jest wtedy tylko informacją */
   goalDriven?: boolean;
+  /** Inside a `FoldCard` that already gives the surface and the heading. */
+  bare?: boolean;
 };
 
 /** Wartość z profilu (tylko do odczytu) z linkiem do profilu — jedno miejsce wpisywania roku i wzrostu. */
@@ -48,7 +50,7 @@ const GOALS = [
   { value: "500", key: "moderate" },
 ] as const;
 
-export function SettingsCard({ settings, profile, day, repos, onSaved, goalDriven = false }: Props) {
+export function SettingsCard({ settings, profile, day, repos, onSaved, goalDriven = false, bare = false }: Props) {
   const profileYear = profile?.birth_year ?? null;
   const profileHeight = profile?.height_cm ?? null;
   const effective = settingsWithProfile(settings, profile);
@@ -83,6 +85,7 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!sex || Object.values(checks).some((c) => c.error)) return;
     await repos.nutrition.saveSettings({
       sex,
@@ -98,10 +101,11 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
     onSaved();
   }
 
+  const Surface = bare ? "div" : Card;
   return (
-    <Card className="flex flex-col gap-4" aria-labelledby="settings-title">
+    <Surface className="flex flex-col gap-4" {...(bare ? {} : { "aria-labelledby": "settings-title" })}>
       <div className="flex flex-col gap-1">
-        <SectionTitle id="settings-title">{t("nutrition.settings.title")}</SectionTitle>
+        {bare ? null : <SectionTitle id="settings-title">{t("nutrition.settings.title")}</SectionTitle>}
         <p className="text-sm text-muted">{t("nutrition.settings.lead")}</p>
         {profileYear !== null || profileHeight !== null ? <p className="text-sm text-muted">{t("nutrition.settings.profileHint")}</p> : null}
       </div>
@@ -135,6 +139,7 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
             ]}
             value={sex}
             onChange={setSex}
+            invalid={submitted && !sex}
           />
           {submitted && !sex ? (
             <div className="-mt-3">
@@ -196,6 +201,6 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
           </div>
         </form>
       )}
-    </Card>
+    </Surface>
   );
 }

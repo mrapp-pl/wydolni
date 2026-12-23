@@ -24,6 +24,7 @@ import {
 } from "@wydolni/data/nutrition";
 import { fuelHintForDay } from "@wydolni/data/fuel-hint";
 import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
+import { trainingMealsForDay } from "@wydolni/data/training-meals";
 import { proteinSpreadOf } from "@wydolni/data/protein-spread";
 import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
@@ -51,10 +52,14 @@ import { useSwipeStep } from "@/lib/useSwipeStep";
 import { PENDING_DELETE_MS, withoutPending } from "@wydolni/core/pending-delete";
 import { Screen, type ScreenHandle } from "@/components/ui/Screen";
 import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
+import { gramsPerKg } from "@wydolni/core/nutrition-week";
 import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
+import { useModules } from "@/lib/modules";
 import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal, type AddMealRequest, type AddMealSource } from "./AddMeal";
@@ -62,6 +67,7 @@ import { MyFoods } from "./MyFoods";
 import { WhyTargetSheet } from "./WhyTargetSheet";
 import { ExportCard, ExtrasLine, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
+import { PreSessionLine } from "./TrainingMeals";
 import { CatchUpStrip } from "./CatchUpStrip";
 import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { WeekCard } from "./WeekCard";
@@ -72,6 +78,8 @@ import { Chips, Note, dayLabel, fmt, readNumber } from "./parts";
 
 interface Loaded {
   day: string;
+  /** strength minutes of the day for the kcal target (null = strength module off) */
+  strength: { minutes: number; source: "logged" | "planned" | "none" } | null;
   meals: Meal[];
   foods: Food[];
   recent: Food[];
@@ -97,6 +105,12 @@ interface Loaded {
   goalFrom: string | null;
   /** typy dni tygodnia — do przenoszenia deficytu z dni akcentu na dni wolne i spokojne */
   week: NutritionWeek | null;
+}
+
+/** "4,1 g/kg" for what has been eaten so far; undefined without a weight. */
+function perKgCaption(grams: number, weightKg: number | null): string | undefined {
+  const value = gramsPerKg(grams, weightKg);
+  return value === null ? undefined : t("nutrition.macros.perKg", { value: fmt(value, 1) });
 }
 
 /** Wartość z profilu (tylko do odczytu) z przejściem do profilu — rok i wzrost wpisuje się w jednym miejscu. */
@@ -317,6 +331,7 @@ export function NutritionDay() {
     return () => clearTimeout(id);
   }, [loaded, focus]);
 
+  const strengthOn = isModuleOn(useModules().modules, "strength");
   const loadData = useCallback(
     async (d: string): Promise<Loaded> => {
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.
@@ -342,9 +357,10 @@ export function NutritionDay() {
       ]);
       const goalKcalChange = goalChangeOn(goal, d);
       const goalFrom = goal?.from ?? null;
-      return { day: d, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, health, goalKcalChange, goalFrom, week };
+      const strength = strengthOn ? await strengthDayMinutes(store, d, activities, true) : null;
+      return { day: d, strength, meals, foods, recent, favorites, templates, portions, waterMl, waterRows, trainingDates: (stripActivities ?? []).map((a) => a.local_date), settings, profile, nutritionDay, planDays, activities, wellness, health, goalKcalChange, goalFrom, week };
     },
-    [repos],
+    [repos, strengthOn],
   );
 
   useEffect(() => {
@@ -403,6 +419,7 @@ export function NutritionDay() {
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
   const fuelHint = fuelHintForDay(data, resolved, meals);
   const recoveryNote = recoveryMealForDay(data, resolved, meals);
+  const training = trainingMealsForDay(data, meals);
 
   return (
     <Screen
@@ -461,7 +478,7 @@ export function NutritionDay() {
             <MacroBars
               overLabel={t("nutrition.target.over")}
               bars={[
-                { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g" },
+                { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g", caption: perKgCaption(eaten.proteinG, resolved.weightKg) },
                 {
                   key: "carbs",
                   label: t("nutrition.macros.carbs"),
@@ -469,11 +486,12 @@ export function NutritionDay() {
                   target: target.macros.carbsRangeG.min,
                   targetText: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)),
                   unit: "g",
+                  caption: perKgCaption(eaten.carbsG, resolved.weightKg),
                 },
                 { key: "fat", label: t("nutrition.macros.fat"), value: eaten.fatG, target: target.macros.fatG, unit: "g" },
               ]}
             />
-            <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg }} />
+            <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg, strengthMin: resolved.strengthMin, strengthPlanned: resolved.strengthPlanned }} />
             {!target.reductionAllowed ? <Note text={t("nutrition.target.minor")} /> : null}
             {target.carbsReduced ? <Note text={t("nutrition.target.carbsReduced")} /> : null}
             {target.kcalFloor !== null ? <Note text={t("nutrition.target.kcalFloor", { kcal: fmt(target.kcalFloor, 0) })} /> : null}
@@ -526,9 +544,10 @@ export function NutritionDay() {
           })}
         />
       ) : null}
+      {training.preSession ? <PreSessionLine data={training.preSession} /> : null}
       {recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={recoveryNote} day={day} /> : null}
 
-      <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
+      <MealsSection day={day} groups={groups} windows={training.windows} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
 
       <View onLayout={(e) => (sectionY.current.meal = e.nativeEvent.layout.y)}>
         <AddMeal
@@ -566,7 +585,7 @@ export function NutritionDay() {
 
       {data.health ? <WellnessDayCard key={day} day={day} row={data.wellness.find((w) => w.day === day) ?? null} repo={repos.wellness} onSaved={reload} /> : null}
 
-      <WeekCard key={day} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
+      <WeekCard key={`week-${day}`} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
 
       <Disclosure label={t("nutrition.moreTitle")} hint={t("nutrition.moreHint")} testID="nutrition-more">
         {data.settings && editingSettings ? (

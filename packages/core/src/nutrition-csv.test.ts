@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dedupeNutritionCsvEntries, mapNutritionCsv, saveNutritionCsvEntries } from "./nutrition-csv";
+import { dedupeNutritionCsvEntries, mapNutritionCsv, parseMealClock, saveNutritionCsvEntries } from "./nutrition-csv";
 
 // Synthetic fixtures only — no real personal data.
 const PL = `﻿Data;Posiłek;Nazwa;Ilość (g);Kalorie;Białko;Węglowodany;Tłuszcze
@@ -205,5 +205,44 @@ describe("saveNutritionCsvEntries", () => {
   });
   it("handles an empty list", async () => {
     expect(await saveNutritionCsvEntries([], async () => {})).toEqual({ saved: 0, total: 0, failed: false });
+  });
+});
+
+describe("meal time column (#2204)", () => {
+  it("reads 7:30, 07.30, AM/PM and seconds; unreadable or empty cells keep the row without a time", () => {
+    expect(["7:30", "07:30", "07.30", "7:30 AM", "7.30pm", "12:05 AM", "12:05 PM", "19:05:00"].map(parseMealClock)).toEqual([
+      "07:30", "07:30", "07:30", "07:30", "19:30", "00:05", "12:05", "19:05",
+    ]);
+    expect(["", "rano", "25:00", "13:00 PM", "7"].map(parseMealClock)).toEqual([null, null, null, null, null]);
+  });
+
+  it("aliases (Godzina / Time / Czas) become eatenAt in Warsaw time; the preview knows the column", () => {
+    const pl = mapNutritionCsv("Data;Godzina;Posiłek;Nazwa;Kcal\n2026-12-01;7:30;Śniadanie;Owsianka;400\n2026-12-01;;Obiad;Zupa;350\n2026-12-01;rano;Kolacja;Kanapka;300\n");
+    expect(pl.timeColumn).toBe(true);
+    expect(pl.errors).toEqual([]);
+    expect(pl.entries.map((e) => e.eatenAt ?? null)).toEqual(["2026-12-01T06:30:00.000Z", null, null]);
+    const en = mapNutritionCsv("Date,Time,Meal,Food Name,Calories\n2026-12-02,7:30 PM,Dinner,Pasta,700\n");
+    expect(en.entries[0]?.eatenAt).toBe("2026-12-02T18:30:00.000Z");
+    expect(mapNutritionCsv("Data;Czas;Nazwa;Kcal\n2026-12-03;12.15;Jabłko;80\n").entries[0]?.eatenAt).toBe("2026-12-03T11:15:00.000Z");
+    expect(mapNutritionCsv("Data;Nazwa;Kcal\n2026-12-03;Jabłko;80\n").timeColumn).toBe(false);
+  });
+
+  it("00:00 everywhere is a placeholder: entries without a time and no time column in the preview", () => {
+    const r = mapNutritionCsv("Date,Time,Food,Calories\n2026-12-01,00:00,A,100\n2026-12-01,12:00 AM,B,200\n2026-12-02,,C,300\n2026-12-02,00:00:00,D,400\n");
+    expect(r.entries.map((e) => e.name)).toEqual(["A", "B", "C", "D"]);
+    expect(r.entries.every((e) => (e.eatenAt ?? null) === null)).toBe(true);
+    expect(r.timeColumn).toBe(false);
+  });
+
+  it("00:00 next to other times is a real midnight entry and stays on its day", () => {
+    const r = mapNutritionCsv("Date,Time,Food,Calories\n2026-12-01,00:00,A,100\n2026-12-01,07:30,B,200\n");
+    expect(r.entries.map((e) => e.eatenAt)).toEqual(["2026-11-30T23:00:00.000Z", "2026-12-01T06:30:00.000Z"]); // 00:00 and 07:30 Warsaw on 1.12
+    expect(r.entries.map((e) => e.day)).toEqual(["2026-12-01", "2026-12-01"]);
+    expect(r.timeColumn).toBe(true);
+  });
+
+  it("uses the right offset around the switch to summer time", () => {
+    const r = mapNutritionCsv("Date,Time,Food,Calories\n2026-03-28,08:00,A,100\n2026-03-29,08:00,B,100\n");
+    expect(r.entries.map((e) => e.eatenAt)).toEqual(["2026-03-28T07:00:00.000Z", "2026-03-29T06:00:00.000Z"]);
   });
 });
