@@ -2,6 +2,10 @@
 // any non-skipped plan day with a title, unit or distance counts as planned. Marker only — kcal targets stay in resolveNutritionDay.
 
 import type { Tables } from "@wydolni/db";
+import { createActivitiesRepo } from "./activities";
+import { LOCAL_USER_ID } from "./index";
+import type { KeyValueStore } from "./store";
+import { strengthCalendarDays } from "./strength-calendar";
 
 export interface CalendarTrainingFacts {
   trained: boolean;
@@ -37,4 +41,16 @@ export function calendarTrainingFacts(
   const plannedTitle = planned.map((p) => (p.title ?? "").trim()).find((x) => x !== "") ?? null;
   const plannedDistanceM = planned.map((p) => p.planned_distance_m ?? 0).find((m) => m > 0) ?? null;
   return { trained, trainingPlanned, plannedTitle, plannedDistanceM };
+}
+
+/**
+ * Dates in [from, to] with a finished training of any kind (journal entry or a complete strength session) — what the
+ * food calendar marks as "trained", for week views that otherwise know only running kilometres.
+ */
+export async function trainedDates(store: KeyValueStore, from: string, to: string): Promise<string[]> {
+  const [activities, strength] = await Promise.all([
+    createActivitiesRepo(store).activities.listBetween("local_date", from, to, (a) => a.user_id === LOCAL_USER_ID),
+    strengthCalendarDays(store, from, to).catch(() => []),
+  ]);
+  return [...new Set([...activities.map((a) => a.local_date), ...strength.filter((s) => s.done).map((s) => s.day)])].sort();
 }

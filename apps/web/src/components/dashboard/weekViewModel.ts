@@ -33,6 +33,7 @@ export function useWeekViewModel(): { view: WeekView | null; today: string | nul
     today,
     planned: data.days.filter((d) => d.status !== "skipped").map((d) => ({ date: d.day, km: planDayKm(d) })),
     done: data.executed.map((e) => ({ date: e.date, km: e.distanceKm })),
+    trainedDates: data.trainedDates,
     loggedDates: wantMeals ? loggedDates : [],
   });
   return { view, today, error, reload };

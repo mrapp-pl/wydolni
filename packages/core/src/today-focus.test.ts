@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { longRunDayHint } from "./long-run-day-hint";
-import { hasOpenRunLog, todayActions, todayAdvice, todaySession, weighInDue, type TodayActionsInput, type TodaySession } from "./today-focus";
+import { hasOpenRunLog, type LoggedRuns, todayActions, todayAdvice, todaySession, weighInDue, type TodayActionsInput, type TodaySession } from "./today-focus";
 
 const ok = (verdict: "easy" | "normal" | "rest") => ({ verdict, confidence: "ok" as const });
 const SESSIONS: TodaySession[] = ["planned", "race", "done", "rest", "none"];
@@ -170,8 +170,9 @@ describe("todayActions: one primary action", () => {
 });
 
 describe("two runs a day", () => {
-  const row = (status: "planned" | "done" | "changed" | "skipped") => ({ status, race: false });
-  const decide = (rows: ReturnType<typeof row>[], logged: number, verdict: "rest" | "normal") => {
+  const row = (status: "planned" | "done" | "changed" | "skipped", id = "am", plannedKm = 10) => ({ status, race: false, id, plannedKm });
+  const runs = (km: number[], planDayIds: string[] = []): LoggedRuns => ({ count: km.length, distanceKm: km.reduce((s, x) => s + x, 0), planDayIds });
+  const decide = (rows: ReturnType<typeof row>[], logged: LoggedRuns, verdict: "rest" | "normal") => {
     const session = todaySession(rows, true);
     const runLogged = hasOpenRunLog(rows, logged);
     return {
@@ -179,23 +180,43 @@ describe("two runs a day", () => {
       context: todayAdvice({ readiness: ok(verdict), session, runLogged }).sentence?.context,
     };
   };
+  const day = [row("done"), row("planned", "pm", 6)];
 
   it("the morning run belongs to its done row; the afternoon session is still ahead", () => {
-    expect(hasOpenRunLog([row("done"), row("planned")], 1)).toBe(false);
-    expect(hasOpenRunLog([row("changed"), row("planned")], 1)).toBe(false);
-    expect(decide([row("done"), row("planned")], 1, "rest")).toEqual({ primary: "adjust", context: "planned" });
-    expect(decide([row("done"), row("planned")], 1, "normal")).toEqual({ primary: "confirm", context: "planned" });
+    expect(hasOpenRunLog(day, runs([10]))).toBe(false);
+    expect(hasOpenRunLog(day, runs([10], ["am"]))).toBe(false);
+    expect(hasOpenRunLog([row("changed"), row("planned", "pm")], runs([7]))).toBe(false);
+    expect(decide(day, runs([10]), "rest")).toEqual({ primary: "adjust", context: "planned" });
+    expect(decide(day, runs([10]), "normal")).toEqual({ primary: "confirm", context: "planned" });
+  });
+
+  it("a first session recorded in two parts does not stand for the second one, also on a rest day", () => {
+    // the longer part is linked to the session, or the session was ticked by hand and no part is linked
+    for (const parts of [runs([7.5, 2.5], ["am"]), runs([6, 4]), runs([2, 6, 2])]) {
+      expect(hasOpenRunLog(day, parts)).toBe(false);
+      expect(decide(day, parts, "rest")).toEqual({ primary: "adjust", context: "planned" });
+    }
   });
 
   it("the second run in the journal waits to be confirmed", () => {
-    expect(hasOpenRunLog([row("done"), row("planned")], 2)).toBe(true);
-    expect(decide([row("done"), row("planned")], 2, "rest")).toEqual({ primary: "confirm", context: "done" });
+    expect(hasOpenRunLog(day, runs([10, 6]))).toBe(true);
+    expect(decide(day, runs([10, 6]), "rest")).toEqual({ primary: "confirm", context: "done" });
+    // linked to the open session by hand
+    expect(hasOpenRunLog(day, runs([6], ["pm"]))).toBe(true);
+    // no planned distance to compare with: the number of runs decides
+    expect(hasOpenRunLog([row("done", "am", 0), row("planned", "pm")], runs([4, 3]))).toBe(true);
+  });
+
+  it("a run made up for another day's session leaves today's own session open", () => {
+    expect(hasOpenRunLog([row("planned", "pm")], runs([8], ["yesterday"]))).toBe(false);
+    expect(hasOpenRunLog([row("planned", "pm")], runs([8]))).toBe(true);
   });
 
   it("a run on a free or skipped day counts, no run never does", () => {
-    expect(hasOpenRunLog([], 1)).toBe(true);
-    expect(hasOpenRunLog([row("skipped")], 1)).toBe(true);
-    expect(hasOpenRunLog([row("planned")], 0)).toBe(false);
+    expect(hasOpenRunLog([], runs([5]))).toBe(true);
+    expect(hasOpenRunLog([], runs([5], ["yesterday"]))).toBe(true);
+    expect(hasOpenRunLog([row("skipped")], runs([5]))).toBe(true);
+    expect(hasOpenRunLog([row("planned")], undefined)).toBe(false);
   });
 });
 

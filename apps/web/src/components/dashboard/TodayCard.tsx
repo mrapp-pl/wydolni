@@ -105,12 +105,14 @@ function Workout({
       {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
       <DayOwnText row={row} />
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-        {km > 0 ? <Fact label={t("dashboard.today.distance")}>{formatKm(km)} km</Fact> : null}
-        {duration ? <Fact label={t("dashboard.today.time")}>{duration}</Fact> : null}
-        {paces ? <Fact label={t("dashboard.today.pace")}>{paces}</Fact> : null}
-        {hr ? <Fact label={t("dashboard.today.hrLabel")}>≤ {hr}</Fact> : null}
-      </dl>
+      {km > 0 || duration || paces || hr ? (
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+          {km > 0 ? <Fact label={t("dashboard.today.distance")}>{formatKm(km)} km</Fact> : null}
+          {duration ? <Fact label={t("dashboard.today.time")}>{duration}</Fact> : null}
+          {paces ? <Fact label={t("dashboard.today.pace")}>{paces}</Fact> : null}
+          {hr ? <Fact label={t("dashboard.today.hrLabel")}>≤ {hr}</Fact> : null}
+        </dl>
+      ) : null}
 
       {executedKm !== null ? <p className="text-sm text-muted">{t("dashboard.today.fromJournal", { km: formatKm(executedKm) })}</p> : null}
       {row.athlete_note ? <p className="text-sm text-muted">{row.athlete_note}</p> : null}
@@ -221,10 +223,13 @@ export function FoodToday({ food, ownButton = true, onAddWater }: { food: FoodTo
           {macros.map((m) => (
             <div key={m.key} className="flex min-w-0 flex-col gap-1">
               <Caption as="dt" className="truncate">{m.label}</Caption>
-              <ProgressBar domain="food" fraction={m.target > 0 ? m.eaten / m.target : 0} label={m.label} />
-              <dd className="truncate text-xs text-ink">
-                <span className="font-semibold">{fmt(m.eaten, 0)}</span>
-                <span className="text-muted"> / {m.targetText} g</span>
+              {/* a group of a <dl> holds only dt and dd, so the bar belongs to the value */}
+              <dd className="flex min-w-0 flex-col gap-1 text-xs text-ink">
+                <ProgressBar domain="food" fraction={m.target > 0 ? m.eaten / m.target : 0} label={m.label} />
+                <span className="truncate">
+                  <span className="font-semibold">{fmt(m.eaten, 0)}</span>
+                  <span className="text-muted"> / {m.targetText} g</span>
+                </span>
               </dd>
             </div>
           ))}

@@ -170,6 +170,7 @@ export const plDashboard = {
     dayTipDone: "{day}: {done} km",
     dayTipPlanned: "{day}: plan {planned} km",
     dayTipRest: "{day}: wolne",
+    dayTipTrained: "{day}: trening zrobiony",
     steps: "Kroki · 7 dni",
     stepsTip: "{day}: {steps} kroków",
     stepsNone: "{day}: brak zapisu",
@@ -190,6 +191,8 @@ export const plDashboard = {
       extra: "poza planem",
       pending: "zaplanowany",
       none: "wolne",
+      /** a day without a run, with another training finished (strength, a ride) */
+      trained: "trening zrobiony",
     },
     legend: "Kropki: zgodnie (80–120% planu) · blisko · daleko od planu albo opuszczony",
   },

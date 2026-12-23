@@ -116,7 +116,7 @@ describe("trendsObservations", () => {
     ];
     const found = trendsObservations({ days, runs: [], today });
     expect(found.map((o) => o.rule)).toEqual(["WEIGHT_CHANGE"]);
-    expect(found[0]?.params.changeKg).toBe("-1");
+    expect(found[0]?.params.changeKg).toBe("−1");
   });
 
   it("returns at most 3 observations", () => {

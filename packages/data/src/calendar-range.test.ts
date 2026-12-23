@@ -72,4 +72,10 @@ describe("five years of history", () => {
     await plan.applyPatches([{ row: rows[0]!, patch: { day: "2026-12-08" } }]);
     expect(fetched.plan_days).toBeLessThanOrEqual(8);
   });
+
+  it("the runs of a plan week come with a week of margin, not with the whole journal", async () => {
+    const { store, fetched } = fiveYears();
+    expect(await createPlanRepo(store).runDates("2026-12-07", "2026-12-13")).toHaveLength(7);
+    expect(fetched).toMatchObject({ plan_days: 7, activities: 21 });
+  });
 });

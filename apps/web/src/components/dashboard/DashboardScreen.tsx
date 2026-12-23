@@ -10,7 +10,7 @@ import { hasOpenRunLog, todayActions, todayAdvice, todaySession, weighInDue } fr
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { grantedFrom } from "@wydolni/data/consents";
 import { GOAL_KIND_DB } from "@wydolni/data/goals";
-import { isFromCoach, planDayHeadline } from "@wydolni/data/plan";
+import { isFromCoach, planDayHeadline, planDayKm } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { HabitsToday } from "@/components/goals/Habits";
 import { goalRepos, type GoalsData } from "@/components/goals/model";
@@ -225,13 +225,13 @@ export function DashboardScreen() {
     );
 
   const todays = showRun ? data.days.filter((d) => d.day === today) : [];
-  const sessionRows = todays.map((r) => ({ status: r.status, race: isRaceDay(r) }));
+  const sessionRows = todays.map((r) => ({ status: r.status, race: isRaceDay(r), id: r.id, plannedKm: planDayKm(r) }));
   const session = showRun ? todaySession(sessionRows, data.days.length > 0) : "none";
   const open = todays.filter((r) => r.status === "planned");
   const nextOpen = (session === "race" ? open.find(isRaceDay) : open[0]) ?? null;
   const executed = data.executed.find((e) => e.date === today);
   const executedToday = executed?.distanceKm ?? null;
-  const runLogged = hasOpenRunLog(sessionRows, executed?.count ?? 0);
+  const runLogged = hasOpenRunLog(sessionRows, executed);
   const raceName = (id: string | null) => goals.races.find((r) => r.id === id)?.name;
 
   // One verdict for the whole screen: run load plus logged strength sessions.

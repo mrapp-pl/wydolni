@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODULES_KEY } from "@wydolni/data/modules";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { saveModules } from "@/lib/modules";
-import { buildTodaySeed, CLOCK, type Moment, type TodayPerson } from "../../../e2e/fixtures/today-seed";
+import { buildTodaySeed, CLOCK, TODAY, type Moment, type TodayPerson } from "../../../e2e/fixtures/today-seed";
 import { DashboardScreen } from "./DashboardScreen";
 
 // The whole Today screen for invented people (#2316): which button is the main one and that it shows once.
@@ -29,8 +29,9 @@ vi.mock("@/lib/coaching", async (original) => ({
 
 let root: Root | null = null;
 
-async function open(person: TodayPerson, moment: Moment): Promise<HTMLElement> {
+async function open(person: TodayPerson, moment: Moment, change?: (entries: Record<string, string>) => void): Promise<HTMLElement> {
   const entries = await buildTodaySeed(person, moment);
+  change?.(entries);
   for (const [key, value] of Object.entries(entries)) window.localStorage.setItem(key, value);
   await saveModules(JSON.parse(entries[MODULES_KEY] ?? '["running","nutrition"]')); // the choice is kept in memory between tests
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(CLOCK[moment]) });
@@ -71,6 +72,25 @@ describe("Today screen", () => {
     const host = await open("two-runs", "morning");
     expect(host.querySelector("[data-testid=readiness-advice]")?.textContent).toContain("zamiast treningu rozważ odpoczynek");
     expect(primaries(host)).toEqual([t("dashboard.focus.adjust")]);
+  }, 15_000);
+
+  it("two runs a day: a first run recorded in two parts does not stand for the second session", async () => {
+    const host = await open("two-runs", "morning", (entries) => {
+      const key = Object.keys(entries).find((k) => k.endsWith(":activities"))!;
+      const rows = JSON.parse(entries[key]!) as { id: string; local_date: string; distance_m: number; duration_s: number }[];
+      const run = rows.find((r) => r.local_date === TODAY)!;
+      const part = (id: string, share: number) => ({ ...run, id, distance_m: run.distance_m * share, duration_s: Math.round(run.duration_s * share) });
+      entries[key] = JSON.stringify([...rows.filter((r) => r !== run), part("part-1", 0.6), part("part-2", 0.4)]);
+    });
+    expect(host.querySelector("[data-testid=readiness-advice]")?.textContent).toContain("zamiast treningu rozważ odpoczynek");
+    expect(primaries(host)).toEqual([t("dashboard.focus.adjust")]);
+  }, 15_000);
+
+  it("a free running day with a finished strength session is not called free in the week card", async () => {
+    const host = await open("run-strength", "evening");
+    const today = host.querySelector<HTMLElement>('button[aria-label^="śr. 23 grudnia"]');
+    expect(today?.getAttribute("aria-label")).toBe("śr. 23 grudnia: trening zrobiony");
+    expect(host.querySelector('button[aria-label^="czw. 24 grudnia"]')?.getAttribute("aria-label")).toBe("czw. 24 grudnia: wolne");
   }, 15_000);
 
   it("a free running day with strength planned shows its button once", async () => {

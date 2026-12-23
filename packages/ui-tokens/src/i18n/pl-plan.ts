@@ -88,6 +88,7 @@ export const plPlan = {
     pick: "Dni tygodnia — wybierz dzień, żeby zobaczyć szczegóły",
     ok: "Tydzień zgodny z zasadami planu.",
     rest: "Wolne",
+    trained: "Trening zrobiony",
     print: "Drukuj tydzień",
     printTitle: "Plan tygodnia {from} – {to}",
     printDay: "Dzień",
