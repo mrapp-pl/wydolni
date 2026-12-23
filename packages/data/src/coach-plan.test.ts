@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getUnit } from "@wydolni/core/catalog";
 import { parsePlanPaces } from "@wydolni/core/plan-paces";
+import { workoutFromPlanDay } from "@wydolni/core/workout";
 import { addCoachPlanDay, coachWorkoutOf, coachWorkoutPatch, removeCoachPlanDay, updateCoachPlanDay } from "./coach-plan";
 import { catalogUnitId, newPlanDay, planDayOwnText, workoutFields, type PlanDayRow, type WorkoutAthlete } from "./plan";
 import type { WydolniClient } from "./supabase";
@@ -82,6 +83,15 @@ describe("coachWorkoutPatch", () => {
     const patch = coachWorkoutPatch({ ...coachWorkoutOf(row), description: "4×1 km luźniej" }, row, [row], athlete, minutes)!;
     expect(patch).toEqual({ description: "4×1 km luźniej", intensity: "T10K 5 km" });
     expect(planDayOwnText({ ...row, ...patch })).toBe("4×1 km luźniej");
+  });
+
+  it("the watch file: the plan's session until the coach writes another one, then none that contradicts the words", () => {
+    const row = day({ catalog_unit_id: catalogUnitId("P3"), title: "4×1 km", description: "Rozgrzewka ok. 2 km. 4×1 km, przerwa 1:30. Schłodzenie ok. 2 km.", intensity: "T10K 4 km @4:35 · E @5:40–6:10" });
+    const watch = (r: PlanDayRow) =>
+      workoutFromPlanDay({ unitCode: "P3", title: r.title, description: r.description, ownText: planDayOwnText(r) !== null, distanceKm: 9, paces: parsePlanPaces(r.intensity), t10k: 270, hrZones: null, level: "B", target: "pace" });
+    expect(watch(row)?.steps.find((s) => s.kind === "repeat")).toMatchObject({ count: 4 });
+    const patch = coachWorkoutPatch({ ...coachWorkoutOf(row), description: "6×400 m szybko, przerwa 200 m trucht" }, row, [row], athlete, minutes)!;
+    expect(watch({ ...row, ...patch })).toBeNull();
   });
 
   it("other km of an easy day of a level-based plan keep the plan's paces; a hard day gets the catalog's session", () => {
