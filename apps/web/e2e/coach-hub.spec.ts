@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { addDays, todayLocal } from "@wydolni/core/calendar";
+import { addDays, formatDayLabel, todayLocal } from "@wydolni/core/calendar";
 import { ACCEPTANCE_DOCUMENTS, RECORDED_DOCUMENTS } from "@wydolni/core/legal-documents";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { buildAthleteRows } from "./fixtures/coach-seed";
@@ -239,7 +239,8 @@ test("coach builds the athlete's plan: add, edit, move, delete, conflict; the at
   await signIn(context, COACH, ["running"]);
   const annaDays = () => db.plan_days!.filter((d) => d.user_id === ANNA);
   const planWrites = () => writes.filter((w) => w.table === "plan_days");
-  const day = (iso: string) => page.getByRole("listitem").filter({ has: page.getByRole("article") }).filter({ hasText: new RegExp(`(^|\\D)${Number(iso.slice(8))} `) });
+  // Day with its month: "25 " alone also matches a card that says "20–25 min".
+  const day = (iso: string) => page.getByRole("listitem").filter({ has: page.getByRole("article") }).filter({ hasText: new RegExp(`(^|\\D)${formatDayLabel(iso, { day: "numeric", month: "long" })}`) });
 
   await page.goto(`/app/trener/podopieczni/${ANNA}?sekcja=plan`);
   await expect(page.getByText("Nogi ciężkie po pracy, skróciłam o 2 km.")).toBeVisible();

@@ -4,6 +4,7 @@
 // i scala tętno z komunikatów HR (np. pas tętna zapisany osobno).
 
 import { Decoder, Stream } from "@garmin/fitsdk";
+import { fitRpe } from "./activity-garmin";
 import { sportFromKey } from "./sport-map";
 import {
   ActivityParseError,
@@ -14,6 +15,8 @@ import {
   type ActivityTotals,
   type ParsedActivity,
 } from "./activity-model";
+
+export { fitRpe };
 
 type Fields = Record<string, unknown>;
 
@@ -50,16 +53,6 @@ function cadence(whole: unknown, fraction: unknown, runLike: boolean): number | 
 
 /** Longest workout name kept as a title (the journal shows one line). */
 const TITLE_MAX = 200;
-
-/**
- * FIT `workout_rpe` (0–100 in steps of 10) → the app's 1–10 scale. The watch writes 0 when the runner skipped the
- * question, so 0, a missing field and values outside the scale all mean "not rated".
- */
-export function fitRpe(value: unknown): number | null {
-  const v = num(value);
-  if (v === undefined || v <= 0 || v > 100) return null;
-  return Math.max(1, Math.round(v / 10));
-}
 
 /** Workout name from the watch as a one-line title; null when empty. */
 function workoutTitle(value: unknown): string | null {

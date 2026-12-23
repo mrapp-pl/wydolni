@@ -7,9 +7,12 @@ import {
   strengthLoadActivities,
   strengthMinutesOn,
   strengthSessionDay,
+  strengthSessionDays,
+  type StrengthLoadSession,
   withoutJournalDuplicates,
 } from "./strength-load";
 import type { SessionItem } from "./strength-session";
+import { weekTimeByKind } from "./week-time";
 import { estimateRpe, loadSeries, runLoadStatus, sessionLoad } from "./training-load";
 
 function rx(over: Partial<StrengthPrescription> = {}): StrengthPrescription {
@@ -95,13 +98,32 @@ describe("estimateStrengthSession", () => {
 });
 
 describe("strengthSessionDay", () => {
-  it("is the Warsaw day of the latest log, ignoring skipped ones", () => {
+  const ticked = (...times: string[]): SessionItem[] => times.map((loggedAt, i) => ({ prescription: rx({ id: `p${i}` }), log: log(threeSets(), { prescriptionId: `p${i}`, loggedAt }) }));
+
+  it("a session ticked in one go days later counts on its planned day", () => {
+    expect(strengthSessionDay({ plannedOn: "2026-12-01" }, ticked("2026-12-02T07:00:00Z", "2026-12-02T07:01:00Z"))).toBe("2026-12-01");
+    expect(strengthSessionDays({ plannedOn: "2026-12-01" }, ticked("2026-12-02T07:00:00Z"))).toEqual({ day: "2026-12-01", otherDay: "2026-12-02" });
+    expect(strengthSessionDay({ plannedOn: "2026-12-01" }, ticked("2026-12-08T07:00:00Z"))).toBe("2026-12-01");
+    // More than a week later it is no longer a late tick.
+    expect(strengthSessionDay({ plannedOn: "2026-12-01" }, ticked("2026-12-09T07:00:00Z"))).toBe("2026-12-09");
+  });
+
+  it("sets logged during the training give the day of the training", () => {
+    expect(strengthSessionDays({ plannedOn: "2026-12-01" }, ticked("2026-12-02T17:00:00Z", "2026-12-02T17:15:00Z"))).toEqual({ day: "2026-12-02", otherDay: "2026-12-01" });
+    expect(strengthSessionDays({ plannedOn: "2026-12-03" }, ticked("2026-12-02T17:00:00Z"))).toEqual({ day: "2026-12-02", otherDay: null });
+  });
+
+  it("a session that ends after midnight stays on the planned day", () => {
+    expect(strengthSessionDays({ plannedOn: "2026-12-01" }, ticked("2026-12-01T22:30:00Z", "2026-12-01T23:20:00Z"))).toEqual({ day: "2026-12-01", otherDay: null });
+  });
+
+  it("without a planned day is the Warsaw day of the latest log, ignoring skipped ones", () => {
     const items: SessionItem[] = [
       { prescription: rx(), log: log(threeSets(), { loggedAt: "2026-12-01T10:00:00Z" }) },
       { prescription: rx({ id: "p2" }), log: log(threeSets(), { prescriptionId: "p2", loggedAt: "2026-12-01T23:30:00Z" }) },
       { prescription: rx({ id: "p3" }), log: log([], { prescriptionId: "p3", status: "skipped", loggedAt: "2026-12-05T10:00:00Z" }) },
     ];
-    expect(strengthSessionDay({ plannedOn: "2026-11-30" }, items)).toBe("2026-12-02");
+    expect(strengthSessionDay({ plannedOn: null }, items)).toBe("2026-12-02");
   });
 
   it("falls back to the planned day, then null", () => {
@@ -172,6 +194,38 @@ describe("withoutJournalDuplicates", () => {
     ];
     expect(withoutJournalDuplicates(rows, journal)).toEqual([{ date: "2026-12-02" }, { date: "2026-12-03" }]);
     expect(withoutJournalDuplicates(rows, [])).toEqual(rows);
+  });
+});
+
+describe("a session recorded by the watch and ticked on another day", () => {
+  const session = (plannedOn: string, loggedAt: string) => ({ session: { plannedOn }, items: [{ prescription: rx(), log: log(threeSets(), { loggedAt }) }] });
+  const watch = (date: string) => ({ date, sport: "strength", durationS: 3000 });
+  const run = { date: "2026-12-01", sport: "run", durationS: 3600 };
+  const minutes = (sessions: StrengthLoadSession[], journal: { date: string; sport: string; durationS: number }[], monday = "2026-11-30") =>
+    weekTimeByKind([run, ...journal], strengthLoadActivities(sessions), monday)?.find((k) => k.kind === "strength")?.minutes;
+
+  it("counts once when it was trained on the planned day and ticked a day later", () => {
+    expect(minutes([session("2026-12-01", "2026-12-02T07:00:00Z")], [watch("2026-12-01")])).toBe(50);
+  });
+
+  it("counts once when it was trained and ticked a day after the planned day, also across weeks", () => {
+    expect(minutes([session("2026-12-01", "2026-12-02T18:00:00Z")], [watch("2026-12-02")])).toBe(50);
+    expect(strengthLoadActivities([session("2026-12-06", "2026-12-07T18:00:00Z")], [watch("2026-12-07")])).toEqual([]);
+    expect(minutes([session("2026-12-06", "2026-12-07T18:00:00Z")], [watch("2026-12-07")])).toBeUndefined();
+  });
+
+  it("one recording stands for one session: the other session keeps its estimate", () => {
+    const both = [session("2026-12-01", "2026-12-02T18:00:00Z"), session("2026-12-02", "2026-12-02T18:05:00Z")];
+    expect(strengthLoadActivities(both, [watch("2026-12-02")]).map((r) => r.date)).toEqual(["2026-12-01"]);
+    expect(strengthLoadActivities(both, [watch("2026-12-01"), watch("2026-12-02")])).toEqual([]);
+    const late = [session("2026-12-01", "2026-12-03T18:00:00Z"), session("2026-12-02", "2026-12-03T18:05:00Z")];
+    expect(strengthLoadActivities(late, [watch("2026-12-03")])).toHaveLength(1);
+  });
+
+  it("does not add estimated minutes to the kcal target of the planned day", () => {
+    const s = [session("2026-12-01", "2026-12-02T18:00:00Z")];
+    expect(strengthMinutesOn("2026-12-01", s, [watch("2026-12-02")])).toEqual({ minutes: 0, source: "none" });
+    expect(strengthMinutesOn("2026-12-01", s)).toEqual({ minutes: 8, source: "logged" });
   });
 });
 

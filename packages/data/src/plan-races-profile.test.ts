@@ -3,7 +3,8 @@ import type { Tables } from "@wydolni/db";
 import { localCollection, type NewRow } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { dayKindFromPlan } from "@wydolni/core/meals";
-import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, planDayLine, PHASE_TO_DB } from "./plan";
+import { getUnit } from "@wydolni/core/catalog";
+import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, planDayLine, planDayName, planDayOwnText, PHASE_TO_DB } from "./plan";
 import { createProfileRepo, readPaceZones } from "./profile";
 import { createRacesRepo, readPacing } from "./races";
 import { createActivitiesRepo } from "./activities";
@@ -256,6 +257,27 @@ describe("planDayHeadline", () => {
     });
     // bez km zostaje nazwa jednostki — bez powtórzenia jej w etykiecie
     expect(planDayHeadline(day("D1", null, 0))).toEqual({ text: "Wybieganie 16–18 km", km: null, catalog: { code: "D1", name: null, slug: "d1" } });
+  });
+
+  it("own description: the unit named after numbers gives way to its category", () => {
+    const own = { ...day("P4", "5×2 km", 14), description: "6×1 km po 4:05, przerwa 2 min" };
+    expect(planDayHeadline(own)).toEqual({ text: "14 km", km: null, catalog: { code: "P4", name: "Próg", slug: "p4" } });
+    expect(planDayName(own)).toBe("Próg");
+    expect(planDayLine(own)).toBe("14 km · Próg");
+    expect(planDayHeadline({ ...own, planned_distance_m: 0 })).toMatchObject({ text: "Próg", catalog: { name: null } });
+    // a unit named with words, and a title scaled by the generator, stay
+    expect(planDayName({ ...day("E7", "Easy w terenie", 9), description: "Las, bez zegarka" })).toBe("Easy w terenie");
+    expect(planDayName({ ...own, title: "4×2 km" })).toBe("4×2 km");
+  });
+
+  it("planDayOwnText: only text that is not the catalog's or the generator's", () => {
+    const row = day("P4", "5×2 km", 14);
+    expect(planDayOwnText(row)).toBeNull();
+    expect(planDayOwnText({ ...row, description: "  " })).toBeNull();
+    expect(planDayOwnText({ ...row, description: getUnit("P4")!.description })).toBeNull();
+    expect(planDayOwnText({ ...row, description: `Rozgrzewka 2 km, 5×2 km. ${getUnit("P4")!.description}` })).toBeNull();
+    expect(planDayOwnText({ ...row, description: "6×1 km" })).toBe("6×1 km");
+    expect(planDayOwnText({ ...row, race_id: "r1", description: "Start A: 10 km." })).toBeNull();
   });
 
   it("start: nazwa startu, bez katalogu", () => {

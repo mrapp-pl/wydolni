@@ -6,7 +6,7 @@ import { addDays, addMonths, monthGrid, startOfWeek, weekDates } from "@wydolni/
 import { getUnit } from "@wydolni/core/catalog";
 import { plannedMoveChange, plannedMoveOptions } from "@wydolni/core/week-missed";
 import { weekWithAvailableSessions } from "@wydolni/core/plan-availability";
-import { formatKm, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumbers } from "@wydolni/core/plan-week";
+import { formatKm, isFittedDay, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumbers } from "@wydolni/core/plan-week";
 import { catalogCodeFromId, phaseFromDb, planDayHeadline, planDayKm, workoutFormFields, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
 import type { RaceRow } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -57,6 +57,7 @@ export function toStored(row: PlanDayRow): StoredPlanDay {
     work: parseWorkKm(row.intensity),
     kind: isRaceDay(row) ? "race" : "run",
     phase: phaseFromDb(row.phase),
+    fitted: isFittedDay(row.intensity),
   };
 }
 

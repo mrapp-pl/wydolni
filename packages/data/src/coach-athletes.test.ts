@@ -156,6 +156,7 @@ describe("athleteStore", () => {
     await expect(createActivitiesRepo(store).remove("a1")).rejects.toThrow(/read-only/);
     await expect(createWellnessRepo(store).days.insertMany([])).rejects.toThrow(/read-only/);
     const profiles = localCollection<BaseRow>(store, "profiles");
+    expect(await createActivitiesRepo(store).activities.column("local_date")).not.toEqual([]);
     await expect(profiles.insertMany([])).rejects.toThrow(/read-only/);
     await expect(profiles.removeIn("id", [LOCAL_USER_ID])).rejects.toThrow(/read-only/);
     expect(calls.filter((c) => c.op !== "select")).toEqual([]);
