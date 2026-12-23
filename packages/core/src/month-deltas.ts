@@ -3,7 +3,8 @@
 // A metric is shown only when both periods have enough data. No good/bad judgement; dates are local YYYY-MM-DD.
 
 import { addDays, addMonths, daysBetween, startOfMonth } from "./calendar";
-import { round1 } from "./round";
+import { withoutOpenDay } from "./local-day";
+import { round1, round2 } from "./round";
 import { withoutJournalDuplicates } from "./strength-load";
 import type { LoadActivity } from "./training-load";
 import type { TrendDay } from "./trends";
@@ -69,7 +70,8 @@ function snapshot(input: MonthDeltasInput, w: MonthWindow) {
     daysBetween(w.start, w.end) + 1,
   );
   return {
-    runKm: runs.reduce((s, r) => s + r.distanceKm, 0),
+    // two decimals first: 225.95 summed from parts is 225.9499…, and the year screen would show 226 next to our 225.9
+    runKm: round2(runs.reduce((s, r) => s + r.distanceKm, 0)),
     sessions: runs.length,
     longRunKm: runs.reduce((m, r) => Math.max(m, r.distanceKm), 0),
     kcalDays: kcal.length,
@@ -95,8 +97,9 @@ function delta(key: MonthDeltaKey, current: number, previous: number, digits: 0 
 export function monthDeltas(input: MonthDeltasInput): MonthDelta[] {
   const R = MONTH_DELTA_RULES;
   const w = monthWindows(input.today);
-  const cur = snapshot(input, w.current);
-  const prev = snapshot(input, w.previous);
+  const closed = { ...input, days: withoutOpenDay(input.days, input.today) };
+  const cur = snapshot(closed, w.current);
+  const prev = snapshot(closed, w.previous);
   const out: MonthDelta[] = [];
   if (prev.runKm >= R.minPrevKm) out.push(delta("runKm", cur.runKm, prev.runKm, 1, true));
   if (prev.sessions >= R.minPrevSessions) out.push(delta("sessions", cur.sessions, prev.sessions, 0, true));
