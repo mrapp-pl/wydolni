@@ -706,6 +706,8 @@ export const plNutrition = {
       RHR_ELEVATED_LOAD: "Tętno spoczynkowe wyższe niż zwykle przez {days} dni z rzędu (średnio {avgBpm}, zwykle {usualBpm} ud./min) przy szybko rosnącym obciążeniu — rozważ kilka lżejszych dni",
       STRENGTH_BEFORE_KEY_RUN: "Ciężka siłownia dzień przed akcentem biegowym w ostatnich 7 dniach: {count} — rozważ przestawienie jej na dzień po akcencie albo na dzień spokojny",
       LONG_RUN_DOMINATES: "Najdłuższy bieg to {pct}% dystansu tego tygodnia ({longestKm} z {totalKm} km) — rozważ rozłożenie km na więcej dni",
+      LONG_RUN_JUMP: "Najdłuższy bieg z ostatnich 7 dni ({longestKm} km) jest o {pct}% dłuższy niż najdłuższy z 4 poprzednich tygodni ({prevKm} km) — rozważ wolniejsze wydłużanie",
+      LONG_RUN_JUMP_TRAINING: "Najdłuższy bieg treningowy z ostatnich 7 dni ({longestKm} km) jest o {pct}% dłuższy niż najdłuższy bieg treningowy z 4 poprzednich tygodni ({prevKm} km, bez startów) — rozważ wolniejsze wydłużanie",
       LOAD_STEADY: "Obciążenie treningowe jest równe (stosunek {ratio})",
       WEIGHT_LOSS_FAST: "Waga spadła o {changeKg} kg w krótkim czasie",
       WEIGHT_CHANGE: "Zmiana wagi w tym okresie: {changeKg} kg",

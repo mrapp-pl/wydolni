@@ -34,6 +34,11 @@ export class RowChangedError extends Error {
 
 export interface Collection<T extends BaseRow> {
   list(where?: (row: T) => boolean): Promise<T[]>;
+  /**
+   * Rows whose `field` is one of `values`, sorted like `list`. On an account only these rows are fetched (`list` with a
+   * condition reads the whole table first), so use it for large rows such as activity streams.
+   */
+  listIn(field: keyof T & string, values: readonly string[]): Promise<T[]>;
   get(id: string): Promise<T | null>;
   insert(row: NewRow<T>): Promise<T>;
   /** With `seen`: rejects with `RowChangedError` when the row is not that version any more. */
@@ -85,6 +90,7 @@ export function localCollection<T extends BaseRow>(
   const target = async (): Promise<Collection<T>> => (await remote.current())?.collection<T>(name) ?? device;
   return {
     list: async (where) => (await target()).list(where),
+    listIn: async (field, values) => (await target()).listIn(field, values),
     get: async (id) => (await target()).get(id),
     insert: async (row) => (await target()).insert(row),
     update: async (id, patch, seen) => (await target()).update(id, patch, seen),
@@ -135,6 +141,11 @@ export function deviceCollection<T extends BaseRow>(
     async list(where) {
       const rows = await read();
       return (where ? rows.filter(where) : rows).sort(byCreated);
+    },
+    async listIn(field, values) {
+      if (values.length === 0) return [];
+      const wanted = new Set<unknown>(values);
+      return (await read()).filter((row) => wanted.has(row[field])).sort(byCreated);
     },
     async get(id) {
       return (await read()).find((r) => r.id === id) ?? null;
