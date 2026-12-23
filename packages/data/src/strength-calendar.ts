@@ -6,6 +6,7 @@ import type { ICalEvent } from "@wydolni/core/ical";
 import { strengthRangeEvents, type StrengthIcsLabels } from "@wydolni/core/strength-ics";
 import { sessionProgress } from "@wydolni/core/strength-session";
 import type { DatedSession } from "@wydolni/core/strength-weeks";
+import { createActivitiesRepo } from "./activities";
 import type { KeyValueStore } from "./store";
 import { createStrengthRepo } from "./strength";
 
@@ -49,11 +50,19 @@ type JournalRows = readonly { local_date: string; sport: string; duration_s: num
  * Strength minutes for the kcal target (`strengthMinutesOn` in core): programs are read once, then any day is computed
  * without another read. With the module off nothing is read and every day is zero, so targets stay as before for users
  * without the module (#2103). A failed read never fails the caller: the days then count only the journal's sessions.
+ * A session can be recorded on another day than it was planned, so the reader takes the journal's strength rows of the
+ * other days itself: one day, a week and the calendar then give the same minutes whatever range the caller loaded.
  */
 export async function strengthMinutesReader(store: KeyValueStore, moduleOn: boolean): Promise<(day: string, journal: JournalRows) => StrengthDayMinutes> {
   if (!moduleOn) return () => ({ minutes: 0, source: "none" });
-  const sessions = await loadSessions(store).catch((): StrengthLoadSession[] => []);
-  return (day, journal) => strengthMinutesOn(day, sessions, (journal ?? []).map((a) => ({ date: a.local_date, sport: a.sport, durationS: a.duration_s ?? 0 })));
+  const [sessions, recorded] = await Promise.all([
+    loadSessions(store).catch((): StrengthLoadSession[] => []),
+    createActivitiesRepo(store).list().then((rows) => rows.filter((a) => a.sport === "strength"), () => []),
+  ]);
+  return (day, journal) => {
+    const rows = [...(journal ?? []).filter((a) => a.local_date === day), ...recorded.filter((a) => a.local_date !== day)];
+    return strengthMinutesOn(day, sessions, rows.map((a) => ({ date: a.local_date, sport: a.sport, durationS: a.duration_s ?? 0 })));
+  };
 }
 
 /** One day of `strengthMinutesReader`. */
