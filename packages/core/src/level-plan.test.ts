@@ -393,6 +393,42 @@ describe("calendar", () => {
     expect(p.weeks.filter((w) => w.lessForRaces)).toHaveLength(1);
   });
 
+  it("long runs are at least two days apart, whatever two races a week has; without room for one the km stay", { timeout: 60_000 }, () => {
+    const wrong: string[] = [];
+    let withoutLong = 0;
+    for (const [kind, targetSeconds, baseWeeklyKm] of [["hm", 6000, 45], ["10k", 2700, 50], ["5k", 1200, 40]] as const) {
+      for (const daysPerWeek of [3, 4, 5, 6, 7] as const) {
+        const over = { km: LEVEL_DISTANCE_KM[kind], targetSeconds, baseWeeklyKm, daysPerWeek };
+        const without = plan(over);
+        for (const week of [2, 6, 7, 11]) {
+          for (let a = 0; a < 8; a++) {
+            for (let b = a + 1; b < 9; b++) {
+              const at = (day: number): BlockRace => ({ date: addDays(TODAY, week * 7 + day), distanceKm: 5, name: "Bieg C", priority: "C", id: `c${day}` });
+              const p = plan({ ...over, otherRaces: [at(a), at(b)] });
+              const name = `${kind} ${daysPerWeek}d, week ${week + 1}, races on days ${a} and ${b}`;
+              const long = p.days.filter((d) => d.long).map((d) => d.date);
+              long.slice(1).forEach((date, i) => {
+                if (daysBetween(long[i]!, date) < 2) wrong.push(`${name}: long runs on ${long[i]} and ${date}`);
+              });
+              // no easy run on Monday as long as the long run of the day before
+              for (const d of p.days) {
+                const before = p.days.find((x) => x.long && daysBetween(x.date, d.date) === 1);
+                if (d.kind === "run" && before && isoWeekday(d.date) === 1 && p.weeks[d.week - 1]!.longKm === 0 && d.distanceKm > before.distanceKm * 0.8) wrong.push(`${name}: ${d.distanceKm} km the day after ${before.distanceKm} km`);
+              }
+              const w = p.weeks[week]!;
+              if (w.longKm === 0) withoutLong++;
+              // the plan compares with its own week without races, which can be a few km off the week of a plan without them
+              if (w.volumeKm < without.weeks[week]!.volumeKm * (RACE_WEEK_KM_SHARE - 0.05) && !w.lessForRaces) wrong.push(`${name}: ${w.volumeKm} of ${without.weeks[week]!.volumeKm} km`);
+              if (daysPerWeek >= 5 && w.volumeKm < without.weeks[week]!.volumeKm * (RACE_WEEK_KM_SHARE - 0.05)) wrong.push(`${name}: only ${w.volumeKm} of ${without.weeks[week]!.volumeKm} km`);
+            }
+          }
+        }
+      }
+    }
+    expect(wrong.slice(0, 15)).toEqual([]);
+    expect(withoutLong).toBeGreaterThan(0);
+  });
+
   it("a planned lighter week before a Monday race stays lighter", () => {
     const recovery = plan().weeks.find((w) => w.kind === "recovery")!;
     const p = plan({ otherRaces: [{ date: addDays(TODAY, recovery.index * 7), distanceKm: 5, name: "Piątka", priority: "C", id: "x" }] });
