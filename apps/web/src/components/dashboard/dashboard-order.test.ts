@@ -2,37 +2,41 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Panel home ordered by moment (#925, ux-kierunek §5.1, decisions 78/102/108): state → plan block → today → the rest.
-// The screen is a stack of conditional cards, so the order is guarded on the source: a new card must take a stated
-// slot instead of landing above today's session by accident.
+// Today answers "what do I do today?" (#2316): session with the primary action → readiness → one plan proposal → food →
+// the rest folded. The screen is a stack of conditional cards, so the order is guarded on the source: a new card must
+// take a stated slot instead of landing above today's session by accident.
 const source = readFileSync(join(__dirname, "DashboardScreen.tsx"), "utf8");
-const body = source.slice(source.indexOf("export function DashboardScreen"));
+const body = source.slice(source.lastIndexOf("return ("));
 const at = (tag: string) => {
-  const i = body.indexOf(`<${tag}`);
+  const i = body.indexOf(tag);
   expect(i, `${tag} is rendered on the panel home`).toBeGreaterThan(-1);
   return i;
 };
 
-describe("panel home order (#925)", () => {
-  it("puts readiness, then the plan block, then today's session", () => {
-    expect(at("ReadinessCard")).toBeLessThan(at("BreakReturnCard"));
-    expect(at("BreakReturnCard")).toBeLessThan(at("MissedCard"));
-    expect(at("MissedCard")).toBeLessThan(at("AdherenceCard"));
-    expect(at("AdherenceCard")).toBeLessThan(at("FirstPlanCard"));
-    expect(at("FirstPlanCard")).toBeLessThan(at("TodayCard"));
-    expect(at("YesterdayNudgeCard")).toBeLessThan(at("TodayCard"));
+describe("Today order (#2316)", () => {
+  it("session, readiness, plan proposals, food, first steps, folded rest", () => {
+    const order = [
+      "{header}",
+      "<TodayCard",
+      "strengthCard",
+      "{readinessCard}",
+      "<BreakReturnCard",
+      "<MissedCard",
+      "<AdherenceCard",
+      '{rowIn === "food" ? null : foodCard}',
+      "{side}",
+      "<FirstStepsCard",
+      "<Disclosure",
+      "<GoalTiles",
+      "<LastWeekCard",
+      "<YearPromoCard",
+      "<UpdatedLine",
+    ].map(at);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it("keeps 'Nie chce mi się' directly under today's session (decision 108)", () => {
-    expect(at("TodayCard")).toBeLessThan(at("ReluctanceCard"));
-    expect(at("ReluctanceCard")).toBeLessThan(at("HabitsToday"));
-  });
-
-  it("moves goal tiles, last week and the year promo below today's blocks", () => {
-    for (const below of ["GoalTiles", "LastWeekCard", "YearPromoCard"]) {
-      expect(at(below), below).toBeGreaterThan(at("TodayCard"));
-      expect(at(below), below).toBeGreaterThan(at("HabitsToday"));
-    }
+  it("nothing but the header stands above today's session", () => {
+    expect(body.slice(0, at("<TodayCard")).match(/<[A-Z]\w+/g) ?? []).toEqual([]);
   });
 });
 

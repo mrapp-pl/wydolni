@@ -3,7 +3,7 @@
 // Dane pulpitu z magazynu lokalnego i ich przeliczenie na „modele kafli”. Liczenie wyłącznie przez @wydolni/core;
 // ten plik tylko wybiera, co pokazać dla danego trybu i zgód, i skleja podpisy.
 
-import { addDays, dayRange, weekDates } from "@wydolni/core/calendar";
+import { addDays, dayRange, daysBetween, weekDates } from "@wydolni/core/calendar";
 import { consentScopedDays, type GrantedConsents } from "@wydolni/core/consent-scope";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { dailyGoalProgress, raceGoalGap, weeklyKmProgress } from "@wydolni/core/goals";
@@ -13,8 +13,9 @@ import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week
 import { formatDuration } from "@wydolni/core/time";
 import { isRecapWindow, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, userTypeFrom } from "@wydolni/data/goals";
+import { createNutritionRepo } from "@wydolni/data/nutrition";
 import { catalogCodeFromId, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
-import type { LongRunPlannedSession } from "@wydolni/core/long-run-day-hint";
+import { isLongDay } from "@wydolni/core/plan-adapt";
 import type { UserType } from "@wydolni/data/profile";
 import type { Domain } from "@wydolni/ui-tokens";
 import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
@@ -24,6 +25,7 @@ import { fmt } from "@/components/nutrition/format";
 import { loadAthlete, repos, type Athlete } from "@/components/plan/data";
 import { toStored } from "@/components/plan/PlanView";
 import { daysTo } from "@/components/plan/race-logic";
+import { getStore } from "@/lib/data";
 import type { DayData, DayModel } from "@/components/nutrition/model";
 import type { IconName } from "@/components/ui/Icon";
 
@@ -49,13 +51,18 @@ export interface DashboardData {
   loadDays: { date: string; durationS: number }[];
   /** czy jest jakikolwiek plan od dziś na 4 tygodnie (bez niego pulpit proponuje pierwszy plan) */
   hasUpcomingPlan: boolean;
+  /** days with a logged meal in the last 30 days, today included (food habit, "is this a new account") */
+  mealDays: string[];
 }
+
+/** How far back a food diary counts as "in use" for the first steps. */
+const MEAL_LOOKBACK_DAYS = 30;
 
 export async function loadDashboard(today: string): Promise<DashboardData> {
   const r = repos();
   const week = weekDates(today);
   const lastStart = addDays(week[0]!, -7);
-  const [goals, athlete, days, executed, lastDays, history, upcoming] = await Promise.all([
+  const [goals, athlete, days, executed, lastDays, history, upcoming, meals] = await Promise.all([
     loadGoals(today),
     loadAthlete(today),
     r.plan.listRange(week[0]!, week[6]!),
@@ -63,6 +70,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     r.plan.listRange(lastStart, addDays(lastStart, 6)),
     r.plan.executed(addDays(week[0]!, -26 * 7), addDays(lastStart, 6)),
     r.plan.listRange(today, addDays(today, 27)),
+    createNutritionRepo(getStore()).mealsBetween(addDays(today, -MEAL_LOOKBACK_DAYS), today),
   ]);
   const lastExecuted = history.filter((e) => e.date >= lastStart);
   const weekBeforeKm = history.filter((e) => e.date >= addDays(lastStart, -7) && e.date < lastStart).reduce((s, e) => s + e.distanceKm, 0);
@@ -79,6 +87,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     loadDays: [...history, ...executed].map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: upcoming.length > 0,
     upcomingDays: upcoming,
+    mealDays: [...new Set(meals.map((m) => m.day))],
   };
 }
 
@@ -414,8 +423,12 @@ export function stepsWeek(goals: GoalsData, today: string): { days: { day: strin
   };
 }
 
-/** Today's still-planned run from the week's plan rows (race days and finished or skipped days are not a long run to judge). */
-export function plannedSessionToday(rows: readonly PlanDayRow[], today: string): LongRunPlannedSession | null {
-  const row = rows.find((r) => r.day === today && r.status === "planned" && r.catalog_unit_id !== null);
-  return row ? { kind: "run", unit: catalogCodeFromId(row.catalog_unit_id) } : null;
+/** Is a still-planned session of today a long run (catalogue unit; race days are judged as a race)? */
+export function longRunToday(rows: readonly PlanDayRow[]): boolean {
+  return rows.some((r) => r.status === "planned" && !r.race_id && isLongDay({ kind: "run", unit: catalogCodeFromId(r.catalog_unit_id) }));
+}
+
+/** Days since each weigh-in (input for the weekly weigh-in rule in core). */
+export function daysSinceWeighIns(days: GoalsData["data"]["days"], today: string): number[] {
+  return days.filter((d) => typeof d.weightKg === "number").map((d) => daysBetween(d.day, today));
 }

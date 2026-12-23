@@ -335,8 +335,9 @@ const adherenceDismissed = (weekStart: string) => {
  * Propozycja na bieżący tydzień po przeglądzie poprzedniego (`weeklyAdherence`): po tygodniu z mniej niż połową treningów
  * — krótsze biegi; po częściowo zrobionym — tylko informacja, bez nadrabiania. Nic nie zmienia się samo: „Zastosuj zmiany”
  * zapisuje, „Zostaw plan bez zmian” chowa kartę do końca tygodnia (pamięć przeglądarki, bez bazy).
+ * `onVisible` — czy karta proponuje krótsze biegi (pulpit nie mówi wtedy „trenuj, jak zaplanowano”).
  */
-export function AdherenceCard({ today, onApplied }: { today: string; onApplied: () => void }) {
+export function AdherenceCard({ today, onApplied, onVisible }: { today: string; onApplied: () => void; onVisible?: (easierPlan: boolean) => void }) {
   const weekStart = startOfWeek(today);
   const [data, setData] = useState<{ rows: PlanDayRow[]; runs: ExecutedDay[] } | null>(null);
   const [hidden, setHidden] = useState(true);
@@ -358,12 +359,13 @@ export function AdherenceCard({ today, onApplied }: { today: string; onApplied: 
     };
   }, [weekStart, version]);
 
-  if (!data || hidden) return null;
-  const days = data.rows.map(toAdaptDay);
-  const { next } = weeklyAdherence(days, { weekOf: addDays(weekStart, -7), runs: data.runs });
-  const changes = adaptNextWeek(days, { proposal: next, from: today });
+  const days = data ? data.rows.map(toAdaptDay) : [];
+  const { next } = weeklyAdherence(days, { weekOf: addDays(weekStart, -7), runs: data?.runs ?? [] });
+  const changes = data ? adaptNextWeek(days, { proposal: next, from: today }) : [];
   const info = next.code === "REPEAT_WEEK";
-  if (changes.length === 0 && !info) return null;
+  const easier = !hidden && !info && changes.length > 0;
+  useEffect(() => onVisible?.(easier), [easier, onVisible]);
+  if (!data || hidden || (changes.length === 0 && !info)) return null;
 
   function dismiss() {
     try {
