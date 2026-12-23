@@ -143,7 +143,9 @@ function SettingsForm({
 }) {
   const profileYear = profile?.birth_year ?? null;
   const profileHeight = profile?.height_cm ?? null;
-  const onAccount = useAccount().status === "signedIn";
+  // The account has no column for it, so with an account the default applies.
+  const account = useAccount().status;
+  const waterEditable = account === "signedOut" || account === "disabled";
   const draft = settingsFormDraft(existing);
   const [sex, setSex] = useState<"male" | "female" | null>(draft.sex);
   const [birth, setBirth] = useState(draft.birth);
@@ -156,17 +158,17 @@ function SettingsForm({
   const b = profileYear ?? readNumber(birth, 1900, year - 10);
   const h = profileHeight ?? readNumber(height, 100, 250);
   const w = readNumber(weight, 25, 300);
-  const wa = readNumber(water, WATER.settingMlPerKg.min, WATER.settingMlPerKg.max);
+  const wa = waterEditable ? readNumber(water, WATER.settingMlPerKg.min, WATER.settingMlPerKg.max) : null;
   function submit() {
     setTried(true);
     if (!sex || b === null || h === null || w === null || [b, h, w, wa].some(Number.isNaN)) return;
     void onSave({ sex, birth_year: Math.round(b), height_cm: Math.round(h), weight_kg: w, deficit_per_day: settingsDeficitToKeep(existing), water_ml_per_kg: wa });
   }
-  // Android Return: birth year > height (only when not taken from the profile) > weight > water; the last one saves.
+  // Android Return: birth year > height (only when not taken from the profile) > weight > water (only without an account); the last one saves.
   const birthIdx = 0;
   const heightIdx = birthIdx + (profileYear === null ? 1 : 0);
   const weightIdx = heightIdx + (profileHeight === null ? 1 : 0);
-  const chain = useFieldChain(weightIdx + 2, submit);
+  const chain = useFieldChain(weightIdx + (waterEditable ? 2 : 1), submit);
   const bad = (v: number | null, required: boolean) => (tried && (Number.isNaN(v) || (required && v === null)) ? t("nutrition.errors.number") : undefined);
 
   return (
@@ -200,17 +202,19 @@ function SettingsForm({
         <Field label={t("nutrition.settings.height")} keyboardType="number-pad" numeric value={height} onChangeText={setHeight} error={bad(h, true)} {...chain(heightIdx)} />
       )}
       <Field label={t("nutrition.settings.weight")} keyboardType="decimal-pad" numeric value={weight} onChangeText={setWeight} error={bad(w, true)} {...chain(weightIdx)} />
-      <Field
-        label={t("nutrition.water.setting")}
-        keyboardType="number-pad"
-        numeric
-        value={water}
-        placeholder={String(WATER.defaultMlPerKg)}
-        onChangeText={setWater}
-        hint={onAccount ? `${t("nutrition.water.settingHint")} ${t("nutrition.water.settingDeviceOnly")}` : t("nutrition.water.settingHint")}
-        error={bad(wa, false)}
-        {...chain(weightIdx + 1)}
-      />
+      {waterEditable ? (
+        <Field
+          label={t("nutrition.water.setting")}
+          keyboardType="number-pad"
+          numeric
+          value={water}
+          placeholder={String(WATER.defaultMlPerKg)}
+          onChangeText={setWater}
+          hint={t("nutrition.water.settingHint")}
+          error={bad(wa, false)}
+          {...chain(weightIdx + 1)}
+        />
+      ) : null}
       <Button
         label={t("nutrition.settings.save")}
         onPress={submit}

@@ -10,7 +10,6 @@ import { createNutritionRepo, type Food, type FoodFavorite, type Meal, type Meal
 import type { PlanDayRow } from "./plan";
 import type { ProfileRow, ZonesRow } from "./profile";
 import type { RaceResultRow, RaceRow } from "./races";
-import { deleteAllData, deleteModuleData, exportAllData } from "./account";
 import { withRemote } from "./remote";
 import type { Shoe } from "./shoes";
 import { memoryStore } from "./store";
@@ -23,7 +22,6 @@ import type { WellnessDay } from "./wellness";
 // type makes the form fail for everybody with an account, while local mode works.
 
 const ME = "11111111-1111-4111-8111-111111111111";
-const OTHER = "22222222-2222-4222-8222-222222222222";
 
 /** The row the repositories write to each account table. A new table must be added here (the type is exhaustive). */
 interface WrittenRows extends Record<AccountTable, object> {
@@ -62,7 +60,7 @@ type FieldsWithoutColumn = { [K in AccountTable]: Exclude<keyof WrittenRows[K], 
 /** Every such field needs a `toDb` that takes it out. The type check fails when one is missing from this list, or is too many. */
 const WITHOUT_COLUMN: Record<FieldsWithoutColumn, unknown> = {
   "activities.catalog_unit_code": "E1", // becomes catalog_unit_id
-  "nutrition_settings.water_ml_per_kg": 35, // stays on the device
+  "nutrition_settings.water_ml_per_kg": 35, // only without an account
 };
 
 const SETTINGS: SettingsInput = { sex: "male", birth_year: 1985, height_cm: 181, weight_kg: 76, deficit_per_day: 250, water_ml_per_kg: null };
@@ -94,71 +92,25 @@ describe("every field written to the account has a column", () => {
 });
 
 describe("nutrition settings on the account", () => {
-  it("saves them, new and changed, and keeps the water target on this device", async () => {
-    const { fake, device, store } = account();
+  it("saves them, new and changed, without the water target", async () => {
+    const { fake, store } = account();
     const repo = createNutritionRepo(store);
-    await repo.saveSettings(SETTINGS);
+    await repo.saveSettings({ ...SETTINGS, water_ml_per_kg: 40 });
+    await repo.saveSettings({ ...SETTINGS, weight_kg: 75, water_ml_per_kg: 40 });
     expect(fake.rows("nutrition_settings")).toHaveLength(1);
-
-    expect((await repo.saveSettings({ ...SETTINGS, weight_kg: 75, water_ml_per_kg: 40 })).water_ml_per_kg).toBe(40);
-    expect(fake.rows("nutrition_settings")[0]).toMatchObject({ weight_kg: 75 });
     expect(fake.rows("nutrition_settings")[0]).not.toHaveProperty("water_ml_per_kg");
-    expect(await createNutritionRepo(store).getSettings()).toMatchObject({ weight_kg: 75, water_ml_per_kg: 40 });
-    // The value belongs to this account, not to whoever signs in next on the same device.
-    fake.setUser(OTHER);
-    seedProfile(fake, OTHER);
-    await repo.saveSettings(SETTINGS);
-    expect((await repo.getSettings())?.water_ml_per_kg).toBeNull();
-    fake.setUser(ME);
-    expect((await repo.getSettings())?.water_ml_per_kg).toBe(40);
-
-    await repo.saveSettings({ ...SETTINGS, water_ml_per_kg: null });
-    expect((await repo.getSettings())?.water_ml_per_kg).toBeNull();
-    expect(await device.getItem("wydolni:v1:nutrition_settings")).toBeNull();
+    expect((await repo.getSettings())?.weight_kg).toBe(75);
+    expect(await store.getAllKeys!()).toEqual([]);
   });
 
-  it("an account whose table has the column keeps its value until one is chosen here", async () => {
-    const { fake, store } = account();
-    const repo = createNutritionRepo(store);
-    await repo.saveSettings({ ...SETTINGS, water_ml_per_kg: undefined });
-    Object.assign(fake.rows("nutrition_settings")[0]!, { water_ml_per_kg: 38 });
-    expect((await repo.getSettings())?.water_ml_per_kg).toBe(38);
-  });
-
-  it("a refused save changes nothing on the device either", async () => {
-    const { fake, store } = account();
-    fake.failNextInsert("nutrition_settings");
-    const repo = createNutritionRepo(store);
-    await expect(repo.saveSettings({ ...SETTINGS, water_ml_per_kg: 40 })).rejects.toThrow();
-    await repo.saveSettings({ ...SETTINGS, water_ml_per_kg: undefined });
-    expect((await repo.getSettings())?.water_ml_per_kg).toBeUndefined();
-  });
-
-  it("moving the settings from the device to the account keeps the water target", async () => {
+  it("moving the settings from the device works when they have a water target; that value is not moved", async () => {
     const { device, store } = account();
     await createNutritionRepo(device).saveSettings({ ...SETTINGS, water_ml_per_kg: 36 });
     await createConsentsRepo(store).grant("nutrition_data", { text: "invented consent", channel: "web" });
     const result = await migrateDeviceToAccount(store, (await store.remote!.current())!);
     expect(result.moved.nutrition_settings).toBe(1);
-    expect(await createNutritionRepo(store).getSettings()).toMatchObject({ sex: "male", water_ml_per_kg: 36 });
-  });
-
-  it("is in the export, and goes away with the nutrition data", async () => {
-    const { store } = account();
-    const repo = createNutritionRepo(store);
-    await repo.saveSettings({ ...SETTINGS, water_ml_per_kg: 40 });
-    expect(Object.values((await exportAllData(store, { source: "active" })).other)).toContain(40);
-    await deleteModuleData(store, ["nutrition"]);
-    expect(Object.values((await exportAllData(store, { source: "active" })).other)).not.toContain(40);
-    await repo.saveSettings({ ...SETTINGS, water_ml_per_kg: 40 });
-    await deleteAllData(store);
-    expect((await store.getAllKeys!()).filter((k) => k.includes("water-ml"))).toEqual([]);
-  });
-
-  it("without an account everything stays in one row on the device", async () => {
-    const device = memoryStore();
-    await createNutritionRepo(device).saveSettings({ ...SETTINGS, water_ml_per_kg: 40 });
-    expect(JSON.parse((await device.getItem("wydolni:v1:nutrition_settings"))!)[0]).toMatchObject({ water_ml_per_kg: 40 });
-    expect(await device.getAllKeys!()).toEqual(["wydolni:v1:nutrition_settings"]);
+    const saved = await createNutritionRepo(store).getSettings();
+    expect(saved).toMatchObject({ sex: "male", weight_kg: 76 });
+    expect(saved).not.toHaveProperty("water_ml_per_kg");
   });
 });

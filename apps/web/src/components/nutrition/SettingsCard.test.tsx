@@ -10,11 +10,13 @@ afterEach(() => void (account.status = "signedIn"));
 
 const form = () => renderToStaticMarkup(<SettingsCard settings={null} profile={null} day="2026-12-28" repos={{} as Repos} onSaved={() => undefined} />);
 
-it("tells a signed-in user that the water target stays on this device", () => {
-  expect(form()).toContain(t("nutrition.water.settingDeviceOnly"));
+it.each(["signedIn", "loading"])("does not ask for the water target when the account is %s: it cannot be saved there", (status) => {
+  account.status = status;
+  expect(form()).toContain(t("nutrition.settings.weight"));
+  expect(form()).not.toContain(t("nutrition.water.setting"));
 });
 
-it.each(["signedOut", "disabled", "loading"])("says nothing about it when the account is %s", (status) => {
+it.each(["signedOut", "disabled"])("asks for it when the account is %s", (status) => {
   account.status = status;
-  expect(form()).not.toContain(t("nutrition.water.settingDeviceOnly"));
+  expect(form()).toContain(t("nutrition.water.setting"));
 });

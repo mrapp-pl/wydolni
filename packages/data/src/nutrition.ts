@@ -18,7 +18,6 @@ import { addWater as addWaterMl } from "@wydolni/core/water";
 import { Constants, type Enums, type Json, type Tables } from "@wydolni/db";
 import { localCollection, type BaseRow, type CollectionOptions } from "./collection";
 import { LOCAL_USER_ID } from "./index";
-import { nutritionSettingsCollection } from "./nutrition-settings";
 import { optionalCollection } from "./optional";
 import type { KeyValueStore } from "./store";
 
@@ -50,10 +49,7 @@ export interface NutritionSettings extends BaseRow {
   weight_kg: number | null;
   /** zakładany deficyt dzienny w kcal (0 = utrzymanie) */
   deficit_per_day: number;
-  /**
-   * cel wody w ml na kg masy ciała (brak = domyślnie 33 ml/kg z @wydolni/core/water); na koncie nie ma takiej kolumny,
-   * więc wartość zostaje w urządzeniu (nutrition-settings.ts)
-   */
+  /** cel wody w ml na kg masy ciała (brak = domyślnie 33 ml/kg z @wydolni/core/water) */
   water_ml_per_kg?: number | null;
 }
 
@@ -339,7 +335,7 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
   const meals = localCollection<Meal>(store, "meals", options);
   const foods = localCollection<Food>(store, "foods", options);
   const recipes = localCollection<Recipe>(store, "recipes", options);
-  const settings = nutritionSettingsCollection(store, options);
+  const settings = localCollection<NutritionSettings>(store, "nutrition_settings", options);
   const days = localCollection<NutritionDay>(store, "nutrition_days", options);
   const favorites = localCollection<FoodFavorite>(store, "food_favorites", options);
   const templates = localCollection<MealTemplate>(store, "meal_templates", options);

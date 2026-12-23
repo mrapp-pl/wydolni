@@ -12,8 +12,7 @@ import { formatDuration, formatPace, paceFrom } from "@wydolni/core/time";
 import type { Enums, Tables } from "@wydolni/db";
 import { localCollection, type CollectionOptions } from "./collection";
 import { LOCAL_USER_ID } from "./index";
-import { type Food, type Meal, type MealType, MEAL_TYPES, type NutritionDay } from "./nutrition";
-import { nutritionSettingsCollection } from "./nutrition-settings";
+import { type Food, type Meal, type MealType, MEAL_TYPES, type NutritionDay, type NutritionSettings } from "./nutrition";
 import { todayLocal } from "@wydolni/core/calendar";
 import { activeGoalEnergy, goalChangeOn } from "./goal-energy";
 import { RUN_SPORTS, resolveNutritionDay, scoreMeals } from "./nutrition-day";
@@ -166,7 +165,7 @@ export async function monthlyExportSheets(
     await Promise.all([
       localCollection<Meal>(store, "meals", options).list(mine),
       localCollection<Food>(store, "foods", options).list((f) => f.owner_id === LOCAL_USER_ID),
-      nutritionSettingsCollection(store, options).list(mine),
+      localCollection<NutritionSettings>(store, "nutrition_settings", options).list(mine),
       localCollection<NutritionDay>(store, "nutrition_days", options).list(mine),
       localCollection<Tables<"water_days">>(store, "water_days", options).list(mine),
       rows<Profile>(store, "profiles", options),
