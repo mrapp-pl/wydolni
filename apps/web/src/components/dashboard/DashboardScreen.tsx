@@ -243,6 +243,7 @@ export function DashboardScreen() {
     longRun: longRunToday(todays),
     easierPlanProposed: breakShown || easierWeek,
     missedAsked: missedShown,
+    strengthPlanned: strength.state === "planned",
     fromCoach: nextOpen !== null && isFromCoach(nextOpen),
   });
   // Without an entry for today the readiness line shows only to people who log these values.

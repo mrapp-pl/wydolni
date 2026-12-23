@@ -70,6 +70,7 @@ describe("Today screen", () => {
     const host = await open("run-strength", "morning");
     expect(primaries(host)).toEqual([t("strength.today.open")]);
     expect(labels(host, t("strength.today.open"))).toBe(1);
+    expect(host.querySelector("[data-testid=readiness-advice]")?.textContent).not.toContain("dzień wolny");
   }, 15_000);
 
   it("the main meal button is not repeated in the food card", async () => {
