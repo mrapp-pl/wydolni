@@ -44,7 +44,7 @@ async function seed(today: string): Promise<Db> {
   };
 }
 
-test("panel speed with a year of data", async ({ browser }) => {
+test("panel speed with a year of data", async ({ browser, baseURL }) => {
   test.setTimeout(30 * 60_000);
   const server = await startFakeSupabaseServer(await seed(todayLocal()), USER);
   const only = process.env.PANEL_SPEED_ONLY;
@@ -53,7 +53,7 @@ test("panel speed with a year of data", async ({ browser }) => {
     for (const screen of SCREENS.filter((s) => !only || only.split(",").includes(s.name))) {
       const runs: { ready: number; settled: number; cls: number; jsKb: number; requests: number; dataKb: number; repeated: string[] }[] = [];
       for (let i = 0; i < RUNS; i++) {
-        const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: "http://127.0.0.1:3100", serviceWorkers: "block" });
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL, serviceWorkers: "block" });
         await signIn(context, screen.as, ["running", "nutrition"]);
         await context.addInitScript(() => {
           const w = window as unknown as { __cls: number };

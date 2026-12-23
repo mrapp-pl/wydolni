@@ -27,7 +27,7 @@ export function startFakeSupabaseServer(db: Db, userId: string, port = 54399): P
     if (!table || req.method !== "GET") return json(200, {});
     const filters = [...url.searchParams.entries()].filter(([k]) => !RESERVED.includes(k));
     const columns = url.searchParams.get("select") ?? "*";
-    let rows: Row[] = (db[table] ?? []).filter((r) => filters.every(([k, v]) => matches(r, k, v)));
+    let rows: Row[] = (db[table === "linked_profiles" ? "profiles" : table] ?? []).filter((r) => filters.every(([k, v]) => matches(r, k, v)));
     rows = rows.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)) || a.id.localeCompare(b.id));
     const offset = Number(url.searchParams.get("offset") ?? 0);
     rows = rows.slice(offset, offset + Math.min(Number(url.searchParams.get("limit") ?? 1000), 1000));
