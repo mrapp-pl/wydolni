@@ -117,6 +117,7 @@ describe("hasActivityCoach", () => {
     expect(await hasActivityCoach(fakeClient({ coach_links: links }).client, "a")).toBe(false);
     expect(await hasActivityCoach(fakeClient({ coach_links: links }).client, "b")).toBe(true);
     expect(await hasActivityCoach(fakeClient({ coach_links: links }).client, "d")).toBe(false);
+    expect(await hasActivityCoach(fakeClient({}, undefined, { code: "57014", message: "x" }).client, "b")).toBeNull();
   });
 });
 
