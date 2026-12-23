@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { APP_MODULES, type AppModule } from "@wydolni/core";
+import { APP_MODULES, type AppModule } from "@wydolni/core/app-modules";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { SectionTitle } from "@/components/plan/ui";
 import { Card } from "@/components/ui/Card";

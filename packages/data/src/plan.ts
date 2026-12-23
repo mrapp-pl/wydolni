@@ -1,13 +1,14 @@
 // Plan treningowy (tabela plan_days) w trybie lokalnym + odczyt wykonania z dziennika (kolekcja activities,
 // jeśli istnieje — prowadzi ją moduł dziennika; tu tylko czytamy). Liczenie (generator, reguły) w @wydolni/core.
 
-import { getUnit, type Level } from "@wydolni/core/catalog";
+import { getUnit, UNIT_CATEGORIES, type Level } from "@wydolni/core/catalog";
 import type { AdaptChange } from "@wydolni/core/plan-adapt";
 import type { PlanDayEntry } from "@wydolni/core/meals";
 import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm, isFittedDay, parseWorkKm } from "@wydolni/core/plan-week";
 import { easyPacesOnly, shortenWarmUp } from "@wydolni/core/plan-paces";
 import type { HrZone } from "@wydolni/core/zones";
-import { readWorkoutAmount, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
+import { resizeFittedSession, type ResizedSession } from "@wydolni/core/fitted-session";
+import { readWorkoutAmount, sameWorkout, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
 import type { Tables } from "@wydolni/db";
 import { type CollectionOptions, type NewRow, RowChangedError, type RowPatch, type WriteGuard, localCollection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -168,6 +169,29 @@ export function workoutFormFields(form: WorkoutForm, athlete: WorkoutAthlete, ti
 }
 
 /**
+ * New km for a session of a level-based plan (same unit): the session with a longer or shorter easy part, or why it
+ * does not fit. null = nothing changed, another workout, or not such a day.
+ */
+export function resizedPlanDay(form: WorkoutForm, row: Pick<PlanDayRow, "catalog_unit_id" | "planned_distance_m" | "planned_duration_s" | "title" | "description" | "intensity">): ResizedSession | null {
+  const saved = workoutFormOfRow(row);
+  const amount = readWorkoutAmount(form);
+  if (!isFittedDay(row.intensity) || form.unit !== saved.unit || sameWorkout(form, saved) || !amount || !("km" in amount)) return null;
+  return resizeFittedSession({ title: row.title, description: row.description, km: planDayKm(row) }, amount.km);
+}
+
+/**
+ * Columns to save when the workout of an existing day was edited; null = the amount cannot be read. A session of a
+ * level-based plan stays that session, with its paces, as long as the new km hold it; any other change takes the
+ * catalog's workout (`workoutFormFields`).
+ */
+export function editedWorkoutFields(form: WorkoutForm, row: PlanDayRow, athlete: WorkoutAthlete, timeTitle: (seconds: number) => string): RowPatch<PlanDayRow> | null {
+  const resized = resizedPlanDay(form, row);
+  const fields = workoutFormFields(form, athlete, timeTitle);
+  if (!resized?.fits || !fields) return fields;
+  return { title: resized.title, description: resized.description, planned_distance_m: fields.planned_distance_m, planned_duration_s: null };
+}
+
+/**
  * Does the day carry a coach's work: added or last changed by someone else than the athlete, or with a coach note?
  * (`created_by` / `updated_by` are set by the database from the session.) A new block never deletes such a day.
  */
@@ -204,7 +228,7 @@ export interface ExecutedRun {
   avgCadence?: number | null;
 }
 
-const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
+export const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
 
 export function createPlanRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const days = localCollection<PlanDayRow>(store, "plan_days", options);
@@ -212,7 +236,7 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
   const activities = localCollection<ActivityRow & { catalog_unit_code?: string | null }>(store, "activities", options);
 
   async function listRange(from: string, to: string): Promise<PlanDayRow[]> {
-    return (await days.list((d) => d.user_id === LOCAL_USER_ID && d.day >= from && d.day <= to)).sort(byDay);
+    return (await days.listBetween("day", from, to, (d) => d.user_id === LOCAL_USER_ID)).sort(byDay);
   }
 
   return {
@@ -238,7 +262,10 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
      * (each write is guarded), so then a part of the proposal can be saved — but nobody's work is overwritten.
      */
     async applyPatches(items: readonly { row: PlanDayRow; patch: RowPatch<PlanDayRow> }[]): Promise<void> {
-      const now = new Map((await days.list()).map((d) => [d.id, d.updated_at ?? null]));
+      if (items.length === 0) return;
+      // Only the days of the proposal: a row that has left them meanwhile is missing here, which also means "changed".
+      const dates = items.map(({ row }) => row.day).sort();
+      const now = new Map((await days.listBetween("day", dates[0]!, dates[dates.length - 1]!)).map((d) => [d.id, d.updated_at ?? null]));
       const seen = new Map(items.map(({ row }) => [row.id, row.updated_at ?? null]));
       for (const [id, version] of seen) if (!now.has(id) || now.get(id) !== version) throw new RowChangedError("plan_days");
       for (const { row, patch } of items) {
@@ -293,9 +320,7 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
 
     /** Biegi z dziennika w okresie, zsumowane po dniu (plan vs wykonanie). Brak dziennika = pusta lista. */
     async executed(from: string, to: string): Promise<ExecutedDay[]> {
-      const rows = await activities.list(
-        (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && RUN_SPORTS.has(a.sport),
-      );
+      const rows = await activities.listBetween("local_date", from, to, (a) => a.user_id === LOCAL_USER_ID && RUN_SPORTS.has(a.sport));
       const map = new Map<string, ExecutedDay>();
       for (const a of rows) {
         const e = map.get(a.local_date) ?? { date: a.local_date, distanceKm: 0, durationS: 0, count: 0 };
@@ -307,6 +332,19 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
       return [...map.values()]
         .map((e) => ({ ...e, distanceKm: round2(e.distanceKm) }))
         .sort((a, b) => a.date.localeCompare(b.date));
+    },
+
+    /**
+     * Plan dates in [from, to] covered by a logged run: its own day, or the day of the session it is linked to. A run
+     * linked to Monday's session but done on Tuesday covers Monday only, so Tuesday's own session stays open.
+     */
+    async runDates(from: string, to: string): Promise<string[]> {
+      const [runs, planned] = await Promise.all([activities.list((a) => a.user_id === LOCAL_USER_ID && RUN_SPORTS.has(a.sport)), days.list((d) => d.user_id === LOCAL_USER_ID)]);
+      const dayOf = new Map(planned.map((d) => [d.id, d.day]));
+      const dates = runs
+        .filter((a) => (a.distance_m ?? 0) > 0 || (a.duration_s ?? 0) > 0)
+        .map((a) => (a.plan_day_id ? dayOf.get(a.plan_day_id) : undefined) ?? a.local_date);
+      return [...new Set(dates)].filter((d) => d >= from && d <= to).sort();
     },
 
     /** Biegi z dziennika jako osobne wpisy (bez sumowania po dniu). */
@@ -329,6 +367,9 @@ export type PlanRepo = ReturnType<typeof createPlanRepo>;
 /** Km dnia z wiersza planu. */
 export const planDayKm = (row: Pick<PlanDayRow, "planned_distance_m">) => (row.planned_distance_m ?? 0) / 1000;
 
+/** `description` is optional for callers that read fewer columns; without it the catalog name is shown as it is. */
+type PlanDayHeadlineRow = Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m"> & Partial<Pick<PlanDayRow, "description" | "intensity">>;
+
 /** Co pokazać na karcie dnia: zadanie na dziś jako główny tekst, katalog tylko jako mała etykieta. */
 export interface PlanDayHeadline {
   /** główny tekst: skalowana rozpiska („11 km spokojnie”, „4×2 km”), nazwa startu albo same km dnia */
@@ -340,13 +381,28 @@ export interface PlanDayHeadline {
 }
 
 /**
+ * The day's own description, written by a person (usually the coach): "6×1 km po 4:05, przerwa 2 min". null when there
+ * is none or it was generated: the catalog's text of the unit (the generator's text ends with it) or a day of a
+ * level-based plan.
+ */
+export function planDayOwnText(row: Pick<PlanDayRow, "race_id" | "catalog_unit_id"> & Partial<Pick<PlanDayRow, "description" | "intensity">>): string | null {
+  const text = row.description?.trim();
+  if (!text || row.race_id !== null || isFittedDay(row.intensity)) return null;
+  const code = catalogCodeFromId(row.catalog_unit_id);
+  const unit = code ? getUnit(code) : undefined;
+  return unit && text.endsWith(unit.description) ? null : text;
+}
+
+/**
  * Nagłówek karty dnia planu (web i mobile, także „Dziś”). Nie zestawia obok siebie skalowanego tytułu i nazwy
  * z katalogu („D1 11 km spokojnie” + „Wybieganie 16–18 km”): główny tekst to rozpiska na dziś, a nazwa katalogu
  * idzie do etykiety. Dzień z planu dopasowanego do poziomu ma własną rozpiskę, więc nazwy z katalogu („22 km z 8 km
  * @THM” przy 17 km z 3×2 km) nie pokazujemy wcale. Dzień dodany ręcznie (tytuł = nazwa jednostki) dostaje jako tekst same km.
+ * With its own description (`planDayOwnText`) a unit named after numbers ("5×2 km") shows its category ("Próg"):
+ * the numbers in the description are the valid ones.
  */
 export function planDayHeadline(
-  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m"> & { intensity?: string | null },
+  row: PlanDayHeadlineRow,
   raceName?: string | null,
 ): PlanDayHeadline {
   const km = planDayKm(row);
@@ -357,10 +413,20 @@ export function planDayHeadline(
   const unit = code ? getUnit(code) : undefined;
   const title = row.title?.trim() || null;
   const scaled = title !== null && title !== unit?.name;
-  const text = scaled ? title : km > 0 ? kmText : (unit?.name ?? code ?? "");
+  const unitName = unit && /\d/.test(unit.name) && planDayOwnText(row) !== null ? UNIT_CATEGORIES[unit.category].name : unit?.name;
+  const text = scaled ? title : km > 0 ? kmText : (unitName ?? code ?? "");
   const ownPlan = isFittedDay(row.intensity) && (scaled || /\d/.test(unit?.name ?? ""));
-  const catalog = code ? { code, name: unit && unit.name !== text && !ownPlan ? unit.name : null, slug: code.toLowerCase() } : null;
+  const catalog = code ? { code, name: unitName && unitName !== text && !ownPlan ? unitName : null, slug: code.toLowerCase() } : null;
   return { ...withKm(text), catalog };
+}
+
+/** Name of the session alone, without its km: the scaled title, else the catalog name of the headline, else its text. */
+export function planDayName(row: PlanDayHeadlineRow, raceName?: string | null): string {
+  const head = planDayHeadline(row, raceName);
+  const code = catalogCodeFromId(row.catalog_unit_id);
+  const title = row.title?.trim();
+  const scaled = title && title !== (code ? getUnit(code)?.name : undefined);
+  return scaled ? title : (head.catalog?.name ?? head.text);
 }
 
 /**
@@ -368,7 +434,7 @@ export function planDayHeadline(
  * text yet, and the catalog name when the text is only the km ("10 km · Bieg spokojny").
  */
 export function planDayLine(
-  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m"> & { intensity?: string | null },
+  row: PlanDayHeadlineRow,
   raceName?: string | null,
 ): string {
   const head = planDayHeadline(row, raceName);

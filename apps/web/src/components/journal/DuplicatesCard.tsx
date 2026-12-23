@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { duplicatePairKey, findLikelyDuplicates, type DuplicatePair } from "@wydolni/core/activity-duplicates";
 import type { ActivitiesRepo, ActivityRow } from "@wydolni/data/activities";
+import type { PlanLinks } from "@wydolni/data/plan-link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -32,7 +33,7 @@ function rememberDismissed(key: string) {
  * Likely duplicates among saved activities (same run from two sources). Default is to keep both; a workout is removed
  * only after the user explicitly picks which one to keep. Detection is `findLikelyDuplicates` in core.
  */
-export function DuplicatesCard({ repo, rows, onChanged }: { repo: Pick<ActivitiesRepo, "remove">; rows: readonly ActivityRow[]; onChanged: () => void }) {
+export function DuplicatesCard({ repo, links, rows, onChanged }: { repo: Pick<ActivitiesRepo, "remove">; links?: Pick<PlanLinks, "handOver">; rows: readonly ActivityRow[]; onChanged: () => void }) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState(false);
   const pairs = useMemo(() => {
@@ -44,10 +45,11 @@ export function DuplicatesCard({ repo, rows, onChanged }: { repo: Pick<Activitie
 
   if (pairs.length === 0) return null;
 
-  async function keepOnly(pair: DuplicatePair, drop: ActivityRow) {
+  async function keepOnly(pair: DuplicatePair, drop: ActivityRow, keep: ActivityRow) {
     setFailed(false);
     try {
       await repo.remove(drop.id);
+      await links?.handOver(drop, keep).catch(() => undefined);
       setHidden((h) => new Set(h).add(duplicatePairKey(pair)));
       onChanged();
     } catch {
@@ -78,7 +80,7 @@ export function DuplicatesCard({ repo, rows, onChanged }: { repo: Pick<Activitie
             {[a, b].map((r) => (
               <div key={r.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm text-ink">{line(r)}</span>
-                <Button variant="secondary" size="sm" onClick={() => void keepOnly(pair, r === a ? b : a)}>
+                <Button variant="secondary" size="sm" onClick={() => void keepOnly(pair, r === a ? b : a, r)}>
                   {t("journal.duplicates.keepThis")}
                 </Button>
               </div>

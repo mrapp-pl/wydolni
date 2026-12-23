@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { catalogUnitId, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import type { Athlete } from "@/components/plan/data";
-import { TodayCard } from "./TodayCard";
+import { SessionOptions, TodayCard } from "./TodayCard";
 
 const athlete = { profile: null, zonesRow: null, zones: { t10k: 3000, hr: null }, level: "intermediate" } as unknown as Athlete;
 
@@ -29,25 +29,53 @@ function render(rows: PlanDayRow[], weekHasPlan = true) {
       executedKm={null}
       raceName={() => undefined}
       weekHasPlan={weekHasPlan}
-      showWorkout
-      food={null}
-      onAddWater={() => {}}
-      onChanged={() => {}}
     />,
   );
 }
 
-describe("Today card: send today's workout (#1384)", () => {
-  it("offers the watch export for a planned session", () => {
-    expect(render([row({})])).toContain(t("plan.workout.export"));
+describe("Options of today's session behind 'Więcej' (#1384, #2316)", () => {
+  const options = (over: Partial<PlanDayRow>, shortRun = true) =>
+    renderToStaticMarkup(<SessionOptions row={row(over)} athlete={athlete} shortRun={shortRun} onChanged={() => {}} />);
+
+  it("offers the watch file and the 10-minute version for a planned session", () => {
+    expect(options({})).toContain(t("plan.workout.export"));
+    expect(options({})).toContain(t("dashboard.minimum.button"));
   });
 
-  it("hides the export on a rest day", () => {
-    expect(render([])).not.toContain(t("plan.workout.export"));
+  it("drops the 10-minute version when the advice is to rest", () => {
+    expect(options({}, false)).not.toContain(t("dashboard.minimum.button"));
   });
 
-  it("hides the export once the session is done", () => {
-    expect(render([row({ status: "done" })])).not.toContain(t("plan.workout.export"));
+  it("is empty once the session is done", () => {
+    expect(options({ status: "done" })).toBe("");
+  });
+
+  it("the card itself shows the session and the coach's note without those controls", () => {
+    const html = render([row({ coach_note: "Spokojnie." })]);
+    expect(html).toContain("Spokojnie.");
+    expect(html).not.toContain(t("plan.workout.export"));
+    expect(html).not.toContain(t("dashboard.minimum.button"));
+  });
+});
+
+describe("Today card: the coach's words", () => {
+  const coached = { catalog_unit_id: catalogUnitId("P4"), title: "5×2 km", planned_distance_m: 14_000, description: "6×1 km po 4:05, przerwa 2 min\nTechnika: https://example.com/film", coach_note: "Pierwsze dwa spokojniej" };
+
+  it("shows the note first, then the description, before the numbers; no other intervals next to them", () => {
+    const html = render([row(coached)]);
+    const at = (text: string) => html.indexOf(text);
+    expect(at("Pierwsze dwa spokojniej")).toBeGreaterThan(0);
+    expect(at("Pierwsze dwa spokojniej")).toBeLessThan(at("6×1 km po 4:05"));
+    expect(at("6×1 km po 4:05")).toBeLessThan(at("<dl"));
+    expect(html).toContain("Próg");
+    expect(html).not.toContain("5×2 km");
+    expect(html).toContain('href="https://example.com/film"');
+  });
+
+  it("offers no watch file built from other intervals than described", () => {
+    const html = renderToStaticMarkup(<SessionOptions row={row(coached)} athlete={athlete} shortRun onChanged={() => {}} />);
+    expect(html).not.toContain(t("plan.workout.export"));
+    expect(html).toContain(t("plan.workout.ownText"));
   });
 });
 
@@ -71,11 +99,7 @@ describe("Today card: evening line with tomorrow's session (#2196)", () => {
         executedKm={null}
         raceName={() => undefined}
         weekHasPlan
-        showWorkout
         tomorrow={tomorrow}
-        food={null}
-        onAddWater={() => {}}
-        onChanged={() => {}}
       />,
     );
 

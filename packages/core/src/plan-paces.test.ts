@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fitnessIndex, trainingPaces } from "./paces";
 import { LEVEL_DISTANCE_KM, LEVEL_TABLE } from "./plan-levels";
-import { formatPlanPaces, indexFromThreshold, parsePlanPaces, planPaces, planPacesText, sixtyMinutePace } from "./plan-paces";
+import { dropPlanPaces, formatPlanPaces, indexFromThreshold, parsePlanPaces, planPaces, planPacesText, sixtyMinutePace } from "./plan-paces";
 import { parseWorkKm } from "./plan-week";
 import { formatPace } from "./time";
 
@@ -66,6 +66,13 @@ describe("paces kept with a plan day", () => {
     const text = formatPlanPaces({ R: 0.6 }, { E: { fast: 299.7, slow: 341 } });
     expect(text).toBe("R 0,6 km · E @5:00–5:41");
     expect(parseWorkKm(text)).toEqual({ R: 0.6 });
+  });
+
+  it("without its paces the day keeps its km of work", () => {
+    expect(dropPlanPaces("THM 9 km @4:16 · L @5:13–5:56")).toBe("THM 9 km");
+    expect(dropPlanPaces("Q 8 km · R 0,6 km")).toBe("Q 8 km · R 0,6 km");
+    expect(dropPlanPaces("E @5:00–5:41")).toBeNull();
+    expect(dropPlanPaces(null)).toBeNull();
   });
 
   it("older days and days set by hand have no paces", () => {

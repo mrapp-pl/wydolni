@@ -1,5 +1,6 @@
-// When this browser last opened each activity thread (activity id → time of the newest comment seen). Only for the
-// "Nowy" marker and the unread count; there is no server field for it. The rule lives in @wydolni/core.
+// When this browser last opened each activity thread (activity id → time of the newest comment seen), one's own plan
+// changed by a coach, and each athlete's card. Only for the "new" markers and counts; there is no server field for it.
+// The rules live in @wydolni/core (activity-comments, coach-news).
 import { parseSeenComments } from "@wydolni/core/activity-comments";
 
 // `wydolni:` prefix: "Usuń wszystkie dane" removes it (account.ts wipes that prefix).
@@ -14,6 +15,10 @@ export function readSeenComments(): Record<string, string> {
     return {};
   }
 }
+
+/** Entries of the same map that are not threads. */
+export const planSeenKey = (userId: string) => `plan:${userId}`;
+export const athleteSeenKey = (athleteId: string) => `athlete:${athleteId}`;
 
 export function markCommentsSeen(activityId: string, newestAt: string | null): void {
   if (!newestAt) return;

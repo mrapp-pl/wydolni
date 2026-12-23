@@ -5,8 +5,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { dayRange } from "@wydolni/core/local-day";
 import { RECOVERY_DEFAULTS } from "@wydolni/core/recovery";
 import { parseSleepHours } from "@wydolni/core/sleep-hours";
+import type { WellnessValues } from "@wydolni/data/wellness";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
+import { SaveError } from "@/components/ui/SaveError";
+import { useSave } from "@/components/ui/useSave";
 import { Field } from "@/components/ui/Field";
 import { checkNumber, dayLabel, fmt, fmtSigned, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
@@ -46,8 +49,10 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
     hrv: toField(row?.hrv_ms),
     readiness: toField(row?.readiness, 0),
   });
+  const [loaded, setLoaded] = useState(values);
   const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const saving = useSave();
 
   const checks = Object.fromEntries(
     (Object.keys(FIELDS) as Key[]).map((k) => [k, checkNumber(values[k], FIELDS[k].min, FIELDS[k].max)]),
@@ -74,14 +79,20 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
     setStatus(null);
     if (sleepError || Object.entries(checks).some(([k, c]) => k !== "sleep" && c.error)) return;
     const round = (v: number | null) => (v === null ? null : Math.round(v));
-    await repos.wellness.saveDay(data.day, {
-      weight_kg: checks.weight.value,
-      steps: round(checks.steps.value),
-      sleep_minutes: sleepHours === null ? null : Math.round(sleepHours * 60),
-      resting_hr: round(checks.rhr.value),
-      hrv_ms: checks.hrv.value,
-      readiness: round(checks.readiness.value),
-    });
+    // Only edited fields are written: the form shows rounded numbers (437 min of sleep as "7,3"), so writing all of them
+    // back would change imported values the user never touched.
+    const edited = (k: Key) => values[k] !== loaded[k];
+    const patch: WellnessValues = {
+      ...(edited("weight") ? { weight_kg: checks.weight.value } : {}),
+      ...(edited("steps") ? { steps: round(checks.steps.value) } : {}),
+      ...(edited("sleep") ? { sleep_minutes: sleepHours === null ? null : Math.round(sleepHours * 60) } : {}),
+      ...(edited("rhr") ? { resting_hr: round(checks.rhr.value) } : {}),
+      ...(edited("hrv") ? { hrv_ms: checks.hrv.value } : {}),
+      ...(edited("readiness") ? { readiness: round(checks.readiness.value) } : {}),
+    };
+    const saved = Object.keys(patch).length === 0 || (await saving.run(() => repos.wellness.saveDay(data.day, patch)));
+    if (!saved) return;
+    setLoaded(values);
     setSubmitted(false);
     setStatus(t("nutrition.saved"));
     onSaved();
@@ -108,7 +119,7 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {/* Główna akcja ekranu żywienia to „Dodaj posiłek”; zapis dnia jest drugorzędny. */}
-          <Button type="submit" variant="secondary" size="sm">
+          <Button type="submit" variant="secondary" size="sm" disabled={saving.busy}>
             {t("nutrition.wellness.save")}
           </Button>
           {status ? (
@@ -116,6 +127,7 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
               {status}
             </span>
           ) : null}
+          <SaveError show={saving.error} />
         </div>
       </form>
 

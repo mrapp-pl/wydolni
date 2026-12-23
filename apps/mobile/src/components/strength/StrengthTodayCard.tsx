@@ -11,7 +11,8 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
-import { useModuleOn } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
+import { programForAthlete } from "@wydolni/data/strength";
 import { strengthRepo } from "./data";
 
 const ACTION: Record<SessionTodayState, "strength.today.start" | "strength.today.continue" | "strength.today.summary"> = {
@@ -23,7 +24,8 @@ const ACTION: Record<SessionTodayState, "strength.today.start" | "strength.today
 async function load(today: string) {
   const program = (await strengthRepo.listPrograms())[0];
   if (!program) return null;
-  const loaded = await strengthRepo.load(program.id);
+  const full = await strengthRepo.load(program.id);
+  const loaded = full && programForAthlete(full);
   const chosen = loaded ? pickSession(loaded.sessions, today) : null;
   if (!chosen) return null;
   // Ciężka sesja zaplanowana na dziś (do podpowiedzi przy gorszej gotowości, #2115).
@@ -38,7 +40,7 @@ async function load(today: string) {
  */
 export function StrengthTodayCard({ readiness = null }: { readiness?: ReadinessVerdict | null }) {
   const { data } = useLocalData(load);
-  const { on } = useModuleOn("strength");
+  const { on } = useStrengthOn();
   if (!on || !data) return null;
   const { session, progress, today, heavyToday } = data;
   const label = t("strength.athlete.sessionLabel", { week: session.week, label: session.label });

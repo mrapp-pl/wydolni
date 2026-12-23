@@ -9,6 +9,9 @@ import { localCollection, type CollectionOptions } from "./collection";
 import type { KeyValueStore } from "./store";
 import { LOCAL_USER_ID } from "./index";
 
+/** Key of a recording; the account adapter puts the real user id in front and requires the id of its own run. */
+const streamPath = (activityId: string) => `${LOCAL_USER_ID}/${activityId}/stream.json`;
+
 /** Źródła, które dziennik zapisuje w trybie lokalnym (Garmin/Strava/Health dojdą z integracjami). */
 export type JournalSource = "fit" | "gpx" | "manual";
 
@@ -141,7 +144,7 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
       format: "json",
       source_format: data.format,
       storage_bucket: "local",
-      storage_path: `${LOCAL_USER_ID}/${activityId}/stream.json`,
+      storage_path: streamPath(activityId),
       size_bytes: null,
       sha256: null,
       sample_count: data.samples.length,
@@ -304,7 +307,8 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
       if (!stream) return { activity: restored, stream: null };
       try {
         const { id: _sid, created_at: _sc, updated_at: _su, ...streamFields } = stream;
-        const restoredStream = await streams.insert({ ...streamFields, activity_id: restored.id });
+        // The path carries the id of the run, and the account refuses a recording whose path names another run.
+        const restoredStream = await streams.insert({ ...streamFields, activity_id: restored.id, storage_path: streamPath(restored.id) });
         return { activity: restored, stream: restoredStream };
       } catch (error) {
         // bez strumienia nie zostawiamy połowy aktywności

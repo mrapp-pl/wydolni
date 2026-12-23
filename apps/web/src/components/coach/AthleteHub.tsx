@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { canAddZones, canEditRunningPlan, canEditStrengthPlan, canWriteCoachNote, coachHubSections, pickCoachHubSection, type CoachHubSection } from "@wydolni/core/coach-hub";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Loading } from "@/components/plan/ui";
@@ -11,6 +12,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Notice";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { athleteSeenKey, markCommentsSeen } from "@/lib/comments-seen";
+import { EndCoaching } from "./EndCoaching";
 import { useAthleteAccess, type AthleteAccess } from "./access";
 import { HubActivities, HubAnalysis } from "./HubActivities";
 import { HubHealth } from "./HubHealth";
@@ -104,15 +107,21 @@ function HubBody({ access, section }: { access: Extract<AthleteAccess, { kind: "
 export function AthleteHub({ athleteId }: { athleteId: string }) {
   const { access, reload } = useAthleteAccess(athleteId);
   const section = useSearchParams().get("sekcja");
+  const opened = access.kind === "ok";
+  useEffect(() => {
+    if (opened) markCommentsSeen(athleteSeenKey(athleteId), new Date().toISOString());
+  }, [opened, athleteId]);
   if (access.kind === "loading" || access.kind === "error") {
     return <Loading text={t("coachHub.hub.loading")} error={access.kind === "error"} onRetry={reload} />;
   }
   if (access.kind === "signed-out") return <Notice>{t("coachHub.list.signedOut")}</Notice>;
   if (access.kind === "no-access") return <Notice>{t("coachHub.hub.noAccess")}</Notice>;
+  const name = access.link.displayName || t("coachHub.list.unnamed");
   return (
     <>
-      <h2 className="text-xl font-semibold text-ink">{access.link.displayName || t("coachHub.list.unnamed")}</h2>
+      <h2 className="text-xl font-semibold text-ink">{name}</h2>
       <HubBody access={access} section={section} />
+      <EndCoaching client={access.client} linkId={access.link.linkId} name={name} />
     </>
   );
 }

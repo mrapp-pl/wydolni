@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createStrengthRepo } from "@wydolni/data/strength";
+import { createStrengthRepo, programForAthlete } from "@wydolni/data/strength";
 import { memoryStore } from "@wydolni/data/store";
 import { StrengthEditor } from "./StrengthEditor";
 import type { EditorScope } from "./editorSource";
@@ -32,6 +32,27 @@ async function setup() {
   await act(async () => { await wait(); });
   return { repo, program, host };
 }
+
+describe("StrengthEditor: a new exercise", () => {
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => { document.body.innerHTML = ""; });
+
+  it("“Dodaj ćwiczenie” puts the cursor in the name of the new row; the athlete does not see it before it has a name", async () => {
+    const { repo, program, host } = await setup();
+    await click(button(host, "Dodaj ćwiczenie"));
+    const names = host.querySelectorAll<HTMLInputElement>('input[data-field="exercise"]');
+    expect(names).toHaveLength(3);
+    expect(document.activeElement).toBe(names[2]);
+    const loaded = (await repo.load(program.id))!;
+    expect(loaded.sessions[0]!.items).toHaveLength(3);
+    expect(programForAthlete(loaded).sessions[0]!.items.map((i) => i.prescription.exercise)).toEqual(["Hip thrust", "Pallof press"]);
+    // a session with nothing to train is not offered at all
+    const empty = await repo.addSession(program.id, 3, "A");
+    await repo.addPrescription(empty.id, { exercise: "", reps_text: "", sets: 2 });
+    const later = (await repo.load(program.id))!;
+    expect(programForAthlete(later).sessions).toHaveLength(later.sessions.length - 1);
+  });
+});
 
 describe("StrengthEditor: reusable blocks (#2272)", () => {
   beforeEach(() => window.localStorage.clear());

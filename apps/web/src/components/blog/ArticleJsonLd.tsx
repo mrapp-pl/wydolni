@@ -1,5 +1,5 @@
 import type { PostFrontmatter } from "@wydolni/agents/content";
-import { safeJsonLd } from "@wydolni/core";
+import { safeJsonLd } from "@wydolni/core/json-ld";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { breadcrumbJsonLd, OG_IMAGE, publisherJsonLd } from "@/components/calc/seo";
 

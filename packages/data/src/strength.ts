@@ -17,8 +17,9 @@ import {
   type StrengthSetLog,
   type StrengthSide,
 } from "@wydolni/core/strength";
-import { searchForm } from "@wydolni/core/strength-catalog";
-import { historyLoggedAt, historyPrescription, historyWeekNumber, type HistorySession } from "@wydolni/core/strength-history-csv";
+import { isTrainable } from "@wydolni/core/strength-session";
+import { searchForm } from "@wydolni/core/search-text"; // not from strength-catalog: that brings the whole exercise list
+import { historyLoggedAt, historyPrescription, historyWeekNumber, type HistorySession } from "@wydolni/core/strength-history-rows";
 import type { LibraryEntry, LibraryEntryInput } from "@wydolni/core/strength-library";
 import { localCollection, type BaseRow, type CollectionOptions } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -118,6 +119,15 @@ export interface LoadedProgram {
   program: StrengthProgram;
   sessions: LoadedSession[];
   accessory: LoadedSession[];
+}
+
+/**
+ * The program as the athlete trains it: without rows the coach opened but has not named yet, and without sessions that
+ * have nothing to train (they could never be completed, so they would be offered for ever). The editor shows them all.
+ */
+export function programForAthlete(program: LoadedProgram): LoadedProgram {
+  const sessions = program.sessions.map((s) => ({ ...s, items: s.items.filter(isTrainable) })).filter((s) => s.items.length > 0);
+  return { ...program, sessions };
 }
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;

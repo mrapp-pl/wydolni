@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Ścieżki użytkownika na nowszych stronach publicznych (plan na cel, negative split, trening grupowy,
 // wyzwanie 4 tygodnie, plany, poradniki, /zmiany). Bez logowania, bez sieci i bez sekretów.

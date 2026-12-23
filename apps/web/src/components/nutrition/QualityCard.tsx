@@ -46,14 +46,7 @@ export function QualityCard({ model }: { model: DayModel }) {
   return (
     <FoldCard title={t("nutrition.quality.title")} summary={dayScore !== null ? t("nutrition.quality.dayScoreValue", { value: fmt(dayScore) }) : t("nutrition.quality.noScoreShort")}>
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-sm text-ink">{t("nutrition.quality.dayScore")}</span>
-          {dayScore !== null ? (
-            <span className="text-xl font-semibold whitespace-nowrap text-ink">{t("nutrition.quality.dayScoreValue", { value: fmt(dayScore) })}</span>
-          ) : (
-            <span className="text-sm text-muted">{t("nutrition.quality.noScore")}</span>
-          )}
-        </div>
+        {dayScore === null ? <p className="text-sm text-muted">{t("nutrition.quality.noScore")}</p> : null}
         {!empty ? (
           <ul className="flex flex-col">
             {/* Bez żadnej wartości w posiłkach dnia: „brak danych” zamiast 0 i „w normie”. */}

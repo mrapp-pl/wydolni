@@ -26,6 +26,8 @@ import { dayLabel } from "@/components/plan/format";
 import { blockLink } from "@/components/plan/GeneratorPanel";
 import { SectionTitle, Select } from "@/components/plan/ui";
 import { Notice } from "@/components/ui/Notice";
+import { SaveError } from "@/components/ui/SaveError";
+import { useSave } from "@/components/ui/useSave";
 
 // --- plan tempa ---------------------------------------------------------------------------------
 
@@ -165,6 +167,7 @@ export function ShoesCard({
 }) {
   const active = shoes.filter((s) => s.status === "active" || s.id === shoeId).sort((a, b) => Number(b.role === "race") - Number(a.role === "race"));
   const chosen = shoes.find((s) => s.id === shoeId);
+  const saving = useSave();
   return (
     <Card className="flex flex-col gap-3">
       <SectionTitle>{t("races.hub.shoes.title")}</SectionTitle>
@@ -184,8 +187,8 @@ export function ShoesCard({
             label={t("races.hub.shoes.choose")}
             value={shoeId ?? ""}
             onChange={async (e) => {
-              await createRacesRepo(getStore()).setDetails(raceId, { shoeId: e.target.value || undefined });
-              onChanged();
+              const next = e.target.value || undefined;
+              if (await saving.run(() => createRacesRepo(getStore()).setDetails(raceId, { shoeId: next }))) onChanged();
             }}
             className="max-w-md"
           >
@@ -196,6 +199,7 @@ export function ShoesCard({
               </option>
             ))}
           </Select>
+          <SaveError show={saving.error} />
           {chosen ? (
             <p className="font-numeric text-md text-muted">{t("races.hub.shoes.km", { km: formatKm(chosen.summary.distanceM / 1000, 0) })}</p>
           ) : null}
@@ -220,7 +224,7 @@ export function LessonsCard({ lessons }: { lessons: { raceId: string; name: stri
         <ul className="flex flex-col gap-2">
           {lessons.slice(0, 5).map((l) => (
             <li key={l.raceId} className="text-md text-ink">
-              <span className="font-semibold">{l.name}</span> <span className="text-sm text-muted">{l.date}</span>
+              <span className="font-semibold">{l.name}</span> <span className="text-sm text-muted">{dayLabel(l.date)} {l.date.slice(0, 4)}</span>
               <span className="block text-muted">{l.text}</span>
             </li>
           ))}

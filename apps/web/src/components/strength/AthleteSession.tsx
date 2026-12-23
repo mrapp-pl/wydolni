@@ -1,24 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  formatDuration,
-  formatKg,
-  formatLoad,
-  formatPrescription,
-  countUnseenReplies,
-  isReplyUnseen,
-  lastTime,
-  markRepliesSeen,
-  type SeenReplies,
-  type ExerciseHistoryEntry,
-  type PlannedSet,
-  type StrengthExerciseLog,
-  type StrengthPrescription,
-  type StrengthProgram,
-  type StrengthSetLog,
-} from "@wydolni/core";
+import { formatDuration } from "@wydolni/core/time";
+import { formatKg, formatLoad, formatPrescription } from "@wydolni/core/strength-notation";
+import { countUnseenReplies, isReplyUnseen, markRepliesSeen, type SeenReplies } from "@wydolni/core/strength-reply";
+import { lastTime, type ExerciseHistoryEntry, type PlannedSet, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core/strength";
 import { parseDecimalInRange } from "@wydolni/core/calculators";
+import { linkedDay } from "@wydolni/core/calendar";
 import {
   isAsPlanned,
   pickSession,
@@ -29,7 +17,7 @@ import {
   statusFromSets,
   type SetSlot,
 } from "@wydolni/core/strength-session";
-import type { LoadedProgram } from "@wydolni/data/strength";
+import { programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
 import { useAccount } from "@/lib/account";
@@ -45,10 +33,13 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { Field } from "@/components/ui/Field";
 import { FilterChip } from "@/components/ui/FilterChip";
+import { LinkedText } from "@/components/ui/LinkedText";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { SaveError } from "@/components/ui/SaveError";
 import { Select } from "@/components/ui/Select";
 import { TextButton } from "@/components/ui/StepButton";
+import { attemptSave, useSave } from "@/components/ui/useSave";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { readSeenReplies, writeSeenReplies } from "@/lib/strength-reply-seen";
 import { StrengthTonnageStrip } from "./StrengthTonnageStrip";
@@ -71,7 +62,7 @@ async function loadAll(programId: string | null): Promise<Loaded> {
   const programs = await repo.listPrograms();
   const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
   const program = id ? await repo.load(id) : null;
-  return { programs, program, history: await repo.history() };
+  return { programs, program: program && programForAthlete(program), history: await repo.history() };
 }
 
 /** The athlete's current log of one prescription (null = nothing recorded yet). */
@@ -95,11 +86,7 @@ export function AthleteSession() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
   // `?dzien=YYYY-MM-DD` (link from the calendar): open the session planned for that day. Read once; the screen renders after load.
-  const [dayParam] = useState(() => {
-    if (typeof window === "undefined") return null;
-    const v = new URLSearchParams(window.location.search).get("dzien");
-    return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
-  });
+  const [dayParam] = useState(() => (typeof window === "undefined" ? null : linkedDay(new URLSearchParams(window.location.search).get("dzien"))));
   const { data, today, error, reload, loadedAt } = useLocalData(() => loadAll(programId), programId ?? "");
   const signedIn = useAccount().status === "signedIn";
   // Coach replies the athlete has already seen (this browser only); the rule is in @wydolni/core.
@@ -196,48 +183,59 @@ export function AthleteSession() {
   );
 }
 
+/** One row = one guard: a fast double tap writes once, and two rows ticked one after the other are both saved. */
+function AccessoryRow({ item, reload }: { item: Item; reload: () => void }) {
+  const { prescription: rx, log } = item;
+  const saving = useSave();
+  const ticked = log?.status === "done";
+  const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets });
+  async function toggle() {
+    const repo = strengthRepo();
+    const slots = setSlots(rx);
+    const saved = await saving.run(async () => {
+      if (ticked) {
+        for (const slot of slots) await repo.unlogSet(rx.id, slot.setNo, slot.side);
+        await repo.setExerciseStatus(rx.id, "partial");
+      } else {
+        for (const slot of slots) await repo.logSet(rx.id, { set_no: slot.setNo, side: slot.side, done: true });
+        await repo.setExerciseStatus(rx.id, "done");
+      }
+    });
+    if (saved) reload();
+  }
+  return (
+    <>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+        <input
+          type="checkbox"
+          className="size-6 shrink-0"
+          checked={ticked}
+          aria-label={t("strength.athlete.accessoryTick", { name: rx.exercise })}
+          onChange={() => void toggle()}
+        />
+        <span className={ticked ? "text-md text-muted line-through" : "text-md text-ink"}>
+          {[rx.exercise, summary, rx.coachComment].filter((x) => x !== "").join(" · ")}
+        </span>
+      </label>
+      <SaveError show={saving.error} />
+    </>
+  );
+}
+
 /** Accessory/mobility list of the week: one tap per row ticks every set as planned, a second tap undoes it. */
 function AccessoryChecklist({ block, week, reload }: { block: LoadedProgram["accessory"][number] | null; week: number; reload: () => void }) {
   if (block === null || block.items.length === 0) return null;
   const done = block.items.filter((i) => i.log?.status === "done").length;
-  async function toggle({ prescription: rx, log }: Item) {
-    const repo = strengthRepo();
-    const slots = setSlots(rx);
-    if (log?.status === "done") {
-      for (const slot of slots) await repo.unlogSet(rx.id, slot.setNo, slot.side);
-      await repo.setExerciseStatus(rx.id, "partial");
-    } else {
-      for (const slot of slots) await repo.logSet(rx.id, { set_no: slot.setNo, side: slot.side, done: true });
-      await repo.setExerciseStatus(rx.id, "done");
-    }
-    reload();
-  }
   return (
     <Card className="p-4 sm:p-5">
       <p className="text-md font-semibold text-ink">{t("strength.athlete.accessoryTitle", { week })}</p>
       <p className="text-sm text-muted">{t("strength.athlete.accessoryProgress", { done, total: block.items.length })}</p>
       <ul className="mt-2 flex flex-col gap-1">
-        {block.items.map((item) => {
-          const { prescription: rx } = item;
-          const ticked = item.log?.status === "done";
-          const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets });
-          return (
-            <li key={rx.id}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
-                <input
-                  type="checkbox"
-                  className="size-6 shrink-0"
-                  checked={ticked}
-                  aria-label={t("strength.athlete.accessoryTick", { name: rx.exercise })}
-                  onChange={() => void toggle(item)}
-                />
-                <span className={ticked ? "text-md text-muted line-through" : "text-md text-ink"}>
-                  {[rx.exercise, summary, rx.coachComment].filter((x) => x !== "").join(" · ")}
-                </span>
-              </label>
-            </li>
-          );
-        })}
+        {block.items.map((item) => (
+          <li key={item.prescription.id}>
+            <AccessoryRow item={item} reload={reload} />
+          </li>
+        ))}
       </ul>
     </Card>
   );
@@ -337,10 +335,9 @@ function ExerciseCard({
   const load = formatLoad(rx.loadText);
   const setAside = log !== null && (log.status === "skipped" || log.status === "substituted");
 
+  const restoring = useSave();
   async function restore() {
-    const repo = strengthRepo();
-    await repo.setExerciseStatus(rx.id, statusFromSets(rx, log?.sets ?? []) ?? "partial");
-    reload();
+    if (await restoring.run(() => strengthRepo().setExerciseStatus(rx.id, statusFromSets(rx, log?.sets ?? []) ?? "partial"))) reload();
   }
 
   return (
@@ -365,7 +362,7 @@ function ExerciseCard({
       {rx.coachComment.trim() !== "" ? (
         <div className="rounded-control bg-zebra px-3 py-2">
           <p className="text-sm font-medium text-muted">{t("strength.athlete.coachComment")}</p>
-          <p className="text-md text-ink whitespace-pre-line">{rx.coachComment}</p>
+          <p className="text-md text-ink whitespace-pre-line break-words"><LinkedText text={rx.coachComment} /></p>
         </div>
       ) : null}
       {isHttpUrl(rx.videoUrl) ? <ExternalLink href={rx.videoUrl.trim()}>{t("strength.athlete.video")}</ExternalLink> : null}
@@ -381,6 +378,7 @@ function ExerciseCard({
           <div>
             <Button variant="secondary" onClick={() => void restore()}>{t("strength.athlete.restore")}</Button>
           </div>
+          <SaveError show={restoring.error} />
         </div>
       ) : (
         <>
@@ -409,7 +407,7 @@ function ExerciseCard({
             {t("strength.athlete.coachReply")}
             {replyIsNew ? <Badge tone="accent" size="xs">{t("strength.athlete.newReply")}</Badge> : null}
           </p>
-          <p className="text-md text-ink whitespace-pre-line">{log.coachReply}</p>
+          <p className="text-md text-ink whitespace-pre-line break-words"><LinkedText text={log.coachReply} /></p>
         </div>
       ) : null}
     </Card>
@@ -456,17 +454,23 @@ function SlotRow({
     }
   }, [focusKey, done, editing]);
 
+  // One write at a time: a double tap logs one set, and a set that could not be saved says so instead of staying open silently.
+  const saving = useSave();
+
   async function save(values: { reps: number | null; distance: number | null; load: number | null; rir: number | null }) {
-    await strengthRepo().logSet(rx.id, {
-      set_no: slot.setNo,
-      side: slot.side,
-      reps_done: values.reps,
-      distance_m: values.distance,
-      load_kg: values.load,
-      rir: values.rir,
-      done: true,
+    const ok = await saving.run(async () => {
+      await strengthRepo().logSet(rx.id, {
+        set_no: slot.setNo,
+        side: slot.side,
+        reps_done: values.reps,
+        distance_m: values.distance,
+        load_kg: values.load,
+        rir: values.rir,
+        done: true,
+      });
+      await syncStatus(rx);
     });
-    await syncStatus(rx);
+    if (!ok) return;
     setEditing(false);
     setFocusAfter("done");
     reload();
@@ -474,8 +478,11 @@ function SlotRow({
   }
 
   async function undo() {
-    await strengthRepo().unlogSet(rx.id, slot.setNo, slot.side);
-    await syncStatus(rx);
+    const ok = await saving.run(async () => {
+      await strengthRepo().unlogSet(rx.id, slot.setNo, slot.side);
+      await syncStatus(rx);
+    });
+    if (!ok) return;
     setFocusAfter("open");
     reload();
   }
@@ -537,6 +544,7 @@ function SlotRow({
           }}
         />
       ) : null}
+      <SaveError show={saving.error} />
     </div>
   );
 }
@@ -625,7 +633,9 @@ function SkipForm({ rx, onDone, onCancel }: { rx: StrengthPrescription; onDone: 
   const [reason, setReason] = useState<Reason | null>(null);
   const [substitute, setSubstitute] = useState("");
 
-  async function submit() {
+  const saving = useSave();
+
+  async function write() {
     const repo = strengthRepo();
     const name = substitute.trim();
     if (name !== "") {
@@ -638,7 +648,10 @@ function SkipForm({ rx, onDone, onCancel }: { rx: StrengthPrescription; onDone: 
       const line = t("strength.athlete.skippedReason", { reason: t(`strength.athlete.${reason}`) });
       if (!current.includes(line)) await repo.setAthleteNote(rx.id, current.trim() === "" ? line : `${line}\n${current}`);
     }
-    onDone();
+  }
+
+  async function submit() {
+    if (await saving.run(write)) onDone();
   }
 
   return (
@@ -652,8 +665,9 @@ function SkipForm({ rx, onDone, onCancel }: { rx: StrengthPrescription; onDone: 
         ))}
       </div>
       <Field label={t("strength.athlete.substitute")} placeholder={t("strength.athlete.substitutePlaceholder")} value={substitute} onChange={(e) => setSubstitute(e.target.value)} />
+      <SaveError show={saving.error} />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit">{t("strength.athlete.skipConfirm")}</Button>
+        <Button type="submit" disabled={saving.busy}>{t("strength.athlete.skipConfirm")}</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>{t("strength.athlete.cancel")}</Button>
       </div>
     </form>
@@ -663,13 +677,15 @@ function SkipForm({ rx, onDone, onCancel }: { rx: StrengthPrescription; onDone: 
 function NoteField({ rx, log }: { rx: StrengthPrescription; log: StrengthExerciseLog | null }) {
   const [value, setValue] = useState(log?.athleteNote ?? "");
   const [saved, setSaved] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(() => (log?.athleteNote ?? "") !== "");
   const [id] = useState(() => `note-${rx.id}`);
 
   async function save() {
     if (value === (log?.athleteNote ?? "")) return;
-    await strengthRepo().setAthleteNote(rx.id, value);
-    setSaved(true);
+    const ok = await attemptSave(() => strengthRepo().setAthleteNote(rx.id, value));
+    setSaved(ok);
+    setFailed(!ok);
   }
 
   if (!open) {
@@ -693,6 +709,7 @@ function NoteField({ rx, log }: { rx: StrengthPrescription; log: StrengthExercis
         autoFocus={(log?.athleteNote ?? "") === ""}
       />
       <p className="min-h-5 text-sm text-muted" aria-live="polite">{saved ? t("strength.athlete.noteSaved") : ""}</p>
+      <SaveError show={failed} />
     </div>
   );
 }

@@ -9,8 +9,11 @@ import { settingsWithProfile, type NutritionSettings, type ProfileBody } from "@
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { SaveError } from "@/components/ui/SaveError";
+import { useSave } from "@/components/ui/useSave";
+import { useWaterTargetEditable } from "@/lib/account";
 import { Field } from "@/components/ui/Field";
-import { checkNumber, fmt, toField } from "./format";
+import { checkNumber, editedValue, fmt, toField } from "./format";
 import type { Repos } from "./model";
 import { SectionTitle, Segmented, Select } from "./ui";
 import { InlineError, focusInvalidSoon } from "@/components/ui/FormErrors";
@@ -62,6 +65,8 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
   const [goal, setGoal] = useState(String(settings?.deficit_per_day ?? 0));
   const [water, setWater] = useState(toField(settings?.water_ml_per_kg ?? null, 0));
   const [submitted, setSubmitted] = useState(false);
+  const save = useSave();
+  const waterEditable = useWaterTargetEditable();
 
   const year = Number(day.slice(0, 4));
   // Pola z profilu nie są edytowane tutaj; wpis lokalny zostaje jako zapas (bez migracji).
@@ -69,7 +74,7 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
     birthYear: profileYear !== null ? { value: settings?.birth_year ?? profileYear, error: null } : checkNumber(birthYear, 1900, year - 10, true),
     height: profileHeight !== null ? { value: settings?.height_cm ?? profileHeight, error: null } : checkNumber(height, 100, 250, true),
     weight: checkNumber(weight, 25, 300),
-    water: checkNumber(water, WATER.settingMlPerKg.min, WATER.settingMlPerKg.max),
+    water: waterEditable ? checkNumber(water, WATER.settingMlPerKg.min, WATER.settingMlPerKg.max) : { value: null, error: null },
   };
   const ageYear = profileYear ?? checks.birthYear.value;
   const minor = ageYear !== null && ageFromBirthYear(ageYear, day) < MIN_AGE_FOR_DEFICIT;
@@ -87,15 +92,18 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
     setSubmitted(true);
     focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!sex || Object.values(checks).some((c) => c.error)) return;
-    await repos.nutrition.saveSettings({
-      sex,
-      birth_year: Math.round(checks.birthYear.value!),
-      height_cm: Math.round(checks.height.value!),
-      weight_kg: checks.weight.value,
-      // Poniżej 18 lat bez deficytu (core i tak go wyzeruje — tu nie zapisujemy celu redukcyjnego).
-      deficit_per_day: minor ? 0 : Number(goal),
-      water_ml_per_kg: checks.water.value,
-    });
+    const saved = await save.run(() =>
+      repos.nutrition.saveSettings({
+        sex,
+        birth_year: Math.round(checks.birthYear.value!),
+        height_cm: Math.round(checks.height.value!),
+        weight_kg: editedValue(weight, checks.weight.value, settings?.weight_kg),
+        // Poniżej 18 lat bez deficytu (core i tak go wyzeruje — tu nie zapisujemy celu redukcyjnego).
+        deficit_per_day: minor ? 0 : Number(goal),
+        water_ml_per_kg: checks.water.value,
+      }),
+    );
+    if (!saved) return;
     setSubmitted(false);
     setEditing(false);
     onSaved();
@@ -167,17 +175,19 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
               hint={t("nutrition.settings.weightHint")}
             />
           </div>
-          <Field
-            label={t("nutrition.water.setting")}
-            inputMode="numeric"
-            numeric
-            value={water}
-            placeholder={String(WATER.defaultMlPerKg)}
-            onChange={(e) => setWater(e.target.value)}
-            error={err("water", WATER.settingMlPerKg.min, WATER.settingMlPerKg.max)}
-            hint={t("nutrition.water.settingHint")}
-            className="max-w-xs"
-          />
+          {waterEditable ? (
+            <Field
+              label={t("nutrition.water.setting")}
+              inputMode="numeric"
+              numeric
+              value={water}
+              placeholder={String(WATER.defaultMlPerKg)}
+              onChange={(e) => setWater(e.target.value)}
+              error={err("water", WATER.settingMlPerKg.min, WATER.settingMlPerKg.max)}
+              hint={t("nutrition.water.settingHint")}
+              className="max-w-xs"
+            />
+          ) : null}
           {minor ? (
             <Notice>{t("nutrition.settings.minorGoal")}</Notice>
           ) : goalDriven ? (
@@ -191,8 +201,11 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
               ))}
             </Select>
           )}
+          <SaveError show={save.error} />
           <div className="flex flex-wrap gap-3">
-            <Button type="submit">{t("nutrition.settings.save")}</Button>
+            <Button type="submit" disabled={save.busy}>
+              {t("nutrition.settings.save")}
+            </Button>
             {settings ? (
               <Button variant="secondary" onClick={() => setEditing(false)}>
                 {t("nutrition.cancel")}

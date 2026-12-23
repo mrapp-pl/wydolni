@@ -4,7 +4,7 @@ import { useState } from "react";
 import { parsePlanPaces } from "@wydolni/core/plan-paces";
 import { planWeekWorkouts, type WeekPlanDay } from "@wydolni/core/week-workouts-plan";
 import { writeZip } from "@wydolni/core/zip-store";
-import { catalogCodeFromId, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, planDayKm, planDayOwnText, type PlanDayRow } from "@wydolni/data/plan";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { downloadBlob } from "@/lib/download";
@@ -27,6 +27,7 @@ export function weekPlanDays(rows: readonly PlanDayRow[], athlete: Athlete): Wee
       hrZones: athlete.zones.hr?.zones ?? null,
       level: athlete.level,
       target: "pace",
+      ownText: planDayOwnText(row) !== null,
     };
   });
 }
