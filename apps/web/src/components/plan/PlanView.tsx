@@ -245,7 +245,7 @@ function unitBadgeTone(row: PlanDayRow): BadgeTone {
  * Tydzień jako siatka 7 dni (na telefonie wąski pasek dni): w komórce jednostka, km i stan, a pełne szczegóły
  * i akcje wybranego dnia są pod siatką. Dzięki temu cały tydzień widać naraz, bez przewijania listy.
  */
-export function WeekView({ data, today, onChanged }: { data: PlanData; today: string; onChanged: () => void }) {
+function WeekView({ data, today, onChanged }: { data: PlanData; today: string; onChanged: () => void }) {
   const [adding, setAdding] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [moved, setMoved] = useState<{ id: string; from: string; to: string; text: string } | null>(null);
@@ -651,3 +651,5 @@ export function MonthView({ data, today, month, onPick }: { data: Pick<PlanData,
     </Card>
   );
 }
+
+export { WeekView };

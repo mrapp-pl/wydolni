@@ -27,7 +27,8 @@ function render(days: PlanDayRow[]) {
   document.body.append(host);
   root = createRoot(host);
   const data = { athlete: { level: null, zones: { t10k: null, hr: null } }, races: [], days, executed: [], from: "2026-12-07", to: "2026-12-13", hasAnyPlan: true };
-  act(() => root!.render(<WeekView data={data as unknown as Parameters<typeof WeekView>[0]["data"]} today="2026-12-07" onChanged={vi.fn()} />));
+  const props = { data, today: "2026-12-07", startDay: null, onChanged: vi.fn() } as unknown as Parameters<typeof WeekView>[0];
+  act(() => root!.render(<WeekView {...props} />));
   const cell = (day: string) => host.querySelector<HTMLElement>(`[data-drag-day="${day}"]`)!;
   document.elementFromPoint = () => cell("2026-12-11");
   const fire = (type: string, x: number, target: EventTarget) =>
