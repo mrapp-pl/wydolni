@@ -39,7 +39,7 @@ const SOURCES: readonly Source[] = ["search", "line", "plate", "templates", "rec
 /** „Opis lub zdjęcie” tylko gdy asystent AI jest włączony dla tego konta (na razie właściciel). */
 const SOURCES_WITH_AI: readonly Source[] = ["ai", ...SOURCES];
 
-type Props = { data: DayData; repos: Repos; remaining?: { kcal: number; proteinG: number } | null; onClose: () => void; onSaved: () => void };
+type Props = { data: DayData; repos: Repos; remaining?: { kcal: number; proteinG: number } | null; focusRequest?: number; onClose: () => void; onSaved: () => void };
 
 /** Grupa posiłku wg pory dnia w Europe/Warsaw (do zmiany w formularzu). */
 function defaultMealType(samples: readonly MealTimeSample<MealType>[] = []): MealType {
@@ -48,7 +48,7 @@ function defaultMealType(samples: readonly MealTimeSample<MealType>[] = []): Mea
 
 type Picked = { kind: "food"; food: Food } | { kind: "off"; food: OffFood } | null;
 
-export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }: Props) {
+export function AddMealForm({ data, repos, remaining = null, focusRequest = 0, onClose, onSaved }: Props) {
   const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
   const [typeTouched, setTypeTouched] = useState(false);
   // "Godzina": null = not touched (now for today, the usual time of the type for another day), "" = "Bez godziny".
@@ -81,10 +81,10 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
     }
   }, [picked]);
 
-  // Arriving from the Today quick-log chip (`#meals`): the search field is ready to type in.
+  // Opened from a link, a quick-log chip or the shortcut (`?focus=meal`): the search field is ready to type in.
   useEffect(() => {
-    if (window.location.hash === "#meals") searchRef.current?.focus();
-  }, []);
+    if (focusRequest > 0) searchRef.current?.focus();
+  }, [focusRequest]);
 
   // Default type learned from the user's own last 30 days; never overrides a choice made in the form.
   useEffect(() => {

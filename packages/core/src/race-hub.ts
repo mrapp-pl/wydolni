@@ -96,7 +96,7 @@ export interface RaceBlockSummary {
   weeks: number;
   days: number;
   plannedKm: number;
-  /** dni zrobione lub zmienione z tych, które już minęły */
+  /** dni, które już minęły, oznaczone jako zrobione lub zmienione albo z biegiem w dzienniku */
   doneDays: number;
   pastDays: number;
   /** wykonane km z dziennika w okresie bloku */
@@ -126,7 +126,8 @@ export function raceBlockSummary(input: {
   raceDate: string;
   today: string;
   days: readonly BlockDay[];
-  executedKm?: number;
+  /** biegi z dziennika zsumowane po dniu; liczą się tylko te z okresu bloku */
+  executed?: readonly { date: string; distanceKm: number }[];
   previousRaceDate?: string | null;
   maxWeeks?: number;
 }): RaceBlockSummary | null {
@@ -137,15 +138,17 @@ export function raceBlockSummary(input: {
   if (days.length === 0) return null;
   const first = days[0]!.day;
   const past = days.filter((d) => d.day < input.today);
+  const executed = (input.executed ?? []).filter((e) => e.date >= first && e.date <= to);
+  const logged = new Set(executed.map((e) => e.date));
   return {
     from: first,
     to,
     weeks: Math.ceil((daysBetween(first, input.raceDate) + 1) / 7),
     days: days.length,
     plannedKm: Math.round(days.reduce((s, d) => s + (d.planned_distance_m ?? 0), 0) / 100) / 10,
-    doneDays: past.filter((d) => d.status === "done" || d.status === "changed").length,
+    doneDays: past.filter((d) => d.status === "done" || d.status === "changed" || logged.has(d.day)).length,
     pastDays: past.length,
-    executedKm: round1(input.executedKm ?? 0),
+    executedKm: round1(executed.reduce((s, e) => s + e.distanceKm, 0)),
     next: days.filter((d) => d.day >= input.today && d.race_id === null).slice(0, 3),
   };
 }

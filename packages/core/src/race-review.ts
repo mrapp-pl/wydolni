@@ -24,15 +24,19 @@ export interface ReviewCheckpoint {
   deviationS: number;
 }
 
-export interface RaceReview {
+/** Co widać w samym przebiegu, bez planu: połówki i punkt załamania. */
+export interface RaceFacts {
   /** 1. i 2. połowa dystansu, s */
   halves: { firstS: number; secondS: number; diffS: number; kind: "negative" | "even" | "positive" };
   /** pierwszy km załamania (numer splitu) albo null */
   breakpointKm: number | null;
-  checkpoints: ReviewCheckpoint[];
   actualS: number;
-  /** 2–3 zdania po polsku */
+  /** 1–2 zdania po polsku (w `RaceReview` 2–3, z planem) */
   summary: string[];
+}
+
+export interface RaceReview extends RaceFacts {
+  checkpoints: ReviewCheckpoint[];
   /** gotowe wejście do `calibratePredictions` */
   calibrationEntry: CalibrationEntry;
 }
@@ -62,27 +66,24 @@ function interpolateAt(points: readonly { m: number; s: number }[], m: number): 
   return points[points.length - 1]!.s;
 }
 
+/** Czy to przebieg tego startu: są poprawne splity spoza Stravy, a dystans różni się od `distanceKm` o najwyżej 3%. */
+function usableSplits(splits: readonly Split[], distanceKm: number, source: string | null | undefined): boolean {
+  if (source === "strava" || splits.length === 0 || !(distanceKm > 0)) return false;
+  if (splits.some((s) => !(s.distanceM > 0) || !(s.durationS > 0))) return false;
+  const totalKm = splits.reduce((sum, s) => sum + s.distanceM, 0) / 1000;
+  return Math.abs(totalKm - distanceKm) / distanceKm <= MAX_DISTANCE_MISMATCH_PCT / 100;
+}
+
 /**
- * Raport po starcie. `splits` — splity z `activity-analysis` (km po km), `plan` — plan tempa z `pacingPlan`.
- * `profile` (przewyższenie trasy) koryguje plan bez profilu o koszt terenu rozłożony równo na dystans.
- * null: aktywność ze Stravy (`source === "strava"`), brak splitów, zły plan albo dystans różny od planu o > 3%.
+ * Same fakty z przebiegu startu — dla startu bez czasu docelowego, gdy nie ma planu do porównania.
+ * null w tych samych przypadkach co `raceReview` (Strava, brak splitów, inny dystans).
  */
-export function raceReview(input: {
-  splits: readonly Split[];
-  plan: PacingPlan;
-  source?: string | null;
-  profile?: { elevationGainM: number; elevationLossM?: number };
-}): RaceReview | null {
-  const { splits, plan } = input;
-  if (input.source === "strava") return null;
-  if (splits.length === 0 || plan.rows.length === 0) return null;
-  if (splits.some((s) => !(s.distanceM > 0) || !(s.durationS > 0))) return null;
+export function raceFacts(input: { splits: readonly Split[]; distanceKm: number; source?: string | null }): RaceFacts | null {
+  const { splits } = input;
+  if (!usableSplits(splits, input.distanceKm, input.source)) return null;
 
   const pts = cumulativeFromSplits(splits);
-  const totalM = pts[pts.length - 1]!.m;
-  const actualS = pts[pts.length - 1]!.s;
-  const planKm = plan.rows.reduce((sum, r) => sum + r.segmentKm, 0);
-  if (!(planKm > 0) || Math.abs(totalM / 1000 - planKm) / planKm > MAX_DISTANCE_MISMATCH_PCT / 100) return null;
+  const { m: totalM, s: actualS } = pts[pts.length - 1]!;
 
   // połówki
   const firstS = interpolateAt(pts, totalM / 2);
@@ -102,6 +103,35 @@ export function raceReview(input: {
       }
     }
   }
+
+  const summary: string[] = [];
+  if (kind === "even") summary.push(`Połówki wyszły prawie równo (różnica ${formatDuration(Math.abs(diffS))}).`);
+  else if (kind === "negative") summary.push(`Druga połowa była szybsza o ${formatDuration(Math.abs(diffS))} — negatywny split.`);
+  else summary.push(`Druga połowa była wolniejsza o ${formatDuration(diffS)} od pierwszej.`);
+  if (breakpointKm !== null) {
+    summary.push(`Tempo załamało się od ${breakpointKm}. km — następnym razem spróbuj zacząć nieco spokojniej.`);
+  }
+  return { halves: { firstS, secondS, diffS, kind }, breakpointKm, actualS, summary };
+}
+
+/**
+ * Raport po starcie. `splits` — splity z `activity-analysis` (km po km), `plan` — plan tempa z `pacingPlan`.
+ * `profile` (przewyższenie trasy) koryguje plan bez profilu o koszt terenu rozłożony równo na dystans.
+ * null: aktywność ze Stravy (`source === "strava"`), brak splitów, zły plan albo dystans różny od planu o > 3%.
+ */
+export function raceReview(input: {
+  splits: readonly Split[];
+  plan: PacingPlan;
+  source?: string | null;
+  profile?: { elevationGainM: number; elevationLossM?: number };
+}): RaceReview | null {
+  const { splits, plan } = input;
+  const planKm = plan.rows.reduce((sum, r) => sum + r.segmentKm, 0);
+  const facts = raceFacts({ splits, distanceKm: planKm, source: input.source });
+  if (!facts) return null;
+  const { actualS, breakpointKm } = facts;
+  const pts = cumulativeFromSplits(splits);
+  const totalM = pts[pts.length - 1]!.m;
 
   // odchylenie od planu co 5 km (plan bez profilu + korekta terenu proporcjonalnie do dystansu)
   const planPts = [{ m: 0, s: 0 }, ...plan.rows.map((r, i, all) => {
@@ -123,14 +153,9 @@ export function raceReview(input: {
   });
   const finalDev = checkpoints[checkpoints.length - 1]!.deviationS;
 
-  // opis
-  const summary: string[] = [];
-  if (kind === "even") summary.push(`Połówki wyszły prawie równo (różnica ${formatDuration(Math.abs(diffS))}).`);
-  else if (kind === "negative") summary.push(`Druga połowa była szybsza o ${formatDuration(Math.abs(diffS))} — negatywny split.`);
-  else summary.push(`Druga połowa była wolniejsza o ${formatDuration(diffS)} od pierwszej.`);
-  if (breakpointKm !== null) {
-    summary.push(`Tempo załamało się od ${breakpointKm}. km — następnym razem spróbuj zacząć nieco spokojniej.`);
-  } else if (Math.abs(finalDev) <= 1) {
+  // opis: fakty z przebiegu + odniesienie do planu
+  const summary = [...facts.summary];
+  if (breakpointKm === null && Math.abs(finalDev) <= 1) {
     summary.push(`Meta zgodnie z planem (tempo planu: ${formatPace(plan.paceSecPerKm)}/km).`);
   }
   if (Math.abs(finalDev) > 1) {
@@ -138,10 +163,8 @@ export function raceReview(input: {
   }
 
   return {
-    halves: { firstS, secondS, diffS, kind },
-    breakpointKm,
+    ...facts,
     checkpoints,
-    actualS,
     summary: summary.slice(0, 3),
     calibrationEntry: { predicted: { fast: plan.targetS, slow: plan.targetS }, actualSeconds: actualS },
   };

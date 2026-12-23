@@ -150,7 +150,7 @@ function useGreeting(): string {
  * i kilometry; „lifestyle” — kalorie, wagę, sen i kroki; „oba” — wszystko. Dane o zdrowiu tylko po zgodzie.
  */
 const QUICK_LOG: readonly QuickLogAction[] = [
-  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: "/app/zywienie#meals" },
+  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: MEAL_FOCUS_HREF },
   { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="plus" size={18} />, href: "/app/zywienie#water" },
 ];
 
@@ -208,7 +208,7 @@ export function DashboardScreen() {
   const executedToday =
     data.executed.find((e) => e.date === today)?.distanceKm ?? null;
   const raceName = (id: string | null) =>
-    goals.races.find((r) => r.race.id === id)?.race.name;
+    goals.races.find((r) => r.id === id)?.name;
   const steps = stepsWeek(goals, today);
   const showMood = showLife && Boolean(granted.health_data);
   const lastWeek = showRun

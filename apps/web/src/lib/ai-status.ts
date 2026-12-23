@@ -9,12 +9,12 @@ import type { AiStatus } from "@wydolni/assistant/protocol";
 
 const HINT_KEY = "wydolni:aiVisible";
 
-// Every panel page reads this state, so the protocol module (it brings the whole schema library) is loaded only when the
-// server says the assistant is visible. Anything else counts as hidden.
+// Every panel page reads this state, so the protocol module (it brings the whole schema library) is not loaded for the
+// usual answer "hidden"; any other answer has to pass the schema.
 const AI_STATUS_HIDDEN: AiStatus = { visible: false, enabled: false, missing: null, model: null, budget: null };
 
 async function parseStatus(json: unknown): Promise<AiStatus> {
-  if ((json as { visible?: unknown } | null)?.visible !== true) return AI_STATUS_HIDDEN;
+  if ((json as { visible?: unknown } | null)?.visible === false) return AI_STATUS_HIDDEN;
   const { aiStatusSchema } = await import("@wydolni/assistant/protocol");
   return aiStatusSchema.parse(json);
 }

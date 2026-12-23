@@ -1,8 +1,8 @@
 // Formatowanie dziennika do wyświetlenia: liczby i czas z @wydolni/core, słowa z i18n (pl-journal).
 // Ten sam plik żyje w apps/web/src/components/journal/format.ts — zmieniaj oba.
 
-import { dateParts, formatDecimal, formatKm } from "@wydolni/core/activity-format";
-import { warsawLocalTime } from "@wydolni/core/activity-model";
+import { activityRate, dateParts, formatDecimal, formatKm } from "@wydolni/core/activity-format";
+import { warsawLocalTime, weekDistance } from "@wydolni/core/activity-model";
 import { formatDuration, formatPace, paceFrom } from "@wydolni/core/time";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 
@@ -55,6 +55,20 @@ export function kmText(distanceM: number | null): string | null {
 
 export function durationText(seconds: number | null): string | null {
   return seconds === null ? null : formatDuration(seconds);
+}
+
+/** Tempo biegu, prędkość jazdy albo tempo pływania: podpis, wartość z jednostką i całość do listy; null bez czasu lub dystansu. */
+export function rate(a: { sport: string; duration_s: number | null; distance_m: number | null }): { label: string; value: string; unit: string; text: string } | null {
+  const r = activityRate(a.sport, a.duration_s, a.distance_m);
+  if (!r) return null;
+  const unit = t(key(`journal.unitSuffix.${r.kind}`));
+  return { label: t(r.kind === "speed" ? "journal.stat.speed" : "journal.stat.pace"), value: r.text, unit, text: r.kind === "speed" ? `${r.text}\u00a0${unit}` : `${r.text}${unit}` };
+}
+
+/** „51,45 km · 5:02:10”, a w tygodniu z innymi sportami „51,45 km biegu · razem 7:12:00”. */
+export function weekTotal(week: { durationS: number; items: readonly { sport: string; distance_m: number | null }[] }): string {
+  const { distanceM, runsOnly } = weekDistance(week.items);
+  return t(runsOnly ? "journal.week.totalMixed" : "journal.week.total", { km: kmText(distanceM) ?? "0", time: durationText(week.durationS) ?? "0:00" });
 }
 
 /** Tempo „4:52” z czasu i dystansu albo null. */
