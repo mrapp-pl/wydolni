@@ -26,18 +26,28 @@ export function todaySession(rows: readonly SessionRow[], weekHasPlan: boolean):
   return rows.length > 0 || weekHasPlan ? "rest" : "none";
 }
 
+/**
+ * Is there a run in today's journal that no plan row accounts for yet? Runs already behind done or changed rows do not
+ * count: after the morning run of a two-run day the afternoon session is still ahead, not waiting to be confirmed.
+ */
+export function hasOpenRunLog(rows: readonly SessionRow[], loggedRuns: number): boolean {
+  return loggedRuns > rows.filter((r) => r.status === "done" || r.status === "changed").length;
+}
+
 export type AdviceContext = TodaySession | "long" | "changing";
 
 export interface TodayAdviceInput {
   /** today's readiness; null = no entry today or no health consent */
   readiness: Pick<Readiness, "verdict" | "confidence"> | null;
   session: TodaySession;
-  /** a run is already in today's journal, so the day is behind the user even if the plan row is not marked yet */
+  /** a run in today's journal not tied to a done row (`hasOpenRunLog`): the session is behind the user, only not marked yet */
   runLogged?: boolean;
   /** today's open session is a long run */
   longRun?: boolean;
   /** a card on this screen proposes an easier plan (return after a break, shorter week) */
   easierPlanProposed?: boolean;
+  /** a card on this screen asks about a missed session (it may offer today) */
+  missedAsked?: boolean;
   /** today's session or its note comes from a coach */
   fromCoach?: boolean;
 }
@@ -47,8 +57,10 @@ export interface TodayAdvice {
   sentence: { verdict: Readiness["verdict"]; context: AdviceContext } | null;
   /** the session is the coach's: changing it is worth a word to them */
   tellCoach: boolean;
-  /** proposals that change the plan or move a missed session may show */
+  /** proposals that ease the plan may show */
   planProposals: boolean;
+  /** the question about a missed session may show; it can offer today, so not on a free day with lower readiness */
+  missedSession: boolean;
   /** "10 minutes instead" and "Nie chce mi się" may be offered */
   shortRun: boolean;
   reluctance: boolean;
@@ -60,11 +72,12 @@ export interface TodayAdvice {
  * One order of priority: today's body signals, then a proposal that eases the plan, then the plan as written,
  * then look-backs. A lower voice never contradicts a higher one:
  * - rest: no proposals that move a session, no short run, no "Nie chce mi się" (its answer can be "do the full session"),
- * - easy: the short run stays, "Nie chce mi się" does not,
- * - normal: only states that signals are usual when a card proposes an easier plan (`changing`),
+ * - easy: a missed session is not offered on a free day; the short run stays, "Nie chce mi się" does not,
+ * - normal: only states that signals are usual when a card proposes an easier plan (`changing`), and does not call a
+ *   free day "as planned" when a missed session may move to it,
  * - any verdict silences last week's hint, which counts from older data.
  */
-export function todayAdvice({ readiness, session: planned, runLogged = false, longRun = false, easierPlanProposed = false, fromCoach = false }: TodayAdviceInput): TodayAdvice {
+export function todayAdvice({ readiness, session: planned, runLogged = false, longRun = false, easierPlanProposed = false, missedAsked = false, fromCoach = false }: TodayAdviceInput): TodayAdvice {
   const verdict = readiness?.verdict ?? null;
   const session = runLogged ? "done" : planned;
   const open = session === "planned";
@@ -73,10 +86,13 @@ export function todayAdvice({ readiness, session: planned, runLogged = false, lo
   // Moving or shortening a long run needs a baseline to stand on; the phone's `longRunDayHint` follows the same rule (tested together).
   if (open && lower && longRun && readiness?.confidence === "ok") context = "long";
   if (open && verdict === "normal" && easierPlanProposed) context = "changing";
+  if (session === "rest" && verdict === "normal" && missedAsked) context = "none";
+  const free = session === "rest" || session === "none";
   return {
     sentence: verdict === null ? null : { verdict, context },
     tellCoach: open && lower && fromCoach,
     planProposals: verdict !== "rest",
+    missedSession: verdict !== "rest" && !(verdict === "easy" && free),
     shortRun: open && verdict !== "rest",
     reluctance: open && !lower,
     lookBackHint: verdict === null,
@@ -100,7 +116,7 @@ export interface TodayActionsInput {
   hour: number | null;
   running: boolean;
   session: TodaySession;
-  /** a run is already in today's journal */
+  /** a run in today's journal not tied to a done row (`hasOpenRunLog`) */
   runLogged: boolean;
   verdict: Readiness["verdict"] | null;
   /** a plan with days ahead, so "I don't feel 100%" has something to change */

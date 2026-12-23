@@ -6,7 +6,7 @@ import { isModuleOn } from "@wydolni/core/app-modules";
 import { firstSteps, isFirstRun } from "@wydolni/core/first-run";
 import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { applyTilePrefs } from "@wydolni/core/tile-prefs";
-import { todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
+import { hasOpenRunLog, todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { grantedFrom } from "@wydolni/data/consents";
 import { GOAL_KIND_DB } from "@wydolni/data/goals";
@@ -162,6 +162,7 @@ export function DashboardScreen() {
   const planCoach = usePlanCoach();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
   const [breakShown, setBreakShown] = useState(false);
+  const [missedShown, setMissedShown] = useState(false);
   const [easierWeek, setEasierWeek] = useState(false);
   // Schowanie pierwszych kroków pamiętamy w przeglądarce (nie w bazie).
   const [stepsDismissed, setStepsDismissed] = useState(readFirstStepsDismissed);
@@ -187,7 +188,7 @@ export function DashboardScreen() {
   const granted = grantedFrom(states);
   const goals = scopedGoals(data.goals, granted);
   const food = wantFood && dayState.data ? foodToday(dayState.data, computeDay(dayState.data)) : null;
-  const mealDays = granted.nutrition_data ? data.mealDays : [];
+  const mealDays = granted.nutrition_data ? (data.mealDays ?? []) : [];
 
   const header = (
     <header className="flex flex-col">
@@ -210,7 +211,7 @@ export function DashboardScreen() {
     modulesChosen: modules !== null,
     hasGoal: data.hasUpcomingPlan || goals.active.length > 0 || goals.races.length > 0 || planCoach || data.days.some(isFromCoach),
   });
-  const firstRun = !stepsDismissed && isFirstRun({ ...data, mealDays, hasStrengthPlan: strength.data !== null && !strength.data.empty }, 0);
+  const firstRun = !stepsDismissed && !strength.failed && data.mealDays !== null && isFirstRun({ ...data, mealDays, hasStrengthPlan: strength.data !== null && !strength.data.empty }, 0);
   if (firstRun && strength.pending) return <Loading text={t("common.loading")} onRetry={reload} skeleton="cards" />;
   if (firstRun)
     return (
@@ -221,10 +222,13 @@ export function DashboardScreen() {
     );
 
   const todays = showRun ? data.days.filter((d) => d.day === today) : [];
-  const session = showRun ? todaySession(todays.map((r) => ({ status: r.status, race: isRaceDay(r) })), data.days.length > 0) : "none";
+  const sessionRows = todays.map((r) => ({ status: r.status, race: isRaceDay(r) }));
+  const session = showRun ? todaySession(sessionRows, data.days.length > 0) : "none";
   const open = todays.filter((r) => r.status === "planned");
   const nextOpen = (session === "race" ? open.find(isRaceDay) : open[0]) ?? null;
-  const executedToday = data.executed.find((e) => e.date === today)?.distanceKm ?? null;
+  const executed = data.executed.find((e) => e.date === today);
+  const executedToday = executed?.distanceKm ?? null;
+  const runLogged = hasOpenRunLog(sessionRows, executed?.count ?? 0);
   const raceName = (id: string | null) => goals.races.find((r) => r.race.id === id)?.race.name;
 
   // One verdict for the whole screen: run load plus logged strength sessions.
@@ -234,9 +238,10 @@ export function DashboardScreen() {
   const advice = todayAdvice({
     readiness: ready,
     session,
-    runLogged: executedToday !== null,
+    runLogged,
     longRun: longRunToday(todays),
     easierPlanProposed: breakShown || easierWeek,
+    missedAsked: missedShown,
     fromCoach: nextOpen !== null && isFromCoach(nextOpen),
   });
   // Without an entry for today the readiness line shows only to people who log these values.
@@ -248,7 +253,7 @@ export function DashboardScreen() {
     hour,
     running: showRun,
     session,
-    runLogged: executedToday !== null,
+    runLogged,
     verdict: ready?.verdict ?? null,
     hasPlan: data.hasUpcomingPlan,
     strength: strength.state,
@@ -287,14 +292,16 @@ export function DashboardScreen() {
       ) : null}
     </TodayActions>
   );
-  // The action row sits in the first card of the day: the run, else the strength session, else food.
-  const rowIn = showRun ? "run" : strengthFirst ? "strength" : food ? "food" : "none";
+  // The action row sits in the first card of the day: the run, else the strength session, else food. When the action is
+  // the strength session, it sits in that card, so a free running day does not show the same button twice.
+  const strengthShown = strength.data !== null;
+  const rowIn = strengthShown && (strengthFirst || actions.primary === "strength") ? "strength" : showRun ? "run" : food ? "food" : "none";
 
   const strengthCard = (
     <StrengthTodayView
       strength={strength}
       readiness={ready?.verdict ?? null}
-      ownButton={!(rowIn === "strength" && actions.primary === "strength")}
+      ownButton={actions.primary !== "strength"}
       actions={rowIn === "strength" ? actionRow : undefined}
     />
   );
@@ -304,7 +311,7 @@ export function DashboardScreen() {
   const foodCard = food ? (
     <FoodTodayCard
       food={food}
-      ownButton={!(rowIn === "food" && actions.primary === "meal")}
+      ownButton={actions.primary !== "meal"}
       actions={rowIn === "food" ? actionRow : undefined}
       onAddWater={async (ml) => {
         await nutritionRepos.nutrition.addWater(today, ml);
@@ -353,10 +360,11 @@ export function DashboardScreen() {
               raceName={raceName}
               weekHasPlan={data.days.length > 0}
               tomorrow={loadedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(loadedAt))) : null}
-              actions={actionRow}
+              actions={rowIn === "run" ? actionRow : null}
             />
           ) : null}
           {strengthFirst || strengthToday ? strengthCard : null}
+          {strengthFirst && strength.failed ? <Loading text={t("common.loading")} error onRetry={strength.reload} skeleton="cards" /> : null}
           {rowIn === "food" ? foodCard : null}
           {rowIn === "none" ? actionRow : null}
 
@@ -365,8 +373,8 @@ export function DashboardScreen() {
           {showRun && data.hasUpcomingPlan && advice.planProposals ? (
             <>
               <BreakReturnCard today={today} onApplied={reload} onVisible={setBreakShown} />
-              {breakShown ? null : <MissedCard today={today} onApplied={reload} />}
-              {breakShown ? null : <AdherenceCard today={today} onApplied={reload} onVisible={setEasierWeek} />}
+              {breakShown || !advice.missedSession ? null : <MissedCard today={today} onApplied={reload} onVisible={setMissedShown} />}
+              {breakShown || (missedShown && advice.missedSession) ? null : <AdherenceCard today={today} onApplied={reload} onVisible={setEasierWeek} />}
             </>
           ) : null}
 

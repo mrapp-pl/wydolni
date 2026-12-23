@@ -48,7 +48,7 @@ export function useStrengthToday() {
   const { data, error, reload } = useLocalData(load, on ? "on" : "off");
   const state: "planned" | "done" | "none" =
     !on || !data?.session || data.session.plannedOn !== data.today ? "none" : data.progress?.complete ? "done" : "planned";
-  return { on, data: on ? data : null, pending: on && data === null && !error, state, reload };
+  return { on, data: on ? data : null, pending: on && data === null && !error, failed: on && data === null && error, state, reload };
 }
 
 export type StrengthToday = ReturnType<typeof useStrengthToday>;

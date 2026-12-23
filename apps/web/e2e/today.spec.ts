@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { openTodayAs, TODAY_PEOPLE, type Moment, type TodayPerson } from "./fixtures/today-seed";
 
-// Today answers "what do I do today?" (#2316, #2315). Five invented users at 6 a.m. and 9 p.m. in local mode.
+// Today answers "what do I do today?" (#2316, #2315). Invented users at 6 a.m. and 9 p.m. in local mode.
 // Captures for a review: TODAY_SHOTS=<dir> pnpm --filter @wydolni/web exec playwright test today.spec
 const OUT = process.env.TODAY_SHOTS ?? "";
 
@@ -14,7 +14,9 @@ const PRIMARY: Record<TodayPerson, Record<Moment, string | null>> = {
   tired: { morning: "Zmień dzisiejszy trening", evening: "Dodaj posiłek" },
   "no-plan": { morning: "Dodaj trening", evening: null },
   food: { morning: "Zapisz śniadanie", evening: "Dodaj posiłek" },
-  strength: { morning: "Otwórz trening", evening: "Otwórz trening" },
+  strength: { morning: "Otwórz trening", evening: null },
+  "two-runs": { morning: "Zmień dzisiejszy trening", evening: "Zmień dzisiejszy trening" },
+  "run-strength": { morning: "Otwórz trening", evening: null },
 };
 
 /** Visible buttons and links painted with the accent colour. */
@@ -33,7 +35,7 @@ for (const person of TODAY_PEOPLE)
       await page.goto("/app");
       const expected = PRIMARY[person][moment];
       if (expected) await expect(page.getByRole("link", { name: expected }).or(page.getByRole("button", { name: expected })).first()).toBeVisible({ timeout: 20_000 });
-      else await expect(page.getByTestId("today-actions")).toBeVisible({ timeout: 20_000 });
+      else await expect(page.getByRole("button", { name: "Odśwież" })).toBeVisible({ timeout: 20_000 });
       await expect(page.locator("h1")).toHaveCount(1);
       expect((await primaries(page)).map((s) => s.trim())).toEqual(expected ? [expected] : []);
       // The first card starts right under the greeting and there is no sideways scroll.

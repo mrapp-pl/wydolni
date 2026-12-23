@@ -155,7 +155,7 @@ export function FeelingPanel({ today, onApplied }: { today: string; onApplied: (
 }
 
 /** Opuszczone treningi bieżącego tygodnia: propozycja (przenieść akcent albo pominąć) — widoczna tylko, gdy jest co zmienić. */
-export function MissedCard({ today, onApplied }: { today: string; onApplied: () => void }) {
+export function MissedCard({ today, onApplied, onVisible }: { today: string; onApplied: () => void; onVisible?: (visible: boolean) => void }) {
   const [data, setData] = useState<{ rows: PlanDayRow[]; doneDates: string[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
@@ -171,6 +171,8 @@ export function MissedCard({ today, onApplied }: { today: string; onApplied: () 
 
   const adaptDays = data ? data.rows.map(toAdaptDay) : [];
   const changes = data ? adaptAfterMissed(adaptDays, { today, doneDates: data.doneDates }) : [];
+  const visible = changes.length > 0;
+  useEffect(() => onVisible?.(visible), [visible, onVisible]);
   const options = data ? moveOptions(adaptDays, { today, doneDates: data.doneDates }) : [];
 
   async function apply() {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { longRunDayHint } from "./long-run-day-hint";
-import { todayActions, todayAdvice, todaySession, weighInDue, type TodayActionsInput, type TodaySession } from "./today-focus";
+import { hasOpenRunLog, todayActions, todayAdvice, todaySession, weighInDue, type TodayActionsInput, type TodaySession } from "./today-focus";
 
 const ok = (verdict: "easy" | "normal" | "rest") => ({ verdict, confidence: "ok" as const });
 const SESSIONS: TodaySession[] = ["planned", "race", "done", "rest", "none"];
@@ -23,7 +23,7 @@ describe("todayAdvice: one voice on the screen", () => {
   it("rest silences everything that would move, shorten or push a session", () => {
     for (const session of SESSIONS) {
       const a = todayAdvice({ readiness: ok("rest"), session, easierPlanProposed: true });
-      expect(a).toMatchObject({ planProposals: false, shortRun: false, reluctance: false, lookBackHint: false });
+      expect(a).toMatchObject({ planProposals: false, missedSession: false, shortRun: false, reluctance: false, lookBackHint: false });
       expect(a.sentence?.verdict).toBe("rest");
     }
   });
@@ -36,6 +36,18 @@ describe("todayAdvice: one voice on the screen", () => {
     expect(todayAdvice({ readiness: ok("normal"), session: "planned" }).sentence?.context).toBe("planned");
     expect(todayAdvice({ readiness: ok("normal"), session: "planned", easierPlanProposed: true }).sentence?.context).toBe("changing");
     expect(todayAdvice({ readiness: ok("easy"), session: "planned", easierPlanProposed: true }).sentence?.context).toBe("planned");
+  });
+
+  it("a free day and a missed session do not contradict each other", () => {
+    for (const session of ["rest", "none"] as const) {
+      // "a free day fits well" / "something light" and "move the missed session to today" never stand together
+      expect(todayAdvice({ readiness: ok("easy"), session }).missedSession).toBe(false);
+      expect(todayAdvice({ readiness: ok("normal"), session, missedAsked: true })).toMatchObject({ missedSession: true, sentence: { context: "none" } });
+    }
+    expect(todayAdvice({ readiness: ok("normal"), session: "rest" }).sentence?.context).toBe("rest");
+    // with a session planned today the missed one can only go to another day
+    expect(todayAdvice({ readiness: ok("easy"), session: "planned" }).missedSession).toBe(true);
+    expect(todayAdvice({ readiness: ok("normal"), session: "planned", missedAsked: true }).sentence?.context).toBe("planned");
   });
 
   it("speaks about the long run only below normal and with a baseline", () => {
@@ -71,7 +83,7 @@ describe("todayAdvice: one voice on the screen", () => {
 
   it("without readiness nothing is claimed and last week's hint may speak", () => {
     expect(todayAdvice({ readiness: null, session: "planned" })).toEqual({
-      sentence: null, tellCoach: false, planProposals: true, shortRun: true, reluctance: true, lookBackHint: true,
+      sentence: null, tellCoach: false, planProposals: true, missedSession: true, shortRun: true, reluctance: true, lookBackHint: true,
     });
   });
 });
@@ -149,6 +161,36 @@ describe("todayActions: one primary action", () => {
             expect(a.more).not.toContain("weight");
             expect(new Set(a.more).size).toBe(a.more.length);
           }
+  });
+});
+
+describe("two runs a day", () => {
+  const row = (status: "planned" | "done" | "changed" | "skipped") => ({ status, race: false });
+  const decide = (rows: ReturnType<typeof row>[], logged: number, verdict: "rest" | "normal") => {
+    const session = todaySession(rows, true);
+    const runLogged = hasOpenRunLog(rows, logged);
+    return {
+      primary: todayActions({ hour: 13, running: true, session, runLogged, verdict, hasPlan: true, strength: "none", food: null, weighInDue: false }).primary,
+      context: todayAdvice({ readiness: ok(verdict), session, runLogged }).sentence?.context,
+    };
+  };
+
+  it("the morning run belongs to its done row; the afternoon session is still ahead", () => {
+    expect(hasOpenRunLog([row("done"), row("planned")], 1)).toBe(false);
+    expect(hasOpenRunLog([row("changed"), row("planned")], 1)).toBe(false);
+    expect(decide([row("done"), row("planned")], 1, "rest")).toEqual({ primary: "adjust", context: "planned" });
+    expect(decide([row("done"), row("planned")], 1, "normal")).toEqual({ primary: "confirm", context: "planned" });
+  });
+
+  it("the second run in the journal waits to be confirmed", () => {
+    expect(hasOpenRunLog([row("done"), row("planned")], 2)).toBe(true);
+    expect(decide([row("done"), row("planned")], 2, "rest")).toEqual({ primary: "confirm", context: "done" });
+  });
+
+  it("a run on a free or skipped day counts, no run never does", () => {
+    expect(hasOpenRunLog([], 1)).toBe(true);
+    expect(hasOpenRunLog([row("skipped")], 1)).toBe(true);
+    expect(hasOpenRunLog([row("planned")], 0)).toBe(false);
   });
 });
 

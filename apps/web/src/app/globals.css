@@ -213,6 +213,11 @@ input,
     color: #000 !important;
     background: transparent !important;
   }
+  /* A folded card (week summary) prints in full. */
+  details.print-area::details-content {
+    content-visibility: visible;
+    display: block;
+  }
 }
 
 /* `.print-content` = zwykła strona z tabelami/treścią (plany, tabele tempa): Ctrl+P drukuje sam tytuł i treść,
