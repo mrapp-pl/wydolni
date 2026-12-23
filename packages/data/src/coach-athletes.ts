@@ -12,7 +12,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseCoachPermissions, type CoachPermission } from "@wydolni/core/coach-hub";
-import { inDays, type BaseRow, type Collection } from "./collection";
+import { inDays, textOf, type BaseRow, type Collection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import type { CollectionBackend } from "./remote";
 import { withRemote } from "./remote";
@@ -98,6 +98,7 @@ function readOnly<T extends BaseRow>(table: string, inner: Collection<T>): Colle
     list: (where) => inner.list(where),
     listIn: (field, values) => inner.listIn(field, values),
     listBetween: (field, from, to, where) => inner.listBetween(field, from, to, where),
+    column: (field) => inner.column(field),
     get: (id) => inner.get(id),
     exportAll: () => inner.exportAll(),
     insert: () => readOnlyError(table),
@@ -124,6 +125,7 @@ function linkedProfile<T extends BaseRow>(client: WydolniClient, athleteId: stri
     list: async (where) => (await read()).filter((row) => !where || where(row)),
     listIn: async (field, values) => (await read()).filter((row) => values.some((v) => v === row[field])),
     listBetween: async (field, from, to, where) => (await read()).filter((row) => inDays(row, field, from, to) && (where?.(row) ?? true)),
+    column: async (field) => (await read()).flatMap((row) => textOf(row[field])),
     get: async (id) => (await read()).find((row) => row.id === id) ?? null,
     exportAll: read,
     insert: () => readOnlyError("profiles"),

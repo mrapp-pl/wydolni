@@ -47,6 +47,8 @@ export interface Collection<T extends BaseRow> {
    * these rows are fetched, so a screen that shows a week or a month never downloads the whole history.
    */
   listBetween(field: FilterField<T>, from: string, to: string, where?: (row: T) => boolean): Promise<T[]>;
+  /** One text column of every row (e.g. which workouts have samples), without downloading the rows. No promised order. */
+  column(field: FilterField<T>): Promise<string[]>;
   get(id: string): Promise<T | null>;
   insert(row: NewRow<T>): Promise<T>;
   /**
@@ -86,6 +88,9 @@ export function defaultId(): string {
   });
 }
 
+/** A column value as a list: empty when the row has none. */
+export const textOf = (value: unknown): string[] => (typeof value === "string" ? [value] : []);
+
 function byCreated<T extends BaseRow>(a: T, b: T): number {
   if (a.created_at !== b.created_at) return a.created_at < b.created_at ? -1 : 1;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -114,6 +119,7 @@ export function localCollection<T extends BaseRow>(
     list: async (where) => (await target()).list(where),
     listIn: async (field, values) => (await target()).listIn(field, values),
     listBetween: async (field, from, to, where) => (await target()).listBetween(field, from, to, where),
+    column: async (field) => (await target()).column(field),
     get: async (id) => (await target()).get(id),
     insert: async (row) => (await target()).insert(row),
     insertMany: async (rows) => (await target()).insertMany(rows),
@@ -178,6 +184,9 @@ export function deviceCollection<T extends BaseRow>(
     },
     async listBetween(field, from, to, where) {
       return (await read()).filter((r) => inDays(r, field, from, to) && (where?.(r) ?? true)).sort(byCreated);
+    },
+    async column(field) {
+      return (await read()).flatMap((row) => textOf(row[field]));
     },
     async get(id) {
       return (await read()).find((r) => r.id === id) ?? null;

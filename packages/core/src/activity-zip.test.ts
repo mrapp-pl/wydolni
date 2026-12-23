@@ -12,6 +12,7 @@ import {
   planZipImport,
   readZipEntries,
   readZipEntry,
+  zipEntrySource,
   stripGzipSuffix,
   summarizeBatch,
   type InflateRaw,
@@ -123,6 +124,8 @@ describe("duplicates and batch summary", () => {
 
   it("matches the same start and distance within tolerance only", () => {
     expect(isDuplicateActivity(run, { startedAt: "2026-12-01T07:00:45Z", distanceM: 10_090 })).toBe(true);
+    // the watch and a GPS track of the same run
+    expect(isDuplicateActivity(run, { startedAt: "2026-12-01T07:00:05Z", distanceM: 10_400 })).toBe(true);
     expect(isDuplicateActivity(run, { startedAt: "2026-12-01T07:02:00Z", distanceM: 10_000 })).toBe(false);
     expect(isDuplicateActivity(run, { startedAt: "2026-12-01T07:00:00Z", distanceM: 11_000 })).toBe(false);
     expect(isDuplicateActivity({ ...run, distanceM: 0 }, { ...run, distanceM: 15 })).toBe(true);
@@ -218,6 +221,20 @@ describe("ZIP64 and random access", () => {
     expect(new TextDecoder().decode(await readZipEntry(source, viaRanges[1]!, inflate))).toContain("activities/1.fit.gz");
   });
 
+  it("reads an archive inside an archive by ranges, without loading it", async () => {
+    const inner = buildZip([
+      { name: "photo.jpg", data: new Uint8Array(300 * 1024).fill(7), method: 0 },
+      { name: "2.gpx", data: text("<gpx/>"), method: 0 },
+    ]);
+    const { source, reads } = countingSource(buildZip([{ name: "readme.txt", data: text("x") }, { name: "part1.zip", data: inner, method: 0 }]));
+    const nested = await zipEntrySource(source, (await readZipEntries(source))[1]!);
+    expect(nested.size).toBe(inner.length);
+    const entries = await readZipEntries(nested);
+    expect(new TextDecoder().decode(await readZipEntry(nested, entries[1]!, inflate))).toBe("<gpx/>");
+    expect((await nested.read(nested.size - 4, 100)).length).toBe(4);
+    expect(reads.reduce((a, b) => a + b, 0)).toBeLessThan(200_000);
+  });
+
   it("reads only the end, the directory and the wanted entry of a big archive", async () => {
     const padding = new Uint8Array(300 * 1024).fill(7);
     const zip = buildZip([
@@ -298,6 +315,16 @@ describe("createDuplicateIndex", () => {
     expect(index.find({ startedAt: "2026-12-01T07:00:00Z", distanceM: 3_010 })).not.toBeNull();
     expect(index.find({ startedAt: "garbage", distanceM: 3_000 })).toBeNull();
     index.add({ startedAt: "garbage", distanceM: 1 });
+  });
+
+  it("returns the stored object and forgets a removed one", () => {
+    const saved = { startedAt: "2026-12-01T07:00:00Z", distanceM: 5_000, id: "a1" };
+    const index = createDuplicateIndex([saved]);
+    expect(index.find({ startedAt: "2026-12-01T07:00:01Z", distanceM: 5_000 })).toBe(saved);
+    index.remove({ ...saved });
+    expect(index.find(saved)).toBe(saved);
+    index.remove(saved);
+    expect(index.find(saved)).toBeNull();
   });
 
   it("agrees with isDuplicateActivity on random pairs", () => {

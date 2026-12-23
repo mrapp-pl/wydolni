@@ -50,7 +50,7 @@ export function GarminImportCard({ onSaved }: { onSaved?: () => void } = {}) {
   async function confirm(preview: HealthImportPreview) {
     setState({ kind: "saving" });
     try {
-      for (const row of preview.rows) await repo.saveDay(row.day, wellnessValuesFromRow(row), "garmin");
+      await repo.saveDays(preview.rows.map((row) => ({ day: row.day, values: wellnessValuesFromRow(row) })), "garmin");
       setState({ kind: "saved", days: preview.days });
       onSaved?.();
     } catch {

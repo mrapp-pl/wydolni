@@ -3,7 +3,7 @@
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useEffect, useMemo, useState } from "react";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
-import { importFreshness, summarizeImportSources, type ImportSourceSummary } from "@wydolni/core/import-sources";
+import { importCounts, importFreshness, summarizeImportSources, type ImportSourceSummary } from "@wydolni/core/import-sources";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -63,7 +63,7 @@ export function ImportedDataSummary() {
                 <span className="text-sm font-semibold text-ink">{t(`${p}.source.${r.source}` as MessageKey)}</span>
                 <span className="text-sm text-muted">{t(`${p}.last` as MessageKey, { date: warsawLocalDate(r.lastImportAt) })}</span>
                 <span className="text-sm text-muted">
-                  {t(`${p}.counts` as MessageKey, { workouts: r.workouts, sleep: r.sleepNights, rhr: r.restingHr, hrv: r.hrv, weight: r.weight })}
+                  {importCounts(r).map((c) => t(`${p}.count.${c.id}` as MessageKey, { count: c.count })).join(" · ")}
                 </span>
               </li>
             ))}

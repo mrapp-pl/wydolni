@@ -157,7 +157,7 @@ function ProgramView({
   reload: () => void;
 }) {
   const programId = loaded.program.id;
-  const executionHref = scoped ? `/app/trener/podopieczni/${loaded.program.athleteId}` : "/app/trener/silowy/wykonanie";
+  const executionHref = scoped ? `/app/trener/podopieczni/${loaded.program.athleteId}/silownia` : "/app/trener/silowy/wykonanie";
   const maxWeek = Math.max(loaded.program.weeks, ...loaded.sessions.map((s) => s.session.week), ...loaded.accessory.map((s) => s.session.week));
   const current = Math.min(week, maxWeek);
   const sessions = loaded.sessions.filter((s) => s.session.week === current);

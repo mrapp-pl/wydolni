@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { getUnit } from "@wydolni/core/catalog";
+import { parsePlanPaces } from "@wydolni/core/plan-paces";
+import { workoutFromPlanDay } from "@wydolni/core/workout";
 import { addCoachPlanDay, coachWorkoutOf, coachWorkoutPatch, removeCoachPlanDay, updateCoachPlanDay } from "./coach-plan";
-import { newPlanDay, workoutFields, type PlanDayRow, type WorkoutAthlete } from "./plan";
+import { catalogUnitId, newPlanDay, planDayOwnText, workoutFields, type PlanDayRow, type WorkoutAthlete } from "./plan";
 import type { WydolniClient } from "./supabase";
 
 const ATHLETE = "athlete-1";
@@ -71,6 +73,34 @@ describe("coachWorkoutPatch", () => {
     const withOwn = day({ description: "3×2 km" });
     expect(coachWorkoutOf(withOwn).description).toBe("3×2 km");
     expect(coachWorkoutPatch({ ...coachWorkoutOf(withOwn), description: "" }, withOwn, [withOwn], athlete, minutes)).toEqual({ description: getUnit("E1")!.description });
+  });
+
+  it("a day of a level-based plan: its generated text is not the coach's; the coach's words end its own paces", () => {
+    const row = day({ title: "5×1 km", description: "Rozgrzewka ok. 2 km, 5×1 km, przerwa 1:30.", intensity: "T10K 5 km @4:30 · L @5:40–6:10" });
+    expect(planDayOwnText(row)).toBeNull();
+    expect(coachWorkoutOf(row).description).toBe("");
+    expect(coachWorkoutPatch(coachWorkoutOf(row), row, [row], athlete, minutes)).toEqual({});
+    const patch = coachWorkoutPatch({ ...coachWorkoutOf(row), description: "4×1 km luźniej" }, row, [row], athlete, minutes)!;
+    expect(patch).toEqual({ description: "4×1 km luźniej", intensity: "T10K 5 km" });
+    expect(planDayOwnText({ ...row, ...patch })).toBe("4×1 km luźniej");
+  });
+
+  it("the watch file: the plan's session until the coach writes another one, then none that contradicts the words", () => {
+    const row = day({ catalog_unit_id: catalogUnitId("P3"), title: "4×1 km", description: "Rozgrzewka ok. 2 km. 4×1 km, przerwa 1:30. Schłodzenie ok. 2 km.", intensity: "T10K 4 km @4:35 · E @5:40–6:10" });
+    const watch = (r: PlanDayRow) =>
+      workoutFromPlanDay({ unitCode: "P3", title: r.title, description: r.description, ownText: planDayOwnText(r) !== null, distanceKm: 9, paces: parsePlanPaces(r.intensity), t10k: 270, hrZones: null, level: "B", target: "pace" });
+    expect(watch(row)?.steps.find((s) => s.kind === "repeat")).toMatchObject({ count: 4 });
+    const patch = coachWorkoutPatch({ ...coachWorkoutOf(row), description: "6×400 m szybko, przerwa 200 m trucht" }, row, [row], athlete, minutes)!;
+    expect(watch({ ...row, ...patch })).toBeNull();
+  });
+
+  it("other km of an easy day of a level-based plan keep the plan's paces; a hard day gets the catalog's session", () => {
+    const km = (row: PlanDayRow, amount: string) => coachWorkoutPatch({ ...coachWorkoutOf(row), workout: { ...coachWorkoutOf(row).workout, amount } }, row, [row], athlete, minutes)!;
+    const easy = day({ title: "10 km spokojnie", description: "Spokojnie.", intensity: "E @5:40–6:10" });
+    const longer = { ...easy, ...km(easy, "12") };
+    expect(longer).toMatchObject({ planned_distance_m: 12_000, intensity: "E @5:40–6:10" });
+    const hard = day({ catalog_unit_id: catalogUnitId("P4"), title: "5×1 km", description: "5×1 km.", intensity: "T10K 5 km @4:30 · L @5:40–6:10" });
+    expect(parsePlanPaces({ ...hard, ...km(hard, "14") }.intensity)).toBeNull();
   });
 
   it("an unreadable amount = null", () => {

@@ -150,6 +150,16 @@ describe("supabaseCollection", () => {
     expect(fake.reads).toEqual([]);
   });
 
+  it("column reads one column of every own row, past the 1000-row cut and whatever the page size of the table", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push(...Array.from({ length: 2300 }, (_, i) => dayRow(i)), { ...dayRow(5000, OTHER), id: "x" });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { pageSize: 40 });
+    const found = await days.column("day");
+    expect(new Set(found).size).toBe(2300);
+    expect(found).not.toContain("day-5000");
+    expect(fake.reads).toHaveLength(3);
+  });
+
   it("insertMany and removeIn write many rows; a refused part saves none of its rows", async () => {
     const fake = fakeSupabase({ userId: ME });
     fake.rows("wellness_days").push({ ...dayRow(1, OTHER), id: "x" });
@@ -282,6 +292,17 @@ describe("supabaseCollection", () => {
     clock = 5000;
     await days.listBetween("day", "2026-11-02", "2026-11-02");
     expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("bulk writes clear the kept day ranges too", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 60_000, now: () => 0 });
+    const november = async () => (await days.listBetween("day", "2026-11-01", "2026-11-30")).map((d) => d.day);
+    expect(await november()).toEqual([]);
+    await days.insertMany(["2026-11-02", "2026-11-03"].map((day) => ({ user_id: LOCAL_USER_ID, day, weight_kg: 70 })));
+    expect(await november()).toHaveLength(2);
+    await days.removeIn("day", ["2026-11-02"]);
+    expect(await november()).toEqual(["2026-11-03"]);
   });
 
   it("a read that started before a write is not kept after it", async () => {

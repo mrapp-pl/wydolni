@@ -269,13 +269,30 @@ export async function extractZipEntry(bytes: Uint8Array, entry: ZipEntry, inflat
 /** `extractZipEntry` for random access: reads the local header and the entry data only. */
 export async function readZipEntry(source: ZipSource, entry: ZipEntry, inflateRaw: InflateRaw, maxBytes = MAX_ZIP_ENTRY_MB * 1024 * 1024): Promise<Uint8Array> {
   if (entry.size > maxBytes) throw new ZipError("TOO_BIG");
+  const start = await entryDataStart(source, entry);
+  const raw = await source.read(start, entry.compressedSize);
+  if (raw.length !== entry.compressedSize) throw new ZipError("TRUNCATED");
+  return inflateChecked(raw, entry, inflateRaw);
+}
+
+/** Where the stored (maybe compressed) bytes of an entry lie in the archive, after the same checks as `readZipEntry`. */
+async function entryDataStart(source: ZipSource, entry: ZipEntry): Promise<number> {
   checkEntry(entry);
   if (entry.localHeaderOffset + LOCAL_SIZE > source.size) throw new ZipError("TRUNCATED");
   const start = localDataStart(await source.read(entry.localHeaderOffset, LOCAL_SIZE), entry);
   if (start + entry.compressedSize > source.size) throw new ZipError("TRUNCATED");
-  const raw = await source.read(start, entry.compressedSize);
-  if (raw.length !== entry.compressedSize) throw new ZipError("TRUNCATED");
-  return inflateChecked(raw, entry, inflateRaw);
+  return start;
+}
+
+/**
+ * The stored bytes of one entry as a source of their own, read by ranges. For nested archives: a Garmin export keeps
+ * years of FIT files in one inner ZIP of hundreds of megabytes, which must not be held in memory. An entry with method 0
+ * can be read as an archive directly; a compressed one has to be inflated by the caller (who sets the size cap).
+ */
+export async function zipEntrySource(source: ZipSource, entry: ZipEntry): Promise<ZipSource> {
+  const start = await entryDataStart(source, entry);
+  const size = entry.compressedSize;
+  return { size, read: (offset, length) => source.read(start + offset, Math.max(0, Math.min(length, size - offset))) };
 }
 
 export interface PlannedEntry {
@@ -333,9 +350,10 @@ export interface ActivityFingerprint {
 }
 
 export const DUPLICATE_START_TOLERANCE_S = 60;
-export const DUPLICATE_DISTANCE_TOLERANCE = 0.01;
+/** Two recordings of one run (watch file and GPS track) differ by a few percent; two workouts never start in one minute. */
+export const DUPLICATE_DISTANCE_TOLERANCE = 0.05;
 
-/** Same start (± 60 s) and distance (± 1 %, or ± 20 m for very short ones) = the same workout seen twice. */
+/** Same start (± 60 s) and distance (± 5 %, or ± 20 m for very short ones) = the same workout seen twice. */
 export function isDuplicateActivity(a: ActivityFingerprint, b: ActivityFingerprint): boolean {
   const dt = Math.abs(Date.parse(a.startedAt) - Date.parse(b.startedAt)) / 1000;
   if (!Number.isFinite(dt) || dt > DUPLICATE_START_TOLERANCE_S) return false;
@@ -347,15 +365,15 @@ export function isDuplicateActivity(a: ActivityFingerprint, b: ActivityFingerpri
  * Duplicate lookup for a big batch: fingerprints bucketed by start minute, so checking thousands of files against
  * thousands of saved workouts stays linear. Same rule as `isDuplicateActivity`.
  */
-export function createDuplicateIndex(initial: readonly ActivityFingerprint[] = []) {
-  const buckets = new Map<number, ActivityFingerprint[]>();
+export function createDuplicateIndex<T extends ActivityFingerprint = ActivityFingerprint>(initial: readonly T[] = []) {
+  const buckets = new Map<number, T[]>();
   const bucketOf = (fp: ActivityFingerprint): number | null => {
     const ms = Date.parse(fp.startedAt);
     return Number.isFinite(ms) ? Math.floor(ms / (DUPLICATE_START_TOLERANCE_S * 1000)) : null;
   };
   const index = {
     /** The saved fingerprint that `fp` duplicates, or null. */
-    find(fp: ActivityFingerprint): ActivityFingerprint | null {
+    find(fp: ActivityFingerprint): T | null {
       const b = bucketOf(fp);
       if (b === null) return null;
       for (const k of [b - 1, b, b + 1]) {
@@ -364,12 +382,18 @@ export function createDuplicateIndex(initial: readonly ActivityFingerprint[] = [
       }
       return null;
     },
-    add(fp: ActivityFingerprint): void {
+    add(fp: T): void {
       const b = bucketOf(fp);
       if (b === null) return;
       const list = buckets.get(b);
       if (list) list.push(fp);
       else buckets.set(b, [fp]);
+    },
+    /** Forgets an added entry (its save failed), so another copy of the workout can still be imported. */
+    remove(fp: T): void {
+      const list = buckets.get(bucketOf(fp) ?? Number.NaN);
+      const at = list?.indexOf(fp) ?? -1;
+      if (at >= 0) list!.splice(at, 1);
     },
   };
   for (const fp of initial) index.add(fp);

@@ -9,26 +9,25 @@ import { weightTrendCard } from "@wydolni/core/weight-trend-card";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
-import { observationTextKey, observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
-import { isModuleOn } from "@wydolni/core/app-modules";
+import { observationTextKey, observationTextParams, trendsLoggedDays, trendsObservations } from "@wydolni/core/week-observations";
 import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
 import { createStrengthRepo } from "@wydolni/data/strength";
 import { getStore } from "@/lib/data";
+import { useStrengthOn } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
-import { loggedRunDates, missedSentenceKind, weekMissed } from "@wydolni/core/week-missed";
 import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { easyRunEffort } from "@wydolni/core/easy-run-effort";
 import { getUnit } from "@wydolni/core/catalog";
-import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { runnerForm } from "@wydolni/core/runner-form";
 import { deltasForModules, observationAllowed, patternsForModules, trendsCardVisible, weekLoadColumns, weekTimeForModules, type TrendsCard } from "@wydolni/core/trends-modules";
 import { TRENDS_SECTIONS } from "@wydolni/core/trends-sections";
 import { strengthWeekLine, strengthWeeksTable } from "@wydolni/core/strength-weeks";
+import { deltasNotSaid, weekNoteKind } from "@wydolni/core/week-report";
 import { type TrainingKind, weekTimeByKind } from "@wydolni/core/week-time";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { WEEK_LOAD_INTAKE, weekLoadExportRows, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
@@ -131,7 +130,7 @@ export function TrendsScreen() {
   // Saved module choice (null = none saved: everything shows). Running-only and eating-only content follows it (#2170).
   const modules = useModules();
   const show = (card: TrendsCard) => trendsCardVisible(card, modules);
-  const strengthOn = isModuleOn(modules, "strength");
+  const strengthOn = useStrengthOn();
   const { data, today, error, reload } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
   // Reads heart-rate recordings, so it comes after the screen; a failed read hides the column, not the screen (#2171).
   const columns = weekLoadColumns(modules);
@@ -144,13 +143,11 @@ export function TrendsScreen() {
   const tdeePicture = energyPicture(days, data.body, today).tdee;
   const formula = tdeePicture.formula;
   const tdeeView = tdeeEstimateView(tdeePicture);
-  const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
+  const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula, today });
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const form = show("runnerForm") ? runnerForm(data.monthRuns, today, data.hrZones) : null;
-  const volume = show("volumeVsUsual") ? volumeVsUsual(runDays.filter((r) => r.date >= addDays(today, -34)), today) : null;
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date), runs: data.runs });
-  const records = monthRecords(data.monthRuns, today);
   const effort = show("easyRunEffort")
     ? easyRunEffort(
         data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
@@ -170,9 +167,13 @@ export function TrendsScreen() {
   });
   const weekTime = weekTimeForModules(data.weekTime, modules);
   const gymWeek = data.strength && data.journal ? strengthWeekLine(data.strength, data.journal, startOfWeek(today)) : null;
-  const missed = show("weekMissed") ? weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) }) : [];
-  const deltas = deltasForModules(trendsWeekDeltas({ days, runs: runDays, today }), modules);
+  // The report says each number once: chips repeated by an observation are left out (#2312).
+  const deltas = deltasNotSaid(deltasForModules(trendsWeekDeltas({ days, runs: runDays, today }), modules), weekObs);
+  const note = weekNoteKind(weekObs, trendsLoggedDays({ days, runs: runDays, today }));
   const months = deltasForModules(monthDeltas({ days, runs: runDays, today }), modules);
+  // Of the month records only the one thing the deltas do not say: this month's longest run is the longest ever logged.
+  const records = show("monthRecords") ? monthRecords(data.monthRuns, today) : null;
+  const best = records?.longestIsPersonalBest ? records.current : null;
   const patterns = patternsForModules(patternsCard(days, runDays), modules);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weekLoad = show("weekLoadIntake") ? weekLoadVsIntake(days, runDays, today) : [];
@@ -294,7 +295,7 @@ export function TrendsScreen() {
 
   // Porównanie ze średnią z poprzedniego okresu o tej samej długości (null = za mało pomiarów w którymś z nich).
   const comparisonLine = (metric: TrendMetric, digits: number, unitText: string) => {
-    const view = periodComparisonView(comparePeriods(days, metric, { end: today, weeks }), digits);
+    const view = periodComparisonView(comparePeriods(days, metric, { end: today, weeks, today }), digits);
     if (!view) return null;
     if (view.kind === "same") return t("goals.trends.vsPreviousSame", { count: weeks });
     return t("goals.trends.vsPrevious", { value: `${fmtSigned(view.delta, digits)} ${unitText}`, count: weeks });
@@ -366,6 +367,8 @@ export function TrendsScreen() {
               <li key={o.rule}>{t(`nutrition.weekSummary.obs.${observationTextKey(o)}` as MessageKey, observationTextParams(o.params))}</li>
             ))}
           </ul>
+        ) : note === "quiet" ? (
+          <p className="text-md text-ink">{t("goals.trends.week.quiet")}</p>
         ) : (
           <EmptyState icon="trends" text={t("goals.trends.week.none")} />
         )}
@@ -428,40 +431,7 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
-      {missed.length > 0 ? (
-        <Card className="flex flex-col gap-2" data-testid="week-missed">
-          <SectionTitle>{t("goals.trends.missed.title")}</SectionTitle>
-          <p className="max-w-prose text-md text-muted">{t("goals.trends.missed.lead")}</p>
-          <ul className="flex flex-col gap-2" aria-label={t("goals.trends.missed.listLabel")}>
-            {missed.map((m) => {
-              const params = { day: dayLabel(m.date), km: fmt(m.distanceKm, 1), minutes: Math.round(m.durationS / 60), to: m.toDate ? dayLabel(m.toDate) : "" };
-              const text = t(`goals.trends.missed.${missedSentenceKind(m)}`, params);
-              return (
-                <li key={m.id} className="rounded-control border border-line px-3 py-2 text-md text-ink">
-                  {text}
-                </li>
-              );
-            })}
-          </ul>
-          <div>
-            <ButtonLink href="/app/plan" variant="secondary" size="sm">
-              {t("goals.trends.missed.open")}
-            </ButtonLink>
-          </div>
-        </Card>
-      ) : null}
-
-      {volume ? (
-        <Card className="flex flex-col gap-1" data-testid="volume-vs-usual">
-          <SectionTitle>{t("goals.trends.volume.title")}</SectionTitle>
-          <p className="text-md text-ink">
-            {t(`goals.trends.volume.${volume.label}`, { pct: volume.pct, km: fmt(volume.km, 1), usual: fmt(volume.usualKm, 1) })}
-          </p>
-          <p className="text-sm text-muted">{t("goals.trends.volume.basis", { usual: fmt(volume.usualKm, 1), count: volume.windows })}</p>
-        </Card>
-      ) : null}
-
-      {months.length > 0 || data.monthLift ? (
+      {months.length > 0 || data.monthLift || best ? (
         <Card className="flex flex-col gap-2" data-testid="month-deltas">
           <SectionTitle>{t("goals.trends.month.title")}</SectionTitle>
           {months.length > 0 ? (
@@ -475,6 +445,7 @@ export function TrendsScreen() {
               ))}
             </ul>
           ) : null}
+          {best ? <p className="text-md text-ink">{t("goals.trends.month.best", { km: fmt(best.longestKm, 1), date: dayLabel(best.longestDate ?? today) })}</p> : null}
           {data.monthLift ? (
             <p className="text-md text-ink" data-testid="month-strength">
               {t("goals.trends.month.strength", {
@@ -485,27 +456,6 @@ export function TrendsScreen() {
             </p>
           ) : null}
           <p className="text-sm text-muted">{t("goals.trends.month.note")}</p>
-        </Card>
-      ) : null}
-
-      {show("monthRecords") ? (
-        <Card className="flex flex-col gap-2" data-testid="month-records">
-          <SectionTitle>{t("goals.trends.records.title")}</SectionTitle>
-          {records ? (
-            <>
-              <ul className="flex flex-col gap-1 text-md text-ink" aria-label={t("goals.trends.records.listLabel")}>
-                <li>{t("goals.trends.records.days", { current: records.current.trainingDays, previous: records.previous.trainingDays })}</li>
-                <li>{t("goals.trends.records.km", { current: fmt(records.current.distanceKm, 1), previous: fmt(records.previous.distanceKm, 1) })}</li>
-                <li>
-                  {t("goals.trends.records.longest", { km: fmt(records.current.longestKm, 1), date: records.current.longestDate ? dayLabel(records.current.longestDate) : "" })}
-                  {records.longestIsPersonalBest ? ` ${t("goals.trends.records.best")}` : ""}
-                </li>
-              </ul>
-              <p className="text-sm text-muted">{t("goals.trends.records.note")}</p>
-            </>
-          ) : (
-            <EmptyState icon="star" text={t("goals.trends.records.empty")} />
-          )}
         </Card>
       ) : null}
 

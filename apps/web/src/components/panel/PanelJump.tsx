@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { OPEN_JUMP_EVENT } from "./shortcuts";
 import { useRouter } from "next/navigation";
 import { matchJumpTargets, parseJumpDate, type JumpTarget } from "@wydolni/core/panel-jump";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -9,7 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { formatDayLong } from "@/lib/format-day";
 import { navDescription, panelNav, type NavItem } from "@/lib/navigation";
 import { useAiStatus } from "@/lib/ai-status";
-import { useCoachesAnyone } from "@/lib/coaching";
+import { useCoachesAnyone, useProgramFromCoach } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { useUserType } from "@/lib/user-type";
 import { useToday } from "@/components/nutrition/ui";
@@ -24,7 +25,7 @@ type Target = JumpTarget & { icon: NavItem["icon"] };
  */
 export function PanelJump({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
-  const nav = panelNav(useUserType(), { assistant: useAiStatus().status.visible, modules: useModules(), athletes: useCoachesAnyone() });
+  const nav = panelNav(useUserType(), { assistant: useAiStatus().status.visible, modules: useModules(), athletes: useCoachesAnyone(), strength: useProgramFromCoach() });
   const today = useToday();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -62,8 +63,16 @@ export function PanelJump({ compact = false }: { compact?: boolean }) {
         show();
       }
     };
+    // "/" from the panel shortcuts (#2175) opens the same dialog; only the visible trigger answers.
+    const onOpen = () => {
+      if (buttonRef.current?.offsetParent) show();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_JUMP_EVENT, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_JUMP_EVENT, onOpen);
+    };
   }, []);
 
   useEffect(() => {

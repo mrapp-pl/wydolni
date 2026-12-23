@@ -38,7 +38,7 @@ function fiveYears() {
       }, fail)) as typeof query.then;
     return query;
   }) as unknown as typeof fake.client.from);
-  return { store: withRemote(memoryStore(), supabaseRemote(fake.client)), fetched };
+  return { store: withRemote(memoryStore(), supabaseRemote(fake.client)), fetched, fake };
 }
 
 describe("five years of history", () => {
@@ -54,6 +54,13 @@ describe("five years of history", () => {
     expect(fetched.plan_days).toBe(inGrid);
     // plus the 35 days of baseline before the grid
     expect(fetched.wellness_days).toBe(inGrid + 35);
+  });
+
+  it("with the strength module on, the journal gives only the strength workouts besides the visible days", async () => {
+    const { store, fetched, fake } = fiveYears();
+    for (const row of fake.rows("activities").filter((_, i) => i % 100 === 0)) row.sport = "strength"; // 19 of 1826
+    const month = await loadMonth({ store, nutrition: createNutritionRepo(store), wellness: createWellnessRepo(store) }, "2026-11-01", true, "2026-12-10", true);
+    expect(fetched.activities).toBe(month.weeks.flat().length + 19);
   });
 
   it("a plan week fetches the week and moving a session checks only its day", async () => {
