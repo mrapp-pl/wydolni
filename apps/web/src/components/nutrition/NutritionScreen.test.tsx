@@ -67,6 +67,24 @@ describe("nutrition day", () => {
     expect(mealChip()).toBe(`/app/zywienie?day=${yesterday}&focus=meal`);
   });
 
+  it("a meal that could not be deleted is back on the list and the screen says why", async () => {
+    await open("/app/zywienie");
+    const remove = () => host.querySelector<HTMLElement>('[aria-label^="Usuń: "]');
+    await until(remove);
+    const label = remove()!.getAttribute("aria-label")!;
+    act(() => remove()!.click());
+    expect(host.querySelector(`[aria-label="${label}"]`)).toBeNull();
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("no connection");
+    });
+    act(() => void window.dispatchEvent(new Event("pagehide"))); // the delete runs now, not after the time for undo
+    await until(() => host.textContent?.includes(`Nie udało się usunąć: ${label.replace("Usuń: ", "")}. Spróbuj ponownie.`));
+    setItem.mockRestore();
+    await until(() => host.querySelector(`[aria-label="${label}"]`));
+    act(() => host.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
+    expect(host.textContent).not.toContain("Nie udało się usunąć");
+  });
+
   it("the meal chip stays on a day picked on the screen, and going back to today really goes back", async () => {
     await open("/app/zywienie");
     click("Poprzedni dzień");

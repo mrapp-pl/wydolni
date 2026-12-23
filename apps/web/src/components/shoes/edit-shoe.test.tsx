@@ -7,9 +7,10 @@ import { t } from "@wydolni/ui-tokens/i18n";
 const list = vi.fn();
 const activities = vi.fn();
 const update = vi.fn();
+const retire = vi.fn();
 vi.mock("@wydolni/data/shoes", async (orig) => ({
   ...(await orig<typeof import("@wydolni/data/shoes")>()),
-  createShoesRepo: () => ({ list, activities, update }),
+  createShoesRepo: () => ({ list, activities, update, retire }),
 }));
 vi.mock("@/lib/data", () => ({ getStore: () => ({}) }));
 
@@ -69,5 +70,27 @@ describe("Edit shoe: rounded fields do not change the stored distance", () => {
     await type(t("shoes.addKm"), "5");
     await save();
     expect(update).toHaveBeenCalledWith("s1", { initial_distance_m: 128_456, limit_distance_m: 700_400 });
+  });
+});
+
+describe("Shoes: a change that was not saved", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.clearAllMocks();
+  });
+
+  it("retiring a pair without a connection says so; trying again clears the message", async () => {
+    list.mockResolvedValue([shoe]);
+    activities.mockResolvedValue([]);
+    retire.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(undefined);
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => createRoot(host).render(<ShoesScreen />));
+    const press = () => act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === t("shoes.retire"))!.click());
+    await press();
+    expect(host.querySelector("[role=alert]")?.textContent).toContain(t("common.saveError"));
+    await press();
+    expect(host.querySelector("[role=alert]")).toBeNull();
+    expect(retire).toHaveBeenCalledTimes(2);
   });
 });

@@ -307,6 +307,8 @@ export const plNutrition = {
     copySubmit: "Kopiuj",
     copied: { one: "Skopiowano {count} wpis.", few: "Skopiowano {count} wpisy.", many: "Skopiowano {count} wpisów.", other: "Skopiowano {count} wpisów." },
     removed: "Usunięto: {name}.",
+    /** the delete failed after the time for undo; the meal is back on the list */
+    notRemoved: "Nie udało się usunąć: {name}. Spróbuj ponownie.",
     copyNothing: "Tego dnia nic nie zapisano — nie ma czego kopiować.",
     copyPickDay: "Z dnia (tylko dni z zapisami)",
     copyDayOption: "{day} · {entries}",
