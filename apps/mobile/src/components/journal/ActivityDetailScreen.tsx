@@ -2,6 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
+import { isRunLike } from "@wydolni/core/activity-model";
 import { bestEfforts, type BestEffortKey } from "@wydolni/core/best-efforts";
 import { canExportGpx } from "@wydolni/core/activity-gpx-export";
 import { getUnit } from "@wydolni/core/catalog";
@@ -152,7 +153,9 @@ export function ActivityDetailScreen({ id }: { id: string }) {
 
   // Altitude samples of the same recording (the web screen draws the same motif); null when the file has none.
   // Strava data never enters our own analyses (same rule as the web card).
-  const efforts = useMemo(() => (data?.activity?.source === "strava" || !samples?.length ? [] : bestEfforts(samples)), [data?.activity?.source, samples]);
+  // Fastest 5 and 10 km per kilometre make sense for a run only: a ride would show "2:28/km" as its best effort.
+  const withEfforts = data?.activity != null && data.activity.source !== "strava" && isRunLike(data.activity.sport);
+  const efforts = useMemo(() => (withEfforts && samples?.length ? bestEfforts(samples) : []), [withEfforts, samples]);
   const eleSamples = useMemo(() => (samples?.length ? chartSeries(samples, { windowS: 45 }).flatMap((p) => (p.ele === null ? [] : [p.ele])) : []), [samples]);
   const eleRange = eleSamples.length >= 2 ? { min: Math.round(Math.min(...eleSamples)), max: Math.round(Math.max(...eleSamples)) } : null;
 
@@ -327,7 +330,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
 
       <HrBandsCard source={a.source} samples={samples} />
 
-      {a.source !== "strava" ? (
+      {withEfforts ? (
         <Section title={t("journal.efforts.title")} note={t("journal.efforts.note")}>
           {efforts.length === 0 ? (
             <AppText tone="muted">{t("journal.efforts.empty")}</AppText>

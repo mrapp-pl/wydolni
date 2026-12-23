@@ -50,7 +50,7 @@ function WeekTotals({ week }: { week: { distanceM: number; durationS: number; co
   const base = `${t("journal.week.total", { km: kmText(week.distanceM) ?? "0", time: durationText(week.durationS) ?? "0:00" })} · ${tp("journal.workouts", week.count)}`;
   return (
     <AppText variant="caption" tone="muted" accessibilityLabel={climb ? `${base} · ${climb.spoken}` : undefined}>
-      {climb ? `${base} · ${climb.text}` : base}
+      {climb ? `${base}\u00a0· ${climb.text}` : base}
     </AppText>
   );
 }
