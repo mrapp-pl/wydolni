@@ -3,6 +3,7 @@
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useEffect, useMemo, useState } from "react";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
+import { formatDayLabel } from "@wydolni/core/calendar";
 import { importCounts, importFreshness, summarizeImportSources, type ImportSourceSummary } from "@wydolni/core/import-sources";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { createWellnessRepo } from "@wydolni/data/wellness";
@@ -61,10 +62,14 @@ export function ImportedDataSummary() {
             {rows.map((r) => (
               <li key={r.source} className="flex flex-col gap-1">
                 <span className="text-sm font-semibold text-ink">{t(`${p}.source.${r.source}` as MessageKey)}</span>
-                <span className="text-sm text-muted">{t(`${p}.last` as MessageKey, { date: warsawLocalDate(r.lastImportAt) })}</span>
-                <span className="text-sm text-muted">
-                  {importCounts(r).map((c) => t(`${p}.count.${c.id}` as MessageKey, { count: c.count })).join(" · ")}
-                </span>
+                {importCounts(r).length > 0 ? (
+                  <>
+                    <span className="text-sm text-muted">{t(`${p}.last` as MessageKey, { date: formatDayLabel(warsawLocalDate(r.lastImportAt), "dateLong") })}</span>
+                    <span className="text-sm text-muted">
+                      {importCounts(r).map((c) => t(`${p}.count.${c.id}` as MessageKey, { count: c.count })).join(" · ")}
+                    </span>
+                  </>
+                ) : null}
               </li>
             ))}
           </ul>

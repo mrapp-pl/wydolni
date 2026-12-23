@@ -9,6 +9,9 @@ import { localCollection, type CollectionOptions } from "./collection";
 import type { KeyValueStore } from "./store";
 import { LOCAL_USER_ID } from "./index";
 
+/** Key of a recording; the account adapter puts the real user id in front and requires the id of its own run. */
+const streamPath = (activityId: string) => `${LOCAL_USER_ID}/${activityId}/stream.json`;
+
 /** Źródła, które dziennik zapisuje w trybie lokalnym (Garmin/Strava/Health dojdą z integracjami). */
 export type JournalSource = "fit" | "gpx" | "manual";
 
@@ -127,6 +130,12 @@ const measured = ({ totals: t }: ActivityImport) => ({
   avg_cadence: t.avgCadence,
 });
 
+/**
+ * Undo of a deletion that has not succeeded yet: id of the deleted workout → ids of the workouts with the same start
+ * before the first try. Outside the repository, because a screen may create a new one between two tries.
+ */
+const restoreTries = new Map<string, ReadonlySet<string>>();
+
 /** What the user may have added to a workout; kept when two copies of it become one. */
 const USER_FIELDS = ["title", "rpe", "notes", "shoe_id", "plan_day_id", "catalog_unit_code"] as const;
 
@@ -141,7 +150,7 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
       format: "json",
       source_format: data.format,
       storage_bucket: "local",
-      storage_path: `${LOCAL_USER_ID}/${activityId}/stream.json`,
+      storage_path: streamPath(activityId),
       size_bytes: null,
       sha256: null,
       sample_count: data.samples.length,
@@ -297,14 +306,29 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
     /**
      * Cofnięcie usunięcia: zapisuje z powrotem treść aktywności i jej strumienia (to samo, co było przed `remove`).
      * Warstwa danych nadaje nowe `id` i `created_at` — wszystko inne (w tym `shoe_id` i `catalog_unit_code`) zostaje.
+     * Safe to repeat after a failure: a copy that an earlier try left behind (the connection was lost after the write) is
+     * cleared first. Workouts with this start that were there before the first try stay.
      */
     async restore(activity: ActivityRow, stream: ActivityStreamRow | null): Promise<{ activity: ActivityRow; stream: ActivityStreamRow | null }> {
       const { id: _id, created_at: _created, updated_at: _updated, ...activityFields } = activity;
+      const sameStart = await activities.listIn("started_at", [activity.started_at]);
+      const before = restoreTries.get(activity.id);
+      if (before) {
+        const left = sameStart.filter((a) => !before.has(a.id) && a.source === activity.source && Math.abs((a.distance_m ?? 0) - (activity.distance_m ?? 0)) < 1);
+        await repo.removeMany(left.map((a) => a.id));
+      } else {
+        restoreTries.set(activity.id, new Set(sameStart.map((a) => a.id)));
+      }
       const restored = await activities.insert(activityFields);
-      if (!stream) return { activity: restored, stream: null };
+      if (!stream) {
+        restoreTries.delete(activity.id);
+        return { activity: restored, stream: null };
+      }
       try {
         const { id: _sid, created_at: _sc, updated_at: _su, ...streamFields } = stream;
-        const restoredStream = await streams.insert({ ...streamFields, activity_id: restored.id });
+        // The path carries the id of the run, and the account refuses a recording whose path names another run.
+        const restoredStream = await streams.insert({ ...streamFields, activity_id: restored.id, storage_path: streamPath(restored.id) });
+        restoreTries.delete(activity.id);
         return { activity: restored, stream: restoredStream };
       } catch (error) {
         // bez strumienia nie zostawiamy połowy aktywności

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatAccessoryLine } from "@wydolni/core";
+import { formatAccessoryLine } from "@wydolni/core/strength-accessory";
 import { t } from "@wydolni/ui-tokens/i18n";
 import type { LoadedSession } from "@wydolni/data/strength";
 import { Button } from "@/components/ui/Button";

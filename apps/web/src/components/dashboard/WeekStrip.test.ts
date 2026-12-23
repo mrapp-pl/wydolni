@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayMark } from "./WeekStrip";
 
-const day = (over = {}) => ({ date: "2026-12-02", plannedKm: 0, doneKm: 0, isToday: false, missed: false, mealsLogged: false, ...over });
+const day = (over = {}) => ({ date: "2026-12-02", plannedKm: 0, doneKm: 0, isToday: false, missed: false, mealsLogged: false, trained: false, ...over });
 
 describe("WeekStrip dayMark", () => {
   it("gives one distinct mark per state", () => {
@@ -10,5 +10,7 @@ describe("WeekStrip dayMark", () => {
     expect(dayMark(day({ plannedKm: 8, missed: true }))).toBe("missed");
     expect(dayMark(day({ plannedKm: 8 }))).toBe("planned");
     expect(dayMark(day())).toBe("none");
+    expect(dayMark(day({ trained: true }))).toBe("done");
+    expect(dayMark(day({ trained: true, plannedKm: 8, missed: true }))).toBe("missed");
   });
 });

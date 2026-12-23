@@ -20,7 +20,7 @@ import { PanelPage } from "@/components/panel/PanelPage";
 import { useStorageNote } from "@/lib/account";
 import { CsvDownloadButton } from "@/components/ui/CsvDownloadButton";
 import { activityTitle, durationText, kmText, rate, shortDate, weekLabel, weekTotal } from "./format";
-import { showHeaderManualButton, wantsManualForm } from "./links";
+import { manualFormDay, showHeaderManualButton, wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
 import { LoadCard } from "./LoadCard";
 import { WeekEffortCard } from "./WeekEffortCard";
@@ -31,6 +31,7 @@ import { ManualForm } from "./ManualForm";
 import { DuplicatesCard } from "./DuplicatesCard";
 import { ConsistencyCard } from "./ConsistencyCard";
 import { RemovedBanner } from "./RemovedBanner";
+import { useCoachMessages } from "@/lib/coach-news";
 import { useActivities } from "./useJournal";
 import { WeekClimb } from "./WeekClimb";
 import { Loading } from "@/components/plan/ui";
@@ -81,9 +82,12 @@ export function JournalScreen() {
   const router = useRouter();
   const { repo, rows, loadedAt, error, reload } = useActivities();
   const profileRepo = useMemo(() => createProfileRepo(getStore()), []);
+  const fromCoach = useCoachMessages();
+  const unread = new Map(fromCoach?.threads.map((thread) => [thread.activityId, thread.unread]));
   const links = useMemo(() => createPlanLinks(getStore()), []);
   // Skrót z pulpitu (`/app/dziennik#dodaj`) otwiera formularz; hash znamy dopiero w przeglądarce (prerender: zamknięty).
   const linked = useSyncExternalStore(noSubscription, () => wantsManualForm(window.location.hash), () => false);
+  const linkedDay = useSyncExternalStore(noSubscription, () => manualFormDay(window.location.hash), () => null);
   const [manualChoice, setManual] = useState<boolean | null>(null);
   // The `t` shortcut pressed on this screen changes only the hash: open the form again, also after it was closed.
   useEffect(() => {
@@ -156,6 +160,8 @@ export function JournalScreen() {
       {manual ? (
         <ManualForm
           repo={repo}
+          // The day of the link is for the form it opened; the journal's own button starts with today.
+          day={manualChoice === null ? linkedDay : null}
           links={links}
           onCancel={() => setManual(false)}
           onSaved={(id) => {
@@ -239,7 +245,11 @@ export function JournalScreen() {
             </header>
             <ul className="flex flex-col divide-y divide-line">
               {week.items.map((a) => (
-                <ActivityItem key={a.id} a={a} />
+                <ActivityItem
+                  key={a.id}
+                  a={a}
+                  badge={unread.has(a.id) ? <Badge size="xs" tone="accent" className="self-start">{tp("coachHub.activities.newComments", unread.get(a.id)!)}</Badge> : undefined}
+                />
               ))}
             </ul>
           </Card>

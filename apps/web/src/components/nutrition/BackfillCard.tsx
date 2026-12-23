@@ -33,10 +33,11 @@ export function BackfillCard({ today, repos, onPick }: Props) {
     const window7 = Array.from({ length: BACKFILL_WINDOW_DAYS }, (_, i) => addDays(today, -(i + 1)));
     void (async () => {
       const [meals, acts] = await Promise.all([
-        Promise.all(window7.map((d) => repos.nutrition.mealsForDay(d))),
+        // One read for the whole week: a read per day fetches the account's meals seven times.
+        repos.nutrition.mealsBetween(addDays(today, -BACKFILL_WINDOW_DAYS), addDays(today, -1)),
         repos.nutrition.activitiesBetween(addDays(today, -BACKFILL_WINDOW_DAYS), addDays(today, -1)),
       ]);
-      const loggedDays = window7.filter((_, i) => (meals[i] ?? []).length > 0);
+      const loggedDays = window7.filter((d) => meals.some((m) => m.day === d));
       const trainedDays = (acts ?? []).filter((a) => RUN_SPORTS.has(a.sport)).map((a) => a.local_date);
       const picked = backfillDays({ loggedDays, trainedDays, today });
       if (!cancelled) setDays(picked.map((day) => ({ day, trained: trainedDays.includes(day) })));

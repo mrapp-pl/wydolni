@@ -91,3 +91,11 @@ describe("dayLines", () => {
     expect(dayLines(env, base, true)).toEqual(["calendar.notLogged", "calendar.weightNotLogged", "calendar.sleepNotLogged"]);
   });
 });
+
+describe("training by kind", () => {
+  it("names each kind in the label and the day lines", () => {
+    const c = { ...base, training: "done" as const, sessions: [{ kind: "run" as const, state: "done" as const }, { kind: "strength" as const, state: "planned" as const }] };
+    expect(cellLabel(env, c, false)).toContain("calendar.session.run.done. calendar.session.strength.planned");
+    expect(dayLines(env, c, false)).toEqual(["calendar.notLogged", "calendar.session.run.done", "calendar.session.strength.planned"]);
+  });
+});

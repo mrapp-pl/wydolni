@@ -173,6 +173,7 @@ export const plJournal = {
     },
   },
   manual: {
+    futureTime: "Ta godzina jeszcze nie minęła.",
     open: "Dodaj ręcznie",
     title: "Nowy trening",
     date: "Data",
@@ -611,7 +612,9 @@ export const plJournal = {
       errFew: "Za mało punktów w tym fragmencie. Poszerz zakres.",
     },
     delete: "Usuń trening",
-    deleteConfirm: "Usunąć ten trening na stałe? Tego nie da się cofnąć.",
+    deleteConfirm: "Usunąć ten trening? Przez chwilę możesz go przywrócić.",
+    /** with an account: the comments under a run go with it and undo does not bring them back */
+    deleteConfirmAccount: "Usunąć ten trening? Przez chwilę możesz go przywrócić, ale komentarze pod nim znikną na stałe.",
     deleteYes: "Tak, usuń",
     deleteNo: "Nie",
     deleteError: "Nie udało się usunąć treningu. Spróbuj ponownie.",

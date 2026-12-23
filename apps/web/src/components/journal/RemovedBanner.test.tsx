@@ -37,6 +37,24 @@ describe("RemovedBanner", () => {
     expect(host.textContent).toContain("Przywrócono trening.");
   });
 
+  it("a failed undo keeps the offer, also after the window, so the workout is not lost", async () => {
+    vi.useFakeTimers();
+    rememberRemoved(a, null);
+    const restore = vi.fn(async () => ({ activity: a, stream: null }));
+    restore.mockRejectedValueOnce(new Error("offline"));
+    const { host, onRestored } = await mount(restore);
+    await act(async () => (host.querySelector("button") as HTMLButtonElement).click());
+    expect(host.textContent).toContain("Nie udało się przywrócić treningu.");
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    vi.useRealTimers();
+    await act(async () => (host.querySelector("button") as HTMLButtonElement).click());
+    expect(restore).toHaveBeenCalledTimes(2);
+    expect(onRestored).toHaveBeenCalledTimes(1);
+    expect(host.textContent).toContain("Przywrócono trening.");
+  });
+
   it("without undo nothing is restored and the offer disappears after the window", async () => {
     vi.useFakeTimers();
     rememberRemoved(a, null);

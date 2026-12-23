@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
+import { formatDayLabel } from "@wydolni/core/calendar";
 import { importCounts, importFreshness, summarizeImportSources, type ImportSourceSummary } from "@wydolni/core/import-sources";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { createWellnessRepo } from "@wydolni/data/wellness";
@@ -56,7 +57,7 @@ export function ImportedDataCard({ refreshKey }: { refreshKey: number }) {
         rows.map((r) => (
           <View key={r.source} style={{ gap: space.xs }}>
             <AppText variant="label">{t(`${P}.source.${r.source}` as MessageKey)}</AppText>
-            <AppText tone="muted">{t(`${P}.last` as MessageKey, { date: warsawLocalDate(r.lastImportAt) })}</AppText>
+            {importCounts(r).length > 0 ? <AppText tone="muted">{t(`${P}.last` as MessageKey, { date: formatDayLabel(warsawLocalDate(r.lastImportAt), "dateLong") })}</AppText> : null}
             <AppText tone="muted">
               {importCounts(r).map((c) => t(`${P}.count.${c.id}` as MessageKey, { count: c.count })).join(" · ")}
             </AppText>

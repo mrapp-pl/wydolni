@@ -211,7 +211,7 @@ describe("zgody na koncie", () => {
     const store = withRemote(memoryStore(), supabaseRemote(fake.client));
     await createConsentsRepo(store).grant("health_data", { text: TEXT, channel: "web" });
     await createWellnessRepo(store).saveDay("2026-11-01", { weight_kg: 70 });
-    await createNutritionRepo(store).settings.insert({ user_id: LOCAL_USER_ID, body_weight_kg: 70 } as never);
+    await createNutritionRepo(store).settings.insert({ user_id: LOCAL_USER_ID, weight_kg: 70 } as never);
     expect(fake.rows("wellness_days")).toHaveLength(1);
 
     expect(await withdrawConsent(store, "health_data", { text: TEXT, channel: "web" })).toEqual({ onAccount: true, deleted: 1, deleteFailed: false });
