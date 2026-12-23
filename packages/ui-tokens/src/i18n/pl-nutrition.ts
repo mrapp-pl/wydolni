@@ -61,7 +61,9 @@ export const plNutrition = {
     },
     weekEmpty: "W tym tygodniu nie ma jeszcze zapisanych posiłków. Dotknij dnia, żeby dodać pierwszy.",
     emptyAction: "Dodaj posiłek na dziś",
-    weekSummary: "Ten tydzień — zapisane dni: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
+    weekSummary: "Zapisane dni w tygodniu: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
+    /** Only today is logged so far: no closed day to average or to compare with the target. */
+    summaryToday: "Na razie zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
     weekSessions: "Zaplanowane treningi: {count}.",
     keyDay: { met: "dzień kluczowy: węglowodany w zalecanym zakresie", low: "dzień kluczowy: węglowodany poniżej zalecanego zakresu" },
     keyDayMark: { met: "W✓", low: "W↓" },
@@ -707,6 +709,7 @@ export const plNutrition = {
       VOLUME_UP: "Biegowych km o {pct}% więcej niż tydzień wcześniej ({km} km wobec {prevKm} km)",
       VOLUME_DOWN: "Biegowych km o {pct}% mniej niż tydzień wcześniej ({km} km wobec {prevKm} km)",
       CONSISTENT: "Dni z bieganiem w tym tygodniu: {runs}",
+      CONSISTENT_7D: "Dni z bieganiem w ostatnich 7 dniach: {runs}",
       NUTRITION_UNDER: "Średnio o {pct}% poniżej celu kcal",
       NUTRITION_OVER: "Średnio o {pct}% powyżej celu kcal",
       NUTRITION_ON_TARGET: "Średnio blisko celu kcal",

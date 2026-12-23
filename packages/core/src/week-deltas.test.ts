@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { addDays } from "./calendar";
 import { type WeekSnapshot, trendsWeekDeltas, weekDeltaParams, weekDeltas } from "./week-deltas";
 
 const week = (over: Partial<WeekSnapshot> = {}): WeekSnapshot => ({
@@ -72,5 +73,13 @@ describe("weekDeltaParams", () => {
     expect(weekDeltaParams({ key: "kcal", current: 2400, previous: 2200, diff: 200, pct: 9 }, f)).toEqual({ value: "2400", delta: "+200", pct: ", +9%" });
     expect(weekDeltaParams({ key: "sleepHours", current: 7.4, previous: 7.9, diff: -0.5, pct: null }, f)).toEqual({ value: "7.4", delta: "−0.5", pct: "" });
     expect(weekDeltaParams({ key: "weightKg", current: 70, previous: 70, diff: 0, pct: null }, f).delta).toBe("0.0");
+  });
+});
+
+describe("open day", () => {
+  it("today's half-logged calories do not lower the average", () => {
+    const today = "2026-12-23";
+    const days = Array.from({ length: 14 }, (_, i) => ({ day: addDays(today, -i), intakeKcal: i === 0 ? 400 : 2400 }));
+    expect(trendsWeekDeltas({ days, runs: [], today }).find((d) => d.key === "kcal")).toMatchObject({ current: 2400, diff: 0 });
   });
 });
