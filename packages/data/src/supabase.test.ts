@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { addDays } from "@wydolni/core/local-day";
 import { exportAllData, LOCAL_COLLECTIONS } from "./account";
@@ -20,7 +21,7 @@ import { catalogUnitId } from "./plan";
 import { createProfileRepo } from "./profile";
 import { withRemote } from "./remote";
 import { memoryStore } from "./store";
-import { DEVICE_ONLY_COLLECTIONS, supabaseBackend, supabaseCollection, supabaseRemote, TABLE_SPECS } from "./supabase";
+import { DEVICE_ONLY_COLLECTIONS, supabaseBackend, supabaseCollection, supabaseRemote, TABLE_SPECS, type WydolniClient } from "./supabase";
 import { fakeSupabase, seedProfile } from "./testing/fake-supabase";
 import { createWellnessRepo } from "./wellness";
 
@@ -173,6 +174,37 @@ describe("supabaseCollection", () => {
     await days.removeIn("day", Array.from({ length: 1199 }, (_, i) => `day-${i}`));
     expect((await days.list()).map((d) => d.day)).toEqual(["day-1199"]);
     expect(fake.rows("wellness_days").some((r) => r.id === "x")).toBe(true);
+  });
+
+  it("removeSeen removes only own rows that did not change since they were read, and names the others", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 1000 });
+    await days.insertMany(Array.from({ length: 250 }, (_, i) => ({ user_id: LOCAL_USER_ID, day: `day-${i}`, weight_kg: i })));
+    const seen = await days.list();
+    const changed = fake.rows("wellness_days").find((r) => r.day === "day-120")!;
+    Object.assign(changed, { weight_kg: 1, updated_at: "2027-01-01T00:00:00.000Z" });
+    fake.rows("wellness_days").push({ ...dayRow(1, OTHER), id: "x", updated_at: seen[0]!.updated_at });
+    expect(await days.removeSeen([...seen, { ...seen[0]!, id: "x" }])).toEqual([changed.id, "x"]);
+    expect((await days.list()).map((d) => d.day)).toEqual(["day-120"]);
+    expect(fake.rows("wellness_days").some((r) => r.id === "x")).toBe(true);
+  });
+
+  it("removeSeen keeps the address of each request short, also when every row has its own version", async () => {
+    const lengths: number[] = [];
+    const client = createClient("https://project.example.com", "key", {
+      global: {
+        fetch: async (url) => {
+          lengths.push(String(url).length);
+          return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+        },
+      },
+    });
+    const signedIn = Object.assign(Object.create(client) as WydolniClient, { auth: fakeSupabase({ userId: ME }).client.auth });
+    const own = supabaseCollection<Note>(signedIn, "wellness_days");
+    const rows = Array.from({ length: 130 }, (_, i) => ({ id: `22222222-2222-4222-8222-${String(i).padStart(12, "0")}`, created_at: "", updated_at: `2026-12-01T10:00:00.${String(i).padStart(6, "0")}+00:00` }) as Note);
+    await own.removeSeen(rows);
+    expect(lengths).toHaveLength(3);
+    expect(Math.max(...lengths)).toBeLessThan(5000);
   });
 
   it("reads started at the same time share one request (whole table and single row)", async () => {
