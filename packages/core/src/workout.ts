@@ -4,6 +4,7 @@
 import { getUnit, type Level } from "./catalog";
 import { LONG_INSERTS, WORK_SPECS } from "./generator";
 import { type PaceZone, zonePace } from "./paces";
+import type { PlanPaces } from "./plan-paces";
 import { scaleReps } from "./rules";
 import type { HrZone } from "./zones";
 
@@ -50,6 +51,10 @@ export interface PlanDayWorkoutInput {
   hrZones?: readonly HrZone[] | null;
   level: Level;
   target: "pace" | "hr";
+  /** paces kept with the day (level-based plan); then the steps come from its title and description */
+  paces?: PlanPaces | null;
+  /** day description, read only for the warm-up ("Rozgrzewka ok. 2 km") and the rest between repetitions ("przerwa 1:30") */
+  description?: string | null;
 }
 
 const step = (intensity: StepIntensity, duration: StepDuration, target: StepTarget = { type: "open" }, name?: string): WorkoutStep => ({
@@ -84,11 +89,63 @@ function targetFor(zone: PaceZone | null, input: PlanDayWorkoutInput, narrow: bo
     const hr = input.hrZones?.find((z) => z.code === zone);
     if (hr && hr.min !== null && hr.max !== null) return { type: "hr", low: Math.round(hr.min), high: Math.round(hr.max) };
   }
-  if (input.t10k === null || !(input.t10k > 0)) return { type: "open" };
-  const pace = zonePace(input.t10k, zone);
+  const own = input.paces?.[zone];
+  if (!own && (input.t10k === null || !(input.t10k > 0))) return { type: "open" };
+  const pace = own ?? zonePace(input.t10k!, zone);
   if (!narrow) return { type: "pace", fastSecPerKm: Math.round(pace.fast), slowSecPerKm: Math.round(pace.slow) };
   const mid = (pace.fast + pace.slow) / 2;
   return { type: "pace", fastSecPerKm: Math.round(mid - PACE_TOLERANCE_S), slowSecPerKm: Math.round(mid + PACE_TOLERANCE_S) };
+}
+
+const number = (text: string) => Number(text.replace(",", "."));
+
+/**
+ * Steps of a day from a level-based plan (level-plan.ts), read from its title: "5×1 km", "10×200 m podbieg",
+ * "2,5 km ciągiem", "21 km, w tym 3×3 km", "24 km, ostatnie 4 km w tempie progowym", "8 km spokojnie + 6×100 m".
+ * null = a title we do not know (then the catalog unit decides, as for other days).
+ */
+function fittedSteps(title: string, input: PlanDayWorkoutInput): Workout["steps"] | null {
+  const total = input.distanceKm;
+  const zones = input.paces ?? {};
+  const zone = (["THM", "T10K", "T5K", "I", "Q"] as const).find((z) => zones[z]) ?? (zones.R ? "R" : null);
+  const easy = (x: number, intensity: StepIntensity = "active") => step(intensity, km(x), targetFor(zones.L ? "L" : "E", input, false));
+  const repeated = /(\d+)×(\d+(?:,\d+)?) (km|m)\b/.exec(title);
+  const reps = repeated ? Number(repeated[1]) : 0;
+  const rep = repeated ? number(repeated[2]!) / (repeated[3] === "m" ? 1000 : 1) : 0;
+
+  const strides = /^\d+ km spokojnie \+ /.test(title);
+  if (strides && repeated) {
+    return [easy(Math.max(1, total - reps * 0.2)), { kind: "repeat", count: reps, steps: [step("active", km(rep), { type: "open" }, "100 m"), step("recovery", km(0.1))] }];
+  }
+  if (/^\d+ km spokojnie$/.test(title)) return [step("active", km(total), targetFor(zones.L ? "L" : "E", input, false), title)];
+
+  const finish = /, ostatnie (\d+(?:,\d+)?) km/.exec(title);
+  if (finish) {
+    const work = number(finish[1]!);
+    return [easy(total - work), step("active", km(work), targetFor(zone, input, true), `${finish[1]} km`)];
+  }
+  if (/^\d+ km, w tym /.test(title) && repeated) {
+    // 1 km easy after every part; the last of them belongs to the end of the run
+    const before = total - reps * (rep + 1);
+    const work = step("active", km(rep), targetFor(zone, input, true), `${repeated[2]} ${repeated[3]}`);
+    return [easy(before), { kind: "repeat", count: reps, steps: [work, easy(1, "recovery")] }];
+  }
+  const steady = /^(\d+(?:,\d+)?) km ciągiem$/.exec(title);
+  if (steady) {
+    const work = number(steady[1]!);
+    const warm = (total - work) / 2;
+    return [easy(warm, "warmup"), step("active", km(work), targetFor(zone, input, true), title), easy(warm, "cooldown")];
+  }
+  if (repeated && title.startsWith(repeated[0])) {
+    const rest = /przerwa (\d+):(\d{2})/.exec(input.description ?? "");
+    const restS = rest ? Number(rest[1]) * 60 + Number(rest[2]) : null;
+    const written = /Rozgrzewka ok\. (\d+(?:,\d+)?) km/.exec(input.description ?? "");
+    const warm = written ? number(written[1]!) : total >= reps * rep + 5.5 ? 2 : 1.5;
+    const recovery = restS !== null ? step("recovery", { type: "time", seconds: restS }) : step("recovery", km(rep));
+    const work = step("active", km(rep), targetFor(title.includes("podbieg") ? null : zone, input, true), `${repeated[2]} ${repeated[3]}`);
+    return [easy(warm, "warmup"), { kind: "repeat", count: reps, steps: [work, recovery] }, easy(warm, "cooldown")];
+  }
+  return null;
 }
 
 /** Kroki treningu dla dnia planu; null dla dni bez biegu (odpoczynek, start). */
@@ -99,6 +156,11 @@ export function workoutFromPlanDay(input: PlanDayWorkoutInput): Workout | null {
   const title = (input.title ?? "").trim();
   const name = [code, title].filter(Boolean).join(" ") || "Bieg";
   if (!unit || !code) return distance > 0 ? { name, steps: [step("active", km(distance), { type: "open" }, title || undefined)] } : null;
+
+  if (input.paces && distance > 0) {
+    const steps = fittedSteps(title, input);
+    if (steps) return { name, steps };
+  }
 
   const warm = input.level === "A" ? 1.5 : 2;
   const spec = WORK_SPECS[code];

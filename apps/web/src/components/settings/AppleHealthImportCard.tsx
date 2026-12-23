@@ -55,7 +55,7 @@ export function AppleHealthImportCard() {
     setState({ kind: "saving" });
     try {
       // Everything the preview shows is saved (#2248). 'health' is the existing data_source value for Apple Health / Health Connect data (no schema change).
-      for (const row of preview.rows) await repo.saveDay(row.day, wellnessValuesFromRow(row), "health");
+      await repo.saveDays(preview.rows.map((row) => ({ day: row.day, values: wellnessValuesFromRow(row) })), "health");
       setState({ kind: "saved", days: preview.days });
     } catch {
       setState({ kind: "error", message: t("settings.connections.garminImport.saveError") });

@@ -132,10 +132,6 @@ export const plGoals = {
     },
     noData: "brak pomiarów z ostatnich 7 dni",
     weekDone: "w tym tygodniu {value} km",
-    predicted: "prognoza {value}",
-    raceOnTrack: "Prognoza mieści się w celu",
-    raceGap: "brakuje {value}",
-    noPrediction: "Prognoza pojawi się po uzupełnieniu wyniku w Profilu.",
     saveError: "Nie udało się zapisać celu. Spróbuj ponownie.",
     errors: {
       time: "Wpisz czas w formacie g:mm:ss albo mm:ss.",

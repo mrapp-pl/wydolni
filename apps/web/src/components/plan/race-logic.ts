@@ -1,37 +1,13 @@
 import { daysBetween } from "@wydolni/core/calendar";
-import { calibratePredictions } from "@wydolni/core/predict";
-import { racePredictionFor } from "@wydolni/core/race-hub";
-import { basisFromSource, type RaceBasis, type RacePredictionResult } from "@wydolni/core/race-plan";
-import type { ZonesRow } from "@wydolni/data/profile";
-import { readPaceZones } from "@wydolni/data/profile";
-import { raceKm, readPacing, type RaceRow } from "@wydolni/data/races";
-
-/** Wynik bazowy do prognoz: z profilu albo (gdy jest tylko T10K) równoważny wynik na 10 km. */
-export function athleteBasis(zonesRow: ZonesRow | null): RaceBasis | null {
-  const pace = readPaceZones(zonesRow?.pace_zones);
-  if (pace.basis) return basisFromSource(pace.basis);
-  return pace.t10k ? { distanceKm: 10, timeS: pace.t10k * 10 } : null;
-}
-
-export type History = { predicted: { fast: number; slow: number }; actualSeconds: number }[];
-
-/** Prognoza na start z bieżącego profilu i kalibracji — z profilem trasy jak w „Mój start”. */
-export function predictionFor(race: RaceRow, basis: RaceBasis | null, history: History): RacePredictionResult | null {
-  const pacing = readPacing(race.pacing_plan);
-  return racePredictionFor({
-    basis,
-    distanceKm: raceKm(race),
-    history,
-    ...(pacing.elevationGainM ? { elevationGainM: pacing.elevationGainM } : {}),
-    coursePoints: pacing.course?.points ?? null,
-  });
-}
-
-export function calibrationOf(history: History) {
-  return calibratePredictions(history);
-}
+import { tp, t } from "@wydolni/ui-tokens/i18n";
 
 export const daysTo = (today: string, date: string) => daysBetween(today, date);
+
+/** „za 12 dni”, „dziś”, „3 dni temu”. */
+export function countdownText(today: string, date: string): string {
+  const days = daysTo(today, date);
+  return days > 0 ? tp("races.card.countdown", days) : days === 0 ? t("races.card.today") : tp("races.card.ago", -days);
+}
 
 /** Dystans startu jako wybór w formularzu. */
 export type DistanceChoice = "k5" | "k10" | "hm" | "marathon" | "other";
