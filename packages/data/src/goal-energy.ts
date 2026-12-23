@@ -10,6 +10,7 @@ import { createGoalsRepo, directionOf } from "./goals";
 import { createNutritionRepo } from "./nutrition";
 import { type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
 import type { KeyValueStore } from "./store";
+import { ownStrengthMinutesReader } from "./strength-calendar";
 import { createTrendsReader } from "./trends";
 import { createWellnessRepo } from "./wellness";
 
@@ -65,19 +66,29 @@ export interface GoalWeek {
  * Wczytuje tydzień zawierający `today` do policzenia realnego deficytu (weekDeficitFor). Typ dnia i bieg jak
  * w Żywieniu: ręczny wybór > plan, km z dziennika > ręcznie > z planu. Kroki: dni minione z wpisu, a dziś i dni
  * przyszłe (wpis niepełny albo żaden) ze średniej z 14 dni przed dziś — inaczej prognoza skakałaby w ciągu dnia.
- * Czyta Dane o zdrowiu i żywienia — wołaj tam, gdzie pokazujesz cel wagowy (za bramką zgody zdrowotnej).
+ * Czyta Dane o zdrowiu i żywienia: `allowed` = obie zgody. Bez nich zwraca pusty tydzień i nie czyta posiłków ani
+ * wpisów zdrowia; dziennik i siłownia nie czekają na odpowiedź.
  */
-export async function loadGoalWeek(store: KeyValueStore, today: string, options: CollectionOptions = {}): Promise<GoalWeek> {
+export async function loadGoalWeek(store: KeyValueStore, today: string, options: CollectionOptions = {}, allowed: boolean | Promise<boolean> = true): Promise<GoalWeek> {
   const nutrition = createNutritionRepo(store, options);
   const dates = weekDates(today);
-  const [settings, profile, week, activities, wellness] = await Promise.all([
-    nutrition.getSettings(),
+  const gated = async () =>
+    (await allowed)
+      ? Promise.all([
+          nutrition.getSettings(),
+          nutrition.weekFor(today),
+          // 28 dni bazowej linii + 7 dni zapasu, jak na ekranie Żywienia
+          createWellnessRepo(store, options).range(addDays(dates[0]!, -35), dates[6]!),
+        ])
+      : null;
+  const [own, profile, activities, strengthMinutes] = await Promise.all([
+    gated(),
     nutrition.profileBody(),
-    nutrition.weekFor(today),
     nutrition.activitiesBetween(dates[0]!, dates[6]!),
-    // 28 dni bazowej linii + 7 dni zapasu, jak na ekranie Żywienia
-    createWellnessRepo(store, options).range(addDays(dates[0]!, -35), dates[6]!),
+    ownStrengthMinutesReader(store, options),
   ]);
+  if (!own) return { days: [] };
+  const [settings, week, wellness] = own;
   const usual = recentAverageSteps(wellness, addDays(today, -1));
   return {
     days: dates.map((day) => {
@@ -91,6 +102,7 @@ export async function loadGoalWeek(store: KeyValueStore, today: string, options:
         activities,
         wellness,
         week,
+        strength: strengthMinutes(day, activities), // same target as the day card
         steps: day < today ? (recorded ?? usual) : (usual ?? recorded),
       };
     }),

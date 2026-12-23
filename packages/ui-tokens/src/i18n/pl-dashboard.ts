@@ -191,7 +191,7 @@ export const plDashboard = {
     planHint: "marszobieg lub bieganie pod start, w kalendarzu na kilka tygodni",
     meal: "Zapisać pierwszy posiłek",
     mealHint: "kalorie i makroskładniki na dziś",
-    workout: "Dodać trening, który już zrobiłem",
+    workout: "Dodać wykonany trening",
     workoutHint: "ręcznie albo z pliku z zegarka",
     planTitle: "Pierwszy plan",
     planNext: "Wybierzesz, od czego zaczynasz (np. „Zaczynam biegać”), a plan pojawi się w kalendarzu i tutaj, w „Dziś”.",

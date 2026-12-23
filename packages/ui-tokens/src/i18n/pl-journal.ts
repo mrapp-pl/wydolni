@@ -288,7 +288,7 @@ export const plJournal = {
     state: {
       noData: "Dodaj treningi, a pokażemy, jak rośnie Twoja kondycja.",
       building: "Zbieramy dane — ocena formy pojawi się po 4 tygodniach treningów.",
-      fresh: "Jesteś wypoczęty. Dobry moment na start albo mocniejszy tydzień.",
+      fresh: "Zmęczenie jest niskie. Dobry moment na start albo mocniejszy tydzień.",
       balanced: "Obciążenie w równowadze — kondycja rośnie, a zmęczenie jest pod kontrolą.",
       productive: "Trening działa: zmęczenie wyższe niż zwykle. Pilnuj snu i spokojnych dni.",
       overreaching: "Zmęczenie dużo wyższe niż kondycja. Zaplanuj kilka lżejszych dni.",
@@ -394,7 +394,7 @@ export const plJournal = {
   },
   recordShare: {
     title: "Rekord życiowy: {distance} w {time}",
-    hint: "Obraz powstaje na Twoim urządzeniu: dystans, czas, tempo i data — bez mapy i tętna. Nic nie jest publiczne, dopóki sam go nie udostępnisz.",
+    hint: "Obraz powstaje na Twoim urządzeniu: dystans, czas, tempo i data — bez mapy i tętna. Nic nie jest publiczne, dopóki go nie udostępnisz.",
     share: "Udostępnij",
     download: "Pobierz obraz",
     shared: "Gotowe — obraz udostępniony albo pobrany.",

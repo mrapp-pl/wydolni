@@ -263,7 +263,7 @@ export const plPlan = {
       missedDrop: "nie ma bezpiecznego wolnego dnia w tym tygodniu, a nadrabianie na siłę zwiększa ryzyko kontuzji",
       missedEasy: "jeden opuszczony spokojny bieg niczego nie zmienia",
       plannedMove: "ten dzień wybrano ręcznie",
-      raceKept: "start zostaje — zdecyduj sam, czy biegniesz",
+      raceKept: "start zostaje — zdecyduj, czy biegniesz",
       pauseShift: "plan czeka na Ciebie — wszystko przesuwa się o czas pauzy",
       pauseDrop: "po przesunięciu ten trening wypadłby w dniu startu lub po nim",
       availableDrop: "w tym tygodniu zrobisz mniej treningów, a zostawiamy te najważniejsze — bez nadrabiania",
