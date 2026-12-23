@@ -50,6 +50,13 @@ describe("todayAdvice: one voice on the screen", () => {
     expect(todayAdvice({ readiness: ok("normal"), session: "planned", missedAsked: true }).sentence?.context).toBe("planned");
   });
 
+  it("a day without a run but with strength planned is not called a free day", () => {
+    for (const verdict of ["normal", "easy", "rest"] as const) {
+      expect(todayAdvice({ readiness: ok(verdict), session: "rest", strengthPlanned: true }).sentence?.context).toBe("none");
+      expect(todayAdvice({ readiness: ok(verdict), session: "planned", strengthPlanned: true }).sentence?.context).toBe("planned");
+    }
+  });
+
   it("speaks about the long run only below normal and with a baseline", () => {
     expect(todayAdvice({ readiness: ok("easy"), session: "planned", longRun: true }).sentence?.context).toBe("long");
     expect(todayAdvice({ readiness: ok("normal"), session: "planned", longRun: true }).sentence?.context).toBe("planned");
