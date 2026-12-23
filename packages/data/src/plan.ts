@@ -1,6 +1,7 @@
 // Plan treningowy (tabela plan_days) w trybie lokalnym + odczyt wykonania z dziennika (kolekcja activities,
 // jeśli istnieje — prowadzi ją moduł dziennika; tu tylko czytamy). Liczenie (generator, reguły) w @wydolni/core.
 
+import { addDays } from "@wydolni/core/calendar";
 import { getUnit, UNIT_CATEGORIES, type Level } from "@wydolni/core/catalog";
 import type { AdaptChange } from "@wydolni/core/plan-adapt";
 import type { PlanDayEntry } from "@wydolni/core/meals";
@@ -209,6 +210,8 @@ export interface ExecutedDay {
   distanceKm: number;
   durationS: number;
   count: number;
+  /** sessions these runs are linked to, one entry per linked run (it can be a session of another day) */
+  planDayIds: string[];
 }
 
 /** Pojedynczy bieg z dziennika (do rekordów miesiąca); `source` pozwala wykluczyć dane ze Stravy. */
@@ -228,7 +231,37 @@ export interface ExecutedRun {
   avgCadence?: number | null;
 }
 
+/** How far from its session's day a run may lie and still be found by `runDates` (links by hand reach 3 days). */
+export const RUN_LINK_MARGIN_DAYS = 7;
+
 export const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
+
+/**
+ * The day on which the athlete's own plan has this race, when it is still to come; null = the plan has no such day.
+ * It differs from the date of the race after the race was moved, until the plan is built again.
+ */
+export function plannedRaceDay(rows: readonly PlanDayRow[], raceId: string): string | null {
+  const days = rows.filter((d) => d.race_id === raceId && d.status === "planned" && !isFromCoach(d)).map((d) => d.day);
+  return days.sort().at(-1) ?? null;
+}
+
+/**
+ * Days that an older plan for this race leaves after the end of a new one: the race was moved to an earlier date. Only the
+ * days up to its old race day, and only those after any other race still planned there (they lead to that race, so they
+ * stay). When the athlete's own plan goes on after the old race day, the days before it belong to that longer plan, so only
+ * the old race day itself is left over. null = nothing is.
+ */
+export function leftoverRaceDays(rows: readonly PlanDayRow[], raceId: string, planEnd: string): { from: string; to: string } | null {
+  const to = plannedRaceDay(rows, raceId);
+  if (to === null || to <= planEnd) return null;
+  if (rows.some((d) => d.day > to && d.status === "planned" && !isFromCoach(d))) return { from: to, to };
+  const other = rows
+    .filter((d) => d.race_id !== null && d.race_id !== raceId && d.status === "planned" && d.day > planEnd && d.day < to)
+    .map((d) => d.day)
+    .sort()
+    .at(-1);
+  return { from: addDays(other ?? planEnd, 1), to };
+}
 
 export function createPlanRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const days = localCollection<PlanDayRow>(store, "plan_days", options);
@@ -323,10 +356,11 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
       const rows = await activities.listBetween("local_date", from, to, (a) => a.user_id === LOCAL_USER_ID && RUN_SPORTS.has(a.sport));
       const map = new Map<string, ExecutedDay>();
       for (const a of rows) {
-        const e = map.get(a.local_date) ?? { date: a.local_date, distanceKm: 0, durationS: 0, count: 0 };
+        const e = map.get(a.local_date) ?? { date: a.local_date, distanceKm: 0, durationS: 0, count: 0, planDayIds: [] };
         e.distanceKm += (a.distance_m ?? 0) / 1000;
         e.durationS += a.duration_s ?? 0;
         e.count += 1;
+        if (a.plan_day_id) e.planDayIds.push(a.plan_day_id);
         map.set(a.local_date, e);
       }
       return [...map.values()]
@@ -337,13 +371,19 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
     /**
      * Plan dates in [from, to] covered by a logged run: its own day, or the day of the session it is linked to. A run
      * linked to Monday's session but done on Tuesday covers Monday only, so Tuesday's own session stays open.
+     * Runs are read with `RUN_LINK_MARGIN_DAYS` on each side: one made just outside the range can cover a day in it.
      */
     async runDates(from: string, to: string): Promise<string[]> {
-      const [runs, planned] = await Promise.all([activities.list((a) => a.user_id === LOCAL_USER_ID && RUN_SPORTS.has(a.sport)), days.list((d) => d.user_id === LOCAL_USER_ID)]);
+      const [rows, planned] = await Promise.all([
+        activities.listBetween("local_date", addDays(from, -RUN_LINK_MARGIN_DAYS), addDays(to, RUN_LINK_MARGIN_DAYS), (a) => a.user_id === LOCAL_USER_ID && RUN_SPORTS.has(a.sport)),
+        days.listBetween("day", from, to, (d) => d.user_id === LOCAL_USER_ID),
+      ]);
+      const runs = rows.filter((a) => (a.distance_m ?? 0) > 0 || (a.duration_s ?? 0) > 0);
       const dayOf = new Map(planned.map((d) => [d.id, d.day]));
-      const dates = runs
-        .filter((a) => (a.distance_m ?? 0) > 0 || (a.duration_s ?? 0) > 0)
-        .map((a) => (a.plan_day_id ? dayOf.get(a.plan_day_id) : undefined) ?? a.local_date);
+      // A link that points outside the loaded days: a session of another week, or one deleted since (then the run's own day counts).
+      const elsewhere = [...new Set(runs.flatMap((a) => (a.plan_day_id && !dayOf.has(a.plan_day_id) ? [a.plan_day_id] : [])))];
+      if (elsewhere.length > 0) for (const d of await days.listIn("id", elsewhere)) dayOf.set(d.id, d.day);
+      const dates = runs.map((a) => (a.plan_day_id ? dayOf.get(a.plan_day_id) : undefined) ?? a.local_date);
       return [...new Set(dates)].filter((d) => d >= from && d <= to).sort();
     },
 

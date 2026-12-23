@@ -74,6 +74,31 @@ describe("strength on the account (Supabase)", () => {
     expect(fake.rows("strength_programs").find((r) => r.title === "Moja siła")).toMatchObject({ athlete_id: ME });
   });
 
+  it("a new row without a name can be saved, read as empty, copied and named later", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const repo = createStrengthRepo(withRemote(memoryStore(), supabaseRemote(fake.client)));
+    const program = await repo.createProgram({ title: "Moja siła" });
+    const session = await repo.addSession(program.id, 1, "A");
+    const row = await repo.addPrescription(session.id, { exercise: "" });
+    await repo.copySession(session.id, "B");
+    const names = async () => (await repo.load(program.id))!.sessions.map((s) => s.items.map((i) => i.prescription.exercise));
+    expect(await names()).toEqual([[""], [""]]);
+    await repo.updatePrescription(row.id, { exercise: "przysiad" });
+    expect(await names()).toEqual([["przysiad"], [""]]);
+    await repo.updatePrescription(row.id, { exercise: "" });
+    expect(await names()).toEqual([[""], [""]]);
+  });
+
+  it("a row without a name on the device does not stop the move to an account", async () => {
+    const { store, repo, hip } = await deviceWithProgram();
+    await repo.addPrescription((await repo.prescriptions.get(hip.id))!.session_id, { exercise: "" });
+    const fake = fakeSupabase({ userId: ME });
+    seedProfile(fake, ME);
+    await migrateDeviceToAccount(store, supabaseBackend(fake.client, ME));
+    expect(fake.rows("strength_prescriptions")).toHaveLength(2);
+    expect(fake.rows("strength_set_logs")).toHaveLength(1);
+  });
+
   it("a program whose author account was deleted (author_id null) still loads", async () => {
     const fake = fakeSupabase({ userId: ME });
     fake.rows("strength_programs").push({ id: "p1", created_at: "2026-12-01T00:00:00Z", athlete_id: ME, author_id: null, title: "Od trenera", weeks: 4, status: "active", notes: "" });
@@ -83,6 +108,9 @@ describe("strength on the account (Supabase)", () => {
 });
 
 describe("strengthRowForDb", () => {
+  it("whole-number columns get whole numbers: one RIR 1.5 must not stop the move of the whole device", () => {
+    expect(strengthRowForDb("strength_set_logs", { rir: 1.5, reps_done: 8.4, load_kg: 62.5, distance_m: 40.5 })).toEqual({ rir: 2, reps_done: 8, load_kg: 62.5, distance_m: 40.5 });
+  });
   it("clips texts and numbers to the column limits and leaves the rest alone", () => {
     const out = strengthRowForDb("strength_prescriptions", {
       exercise: "x".repeat(200), reps_text: "8+8", sets: 99, position: -1, load_text: "2x8kg", extra: 1,

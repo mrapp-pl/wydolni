@@ -114,7 +114,7 @@ describe("createPlanRepo", () => {
     await activities.insert({ ...base, local_date: "2026-11-02", distance_m: 3000, sport: "run" });
     await activities.insert({ ...base, local_date: "2026-11-03", distance_m: 40000, sport: "ride" });
     expect(await plan.executed("2026-11-01", "2026-11-30")).toEqual([
-      { date: "2026-11-02", distanceKm: 13, durationS: 6000, count: 2 },
+      { date: "2026-11-02", distanceKm: 13, durationS: 6000, count: 2, planDayIds: [] },
     ]);
     // executedRuns: osobne wpisy bez sumowania, bez jazdy rowerem, ze źródłem (do wykluczenia Stravy)
     await activities.insert({ ...base, local_date: "2026-12-01", distance_m: 5000, sport: "treadmill", source: "strava" });
@@ -144,6 +144,49 @@ describe("runDates", () => {
     expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual(["2026-12-08", "2026-12-10"]);
     await journal.update(late.id, { plan_day_id: monday.id });
     expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual(["2026-12-07", "2026-12-10"]);
+  });
+
+  const setup = () => {
+    const store = memoryStore();
+    const plan = createPlanRepo(store);
+    const journal = createActivitiesRepo(store);
+    const session = (day: string) => plan.add({ day, unit: "E1", title: null, distanceKm: 8 });
+    const run = async (date: string, linkedTo?: string) => {
+      const row = await journal.addManual({ started_at: `${date}T07:00:00.000Z`, local_date: date, sport: "run", distance_m: 8000, duration_s: 2900 });
+      if (linkedTo) await journal.update(row.id, { plan_day_id: linkedTo });
+    };
+    return { plan, session, run };
+  };
+
+  it("a run up to 7 days outside the range covers the session it is linked to, on both sides", async () => {
+    const { plan, session, run } = setup();
+    await run("2026-11-30", (await session("2026-12-07")).id);
+    await run("2026-12-20", (await session("2026-12-13")).id);
+    await run("2026-12-06"); // no link: its own day is outside the range
+    expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual(["2026-12-07", "2026-12-13"]);
+  });
+
+  it("a run linked to a session outside the range does not count for its own date", async () => {
+    const { plan, session, run } = setup();
+    await session("2026-12-07");
+    await run("2026-12-07", (await session("2026-12-06")).id);
+    expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual([]);
+  });
+
+  it("a link to a deleted session: the run's own date counts", async () => {
+    const { plan, session, run } = setup();
+    const gone = await session("2026-12-08");
+    await run("2026-12-09", gone.id);
+    await plan.remove(gone.id);
+    expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual(["2026-12-09"]);
+  });
+
+  it("names the sessions a day's runs are linked to", async () => {
+    const { plan, session, run } = setup();
+    const a = await session("2026-12-08");
+    await run("2026-12-08", a.id);
+    await run("2026-12-08");
+    expect(await plan.executed("2026-12-07", "2026-12-13")).toMatchObject([{ date: "2026-12-08", count: 2, planDayIds: [a.id] }]);
   });
 });
 

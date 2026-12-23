@@ -4,6 +4,7 @@
 // - `todayActions`: the one primary button from the time of day and what is still open; the rest goes behind "Więcej".
 // Nothing here stores data or judges the user: a missing entry only means that a button is offered.
 
+import { PLAN_MATCH_TOLERANCE } from "./plan-match";
 import { EVENING_HOUR } from "./plan-tomorrow";
 import type { Readiness } from "./readiness";
 
@@ -15,6 +16,18 @@ export type TodaySession = "planned" | "race" | "done" | "rest" | "none";
 export interface SessionRow {
   status: "planned" | "done" | "changed" | "skipped";
   race: boolean;
+  /** id of the plan row; runs point at it (`LoggedRuns.planDayIds`) */
+  id?: string;
+  /** planned distance; 0 or missing when the session has none */
+  plannedKm?: number;
+}
+
+/** Today's runs in the journal. */
+export interface LoggedRuns {
+  count: number;
+  distanceKm: number;
+  /** the plan row of every run linked to one */
+  planDayIds: readonly string[];
 }
 
 /** State of the day from today's plan rows. With several sessions the one still open decides; skipped rows are a free day. */
@@ -27,11 +40,22 @@ export function todaySession(rows: readonly SessionRow[], weekHasPlan: boolean):
 }
 
 /**
- * Is there a run in today's journal that no plan row accounts for yet? Runs already behind done or changed rows do not
- * count: after the morning run of a two-run day the afternoon session is still ahead, not waiting to be confirmed.
+ * Is there a run in today's journal that no plan row accounts for yet? After the morning run of a two-run day the
+ * afternoon session is still ahead, not waiting to be confirmed, also when that run was recorded in parts:
+ * - a run linked to a session that is not open today (done, or of another day) does not count,
+ * - one run without a link may stand behind each done row that has no linked run (ticked by hand),
+ * - more runs than that are parts of the done sessions as long as together they are no longer than those sessions.
  */
-export function hasOpenRunLog(rows: readonly SessionRow[], loggedRuns: number): boolean {
-  return loggedRuns > rows.filter((r) => r.status === "done" || r.status === "changed").length;
+export function hasOpenRunLog(rows: readonly SessionRow[], runs: LoggedRuns | undefined): boolean {
+  if (!runs) return false;
+  const done = rows.filter((r) => r.status === "done" || r.status === "changed");
+  const open = rows.filter((r) => r.status === "planned");
+  if (open.length === 0) return runs.count > done.length;
+  if (runs.planDayIds.some((id) => open.some((r) => r.id === id))) return true;
+  const unlinkedRows = done.filter((r) => r.id === undefined || !runs.planDayIds.includes(r.id)).length;
+  if (runs.count - runs.planDayIds.length <= unlinkedRows) return false;
+  if (done.length === 0 || done.some((r) => !r.plannedKm)) return true;
+  return runs.distanceKm > done.reduce((sum, r) => sum + (r.plannedKm ?? 0), 0) * (1 + PLAN_MATCH_TOLERANCE);
 }
 
 export type AdviceContext = TodaySession | "long" | "changing";
@@ -50,6 +74,8 @@ export interface TodayAdviceInput {
   missedAsked?: boolean;
   /** a strength session is planned today and not done, so a day without a run is not a free day */
   strengthPlanned?: boolean;
+  /** another training was finished today (strength, a ride): a day without a run is then behind the user, not free */
+  trainingDone?: boolean;
   /** today's session or its note comes from a coach */
   fromCoach?: boolean;
 }
@@ -79,7 +105,7 @@ export interface TodayAdvice {
  *   free day "as planned" when a missed session may move to it,
  * - any verdict silences last week's hint, which counts from older data.
  */
-export function todayAdvice({ readiness, session: planned, runLogged = false, longRun = false, easierPlanProposed = false, missedAsked = false, strengthPlanned = false, fromCoach = false }: TodayAdviceInput): TodayAdvice {
+export function todayAdvice({ readiness, session: planned, runLogged = false, longRun = false, easierPlanProposed = false, missedAsked = false, strengthPlanned = false, trainingDone = false, fromCoach = false }: TodayAdviceInput): TodayAdvice {
   const verdict = readiness?.verdict ?? null;
   const session = runLogged ? "done" : planned;
   const open = session === "planned";
@@ -88,7 +114,8 @@ export function todayAdvice({ readiness, session: planned, runLogged = false, lo
   // Moving or shortening a long run needs a baseline to stand on; the phone's `longRunDayHint` follows the same rule (tested together).
   if (open && lower && longRun && readiness?.confidence === "ok") context = "long";
   if (open && verdict === "normal" && easierPlanProposed) context = "changing";
-  if (session === "rest" && (strengthPlanned || (verdict === "normal" && missedAsked))) context = "none";
+  if (session === "rest" && trainingDone) context = "done";
+  else if (session === "rest" && (strengthPlanned || (verdict === "normal" && missedAsked))) context = "none";
   return {
     sentence: verdict === null ? null : { verdict, context },
     tellCoach: open && lower && fromCoach,

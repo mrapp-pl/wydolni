@@ -285,6 +285,8 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
         // Like the check of `activity_streams` in the migrations: {user_id}/{activity_id}/…
         if (this.table === "activity_streams" && added.some((row) => !String(row.storage_path).startsWith(`${row.user_id}/${row.activity_id}/`)))
           return { data: null, error: { code: "23514", message: "violates check constraint activity_streams_check" } };
+        if (this.table === "strength_prescriptions" && added.some((row) => row.exercise === ""))
+          return { data: null, error: { code: "23514", message: "violates check constraint strength_prescriptions_exercise_check" } };
         if (added.some((row) => this.violatesUnique(row))) return { data: null, error: { code: "23505", message: "duplicate key" } };
         list.push(...added);
         return this.returning ? this.shape(added.map((row) => ({ ...row }))) : { data: null, error: null };

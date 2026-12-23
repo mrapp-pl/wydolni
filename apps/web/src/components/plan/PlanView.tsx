@@ -8,6 +8,7 @@ import { getUnit } from "@wydolni/core/catalog";
 import { plannedMoveChange, plannedMoveOptions } from "@wydolni/core/week-missed";
 import { weekWithAvailableSessions } from "@wydolni/core/plan-availability";
 import { formatKm, isFittedDay, parseWorkKm, planWeekViolations, weekNumbers, type StoredPlanDay } from "@wydolni/core/plan-week";
+import { trainedDates } from "@wydolni/data/calendar-training";
 import { catalogCodeFromId, isFromCoach, phaseFromDb, planDayHeadline, planDayKm, planDayLine, workoutFormFields, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
 import type { RaceRow } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -15,12 +16,13 @@ import type { BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { downloadCalendar } from "@/components/race/ical";
+import { getStore } from "@/lib/data";
 import { Icon } from "@/components/ui/Icon";
 import { applyChanges, toAdaptDay } from "./adapt";
 import { ArrowButton } from "./ArrowButton";
 import { choiceToSessions, loadSessionsChoice, saveSessionsChoice, type SessionsChoice } from "./availability";
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
-import { dayButtonLabel, dayLabel, dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
+import { dayButtonDetails, dayLabel, dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
 import { GeneratorPanel } from "./GeneratorPanel";
 import { useSearchParams } from "next/navigation";
 import { FeelingPanel } from "./AdaptPanel";
@@ -46,6 +48,8 @@ interface PlanData {
   races: RaceRow[];
   days: PlanDayRow[];
   executed: ExecutedDay[];
+  /** dates in view with any finished training, also without running (as in the food calendar) */
+  trainedDates: string[];
   from: string;
   to: string;
   /** Any plan day at all, not only in the loaded range (#1207 review). */
@@ -85,15 +89,16 @@ export function PlanView() {
     const from = dates[0]!;
     const to = dates.at(-1)!;
     const r = repos();
-    const [athlete, races, days, executed] = await Promise.all([
+    const [athlete, races, days, executed, trained] = await Promise.all([
       loadAthlete(day),
       r.races.list(),
       r.plan.listRange(addDays(from, -7), addDays(to, 1)), // the day after: a hard session there is next to the last day
       r.plan.executed(from, to),
+      trainedDates(getStore(), from, to),
     ]);
     // The whole plan is read only when nothing is in view, to tell "no plan yet" from "nothing this week".
     const hasAnyPlan = days.length > 0 || (await r.plan.all()).length > 0;
-    return { athlete, races, days, executed, from, to, hasAnyPlan };
+    return { athlete, races, days, executed, trainedDates: trained, from, to, hasAnyPlan };
   }, `${view}:${anchor ?? ""}`);
 
   useMarkPlanSeen();
@@ -440,14 +445,10 @@ function WeekView({ data, today, startDay, onChanged }: { data: PlanData; today:
             const executed = data.executed.find((e) => e.date === date);
             const isToday = date === today;
             const isSelected = date === selected;
-            const label = dayButtonLabel({
+            const trained = rows.length === 0 && !executed && data.trainedDates.includes(date);
+            const details = dayButtonDetails({
               date,
-              rows: rows.map((r) => ({
-                code: isRaceDay(r) ? t("plan.day.race") : (catalogCodeFromId(r.catalog_unit_id) ?? (r.planned_distance_m ? "–" : "MB")),
-                amount: amount(r, true),
-                detail: `${isRaceDay(r) ? t("plan.day.race") : (catalogCodeFromId(r.catalog_unit_id) ?? r.title ?? "")} ${formatKm(planDayKm(r))} km, ${t(`plan.status.${r.status}`)}`,
-              })),
-              rest: t("plan.week.rest"),
+              rows: rows.map((r) => `${isRaceDay(r) ? t("plan.day.race") : (catalogCodeFromId(r.catalog_unit_id) ?? r.title ?? "")} ${formatKm(planDayKm(r))} km, ${t(`plan.status.${r.status}`)}`),
               extras: [
                 ...(executed ? [t("plan.day.executed", { km: formatKm(executed.distanceKm) })] : []),
                 ...(droppedDates.has(date) ? [t("plan.week.available.skippedMark")] : []),
@@ -464,9 +465,8 @@ function WeekView({ data, today, startDay, onChanged }: { data: PlanData; today:
                     setBlocked(null);
                   }}
                   aria-pressed={isSelected}
-                  aria-label={label}
                   className={[
-                    "flex h-full min-h-24 w-full min-w-0 select-none flex-col items-center gap-1.5 px-0.5 py-2 text-center transition-colors [-webkit-touch-callout:none] wide:min-h-32 wide:items-start wide:px-3 wide:py-3 wide:text-left",
+                    "relative flex h-full min-h-24 w-full min-w-0 select-none flex-col items-center gap-1.5 px-0.5 py-2 text-center transition-colors [-webkit-touch-callout:none] wide:min-h-32 wide:items-start wide:px-3 wide:py-3 wide:text-left",
                     drag ? "cursor-grabbing" : movableOn(date) ? "pointer-fine:cursor-grab" : "",
                     dropDays.has(date)
                       ? drag?.over === date
@@ -505,13 +505,18 @@ function WeekView({ data, today, startDay, onChanged }: { data: PlanData; today:
                       </span>
                     );
                   })}
-                  {rows.length === 0 && !executed ? <span className="text-xs text-muted">{t("plan.week.rest")}</span> : null}
-                  {executed || rows.some((r) => r.status === "done" || r.status === "changed") ? (
-                    <span className="mt-auto flex items-center gap-0.5 text-xs font-semibold text-ok">
+                  {rows.length === 0 && !executed && !trained ? <span className="text-xs text-muted">{t("plan.week.rest")}</span> : null}
+                  {executed || trained || rows.some((r) => r.status === "done" || r.status === "changed") ? (
+                    <span className={["mt-auto flex items-center gap-0.5 text-xs font-semibold", isSelected ? "text-ink" : "text-ok"].join(" ")}>
                       <Icon name="check" size={14} strokeWidth={2.5} />
-                      <span className="hidden font-numeric wide:inline">{executed ? `${formatKm(executed.distanceKm)} km` : t("plan.status.done")}</span>
+                      {trained ? (
+                        <span className="max-wide:sr-only">{t("plan.week.trained")}</span>
+                      ) : (
+                        <span className="hidden font-numeric wide:inline">{executed ? `${formatKm(executed.distanceKm)} km` : t("plan.status.done")}</span>
+                      )}
                     </span>
                   ) : null}
+                  <span className="sr-only">{details}</span>
                 </button>
               </li>
             );
@@ -538,7 +543,7 @@ function WeekView({ data, today, startDay, onChanged }: { data: PlanData; today:
           </div>
           {selectedRows.length === 0 && adding !== selected ? (
             <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
-              {t("plan.week.rest")}
+              {selectedExecuted ? null : t(data.trainedDates.includes(selected) ? "plan.week.trained" : "plan.week.rest")}
               {selectedExecuted ? <span className="text-ok">{t("plan.day.executed", { km: formatKm(selectedExecuted.distanceKm) })}</span> : null}
             </p>
           ) : null}
@@ -618,7 +623,9 @@ export function MonthView({ data, today, month, onPick }: { data: Pick<PlanData,
                 const done = data.executed.find((e) => e.date === date);
                 const outside = date.slice(0, 7) !== month;
                 const km = rows.reduce((s, r) => s + planDayKm(r), 0);
-                const label = [
+                // Read after the visible text, not instead of it (WCAG 2.5.3), as in the week strip.
+                const details = [
+                  "",
                   dayMonth(date),
                   ...rows.map((r) => `${catalogCodeFromId(r.catalog_unit_id) ?? r.title ?? ""} ${formatKm(planDayKm(r))} km, ${t(`plan.status.${r.status}`)}`),
                 ].join("; ");
@@ -627,10 +634,9 @@ export function MonthView({ data, today, month, onPick }: { data: Pick<PlanData,
                     <button
                       type="button"
                       onClick={() => onPick(date)}
-                      aria-label={label}
                       aria-current={date === today ? "date" : undefined}
                       className={[
-                        "flex h-full min-h-10 pointer-coarse:min-h-11 w-full flex-col items-start gap-1 p-1 text-left hover:bg-zebra sm:p-2",
+                        "relative flex h-full min-h-10 pointer-coarse:min-h-11 w-full flex-col items-start gap-1 p-1 text-left hover:bg-zebra sm:p-2",
                         date === today ? "bg-accent-soft" : "",
                         outside ? "bg-lane" : "",
                       ].join(" ")}
@@ -651,6 +657,7 @@ export function MonthView({ data, today, month, onPick }: { data: Pick<PlanData,
                       })}
                       {km > 0 ? <span className="hidden font-numeric text-sm text-ink sm:inline">{formatKm(km)} km</span> : null}
                       {done ? <span className="hidden font-numeric text-sm text-ok sm:inline">✓ {formatKm(done.distanceKm)}</span> : null}
+                      <span className="sr-only">{details}</span>
                     </button>
                   </td>
                 );
