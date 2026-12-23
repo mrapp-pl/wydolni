@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { addDays, formatDayLabel, startOfWeek, todayLocal, weekdayShort } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
@@ -134,14 +135,20 @@ export function TrendsScreen() {
   const strengthOn = isModuleOn(modules, "strength");
   const { data, today, error, reload } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
   // Heart-rate recordings of 8 weeks are most of this screen's data, so they are read when the table comes near the view
-  // (or for the printed sheet), once. A failed read hides the column, not the screen (#2171).
+  // (or for the printed sheet), once. On a computer they are read with the screen: Ctrl+P prints what is on the page.
+  // A failed read hides the column, not the screen (#2171), and the next request tries again.
   const columns = weekLoadColumns(modules);
   const [easyShare, setEasyShare] = useState<Awaited<ReturnType<typeof loadWeeklyEasyShare>>>(null);
   const easyRead = useRef<Promise<void> | null>(null);
   const running = columns.running;
   const readEasyShare = useCallback(async () => {
     if (!running) return;
-    easyRead.current ??= loadWeeklyEasyShare(getStore(), todayLocal()).then(setEasyShare, () => undefined);
+    easyRead.current ??= loadWeeklyEasyShare(getStore(), todayLocal()).then(
+      (shares) => flushSync(() => setEasyShare(shares)), // on the page before the print window opens
+      () => {
+        easyRead.current = null;
+      },
+    );
     await easyRead.current;
   }, [running]);
   const { states } = useConsents();
@@ -491,7 +498,7 @@ export function TrendsScreen() {
       ) : null}
 
       {weekLoad.length > 0 ? (
-        <NearViewport onNear={() => void readEasyShare()}>
+        <NearViewport atOnceOn="(min-width: 768px), (pointer: fine)" onNear={() => void readEasyShare()}>
           <WeekLoadIntakeCard rows={weekLoad} exportRows={weekLoadExportRows(weekLoad, days, data.monthRuns, today)} strength={strengthWeeks} easyShare={easyShare} columns={columns} />
         </NearViewport>
       ) : null}

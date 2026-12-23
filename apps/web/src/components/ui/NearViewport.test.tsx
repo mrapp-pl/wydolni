@@ -51,7 +51,37 @@ describe("NearViewport", () => {
   });
 });
 
+describe("NearViewport on screens that read at once", () => {
+  it("does not wait for the scroll", () => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(min-width: 768px)" }));
+    const onNear = vi.fn();
+    act(() => root.render(<NearViewport atOnceOn="(min-width: 768px)" onNear={onNear}>table</NearViewport>));
+    expect(onNear).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("PrintButton with data to prepare", () => {
+  it("shows that it is loading and opens one window after two taps", async () => {
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    let ready: () => void = () => undefined;
+    const prepare = vi.fn(() => new Promise<void>((resolve) => (ready = resolve)));
+    act(() => root.render(<PrintButton label="Print" prepare={prepare} />));
+    const button = host.querySelector("button")!;
+    act(() => {
+      button.click();
+      button.click();
+    });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    act(() => button.click());
+    expect(print).not.toHaveBeenCalled();
+    await act(async () => ready());
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(button.getAttribute("aria-busy")).not.toBe("true");
+  });
+
   it("opens the print window after the data, also when loading it failed", async () => {
     const steps: string[] = [];
     vi.stubGlobal("print", () => steps.push("print"));
