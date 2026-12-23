@@ -106,9 +106,21 @@ describe("rok urodzenia i wzrost: profil przed wpisem lokalnym", () => {
     });
     await profile.save({ heightCm: 182 });
     expect(settingsWithProfile(local, await repo.profileBody())).toMatchObject({ birth_year: 2000, height_cm: 182 });
-    // bez migracji: wpis lokalny bez zmian
-    expect(await repo.getSettings()).toMatchObject({ birth_year: 1990, height_cm: 175 });
+    // The copy in the nutrition settings follows the profile: a coach with access to the diet reads only that copy.
+    expect(await repo.getSettings()).toMatchObject({ birth_year: 2000, height_cm: 182, sex: "male", weight_kg: 70 });
     expect(settingsWithProfile(null, await repo.profileBody())).toBeNull();
+  });
+
+  it("saving the nutrition settings takes the birth year and height from the profile when it has them", async () => {
+    const { store, options, repo } = setup();
+    const profile = createProfileRepo(store, options);
+    await profile.save({ birthYear: 1988, heightCm: 178 });
+    expect(await repo.getSettings()).toBeNull();
+    await repo.saveSettings({ sex: "male", birth_year: 1990, height_cm: 158, weight_kg: 70, deficit_per_day: 0 });
+    expect(await repo.getSettings()).toMatchObject({ birth_year: 1988, height_cm: 178 });
+    // Clearing a profile field keeps the last known value for the calculation.
+    await profile.save({ heightCm: null });
+    expect(await repo.getSettings()).toMatchObject({ birth_year: 1988, height_cm: 178 });
   });
 
   it("wzrost z formularza profilu: zapis 120–230 cm, poza zakresem odrzucony, wyczyszczony → zapas lokalny", async () => {

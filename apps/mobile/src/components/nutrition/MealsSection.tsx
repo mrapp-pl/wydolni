@@ -5,6 +5,7 @@ import { AccessibilityInfo, View } from "react-native";
 import { approxDuration } from "@wydolni/core/time";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
 import { mealRowTitle } from "@wydolni/core/meal-time";
+import { trainingTimeline } from "@wydolni/core/training-meals";
 import { mealTimeInputOf, mealTimeToIso, parseMealTime } from "@wydolni/core/eating-window";
 import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
@@ -22,8 +23,10 @@ import { Field } from "@/components/ui/Field";
 import { useFieldChain } from "@/components/ui/keyboard";
 import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
+import type { TrainingMeals } from "@wydolni/data/training-meals";
 import { CopyFromDay } from "./CopyFromDay";
 import { MealTimeQuick } from "./MealTimeQuick";
+import { TimelineSession } from "./TrainingMeals";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Chips, Row, fmt, readNumber } from "./parts";
 
@@ -181,7 +184,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   );
 }
 
-export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { day: string; groups: MealGroup[]; foods: Food[]; repo: NutritionRepo; onSaved: () => void; onRemove: (meal: Meal) => void }) {
+export function MealsSection({ day, groups, windows, foods, repo, onSaved, onRemove }: { day: string; groups: MealGroup[]; windows: TrainingMeals["windows"]; foods: Food[]; repo: NutritionRepo; onSaved: () => void; onRemove: (meal: Meal) => void }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [copyWhat, setCopyWhat] = useState<"all" | MealType>("all");
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
@@ -326,18 +329,20 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
       ) : null}
       {view === "timeline" && groups.length > 0 ? (
         <View style={{ gap: space.md }}>
-          {timeline.blocks.map((b) => {
+          {trainingTimeline(day, timeline, windows).map((item) => {
+            if (item.kind === "session") return <TimelineSession key={`session-${item.window.startMin}`} window={item.window} timed={timeline.blocks.length > 0} />;
+            const b = item.block;
             const gap = b.gapBeforeMinutes === null ? null : approxDuration(b.gapBeforeMinutes * 60, 1);
             return (
               <View key={b.minutes} style={{ gap: space.xs }}>
                 {gap ? (
                   <AppText variant="caption" tone={b.longGapBefore ? "ink" : "muted"}>
-                    {t("nutrition.meals.timeline.gap", { duration: gap.hours === 0 ? t("plan.week.minutes", { min: gap.minutes }) : gap.minutes === 0 ? t("plan.week.hours", { h: gap.hours }) : t("plan.week.hoursMinutes", { h: gap.hours, min: gap.minutes }) })}
+                    {t(item.sessionBefore ? "nutrition.meals.timeline.gapMeals" : "nutrition.meals.timeline.gap", { duration: gap.hours === 0 ? t("plan.week.minutes", { min: gap.minutes }) : gap.minutes === 0 ? t("plan.week.hours", { h: gap.hours }) : t("plan.week.hoursMinutes", { h: gap.hours, min: gap.minutes }) })}
                   </AppText>
                 ) : null}
                 <View accessibilityRole="header" accessibilityLabel={t("nutrition.meals.timeline.blockLabel", { time: b.time })} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
                   <AppText variant="label" style={{ flex: 1 }}>
-                    {b.time}
+                    {item.afterTraining ? `${b.time} · ${t("nutrition.meals.timeline.afterTraining")}` : b.time}
                   </AppText>
                   <AppText variant="number" tone="muted" numberOfLines={1} adjustsFontSizeToFit>
                     {t("nutrition.kcal", { value: fmt(b.totals.kcal, 0) })}

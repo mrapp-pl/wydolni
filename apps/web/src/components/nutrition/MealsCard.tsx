@@ -6,6 +6,7 @@ import { copyOverlap, copySourceDays, defaultCopySource, MAX_COPY_RANGE_DAYS, MI
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
 import { eatenNowIso, mealRowTitle } from "@wydolni/core/meal-time";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
+import { trainingTimeline } from "@wydolni/core/training-meals";
 import { templateTotals } from "@wydolni/core/meal-template";
 import { MEAL_TYPES, mealToItem, parseTemplateItems, type LastMeal, type Meal, type MealTemplate, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
@@ -23,6 +24,7 @@ import { fmt } from "./format";
 import { MealEditForm } from "./MealEditForm";
 import { MealTimeQuickForm } from "./MealTimeQuickForm";
 import type { DayData, DayModel, Repos } from "./model";
+import { TimelineSession } from "./TrainingMeals";
 import { EditIcon, Kcal, RemoveIcon, SectionTitle, Segmented, Select, SmallButton } from "./ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 
@@ -540,6 +542,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
 
   // Timeline: every meal of the day in type order (so untimed ones keep it), then grouped by time eaten.
   const timeline = useMemo(() => mealTimeline(model.groups.flatMap((g) => g.meals)), [model.groups]);
+  const items = useMemo(() => trainingTimeline(data.day, timeline, model.training.windows), [data.day, timeline, model.training.windows]);
   const typeLabelOf = (m: Meal) => t(`nutrition.meals.types.${m.meal_type}`);
   useEffect(() => {
     const target = focusAfter.current;
@@ -626,23 +629,30 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
         />
       ) : view === "timeline" ? (
         <div className="flex flex-col gap-4">
-          {timeline.blocks.map((b) => (
-            <section key={b.minutes} aria-label={t("nutrition.meals.timeline.blockLabel", { time: b.time })} className="flex flex-col">
-              {b.gapBeforeMinutes !== null ? (
-                <p className={`pb-2 text-sm ${b.longGapBefore ? "font-medium text-ink" : "text-muted"}`}>
-                  {t("nutrition.meals.timeline.gap", { duration: durationLabel(b.gapBeforeMinutes * 60) })}
+          {items.map((item) => {
+            if (item.kind === "session") return <TimelineSession key={`session-${item.window.startMin}`} window={item.window} timed={timeline.blocks.length > 0} />;
+            const b = item.block;
+            return (
+              <section key={b.minutes} aria-label={t("nutrition.meals.timeline.blockLabel", { time: b.time })} className="flex flex-col">
+                {b.gapBeforeMinutes !== null ? (
+                  <p className={`pb-2 text-sm ${b.longGapBefore ? "font-medium text-ink" : "text-muted"}`}>
+                    {t(item.sessionBefore ? "nutrition.meals.timeline.gapMeals" : "nutrition.meals.timeline.gap", { duration: durationLabel(b.gapBeforeMinutes * 60) })}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line pb-1">
+                  <h3 className="font-numeric text-md font-semibold text-ink">
+                    {b.time}
+                    {item.afterTraining ? <span className="pl-2 font-sans text-sm font-normal text-muted">{t("nutrition.meals.timeline.afterTraining")}</span> : null}
+                  </h3>
+                  <Kcal value={fmt(b.totals.kcal, 0)} className="text-md text-muted" />
+                </div>
+                <p className="font-numeric pt-1 text-sm text-muted">
+                  {t("nutrition.macroLine", { protein: fmt(b.totals.proteinG), carbs: fmt(b.totals.carbsG), fat: fmt(b.totals.fatG) })}
                 </p>
-              ) : null}
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line pb-1">
-                <h3 className="font-numeric text-md font-semibold text-ink">{b.time}</h3>
-                <Kcal value={fmt(b.totals.kcal, 0)} className="text-md text-muted" />
-              </div>
-              <p className="font-numeric pt-1 text-sm text-muted">
-                {t("nutrition.macroLine", { protein: fmt(b.totals.proteinG), carbs: fmt(b.totals.carbsG), fat: fmt(b.totals.fatG) })}
-              </p>
-              <ul className="flex flex-col">{b.meals.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
-            </section>
-          ))}
+                <ul className="flex flex-col">{b.meals.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
+              </section>
+            );
+          })}
           {timeline.untimed.length > 0 ? (
             <section aria-label={t("nutrition.meals.timeline.untimed")} className="flex flex-col">
               <h3 className="border-b border-line pb-1 text-md font-semibold text-ink">{t("nutrition.meals.timeline.untimed")}</h3>
