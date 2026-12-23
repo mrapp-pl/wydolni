@@ -7,7 +7,7 @@ import type { PlanBody } from "@wydolni/core/goal-plan";
 import type { GrantedConsents } from "@wydolni/core/consent-scope";
 import type { TrendDay } from "@wydolni/core/trends";
 import type { Tables } from "@wydolni/db";
-import type { BaseRow, CollectionOptions } from "./collection";
+import type { BaseRow, Collection, CollectionOptions } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { type NutritionSettings, settingsWithProfile } from "./nutrition";
 import { optionalCollection } from "./optional";
@@ -32,14 +32,14 @@ export function createTrendsReader(store: KeyValueStore, options: CollectionOpti
      */
     async load(from: string, to: string, today: string, consents?: Promise<GrantedConsents>): Promise<TrendData> {
       const allowed = async (purpose: keyof GrantedConsents) => consents === undefined || (await consents)[purpose] === true;
-      const readGated = async <T extends BaseRow>(purpose: keyof GrantedConsents, name: string, filter: (row: T) => boolean) => {
+      const readGated = async <T extends BaseRow>(purpose: keyof GrantedConsents, name: string, read: (rows: Collection<T>) => Promise<T[]>) => {
         const collection = (await allowed(purpose)) ? await optionalCollection<T>(store, name, options) : null;
-        return { exists: collection !== null, rows: collection ? await collection.list(filter) : [] };
+        return { exists: collection !== null, rows: collection ? await read(collection) : [] };
       };
       const [wellness, meals, settings, profile] = await Promise.all([
-        readGated<Tables<"wellness_days">>("health_data", "wellness_days", (w) => mine(w) && w.day >= from && w.day <= to),
-        readGated<Tables<"meals">>("nutrition_data", "meals", (m) => mine(m) && m.day >= from && m.day <= to),
-        readGated<NutritionSettings>("nutrition_data", "nutrition_settings", mine),
+        readGated<Tables<"wellness_days">>("health_data", "wellness_days", (rows) => rows.listBetween("day", from, to, mine)),
+        readGated<Tables<"meals">>("nutrition_data", "meals", (rows) => rows.listBetween("day", from, to, mine)),
+        readGated<NutritionSettings>("nutrition_data", "nutrition_settings", (rows) => rows.list(mine)),
         optionalCollection<Tables<"profiles">>(store, "profiles", options).then((profiles) => (profiles ? profiles.get(LOCAL_USER_ID) : null)),
       ]);
 
