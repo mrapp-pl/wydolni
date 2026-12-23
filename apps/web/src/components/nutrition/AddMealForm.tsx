@@ -10,7 +10,7 @@ import { scaleFood, scaleNutrients, toMealValues } from "@wydolni/core/meals";
 import type { OffFood } from "@wydolni/core/off";
 import { fitsOwnFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import { MEAL_TYPES, parseTemplateItems, type Food, type MealType } from "@wydolni/data/nutrition";
-import { portionGramsFor, rangeFor } from "@wydolni/core/personal-portions";
+import { portionChips, portionGramsFor, rangeFor } from "@wydolni/core/personal-portions";
 import { foodEntry, offToFoodInput } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
@@ -114,6 +114,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
   const food = picked?.kind === "food" ? picked.food : null;
   const amount = useAmount(food);
   const usualRange = food ? rangeFor(data.portions, food.id, "g") : undefined;
+  const usualChips = food ? portionChips(data.portions, food.id, "g") : [];
   const servings = checkNumber(servingsText, 0.1, 50, true);
   const offGrams = checkNumber(offGramsText, 1, 5000, true);
   const recipe = data.recipes.find((r) => r.id === recipeId) ?? null;
@@ -317,7 +318,27 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
             {picked.kind === "food" ? (
               <>
                 <AmountFields food={picked.food} amount={amount} showErrors={submitted} />
-                {usualRange ? (
+                {usualChips.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    <span className="text-sm text-muted">{t("nutrition.add.usualChipsLabel")}</span>
+                    <div className="flex flex-wrap gap-2" role="group" aria-label={t("nutrition.add.usualChipsLabel")}>
+                      {usualChips.map((g) => (
+                        <Button
+                          key={g}
+                          variant="secondary"
+                          aria-pressed={amount.unit === "g" && amount.check.value === g}
+                          onClick={() => {
+                            amount.setUnit("g");
+                            amount.setAmountText(toField(g));
+                          }}
+                        >
+                          {t("nutrition.add.usualChip", { grams: g })}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                {usualChips.length === 0 && usualRange && usualRange.low < usualRange.high ? (
                   <p className="text-sm text-muted">
                     {t("nutrition.add.usualPortion", { low: usualRange.low, high: usualRange.high })}
                   </p>

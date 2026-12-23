@@ -371,6 +371,8 @@ export const plNutrition = {
       announce: { one: "Rozpoznano {count} pozycję.", few: "Rozpoznano {count} pozycje.", many: "Rozpoznano {count} pozycji.", other: "Rozpoznano {count} pozycji." },
       added: { one: "Dodano {count} pozycję.", few: "Dodano {count} pozycje.", many: "Dodano {count} pozycji.", other: "Dodano {count} pozycji." },
     },
+    usualChip: "{grams} g",
+    usualChipsLabel: "Twoje zwykłe porcje",
     usualPortion: "Twoja zwykła porcja: ok. {low}–{high} g (z Twoich zapisanych posiłków).",
     searchHint: "Twoje produkty i produkty podstawowe (owoce, warzywa, kasze, mięso…) od razu; produkty w opakowaniach znajdziesz w Open Food Facts (nazwa albo kod kreskowy).",
     genericResults: "Produkty podstawowe i dania",
