@@ -612,7 +612,9 @@ export const plJournal = {
       errFew: "Za mało punktów w tym fragmencie. Poszerz zakres.",
     },
     delete: "Usuń trening",
-    deleteConfirm: "Usunąć ten trening? Przez chwilę po usunięciu możesz to cofnąć.",
+    deleteConfirm: "Usunąć ten trening? Przez chwilę możesz go przywrócić.",
+    /** with an account: the comments under a run go with it and undo does not bring them back */
+    deleteConfirmAccount: "Usunąć ten trening? Przez chwilę możesz go przywrócić, ale komentarze pod nim znikną na stałe.",
     deleteYes: "Tak, usuń",
     deleteNo: "Nie",
     deleteError: "Nie udało się usunąć treningu. Spróbuj ponownie.",

@@ -216,6 +216,48 @@ describe("createActivitiesRepo", () => {
     expect(fake.rows("activity_streams").at(-1)?.storage_path).toBe(`${ME}/${restored.activity.id}/stream.json`);
   });
 
+  it.each(["the recording and the clean-up fail", "the row is saved but the answer is lost"])("a second undo saves the run once: %s", async (failure) => {
+    const fake = fakeSupabase({ userId: ME });
+    let armed = false;
+    let down = false;
+    const client = new Proxy(fake.client, {
+      get(target, key, receiver) {
+        if (key !== "from") return Reflect.get(target, key, receiver);
+        return (table: string) => {
+          if (down) throw new Error("Failed to fetch");
+          const query = target.from(table as "activities");
+          if (!armed || table !== "activities") return query;
+          return new Proxy(query, {
+            get(q, method) {
+              const value: unknown = Reflect.get(q, method);
+              if (method !== "insert" || typeof value !== "function") return typeof value === "function" ? value.bind(q) : value;
+              return (row: never) => {
+                down = true;
+                if (failure.startsWith("the recording")) return q.insert(row);
+                return { select: () => ({ single: async () => (await q.insert(row).select("*").single(), Promise.reject(new Error("Failed to fetch"))) }) };
+              };
+            },
+          });
+        };
+      },
+    });
+    const repo = createActivitiesRepo(withRemote(memoryStore(), supabaseRemote(client)));
+    const data = prepareImport(parsed("2026-11-01T06:00:00.000Z"));
+    const { activity: other } = await repo.addImported(data);
+    const { activity } = await repo.addImported(data);
+    const stream = await repo.getStream(activity.id);
+    await repo.remove(activity.id);
+    armed = true;
+    await expect(repo.restore(activity, stream)).rejects.toThrow();
+    expect(fake.rows("activities")).toHaveLength(2);
+    armed = false;
+    down = false;
+    const { activity: restored } = await repo.restore(activity, stream);
+    expect((await repo.list()).map((a) => a.id).sort()).toEqual([other.id, restored.id].sort());
+    expect(await repo.getStream(other.id)).not.toBeNull();
+    expect(await repo.getStream(restored.id)).not.toBeNull();
+  });
+
   it("cofnięcie usunięcia ręcznego wpisu (bez strumienia)", async () => {
     const { repo } = setup();
     const manual = await repo.addManual({ started_at: "2026-11-03T06:00:00.000Z", local_date: "2026-11-03", distance_m: 5000, duration_s: 1500 });
