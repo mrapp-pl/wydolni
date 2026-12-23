@@ -7,7 +7,7 @@ import { weekdayShort } from "@/components/plan/format";
 import { Card } from "@/components/ui/Card";
 import { SkeletonBlock } from "@/components/ui/Skeleton";
 import { dayAriaLabel, dayHref } from "./WeekView";
-import { useWeekViewModel, type WeekRows } from "./weekViewModel";
+import { useWeekViewModel } from "./weekViewModel";
 
 type Mark = "done" | "missed" | "planned" | "none";
 
@@ -23,11 +23,10 @@ const MARK_TEXT: Record<Mark, string> = { done: "✓", missed: "✗", planned: "
 
 /**
  * Compact seven-day strip: planned vs done vs meals logged, one tap opens the day. Hidden when the week is empty.
- * `rows` = the week a screen has already loaded (Today); without it the strip reads the week itself and keeps its
- * place meanwhile, so the cards below do not jump.
+ * Keeps its place while the week loads, so the cards below do not jump.
  */
-export function WeekStrip({ rows }: { rows?: WeekRows }) {
-  const { view, error } = useWeekViewModel(rows);
+export function WeekStrip() {
+  const { view, error } = useWeekViewModel();
   if (!view && !error) {
     return (
       <Card className="flex flex-col gap-2" aria-hidden="true">

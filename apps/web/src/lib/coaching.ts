@@ -16,21 +16,31 @@ const coachesAnyone = accountFact(browserClient, hasActiveAthletes);
 const programFromCoach = accountFact(browserClient, hasProgramFromCoach);
 const planCoach = accountFact(browserClient, hasPlanCoach);
 
-function useFact(check: () => Promise<boolean>): boolean {
-  const [on, setOn] = useState(false);
+/** null = not answered yet. */
+function useFactOrPending(check: () => Promise<boolean>): boolean | null {
+  const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => {
     let alive = true;
     void check().then(
       (result) => {
         if (alive) setOn(result);
       },
-      () => undefined,
+      () => {
+        if (alive) setOn(false);
+      },
     );
     return () => {
       alive = false;
     };
   }, [check]);
   return on;
+}
+
+const useFact = (check: () => Promise<boolean>): boolean => useFactOrPending(check) === true;
+
+/** Like `useCoachesAnyone`, but null until the answer is known: for a screen that must not swap its content under the user. */
+export function useCoachesAnyoneOrPending(): boolean | null {
+  return useFactOrPending(coachesAnyone);
 }
 
 /** True when the signed-in account has at least one active link as coach (false without an account). */
