@@ -59,4 +59,12 @@ describe("ImportPicker (#2190)", () => {
     await act(async () => button(host, "Przejdź do karty „Import z Garmin”").click());
     expect(document.activeElement?.id).toBe("garmin-import-title");
   });
+
+  it("before the health-data consent the button leads to the consent card in place of the import", async () => {
+    const host = await mount();
+    document.getElementById("garmin-import-title")!.closest("section")!.outerHTML = '<div id="health-imports"><section><h2 id="gate">Dane o zdrowiu</h2></section></div>';
+    await act(async () => button(host, "Garmin").click());
+    await act(async () => button(host, "Przejdź do karty „Import z Garmin”").click());
+    expect(document.activeElement?.id).toBe("gate");
+  });
 });

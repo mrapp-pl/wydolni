@@ -29,9 +29,12 @@ export const importTarget = (source: ImportSource): Target => SOURCE_TARGET[sour
 
 const HIGHLIGHT = ["outline", "outline-2", "outline-offset-2", "outline-accent"];
 
-/** Scrolls to the card that owns the heading, moves focus to the heading and outlines the card for two seconds. */
+/**
+ * Scrolls to the card that owns the heading, moves focus to the heading and outlines the card for two seconds. Before the
+ * health-data consent the import cards are not there yet: then it leads to the consent card in their place.
+ */
 function showCard(headingId: string): void {
-  const heading = document.getElementById(headingId);
+  const heading = document.getElementById(headingId) ?? document.querySelector<HTMLElement>("#health-imports h2");
   if (!heading) return;
   const card = heading.closest("section") ?? heading;
   if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");

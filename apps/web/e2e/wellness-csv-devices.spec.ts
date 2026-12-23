@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { grantHealthConsent } from "./fixtures/consent";
 
 // Body-data CSV import recognises device exports (#2105): an Oura file shows "Rozpoznany plik: Oura" and the skipped
 // columns before anything is saved. Screenshots (light, dark, 390 px) go to test-results/wellness/ with SHOTS=1.
@@ -15,6 +16,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/app/polaczenia");
+    await grantHealthConsent(page);
     await page.getByTestId("wellness-csv-input").setInputFiles({ name: "oura.csv", mimeType: "text/csv", buffer: Buffer.from(OURA) });
     const note = page.getByTestId("wellness-csv-source");
     await expect(note).toContainText("Rozpoznany plik: Oura.");
@@ -46,6 +48,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/app/polaczenia");
+    await grantHealthConsent(page);
     await page.getByTestId("wellness-csv-input").setInputFiles({ name: "fitbit.csv", mimeType: "text/csv", buffer: Buffer.from(FITBIT) });
     await expect(page.getByTestId("wellness-csv-source")).toContainText("Rozpoznany plik: Fitbit.");
     const unit = page.getByLabel("Jednostka wagi w pliku");
