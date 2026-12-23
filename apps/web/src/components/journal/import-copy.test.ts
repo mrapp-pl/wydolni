@@ -7,6 +7,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 describe("import z pliku — teksty na dotyku", () => {
   it("nie każe przeciągać i wyjaśnia, skąd wziąć plik", () => {
     expect(t("journal.import.drop")).not.toMatch(/przeci/i);
+    expect(t("journal.import.drop")).toMatch(/ZIP/);
     expect(t("journal.import.hint")).toMatch(/aplikacji zegarka/);
   });
 

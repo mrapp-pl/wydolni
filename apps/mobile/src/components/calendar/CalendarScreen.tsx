@@ -31,8 +31,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
-import { isModuleOn } from "@wydolni/core/app-modules";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { cellLabel, dayLines } from "./calendarText";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -46,7 +45,7 @@ function useMonth(month: string, health: boolean | null, today: string) {
   const [version, setVersion] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
-  const strengthOn = isModuleOn(useModules().modules, "strength");
+  const strengthOn = useStrengthOn().on;
   // Reload whenever the tab gets focus again (a meal may have been logged on another tab).
   useFocusEffect(useCallback(() => setVersion((v) => v + 1), []));
   useEffect(() => {

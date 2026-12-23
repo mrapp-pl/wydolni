@@ -13,7 +13,7 @@ import { Icon } from "@/components/ui/Icon";
 import { getStore } from "@/lib/data";
 import { formatKm } from "@wydolni/core/plan-week";
 import { suggestPlannedSession } from "@wydolni/core/plan-match";
-import { planDayHeadline, planDayKm } from "@wydolni/data/plan";
+import { planDayKm, planDayName } from "@wydolni/data/plan";
 import { repos } from "@/components/plan/data";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { ShoeSelect } from "./controls";
@@ -58,8 +58,7 @@ async function findPlanMatch(activity: { id: string; local_date: string; distanc
     const hit = suggestPlannedSession({ date: activity.local_date, distanceKm: (activity.distance_m ?? 0) / 1000 }, rows.map(toAdaptDay));
     const row = hit ? rows.find((r) => r.id === hit.id) : undefined;
     if (!row) return null;
-    const head = planDayHeadline(row);
-    return { rowId: row.id, what: row.title?.trim() || head.catalog?.name || `${formatKm(planDayKm(row))} km`, state: "ask" };
+    return { rowId: row.id, what: planDayName(row) || `${formatKm(planDayKm(row))} km`, state: "ask" };
   } catch {
     return null;
   }
@@ -151,6 +150,7 @@ function ImportSummary({ batch, undone }: { batch: BatchResult; undone: number |
             duplicates: String(batch.duplicates),
             unreadable: String(batch.unreadable.length),
           }) + ".",
+          batch.duplicates > 0 ? t("journal.import.batch.duplicatesNote") : null,
           batch.rated > 0 ? tp("journal.import.batch.rated", batch.rated) : null,
           batch.filled.length > 0 ? tp("journal.import.batch.filled", batch.filled.length) : null,
           batch.completed.length > 0 ? tp("journal.import.batch.completed", batch.completed.length) : null,
