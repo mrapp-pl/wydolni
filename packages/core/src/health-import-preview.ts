@@ -4,7 +4,7 @@
 import { type AppleHealthParseResult, type AppleHealthSkipReason } from "./apple-health-parser";
 import { type FitbitSkip, type FitbitTakeoutFiles, groupFitbitFiles, parseFitbitTakeout } from "./fitbit-takeout";
 import { type GarminSkip, type GarminSkipReason, type GarminWellnessFiles, parseGarminWellnessExport } from "./garmin-wellness";
-import { type HealthRecord, type ImportedWellnessRow, type RejectReason, mapHealthRecords } from "./health-import";
+import { type HealthRecord, type ImportedWellnessRow, type RatingKind, type RejectReason, mapHealthRecords } from "./health-import";
 import { type WellnessRow } from "./wellness";
 
 export type GarminFileKind = "sleep" | "summaries" | "hrv" | "biometrics";
@@ -34,8 +34,8 @@ export function groupGarminFiles(files: ReadonlyArray<{ name: string; json: unkn
   return { grouped, unrecognized };
 }
 
-export type PreviewField = "weight_kg" | "sleep_minutes" | "resting_hr" | "hrv_ms" | "steps";
-const FIELDS: PreviewField[] = ["weight_kg", "sleep_minutes", "resting_hr", "hrv_ms", "steps"];
+export type PreviewField = "weight_kg" | "sleep_minutes" | "resting_hr" | "hrv_ms" | "steps" | RatingKind;
+const FIELDS: PreviewField[] = ["weight_kg", "sleep_minutes", "resting_hr", "hrv_ms", "steps", "readiness", "mood", "energy"];
 
 export interface PreviewOverwrite {
   day: string;
@@ -65,6 +65,9 @@ const KIND_FIELD: Partial<Record<HealthRecord["kind"], PreviewField>> = {
   resting_hr: "resting_hr",
   hrv: "hrv_ms",
   steps: "steps",
+  readiness: "readiness",
+  mood: "mood",
+  energy: "energy",
 };
 /** Plik Garmin → pomiar, którego wartość sprawdzamy zakresem (w `summaries` tylko tętno spoczynkowe). */
 const GARMIN_FILE_FIELD: Record<GarminSkip["file"], PreviewField> = { sleep: "sleep_minutes", hrv: "hrv_ms", summaries: "resting_hr", biometrics: "weight_kg" };
@@ -80,7 +83,7 @@ export function buildHealthImportPreview(
   const mapped = mapHealthRecords(records);
   const rows = [...mapped.wellness].sort((a, b) => a.day.localeCompare(b.day));
   const byDay = new Map(existing.map((r) => [r.day, r]));
-  const fieldCounts: Record<PreviewField, number> = { weight_kg: 0, sleep_minutes: 0, resting_hr: 0, hrv_ms: 0, steps: 0 };
+  const fieldCounts = Object.fromEntries(FIELDS.map((f) => [f, 0])) as Record<PreviewField, number>;
   const overwrites: PreviewOverwrite[] = [];
   let newDays = 0;
   for (const row of rows) {
@@ -158,6 +161,11 @@ export function previewGarminTexts(files: ReadonlyArray<{ name: string; text: st
   }
   const { grouped, unrecognized } = groupGarminFiles(parsed);
   return { preview: previewGarminWellness(grouped, existing), unreadable, unrecognized };
+}
+
+/** Measurements found in the file with the number of days, in a fixed order — exactly what `wellnessValuesFromRow` will save. */
+export function previewedFields(preview: Pick<HealthImportPreview, "fieldCounts">): Array<{ field: PreviewField; days: number }> {
+  return FIELDS.filter((f) => preview.fieldCounts[f] > 0).map((field) => ({ field, days: preview.fieldCounts[field] }));
 }
 
 /** Only the fields present in an imported row, ready for the wellness repo (never writes `null` over an existing value). */
