@@ -212,7 +212,7 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
   const activities = localCollection<ActivityRow & { catalog_unit_code?: string | null }>(store, "activities", options);
 
   async function listRange(from: string, to: string): Promise<PlanDayRow[]> {
-    return (await days.list((d) => d.user_id === LOCAL_USER_ID && d.day >= from && d.day <= to)).sort(byDay);
+    return (await days.listBetween("day", from, to, (d) => d.user_id === LOCAL_USER_ID)).sort(byDay);
   }
 
   return {
@@ -238,7 +238,10 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
      * (each write is guarded), so then a part of the proposal can be saved — but nobody's work is overwritten.
      */
     async applyPatches(items: readonly { row: PlanDayRow; patch: RowPatch<PlanDayRow> }[]): Promise<void> {
-      const now = new Map((await days.list()).map((d) => [d.id, d.updated_at ?? null]));
+      if (items.length === 0) return;
+      // Only the days of the proposal: a row that has left them meanwhile is missing here, which also means "changed".
+      const dates = items.map(({ row }) => row.day).sort();
+      const now = new Map((await days.listBetween("day", dates[0]!, dates[dates.length - 1]!)).map((d) => [d.id, d.updated_at ?? null]));
       const seen = new Map(items.map(({ row }) => [row.id, row.updated_at ?? null]));
       for (const [id, version] of seen) if (!now.has(id) || now.get(id) !== version) throw new RowChangedError("plan_days");
       for (const { row, patch } of items) {
@@ -293,9 +296,7 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
 
     /** Biegi z dziennika w okresie, zsumowane po dniu (plan vs wykonanie). Brak dziennika = pusta lista. */
     async executed(from: string, to: string): Promise<ExecutedDay[]> {
-      const rows = await activities.list(
-        (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && RUN_SPORTS.has(a.sport),
-      );
+      const rows = await activities.listBetween("local_date", from, to, (a) => a.user_id === LOCAL_USER_ID && RUN_SPORTS.has(a.sport));
       const map = new Map<string, ExecutedDay>();
       for (const a of rows) {
         const e = map.get(a.local_date) ?? { date: a.local_date, distanceKm: 0, durationS: 0, count: 0 };

@@ -50,7 +50,7 @@ function WeekTotals({ week }: { week: { distanceM: number; durationS: number; co
   const base = `${weekTotal(week)} · ${tp("journal.workouts", week.count)}`;
   return (
     <AppText variant="caption" tone="muted" accessibilityLabel={climb ? `${base} · ${climb.spoken}` : undefined}>
-      {climb ? `${base} · ${climb.text}` : base}
+      {climb ? `${base}\u00a0· ${climb.text}` : base}
     </AppText>
   );
 }

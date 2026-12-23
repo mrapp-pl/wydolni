@@ -63,7 +63,8 @@ export const plNutrition = {
     emptyAction: "Dodaj posiłek na dziś",
     weekSummary: "Zapisane dni w tygodniu: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
     /** Only today is logged so far: no closed day to average or to compare with the target. */
-    summaryToday: "Na razie zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
+    summaryToday: "W tym miesiącu zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
+    weekSummaryToday: "W tym tygodniu zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
     weekSessions: "Zaplanowane treningi: {count}.",
     keyDay: { met: "dzień kluczowy: węglowodany w zalecanym zakresie", low: "dzień kluczowy: węglowodany poniżej zalecanego zakresu" },
     keyDayMark: { met: "W✓", low: "W↓" },
@@ -145,7 +146,7 @@ export const plNutrition = {
     hintCarbs: "węglowodanów",
     hintProtein: "białka",
     unknown: "brak danych",
-    dismiss: "Ukryj na dziś",
+    dismiss: "Ukryj",
   },
   target: {
     title: "Bilans dnia",
@@ -538,6 +539,7 @@ export const plNutrition = {
     note: "Dane z bazy tworzonej przez społeczność — mogą zawierać błędy. Sprawdź z etykietą.",
   },
   foods: {
+    removeConfirm: "Usunąć produkt „{name}”? Zapisane posiłki zostają bez zmian. Przepisy z tym produktem stracą ten składnik.",
     mobile: {
       hint: "Własne produkty z wartościami na 100 g. Pojawią się w wyszukiwarce i w „Jedz ponownie”.",
       add: "Dodaj własny produkt",
@@ -926,6 +928,7 @@ export const plNutrition = {
   recipes: {
     title: "Przepisy (wartości na porcję)",
     empty: "Brak przepisów.",
+    removeConfirm: "Usunąć przepis „{name}”? Zapisane posiłki zostają bez zmian.",
     add: "Ułóż przepis",
     name: "Nazwa przepisu",
     servings: "Liczba porcji",
