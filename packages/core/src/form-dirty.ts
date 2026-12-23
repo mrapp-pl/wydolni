@@ -10,3 +10,11 @@ export function isFormDirty(initial: Readonly<Record<string, string>>, current: 
   }
   return false;
 }
+
+/**
+ * Fields show rounded numbers. While the text is still the one the form opened with, the exact stored number is kept
+ * (0,35 g shown as "0,4" must not become 0,4 because the name was corrected); a changed text gives the typed number.
+ */
+export function editedNumber(text: string, shown: string, typed: number | null, stored: number | null | undefined): number | null {
+  return text === shown ? (stored ?? null) : typed;
+}
