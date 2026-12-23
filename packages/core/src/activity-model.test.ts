@@ -13,6 +13,7 @@ import {
   routeEndpoints,
   sliceWeeks,
   summarizeActivity,
+  startIsLater,
   warsawDateTimeToIso,
   warsawLocalDate,
   warsawLocalTime,
@@ -225,5 +226,23 @@ describe("weekDistance", () => {
     expect(weekDistance([a("run", 12), a("strength", null)])).toEqual({ distanceM: 12000, runsOnly: false });
     expect(weekDistance([a("ride", 40), a("walk", 5)])).toEqual({ distanceM: 45000, runsOnly: false });
     expect(weekDistance([])).toEqual({ distanceM: 0, runsOnly: false });
+  });
+});
+
+describe("startIsLater", () => {
+  const now = new Date("2026-12-23T16:45:00Z"); // 17:45 in Warsaw
+  it("is a start that has not come on either clock", () => {
+    expect(startIsLater("2026-12-23", "18:00", now, 60)).toBe(true);
+    expect(startIsLater("2026-12-23", "17:45", now, 60)).toBe(false);
+    expect(startIsLater("2026-12-22", "18:00", now, 60)).toBe(false);
+  });
+  it("not a start that has passed for a runner east of Poland, nor in Poland for one further west", () => {
+    expect(startIsLater("2026-12-23", "18:00", now, 120)).toBe(false); // 18:45 in Athens
+    expect(startIsLater("2026-12-23", "17:30", now, 0)).toBe(false); // 16:45 in London
+    expect(startIsLater("2026-12-23", "19:00", now, 120)).toBe(true);
+  });
+  it("says nothing about an empty or unreadable time", () => {
+    expect(startIsLater("2026-12-23", "", now, 60)).toBe(false);
+    expect(startIsLater("", "18:00", now, 60)).toBe(false);
   });
 });

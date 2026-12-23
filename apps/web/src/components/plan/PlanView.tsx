@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useMarkPlanSeen } from "@/lib/coach-news";
 import { usePinnedFlag } from "./usePinnedFlag";
 import { addDays, addMonths, linkedDay, monthGrid, startOfWeek, weekDates } from "@wydolni/core/calendar";
 import { getUnit } from "@wydolni/core/catalog";
@@ -95,6 +96,7 @@ export function PlanView() {
     return { athlete, races, days, executed, from, to, hasAnyPlan };
   }, `${view}:${anchor ?? ""}`);
 
+  useMarkPlanSeen();
   const [exportNote, setExportNote] = useState<string | null>(null);
   // Tools first only for someone without any plan; decided once per visit so the panels never jump (#1207 review).
   const toolsFirst = usePinnedFlag(data ? !data.hasAnyPlan : null);

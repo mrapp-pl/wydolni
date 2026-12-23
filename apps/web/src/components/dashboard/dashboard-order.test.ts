@@ -17,8 +17,10 @@ describe("Today order (#2316)", () => {
   it("session, readiness, plan proposals, food, first steps, folded rest", () => {
     const order = [
       "{header}",
+      "{coachFirst ? newsCards : null}",
       "<TodayCard",
       "strengthCard",
+      "{coachFirst ? null : newsCards}",
       "{readinessCard}",
       "<BreakReturnCard",
       "<MissedCard",
@@ -35,7 +37,7 @@ describe("Today order (#2316)", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it("nothing but the header stands above today's session", () => {
+  it("nothing but the header stands above today's session (a coach without a plan starts with the athletes)", () => {
     expect(body.slice(0, at("<TodayCard")).match(/<[A-Z]\w+/g) ?? []).toEqual([]);
   });
 });

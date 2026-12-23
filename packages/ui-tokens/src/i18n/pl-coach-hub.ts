@@ -18,6 +18,25 @@ export const plCoachHub = {
     open: "Otwórz",
     openLabel: "Otwórz: {name}",
   },
+  /** What waits for each side of the link: badges on the list and the two cards on "Dziś" (only when something is new). */
+  news: {
+    fromCoach: "Od trenera",
+    plan: {
+      one: "Zmiana w planie: {when}",
+      few: "Zmiany w planie, {count} dni: {when}",
+      many: "Zmiany w planie, {count} dni: {when}",
+      other: "Zmiany w planie, {count} dnia: {when}",
+    },
+    comment: "{comments}: {title}, {day}",
+    moreComments: "Komentarze do kolejnych treningów w dzienniku: {count}",
+    replies: { one: "{count} nowa odpowiedź na siłowni", few: "{count} nowe odpowiedzi na siłowni", many: "{count} nowych odpowiedzi na siłowni", other: "{count} nowej odpowiedzi na siłowni" },
+    read: "Oznacz jako przeczytane",
+    athletes: "Nowe u podopiecznych",
+    nothing: "Nic nowego.",
+    all: "Zobacz podopiecznych",
+    workouts: { one: "{count} nowy trening", few: "{count} nowe treningi", many: "{count} nowych treningów", other: "{count} nowego treningu" },
+    planNotes: { one: "{count} nowa notatka w planie", few: "{count} nowe notatki w planie", many: "{count} nowych notatek w planie", other: "{count} nowej notatki w planie" },
+  },
   section: {
     activities: "Treningi",
     analysis: "Analizy",

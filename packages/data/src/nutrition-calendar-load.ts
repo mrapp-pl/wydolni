@@ -77,6 +77,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
         week: {
           nutritionDays: nutritionDays.filter((d) => weekDates(day).includes(d.day)),
           planDays: planDays ? planDays.filter((p) => weekDates(day).includes(p.day)) : null,
+          activities, // hard runs without a plan move the deficit, as on the day card
         },
       });
       const wellnessDay = wellness.find((w) => w.day === day);
