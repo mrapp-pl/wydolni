@@ -142,3 +142,10 @@ describe("weekTableCsv (#2178)", () => {
     expect(weekLoadExportRows(shown, [], [strava], TODAY)).toEqual([]);
   });
 });
+
+describe("open day", () => {
+  it("today's half-logged calories do not lower the current week", () => {
+    const days = [0, 1, 2, 3].map((i) => ({ day: addDays("2026-12-10", -i), weightKg: null, intakeKcal: i === 0 ? 400 : 2400 }));
+    expect(weekLoadVsIntake(days, [], "2026-12-10").at(-1)).toMatchObject({ avgKcal: 2400, kcalDays: 3 });
+  });
+});

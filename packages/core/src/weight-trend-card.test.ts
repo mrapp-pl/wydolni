@@ -114,3 +114,12 @@ describe("weightTrendCard — messy logs", () => {
     expect(c.energy).toBeNull();
   });
 });
+
+describe("open day", () => {
+  it("a breakfast logged this morning does not lower the energy need", () => {
+    const all = days(28, (i) => 82 - i * 0.05);
+    const morning = all.map((d) => (d.day === TODAY ? { ...d, intakeKcal: 300 } : d));
+    const closed = all.map((d) => (d.day === TODAY ? { ...d, intakeKcal: null } : d));
+    expect(weightTrendCard({ days: morning, today: TODAY }).energy).toEqual(weightTrendCard({ days: closed, today: TODAY }).energy);
+  });
+});

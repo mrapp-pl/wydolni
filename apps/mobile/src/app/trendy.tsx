@@ -175,7 +175,7 @@ function TrendsScreen() {
     tdeePicture.missing.intakeDays > 0 ? tp("goals.weight.missingIntake", tdeePicture.missing.intakeDays) : null,
     tdeePicture.missing.spanDays > 0 ? tp("goals.weight.missingSpan", tdeePicture.missing.spanDays) : null,
   ].filter((x): x is string => x !== null);
-  const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
+  const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula, today });
   // Weight, sleep and the rest of the wellness part need at least one entry in the chosen range. A runner who only
   // imported runs still gets the running part.
   const { running: runningOn, nutrition: nutritionOn } = weekLoadColumns(modules);
@@ -213,6 +213,7 @@ function TrendsScreen() {
   const months = deltasForModules(monthDeltas({ days, runs: runDays, today }), modules);
   const patterns = patternsForModules(patternsCard(days, runDays), modules);
   const records = show("monthRecords") ? monthRecords(data.monthRuns, today) : null;
+  const best = records?.longestIsPersonalBest ? records.current : null;
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
   const loadRows = show("weekLoadIntake") ? weekLoadVsIntake(days, runDays, today) : [];
@@ -300,12 +301,13 @@ function TrendsScreen() {
         <WeekLoadIntakeCard rows={loadRows} exportRows={weekLoadExportRows(loadRows, days, data.monthRuns, today)} today={today} loadedAt={updatedAt} strength={strengthWeeks} columns={{ running: runningOn, nutrition: nutritionOn }} />
         <WeekEffortCard rows={data.activities} today={today} />
         <LoadCard rows={data.activities} today={today} />
-        {months.length > 0 || data.monthLift ? (
+        {months.length > 0 || data.monthLift || best ? (
           <Card testID="month-deltas">
             <AppText variant="title">{t("goals.trends.month.title")}</AppText>
             {months.map((d) => (
               <AppText key={d.key}>• {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}</AppText>
             ))}
+            {best ? <AppText>• {t("goals.trends.month.best", { km: fmt(best.longestKm, 1), date: dayLabel(best.longestDate ?? today) })}</AppText> : null}
             {data.monthLift ? (
               <AppText testID="month-strength">
                 •{" "}
@@ -321,20 +323,6 @@ function TrendsScreen() {
             ) : null}
             <AppText variant="caption" tone="muted">
               {t("goals.trends.month.note")}
-            </AppText>
-          </Card>
-        ) : null}
-        {records ? (
-          <Card>
-            <AppText variant="title">{t("goals.trends.records.title")}</AppText>
-            <AppText>• {t("goals.trends.records.days", { current: records.current.trainingDays, previous: records.previous.trainingDays })}</AppText>
-            <AppText>• {t("goals.trends.records.km", { current: fmt(records.current.distanceKm, 1), previous: fmt(records.previous.distanceKm, 1) })}</AppText>
-            <AppText>
-              • {t("goals.trends.records.longest", { km: fmt(records.current.longestKm, 1), date: records.current.longestDate ? dayLabel(records.current.longestDate) : "" })}
-              {records.longestIsPersonalBest ? ` ${t("goals.trends.records.best")}` : ""}
-            </AppText>
-            <AppText variant="caption" tone="muted">
-              {t("goals.trends.records.note")}
             </AppText>
           </Card>
         ) : null}

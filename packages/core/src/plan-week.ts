@@ -5,6 +5,7 @@ import { type Level, getUnit } from "./catalog";
 import { WORK_SPECS } from "./generator";
 import type { HrZone } from "./zones";
 import { type PaceZone, PACE_ZONES, zonePace } from "./paces";
+import { type PlanPaces, parsePlanPaces } from "./plan-paces";
 import { type Violation, type WeekKind, scaleReps, validateBlock } from "./rules";
 import { formatDuration, formatPace } from "./time";
 import { round1 } from "./round";
@@ -61,8 +62,9 @@ export function unitMainZone(unitCode: string | null | undefined): PaceZone | nu
   return unit.paceZones.find((z) => z !== "R") ?? null;
 }
 
-/** Limit tętna dnia: górna granica strefy głównej (null, gdy strefa bez górnej granicy lub brak stref). */
-export function dayHrLimit(unitCode: string | null | undefined, zones: HrZone[] | null | undefined): number | null {
+/** Limit tętna dnia: górna granica strefy głównej (null, gdy strefa bez górnej granicy lub brak stref). Długi bieg z odcinkami w tempie nie ma jednego limitu. */
+export function dayHrLimit(unitCode: string | null | undefined, zones: HrZone[] | null | undefined, intensity?: string | null): number | null {
+  if (isFittedDay(intensity) && getUnit(unitCode ?? "")?.insert) return null;
   const zone = unitMainZone(unitCode);
   if (!zone || zone === "R" || !zones) return null;
   return zones.find((z) => z.code === zone)?.max ?? null;
@@ -71,17 +73,20 @@ export function dayHrLimit(unitCode: string | null | undefined, zones: HrZone[] 
 /**
  * Szacowany czas treningu w sekundach: km pracy po środku widełek tempa swojej strefy, reszta dystansu
  * (rozgrzewka, trucht, schłodzenie) w tempie spokojnym — E, a dla długiego wybiegania L.
- * null = brak T10K w profilu albo brak dystansu (wtedy nie zgadujemy).
+ * null = brak T10K w profilu albo brak dystansu (wtedy nie zgadujemy). `paces` = tempa zapisane przy dniu; mają pierwszeństwo.
  */
 export function estimateDayDurationS(
   distanceKm: number,
   work: WorkKm,
   t10k: number | null | undefined,
   unitCode?: string | null,
+  paces?: PlanPaces | null,
 ): number | null {
-  if (!t10k || !(t10k > 0) || !(distanceKm > 0)) return null;
+  const base = t10k && t10k > 0 ? t10k : null;
+  const easy = paces?.L ?? paces?.E;
+  if ((base === null && !easy) || !(distanceKm > 0)) return null;
   const mid = (zone: PaceZone) => {
-    const pace = zonePace(t10k, zone);
+    const pace = paces?.[zone] ?? ((zone === "E" || zone === "L") && easy ? easy : base !== null ? zonePace(base, zone) : easy!);
     return (pace.fast + pace.slow) / 2;
   };
   let workKm = 0;
@@ -107,7 +112,12 @@ export interface StoredPlanDay {
   kind: "run" | "race";
   /** faza z planu (R = tydzień regeneracyjny, T = taper) */
   phase?: "B" | "B+" | "S" | "T" | "R" | null;
+  /** from a level-based plan (`isFittedDay`): its sessions were sized for this runner, not for level A, B or C */
+  fitted?: boolean;
 }
+
+/** Was the day made by the level-based plan? Such days keep their own paces in the `intensity` text. */
+export const isFittedDay = (intensity: string | null | undefined): boolean => parsePlanPaces(intensity) !== null;
 
 function weekKindOf(days: StoredPlanDay[]): WeekKind {
   if (days.some((d) => d.kind === "race")) return "race";
@@ -119,7 +129,15 @@ function weekKindOf(days: StoredPlanDay[]): WeekKind {
 const toSession = (d: StoredPlanDay) =>
   d.kind === "race"
     ? { date: d.date, distanceKm: d.distanceKm, quality: false, long: false }
-    : { date: d.date, ...(d.unit ? { unit: d.unit } : {}), distanceKm: d.distanceKm, workKm: d.work };
+    : { date: d.date, ...(d.unit ? { unit: d.unit } : {}), distanceKm: d.distanceKm, workKm: d.work, ...(d.fitted ? { fitted: true } : {}) };
+
+/** Race-specific phase of a stored week (it allows a bit more race pace): "S" or "T" when any of its days is in it. */
+const weekPhaseOf = (days: StoredPlanDay[]) => (["S", "T"] as const).find((p) => days.some((d) => d.phase === p));
+
+function toWeek(days: StoredPlanDay[]) {
+  const phase = weekPhaseOf(days);
+  return { kind: weekKindOf(days), ...(phase ? { phase } : {}), sessions: days.map(toSession) };
+}
 
 /**
  * Naruszenia reguł dla tygodnia z planu, z uwzględnieniem poprzedniego tygodnia
@@ -128,8 +146,8 @@ const toSession = (d: StoredPlanDay) =>
 export function planWeekViolations(current: StoredPlanDay[], previous: StoredPlanDay[] = [], level?: Level): Violation[] {
   if (current.length === 0) return [];
   const weeks = [
-    ...(previous.length > 0 ? [{ kind: weekKindOf(previous), sessions: previous.map(toSession) }] : []),
-    { kind: weekKindOf(current), sessions: current.map(toSession) },
+    ...(previous.length > 0 ? [toWeek(previous)] : []),
+    toWeek(current),
   ];
   const n = weeks.length;
   return validateBlock(weeks, level ? { level } : {}).filter((v) => v.week === n && v.code !== "SPECIFIC_TOO_MANY");

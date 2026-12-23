@@ -4,7 +4,7 @@
 import { getUnit, UNIT_CATEGORIES, type Level } from "@wydolni/core/catalog";
 import type { AdaptChange } from "@wydolni/core/plan-adapt";
 import type { PlanDayEntry } from "@wydolni/core/meals";
-import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm } from "@wydolni/core/plan-week";
+import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm, isFittedDay } from "@wydolni/core/plan-week";
 import type { HrZone } from "@wydolni/core/zones";
 import { readWorkoutAmount, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
 import type { Tables } from "@wydolni/db";
@@ -329,7 +329,7 @@ export type PlanRepo = ReturnType<typeof createPlanRepo>;
 export const planDayKm = (row: Pick<PlanDayRow, "planned_distance_m">) => (row.planned_distance_m ?? 0) / 1000;
 
 /** `description` is optional for callers that read fewer columns; without it the catalog name is shown as it is. */
-type PlanDayHeadlineRow = Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m"> & Partial<Pick<PlanDayRow, "description">>;
+type PlanDayHeadlineRow = Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m"> & Partial<Pick<PlanDayRow, "description" | "intensity">>;
 
 /** Co pokazać na karcie dnia: zadanie na dziś jako główny tekst, katalog tylko jako mała etykieta. */
 export interface PlanDayHeadline {
@@ -343,11 +343,12 @@ export interface PlanDayHeadline {
 
 /**
  * The day's own description, written by a person (usually the coach): "6×1 km po 4:05, przerwa 2 min". null when there
- * is none or it is the catalog's text of the unit (the generator's text ends with it).
+ * is none or it was generated: the catalog's text of the unit (the generator's text ends with it) or a day of a
+ * level-based plan.
  */
-export function planDayOwnText(row: Pick<PlanDayRow, "race_id" | "catalog_unit_id"> & Partial<Pick<PlanDayRow, "description">>): string | null {
+export function planDayOwnText(row: Pick<PlanDayRow, "race_id" | "catalog_unit_id"> & Partial<Pick<PlanDayRow, "description" | "intensity">>): string | null {
   const text = row.description?.trim();
-  if (!text || row.race_id !== null) return null;
+  if (!text || row.race_id !== null || isFittedDay(row.intensity)) return null;
   const code = catalogCodeFromId(row.catalog_unit_id);
   const unit = code ? getUnit(code) : undefined;
   return unit && text.endsWith(unit.description) ? null : text;
@@ -356,7 +357,8 @@ export function planDayOwnText(row: Pick<PlanDayRow, "race_id" | "catalog_unit_i
 /**
  * Nagłówek karty dnia planu (web i mobile, także „Dziś”). Nie zestawia obok siebie skalowanego tytułu i nazwy
  * z katalogu („D1 11 km spokojnie” + „Wybieganie 16–18 km”): główny tekst to rozpiska na dziś, a nazwa katalogu
- * idzie do etykiety. Dzień dodany ręcznie (tytuł = nazwa jednostki) dostaje jako tekst same km.
+ * idzie do etykiety. Dzień z planu dopasowanego do poziomu ma własną rozpiskę, więc nazwy z katalogu („22 km z 8 km
+ * @THM” przy 17 km z 3×2 km) nie pokazujemy wcale. Dzień dodany ręcznie (tytuł = nazwa jednostki) dostaje jako tekst same km.
  * With its own description (`planDayOwnText`) a unit named after numbers ("5×2 km") shows its category ("Próg"):
  * the numbers in the description are the valid ones.
  */
@@ -374,7 +376,7 @@ export function planDayHeadline(
   const scaled = title !== null && title !== unit?.name;
   const unitName = unit && /\d/.test(unit.name) && planDayOwnText(row) !== null ? UNIT_CATEGORIES[unit.category].name : unit?.name;
   const text = scaled ? title : km > 0 ? kmText : (unitName ?? code ?? "");
-  const catalog = code ? { code, name: unitName && unitName !== text ? unitName : null, slug: code.toLowerCase() } : null;
+  const catalog = code ? { code, name: unitName && unitName !== text && !isFittedDay(row.intensity) ? unitName : null, slug: code.toLowerCase() } : null;
   return { ...withKm(text), catalog };
 }
 

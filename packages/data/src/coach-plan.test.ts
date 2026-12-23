@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getUnit } from "@wydolni/core/catalog";
 import { addCoachPlanDay, coachWorkoutOf, coachWorkoutPatch, removeCoachPlanDay, updateCoachPlanDay } from "./coach-plan";
-import { newPlanDay, workoutFields, type PlanDayRow, type WorkoutAthlete } from "./plan";
+import { newPlanDay, planDayOwnText, workoutFields, type PlanDayRow, type WorkoutAthlete } from "./plan";
 import type { WydolniClient } from "./supabase";
 
 const ATHLETE = "athlete-1";
@@ -71,6 +71,16 @@ describe("coachWorkoutPatch", () => {
     const withOwn = day({ description: "3×2 km" });
     expect(coachWorkoutOf(withOwn).description).toBe("3×2 km");
     expect(coachWorkoutPatch({ ...coachWorkoutOf(withOwn), description: "" }, withOwn, [withOwn], athlete, minutes)).toEqual({ description: getUnit("E1")!.description });
+  });
+
+  it("a day of a level-based plan: its generated text is not the coach's; the coach's words end its own paces", () => {
+    const row = day({ title: "5×1 km", description: "Rozgrzewka ok. 2 km, 5×1 km, przerwa 1:30.", intensity: "T10K 5 km @4:30 · L @5:40–6:10" });
+    expect(planDayOwnText(row)).toBeNull();
+    expect(coachWorkoutOf(row).description).toBe("");
+    expect(coachWorkoutPatch(coachWorkoutOf(row), row, [row], athlete, minutes)).toEqual({});
+    const patch = coachWorkoutPatch({ ...coachWorkoutOf(row), description: "4×1 km luźniej" }, row, [row], athlete, minutes)!;
+    expect(patch).toEqual({ description: "4×1 km luźniej", intensity: "T10K 5 km" });
+    expect(planDayOwnText({ ...row, ...patch })).toBe("4×1 km luźniej");
   });
 
   it("an unreadable amount = null", () => {

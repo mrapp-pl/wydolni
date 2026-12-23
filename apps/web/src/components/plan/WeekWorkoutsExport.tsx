@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { parsePlanPaces } from "@wydolni/core/plan-paces";
 import { planWeekWorkouts, type WeekPlanDay } from "@wydolni/core/week-workouts-plan";
 import { writeZip } from "@wydolni/core/zip-store";
 import { catalogCodeFromId, planDayKm, planDayOwnText, type PlanDayRow } from "@wydolni/data/plan";
@@ -19,6 +20,8 @@ export function weekPlanDays(rows: readonly PlanDayRow[], athlete: Athlete): Wee
       isRace: isRaceDay(row),
       unitCode: skipped ? null : catalogCodeFromId(row.catalog_unit_id),
       title: skipped ? null : row.title,
+      description: skipped ? null : row.description,
+      paces: skipped ? null : parsePlanPaces(row.intensity),
       distanceKm: skipped ? 0 : planDayKm(row),
       t10k: athlete.zones.t10k,
       hrZones: athlete.zones.hr?.zones ?? null,

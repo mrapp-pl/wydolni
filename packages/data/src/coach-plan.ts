@@ -10,6 +10,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUnit } from "@wydolni/core/catalog";
+import { dropPlanPaces } from "@wydolni/core/plan-paces";
+import { isFittedDay } from "@wydolni/core/plan-week";
 import { COACH_DESCRIPTION_MAX_LENGTH, planSlot, sameWorkout, type WorkoutForm } from "@wydolni/core/workout-form";
 import { workoutFormFields, workoutFormOfRow, type PlanDayRow, type WorkoutAthlete } from "./plan";
 import { coachErrorResult } from "./strength-coach";
@@ -35,10 +37,10 @@ export interface CoachWorkout {
   description: string;
 }
 
-/** Plan day → the coach's form; the catalog text is left out, so choosing another unit brings its own description. */
+/** Plan day → the coach's form; generated text is left out, so choosing another unit brings its own description. */
 export function coachWorkoutOf(row: PlanDayRow): CoachWorkout {
   const workout = workoutFormOfRow(row);
-  const own = row.description !== null && row.description !== getUnit(workout.unit)?.description;
+  const own = row.description !== null && !isFittedDay(row.intensity) && row.description !== getUnit(workout.unit)?.description;
   return { workout, day: row.day, description: own ? row.description! : "" };
 }
 
@@ -65,6 +67,9 @@ export function coachWorkoutPatch(
   if (own !== "") {
     if (own !== row?.description) patch.description = own;
     else delete patch.description;
+    // A day of a level-based plan is read from its generated text; with the coach's words it is no longer such a day,
+    // so its own paces go and the words are shown to the athlete.
+    if (row && patch.intensity === undefined && isFittedDay(row.intensity)) patch.intensity = dropPlanPaces(row.intensity);
   } else if (before && before.description !== "") {
     patch.description = getUnit(workout.unit)?.description ?? null;
   }

@@ -2,7 +2,9 @@ import { Decoder, Stream } from "@garmin/fitsdk";
 import { describe, expect, it } from "vitest";
 import { parseFit } from "./activity-fit";
 import { ActivityParseError } from "./activity-model";
+import { generateLevelPlan } from "./level-plan";
 import { zonePace } from "./paces";
+import { formatPlanPaces, parsePlanPaces } from "./plan-paces";
 import { encodeWorkoutFit, workoutStepMesgs } from "./workout-fit";
 import { PACE_TOLERANCE_S, isValidWorkout, parseRecoveryTime, workoutFromPlanDay, workoutStepCount, type Workout } from "./workout";
 import { hrZonesFromHrmax } from "./zones";
@@ -135,5 +137,65 @@ describe("encodeWorkoutFit (serwer)", () => {
     const w = workoutFromPlanDay({ ...base, unitCode: "E1", title: "10 km easy", distanceKm: 10 })!;
     expect(() => parseFit(encodeWorkoutFit(w, { timeCreated: new Date() }))).toThrow(ActivityParseError);
     expect(workoutStepMesgs(w)).toHaveLength(1);
+  });
+});
+
+describe("days of a level-based plan (paces kept with the day)", () => {
+  const paces = { THM: { fast: 256, slow: 256 }, L: { fast: 313, slow: 356 }, E: { fast: 313, slow: 356 } };
+  const at = (over: Partial<Parameters<typeof workoutFromPlanDay>[0]>) =>
+    workoutFromPlanDay({ unitCode: "D6", title: "", distanceKm: 20, t10k: null, hrZones: null, level: "B", target: "pace", paces, ...over })!.steps;
+  const km = (steps: ReturnType<typeof at>): number =>
+    steps.reduce((sum, s) => {
+      if (s.kind === "repeat") return sum + s.count * km(s.steps);
+      return sum + (s.duration.type === "distance" ? s.duration.meters / 1000 : 0);
+    }, 0);
+
+  it("a long run with race-pace parts has the parts from the title and the whole distance", () => {
+    const steps = at({ title: "20 km, w tym 3×3 km", distanceKm: 20 });
+    expect(km(steps)).toBeCloseTo(20);
+    const repeat = steps.find((s) => s.kind === "repeat");
+    expect(repeat).toMatchObject({ count: 3 });
+    expect(repeat?.kind === "repeat" && repeat.steps[0]).toMatchObject({ duration: { type: "distance", meters: 3000 } });
+  });
+
+  it("a faster finish and an easy run keep the whole distance", () => {
+    expect(km(at({ title: "24 km, ostatnie 4 km w tempie progowym", distanceKm: 24 }))).toBeCloseTo(24);
+    expect(at({ unitCode: "E1", title: "8 km spokojnie", distanceKm: 8, paces: { E: paces.E } })).toHaveLength(1);
+  });
+
+  it("repetitions take the rest from the description", () => {
+    const steps = at({ unitCode: "P3", title: "5×1 km", distanceKm: 9, paces: { Q: { fast: 250, slow: 255 }, E: paces.E }, description: "5×1 km, przerwa 1:30 truchtu" });
+    const repeat = steps.find((s) => s.kind === "repeat");
+    expect(repeat?.kind === "repeat" && repeat.steps[1]).toMatchObject({ duration: { type: "time", seconds: 90 } });
+  });
+});
+
+describe("every day of generated level-based plans goes to the watch with its own numbers", () => {
+  const km = (steps: Workout["steps"]): number =>
+    steps.reduce((sum, s) => sum + (s.kind === "repeat" ? s.count * km(s.steps) : s.duration.type === "distance" ? s.duration.meters / 1000 : 0), 0);
+  const repeats = (steps: Workout["steps"]) => steps.flatMap((s) => (s.kind === "repeat" ? [s.count] : []));
+
+  it.each([
+    { distanceKm: 21.0975, targetSeconds: 7200, baseWeeklyKm: 30, daysPerWeek: 4 as const },
+    { distanceKm: 21.0975, targetSeconds: 4500, baseWeeklyKm: 85, daysPerWeek: 7 as const },
+    { distanceKm: 10, targetSeconds: 3000, baseWeeklyKm: 35, daysPerWeek: 5 as const },
+    { distanceKm: 5, targetSeconds: 975, baseWeeklyKm: 80, daysPerWeek: 6 as const },
+  ])("$distanceKm km in $targetSeconds s", ({ distanceKm, ...over }) => {
+    const plan = generateLevelPlan({ race: { date: "2027-03-07", distanceKm, name: "Start", priority: "A" }, today: "2026-11-27", ...over })!;
+    const wrong: string[] = [];
+    for (const d of plan.days) {
+      if (d.kind === "race") continue;
+      const w = workoutFromPlanDay({ unitCode: d.unit ?? null, title: d.title, description: d.description, distanceKm: d.distanceKm, paces: parsePlanPaces(formatPlanPaces(d.workKm, d.paces)), t10k: null, hrZones: null, level: "B", target: "pace" });
+      if (!w || !isValidWorkout(w)) {
+        wrong.push(`${d.unit} ${d.title}: no workout`);
+        continue;
+      }
+      const reps = /(\d+)×/.exec(d.title)?.[1];
+      if (reps && repeats(w.steps)[0] !== Number(reps)) wrong.push(`${d.unit} ${d.title}: ${repeats(w.steps)} repetitions`);
+      // jogging between repetitions is measured in minutes, so it is missing from the km (at most 0.4 km each)
+      const total = km(w.steps);
+      if (total > d.distanceKm + 0.6 || total < d.distanceKm - 1 - Number(reps ?? 0) * 0.4) wrong.push(`${d.unit} ${d.title} (${d.distanceKm} km): ${total} km`);
+    }
+    expect(wrong).toEqual([]);
   });
 });

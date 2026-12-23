@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { addDays, startOfWeek, weekDates } from "@wydolni/core/calendar";
 import { blockPeakKm, generateBlock, MIN_BASE_KM } from "@wydolni/core/generator";
 import { plannedMoveOptions } from "@wydolni/core/week-missed";
-import { dayHrLimit, formatKm, formatWorkKm, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumbers } from "@wydolni/core/plan-week";
+import { dayHrLimit, formatKm, formatWorkKm, isFittedDay, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumbers } from "@wydolni/core/plan-week";
 import { catalogCodeFromId, phaseFromDb, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import { raceKm, type RaceRow } from "@wydolni/data/races";
 import { space } from "@wydolni/ui-tokens";
@@ -40,6 +40,7 @@ const stored = (row: PlanDayRow): StoredPlanDay => ({
   unit: catalogCodeFromId(row.catalog_unit_id),
   distanceKm: planDayKm(row),
   work: parseWorkKm(row.intensity),
+  fitted: isFittedDay(row.intensity),
   kind: isRaceDay(row) ? "race" : "run",
   phase: phaseFromDb(row.phase),
 });
