@@ -2,7 +2,7 @@
 
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useMemo } from "react";
-import type { ActivitySample } from "@wydolni/core/activity-model";
+import { isRunLike, type ActivitySample, type ActivitySport } from "@wydolni/core/activity-model";
 import { bestEfforts, type BestEffort, type BestEffortKey } from "@wydolni/core/best-efforts";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
@@ -23,8 +23,8 @@ const resultText = (e: BestEffort) => (e.key === "5k" || e.key === "10k" ? forma
  * „Najlepsze odcinki”: najszybsze okna 5 km / 10 km / 20 min / 30 min w jednym treningu (`bestEfforts` z core).
  * Bez karty, gdy nie ma żadnego okna albo dane są ze Stravy (nie wchodzą do własnych analiz).
  */
-export function BestEffortsCard({ source, samples }: { source: string; samples: readonly ActivitySample[] | undefined }) {
-  const efforts = useMemo(() => (source === "strava" || !samples?.length ? [] : bestEfforts(samples)), [source, samples]);
+export function BestEffortsCard({ source, sport = "run", samples }: { source: string; sport?: string; samples: readonly ActivitySample[] | undefined }) {
+  const efforts = useMemo(() => (source === "strava" || !isRunLike(sport as ActivitySport) || !samples?.length ? [] : bestEfforts(samples)), [source, sport, samples]);
   if (efforts.length === 0) return null;
   const hasSteep = efforts.some((e) => e.confidence === "low");
   return (

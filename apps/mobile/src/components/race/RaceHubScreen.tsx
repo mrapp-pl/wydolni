@@ -132,7 +132,7 @@ export function RaceHubScreen({ id }: { id: string }) {
     products: hub.products,
     weightKg: fuel?.weightKg ?? hub.latestWeightKg,
   });
-  const block = raceBlockSummary({ raceDate: race.race_date, today, days: hub.planDays, executedKm: hub.executedKm, previousRaceDate: hub.previousRaceDate });
+  const block = raceBlockSummary({ raceDate: race.race_date, today, days: hub.planDays, executed: hub.executed, previousRaceDate: hub.previousRaceDate });
   const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   const goalCards = raceGoalCards({

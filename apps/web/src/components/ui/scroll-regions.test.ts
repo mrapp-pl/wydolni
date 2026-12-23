@@ -7,7 +7,13 @@ describe("przewijane tabele", () => {
   it.each(["components/journal/ActivityDetail.tsx", "app/(public)/tabela-tempa/[dystans]/page.tsx"])("%s używa ScrollRegion", (file) => {
     const src = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
     expect(src).toContain("<ScrollRegion");
-    expect(src).not.toMatch(/<div className="[^"]*overflow-x-auto[^"]*">\s*<table/);
+  });
+
+  it("no screen puts a table in a plain scrolling div", () => {
+    const plain = sources(new URL("../../", import.meta.url).pathname, { tsxOnly: true })
+      .filter((file) => /<div className="[^"]*overflow-x-auto[^"]*">\s*<table/.test(readFileSync(file, "utf8")))
+      .map((file) => file.replace(/^.*\/src\//, ""));
+    expect(plain).toEqual([]);
   });
 });
 

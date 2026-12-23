@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { dayRange } from "@wydolni/core/calendar";
+import { withoutOpenDay } from "@wydolni/core/local-day";
 import { HEALTH_GOAL_KINDS } from "@wydolni/core/consent-scope";
 import { type GoalKind, dailyGoalProgress, validateSimpleGoal, weeklyKmProgress } from "@wydolni/core/goals";
 import { formatDuration } from "@wydolni/core/time";
@@ -40,7 +41,7 @@ interface Progress {
 
 function progressOf(kind: SimpleKind, row: GoalRow, goals: GoalsData, today: string): Progress | null {
   const week = new Set(dayRange(today, 7));
-  const recent = goals.data.days.filter((d) => week.has(d.day));
+  const recent = withoutOpenDay(goals.data.days.filter((d) => week.has(d.day)), today);
   if (kind === "steps" || kind === "sleep") {
     const p = dailyGoalProgress(recent.map((d) => (kind === "steps" ? d.steps : d.sleepHours)), row.target_value);
     if (p.average === null) return { fraction: null, text: t("goals.simple.noData") };

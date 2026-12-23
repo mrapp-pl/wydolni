@@ -56,6 +56,20 @@ export const LOCAL_COLLECTIONS = [
 
 export type LocalCollectionName = (typeof LOCAL_COLLECTIONS)[number]["name"];
 
+/** Rows that belong to another record (the samples of a workout, the sets of a session): people never saved them on their own. */
+const PART_OF_OTHER: ReadonlySet<LocalCollectionName> = new Set(["activity_streams", "strength_prescriptions", "strength_exercise_logs", "strength_set_logs"]);
+
+/** Order of the "saved on this device" list; `legal` (consents) has its own section. */
+const SUMMARY_MODULES = ["journal", "plan", "races", "profile", "nutrition", "strength", "shoes", "wellness", "goals", "assistant"] as const satisfies readonly DataModule[];
+
+/** Number of entries per module as people count them (a workout is one entry); modules without entries are left out. */
+export function moduleCounts(counts: Record<LocalCollectionName, number>): { module: (typeof SUMMARY_MODULES)[number]; count: number }[] {
+  return SUMMARY_MODULES.map((module) => ({
+    module,
+    count: LOCAL_COLLECTIONS.filter((c) => c.module === module && !PART_OF_OTHER.has(c.name)).reduce((sum, c) => sum + counts[c.name], 0),
+  })).filter((m) => m.count > 0);
+}
+
 export const EXPORT_FORMAT = "wydolni-local-export";
 /** Wersja formatu pliku eksportu — podbij przy zmianie kształtu. */
 export const EXPORT_FORMAT_VERSION = 1;

@@ -142,3 +142,17 @@ describe("estimateDayDurationS", () => {
     expect(estimateDayDurationS(5, { Q: 8 }, t10k, "P1")).toBe(Math.round(8 * mid("Q")));
   });
 });
+
+describe("days with their own paces", () => {
+  const zones = [1, 2, 3, 4, 5].map((z) => ({ zone: z, low: 90 + z * 15, high: 105 + z * 15 })) as unknown as Parameters<typeof dayHrLimit>[1];
+  it("a long run with race-pace parts has no single heart-rate limit; an easy one keeps it", () => {
+    expect(dayHrLimit("D6", zones, "THM 9 km @4:16 · L @5:13–5:56")).toBeNull();
+    expect(dayHrLimit("D1", zones, "L @5:13–5:56")).toBe(dayHrLimit("D1", zones));
+  });
+
+  it("the time comes from the saved paces, also without a profile", () => {
+    const paces = { L: { fast: 300, slow: 360 }, THM: { fast: 250, slow: 250 } };
+    expect(estimateDayDurationS(20, { THM: 5 }, null, "D6", paces)).toBeCloseTo(15 * 330 + 5 * 250, -1);
+    expect(estimateDayDurationS(20, { THM: 5 }, null, "D6")).toBeNull();
+  });
+});
