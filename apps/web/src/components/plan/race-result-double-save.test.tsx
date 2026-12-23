@@ -17,7 +17,7 @@ const race = { id: "r1", name: "Bieg testowy", race_date: "2026-11-29", distance
 it("saves a race result once on a double click", async () => {
   const host = document.createElement("div");
   document.body.append(host);
-  await act(async () => createRoot(host).render(<ResultForm race={race} result={null} fallbackRange={null} onSaved={vi.fn()} />));
+  await act(async () => createRoot(host).render(<ResultForm race={race} result={null} onSaved={vi.fn()} />));
   await act(async () => {
     const time = host.querySelector("input")!;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(time, "45:00");
