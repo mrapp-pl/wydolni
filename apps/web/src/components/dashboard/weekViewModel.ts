@@ -3,17 +3,23 @@
 import { useEffect, useState } from "react";
 import { weekView, type WeekView } from "@wydolni/core/week-view";
 import { weekDates } from "@wydolni/core/calendar";
+import { trainedDates } from "@wydolni/data/calendar-training";
 import { planDayKm } from "@wydolni/data/plan";
 import { useConsents } from "@/components/legal/useConsents";
 import { useRepos } from "@/components/nutrition/model";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
+import { getStore } from "@/lib/data";
 
-/** Only this week's plan and runs; the rest of the dashboard (goals, races, half a year of history) is not needed here. */
+/** Only this week's plan, runs and finished trainings; the rest of the dashboard (goals, races, half a year of history) is not needed here. */
 async function loadWeek(today: string) {
   const week = weekDates(today);
   const { plan } = planRepos();
-  const [days, executed] = await Promise.all([plan.listRange(week[0]!, week[6]!), plan.executed(week[0]!, week[6]!)]);
-  return { days, executed };
+  const [days, executed, trained] = await Promise.all([
+    plan.listRange(week[0]!, week[6]!),
+    plan.executed(week[0]!, week[6]!),
+    trainedDates(getStore(), week[0]!, week[6]!),
+  ]);
+  return { days, executed, trainedDates: trained };
 }
 
 /** The current week (Monday to Sunday) as core `weekView` rows; shared by the week screen and the compact strip. */
