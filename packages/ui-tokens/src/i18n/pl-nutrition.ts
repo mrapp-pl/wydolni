@@ -124,6 +124,19 @@ export const plNutrition = {
     todayOk: "Dziś {kind}: węglowodany {logged} z {target} g — cel w zasięgu.",
     tomorrow: "Jutro {kind}: cel to min. {target} g węglowodanów, dziś zapisano {logged} g.",
   },
+  // Carbs in the hours before a long or hard session (#2193): a fact, no target and no verdict.
+  preSession: {
+    logged: "Przed treningiem ({sport}, {time}): {carbs} g węglowodanów w posiłkach 1–4 h wcześniej.",
+    noCarbs: "Przed treningiem ({sport}, {time}): posiłki 1–4 h wcześniej nie mają zapisanych węglowodanów.",
+    noMeal: "Przed treningiem ({sport}, {time}): brak zapisanego posiłku 1–4 h wcześniej.",
+    noTimes: "Przed treningiem ({sport}, {time}): brak danych, bo posiłki z tego dnia nie mają godziny.",
+    incomplete: {
+      one: "{count} posiłek nie ma godziny lub węglowodanów, więc to może nie być wszystko.",
+      few: "{count} posiłki nie mają godziny lub węglowodanów, więc to może nie być wszystko.",
+      many: "{count} posiłków nie ma godziny lub węglowodanów, więc to może nie być wszystko.",
+      other: "{count} posiłków nie ma godziny lub węglowodanów, więc to może nie być wszystko.",
+    },
+  },
   recoveryNote: {
     low: "Po dłuższym lub mocnym treningu zapisano {carbs} g węglowodanów i {protein} g białka w 4 h po nim. Orientacyjnie to ok. {carbsTarget} g i {proteinTarget} g — rozważ dodanie: {hints}.",
     ok: "Po dłuższym lub mocnym treningu zapisano {carbs} g węglowodanów i {protein} g białka w 4 h po nim — w zasięgu orientacyjnego zalecenia.",
@@ -183,6 +196,8 @@ export const plNutrition = {
     runPlanHint: "W planie: {value} km.",
     needsSettings: "Uzupełnij dane do wyliczeń, żeby zobaczyć cel dnia.",
     needsWeight: "Dodaj wagę w „Waga i regeneracja” albo w danych do wyliczeń.",
+    addSettings: "Uzupełnij dane",
+    addWeight: "Wpisz wagę",
   },
   macros: {
     protein: "Białko",
@@ -223,12 +238,17 @@ export const plNutrition = {
     timeline: {
       blockLabel: "Posiłki około {time}",
       gap: "Przerwa: {duration}",
+      gapMeals: "Przerwa między posiłkami: {duration}",
       untimed: "Bez godziny",
       addTime: "Dodaj godzinę",
       addTimeFor: "Dodaj godzinę: {name}",
       timeFor: "Godzina: {name}",
       saveTime: "Zapisz godzinę",
       timeAdded: "{name}: dodano godzinę {time}.",
+      session: "{sport} {from}–{to}",
+      sessionWindow: "Posiłki po treningu liczymy do {until}.",
+      sessionNoTimes: "Posiłki nie mają godziny, więc nie wiadomo, które były po treningu.",
+      afterTraining: "po treningu",
     },
     copyFromYesterday: "Kopiuj z wczoraj",
     copyMore: "Kopiuj posiłki (z wczoraj, na jutro, z innego dnia)",
@@ -581,6 +601,7 @@ export const plNutrition = {
   },
   quality: {
     title: "Jakość dnia",
+    noScoreShort: "Brak oceny",
     dayScore: "Średnia ocena posiłków",
     dayScoreValue: "{value}/10",
     noteTitle: "Jak liczymy ocenę",
@@ -676,6 +697,10 @@ export const plNutrition = {
       hintProtein: "Rozważ więcej białka po takim dniu.",
       hintBoth: "Rozważ więcej węglowodanów przed takim dniem i białka po nim.",
       allOk: "Zapisane jedzenie na dni akcentów pokrywa cel.",
+      withStrength: "{kind} i siłownia",
+      strengthTitle: "Białko w dni siłowni",
+      strengthLine: "{day}: {protein}",
+      strengthLow: "Rozważ więcej białka w dniu siłowni, żeby zbliżyć się do celu dnia.",
     },
     observations: "Obserwacje z tego tygodnia",
     obs: {
@@ -925,6 +950,7 @@ export const plNutrition = {
   },
   settings: {
     title: "Dane do wyliczeń",
+    missing: "Do uzupełnienia",
     lead: "Potrzebne do zapotrzebowania (wzór Mifflina–St Jeora).",
     sex: "Płeć (do wzoru)",
     male: "Mężczyzna",
@@ -968,6 +994,9 @@ export const plNutrition = {
     readinessLow: "Gotowość {value}/10 — poniżej {min}/10.",
     suggestEasy: "Propozycja: zamień najbliższy akcent na easy albo odpoczynek.",
     noEntry: "Zapisz pomiary z tego dnia, żeby ocenić regenerację.",
+    summaryNone: "Brak wpisu",
+    summarySleep: "sen {h} h",
+    summarySignals: "sygnały: {count}",
     baseline: "Twoja bazowa linia: {value}.",
     baselineRhr: "tętno spoczynkowe {value}",
     baselineHrv: "HRV {value} ms",

@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { weekDates } from "@wydolni/core/calendar";
 import { pluralPl } from "@wydolni/core/text";
 import { isModuleOn } from "@wydolni/core/app-modules";
-import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
+import { type FuelRow, type StrengthFuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { type WeekSummaryResult, loadWeekSummary } from "@wydolni/data/nutrition-week-load";
 import { formatClockMinutes } from "@wydolni/core/daylight";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
+import { FoldCard } from "@/components/ui/FoldCard";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { useModules } from "@/lib/modules";
 import { dayLabel, fmt } from "./format";
@@ -22,6 +23,26 @@ type Props = { data: DayData; repos: Repos; health: boolean };
 const fuelAmount = (n: { loggedG: number | null; targetG: number }) =>
   n.loggedG === null || n.loggedG <= 0 ? t("nutrition.weekSummary.fuel.none") : t("nutrition.weekSummary.fuel.amount", { logged: fmt(n.loggedG, 0), target: fmt(n.targetG, 0) });
 
+const fuelKind = (r: FuelRow) => {
+  const kind = kindLabel(r.kind).toLowerCase();
+  return r.strength ? t("nutrition.weekSummary.fuel.withStrength", { kind }) : kind;
+};
+
+/** Strength days without a hard run: protein against the day's own target, nothing about carbs. */
+function StrengthFuelRows({ rows }: { rows: StrengthFuelRow[] }) {
+  return (
+    <>
+      <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.fuel.strengthTitle")}</h3>
+      <ul className="flex flex-col gap-1 text-sm text-ink">
+        {rows.map((r) => (
+          <li key={r.day}>{t("nutrition.weekSummary.fuel.strengthLine", { day: dayLabel(r.day, { weekday: "short", day: "numeric", month: "numeric" }), protein: fuelAmount(r.protein) })}</li>
+        ))}
+      </ul>
+      {rows.some((r) => r.status === "low") ? <p className="text-sm text-muted">{t("nutrition.weekSummary.fuel.strengthLow")}</p> : null}
+    </>
+  );
+}
+
 function FuelRows({ rows }: { rows: FuelRow[] }) {
   const hint = t(`nutrition.weekSummary.fuel.${fuelHintKey(rows)}`);
   return (
@@ -30,7 +51,7 @@ function FuelRows({ rows }: { rows: FuelRow[] }) {
       <ul className="flex flex-col gap-1 text-sm text-ink">
         {rows.map((r) => (
           <li key={r.day}>
-            {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day, { weekday: "short", day: "numeric", month: "numeric" }), kind: kindLabel(r.kind).toLowerCase(), carbs: fuelAmount(r.carbs), protein: fuelAmount(r.protein) })}
+            {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day, { weekday: "short", day: "numeric", month: "numeric" }), kind: fuelKind(r), carbs: fuelAmount(r.carbs), protein: fuelAmount(r.protein) })}
           </li>
         ))}
       </ul>
@@ -99,10 +120,12 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
 type FullProps = { s: NonNullable<WeekSummaryResult["value"]>; current: WeekSummaryResult | null;
   /** The user's own screen. The coach hub leaves it out and never shows lines meant for the owner of the data only. */
   own?: boolean;
+  /** unfolded from the start, where the summary is the main content */
+  open?: boolean;
 };
 
 /** The full summary card. `print-area` makes Ctrl+P / the print button output only this card (no navigation chrome). */
-export function WeekSummaryFull({ s, current, own = false }: FullProps) {
+export function WeekSummaryFull({ s, current, own = false, open }: FullProps) {
   const diff = s.avgDiffKcal === null ? null : Math.round(s.avgDiffKcal);
   const lines = [
     s.avgTargetKcal !== null
@@ -124,39 +147,40 @@ export function WeekSummaryFull({ s, current, own = false }: FullProps) {
   ].filter((l): l is string => l !== null);
 
   return (
-    <Card className="print-area flex flex-col gap-2" aria-labelledby="week-summary-title">
-      <SectionTitle id="week-summary-title">{t("nutrition.weekSummary.title")}</SectionTitle>
-      <p className="text-xl font-semibold text-ink">{t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}</p>
-      {current?.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
-      <ul className="flex flex-col gap-1 text-sm text-ink">
-        {lines.map((l) => (
-          <li key={l}>{l}</li>
-        ))}
-      </ul>
-      {current?.runRest ? <RunRestRows data={current.runRest} /> : null}
-      {current && current.fuel.length > 0 ? <FuelRows rows={current.fuel} /> : null}
-      {current && current.observations.length > 0 ? (
-        <>
-          <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.observations")}</h3>
-          <ul className="flex flex-col gap-1 text-sm text-ink">
-            {current.observations.map((o) => (
-              <li key={o.rule}>{t(`nutrition.weekSummary.obs.${o.rule}`, o.params)}</li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {current?.water ? (
-        <p className="text-sm text-ink">
-          {current.water.targetMl > 0
-            ? t("nutrition.weekSummary.water.line", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0), target: fmt(current.water.targetMl, 0), reached: current.water.daysReached })
-            : t("nutrition.weekSummary.water.lineNoTarget", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0) })}
-          {current.water.longRunBelowMl !== null ? ` ${t("nutrition.weekSummary.water.longRun", { avg: fmt(current.water.longRunBelowMl, 0) })}` : ""}
-        </p>
-      ) : null}
-      <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>
-      <div>
-        <PrintButton label={t("nutrition.weekSummary.print")} />
+    <FoldCard open={open} className="print-area" title={t("nutrition.weekSummary.title")} summary={t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}>
+      <div className="flex flex-col gap-2">
+        {current?.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
+        <ul className="flex flex-col gap-1 text-sm text-ink">
+          {lines.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        {current?.runRest ? <RunRestRows data={current.runRest} /> : null}
+        {current && current.fuel.length > 0 ? <FuelRows rows={current.fuel} /> : null}
+        {current && current.strengthFuel.length > 0 ? <StrengthFuelRows rows={current.strengthFuel} /> : null}
+        {current && current.observations.length > 0 ? (
+          <>
+            <h3 className="text-sm font-semibold text-ink">{t("nutrition.weekSummary.observations")}</h3>
+            <ul className="flex flex-col gap-1 text-sm text-ink">
+              {current.observations.map((o) => (
+                <li key={o.rule}>{t(`nutrition.weekSummary.obs.${o.rule}`, o.params)}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {current?.water ? (
+          <p className="text-sm text-ink">
+            {current.water.targetMl > 0
+              ? t("nutrition.weekSummary.water.line", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0), target: fmt(current.water.targetMl, 0), reached: current.water.daysReached })
+              : t("nutrition.weekSummary.water.lineNoTarget", { logged: current.water.loggedDays, total: current.water.totalDays, avg: fmt(current.water.avgMl, 0) })}
+            {current.water.longRunBelowMl !== null ? ` ${t("nutrition.weekSummary.water.longRun", { avg: fmt(current.water.longRunBelowMl, 0) })}` : ""}
+          </p>
+        ) : null}
+        <p className="text-sm text-muted">{t("nutrition.weekSummary.note")}</p>
+        <div>
+          <PrintButton label={t("nutrition.weekSummary.print")} />
+        </div>
       </div>
-    </Card>
+    </FoldCard>
   );
 }

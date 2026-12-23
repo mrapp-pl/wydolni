@@ -150,7 +150,7 @@ function useGreeting(): string {
  * i kilometry; „lifestyle” — kalorie, wagę, sen i kroki; „oba” — wszystko. Dane o zdrowiu tylko po zgodzie.
  */
 const QUICK_LOG: readonly QuickLogAction[] = [
-  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: "/app/zywienie#meals" },
+  { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} />, href: MEAL_FOCUS_HREF },
   { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="plus" size={18} />, href: "/app/zywienie#water" },
 ];
 

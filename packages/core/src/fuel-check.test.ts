@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fuelCheck, fuelHint, fuelHintKey, fuelRows, fuelTargetFromMacros, type FuelDayInput } from "./fuel-check";
+import { fuelCheck, fuelHint, fuelHintKey, fuelRows, fuelTargetFromMacros, strengthFuelRows, type FuelDayInput } from "./fuel-check";
 import { dayTarget } from "./meals";
 
 const target = { carbsMinG: 400, proteinG: 120 };
@@ -124,5 +124,26 @@ describe("fuelHint", () => {
   it("treats missing carbs as zero and skips a zero target", () => {
     expect(fuelHint({ today: { kind: "long", target, logged: logged(null) }, tomorrow: null })?.carbsLoggedG).toBe(0);
     expect(fuelHint({ today: { kind: "long", target: { carbsMinG: 0, proteinG: 0 }, logged: logged(10) }, tomorrow: null })).toBeNull();
+  });
+});
+
+describe("strength days", () => {
+  it("judges only protein on a strength day without a hard run and counts it apart", () => {
+    const w = fuelCheck([day({ kind: "easy", strength: true, logged: { kcal: 2000, carbsG: 50, proteinG: 90 } })]);
+    expect(w).toMatchObject({ days: [], assessed: 0, lowDays: 0, strengthDays: [{ protein: { status: "low", gapG: 30 } }] });
+    expect(strengthFuelRows(w)).toEqual([{ day: "2026-12-01", status: "low", protein: { loggedG: 90, targetG: 120 } }]);
+  });
+  it("keeps the 80% tolerance and works without a day kind", () => {
+    expect(strengthFuelRows(fuelCheck([day({ kind: null, strength: true, logged: { kcal: 2000, carbsG: null, proteinG: 96 } })]))[0]!.status).toBe("ok");
+  });
+  it("stays one hard-day row, flagged, when both fall on the same day", () => {
+    const w = fuelCheck([day({ strength: true })]);
+    expect(w.strengthDays).toEqual([]);
+    expect(fuelRows(w)).toMatchObject([{ kind: "quality", strength: true }]);
+  });
+  it("gives no verdict without logged food (also today, passed as not logged)", () => {
+    const w = fuelCheck([day({ kind: "rest", strength: true, logged: null })]);
+    expect(w.strengthDays[0]!.protein.status).toBe("unknown");
+    expect(strengthFuelRows(w)).toEqual([]);
   });
 });
