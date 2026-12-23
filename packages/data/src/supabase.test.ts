@@ -118,6 +118,134 @@ describe("supabaseCollection", () => {
     expect(await days.list()).toHaveLength(2);
   });
 
+  const dayRow = (i: number, userId = ME) => ({
+    id: `d${String(i).padStart(5, "0")}`,
+    created_at: "2026-11-01T00:00:00Z",
+    user_id: userId,
+    day: `day-${i}`,
+    weight_kg: i,
+  });
+
+  it("reads past the 1000-row limit of one answer, so a long history is never cut", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push(...Array.from({ length: 2300 }, (_, i) => dayRow(i)));
+    const days = supabaseCollection<Note>(fake.client, "wellness_days");
+    const all = await days.list();
+    expect(all).toHaveLength(2300);
+    expect(new Set(all.map((d) => d.id)).size).toBe(2300);
+    expect(await days.exportAll()).toHaveLength(2300);
+  });
+
+  it("listIn asks the database only for matching own rows: in parts, each value once, all pages", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push(...Array.from({ length: 300 }, (_, i) => dayRow(i)), { ...dayRow(900, OTHER), day: "day-5" });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { pageSize: 40 });
+    const wanted = Array.from({ length: 250 }, (_, i) => `day-${249 - i}`);
+    const found = await days.listIn("day", [...wanted, "day-5", "none"]);
+    expect(found.map((d) => d.id)).toEqual(Array.from({ length: 250 }, (_, i) => dayRow(i).id));
+    expect(fake.reads.every((r) => r.columns.includes("user_id") && r.columns.includes("day"))).toBe(true);
+    fake.reads.length = 0;
+    expect(await days.listIn("day", [])).toEqual([]);
+    expect(fake.reads).toEqual([]);
+  });
+
+  it("insertMany and removeIn write many rows; a refused part saves none of its rows", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push({ ...dayRow(1, OTHER), id: "x" });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 1000 });
+    await days.list();
+    await days.insertMany(Array.from({ length: 1200 }, (_, i) => ({ user_id: LOCAL_USER_ID, day: `day-${i}`, weight_kg: i })));
+    expect(await days.list()).toHaveLength(1200);
+    const again = ["new", "day-7"].map((day) => ({ user_id: LOCAL_USER_ID, day, weight_kg: 1 }));
+    await expect(days.insertMany(again)).rejects.toMatchObject({ code: "23505" });
+    expect(await days.listIn("day", ["new"])).toEqual([]);
+    await days.removeIn("day", Array.from({ length: 1199 }, (_, i) => `day-${i}`));
+    expect((await days.list()).map((d) => d.day)).toEqual(["day-1199"]);
+    expect(fake.rows("wellness_days").some((r) => r.id === "x")).toBe(true);
+  });
+
+  it("reads started at the same time share one request (whole table and single row)", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push(dayRow(1));
+    const days = supabaseCollection<Note>(fake.client, "wellness_days");
+    const [a, b] = await Promise.all([days.list(), days.list((d) => d.day === "day-1")]);
+    expect(a).toEqual(b);
+    expect(fake.reads).toHaveLength(1);
+    const rows = await Promise.all([days.get("d00001"), days.get("d00001"), days.get("other")]);
+    expect(rows.map((r) => r?.day)).toEqual(["day-1", "day-1", undefined]);
+    expect(fake.reads).toHaveLength(3);
+    // Without a cache time nothing is kept once the read is over.
+    await days.list();
+    await days.get("d00001");
+    expect(fake.reads).toHaveLength(5);
+  });
+
+  it("a read in progress during a write is neither kept nor shared with later readers", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 1000, now: () => 0 });
+    const before = days.list();
+    const write = days.insert({ user_id: LOCAL_USER_ID, day: "2026-11-02", weight_kg: 70 });
+    await Promise.all([before, write]);
+    expect(await days.list()).toHaveLength(1);
+  });
+
+  it("a failed read is not kept: everyone waiting gets the error, the next caller asks again", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push(dayRow(1));
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 1000 });
+    fake.failNextRead("wellness_days");
+    const failed = await Promise.allSettled([days.list(), days.list()]);
+    expect(failed.map((r) => r.status)).toEqual(["rejected", "rejected"]);
+    expect(await days.list()).toHaveLength(1);
+    fake.failNextRead("wellness_days");
+    const rows = await Promise.allSettled([days.get("d00001"), days.get("d00001")]);
+    expect(rows.map((r) => r.status)).toEqual(["rejected", "rejected"]);
+    expect(await days.get("d00001")).not.toBeNull();
+  });
+
+  it("kept and shared reads never cross a sign-out or a change of user", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push(dayRow(1), { ...dayRow(2, OTHER), id: "d00001" });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 60_000, now: () => 0 });
+    expect((await days.list()).map((d) => d.day)).toEqual(["day-1"]);
+    const mine = days.list();
+    const mineRow = days.get("d00001");
+    fake.setUser(OTHER);
+    const [theirs, theirRow] = await Promise.all([days.list(), days.get("d00001")]);
+    expect(theirs.map((d) => d.day)).toEqual(["day-2"]);
+    expect(theirRow?.day).toBe("day-2");
+    await Promise.allSettled([mine, mineRow]);
+    expect((await days.list()).map((d) => d.day)).toEqual(["day-2"]);
+    fake.setUser(null);
+    await expect(days.list()).rejects.toThrow(/brak sesji/);
+    await expect(days.get("d00001")).rejects.toThrow(/brak sesji/);
+  });
+
+  it("one workout's stream is read by its id, and removing workouts never downloads streams", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const repo = createActivitiesRepo(withRemote(memoryStore(), supabaseRemote(fake.client)));
+    const ids = ["a1", "a2", "a3"];
+    fake.rows("activities").push(...ids.map((id) => ({ id, user_id: ME, created_at: "2026-11-01T00:00:00Z", started_at: "2026-11-01T00:00:00Z" })));
+    fake.rows("activity_streams").push(...ids.map((id) => ({ id: `s-${id}`, activity_id: id, user_id: ME, created_at: "2026-11-01T00:00:00Z" })));
+    expect((await repo.getStream("a2"))?.id).toBe("s-a2");
+    expect(await repo.getStream("none")).toBeNull();
+    expect(fake.reads.filter((r) => r.table === "activity_streams").every((r) => r.columns.includes("activity_id"))).toBe(true);
+    fake.reads.length = 0;
+    await repo.remove("a1");
+    await repo.removeMany(["a2"]);
+    expect(fake.reads).toEqual([]);
+    expect(fake.rows("activities").map((r) => r.id)).toEqual(["a3"]);
+    expect(fake.rows("activity_streams").map((r) => r.id)).toEqual(["s-a3"]);
+  });
+
+  it("a saved stream comes back whole although the database does not echo its samples", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const streams = supabaseCollection<BaseRow & { user_id: string; activity_id: string; samples: number[] }>(fake.client, "activity_streams");
+    const saved = await streams.insert({ user_id: LOCAL_USER_ID, activity_id: "a1", samples: [1, 2, 3] });
+    expect(await streams.get(saved.id)).toEqual(saved);
+    expect(saved).toMatchObject({ user_id: LOCAL_USER_ID, activity_id: "a1", samples: [1, 2, 3] });
+  });
+
   it("bez sesji i bez userId odmawia (nie zapisuje anonimowo)", async () => {
     const fake = fakeSupabase({ userId: null });
     await expect(supabaseCollection(fake.client, "shoes").list()).rejects.toThrow(/brak sesji/);
