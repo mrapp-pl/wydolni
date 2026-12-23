@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { usePinnedFlag } from "./usePinnedFlag";
 import { addDays, addMonths, monthGrid, startOfWeek, weekDates } from "@wydolni/core/calendar";
 import { getUnit } from "@wydolni/core/catalog";
 import { plannedMoveChange, plannedMoveOptions } from "@wydolni/core/week-missed";
 import { weekWithAvailableSessions } from "@wydolni/core/plan-availability";
 import { formatKm, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumbers } from "@wydolni/core/plan-week";
-import { catalogCodeFromId, phaseFromDb, planDayHeadline, planDayKm, workoutFormFields, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, phaseFromDb, planDayHeadline, planDayKm, planDayLine, workoutFormFields, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
 import type { RaceRow } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import type { BadgeTone } from "@/components/ui/Badge";
@@ -34,6 +34,7 @@ import { PlanSummaryCard } from "./PlanSummaryCard";
 import { DayForm, workoutAthlete } from "./DayForm";
 import { isRaceDay, PlanDayCard, statusTone } from "./PlanDayCard";
 import { Badge, Loading, Segmented } from "./ui";
+import { useDayDrag } from "./useDayDrag";
 
 type View = "week" | "month";
 
@@ -249,6 +250,8 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
   const [picked, setPicked] = useState<string | null>(null);
   const [moved, setMoved] = useState<{ id: string; from: string; to: string; text: string } | null>(null);
   const [moveError, setMoveError] = useState(false);
+  /** Day a session was dropped on that cannot take it. */
+  const [blocked, setBlocked] = useState<string | null>(null);
   const [undone, setUndone] = useState(false);
   const [choice, setChoice] = useState<SessionsChoice>(loadSessionsChoice); // WeekView renderuje się dopiero po wczytaniu danych (tylko w przeglądarce)
   const dates = weekDates(data.from);
@@ -278,26 +281,48 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
   // "Move to another day": free days of today's week for a planned session; changes reuse the existing apply path.
   const doneDates = data.executed.filter((e) => e.distanceKm > 0 || e.durationS > 0).map((e) => e.date);
   const adaptDays = data.days.map(toAdaptDay);
+  const targetsOf = (row: PlanDayRow) => plannedMoveOptions(adaptDays, { id: row.id, today, doneDates });
+  /** The session a drag from this day moves: the first planned one that has a free day to go to (never a race). */
+  const movableOn = (date: string) => inWeek.find((r) => r.day === date && !isRaceDay(r) && targetsOf(r).length > 0);
+  const daysRef = useRef<HTMLOListElement>(null);
+  const saving = useRef(false);
   async function moveSession(row: PlanDayRow, toDate: string) {
-    const options = plannedMoveOptions(adaptDays, { id: row.id, today, doneDates });
-    const change = plannedMoveChange(row.id, row.day, toDate, options);
-    if (!change) return;
+    if (saving.current) return; // one move at a time: a second one would start from a row that is just being saved
+    const change = plannedMoveChange(row.id, row.day, toDate, targetsOf(row));
     setMoveError(false);
     setUndone(false);
+    setMoved(null);
+    setBlocked(change ? null : toDate);
+    if (!change) return;
+    saving.current = true;
     try {
       await applyChanges([change], data.days);
       setMoved({ id: row.id, from: row.day, to: toDate, text: t("plan.adapt.moved", { day: dayLabel(toDate) }) });
-      onChanged();
+      // The session leaves the open day together with the button that was pressed: follow it, with the focus too.
+      setPicked(toDate);
+      daysRef.current?.querySelector<HTMLElement>(`[data-drag-day="${toDate}"]`)?.focus();
     } catch {
-      setMoveError(true);
-      onChanged(); // the day may have changed meanwhile (e.g. a coach moved it): show the current plan
+      setMoveError(true); // the day may have changed meanwhile (e.g. a coach moved it): show the current plan
+    } finally {
+      saving.current = false;
+      onChanged();
     }
   }
+  const { drag, onPointerDown } = useDayDrag({
+    canDrag: (date) => movableOn(date) !== undefined,
+    onDrop: (from, to) => {
+      const row = movableOn(from);
+      if (row) void moveSession(row, to);
+    },
+  });
+  const dragged = drag ? movableOn(drag.from) : undefined;
+  const dropDays = new Set(dragged ? targetsOf(dragged).map((o) => o.date) : []);
   async function undoMove() {
-    // Undo only the athlete's own move: when a coach has moved the day since, it is not on `to` any more.
-    const row = moved ? data.days.find((d) => d.id === moved.id && d.day === moved.to) : undefined;
     try {
-      if (moved && row) {
+      // Undo only the athlete's own move: when a coach has moved the day since, it is not on `to` any more.
+      // Read again, because another week may be on screen by now.
+      const row = moved ? await repos().plan.days.get(moved.id) : null;
+      if (moved && row?.day === moved.to) {
         await repos().plan.update(row.id, { day: moved.from }, row);
         setUndone(true);
       } else {
@@ -395,7 +420,7 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
 
       {/* Karta `flush`: siatka dochodzi do krawędzi, a odstęp ma dopiero panel wybranego dnia. */}
       <Card flush className="flex flex-col">
-        <ol className="grid grid-cols-7 divide-x divide-line border-b border-line" aria-label={t("plan.week.pick")}>
+        <ol ref={daysRef} onPointerDown={onPointerDown} className="grid grid-cols-7 divide-x divide-line border-b border-line" aria-label={t("plan.week.pick")}>
           {dates.map((date) => {
             const rows = inWeek.filter((d) => d.day === date);
             const executed = data.executed.find((e) => e.date === date);
@@ -418,15 +443,22 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
               <li key={date} className="min-w-0" aria-current={isToday ? "date" : undefined}>
                 <button
                   type="button"
+                  data-drag-day={date}
                   onClick={() => {
                     setPicked(date);
                     setAdding(null);
+                    setBlocked(null);
                   }}
                   aria-pressed={isSelected}
                   aria-label={label}
                   className={[
-                    "flex h-full min-h-24 w-full min-w-0 flex-col items-center gap-1.5 px-0.5 py-2 text-center transition-colors wide:min-h-32 wide:items-start wide:px-3 wide:py-3 wide:text-left",
-                    isSelected ? "bg-lane shadow-[inset_0_-3px_0_var(--ink)]" : "hover:bg-zebra",
+                    "flex h-full min-h-24 w-full min-w-0 select-none flex-col items-center gap-1.5 px-0.5 py-2 text-center transition-colors [-webkit-touch-callout:none] wide:min-h-32 wide:items-start wide:px-3 wide:py-3 wide:text-left",
+                    drag ? "cursor-grabbing" : movableOn(date) ? "pointer-fine:cursor-grab" : "",
+                    dropDays.has(date)
+                      ? drag?.over === date
+                        ? "bg-accent-soft outline-2 -outline-offset-2 outline-accent"
+                        : "outline-2 -outline-offset-2 outline-dashed outline-accent"
+                      : isSelected ? "bg-lane shadow-[inset_0_-3px_0_var(--ink)]" : "hover:bg-zebra",
                   ].join(" ")}
                 >
                   <span className="flex flex-col items-center gap-0 wide:flex-row wide:items-baseline wide:gap-1.5">
@@ -471,6 +503,11 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
             );
           })}
         </ol>
+        {drag && dragged ? (
+          <div aria-hidden="true" style={{ left: drag.x, top: drag.y }} className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[130%] rounded-pill bg-ink px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-bg">
+            {planDayLine(dragged, raceName(dragged.race_id))}
+          </div>
+        ) : null}
 
         <div className="flex flex-col gap-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -501,6 +538,8 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
               </span>
             ) : undone ? (
               t("plan.adapt.movedUndone")
+            ) : blocked ? (
+              <span className="text-ink">{t("plan.adapt.moveBlocked", { day: dayLabel(blocked) })}</span>
             ) : null}
           </div>
           {moveError ? (
@@ -517,7 +556,7 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
               raceName={raceName(row.race_id)}
               onChanged={onChanged}
               doneVariant={selected === today ? "primary" : "secondary"}
-              moveTargets={plannedMoveOptions(adaptDays, { id: row.id, today, doneDates })}
+              moveTargets={targetsOf(row)}
               onMove={(toDate) => void moveSession(row, toDate)}
             />
           ))}

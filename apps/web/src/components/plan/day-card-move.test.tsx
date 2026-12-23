@@ -35,23 +35,19 @@ describe("plan day — move to another day (#1973)", () => {
       ],
       onMove,
     });
-    const select = host.querySelector<HTMLSelectElement>('select[aria-label="Przenieś na inny dzień"]')!;
-    expect([...select.options].map((o) => o.value)).toEqual(["", "2026-12-11", "2026-12-12"]);
-    expect(select.options[2]!.textContent).toContain("obok mocnego treningu");
-    await act(async () => {
-      select.value = "2026-12-11";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    const days = [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Przenieś na inny dzień"] button')];
+    expect(days.map((b) => b.textContent)).toEqual([expect.stringContaining("11"), expect.stringContaining("obok mocnego treningu")]);
+    await act(async () => days[0]!.click());
     expect(onMove).toHaveBeenCalledWith("2026-12-11");
   });
 
   it("says so when no day is free, and shows nothing without the move props or for a done day", async () => {
     expect((await render(planned, { moveTargets: [], onMove: vi.fn() })).textContent).toContain("brak wolnych dni");
     document.body.innerHTML = "";
-    expect((await render(planned, {})).querySelector('select[aria-label="Przenieś na inny dzień"]')).toBeNull();
+    expect((await render(planned, {})).querySelector('[aria-label="Przenieś na inny dzień"]')).toBeNull();
     document.body.innerHTML = "";
     const done = { ...planned, status: "done" } as PlanDayRow;
     const host = await render(done, { moveTargets: [{ date: "2026-12-11", flag: "ok" }], onMove: vi.fn() });
-    expect(host.querySelector('select[aria-label="Przenieś na inny dzień"]')).toBeNull();
+    expect(host.querySelector('[aria-label="Przenieś na inny dzień"]')).toBeNull();
   });
 });
