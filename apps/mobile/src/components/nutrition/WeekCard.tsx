@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { useModuleOn } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { dayLabel, dayShort, fmt } from "./parts";
 
 interface Props {
@@ -55,7 +55,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
   const [result, setResult] = useState<WeekSummaryResult | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const { on: strength } = useModuleOn("strength");
+  const { on: strength } = useStrengthOn();
 
   const dates = weekDates(anchor);
   const first = dates[0] ?? anchor;

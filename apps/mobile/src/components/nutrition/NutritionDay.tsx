@@ -56,9 +56,8 @@ import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutritio
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal, type AddMealRequest, type AddMealSource } from "./AddMeal";
@@ -329,7 +328,7 @@ export function NutritionDay() {
     return () => clearTimeout(id);
   }, [loaded, focus]);
 
-  const strengthOn = isModuleOn(useModules().modules, "strength");
+  const strengthOn = useStrengthOn().on;
   const loadData = useCallback(
     async (d: string): Promise<Loaded> => {
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.
