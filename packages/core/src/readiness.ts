@@ -3,9 +3,10 @@
 // Built on `recoveryForDay` (flags against personal thresholds) and `loadStatus` (training load). The HRV signal is the
 // 7-day mean vs the user's normal range (`hrvTrend`) when there is enough history, else today's single value.
 
+import { addDays } from "./calendar";
 import { type RecoveryFlagCode } from "./recovery";
 import { type HrvTrend, hrvTrend } from "./signal-baseline";
-import type { LoadStatus } from "./training-load";
+import { type LoadActivity, type LoadStatus, runLoadStatus } from "./training-load";
 import { type WellnessRow, personalThresholds, recoveryForDay } from "./wellness";
 
 export type ReadinessVerdict = "easy" | "normal" | "rest";
@@ -205,4 +206,32 @@ export function readinessRuleView(
     easyAt: READINESS_RULES.easyAt,
     restAt: READINESS_RULES.restAt,
   };
+}
+
+export interface ReadinessHistoryDay {
+  day: string;
+  view: ReadinessView;
+}
+
+/**
+ * The verdict of each of the last `days` days (oldest first, ending with `today`), recomputed from the logged data.
+ * A past day only sees data up to itself (wellness rows and training days), so a later entry never changes an earlier
+ * verdict, and `today` gets the same verdict as the Today card for the same inputs. A day without a wellness entry is
+ * `{ kind: "none" }`. Nothing is stored.
+ */
+export function readinessHistory(
+  rows: WellnessRow[],
+  today: string,
+  days: number,
+  loadDays: readonly { date: string; durationS: number }[] = [],
+  extraLoad: readonly LoadActivity[] = [],
+): ReadinessHistoryDay[] {
+  const out: ReadinessHistoryDay[] = [];
+  const count = Math.max(0, Math.floor(days));
+  for (let i = count - 1; i >= 0; i--) {
+    const day = addDays(today, -i);
+    const upTo = rows.filter((r) => r.day <= day);
+    out.push({ day, view: readinessView(upTo, day, runLoadStatus(loadDays, day, extraLoad)) });
+  }
+  return out;
 }

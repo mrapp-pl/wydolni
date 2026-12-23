@@ -19,6 +19,8 @@ import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
 import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
+import { readinessHistory } from "@wydolni/core/readiness";
+import { toWellnessRows } from "@/components/dashboard/readiness-model";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { easyRunEffort } from "@wydolni/core/easy-run-effort";
@@ -53,6 +55,7 @@ import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
 import { SleepNightsStrip } from "./SleepNightsStrip";
+import { ReadinessHistoryStrip } from "./ReadinessHistoryStrip";
 import { RunnerFormCards } from "./RunnerFormCards";
 import { TrendsSectionChips, trendsSectionId } from "./TrendsSections";
 import { missingText } from "./WeightGoalCard";
@@ -180,6 +183,7 @@ export function TrendsScreen() {
   const strengthWeeks = data.strength && data.journal && weekLoad[0] ? strengthWeeksTable(data.strength, data.journal, weekLoad[0].weekStart, weekLoad.length) : null;
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
+  const readinessDays = readinessHistory(toWellnessRows(days), today, 14, data.monthRuns.map((r) => ({ date: r.date, durationS: r.durationS })));
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
   // TDEE tygodniowe na dni tygodnia (tylko wynik z Twoich danych — wzór nie jest „trendem”).
@@ -538,6 +542,8 @@ export function TrendsScreen() {
           <p className="text-sm text-muted">{t("goals.trends.sleepConsistency.note")}</p>
         </Card>
       ) : null}
+
+      <ReadinessHistoryStrip history={readinessDays} />
 
       {hasMetrics ? (
         <>

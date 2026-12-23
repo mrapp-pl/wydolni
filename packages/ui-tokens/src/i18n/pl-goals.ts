@@ -310,6 +310,14 @@ export const plGoals = {
       same: "Ostatnie spokojne biegi były ocenione średnio na {recent}/10, wcześniej przy podobnym tempie na {baseline}/10 — podobnie.",
       basis: "Porównanie {recentRuns} ostatnich spokojnych biegów z {baselineRuns} wcześniejszymi (do 6 tygodni wstecz, tempo w granicach 10%). Obserwacja z Twojego dziennika, nie ocena formy ani zalecenie.",
     },
+    readinessHistory: {
+      title: "Gotowość — ostatnie 2 tygodnie",
+      listLabel: "Werdykt gotowości dzień po dniu",
+      none: "brak danych",
+      legend: "● jak zwykle · ◐ spokojniej · ■ odpoczynek · – brak danych. Dotknij dnia, żeby zobaczyć sygnały.",
+      noData: "Brak wpisu z tego dnia, więc go nie oceniamy.",
+      note: "Przeliczone z Twoich zapisów, z danych dostępnych w danym dniu. Wskazówka treningowa, nie diagnoza.",
+    },
     sleepConsistency: {
       title: "Sen w ostatnich 7 dniach",
       line: "Średnio {avg} h na noc ({nights} zapisanych nocy), różnica między najkrótszą a najdłuższą nocą: {spread} min.",
