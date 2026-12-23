@@ -440,6 +440,28 @@ export function supabaseCollection<T extends BaseRow>(
         }
       }),
 
+    removeSeen: (seen) =>
+      writing(async () => {
+        if (spec.owner === "id") return seen.map((row) => row.id);
+        const userId = await uid();
+        const gone = new Set<string>();
+        // Half of the usual number of ids: the address also carries the versions, up to one per row.
+        for (const part of chunks(seen, FILTER_CHUNK / 2)) {
+          // A row changed since has a newer `updated_at` than any in the list, so the version check and the delete are one statement.
+          const versions = [...new Set(part.map((row) => row.updated_at))];
+          const { data, error } = await db
+            .from(table)
+            .delete()
+            .in("id", part.map((row) => row.id))
+            .in("updated_at", versions)
+            .eq(spec.owner, userId)
+            .select("id");
+          if (error) throw fail(error);
+          for (const row of data ?? []) gone.add(String(row.id));
+        }
+        return seen.map((row) => row.id).filter((id) => !gone.has(id));
+      }),
+
     exportAll: async () => (await readAll()).slice(),
 
     clear: () =>
