@@ -1,22 +1,37 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { t } from "@wydolni/ui-tokens/i18n";
-import type { Repos } from "./model";
+import type { DayData, DayModel, Repos } from "./model";
 import { SettingsCard } from "./SettingsCard";
+import { WaterCard } from "./WaterCard";
 
-const account = vi.hoisted(() => ({ status: "signedIn" }));
-vi.mock("@/lib/account", () => ({ useAccount: () => account }));
-afterEach(() => void (account.status = "signedIn"));
+const session = vi.hoisted(() => ({ editable: false }));
+vi.mock("@/lib/account", () => ({ useWaterTargetEditable: () => session.editable }));
+afterEach(() => void (session.editable = false));
 
 const form = () => renderToStaticMarkup(<SettingsCard settings={null} profile={null} day="2026-12-28" repos={{} as Repos} onSaved={() => undefined} />);
+const water = () =>
+  renderToStaticMarkup(
+    <WaterCard
+      data={{ day: "2026-12-28", waterMl: 0, waterStrip: [] } as unknown as DayData}
+      model={{ weightKg: 76, waterTargetMl: 2500, waterMlPerKg: 33 } as unknown as DayModel}
+      repos={{} as Repos}
+      onSaved={() => undefined}
+    />,
+  );
+vi.mock("./WaterStrip", () => ({ WaterStrip: () => null }));
 
-it.each(["signedIn", "loading"])("does not ask for the water target when the account is %s: it cannot be saved there", (status) => {
-  account.status = status;
-  expect(form()).toContain(t("nutrition.settings.weight"));
-  expect(form()).not.toContain(t("nutrition.water.setting"));
-});
+describe("the water target", () => {
+  it("is not asked for with an account, and nothing says that it can be changed", () => {
+    expect(form()).toContain(t("nutrition.settings.weight"));
+    expect(form()).not.toContain(t("nutrition.water.setting"));
+    expect(water()).toContain("33 ml/kg");
+    expect(water()).not.toContain(t("nutrition.water.goalChange"));
+  });
 
-it.each(["signedOut", "disabled"])("asks for it when the account is %s", (status) => {
-  account.status = status;
-  expect(form()).toContain(t("nutrition.water.setting"));
+  it("can be chosen without an account", () => {
+    session.editable = true;
+    expect(form()).toContain(t("nutrition.water.setting"));
+    expect(water()).toContain(t("nutrition.water.goalChange"));
+  });
 });

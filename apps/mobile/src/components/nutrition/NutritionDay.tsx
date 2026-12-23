@@ -55,7 +55,7 @@ import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { gramsPerKg } from "@wydolni/core/nutrition-week";
 import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
 import { TextLink } from "@/components/ui/TextLink";
-import { useAccount, useStorageNote } from "@/lib/account";
+import { useStorageNote, useWaterTargetEditable } from "@/lib/account";
 import { store } from "@/lib/data";
 import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
 import { useStrengthOn } from "@/lib/coaching";
@@ -143,9 +143,7 @@ function SettingsForm({
 }) {
   const profileYear = profile?.birth_year ?? null;
   const profileHeight = profile?.height_cm ?? null;
-  // The account has no column for it, so with an account the default applies.
-  const account = useAccount().status;
-  const waterEditable = account === "signedOut" || account === "disabled";
+  const waterEditable = useWaterTargetEditable();
   const draft = settingsFormDraft(existing);
   const [sex, setSex] = useState<"male" | "female" | null>(draft.sex);
   const [birth, setBirth] = useState(draft.birth);

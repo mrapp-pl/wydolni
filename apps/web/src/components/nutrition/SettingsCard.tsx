@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SaveError } from "@/components/ui/SaveError";
 import { useSave } from "@/components/ui/useSave";
-import { useAccount } from "@/lib/account";
+import { useWaterTargetEditable } from "@/lib/account";
 import { Field } from "@/components/ui/Field";
 import { checkNumber, editedValue, fmt, toField } from "./format";
 import type { Repos } from "./model";
@@ -66,9 +66,7 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
   const [water, setWater] = useState(toField(settings?.water_ml_per_kg ?? null, 0));
   const [submitted, setSubmitted] = useState(false);
   const save = useSave();
-  // The account has no column for it, so with an account the default applies.
-  const account = useAccount().status;
-  const waterEditable = account === "signedOut" || account === "disabled";
+  const waterEditable = useWaterTargetEditable();
 
   const year = Number(day.slice(0, 4));
   // Pola z profilu nie są edytowane tutaj; wpis lokalny zostaje jako zapas (bez migracji).

@@ -766,7 +766,8 @@ export const plNutrition = {
     added: "Dodano {ml} ml wody",
     reached: "Cel osiągnięty.",
     remaining: "Zostało {ml} ml.",
-    goalHint: "Cel {perKg} ml/kg (zalecane 30–35 ml/kg, u Ciebie {min}–{max} ml). Zmienisz go w danych do wyliczeń.",
+    goalHint: "Cel {perKg} ml/kg (zalecane 30–35 ml/kg, u Ciebie {min}–{max} ml).",
+    goalChange: "Zmienisz go w danych do wyliczeń.",
     strip: {
       title: "Ostatnie 7 dni",
       none: "brak wpisu",
