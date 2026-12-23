@@ -33,19 +33,21 @@ export function PreSessionLine({ data }: { data: NonNullable<TrainingMeals["preS
   );
 }
 
-/** A long or hard session on the meal timeline: when it was and until when meals count as "after training". */
+/** Long or hard training on the meal timeline: each session with its own time, then until when meals count as "after training". */
 export function TimelineSession({ window: w, timed }: { window: RecoveryWindow<DaySession>; timed: boolean }) {
   return (
     <div className="flex items-start gap-3 rounded-control bg-zebra p-3">
-      <Icon name={SPORT_ICON[w.session.sport]} size={20} className="mt-0.5 shrink-0 text-muted" />
-      <div className="flex min-w-0 flex-col">
-        <h3 className="text-md font-semibold text-ink">
-          {t("nutrition.meals.timeline.session", { sport: sportName(w.session), from: formatClockMinutes(w.startMin), to: formatClockMinutes(w.sessionEndMin) })}
-        </h3>
+      <div className="flex min-w-0 flex-col gap-1">
+        {w.parts.map((p) => (
+          <h3 key={p.startMin} className="flex items-start gap-3 text-md font-semibold text-ink">
+            <Icon name={SPORT_ICON[p.session.sport]} size={20} className="mt-0.5 shrink-0 text-muted" />
+            {t("nutrition.meals.timeline.session", { sport: sportName(p.session), from: formatClockMinutes(p.startMin), to: formatClockMinutes(p.endMin) })}
+          </h3>
+        ))}
         {!timed ? (
-          <p className="text-sm text-muted">{t("nutrition.meals.timeline.sessionNoTimes")}</p>
+          <p className="pl-8 text-sm text-muted">{t("nutrition.meals.timeline.sessionNoTimes")}</p>
         ) : w.shownEndMin !== null ? (
-          <p className="text-sm text-muted">{t("nutrition.meals.timeline.sessionWindow", { until: w.shownEndMin === 1440 ? "24:00" : formatClockMinutes(w.shownEndMin) })}</p>
+          <p className="pl-8 text-sm text-muted">{t("nutrition.meals.timeline.sessionWindow", { until: w.shownEndMin === 1440 ? "24:00" : formatClockMinutes(w.shownEndMin) })}</p>
         ) : null}
       </div>
     </div>
