@@ -3,6 +3,7 @@ import { createActivitiesRepo } from "./activities";
 import { athleteStore, COACH_NOTE_MAX_LENGTH, hasActiveAthletes, hasActivityCoach, listCoachAthletes, setCoachNote } from "./coach-athletes";
 import { LOCAL_USER_ID } from "./index";
 import { createPlanRepo } from "./plan";
+import { createProfileRepo } from "./profile";
 import { activeBackend } from "./remote";
 import type { WydolniClient } from "./supabase";
 import { createTrendsReader } from "./trends";
@@ -69,7 +70,7 @@ describe("listCoachAthletes", () => {
         { id: "l3", coach_id: "c", athlete_id: "a3", status: "revoked", permissions: ["activities"] },
         { id: "l4", coach_id: "other", athlete_id: "a4", status: "active", permissions: ["activities"] },
       ],
-      profiles: [{ id: "a1", display_name: "Zofia" }, { id: "a2", display_name: " Adam " }],
+      linked_profiles: [{ id: "a1", display_name: "Zofia" }, { id: "a2", display_name: " Adam " }],
     });
     const res = await listCoachAthletes(client, "c");
     expect(res).toEqual({
@@ -85,7 +86,7 @@ describe("listCoachAthletes", () => {
   it("no links = empty list without asking for profiles; a refusal = no_access", async () => {
     const empty = fakeClient({ coach_links: [] });
     expect(await listCoachAthletes(empty.client, "c")).toEqual({ ok: true, data: [] });
-    expect(empty.calls.some((c) => c.table === "profiles")).toBe(false);
+    expect(empty.calls.some((c) => c.table === "linked_profiles")).toBe(false);
     const denied = fakeClient({}, undefined, { code: "42501", message: "rls" });
     expect(await listCoachAthletes(denied.client, "c")).toEqual({ ok: false, reason: "no_access" });
   });
@@ -135,6 +136,14 @@ describe("athleteStore", () => {
     expect(plan[0]?.user_id).toBe(LOCAL_USER_ID);
     expect((await createActivitiesRepo(store).list()).map((a) => a.id)).toEqual(["a1"]);
     for (const call of calls) expect(call.filters).toContainEqual(["eq", "user_id", ATHLETE]);
+  });
+
+  it("reads the athlete's profile only through linked_profiles", async () => {
+    const { client, calls } = fakeClient({ linked_profiles: [{ id: ATHLETE, display_name: "Zofia", level: "B" }, { id: OTHER, display_name: "Adam", level: "A" }] });
+    const profile = createProfileRepo(athleteStore(client, ATHLETE));
+    expect(await profile.get()).toMatchObject({ id: LOCAL_USER_ID, level: "B" });
+    expect(calls.map((c) => c.table)).toEqual(["linked_profiles"]);
+    await expect(profile.save({ birthYear: 1990, level: "A", heightCm: null, ageConfirmed: true })).rejects.toThrow("read-only");
   });
 
   it("is read-only and has no consents", async () => {

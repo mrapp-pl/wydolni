@@ -206,7 +206,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
       if (!userId) return false;
       if (this.table === "foods" && row.owner_id === null) return this.op === "select";
       if (this.table === "coach_links") return row.athlete_id === userId || row.coach_id === userId;
-      if (this.table === "profiles" && this.op === "select" && row.id !== userId) return linked(String(row.id));
+      if (this.table === "linked_profiles") return this.op === "select" && linked(String(row.id));
       return row[owner(this.table)] === userId;
     }
 
@@ -229,7 +229,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
 
     private run(): Result {
       if (!userId) return denied("no session");
-      const list = rows(this.table);
+      const list = rows(this.table === "linked_profiles" ? "profiles" : this.table);
       if (this.op === "insert") {
         if (failing.delete(this.table)) return { data: null, error: { code: "08006", message: "connection lost" } };
         // One statement: when any row is refused, none of them is saved.
