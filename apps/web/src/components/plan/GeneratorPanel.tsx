@@ -7,10 +7,10 @@ import { blockPeakKm, generateBlock, MIN_BASE_KM, type GeneratedBlock } from "@w
 import { generateLevelPlan, levelKind, missingRaces, type LevelPlan, type RunningDays } from "@wydolni/core/level-plan";
 import { raceTimeFor } from "@wydolni/core/plan-levels";
 import { formatPlanPaces } from "@wydolni/core/plan-paces";
-import { dayHrLimit, formatKm, formatWorkKm } from "@wydolni/core/plan-week";
-import { addDays, isIsoDate } from "@wydolni/core/calendar";
+import { dayHrLimit, formatKm, formatWorkKm, usualWeeklyKm } from "@wydolni/core/plan-week";
+import { addDays, isIsoDate, nextMonday } from "@wydolni/core/calendar";
 import { formatDuration, formatPace } from "@wydolni/core/time";
-import { leftoverRaceDays, type PlanDayInput, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, leftoverRaceDays, type PlanDayInput, type PlanDayRow } from "@wydolni/data/plan";
 import { raceKm, type RaceRow } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -92,7 +92,9 @@ export function GeneratorPanel({
   const [typedTargets, setTypedTargets] = useState<Record<string, string>>({});
   const [resultDistance, setResultDistance] = useState<ResultDistance | "">("");
   const [resultText, setResultText] = useState("");
-  const [baseKm, setBaseKm] = useState("");
+  // km typed here; until then the usual week from the journal
+  const [typedKm, setTypedKm] = useState<string | null>(null);
+  const [journalKm, setJournalKm] = useState<number | null>(null);
   const [days, setDays] = useState<`${RunningDays}`>("5");
   const [level, setLevel] = useState<Level>(athlete.level);
   const [calmer, setCalmer] = useState(false);
@@ -102,12 +104,14 @@ export function GeneratorPanel({
   // race added by a save that failed later, so a second try does not add it again
   const addedRace = useRef<{ key: string; id: string } | null>(null);
 
-  // Plan days to come: a race moved to an earlier date leaves days of its old plan after the new one.
+  // Plan days of the last week (its units are not repeated right away) and to come: a race moved to an earlier date leaves days of its old plan after the new one.
   const [planned, setPlanned] = useState<PlanDayRow[]>([]);
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    repos().plan.listRange(today, addDays(today, 2 * 366)).then((rows) => alive && setPlanned(rows), () => undefined);
+    const { plan: planRepo } = repos();
+    planRepo.listRange(addDays(today, -7), addDays(today, 2 * 366)).then((rows) => alive && setPlanned(rows), () => undefined);
+    planRepo.executed(addDays(today, -35), today).then((done) => alive && setJournalKm(usualWeeklyKm(done, today)), () => undefined);
     return () => {
       alive = false;
     };
@@ -119,6 +123,8 @@ export function GeneratorPanel({
   const km = race ? raceKm(race) : DISTANCE_CHOICES[newDistance];
   const date = race ? race.race_date : newDateOk ? newDate : null;
   const name = race ? race.name : t(`races.distances.${newDistance}`);
+  const fromJournal = journalKm !== null && journalKm >= MIN_BASE_KM && journalKm <= 150 ? String(journalKm) : "";
+  const baseKm = typedKm ?? fromJournal;
   const base = parseDecimal(baseKm);
   const baseOk = base !== null && base >= MIN_BASE_KM && base <= 150;
 
@@ -136,6 +142,10 @@ export function GeneratorPanel({
   const others = targets
     .filter((r) => r.id !== race?.id)
     .map((r) => ({ date: r.race_date, distanceKm: raceKm(r), name: r.name, priority: r.priority, id: r.id }));
+  const start = nextMonday(today);
+  const lastUnits = planned
+    .filter((d) => d.day >= addDays(start, -7) && d.day < start && d.status !== "skipped")
+    .flatMap((d) => catalogCodeFromId(d.catalog_unit_id) ?? []);
   const input =
     date !== null && baseOk
       ? {
@@ -144,6 +154,7 @@ export function GeneratorPanel({
           baseWeeklyKm: base,
           ...(calmer ? { calmer: true } : {}),
           otherRaces: others,
+          lastUnits,
         }
       : null;
   const plan =
@@ -171,6 +182,7 @@ export function GeneratorPanel({
       : null;
   const shown = plan ?? block;
   const leftover = shown && race ? leftoverRaceDays(planned, race.id, shown.end) : null;
+  const raceGoalStays = plan && race?.goal_time_s && targetS !== null && targetS !== race.goal_time_s ? race.goal_time_s : null;
   // days right after the new plan make one range in the note
   const joined = shown !== null && leftover !== null && leftover.from === addDays(shown.end, 1);
   // races in this time that the plan has no day for, each with the reason
@@ -191,6 +203,8 @@ export function GeneratorPanel({
           addedRace.current = { key, id: row.id };
         }
         id = addedRace.current.id;
+      } else if (plan && targetS !== null && !race?.goal_time_s) {
+        await repos().races.update(id, { goal_time_s: targetS });
       }
       const rows = plan ? levelPlanToDays(plan, athlete, id) : blockToDays(block!, athlete, id);
       const { plan: planRepo } = repos();
@@ -309,11 +323,11 @@ export function GeneratorPanel({
         )}
         <Field
           label={t("plan.generator.baseKm")}
-          hint={t("plan.generator.baseKmHint")}
+          hint={t(typedKm === null && fromJournal !== "" ? "plan.generator.baseKmFromJournal" : "plan.generator.baseKmHint")}
           inputMode="decimal"
           numeric
           value={baseKm}
-          onChange={(e) => setBaseKm(e.target.value)}
+          onChange={(e) => setTypedKm(e.target.value)}
           error={baseKm !== "" && !baseOk ? t("plan.generator.baseKmError", { min: MIN_BASE_KM }) : undefined}
         />
         <div className="flex flex-col gap-1">
@@ -363,6 +377,7 @@ export function GeneratorPanel({
                 ? t("plan.generator.replaceNoteTwo", { from: dayMonth(shown.start), to: dayMonth(shown.end), from2: dayMonth(leftover.from), to2: dayMonth(leftover.to) })
                 : t("plan.generator.replaceNote", { from: dayMonth(shown.start), to: dayMonth(leftover ? leftover.to : shown.end) })}
           </p>
+          {raceGoalStays !== null ? <p className="text-sm text-muted">{t("plan.generator.raceGoalStays", { time: formatDuration(raceGoalStays) })}</p> : null}
           {saveError ? <Notice tone="bad">{t("plan.generator.saveError")}</Notice> : null}
           <div>
             <Button onClick={save} loading={saving}>
