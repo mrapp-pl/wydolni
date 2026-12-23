@@ -59,8 +59,8 @@ export async function hasActiveAthletes(client: WydolniClient, coachId: string):
   return !error && Array.isArray(data) && data.length > 0;
 }
 
-/** Does the athlete have an active coach who may read activities (so the activity thread has someone to talk to)? */
-export async function hasActivityCoach(client: WydolniClient, athleteId: string): Promise<boolean> {
+/** Does the athlete have an active coach who may read activities (so the activity thread has someone to talk to)? null = the check failed. */
+export async function hasActivityCoach(client: WydolniClient, athleteId: string): Promise<boolean | null> {
   const db = client as unknown as SupabaseClient;
   const { data, error } = await db
     .from("coach_links")
@@ -69,7 +69,7 @@ export async function hasActivityCoach(client: WydolniClient, athleteId: string)
     .eq("status", "active")
     .contains("permissions", ["activities"])
     .limit(1);
-  return !error && Array.isArray(data) && data.length > 0;
+  return error ? null : Array.isArray(data) && data.length > 0;
 }
 
 /** Tables a coach permission can open; the athlete store reads only these. */
