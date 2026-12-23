@@ -2,10 +2,32 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RaceRow } from "@wydolni/data/races";
+import { parsePlanPaces } from "@wydolni/core/plan-paces";
+import type { PlanDayInput } from "@wydolni/data/plan";
+import type { RaceInput, RaceRow } from "@wydolni/data/races";
 import type { Athlete } from "./data";
 
-vi.mock("./data", () => ({ repos: () => ({ plan: { replacePlanned: async () => ({ added: 0 }) } }) }));
+const db = vi.hoisted(() => ({ days: [] as PlanDayInput[], races: [] as RaceInput[], failOnce: false }));
+vi.mock("./data", () => ({
+  repos: () => ({
+    plan: {
+      replacePlanned: async (_from: string, _to: string, days: PlanDayInput[]) => {
+        if (db.failOnce) {
+          db.failOnce = false;
+          throw new Error("offline");
+        }
+        db.days = days;
+        return { removed: 0, added: days.length, coachKept: 0 };
+      },
+    },
+    races: {
+      add: async (race: RaceInput) => {
+        db.races.push(race);
+        return { id: `new${db.races.length}` };
+      },
+    },
+  }),
+}));
 
 import { GeneratorPanel } from "./GeneratorPanel";
 
@@ -39,5 +61,125 @@ describe("GeneratorPanel — spokojniejszy plan (#1211)", () => {
     const calmer = peak(host);
     expect(calmer).not.toBe("");
     expect(calmer).not.toBe(normal);
+  });
+});
+
+describe("GeneratorPanel — plan by level (5 km to half marathon)", () => {
+  const half = { id: "h1", name: "Półmaraton", race_date: "2027-03-07", status: "planned", priority: "A", distance_m: 21097.5, goal_time_s: 5400 } as unknown as RaceRow;
+  let host: HTMLDivElement;
+  let savedFrom = "";
+
+  const field = (label: string) => {
+    const el = [...host.querySelectorAll("label")].find((l) => l.textContent?.startsWith(label))!;
+    return document.getElementById(el.htmlFor) as HTMLInputElement | HTMLSelectElement;
+  };
+  const type = (label: string, value: string) =>
+    act(async () => {
+      const el = field(label);
+      const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value);
+      el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+    });
+  const click = (text: string) => act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === text)!.click());
+  const weeks = () => [...host.querySelectorAll("ol[aria-label='Tygodnie planu'] > li")].map((li) => li.textContent ?? "");
+  const open = async (races: RaceRow[], who: Athlete = athlete) => {
+    db.days = [];
+    db.races = [];
+    savedFrom = "";
+    host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => createRoot(host).render(<GeneratorPanel athlete={who} races={races} today="2026-11-27" onSaved={(d) => (savedFrom = d)} />));
+    await click("Zaplanuj blok");
+  };
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("the goal of the race fills the target; the preview shows km, long run, key session and why", async () => {
+    await open([half]);
+    expect(field("Czas docelowy").value).toBe("1:30:00");
+    expect(host.textContent).toContain("Tempo startowe 4:16/km");
+    await type("Kilometry tygodniowo teraz", "50");
+    expect(weeks()).toHaveLength(14);
+    expect(weeks()[0]).toMatch(/50 km · długi \d+ km/);
+    expect(weeks()[11]).toContain("Pod start");
+    expect(weeks()[11]).toMatch(/w tym 3×3 km po 4:16\/km/);
+    expect(weeks()[13]).toContain("Tydzień startu");
+    expect(host.textContent).toContain("Zaczynasz od obecnych 50 km");
+    await click("Zapisz plan");
+    expect(savedFrom).toBe("2026-11-30");
+    expect(db.races).toEqual([]);
+    const race = db.days.find((d) => d.raceId);
+    expect(race).toMatchObject({ day: "2027-03-07", raceId: "h1", intensity: null });
+    const runs = db.days.filter((d) => !d.raceId);
+    expect(runs.every((d) => parsePlanPaces(d.intensity) !== null)).toBe(true);
+  });
+
+  it("a different target gives a different plan", async () => {
+    await open([half]);
+    await type("Kilometry tygodniowo teraz", "50");
+    const before = weeks();
+    await type("Czas docelowy", "2:00:00");
+    expect(weeks()).not.toEqual(before);
+    expect(weeks()[11]).toContain("5:41/km");
+  });
+
+  it("without a target, a result or a profile it asks for one of them, and a result is enough", async () => {
+    await open([{ ...half, goal_time_s: null }]);
+    await type("Kilometry tygodniowo teraz", "40");
+    expect(weeks()).toEqual([]);
+    expect(host.textContent).toContain("Wpisz czas docelowy albo ostatni wynik");
+    await type("Ostatni wynik", "k10");
+    await type("Czas wyniku", "45:00");
+    expect(weeks()).toHaveLength(14);
+    await type("Czas wyniku", "5:00");
+    expect(host.textContent).toContain("Wpisz czas pasujący do dystansu");
+    expect(weeks()).toEqual([]);
+  });
+
+  it("a race outside the calendar is added on save, and only once when the first try fails", async () => {
+    await open([]);
+    await type("Dystans", "k10");
+    await type("Data startu", "2027-02-07");
+    await type("Kilometry tygodniowo teraz", "35");
+    await type("Czas docelowy", "50:00");
+    expect(weeks()).toHaveLength(10);
+    db.failOnce = true;
+    await click("Zapisz plan");
+    expect(host.textContent).toContain("Nie udało się zapisać planu");
+    await click("Zapisz plan");
+    expect(db.races).toEqual([{ name: "10 km", raceDate: "2027-02-07", distanceKm: 10, priority: "A", goalTimeS: 3000 }]);
+    expect(db.days.find((d) => d.raceId)?.raceId).toBe("new1");
+  });
+
+  it("says openly that time is short and the target is far from the present km", async () => {
+    await open([{ ...half, race_date: "2027-01-03", goal_time_s: 4500 }]);
+    await type("Kilometry tygodniowo teraz", "30");
+    expect(host.textContent).toContain("Do startu jest mało czasu: 5 tyg.");
+    expect(host.textContent).toContain("daleko od Twojej obecnej objętości");
+  });
+
+  it("every other race is in the preview or named with the reason", async () => {
+    const extra = (id: string, name: string, race_date: string) => ({ ...half, id, name, race_date, priority: "C", distance_m: 5000, goal_time_s: null }) as unknown as RaceRow;
+    await open([half, extra("a", "Parkowa piątka", "2027-02-06"), extra("b", "Bieg zimowy", "2027-02-07"), extra("c", "Bieg nocny", "2027-02-07"), extra("d", "Środowy test", "2027-03-03")]);
+    await type("Kilometry tygodniowo teraz", "50");
+    expect(weeks()[9]).toContain("Parkowa piątka");
+    expect(weeks()[9]).toContain("Bieg zimowy");
+    expect(weeks()[13]).toContain("Półmaraton");
+    expect(weeks()[13]).toContain("Środowy test");
+    expect(host.textContent).not.toContain("Mniej km niż zwykle");
+    await click("3");
+    expect(weeks()[9]).toContain("Mniej km niż zwykle, bo starty zajmują dni biegowe.");
+    await click("5");
+    expect(host.textContent).toContain("Bieg nocny (7 lutego) nie wejdzie do planu, bo tego dnia jest już inny start.");
+    await click("Zapisz plan");
+    expect(db.days.flatMap((d) => (d.raceId ? [d.raceId] : []))).toEqual(["a", "b", "d", "h1"]);
+  });
+
+  it("the marathon block names the race it cannot take", async () => {
+    const extra = (id: string, name: string, race_date: string) => ({ ...race, id, name, race_date, priority: "C", distance_m: 5000 }) as unknown as RaceRow;
+    await open([race, extra("a", "Pierwszy", "2027-02-06"), extra("b", "Drugi", "2027-02-07")]);
+    await type("Kilometry tygodniowo teraz", "50");
+    expect(host.textContent).toMatch(/(Pierwszy|Drugi) \(\d lutego\) nie wejdzie do planu, bo w tym tygodniu jest już inny start/);
   });
 });

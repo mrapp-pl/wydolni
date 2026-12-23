@@ -11,7 +11,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
-import { useModuleOn } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { strengthRepo } from "./data";
 
 const ACTION: Record<SessionTodayState, "strength.today.start" | "strength.today.continue" | "strength.today.summary"> = {
@@ -38,7 +38,7 @@ async function load(today: string) {
  */
 export function StrengthTodayCard({ readiness = null }: { readiness?: ReadinessVerdict | null }) {
   const { data } = useLocalData(load);
-  const { on } = useModuleOn("strength");
+  const { on } = useStrengthOn();
   if (!on || !data) return null;
   const { session, progress, today, heavyToday } = data;
   const label = t("strength.athlete.sessionLabel", { week: session.week, label: session.label });

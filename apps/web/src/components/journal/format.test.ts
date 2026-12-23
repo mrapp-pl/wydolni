@@ -35,6 +35,7 @@ describe("tytuł aktywności", () => {
 describe("kmText, durationText, paceText", () => {
   it("null dla braku danych", () => {
     expect(kmText(null)).toBeNull();
+    expect(kmText(0)).toBeNull();
     expect(durationText(null)).toBeNull();
     expect(paceText(null, 5000)).toBeNull();
     expect(paceText(1500, null)).toBeNull();

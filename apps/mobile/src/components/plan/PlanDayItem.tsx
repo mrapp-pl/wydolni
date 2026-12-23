@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { Alert, Pressable, View } from "react-native";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
 import { plannedMoveChange, type MoveOption } from "@wydolni/core/week-missed";
-import { catalogCodeFromId, planDayHeadline, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
+import { catalogCodeFromId, planDayHeadline, planDayOwnText, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
 import { layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { openExternal } from "@/lib/openExternal";
@@ -14,7 +14,7 @@ import { ErrorText } from "@/components/ui/ErrorText";
 import { attempt } from "@wydolni/data/attempt";
 import { useAppTheme } from "@/theme";
 import { type Athlete, repos } from "./data";
-import { dayLabel, unitPaceText } from "./format";
+import { dayLabel, dayPaceText } from "./format";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { Row } from "@/components/ui/Row";
@@ -59,8 +59,8 @@ export function PlanDayItem({
   const router = useRouter();
   const code = catalogCodeFromId(row.catalog_unit_id);
   const race = isRaceDay(row);
-  const paces = race ? null : unitPaceText(code, athlete.zones.t10k);
-  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones);
+  const paces = race ? null : dayPaceText(row.intensity, code, athlete.zones.t10k);
+  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones, row.intensity);
   const [statusError, setStatusError] = useState(false);
   const [picking, setPicking] = useState(false);
   const [moveError, setMoveError] = useState(false);
@@ -100,6 +100,7 @@ export function PlanDayItem({
   // Główny tekst = zadanie na dziś; kod i nazwa z katalogu tylko jako mała etykieta pod spodem.
   const head = planDayHeadline(row, raceName);
   const catalog = head.catalog;
+  const ownText = planDayOwnText(row);
   return (
     <View style={{ gap: space.xs }}>
       <Row>
@@ -140,6 +141,7 @@ export function PlanDayItem({
           {[paces, hr ? t("plan.day.hrLimit", { bpm: hr }) : null].filter(Boolean).join(" · ")}
         </AppText>
       ) : null}
+      {ownText ? <AppText>{ownText}</AppText> : null}
       {executedKm !== null ? (
         <AppText variant="caption" tone="ok">
           {t("plan.day.executed", { km: formatKm(executedKm) })}

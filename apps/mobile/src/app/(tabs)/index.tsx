@@ -23,7 +23,7 @@ import { athleteBasis, loadAthlete, predictionFor, repos, useLocalData } from "@
 import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { LastWeekCard } from "@/components/plan/LastWeekCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { BreakReturnCard } from "@/components/plan/BreakReturnCard";
 import { MissedStrengthCard } from "@/components/strength/MissedStrengthCard";
@@ -107,7 +107,7 @@ export default function TodayScreen() {
   const [streakHelpOpen, setStreakHelpOpen] = useState(false);
   const [breakShown, setBreakShown] = useState(false);
   const [icsNote, setIcsNote] = useState<string | null>(null);
-  const { modules } = useModules();
+  const { on: strengthOn } = useStrengthOn();
   useEffect(() => {
     readFirstRunDismissed().then(setFirstRunSkipped, () => setFirstRunSkipped(false));
   }, []);
@@ -224,7 +224,7 @@ export default function TodayScreen() {
             label={t("plan.today.icsShare")}
             variant="secondary"
             onPress={async () => {
-              const result = await sharePlanWeekIcs(icsCandidates, { from: today, to: today }, { strength: modules.includes("strength") });
+              const result = await sharePlanWeekIcs(icsCandidates, { from: today, to: today }, { strength: strengthOn });
               setIcsNote(
                 result.kind === "empty"
                   ? t("plan.today.icsEmpty")

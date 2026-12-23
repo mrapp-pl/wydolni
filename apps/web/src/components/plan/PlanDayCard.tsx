@@ -7,7 +7,7 @@ import type { MoveOption } from "@wydolni/core/week-missed";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
 import { sameWorkout } from "@wydolni/core/workout-form";
 import { RowChangedError } from "@wydolni/data/collection";
-import { catalogCodeFromId, planDayHeadline, planDayLine, workoutFormFields, workoutFormOfRow, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
+import { catalogCodeFromId, planDayHeadline, planDayLine, planDayOwnText, workoutFormFields, workoutFormOfRow, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -15,10 +15,11 @@ import { useSave } from "@/components/ui/useSave";
 import type { Athlete } from "./data";
 import { repos } from "./data";
 import { DayForm, workoutAthlete } from "./DayForm";
-import { dayLabel, durationLabel, unitPaceText } from "./format";
+import { dayLabel, durationLabel, dayPaceText } from "./format";
 import { Badge } from "./ui";
 import { WorkoutExport } from "./WorkoutExport";
 import { CoachNote } from "./CoachNote";
+import { DayOwnText } from "./DayOwnText";
 
 export const STATUSES: readonly PlanDayStatus[] = ["planned", "done", "changed", "skipped"];
 
@@ -65,8 +66,8 @@ export function PlanDayCard({
   const code = catalogCodeFromId(row.catalog_unit_id);
   const unit = code ? getUnit(code) : undefined;
   const race = isRaceDay(row);
-  const paces = race ? null : unitPaceText(code, athlete.zones.t10k);
-  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones);
+  const paces = race ? null : dayPaceText(row.intensity, code, athlete.zones.t10k);
+  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones, row.intensity);
   const head = planDayHeadline(row, raceName);
 
   const change = useSave();
@@ -131,12 +132,13 @@ export function PlanDayCard({
       ) : !race && unit && unit.paceZones.length > 0 ? (
         <p className="text-sm text-muted">{t("plan.day.noPaces")}</p>
       ) : null}
+      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
+      <DayOwnText row={row} />
       {executedKm !== null ? (
         <p className="text-sm text-ok">{t("plan.day.executed", { km: formatKm(executedKm) })}</p>
       ) : null}
       {row.athlete_note ? <p className="text-sm text-muted">{row.athlete_note}</p> : null}
-      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
-      {row.description ? (
+      {row.description && planDayOwnText(row) === null ? (
         <details className="text-sm text-muted">
           <summary className="flex min-h-9 cursor-pointer items-center font-medium pointer-coarse:min-h-11">{t("plan.day.details")}</summary>
           <p className="max-w-prose whitespace-pre-line pt-1">{row.description}</p>

@@ -15,14 +15,14 @@ import { SECTION_ICON, SECTION_TONE, athleteHref } from "./sections";
 
 /**
  * Athletes the signed-in user coaches (every active link, any permission) with what each shared.
- * `invite` is a slot above the list (the coach-invite card is added there separately); nothing by default.
+ * `invite` (the coach-invite card) comes after them: whoever coaches someone already opens this screen for the list.
  */
 export function CoachAthleteList({ invite }: { invite?: ReactNode }) {
   const { state, reload } = useAthletes();
   return (
     <>
-      {invite ?? null}
       <AthletesBody state={state} reload={reload} />
+      {state === null ? null : invite}
     </>
   );
 }
@@ -39,7 +39,7 @@ function AthletesBody({ state, reload }: ReturnType<typeof useAthletes>) {
     );
   }
   if (state.athletes.length === 0) {
-    return <EmptyState icon="coach" variant="page" title={t("coachHub.list.emptyTitle")} text={t("coachHub.list.emptyText")} />;
+    return <EmptyState icon="coach" title={t("coachHub.list.emptyTitle")} text={t("coachHub.list.emptyText")} />;
   }
   return (
     <ul aria-label={t("coachHub.list.label")} className="flex flex-col gap-3">

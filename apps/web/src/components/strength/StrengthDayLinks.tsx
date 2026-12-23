@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { isModuleOn } from "@wydolni/core";
 import { strengthCalendarDays } from "@wydolni/data/strength-calendar";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
 import { getStore } from "@/lib/data";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 
 /** Calendar day sheet: a big link to each strength session planned for that day (opens the athlete screen on it). */
 export function StrengthDayLinks({ day }: { day: string }) {
-  const on = isModuleOn(useModules(), "strength");
+  const on = useStrengthOn();
   const { data } = useLocalData(() => strengthCalendarDays(getStore(), day, day), day);
   if (!on || !data || data.length === 0) return null;
   return (

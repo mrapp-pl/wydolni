@@ -63,6 +63,13 @@ export function summarizeImportSources(wellness: readonly WellnessSourceRow[], a
   return KEYS.flatMap((k) => map.get(k) ?? []);
 }
 
+const COUNT_IDS = ["workouts", "sleepNights", "restingHr", "hrv", "weight"] as const satisfies readonly (keyof ImportSourceCounts)[];
+
+/** What a source really brought, in display order; kinds with nothing are left out (a workout file has no sleep to count). */
+export function importCounts(counts: ImportSourceCounts): { id: keyof ImportSourceCounts; count: number }[] {
+  return COUNT_IDS.filter((id) => counts[id] > 0).map((id) => ({ id, count: counts[id] }));
+}
+
 export type ImportFreshness = "fresh" | "stale" | "never";
 
 /** Days after which a manual import is considered "older than 14 days" (the hint appears from day 15 on). */

@@ -12,7 +12,7 @@ import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAccount } from "@/lib/account";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { store } from "@/lib/data";
 import { removeExportFiles, shareCsv, shareExport } from "./exportFile";
 
@@ -32,7 +32,7 @@ export function DataSettings() {
   const signedIn = useAccount().status === "signedIn";
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
-  const strengthOn = useModules().modules.includes("strength");
+  const strengthOn = useStrengthOn().on;
 
   const modules = counts ? moduleCounts(counts) : [];
 

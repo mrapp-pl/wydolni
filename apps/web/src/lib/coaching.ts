@@ -1,27 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isStrengthOn } from "@wydolni/core/app-modules";
+import { accountFact } from "@wydolni/data/account-fact";
 import { hasActiveAthletes } from "@wydolni/data/coach-athletes";
+import { hasPlanCoach, hasProgramFromCoach } from "@wydolni/data/coach-program";
+import { useModules } from "./modules";
 import { browserClient } from "./supabase/client";
 
-// Does the signed-in user coach anyone? Drives the "Podopieczni" menu entry for accounts that did not switch the
-// coach module on (e.g. right after accepting an invite). One small query per signed-in account (cached for the
-// page's lifetime); the answer is only a menu hint — what the coach may read is decided by RLS on every request.
+// Facts about a coach link that shape the panel without switching a module on: the signed-in user coaches someone
+// ("Podopieczni"), a coach wrote them a strength plan ("Siłownia"), a coach may write their plan. One small query each per signed-in account
+// (cached by accountFact, shared with the phone); the answer is only a menu hint — what anyone may read is decided by RLS.
 
-let cached: { userId: string; result: Promise<boolean> } | null = null;
+const coachesAnyone = accountFact(browserClient, hasActiveAthletes);
+const programFromCoach = accountFact(browserClient, hasProgramFromCoach);
+const planCoach = accountFact(browserClient, hasPlanCoach);
 
-async function check(): Promise<boolean> {
-  const client = browserClient();
-  if (!client) return false;
-  const { data } = await client.auth.getSession();
-  const userId = data.session?.user.id;
-  if (!userId) return false;
-  if (cached?.userId !== userId) cached = { userId, result: hasActiveAthletes(client, userId).catch(() => false) };
-  return cached.result;
-}
-
-/** True when the signed-in account has at least one active link as coach (false without an account). */
-export function useCoachesAnyone(): boolean {
+function useFact(check: () => Promise<boolean>): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -34,6 +29,26 @@ export function useCoachesAnyone(): boolean {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [check]);
   return on;
+}
+
+/** True when the signed-in account has at least one active link as coach (false without an account). */
+export function useCoachesAnyone(): boolean {
+  return useFact(coachesAnyone);
+}
+
+/** True when a coach wrote this account a strength plan that is not archived (false without an account). */
+export function useProgramFromCoach(): boolean {
+  return useFact(programFromCoach);
+}
+
+/** True when an active coach may write this account's running plan (false without an account). */
+export function usePlanCoach(): boolean {
+  return useFact(planCoach);
+}
+
+/** Is strength training part of this user's app: the module they chose, or a plan their coach wrote for them? */
+export function useStrengthOn(): boolean {
+  return isStrengthOn(useModules(), useProgramFromCoach());
 }
